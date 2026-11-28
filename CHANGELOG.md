@@ -1,3 +1,10 @@
+# [3.362.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.361.2...v3.362.0) (2026-11-28)
+
+
+### Features
+
+* **builder:** serve the theme's actionShades and hold themeScaleFrom to shared vectors ([#534](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/534)) ([d920536](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d9205366f0404e6b058c253ac349e2f06fd6426d))
+
 ## [3.361.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.361.1...v3.361.2) (2026-11-26)
 
 
