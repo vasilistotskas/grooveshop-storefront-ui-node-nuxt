@@ -1,5 +1,5 @@
 {
-  "hash": "1750e6a5b0dcc89d",
+  "hash": "8d264c0bc4430d8d",
   "blocks": [
     {
       "type": "about_content",
@@ -9252,6 +9252,10 @@
           "mono": "system-mono"
         },
         "container": "wide"
+      },
+      "actionShades": {
+        "light": "500",
+        "dark": "100"
       }
     }
   },
