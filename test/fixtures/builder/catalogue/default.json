@@ -1,5 +1,5 @@
 {
-  "hash": "c61f038d541faafc",
+  "hash": "289067fc6a5df0f2",
   "blocks": [
     {
       "type": "blog_categories",
@@ -9068,6 +9068,10 @@
           "mono": "jetbrains-mono"
         },
         "container": "comfortable"
+      },
+      "actionShades": {
+        "light": "900",
+        "dark": "100"
       }
     }
   },

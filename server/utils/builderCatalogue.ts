@@ -111,7 +111,7 @@ export function buildBlockCatalogue(
     BUILDER_DOCUMENT_KINDS.flatMap((kind) => {
       const root = roots[kind]
       return root
-        ? [[kind, { schema: blockSettingsJsonSchema(root.schema), translatable: [...root.translatable], linkRefs: linkPointers(root.schema), ...(root.contrast && { contrast: [...root.contrast] }), ...(root.defaults && { defaults: root.defaults }) }]]
+        ? [[kind, { schema: blockSettingsJsonSchema(root.schema), translatable: [...root.translatable], linkRefs: linkPointers(root.schema), ...(root.contrast && { contrast: [...root.contrast] }), ...(root.defaults && { defaults: root.defaults }), ...(root.actionShades && { actionShades: root.actionShades }) }]]
         : []
     }),
   )
