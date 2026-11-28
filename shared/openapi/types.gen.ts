@@ -5,6 +5,31 @@ export type ClientOptions = {
 }
 
 /**
+ * A store's AI tokens this calendar month and the budget they meet.
+ */
+export type AiBudget = {
+  monthTokens: number
+  monthlyTokenBudget: number | null
+  exhausted: boolean
+}
+
+/**
+ * * `chat` - Συνομιλία καταστήματος
+ */
+export type AiFeatureEnum = 'chat'
+
+/**
+ * One model turn the agent gateway made with a store's AI key.
+ */
+export type AiUsageReportRequest = {
+  schemaName: string
+  feature: AiFeatureEnum
+  model: string
+  inputTokens: number
+  outputTokens: number
+}
+
+/**
  * Free-text address payload — ACS does its own parsing.
  */
 export type AcsAddressValidationRequestRequest = {
@@ -2165,6 +2190,22 @@ export type Brand = {
 }
 
 /**
+ * ``GET catalogue``: what a document of this store is validated
+ * against.
+ */
+export type BuilderCatalogue = {
+  catalogue: {
+    hash: string
+    blocks: Array<{
+      [key: string]: unknown
+    }>
+    [key: string]: unknown
+  }
+  limits: CatalogueLimits
+  languages: CatalogueLanguages
+}
+
+/**
  * * `invalid_document` - invalid_document
  */
 export type BuilderDocumentInvalidCodeEnum = 'invalid_document'
@@ -2862,6 +2903,24 @@ export type CartQuoteRequestRequest = {
      * Πόντοι πιστότητας που θα εξαργυρώσει ο αγοραστής κατά τη δημιουργία της παραγγελίας· από το οφειλόμενο ποσό αφαιρείται η έκπτωση που προκύπτει. Στείλτε την ίδια τιμή στο σώμα της δημιουργίας παραγγελίας. Απαιτεί πιστοποιημένο αίτημα.
      */
   loyaltyPointsToRedeem?: number | null
+}
+
+export type CatalogueLanguages = {
+  /**
+     * The language a draft's settings are written in.
+     */
+  base: string
+  /**
+     * The languages a draft's `i18n` overlay may hold.
+     */
+  overlays: Array<string>
+}
+
+export type CatalogueLimits = {
+  maxSectionsPerDocument: number
+  maxBlocksPerNode: number
+  maxDepth: number
+  maxDocumentBytes: number
 }
 
 /**
@@ -7220,6 +7279,10 @@ export type PreviewLink = {
   note?: string
   createdBy: Staff | null
   /**
+     * The AI app that made this link for `createdBy`, by the name it had then; null when the person made it.
+     */
+  readonly agent: string | null
+  /**
      * Δημιουργήθηκε στις
      */
   readonly createdAt: string
@@ -7242,6 +7305,10 @@ export type PreviewLinkCreated = {
   note?: string
   createdBy: Staff | null
   /**
+     * The AI app that made this link for `createdBy`, by the name it had then; null when the person made it.
+     */
+  readonly agent: string | null
+  /**
      * Δημιουργήθηκε στις
      */
   readonly createdAt: string
@@ -7254,6 +7321,12 @@ export type PreviewLinkCreated = {
 export type PreviewLinkWriteRequest = {
   documents: Array<string>
   note?: string
+  /**
+     * The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. When sent it names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`.
+     */
+  revisions?: {
+    [key: string]: number
+  }
 }
 
 export type PreviewResolveRequest = {
@@ -9082,6 +9155,12 @@ export type PublishVersionWriteRequest = {
 export type PublishWriteRequest = {
   documents: Array<string>
   note?: string
+  /**
+     * The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. When sent it names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`.
+     */
+  revisions?: {
+    [key: string]: number
+  }
 }
 
 /**
@@ -9702,6 +9781,12 @@ export type ScheduleWriteRequest = {
   documents: Array<string>
   scheduledFor: string
   note?: string
+  /**
+     * The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. When sent it names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`.
+     */
+  revisions?: {
+    [key: string]: number
+  }
 }
 
 /**
@@ -11462,6 +11547,10 @@ export type VersionDetail = {
   readonly createdAt: string
   createdBy: Staff | null
   /**
+     * The AI app that made this version for `createdBy`, by the name it had then; null when the person made it.
+     */
+  readonly agent: string | null
+  /**
      * Μέγεθος (bytes)
      */
   readonly sizeBytes: number
@@ -11507,6 +11596,10 @@ export type VersionList = {
      */
   readonly createdAt: string
   createdBy: Staff | null
+  /**
+     * The AI app that made this version for `createdBy`, by the name it had then; null when the person made it.
+     */
+  readonly agent: string | null
   /**
      * Μέγεθος (bytes)
      */
@@ -18626,6 +18719,26 @@ export type UpdateBlogTagResponses = {
 
 export type UpdateBlogTagResponse = UpdateBlogTagResponses[keyof UpdateBlogTagResponses]
 
+export type ApiV1BuilderCatalogueRetrieveData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/builder/catalogue'
+}
+
+export type ApiV1BuilderCatalogueRetrieveErrors = {
+  404: ErrorResponse
+  503: ErrorResponse
+}
+
+export type ApiV1BuilderCatalogueRetrieveError = ApiV1BuilderCatalogueRetrieveErrors[keyof ApiV1BuilderCatalogueRetrieveErrors]
+
+export type ApiV1BuilderCatalogueRetrieveResponses = {
+  200: BuilderCatalogue
+}
+
+export type ApiV1BuilderCatalogueRetrieveResponse = ApiV1BuilderCatalogueRetrieveResponses[keyof ApiV1BuilderCatalogueRetrieveResponses]
+
 export type ApiV1BuilderDocumentsListData = {
   body?: never
   path?: never
@@ -18652,6 +18765,7 @@ export type ApiV1BuilderDocumentsListData = {
 
 export type ApiV1BuilderDocumentsListErrors = {
   400: ApiValidationError | ApiError
+  404: ErrorResponse
 }
 
 export type ApiV1BuilderDocumentsListError = ApiV1BuilderDocumentsListErrors[keyof ApiV1BuilderDocumentsListErrors]
@@ -18679,6 +18793,7 @@ export type ApiV1BuilderDocumentsDestroyData = {
 
 export type ApiV1BuilderDocumentsDestroyErrors = {
   400: ApiValidationError | ApiError | BuilderDocumentInvalidError
+  403: ErrorResponse
   404: ErrorResponse
   409: BuilderRevisionConflict
   428: ErrorResponse
@@ -18823,6 +18938,12 @@ export type ApiV1BuilderDocumentsVersionsListData = {
   url: '/api/v1/builder/documents/{key}/versions'
 }
 
+export type ApiV1BuilderDocumentsVersionsListErrors = {
+  404: ErrorResponse
+}
+
+export type ApiV1BuilderDocumentsVersionsListError = ApiV1BuilderDocumentsVersionsListErrors[keyof ApiV1BuilderDocumentsVersionsListErrors]
+
 export type ApiV1BuilderDocumentsVersionsListResponses = {
   200: PaginatedVersionListList
 }
@@ -18863,6 +18984,7 @@ export type ApiV1BuilderDocumentsVersionsPublishCreateData = {
 
 export type ApiV1BuilderDocumentsVersionsPublishCreateErrors = {
   400: ApiValidationError | ApiError | BuilderDocumentInvalidError
+  403: ErrorResponse
   404: ErrorResponse
   409: ErrorResponse
 }
@@ -18913,6 +19035,12 @@ export type ApiV1BuilderFeaturesRetrieveData = {
   url: '/api/v1/builder/features'
 }
 
+export type ApiV1BuilderFeaturesRetrieveErrors = {
+  404: ErrorResponse
+}
+
+export type ApiV1BuilderFeaturesRetrieveError = ApiV1BuilderFeaturesRetrieveErrors[keyof ApiV1BuilderFeaturesRetrieveErrors]
+
 export type ApiV1BuilderFeaturesRetrieveResponses = {
   200: BuilderFeatures
 }
@@ -18957,6 +19085,7 @@ export type ApiV1BuilderLinkLabelsRetrieveData = {
 
 export type ApiV1BuilderLinkLabelsRetrieveErrors = {
   400: ApiValidationError | ApiError
+  404: ErrorResponse
 }
 
 export type ApiV1BuilderLinkLabelsRetrieveError = ApiV1BuilderLinkLabelsRetrieveErrors[keyof ApiV1BuilderLinkLabelsRetrieveErrors]
@@ -18989,6 +19118,7 @@ export type ApiV1BuilderLinkSearchRetrieveData = {
 
 export type ApiV1BuilderLinkSearchRetrieveErrors = {
   400: ApiValidationError | ApiError
+  404: ErrorResponse
 }
 
 export type ApiV1BuilderLinkSearchRetrieveError = ApiV1BuilderLinkSearchRetrieveErrors[keyof ApiV1BuilderLinkSearchRetrieveErrors]
@@ -19059,6 +19189,12 @@ export type ApiV1BuilderMediaListData = {
   url: '/api/v1/builder/media'
 }
 
+export type ApiV1BuilderMediaListErrors = {
+  404: ErrorResponse
+}
+
+export type ApiV1BuilderMediaListError = ApiV1BuilderMediaListErrors[keyof ApiV1BuilderMediaListErrors]
+
 export type ApiV1BuilderMediaListResponses = {
   200: PaginatedAssetList
 }
@@ -19074,6 +19210,8 @@ export type ApiV1BuilderMediaCreateData = {
 
 export type ApiV1BuilderMediaCreateErrors = {
   400: ApiValidationError | ApiError
+  403: ErrorResponse
+  404: ErrorResponse
   409: ErrorResponse
 }
 
@@ -19096,6 +19234,7 @@ export type ApiV1BuilderMediaDestroyData = {
 
 export type ApiV1BuilderMediaDestroyErrors = {
   400: ApiValidationError | ApiError
+  403: ErrorResponse
   404: ErrorResponse
   409: BuilderMediaInUse
 }
@@ -19143,6 +19282,7 @@ export type ApiV1BuilderMediaPartialUpdateData = {
 
 export type ApiV1BuilderMediaPartialUpdateErrors = {
   400: ApiValidationError | ApiError
+  403: ErrorResponse
   404: ErrorResponse
   409: ErrorResponse
 }
@@ -19164,6 +19304,8 @@ export type ApiV1BuilderMediaImportCreateData = {
 
 export type ApiV1BuilderMediaImportCreateErrors = {
   400: ApiValidationError | ApiError
+  403: ErrorResponse
+  404: ErrorResponse
   409: ErrorResponse
   503: ErrorResponse
 }
@@ -19222,6 +19364,7 @@ export type ApiV1BuilderMediaStaffResolveRetrieveData = {
 
 export type ApiV1BuilderMediaStaffResolveRetrieveErrors = {
   400: ApiValidationError | ApiError
+  404: ErrorResponse
 }
 
 export type ApiV1BuilderMediaStaffResolveRetrieveError = ApiV1BuilderMediaStaffResolveRetrieveErrors[keyof ApiV1BuilderMediaStaffResolveRetrieveErrors]
@@ -19238,6 +19381,12 @@ export type ApiV1BuilderPresenceDestroyData = {
   query?: never
   url: '/api/v1/builder/presence'
 }
+
+export type ApiV1BuilderPresenceDestroyErrors = {
+  404: ErrorResponse
+}
+
+export type ApiV1BuilderPresenceDestroyError = ApiV1BuilderPresenceDestroyErrors[keyof ApiV1BuilderPresenceDestroyErrors]
 
 export type ApiV1BuilderPresenceDestroyResponses = {
   /**
@@ -19257,6 +19406,7 @@ export type ApiV1BuilderPresenceCreateData = {
 
 export type ApiV1BuilderPresenceCreateErrors = {
   400: ApiValidationError | ApiError | BuilderDocumentInvalidError
+  404: ErrorResponse
 }
 
 export type ApiV1BuilderPresenceCreateError = ApiV1BuilderPresenceCreateErrors[keyof ApiV1BuilderPresenceCreateErrors]
@@ -19274,6 +19424,12 @@ export type ApiV1BuilderPreviewLinksListData = {
   url: '/api/v1/builder/preview-links'
 }
 
+export type ApiV1BuilderPreviewLinksListErrors = {
+  404: ErrorResponse
+}
+
+export type ApiV1BuilderPreviewLinksListError = ApiV1BuilderPreviewLinksListErrors[keyof ApiV1BuilderPreviewLinksListErrors]
+
 export type ApiV1BuilderPreviewLinksListResponses = {
   200: Array<PreviewLink>
 }
@@ -19290,7 +19446,7 @@ export type ApiV1BuilderPreviewLinksCreateData = {
 export type ApiV1BuilderPreviewLinksCreateErrors = {
   400: ApiValidationError | ApiError | BuilderDocumentInvalidError
   404: ErrorResponse
-  409: ErrorResponse
+  409: BuilderRevisionConflict
   503: ErrorResponse
 }
 
@@ -19414,8 +19570,9 @@ export type ApiV1BuilderPublishCreateData = {
 
 export type ApiV1BuilderPublishCreateErrors = {
   400: ApiValidationError | ApiError | BuilderDocumentInvalidError
+  403: ErrorResponse
   404: ErrorResponse
-  409: ErrorResponse
+  409: BuilderRevisionConflict
   503: ErrorResponse
 }
 
@@ -19513,6 +19670,12 @@ export type ApiV1BuilderReleasesListData = {
   url: '/api/v1/builder/releases'
 }
 
+export type ApiV1BuilderReleasesListErrors = {
+  404: ErrorResponse
+}
+
+export type ApiV1BuilderReleasesListError = ApiV1BuilderReleasesListErrors[keyof ApiV1BuilderReleasesListErrors]
+
 export type ApiV1BuilderReleasesListResponses = {
   200: PaginatedReleaseList
 }
@@ -19528,6 +19691,7 @@ export type ApiV1BuilderRollbackCreateData = {
 
 export type ApiV1BuilderRollbackCreateErrors = {
   400: ApiValidationError | ApiError | BuilderDocumentInvalidError
+  403: ErrorResponse
   404: ErrorResponse
   409: ErrorResponse
 }
@@ -19564,6 +19728,12 @@ export type ApiV1BuilderSchedulesListData = {
   url: '/api/v1/builder/schedules'
 }
 
+export type ApiV1BuilderSchedulesListErrors = {
+  404: ErrorResponse
+}
+
+export type ApiV1BuilderSchedulesListError = ApiV1BuilderSchedulesListErrors[keyof ApiV1BuilderSchedulesListErrors]
+
 export type ApiV1BuilderSchedulesListResponses = {
   200: PaginatedScheduleList
 }
@@ -19584,8 +19754,9 @@ export type ApiV1BuilderSchedulesCreateData = {
 
 export type ApiV1BuilderSchedulesCreateErrors = {
   400: ApiValidationError | ApiError | BuilderDocumentInvalidError
+  403: ErrorResponse
   404: ErrorResponse
-  409: ErrorResponse
+  409: BuilderRevisionConflict
   503: ErrorResponse
 }
 
@@ -19608,6 +19779,7 @@ export type ApiV1BuilderSchedulesDestroyData = {
 
 export type ApiV1BuilderSchedulesDestroyErrors = {
   400: ApiValidationError | ApiError
+  403: ErrorResponse
   404: ErrorResponse
   409: ErrorResponse
 }
@@ -19652,6 +19824,7 @@ export type ApiV1BuilderSchedulesPartialUpdateData = {
 
 export type ApiV1BuilderSchedulesPartialUpdateErrors = {
   400: ApiValidationError | ApiError | BuilderDocumentInvalidError
+  403: ErrorResponse
   404: ErrorResponse
   409: ErrorResponse
 }
@@ -19675,6 +19848,7 @@ export type ApiV1BuilderSchedulesAcknowledgeCreateData = {
 
 export type ApiV1BuilderSchedulesAcknowledgeCreateErrors = {
   400: ApiValidationError | ApiError
+  403: ErrorResponse
   404: ErrorResponse
   409: ErrorResponse
 }
@@ -29137,6 +29311,46 @@ export type UpdateTaggedItemResponses = {
 }
 
 export type UpdateTaggedItemResponse = UpdateTaggedItemResponses[keyof UpdateTaggedItemResponses]
+
+export type ApiV1TenantAiUsageRetrieveData = {
+  body?: never
+  headers?: {
+    /**
+         * The agent gateway's shared secret. A request without it is answered 404.
+         */
+    'X-Internal-Token'?: string
+  }
+  path?: never
+  query: {
+    schemaName: string
+  }
+  url: '/api/v1/tenant/ai-usage'
+}
+
+export type ApiV1TenantAiUsageRetrieveResponses = {
+  200: AiBudget
+}
+
+export type ApiV1TenantAiUsageRetrieveResponse = ApiV1TenantAiUsageRetrieveResponses[keyof ApiV1TenantAiUsageRetrieveResponses]
+
+export type ApiV1TenantAiUsageCreateData = {
+  body: AiUsageReportRequest
+  headers?: {
+    /**
+         * The agent gateway's shared secret. A request without it is answered 404.
+         */
+    'X-Internal-Token'?: string
+  }
+  path?: never
+  query?: never
+  url: '/api/v1/tenant/ai-usage'
+}
+
+export type ApiV1TenantAiUsageCreateResponses = {
+  200: AiBudget
+}
+
+export type ApiV1TenantAiUsageCreateResponse = ApiV1TenantAiUsageCreateResponses[keyof ApiV1TenantAiUsageCreateResponses]
 
 export type ApiV1TenantLegalIdentityRetrieveData = {
   body?: never

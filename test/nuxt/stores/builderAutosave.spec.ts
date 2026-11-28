@@ -303,6 +303,50 @@ describe('the autosave', () => {
     expect(saves()[0]!.options.keepalive).toBe(true)
   })
 
+  describe('the revisions a publish, schedule or share names', () => {
+    const CONFLICT = { code: 'revision_conflict', detail: 'x', currentRevision: 7, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T11:00:00+02:00' }
+    const reviewed = (editor: ReturnType<typeof useBuilderEditorStore>) => editor.revisionsOf([HOME])
+
+    it('reads each document\'s revision after its own pending save landed, so the person\'s changes count as reviewed', async () => {
+      const editor = await openHome()
+      const autosave = useBuilderAutosaveStore()
+      changeOnce(editor)
+
+      expect(reviewed(editor)).toEqual({ [HOME]: 3 })
+      await autosave.settle([HOME])
+
+      expect(reviewed(editor)).toEqual({ [HOME]: 4 })
+    })
+
+    it('names no document the editor has not opened', async () => {
+      const editor = await openHome()
+
+      expect(editor.revisionsOf([HOME, 'group:header'])).toEqual({ [HOME]: 3 })
+    })
+
+    it('gives the conflict dialog the document that moved since it was reviewed', async () => {
+      const editor = await openHome()
+      const autosave = useBuilderAutosaveStore()
+      const sent = reviewed(editor)
+      api.routes({ [LIST]: [row], [DETAIL]: envelope(7) })
+
+      expect(await autosave.reportReviewConflict(sent, Object.assign(new Error('Conflict'), { statusCode: 409, data: CONFLICT }))).toBe(true)
+
+      expect(autosave.stateOf(HOME)).toBe('conflict')
+      expect(autosave.conflict).toMatchObject({ key: HOME, currentRevision: 7, updatedBy: { name: 'Nikos' } })
+    })
+
+    it('leaves any other failure, and a conflict where nothing moved, to the caller', async () => {
+      const editor = await openHome()
+      const autosave = useBuilderAutosaveStore()
+      const sent = reviewed(editor)
+
+      expect(await autosave.reportReviewConflict(sent, Object.assign(new Error('Bad'), { statusCode: 400, data: { code: 'revisions_mismatch' } }))).toBe(false)
+      expect(await autosave.reportReviewConflict(sent, Object.assign(new Error('Conflict'), { statusCode: 409, data: CONFLICT }))).toBe(false)
+      expect(autosave.stateOf(HOME)).toBe('saved')
+    })
+  })
+
   describe('settling before a publish', () => {
     it('saves what waits now, without waiting out the delay, and answers that it is saved', async () => {
       const editor = await openHome()

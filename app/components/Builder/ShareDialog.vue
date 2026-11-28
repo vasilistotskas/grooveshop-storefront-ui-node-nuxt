@@ -31,6 +31,10 @@ async function create(): Promise<void> {
       toast.add({ title: t('unsaved.title'), description: t('unsaved.description'), color: 'warning', icon: 'i-lucide-cloud-off' })
       return
     }
+    if (result === 'conflict') {
+      open.value = false
+      return
+    }
     const path = localePath(pathLocation(builderSharePath(result.token, parseBuilderDocumentKey(documentKey.value).name!)))
     created.value = new URL(path, window.location.origin).href
     note.value = ''

@@ -3,6 +3,7 @@ import type { BuilderNode } from '../types/builder'
 import { BUILDER_DOCUMENT_NODE_ID, BUILDER_NODE_ID_PATTERN } from '../constants/builder'
 import { BUILDER_DOCUMENT_KEY_PATTERN, BUILDER_PREVIEW_MAX_DOCUMENTS } from '../constants/builderEditor'
 import { builderPageKind } from '../utils/builderEditor'
+import { zPreviewLinkWriteRequest } from '../openapi/zod.gen'
 
 /** `/api/builder/documents/<key>`: a document key as Django names them. */
 export const ZodBuilderDocumentParams = z.object({
@@ -94,11 +95,14 @@ export const ZodBuilderPreviewLinkParams = z.object({
 /**
  * `POST /api/builder/preview-links`: the documents to freeze behind a link
  * (the page and the section groups around it, as the editor's preview draws
- * them: `BUILDER_PREVIEW_MAX_DOCUMENTS` at most), and an optional note.
+ * them: `BUILDER_PREVIEW_MAX_DOCUMENTS` at most), an optional note, and the
+ * draft revisions the person reviewed (Django's generated shape, so the
+ * route forwards them rather than stripping them).
  */
 export const ZodBuilderPreviewLinkWrite = z.object({
   documents: z.array(z.string().regex(BUILDER_DOCUMENT_KEY_PATTERN)).min(1).max(BUILDER_PREVIEW_MAX_DOCUMENTS),
   note: z.string().max(255).optional(),
+  revisions: zPreviewLinkWriteRequest.shape.revisions,
 })
 
 /** `/api/builder/shared/<token>`: the token of a share link, as Django mints them (URL-safe base64). */

@@ -229,6 +229,18 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     return true
   }
 
+  /**
+   * The draft revision of each named document as this editor holds it: what
+   * the person reviewed. Read after the documents are saved (`settle`), so
+   * their own saves count as reviewed and only someone else's do not.
+   */
+  function revisionsOf(keys: readonly string[]): Record<string, number> {
+    return Object.fromEntries(keys.flatMap((key) => {
+      const document = opened.value[key]
+      return document ? [[key, document.meta.draftRevision]] : []
+    }))
+  }
+
   /** Points the next save of a document at another revision: "keep mine" after a conflict. */
   function rebase(key: string, revision: number): void {
     const document = opened.value[key]
@@ -256,6 +268,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     redo,
     acceptSaved,
     takeTheirs,
+    revisionsOf,
     rebase,
   }
 })

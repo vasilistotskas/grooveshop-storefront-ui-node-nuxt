@@ -65,6 +65,11 @@
                 "tags": [
                     "Agent"
                 ],
+                "security": [
+                    {
+                        "agentAuth": []
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
@@ -86,6 +91,11 @@
                 "summary": "Linked account's favourite products (agent surface)",
                 "tags": [
                     "Agent"
+                ],
+                "security": [
+                    {
+                        "agentAuth": []
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -112,6 +122,11 @@
                 "tags": [
                     "Agent"
                 ],
+                "security": [
+                    {
+                        "agentAuth": []
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
@@ -133,6 +148,11 @@
                 "summary": "Linked account's recent orders (agent surface)",
                 "tags": [
                     "Agent"
+                ],
+                "security": [
+                    {
+                        "agentAuth": []
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -184,6 +204,11 @@
                 "tags": [
                     "Agent staff"
                 ],
+                "security": [
+                    {
+                        "staffAgentAuth": []
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
@@ -228,6 +253,11 @@
                 "summary": "Connected staff member (store-admin agent surface)",
                 "tags": [
                     "Agent staff"
+                ],
+                "security": [
+                    {
+                        "staffAgentAuth": []
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -288,6 +318,11 @@
                 ],
                 "tags": [
                     "Agent staff"
+                ],
+                "security": [
+                    {
+                        "staffAgentAuth": []
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -408,6 +443,11 @@
                 "tags": [
                     "Agent staff"
                 ],
+                "security": [
+                    {
+                        "staffAgentAuth": []
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
@@ -470,6 +510,11 @@
                 ],
                 "tags": [
                     "Agent staff"
+                ],
+                "security": [
+                    {
+                        "staffAgentAuth": []
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -569,6 +614,11 @@
                 "tags": [
                     "Agent staff"
                 ],
+                "security": [
+                    {
+                        "staffAgentAuth": []
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
@@ -648,6 +698,11 @@
                 "tags": [
                     "Agent staff"
                 ],
+                "security": [
+                    {
+                        "staffAgentAuth": []
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
@@ -720,6 +775,11 @@
                 ],
                 "tags": [
                     "Agent staff"
+                ],
+                "security": [
+                    {
+                        "staffAgentAuth": []
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -800,6 +860,11 @@
                 "tags": [
                     "Agent staff"
                 ],
+                "security": [
+                    {
+                        "staffAgentAuth": []
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
@@ -863,6 +928,12 @@
                     "B2B"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -950,6 +1021,12 @@
                     "B2B"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -1059,6 +1136,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -1589,6 +1672,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -1707,6 +1796,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -1821,6 +1916,12 @@
                     "Blog Authors"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -1938,6 +2039,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -2071,6 +2178,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -2170,6 +2283,12 @@
                     "Blog Authors"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -2774,6 +2893,12 @@
                     "Blog Authors"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -3564,6 +3689,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -3682,6 +3813,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -3796,6 +3933,12 @@
                     "Blog Categories"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -3913,6 +4056,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -4046,6 +4195,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -4145,6 +4300,12 @@
                     "Blog Categories"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -4289,6 +4450,12 @@
                     "Blog Categories"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -4469,6 +4636,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -4647,6 +4820,12 @@
                     "Blog Categories"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -5275,6 +5454,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -5454,6 +5639,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -5558,6 +5749,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -5720,6 +5917,12 @@
                     "Blog Categories"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -6670,6 +6873,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -6787,6 +6996,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -6901,6 +7116,12 @@
                     "Blog Comments"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -7017,6 +7238,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -7150,6 +7377,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -7250,6 +7483,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -7317,6 +7556,12 @@
                     "Blog Comments"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -8271,6 +8516,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -9224,6 +9475,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -9325,6 +9582,12 @@
                     "Blog Comments"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -9429,6 +9692,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -10367,6 +10636,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -10990,6 +11265,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -11108,6 +11389,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -11222,6 +11509,12 @@
                     "Blog Post"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -11339,6 +11632,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -11472,6 +11771,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -11571,6 +11876,12 @@
                     "Blog Post"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -11711,6 +12022,12 @@
                     "Blog Posts"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -12275,6 +12592,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -12381,6 +12704,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -12483,6 +12812,12 @@
                     "Blog Posts"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -13097,6 +13432,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -13199,6 +13540,12 @@
                     "Blog Posts"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -13307,6 +13654,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -13920,6 +14273,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -14515,6 +14874,12 @@
                     "Blog Posts"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -15164,6 +15529,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -15282,6 +15653,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -15396,6 +15773,12 @@
                     "Blog Tags"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -15513,6 +15896,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -15646,6 +16035,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -15746,6 +16141,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -15774,6 +16175,61 @@
                         "description": ""
                     },
                     "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/builder/catalogue": {
+            "get": {
+                "operationId": "api_v1_builder_catalogue_retrieve",
+                "description": "`{catalogue, limits, languages}`. `catalogue` is the storefront's own catalogue for this store, the one every save is validated against, as the storefront serves it (its keys are not camelCased): `hash`, `blocks` (each block and section type with its `schema`, `version`, `kinds`, `presets`, `translatable`, `children`, `limits`), `documentKinds`, `templates`, `icons`. A block whose store feature is off is left out, since a save would refuse it. `limits`: the caps every document is held to (`BUILDER_MAX_SECTIONS_PER_DOCUMENT`, `BUILDER_MAX_BLOCKS_PER_NODE`, `BUILDER_MAX_DEPTH`, `BUILDER_MAX_DOCUMENT_BYTES`); a block's own `limits` can only tighten them. `languages`: `base`, the language a draft's settings are written in, and `overlays`, those its `i18n` may hold (the platform's, whatever the store's own default language). 503 `storefront_unavailable` when the storefront cannot answer.",
+                "tags": [
+                    "Builder"
+                ],
+                "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BuilderCatalogue"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "503": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -15853,6 +16309,15 @@
                 ],
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -15883,6 +16348,16 @@
                             }
                         },
                         "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -15905,6 +16380,15 @@
                     "Builder"
                 ],
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -15958,6 +16442,15 @@
                     "Builder"
                 ],
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -16015,6 +16508,16 @@
                             }
                         },
                         "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -16046,6 +16549,15 @@
                     }
                 },
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -16141,6 +16653,15 @@
                     "Builder"
                 ],
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -16243,6 +16764,15 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -16382,6 +16912,15 @@
                 ],
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -16391,6 +16930,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/PaginatedVersionListList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
                                 }
                             }
                         },
@@ -16433,6 +16982,15 @@
                     "Builder"
                 ],
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -16505,6 +17063,15 @@
                 },
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -16550,6 +17117,16 @@
                         "description": ""
                     },
                     "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -16605,6 +17182,15 @@
                     "Builder"
                 ],
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -16679,6 +17265,15 @@
                 ],
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -16688,6 +17283,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/BuilderFeatures"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
                                 }
                             }
                         },
@@ -16763,6 +17368,15 @@
                 ],
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -16789,6 +17403,16 @@
                                             "$ref": "#/components/schemas/ApiError"
                                         }
                                     ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
                                 }
                             }
                         },
@@ -16832,6 +17456,15 @@
                 ],
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -16858,6 +17491,16 @@
                                             "$ref": "#/components/schemas/ApiError"
                                         }
                                     ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
                                 }
                             }
                         },
@@ -16908,6 +17551,12 @@
                     "Builder"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -17008,6 +17657,15 @@
                 ],
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -17017,6 +17675,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/PaginatedAssetList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
                                 }
                             }
                         },
@@ -17041,6 +17709,15 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -17082,6 +17759,26 @@
                             }
                         },
                         "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -17111,6 +17808,15 @@
                     "Builder media"
                 ],
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -17183,6 +17889,15 @@
                 },
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -17233,6 +17948,16 @@
                             }
                         },
                         "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             },
@@ -17261,6 +17986,15 @@
                     "Builder media"
                 ],
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -17305,6 +18039,16 @@
                             }
                         },
                         "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -17327,6 +18071,15 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -17360,6 +18113,26 @@
                         "description": ""
                     },
                     "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -17409,6 +18182,12 @@
                     "Builder media"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -17473,6 +18252,15 @@
                 ],
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -17503,6 +18291,16 @@
                             }
                         },
                         "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -17525,6 +18323,15 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -17559,6 +18366,16 @@
                             }
                         },
                         "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             },
@@ -17570,12 +18387,31 @@
                 ],
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
                 "responses": {
                     "204": {
                         "description": "No response body"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -17588,6 +18424,15 @@
                     "Builder"
                 ],
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -17605,12 +18450,22 @@
                             }
                         },
                         "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             },
             "post": {
                 "operationId": "api_v1_builder_preview_links_create",
-                "description": "Freeze the current drafts of the named documents behind a link anyone can open without signing in, for `BUILDER_PREVIEW_LINK_TTL_SECONDS`. Every draft is validated like a save (400 `invalid_document` with each problem's `document`). The `token` is in this answer only; open `published`-style at `preview/<token>/<pageKey>`.",
+                "description": "Freeze the current drafts of the named documents behind a link anyone can open without signing in, for `BUILDER_PREVIEW_LINK_TTL_SECONDS` (an AI app's, credited to it in `agent`: `BUILDER_AGENT_PREVIEW_LINK_TTL_SECONDS`). Every draft is validated like a save (400 `invalid_document` with each problem's `document`). The `token` is in this answer only; open `published`-style at `preview/<token>/<pageKey>`.",
                 "tags": [
                     "Builder"
                 ],
@@ -17625,6 +18480,15 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -17664,7 +18528,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/BuilderRevisionConflict"
                                 }
                             }
                         },
@@ -17719,6 +18583,15 @@
                     "Builder"
                 ],
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -17775,6 +18648,12 @@
                     "Builder media"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -17856,6 +18735,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -17902,6 +18787,15 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -17979,6 +18873,15 @@
                 },
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -18017,13 +18920,23 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/BuilderRevisionConflict"
                                 }
                             }
                         },
                         "description": ""
                     },
                     "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -18049,7 +18962,7 @@
         "/api/v1/builder/publish/check": {
             "post": {
                 "operationId": "api_v1_builder_publish_check_create",
-                "description": "What `POST publish` of the same documents would do, without doing it: `ok`, the documents whose draft differs from the released version (`changed`), and every problem with its `document` (a draft that fails validation, a reference that no longer exists, `nothing_to_publish`). Same permission as the publish; stores nothing and takes no lock. An unknown document is `404`; no catalogue is `503`.",
+                "description": "What `POST publish` of the same documents would do, without doing it: `ok`, the documents whose draft differs from the released version (`changed`), and every problem with its `document` (a draft that fails validation, a reference that no longer exists, `nothing_to_publish`). Same permission as the publish for a person; an AI app, which never publishes, needs the change permission. Stores nothing and takes no lock. An unknown document is `404`; no catalogue is `503`.",
                 "tags": [
                     "Builder"
                 ],
@@ -18064,6 +18977,15 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -18148,6 +19070,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -18192,6 +19120,12 @@
                     "Builder"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -18274,6 +19208,15 @@
                 ],
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -18283,6 +19226,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/PaginatedReleaseList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
                                 }
                             }
                         },
@@ -18309,6 +19262,15 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -18355,6 +19317,16 @@
                         "description": ""
                     },
                     "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -18435,6 +19407,15 @@
                 ],
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -18444,6 +19425,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/PaginatedScheduleList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
                                 }
                             }
                         },
@@ -18495,6 +19486,15 @@
                 },
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -18533,13 +19533,23 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/BuilderRevisionConflict"
                                 }
                             }
                         },
                         "description": ""
                     },
                     "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -18588,6 +19598,15 @@
                     "Builder"
                 ],
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -18650,6 +19669,15 @@
                 },
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -18703,6 +19731,16 @@
                             }
                         },
                         "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             },
@@ -18731,6 +19769,15 @@
                     "Builder"
                 ],
                 "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -18774,6 +19821,16 @@
                         "description": ""
                     },
                     "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -18813,6 +19870,15 @@
                 ],
                 "security": [
                     {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -18855,6 +19921,16 @@
                         "description": ""
                     },
                     "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -18895,6 +19971,9 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "staffTokenAuth": []
+                    },
                     {}
                 ],
                 "responses": {
@@ -18933,6 +20012,11 @@
                 "tags": [
                     "Builder"
                 ],
+                "security": [
+                    {
+                        "staffTokenAuth": []
+                    }
+                ],
                 "responses": {
                     "204": {
                         "description": "No response body"
@@ -18968,6 +20052,12 @@
                     "Cart"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -19045,6 +20135,12 @@
                     "Cart"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -19140,6 +20236,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -19234,6 +20336,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -19281,6 +20389,12 @@
                     "Cart"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -19405,6 +20519,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -19509,6 +20629,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -19611,6 +20737,12 @@
                     "Cart"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -20319,6 +21451,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -20440,6 +21578,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -20574,6 +21718,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -20693,6 +21843,12 @@
                     }
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -20844,6 +22000,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -20961,6 +22123,12 @@
                     "Cart Items"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -21592,6 +22760,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -21714,6 +22888,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -21830,6 +23010,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -21925,6 +23111,12 @@
                     "Cart"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -22031,6 +23223,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -22093,6 +23291,12 @@
                     }
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -22257,6 +23461,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -22375,6 +23585,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -22481,6 +23697,12 @@
                     "Content Page"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -22590,6 +23812,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -22715,6 +23943,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -22806,6 +24040,12 @@
                     "Content Page"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -23633,6 +24873,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -23751,6 +24997,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -23859,6 +25111,12 @@
                     "Countries"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -23970,6 +25228,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -24097,6 +25361,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -24190,6 +25460,12 @@
                     "Countries"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -24949,6 +26225,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -25182,6 +26464,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -25245,6 +26533,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -25425,6 +26719,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -25524,6 +26824,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -25604,8 +26910,8 @@
         "/api/v1/giftcard/purchase": {
             "post": {
                 "operationId": "purchaseGiftCard",
-                "description": "Αγορά δωροκάρτας (πληρωμή Stripe)",
-                "summary": "Αγορά δωροκάρτας (πληρωμή Stripe)",
+                "description": "Αγορά δωροκάρτας (ηλεκτρονική πληρωμή)",
+                "summary": "Αγορά δωροκάρτας (ηλεκτρονική πληρωμή)",
                 "tags": [
                     "Gift Cards"
                 ],
@@ -25630,6 +26936,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -25719,6 +27031,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -25804,6 +27122,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -25849,6 +27173,12 @@
                     "Loyalty"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -25953,6 +27283,12 @@
                     "Loyalty"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -26061,6 +27397,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -26144,6 +27486,12 @@
                     "Loyalty"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -26243,6 +27591,12 @@
                     "Loyalty"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -26410,6 +27764,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -26536,6 +27896,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -27170,6 +28536,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -27277,6 +28649,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -27383,6 +28761,12 @@
                     }
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -27508,6 +28892,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -27600,6 +28990,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -27649,6 +29045,12 @@
                     "Notification Users"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -27733,6 +29135,12 @@
                     "Notification Users"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -27838,6 +29246,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -27942,6 +29356,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -28025,6 +29445,12 @@
                     "Notification Users"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -29226,6 +30652,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -29342,6 +30774,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -30454,6 +31892,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -30569,6 +32013,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -30672,6 +32122,12 @@
                     }
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -30788,6 +32244,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -30903,6 +32365,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -31036,6 +32504,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -31136,6 +32610,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -31223,6 +32703,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -31353,6 +32839,12 @@
                     }
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -31498,6 +32990,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -31631,6 +33129,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -31766,6 +33270,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -31876,6 +33386,12 @@
                     "Orders"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -31989,6 +33505,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -32101,6 +33623,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -32202,6 +33730,12 @@
                     "Orders"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -32325,6 +33859,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -32436,6 +33976,12 @@
                     "Orders"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -32559,6 +34105,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -33759,6 +35311,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -33853,6 +35411,12 @@
                     "Orders"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -33955,6 +35519,12 @@
                     "Orders"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -34466,6 +36036,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -34584,6 +36160,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -34690,6 +36272,12 @@
                     "Payment methods"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -34799,6 +36387,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -34924,6 +36518,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -35015,6 +36615,12 @@
                     "Payment methods"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -36115,6 +37721,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -36233,6 +37845,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -36347,6 +37965,12 @@
                     "Products"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -36464,6 +38088,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -36597,6 +38227,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -36697,6 +38333,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -36787,6 +38429,12 @@
                     "Products"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -36894,6 +38542,12 @@
                     "Products"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -37065,6 +38719,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -37178,6 +38838,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -37283,6 +38949,12 @@
                     "Products"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -37400,6 +39072,12 @@
                     "Products"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -37623,6 +39301,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -37739,6 +39423,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -37886,6 +39576,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -37968,6 +39664,12 @@
                     "Product Alerts"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -38388,6 +40090,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -38484,6 +40192,12 @@
                     "Product Attributes"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -38600,6 +40314,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -38695,6 +40415,12 @@
                     "Product Attributes"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -38809,6 +40535,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -38908,6 +40640,12 @@
                     "Product Attributes"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -39289,6 +41027,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -39385,6 +41129,12 @@
                     "Product Attributes"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -39501,6 +41251,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -39596,6 +41352,12 @@
                     "Product Attributes"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -39710,6 +41472,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -39809,6 +41577,12 @@
                     "Product Attributes"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -39949,6 +41723,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -40065,6 +41845,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -40132,6 +41918,12 @@
                     "Brands"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -40787,6 +42579,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -40905,6 +42703,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -41019,6 +42823,12 @@
                     "Product Categories"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -41136,6 +42946,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -41269,6 +43085,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -41369,6 +43191,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -41418,6 +43246,12 @@
                     "Product Categories"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -41667,6 +43501,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -41785,6 +43625,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -41899,6 +43745,12 @@
                     "Product Category Images"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -42016,6 +43868,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -42149,6 +44007,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -42249,6 +44113,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -42317,6 +44187,12 @@
                     }
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -42496,6 +44372,12 @@
                     "Product Category Images"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -42679,6 +44561,12 @@
                     "Product Category Images"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -43024,6 +44912,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -43141,6 +45035,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -43247,6 +45147,12 @@
                     "Product Favourites"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -43355,6 +45261,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -43480,6 +45392,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -43572,6 +45490,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -43631,6 +45555,12 @@
                     "Product Favourites"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -43913,6 +45843,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -45049,6 +46985,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -45304,6 +47246,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -45422,6 +47370,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -45536,6 +47490,12 @@
                     "Product Images"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -45653,6 +47613,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -45786,6 +47752,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -45885,6 +47857,12 @@
                     "Product Images"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -46605,6 +48583,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -46723,6 +48707,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -46837,6 +48827,12 @@
                     "Product Reviews"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -46954,6 +48950,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -47087,6 +49089,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -47187,6 +49195,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -47246,6 +49260,12 @@
                     "Product Reviews"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -47341,6 +49361,12 @@
                     "Product Reviews"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -47441,6 +49467,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -47512,6 +49544,12 @@
                     "Promotions"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -47621,6 +49659,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -47695,6 +49739,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -48031,6 +50081,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -48149,6 +50205,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -48257,6 +50319,12 @@
                     "Regions"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -48368,6 +50436,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -48495,6 +50569,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -48588,6 +50668,12 @@
                     "Regions"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -48684,6 +50770,12 @@
                     "Geography"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -48799,6 +50891,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -48894,6 +50992,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -48957,6 +51061,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -49236,6 +51346,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -49315,6 +51431,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -49342,6 +51464,12 @@
                     "Settings"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -49394,6 +51522,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -49441,6 +51575,12 @@
                     "Settings"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -49500,6 +51640,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -49547,6 +51693,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -49577,6 +51729,12 @@
                     "ACS pickup lists"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -49620,6 +51778,12 @@
                     "ACS shipments"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -49666,6 +51830,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -49709,6 +51879,12 @@
                     "ACS shipments"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -49838,6 +52014,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -49875,6 +52057,12 @@
                     "api"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -49946,6 +52134,12 @@
                     "ACS stations"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -50099,6 +52293,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -50207,6 +52407,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -50314,6 +52520,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -50419,6 +52631,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -50463,6 +52681,12 @@
                     "BoxNow shipments"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -50515,6 +52739,12 @@
                     "Shipping"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -50620,6 +52850,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -50678,6 +52914,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -50727,6 +52969,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -50774,6 +53022,12 @@
                     "api"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -51294,6 +53548,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -51412,6 +53672,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -51526,6 +53792,12 @@
                     "Tags"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -51643,6 +53915,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -51776,6 +54054,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -51875,6 +54159,12 @@
                     "Tags"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -52245,6 +54535,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -52363,6 +54659,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -52477,6 +54779,12 @@
                     "Tagged Items"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -52594,6 +54902,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -52727,6 +55041,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -52827,6 +55147,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -52867,6 +55193,100 @@
                 }
             }
         },
+        "/api/v1/tenant/ai-usage": {
+            "get": {
+                "operationId": "api_v1_tenant_ai_usage_retrieve",
+                "description": "The store's AI tokens this calendar month and its budget. For the agent gateway only: it must send the shared secret in `X-Internal-Token`; any other caller gets 404.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Internal-Token",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The agent gateway's shared secret. A request without it is answered 404."
+                    },
+                    {
+                        "in": "query",
+                        "name": "schemaName",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Tenant"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AIBudget"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "api_v1_tenant_ai_usage_create",
+                "description": "Records one model turn made with the store's own AI key and answers the month after it. For the agent gateway only: it must send the shared secret in `X-Internal-Token`; any other caller gets 404.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Internal-Token",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The agent gateway's shared secret. A request without it is answered 404."
+                    }
+                ],
+                "tags": [
+                    "Tenant"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AIUsageReportRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AIUsageReportRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AIUsageReportRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AIBudget"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/tenant/legal-identity": {
             "get": {
                 "operationId": "api_v1_tenant_legal_identity_retrieve",
@@ -52875,6 +55295,12 @@
                     "Tenant"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -52902,6 +55328,12 @@
                     "Tenant"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -52963,6 +55395,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -52999,6 +55437,12 @@
                     "Texts"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -53124,6 +55568,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -53239,6 +55689,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -53353,6 +55809,12 @@
                     }
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -53485,6 +55947,12 @@
                     }
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -53674,6 +56142,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -53862,6 +56336,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -53983,6 +56463,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -54162,6 +56648,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -54279,6 +56771,12 @@
                     "User Accounts"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -54420,6 +56918,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -54609,6 +57113,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -54797,6 +57307,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -54972,6 +57488,12 @@
                     "User Accounts"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -55161,6 +57683,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -55349,6 +57877,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -55450,6 +57984,12 @@
                     "User Accounts"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -56021,6 +58561,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -56138,6 +58684,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -56252,6 +58804,12 @@
                     "User Addresses"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -56368,6 +58926,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -56501,6 +59065,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -56601,6 +59171,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -56668,6 +59244,12 @@
                     "User Addresses"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -56753,6 +59335,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -56796,6 +59384,12 @@
                     }
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -57266,6 +59860,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -57383,6 +59983,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -57497,6 +60103,12 @@
                     "User Subscription"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -57613,6 +60225,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -57746,6 +60364,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -57846,6 +60470,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -57913,6 +60543,12 @@
                     "User Subscriptions"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -58027,6 +60663,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -58171,6 +60813,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     },
                     {}
@@ -58226,6 +60874,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     },
@@ -58651,6 +61305,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -58768,6 +61428,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -58882,6 +61548,12 @@
                     "Subscription Topics"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -58998,6 +61670,12 @@
                     "required": true
                 },
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -59131,6 +61809,12 @@
                 },
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -59231,6 +61915,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -59298,6 +61988,12 @@
                     "Subscription Topics"
                 ],
                 "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
                     {
                         "cookieAuth": []
                     }
@@ -59411,6 +62107,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -59510,6 +62212,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -59608,6 +62316,12 @@
                 ],
                 "security": [
                     {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
                         "cookieAuth": []
                     }
                 ],
@@ -59675,6 +62389,70 @@
     },
     "components": {
         "schemas": {
+            "AIBudget": {
+                "type": "object",
+                "description": "A store's AI tokens this calendar month and the budget they meet.",
+                "properties": {
+                    "monthTokens": {
+                        "type": "integer"
+                    },
+                    "monthlyTokenBudget": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "exhausted": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "exhausted",
+                    "monthTokens",
+                    "monthlyTokenBudget"
+                ]
+            },
+            "AIFeatureEnum": {
+                "enum": [
+                    "chat"
+                ],
+                "type": "string",
+                "description": "* `chat` - Συνομιλία καταστήματος"
+            },
+            "AIUsageReportRequest": {
+                "type": "object",
+                "description": "One model turn the agent gateway made with a store's AI key.",
+                "properties": {
+                    "schemaName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 63
+                    },
+                    "feature": {
+                        "$ref": "#/components/schemas/AIFeatureEnum"
+                    },
+                    "model": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                    },
+                    "inputTokens": {
+                        "type": "integer",
+                        "maximum": 1000000000,
+                        "minimum": 0
+                    },
+                    "outputTokens": {
+                        "type": "integer",
+                        "maximum": 1000000000,
+                        "minimum": 0
+                    }
+                },
+                "required": [
+                    "feature",
+                    "inputTokens",
+                    "model",
+                    "outputTokens",
+                    "schemaName"
+                ]
+            },
             "AcsAddressValidationRequestRequest": {
                 "type": "object",
                 "description": "Free-text address payload — ACS does its own parsing.",
@@ -63821,6 +66599,43 @@
                     "name"
                 ]
             },
+            "BuilderCatalogue": {
+                "type": "object",
+                "description": "``GET catalogue``: what a document of this store is validated\nagainst.",
+                "properties": {
+                    "catalogue": {
+                        "type": "object",
+                        "properties": {
+                            "hash": {
+                                "type": "string"
+                            },
+                            "blocks": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        },
+                        "required": [
+                            "hash",
+                            "blocks"
+                        ],
+                        "additionalProperties": true
+                    },
+                    "limits": {
+                        "$ref": "#/components/schemas/CatalogueLimits"
+                    },
+                    "languages": {
+                        "$ref": "#/components/schemas/CatalogueLanguages"
+                    }
+                },
+                "required": [
+                    "catalogue",
+                    "languages",
+                    "limits"
+                ]
+            },
             "BuilderDocumentInvalidCodeEnum": {
                 "enum": [
                     "invalid_document"
@@ -65346,6 +68161,49 @@
                         "description": "Πόντοι πιστότητας που θα εξαργυρώσει ο αγοραστής κατά τη δημιουργία της παραγγελίας· από το οφειλόμενο ποσό αφαιρείται η έκπτωση που προκύπτει. Στείλτε την ίδια τιμή στο σώμα της δημιουργίας παραγγελίας. Απαιτεί πιστοποιημένο αίτημα."
                     }
                 }
+            },
+            "CatalogueLanguages": {
+                "type": "object",
+                "properties": {
+                    "base": {
+                        "type": "string",
+                        "description": "The language a draft's settings are written in."
+                    },
+                    "overlays": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "The languages a draft's `i18n` overlay may hold."
+                    }
+                },
+                "required": [
+                    "base",
+                    "overlays"
+                ]
+            },
+            "CatalogueLimits": {
+                "type": "object",
+                "properties": {
+                    "maxSectionsPerDocument": {
+                        "type": "integer"
+                    },
+                    "maxBlocksPerNode": {
+                        "type": "integer"
+                    },
+                    "maxDepth": {
+                        "type": "integer"
+                    },
+                    "maxDocumentBytes": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "maxBlocksPerNode",
+                    "maxDepth",
+                    "maxDocumentBytes",
+                    "maxSectionsPerDocument"
+                ]
             },
             "CheckoutQuote": {
                 "type": "object",
@@ -74625,6 +77483,12 @@
                         "nullable": true,
                         "readOnly": true
                     },
+                    "agent": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true,
+                        "description": "The AI app that made this link for `createdBy`, by the name it had then; null when the person made it."
+                    },
                     "createdAt": {
                         "type": "string",
                         "format": "date-time",
@@ -74638,6 +77502,7 @@
                     }
                 },
                 "required": [
+                    "agent",
                     "createdAt",
                     "createdBy",
                     "documents",
@@ -74677,6 +77542,12 @@
                         "nullable": true,
                         "readOnly": true
                     },
+                    "agent": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true,
+                        "description": "The AI app that made this link for `createdBy`, by the name it had then; null when the person made it."
+                    },
                     "createdAt": {
                         "type": "string",
                         "format": "date-time",
@@ -74690,6 +77561,7 @@
                     }
                 },
                 "required": [
+                    "agent",
                     "createdAt",
                     "createdBy",
                     "documents",
@@ -74713,6 +77585,14 @@
                         "type": "string",
                         "default": "",
                         "maxLength": 255
+                    },
+                    "revisions": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "description": "The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. When sent it names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`."
                     }
                 },
                 "required": [
@@ -79456,6 +82336,14 @@
                         "type": "string",
                         "default": "",
                         "maxLength": 255
+                    },
+                    "revisions": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "description": "The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. When sent it names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`."
                     }
                 },
                 "required": [
@@ -80760,6 +83648,14 @@
                         "type": "string",
                         "default": "",
                         "maxLength": 255
+                    },
+                    "revisions": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "description": "The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. When sent it names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`."
                     }
                 },
                 "required": [
@@ -84737,6 +87633,12 @@
                         "nullable": true,
                         "readOnly": true
                     },
+                    "agent": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true,
+                        "description": "The AI app that made this version for `createdBy`, by the name it had then; null when the person made it."
+                    },
                     "sizeBytes": {
                         "type": "integer",
                         "readOnly": true,
@@ -84766,6 +87668,7 @@
                     }
                 },
                 "required": [
+                    "agent",
                     "blockTypes",
                     "catalogueHash",
                     "createdAt",
@@ -84823,6 +87726,12 @@
                         "nullable": true,
                         "readOnly": true
                     },
+                    "agent": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true,
+                        "description": "The AI app that made this version for `createdBy`, by the name it had then; null when the person made it."
+                    },
                     "sizeBytes": {
                         "type": "integer",
                         "readOnly": true,
@@ -84845,6 +87754,7 @@
                     }
                 },
                 "required": [
+                    "agent",
                     "blockTypes",
                     "catalogueHash",
                     "createdAt",
@@ -85152,10 +88062,30 @@
             }
         },
         "securitySchemes": {
+            "agentAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "An access token the store issued to an AI agent for a shopper, bound to this store's /mcp."
+            },
             "cookieAuth": {
                 "type": "apiKey",
                 "in": "cookie",
                 "name": "sessionid"
+            },
+            "staffAgentAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "An access token the platform issued to an AI app for a staff member, bound to this store's /mcp/admin."
+            },
+            "staffTokenAuth": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "Authorization",
+                "description": "Token-based authentication with required prefix \"StaffBearer\""
+            },
+            "tokenAuth": {
+                "type": "http",
+                "scheme": "bearer"
             }
         }
     }

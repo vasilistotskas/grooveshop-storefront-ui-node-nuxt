@@ -3,6 +3,31 @@
 import * as z from 'zod'
 
 /**
+ * A store's AI tokens this calendar month and the budget they meet.
+ */
+export const zAiBudget = z.object({
+  monthTokens: z.int(),
+  monthlyTokenBudget: z.int().nullable(),
+  exhausted: z.boolean(),
+})
+
+/**
+ * * `chat` - Συνομιλία καταστήματος
+ */
+export const zAiFeatureEnum = z.enum(['chat'])
+
+/**
+ * One model turn the agent gateway made with a store's AI key.
+ */
+export const zAiUsageReportRequest = z.object({
+  schemaName: z.string().min(1).max(63),
+  feature: zAiFeatureEnum,
+  model: z.string().min(1).max(128),
+  inputTokens: z.int().gte(0).lte(1000000000),
+  outputTokens: z.int().gte(0).lte(1000000000),
+})
+
+/**
  * Free-text address payload — ACS does its own parsing.
  */
 export const zAcsAddressValidationRequestRequest = z.object({
@@ -850,6 +875,31 @@ export const zCartItemCreateRequest = z.object({
 export const zCartItemUpdateRequest = z.object({
   quantity: z.int().gte(0).lte(2147483647).optional(),
   recommendationImpressionId: z.uuid().nullish(),
+})
+
+export const zCatalogueLanguages = z.object({
+  base: z.string(),
+  overlays: z.array(z.string()),
+})
+
+export const zCatalogueLimits = z.object({
+  maxSectionsPerDocument: z.int(),
+  maxBlocksPerNode: z.int(),
+  maxDepth: z.int(),
+  maxDocumentBytes: z.int(),
+})
+
+/**
+ * ``GET catalogue``: what a document of this store is validated
+ * against.
+ */
+export const zBuilderCatalogue = z.object({
+  catalogue: z.object({
+    hash: z.string(),
+    blocks: z.array(z.record(z.string(), z.unknown())),
+  }),
+  limits: zCatalogueLimits,
+  languages: zCatalogueLanguages,
 })
 
 export const zCheckpointWriteRequest = z.object({
@@ -2718,6 +2768,7 @@ export const zPreviewCopyRequest = z.object({
 export const zPreviewLinkWriteRequest = z.object({
   documents: z.array(z.string().min(1).max(80)),
   note: z.string().max(255).optional().default(''),
+  revisions: z.record(z.string(), z.int().gte(0)).optional(),
 })
 
 export const zPreviewResolveRequest = z.object({
@@ -3343,6 +3394,7 @@ export const zPublishVersionWriteRequest = z.object({
 export const zPublishWriteRequest = z.object({
   documents: z.array(z.string().min(1).max(80)),
   note: z.string().max(255).optional().default(''),
+  revisions: z.record(z.string(), z.int().gte(0)).optional(),
 })
 
 export const zPublishedPageEntry = z.object({
@@ -3793,6 +3845,7 @@ export const zScheduleWriteRequest = z.object({
   documents: z.array(z.string().min(1).max(80)),
   scheduledFor: z.iso.datetime({ offset: true }),
   note: z.string().max(255).optional().default(''),
+  revisions: z.record(z.string(), z.int().gte(0)).optional(),
 })
 
 /**
@@ -5150,6 +5203,7 @@ export const zPreviewLink = z.object({
   documents: z.array(z.string()).readonly(),
   note: z.string().max(255).optional(),
   createdBy: zStaff.nullable(),
+  agent: z.string().readonly().nullable(),
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   expiresAt: z.iso.datetime({ offset: true }),
 })
@@ -5163,6 +5217,7 @@ export const zPreviewLinkCreated = z.object({
   documents: z.array(z.string()).readonly(),
   note: z.string().max(255).optional(),
   createdBy: zStaff.nullable(),
+  agent: z.string().readonly().nullable(),
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   expiresAt: z.iso.datetime({ offset: true }),
 })
@@ -6891,6 +6946,7 @@ export const zVersionDetail = z.object({
   note: z.string().readonly(),
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   createdBy: zStaff.nullable(),
+  agent: z.string().readonly().nullable(),
   sizeBytes: z.int().readonly(),
   blockTypes: z.array(z.string().max(80)).readonly(),
   catalogueHash: z.string().readonly(),
@@ -6907,6 +6963,7 @@ export const zVersionList = z.object({
   note: z.string().readonly(),
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   createdBy: zStaff.nullable(),
+  agent: z.string().readonly().nullable(),
   sizeBytes: z.int().readonly(),
   blockTypes: z.array(z.string().max(80)).readonly(),
   catalogueHash: z.string().readonly(),
@@ -11977,6 +12034,8 @@ export const zUpdateBlogTagQuery = z.object({
 })
 
 export const zUpdateBlogTagResponse = zBlogTagDetail
+
+export const zApiV1BuilderCatalogueRetrieveResponse = zBuilderCatalogue
 
 export const zApiV1BuilderDocumentsListQuery = z.object({
   kind: z.enum([
@@ -17416,6 +17475,24 @@ export const zUpdateTaggedItemQuery = z.object({
 })
 
 export const zUpdateTaggedItemResponse = zTaggedItemDetail
+
+export const zApiV1TenantAiUsageRetrieveHeaders = z.object({
+  'X-Internal-Token': z.string().optional(),
+})
+
+export const zApiV1TenantAiUsageRetrieveQuery = z.object({
+  schemaName: z.string(),
+})
+
+export const zApiV1TenantAiUsageRetrieveResponse = zAiBudget
+
+export const zApiV1TenantAiUsageCreateBody = zAiUsageReportRequest
+
+export const zApiV1TenantAiUsageCreateHeaders = z.object({
+  'X-Internal-Token': z.string().optional(),
+})
+
+export const zApiV1TenantAiUsageCreateResponse = zAiBudget
 
 export const zApiV1TenantLegalIdentityRetrieveResponse = zMerchantLegalIdentity
 

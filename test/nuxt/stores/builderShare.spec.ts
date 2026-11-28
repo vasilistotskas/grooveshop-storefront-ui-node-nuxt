@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { createPinia, setActivePinia } from 'pinia'
+import { useBuilderEditorStore } from '~/stores/builderEditor'
 import { failWith } from '~~/test/helpers/api'
 import { useBuilderAutosaveStore } from '~/stores/builderAutosave'
 import { useBuilderShareStore } from '~/stores/builderShare'
@@ -19,6 +20,7 @@ const link = (id: number) => ({
   documents: DOCUMENTS,
   note: '',
   createdBy: null,
+  agent: null,
   createdAt: '2026-11-03T10:00:00+02:00',
   expiresAt: '2026-11-10T10:00:00+02:00',
 })
@@ -66,7 +68,47 @@ describe('making a link', () => {
 
     await useBuilderShareStore().create(DOCUMENTS, '')
 
-    expect(api.callsTo('/api/builder/preview-links')[0]!.options.body).toEqual({ documents: DOCUMENTS })
+    expect(api.callsTo('/api/builder/preview-links')[0]!.options.body).toMatchObject({ documents: DOCUMENTS })
+  })
+})
+
+describe('the revisions reviewed', () => {
+  it('sends the draft revision of each document the editor holds, read after the saves', async () => {
+    const autosave = useBuilderAutosaveStore()
+    vi.spyOn(autosave, 'save').mockResolvedValue()
+    vi.spyOn(autosave, 'stateOf').mockReturnValue('saved')
+    const revisionsOf = vi.spyOn(useBuilderEditorStore(), 'revisionsOf').mockReturnValue({ 'template:home': 4, 'group:header': 2 })
+
+    await useBuilderShareStore().create(DOCUMENTS, '')
+
+    expect(revisionsOf).toHaveBeenCalledWith(DOCUMENTS)
+    expect(api.callsTo('/api/builder/preview-links')[0]!.options.body).toEqual({ documents: DOCUMENTS, revisions: { 'template:home': 4, 'group:header': 2 } })
+  })
+
+  it('hands a draft that moved since to the conflict dialog and makes no link', async () => {
+    const autosave = useBuilderAutosaveStore()
+    vi.spyOn(autosave, 'save').mockResolvedValue()
+    vi.spyOn(autosave, 'stateOf').mockReturnValue('saved')
+    vi.spyOn(useBuilderEditorStore(), 'revisionsOf').mockReturnValue({ 'template:home': 4 })
+    const conflict = { code: 'revision_conflict', detail: 'x', currentRevision: 7, updatedBy: null, updatedAt: '2026-11-03T10:00:00+02:00' }
+    api.routes({ '/api/builder/preview-links': failWith(409, conflict) })
+    const report = vi.spyOn(autosave, 'reportReviewConflict').mockResolvedValue(true)
+    const share = useBuilderShareStore()
+
+    expect(await share.create(DOCUMENTS, '')).toBe('conflict')
+
+    expect(report).toHaveBeenCalledWith({ 'template:home': 4 }, expect.objectContaining({ statusCode: 409 }))
+    expect(share.links).toHaveLength(0)
+  })
+
+  it('rejects when the refusal is not a conflict, for the caller to say', async () => {
+    const autosave = useBuilderAutosaveStore()
+    vi.spyOn(autosave, 'save').mockResolvedValue()
+    vi.spyOn(autosave, 'stateOf').mockReturnValue('saved')
+    vi.spyOn(autosave, 'reportReviewConflict').mockResolvedValue(false)
+    api.routes({ '/api/builder/preview-links': failWith(400, { code: 'revisions_mismatch' }) })
+
+    await expect(useBuilderShareStore().create(DOCUMENTS, '')).rejects.toMatchObject({ statusCode: 400 })
   })
 })
 

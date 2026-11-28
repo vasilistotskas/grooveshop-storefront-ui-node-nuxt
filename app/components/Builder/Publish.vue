@@ -150,6 +150,7 @@ function begin(): void {
 const formatTime = (iso: string) => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
 
 async function publish(): Promise<void> {
+  let reviewed: Record<string, number> = {}
   const documents = picked.value.filter(key => keys.value.includes(key))
   if (documents.length === 0) return
   atInvalid.value = when.value === 'later' && (!at.value || at.value.compare(earliest()) <= 0)
@@ -162,18 +163,25 @@ async function publish(): Promise<void> {
       unsaved.value = documents.filter(key => autosave.stateOf(key) !== 'saved')
       return
     }
+    // After the settle: the person's own saves count as reviewed.
+    reviewed = store.revisionsOf(documents)
     if (when.value === 'later') {
-      const schedule = await $api('/api/builder/schedules', { method: 'POST', body: { documents, scheduledFor: toZoned(at.value!, timeZone).toAbsoluteString(), note: note.value.trim() } })
+      const schedule = await $api('/api/builder/schedules', { method: 'POST', body: { documents, scheduledFor: toZoned(at.value!, timeZone).toAbsoluteString(), note: note.value.trim(), revisions: reviewed } })
       open.value = false
       toast.add({ title: t('scheduled.title'), description: t('scheduled.description', { when: formatTime(schedule.scheduledFor) }), color: 'success', icon: 'i-lucide-calendar-check' })
       return
     }
-    const release = await $api('/api/builder/publish', { method: 'POST', body: { documents, note: note.value.trim() } })
+    const release = await $api('/api/builder/publish', { method: 'POST', body: { documents, note: note.value.trim(), revisions: reviewed } })
     await store.refresh(documents)
     open.value = false
     toast.add({ title: t('done.title'), description: t('done.description', { number: release.number }), color: 'success', icon: 'i-lucide-circle-check' })
   }
   catch (error) {
+    // A draft moved since the person reviewed it: the conflict dialog shows the change first.
+    if (await autosave.reportReviewConflict(reviewed, error)) {
+      open.value = false
+      return
+    }
     const refused = refusalOf(error)
     if (refused) problems.value = refused
     else notify('builder:publish', error, { title: t('failed') })

@@ -4,8 +4,9 @@ import { defineEventHandler, readValidatedBody, setResponseStatus, useRuntimeCon
  * Freezes the saved drafts of the documents named behind a link anyone can
  * open without signing in, for as long as Django keeps it
  * (`BUILDER_PREVIEW_LINK_TTL_SECONDS`). Django checks every draft like a
- * save (400 `invalid_document`, each problem with its document), returned as
- * it is. The answer carries the link's `token`, once: only its hash is kept.
+ * save (400 `invalid_document`, each problem with its document) and
+ * the `revisions` the person reviewed (409 `revision_conflict` when a draft
+ * moved since), returned as they are. The answer carries the link's `token`, once: only its hash is kept.
  *
  * Staff only, never cached.
  */

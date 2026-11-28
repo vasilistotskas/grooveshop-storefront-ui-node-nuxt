@@ -196,6 +196,32 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
     return true
   }
 
+  /**
+   * A publish, schedule or share named the revisions the person reviewed and
+   * Django refused with 409 `revision_conflict`: a draft moved since (an AI
+   * app's save, say). Its body does not name the document, so the named
+   * documents are read again and the one whose revision differs from the
+   * reviewed one takes the conflict dialog, where the person sees the change
+   * before trying again. Answers whether `error` was that conflict and a
+   * moved document took it.
+   */
+  async function reportReviewConflict(reviewed: Readonly<Record<string, number>>, error: unknown): Promise<boolean> {
+    const body = apiErrorBodyOf(error)
+    if (body?.code !== 'revision_conflict') return false
+    const editor = useBuilderEditorStore()
+    const keys = Object.keys(reviewed)
+    try {
+      await editor.refresh(keys)
+    }
+    catch (refreshError) {
+      log.error({ action: 'builder:review_conflict', error: refreshError })
+      return false
+    }
+    const moved = keys.filter(key => editor.opened[key]?.meta.draftRevision !== reviewed[key])
+    const key = moved.find(candidate => editor.opened[candidate]?.meta.draftRevision === body.currentRevision) ?? moved[0]
+    return key !== undefined && reportConflict(key, body)
+  }
+
   /** The conflict is settled by taking their copy: nothing of ours is left to save. */
   function settled(key: string): void {
     clearTimeout(timers.get(key))
@@ -249,5 +275,5 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
     return keys.every(key => stateOf(key) === 'saved')
   }
 
-  return { saves, overall, conflict, stateOf, schedule, save, keepMine, reportConflict, settled, retry, flush, settle }
+  return { saves, overall, conflict, stateOf, schedule, save, keepMine, reportConflict, reportReviewConflict, settled, retry, flush, settle }
 })
