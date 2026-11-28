@@ -2202,7 +2202,6 @@ export type BuilderCatalogue = {
     [key: string]: unknown
   }
   limits: CatalogueLimits
-  languages: CatalogueLanguages
 }
 
 /**
@@ -2903,17 +2902,6 @@ export type CartQuoteRequestRequest = {
      * Πόντοι πιστότητας που θα εξαργυρώσει ο αγοραστής κατά τη δημιουργία της παραγγελίας· από το οφειλόμενο ποσό αφαιρείται η έκπτωση που προκύπτει. Στείλτε την ίδια τιμή στο σώμα της δημιουργίας παραγγελίας. Απαιτεί πιστοποιημένο αίτημα.
      */
   loyaltyPointsToRedeem?: number | null
-}
-
-export type CatalogueLanguages = {
-  /**
-     * The language a draft's settings are written in.
-     */
-  base: string
-  /**
-     * The languages a draft's `i18n` overlay may hold.
-     */
-  overlays: Array<string>
 }
 
 export type CatalogueLimits = {

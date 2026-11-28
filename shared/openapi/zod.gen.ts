@@ -877,11 +877,6 @@ export const zCartItemUpdateRequest = z.object({
   recommendationImpressionId: z.uuid().nullish(),
 })
 
-export const zCatalogueLanguages = z.object({
-  base: z.string(),
-  overlays: z.array(z.string()),
-})
-
 export const zCatalogueLimits = z.object({
   maxSectionsPerDocument: z.int(),
   maxBlocksPerNode: z.int(),
@@ -899,7 +894,6 @@ export const zBuilderCatalogue = z.object({
     blocks: z.array(z.record(z.string(), z.unknown())),
   }),
   limits: zCatalogueLimits,
-  languages: zCatalogueLanguages,
 })
 
 export const zCheckpointWriteRequest = z.object({

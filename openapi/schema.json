@@ -16190,7 +16190,7 @@
         "/api/v1/builder/catalogue": {
             "get": {
                 "operationId": "api_v1_builder_catalogue_retrieve",
-                "description": "`{catalogue, limits, languages}`. `catalogue` is the storefront's own catalogue for this store, the one every save is validated against, as the storefront serves it (its keys are not camelCased): `hash`, `blocks` (each block and section type with its `schema`, `version`, `kinds`, `presets`, `translatable`, `children`, `limits`), `documentKinds`, `templates`, `icons`. A block whose store feature is off is left out, since a save would refuse it. `limits`: the caps every document is held to (`BUILDER_MAX_SECTIONS_PER_DOCUMENT`, `BUILDER_MAX_BLOCKS_PER_NODE`, `BUILDER_MAX_DEPTH`, `BUILDER_MAX_DOCUMENT_BYTES`); a block's own `limits` can only tighten them. `languages`: `base`, the language a draft's settings are written in, and `overlays`, those its `i18n` may hold (the platform's, whatever the store's own default language). 503 `storefront_unavailable` when the storefront cannot answer.",
+                "description": "`{catalogue, limits}`. `catalogue` is the storefront's own catalogue for this store, the one every save is validated against, as the storefront serves it (its keys are not camelCased): `hash`, `blocks` (each block and section type with its `schema`, `version`, `kinds`, `presets`, `translatable`, `children`, `limits`), `documentKinds`, `templates`, `icons`. A block whose store feature is off is left out, since a save would refuse it. `limits`: the caps every document is held to (`BUILDER_MAX_SECTIONS_PER_DOCUMENT`, `BUILDER_MAX_BLOCKS_PER_NODE`, `BUILDER_MAX_DEPTH`, `BUILDER_MAX_DOCUMENT_BYTES`); a block's own `limits` can only tighten them. 503 `storefront_unavailable` when the storefront cannot answer.",
                 "tags": [
                     "Builder"
                 ],
@@ -66625,14 +66625,10 @@
                     },
                     "limits": {
                         "$ref": "#/components/schemas/CatalogueLimits"
-                    },
-                    "languages": {
-                        "$ref": "#/components/schemas/CatalogueLanguages"
                     }
                 },
                 "required": [
                     "catalogue",
-                    "languages",
                     "limits"
                 ]
             },
@@ -68161,26 +68157,6 @@
                         "description": "Πόντοι πιστότητας που θα εξαργυρώσει ο αγοραστής κατά τη δημιουργία της παραγγελίας· από το οφειλόμενο ποσό αφαιρείται η έκπτωση που προκύπτει. Στείλτε την ίδια τιμή στο σώμα της δημιουργίας παραγγελίας. Απαιτεί πιστοποιημένο αίτημα."
                     }
                 }
-            },
-            "CatalogueLanguages": {
-                "type": "object",
-                "properties": {
-                    "base": {
-                        "type": "string",
-                        "description": "The language a draft's settings are written in."
-                    },
-                    "overlays": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "description": "The languages a draft's `i18n` overlay may hold."
-                    }
-                },
-                "required": [
-                    "base",
-                    "overlays"
-                ]
             },
             "CatalogueLimits": {
                 "type": "object",
