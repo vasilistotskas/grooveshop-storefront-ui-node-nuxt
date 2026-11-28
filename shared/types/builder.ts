@@ -323,6 +323,8 @@ export interface DocumentRoot {
   contrast?: readonly ContrastRule[]
   /** The root settings a new document of this kind starts with; only the theme has them. */
   defaults?: Record<string, unknown>
+  /** The shade of the primary scale a design paints its action colour with, per scheme (`themeActionShadesFor`); only the theme has it. */
+  actionShades?: { light: string, dark: string }
 }
 
 // ── Reading a document ─────────────────────────────────────────────

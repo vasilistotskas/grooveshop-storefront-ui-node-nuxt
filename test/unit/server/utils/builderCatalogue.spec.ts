@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 import { defineBlock } from '~~/shared/builder/defineBlock'
 import { builderDocumentRootsFor, themeContrastRulesFor } from '~~/shared/builder/documentRoots'
-import { themeDefaultsFor } from '~~/shared/theme/defaults'
+import { themeActionShadesFor, themeDefaultsFor } from '~~/shared/theme/defaults'
 import { builderField } from '~~/shared/builder/fields'
 import { builderBlocks, builderCatalogueDocument, buildBlockCatalogue } from '~~/server/utils/builderCatalogue'
 import { fixtureBlocks, promoBanner, promoItem } from '~~/test/fixtures/builder/blocks'
@@ -187,6 +187,12 @@ describe('buildBlockCatalogue', () => {
 
       expect(volt).toMatchObject({ contrast: [...themeContrastRulesFor('volt')], defaults: themeDefaultsFor('volt') })
       expect(buildBlockCatalogue([], builderDocumentRootsFor('demo')).hash).not.toBe(buildBlockCatalogue([], builderDocumentRootsFor('webside')).hash)
+    })
+
+    it('states, for the theme, the shade of the primary scale its design paints the action colour with, as the editor reads it', () => {
+      expect(documentKinds.theme).toMatchObject({ actionShades: themeActionShadesFor(null) })
+      expect(buildBlockCatalogue([], builderDocumentRootsFor('demo')).documentKinds.theme).toMatchObject({ actionShades: themeActionShadesFor('volt') })
+      expect(documentKinds.page).not.toHaveProperty('actionShades')
     })
 
     it('states contrast only for a root that has rules: a page has none', () => {

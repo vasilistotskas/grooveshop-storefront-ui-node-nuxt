@@ -1,7 +1,7 @@
 import * as z from 'zod'
 
 import { BUILDER_PAGE_HEADING_MAX_LENGTH } from '../constants/builder'
-import { themeDefaultsFor } from '../theme/defaults'
+import { themeActionShadesFor, themeDefaultsFor } from '../theme/defaults'
 import { zThemeSettings } from '../theme/settings'
 import { resolveDesign } from '../theme/design'
 import type { StorefrontDesign } from '../theme/design'
@@ -180,9 +180,14 @@ export const VOLT_MUTED_BACKGROUND = { light: '#f7f7f5', dark: '#0e0e10' } as co
  */
 export const MUTED_BACKGROUND = { light: '#ffffff', dark: '/colors/dark/neutral/scale/900' } as const
 
-/** The theme's root for a design: the one schema, that design's contrast rules and the theme a new store of it starts with. */
+/**
+ * The theme's root for a design: the one schema, that design's contrast rules,
+ * the theme a new store of it starts with and the shade of the primary scale
+ * its action colour takes when it follows the primary (`actionShades`, the
+ * very function the editor's `withScaleColour` reads).
+ */
 export function themeRootFor(design: ThemeDesign): DocumentRoot {
-  return { schema: zThemeSettings, translatable: [], contrast: themeContrastRulesFor(design), defaults: themeDefaultsFor(design) }
+  return { schema: zThemeSettings, translatable: [], contrast: themeContrastRulesFor(design), defaults: themeDefaultsFor(design), actionShades: themeActionShadesFor(design) }
 }
 
 /**
