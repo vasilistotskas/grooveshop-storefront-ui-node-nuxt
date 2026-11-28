@@ -3363,6 +3363,14 @@ export const zPromotionProductRef = z.object({
   mainImagePath: z.string().readonly(),
 })
 
+/**
+ * ``POST publish/check``: the documents a publish would name. It writes
+ * nothing, so it takes no note and no reviewed revisions.
+ */
+export const zPublishCheckWriteRequest = z.object({
+  documents: z.array(z.string().min(1).max(80)),
+})
+
 export const zPublishProblem = z.object({
   document: z.string().nullable(),
   path: z.string(),
@@ -12317,7 +12325,7 @@ export const zApiV1BuilderPublishCreateBody = zPublishWriteRequest
 
 export const zApiV1BuilderPublishCreateResponse = zRelease
 
-export const zApiV1BuilderPublishCheckCreateBody = zPublishWriteRequest
+export const zApiV1BuilderPublishCheckCreateBody = zPublishCheckWriteRequest
 
 export const zApiV1BuilderPublishCheckCreateResponse = zPublishCheck
 

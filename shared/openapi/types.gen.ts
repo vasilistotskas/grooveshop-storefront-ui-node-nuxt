@@ -9138,6 +9138,14 @@ export type PublishCheck = {
   problems: Array<PublishProblem>
 }
 
+/**
+ * ``POST publish/check``: the documents a publish would name. It writes
+ * nothing, so it takes no note and no reviewed revisions.
+ */
+export type PublishCheckWriteRequest = {
+  documents: Array<string>
+}
+
 export type PublishProblem = {
   document: string | null
   path: string
@@ -19585,7 +19593,7 @@ export type ApiV1BuilderPublishCreateResponses = {
 export type ApiV1BuilderPublishCreateResponse = ApiV1BuilderPublishCreateResponses[keyof ApiV1BuilderPublishCreateResponses]
 
 export type ApiV1BuilderPublishCheckCreateData = {
-  body: PublishWriteRequest
+  body: PublishCheckWriteRequest
   path?: never
   query?: never
   url: '/api/v1/builder/publish/check'
