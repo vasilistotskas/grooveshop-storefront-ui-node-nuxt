@@ -239,6 +239,8 @@ export interface CatalogueDocumentKind {
   contrast?: ContrastRule[]
   /** The root settings a new document of this kind starts with: the theme a new store of the design gets. */
   defaults?: Record<string, unknown>
+  /** The shade of the primary scale the design paints its action colour with, per scheme; only the theme has it. */
+  actionShades?: DocumentRoot['actionShades']
 }
 
 /** The caps a data setting lives under (`DATA_LIMITS`), stated to Django so it holds a document to the numbers the storefront reads with. */
