@@ -11,12 +11,17 @@ export type AiBudget = {
   monthTokens: number
   monthlyTokenBudget: number | null
   exhausted: boolean
+  /**
+     * When this month's budget renews: midnight of the next month's first day in the platform's time zone.
+     */
+  resetsAt: string
 }
 
 /**
  * * `chat` - Συνομιλία καταστήματος
+ * * `builder` - Βοηθός του επεξεργαστή σελίδων
  */
-export type AiFeatureEnum = 'chat'
+export type AiFeatureEnum = 'chat' | 'builder'
 
 /**
  * One model turn the agent gateway made with a store's AI key.
@@ -653,6 +658,32 @@ export type AssetUploadRequest = {
      * {language: text}; a language not named keeps its text.
      */
   alt?: unknown
+}
+
+export type AssistantBudget = {
+  /**
+     * This month's AI budget is used up.
+     */
+  exhausted: boolean
+  /**
+     * When this month's budget renews: midnight of the next month's first day in the platform's time zone.
+     */
+  resetsAt: string
+}
+
+/**
+ * The editor's AI assistant in this store, as this person sees it.
+ */
+export type AssistantState = {
+  /**
+     * The store has an AI profile, so the assistant can run.
+     */
+  available: boolean
+  /**
+     * The store admin page of the store's AI profile and budget; null when this person may not change them.
+     */
+  settingsUrl: string | null
+  budget: AssistantBudget
 }
 
 /**
@@ -3635,6 +3666,10 @@ export type DocumentList = {
 export type DraftWriteRequest = {
   draft: unknown
   i18n?: unknown
+  /**
+     * The person keeps a change the editor's AI assistant proposed: the draft it replaces is kept as a version first, and the new one is credited to the assistant.
+     */
+  assistant?: boolean
 }
 
 export type EmailPreference = {
@@ -10305,10 +10340,15 @@ export type StaffScope = {
   allowed: boolean
 }
 
-export type StaffSessionResponse = {
-  token: string
+export type StaffSessionInfo = {
   expiresAt: string
   staff: StaffSessionStaff
+}
+
+export type StaffSessionResponse = {
+  expiresAt: string
+  staff: StaffSessionStaff
+  token: string
 }
 
 /**
@@ -11568,6 +11608,12 @@ export type VersionDetail = {
      */
   readonly agent: string | null
   /**
+     * Από τον βοηθό
+     *
+     * Το πρόσωπο κράτησε αυτή την αλλαγή από τον βοηθό AI του επεξεργαστή.
+     */
+  readonly assistant: boolean
+  /**
      * Μέγεθος (bytes)
      */
   readonly sizeBytes: number
@@ -11617,6 +11663,12 @@ export type VersionList = {
      * The AI app that made this version for `createdBy`, by the name it had then; null when the person made it.
      */
   readonly agent: string | null
+  /**
+     * Από τον βοηθό
+     *
+     * Το πρόσωπο κράτησε αυτή την αλλαγή από τον βοηθό AI του επεξεργαστή.
+     */
+  readonly assistant: boolean
   /**
      * Μέγεθος (bytes)
      */
@@ -14655,12 +14707,6 @@ export type VersionListWritable = {
 
 export type GetAgentInternalOrderData = {
   body?: never
-  headers?: {
-    /**
-         * The agent gateway's shared secret. A request without it is answered 404, like an unknown order.
-         */
-    'X-Internal-Token'?: string
-  }
   path: {
     uuid: string
   }
@@ -18736,6 +18782,25 @@ export type UpdateBlogTagResponses = {
 
 export type UpdateBlogTagResponse = UpdateBlogTagResponses[keyof UpdateBlogTagResponses]
 
+export type ApiV1BuilderAssistantRetrieveData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/builder/assistant'
+}
+
+export type ApiV1BuilderAssistantRetrieveErrors = {
+  404: ErrorResponse
+}
+
+export type ApiV1BuilderAssistantRetrieveError = ApiV1BuilderAssistantRetrieveErrors[keyof ApiV1BuilderAssistantRetrieveErrors]
+
+export type ApiV1BuilderAssistantRetrieveResponses = {
+  200: AssistantState
+}
+
+export type ApiV1BuilderAssistantRetrieveResponse = ApiV1BuilderAssistantRetrieveResponses[keyof ApiV1BuilderAssistantRetrieveResponses]
+
 export type ApiV1BuilderCatalogueRetrieveData = {
   body?: never
   path?: never
@@ -19893,6 +19958,19 @@ export type ApiV1BuilderStaffSessionDestroyResponses = {
 }
 
 export type ApiV1BuilderStaffSessionDestroyResponse = ApiV1BuilderStaffSessionDestroyResponses[keyof ApiV1BuilderStaffSessionDestroyResponses]
+
+export type ApiV1BuilderStaffSessionRetrieveData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/builder/staff-session'
+}
+
+export type ApiV1BuilderStaffSessionRetrieveResponses = {
+  200: StaffSessionInfo
+}
+
+export type ApiV1BuilderStaffSessionRetrieveResponse = ApiV1BuilderStaffSessionRetrieveResponses[keyof ApiV1BuilderStaffSessionRetrieveResponses]
 
 export type ApiV1BuilderStaffSessionCreateData = {
   body: StaffSessionTicketRequest
@@ -29331,12 +29409,6 @@ export type UpdateTaggedItemResponse = UpdateTaggedItemResponses[keyof UpdateTag
 
 export type ApiV1TenantAiUsageRetrieveData = {
   body?: never
-  headers?: {
-    /**
-         * The agent gateway's shared secret. A request without it is answered 404.
-         */
-    'X-Internal-Token'?: string
-  }
   path?: never
   query: {
     schemaName: string
@@ -29352,12 +29424,6 @@ export type ApiV1TenantAiUsageRetrieveResponse = ApiV1TenantAiUsageRetrieveRespo
 
 export type ApiV1TenantAiUsageCreateData = {
   body: AiUsageReportRequest
-  headers?: {
-    /**
-         * The agent gateway's shared secret. A request without it is answered 404.
-         */
-    'X-Internal-Token'?: string
-  }
   path?: never
   query?: never
   url: '/api/v1/tenant/ai-usage'
