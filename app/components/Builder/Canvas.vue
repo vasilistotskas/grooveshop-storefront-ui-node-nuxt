@@ -383,7 +383,7 @@ const pageName = computed(() => documentLabel(props.documentKey))
           color="warning"
           variant="solid"
           size="lg"
-          class="absolute top-3 right-3 shadow-md"
+          class="absolute bottom-3 left-3 shadow-md"
         />
         <div
           v-if="selectedOutline"
