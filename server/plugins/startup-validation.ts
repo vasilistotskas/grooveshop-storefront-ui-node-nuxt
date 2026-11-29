@@ -26,19 +26,12 @@ export default defineNitroPlugin(() => {
   for (const [name, value] of [
     ['NUXT_API_BASE_URL', config.apiBaseUrl],
     ['NUXT_DJANGO_URL', config.djangoUrl],
+    // The editor's AI assistant calls the agent gateway on every store.
+    ['NUXT_AGENT_GATEWAY_URL', config.agentGatewayUrl],
   ] as const) {
     const protocol = typeof value === 'string' ? URL.parse(value)?.protocol : undefined
     if (protocol !== 'http:' && protocol !== 'https:') {
       throw new Error(`[startup] ${name} must be an absolute http(s) URL, got ${JSON.stringify(value ?? '')}.`)
-    }
-  }
-
-  // The gateway's address is optional (a store without the assistant never
-  // calls it), but one that is set must be a URL the route can call.
-  if (config.agentGatewayUrl) {
-    const protocol = URL.parse(config.agentGatewayUrl)?.protocol
-    if (protocol !== 'http:' && protocol !== 'https:') {
-      throw new Error(`[startup] NUXT_AGENT_GATEWAY_URL must be an absolute http(s) URL, got ${JSON.stringify(config.agentGatewayUrl)}.`)
     }
   }
 })

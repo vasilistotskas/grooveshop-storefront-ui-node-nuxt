@@ -56,7 +56,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  setRuntimeConfig({ agentGatewayUrl: '' })
+  setRuntimeConfig({ agentGatewayUrl: 'http://gateway.test' })
   await new Promise(resolve => gateway.close(resolve))
 })
 
@@ -127,16 +127,6 @@ describe('POST /api/builder/assistant', () => {
     const response = await ask(cookie)
 
     expect(response.status).toBe(502)
-  })
-
-  it('answers 503 when no gateway is configured, and calls none', async () => {
-    const cookie = await signInBuilderStaff()
-    setRuntimeConfig({ agentGatewayUrl: '' })
-
-    const response = await ask(cookie)
-
-    expect(response.status).toBe(503)
-    expect(seen).toBeUndefined()
   })
 
   it('refuses a request without a staff session, and calls nobody', async () => {

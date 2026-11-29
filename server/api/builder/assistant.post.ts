@@ -16,9 +16,6 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   try {
     const { headers } = await requireBuilderStaff(event)
-    if (!config.agentGatewayUrl) {
-      throw createError({ status: 503, statusText: 'The assistant is not configured' })
-    }
     const length = Number(getRequestHeader(event, 'content-length'))
     if (length > BUILDER_ASSISTANT_BODY_MAX_BYTES) {
       throw createError({ status: 413, statusText: 'The request is too large' })

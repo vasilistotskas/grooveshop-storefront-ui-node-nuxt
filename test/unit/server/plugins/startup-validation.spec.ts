@@ -16,6 +16,8 @@ describe('server/plugins/startup-validation', () => {
     ['the API base URL is unset', { apiBaseUrl: '' }, 'NUXT_API_BASE_URL'],
     ['the API base URL is not absolute', { apiBaseUrl: '/api/v1' }, 'NUXT_API_BASE_URL'],
     ['the Django URL is not a URL', { djangoUrl: 'backend:8000' }, 'NUXT_DJANGO_URL'],
+    ['the agent gateway URL is unset', { agentGatewayUrl: '' }, 'NUXT_AGENT_GATEWAY_URL'],
+    ['the agent gateway URL is not a URL', { agentGatewayUrl: 'gateway:8080' }, 'NUXT_AGENT_GATEWAY_URL'],
   ])('refuses to boot when %s', async (_label, config, message) => {
     setRuntimeConfig(config)
 
