@@ -1,3 +1,10 @@
+# [3.364.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.363.1...v3.364.0) (2026-11-29)
+
+
+### Features
+
+* **builder:** the page editor's AI assistant ([#537](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/537)) ([5190f7f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/5190f7fece7178cb5e88b176c7165c86e8c12522))
+
 ## [3.363.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.363.0...v3.363.1) (2026-11-29)
 
 
