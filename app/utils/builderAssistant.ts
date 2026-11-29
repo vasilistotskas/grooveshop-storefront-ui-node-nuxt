@@ -72,7 +72,7 @@ export interface BuilderAssistantTranslation {
 
 /** One thing the assistant changed, as the person keeps or undoes it. */
 export type BuilderAssistantChange
-  = | { kind: 'setting', id: string, nodeId: string, name: string, before: unknown, after: unknown, translations: BuilderAssistantTranslation[] }
+  = | { kind: 'setting', id: string, nodeId: string, name: string, translatable: boolean, before: unknown, after: unknown, translations: BuilderAssistantTranslation[] }
     | { kind: 'visibility', id: string, nodeId: string, hidden: boolean }
     | { kind: 'order', id: string, parentId?: string, before: string[], after: string[] }
     | { kind: 'added', id: string, nodeId: string, parentId?: string, index: number }
@@ -120,26 +120,44 @@ const childIds = (copy: BuilderWorkingCopy, parentId: string | undefined): strin
  * one: every setting (with its translations, in every language), whether a
  * node is hidden, which nodes were added or removed (a node that changed
  * its parent is both), and the order of the nodes both copies list under one
- * parent. Nothing for what is the same.
+ * parent. Nothing for what is the same. A setting is `translatable` when its
+ * block (or the document's root) writes it per language: only those carry
+ * translations; any other is one value, the same in every language.
  */
-export function builderAssistantChanges(current: BuilderWorkingCopy, proposed: BuilderWorkingCopy): BuilderAssistantChange[] {
+export function builderAssistantChanges(
+  current: BuilderWorkingCopy,
+  proposed: BuilderWorkingCopy,
+  { blocks = builderEditorBlocks, documentTranslatable = [] }: {
+    blocks?: ReadonlyMap<string, BlockDefinition>
+    /** The pointers of the document's own settings that are written per language (its kind's root). */
+    documentTranslatable?: readonly string[]
+  } = {},
+): BuilderAssistantChange[] {
   const changes: BuilderAssistantChange[] = []
   const before = new Map(builderDocumentNodes(current.draft).map(entry => [entry.id, entry]))
   const after = new Map(builderDocumentNodes(proposed.draft).map(entry => [entry.id, entry]))
   const locales = [...new Set([...Object.keys(current.i18n), ...Object.keys(proposed.i18n)])]
 
+  const translatablePointers = (nodeId: string): readonly string[] => {
+    if (nodeId === BUILDER_DOCUMENT_NODE_ID) return documentTranslatable
+    const node = findBuilderNode(proposed.draft, nodeId) ?? findBuilderNode(current.draft, nodeId)
+    return (node && blocks.get(builderBlockType(node))?.translatable) ?? []
+  }
+
   /** The settings of a node that differ, in the draft or in any language's overlay. */
   const settingChanges = (nodeId: string): BuilderAssistantChange[] => {
+    const pointers = translatablePointers(nodeId)
     const was = settingsOf(current, nodeId)
     const now = settingsOf(proposed, nodeId)
     const overlaid = [current, proposed].flatMap(copy => locales.flatMap(locale => Object.keys(copy.i18n[locale]?.[nodeId] ?? {}).map(pointer => pointer.split('/')[1]!)))
     return [...new Set([...Object.keys(was), ...Object.keys(now), ...overlaid])].flatMap((name) => {
-      const translations = locales
+      const translatable = pointers.some(underSetting(name))
+      const translations = (translatable ? locales : [])
         .map(locale => ({ locale, before: sliceOf(current, locale, nodeId, name), after: sliceOf(proposed, locale, nodeId, name) }))
         .filter(translation => !sameValue(translation.before, translation.after))
       return sameValue(was[name], now[name]) && translations.length === 0
         ? []
-        : [{ kind: 'setting' as const, id: `setting:${nodeId}:${name}`, nodeId, name, before: was[name], after: now[name], translations }]
+        : [{ kind: 'setting' as const, id: `setting:${nodeId}:${name}`, nodeId, name, translatable, before: was[name], after: now[name], translations }]
     })
   }
 

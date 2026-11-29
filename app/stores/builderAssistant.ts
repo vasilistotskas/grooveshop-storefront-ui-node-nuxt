@@ -58,6 +58,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
   const editor = useBuilderEditorStore()
   const autosave = useBuilderAutosaveStore()
   const { $i18n } = useNuxtApp()
+  const tenant = useTenantStore()
 
   /** What the store has set up (`GET /api/builder/assistant`); `undefined` until read or when it could not be. */
   const state = shallowRef<AssistantState>()
@@ -100,7 +101,8 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
   const changes = computed(() => {
     const ask = asked.value
     if (!ask || !offered.value) return []
-    return builderAssistantChanges(ask.base, offered.value).filter(change => !settled.value.has(change.id))
+    const root = builderDocumentRootsFor(tenant.schemaName)[parseBuilderDocumentKey(ask.documentKey).kind]
+    return builderAssistantChanges(ask.base, offered.value, { documentTranslatable: root?.translatable }).filter(change => !settled.value.has(change.id))
   })
 
   /**

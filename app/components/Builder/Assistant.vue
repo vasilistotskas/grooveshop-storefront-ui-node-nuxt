@@ -93,7 +93,8 @@ function nodeName(nodeId: string): string {
 }
 
 interface ReviewLine {
-  locale: string
+  /** The language the text is in; none for a setting that is the same in every language. */
+  locale?: string
   text: string
 }
 
@@ -112,8 +113,8 @@ const rows = computed<ReviewRow[]>(() => assistant.changes.map((change): ReviewR
     case 'setting': {
       const label = change.nodeId === BUILDER_DOCUMENT_NODE_ID ? documentSettingLabel(change.name) : settingLabel(change.name)
       const after = builderAssistantDisplay(change.after)
-      const lines = [
-        ...(after ? [{ locale: DEFAULT_LOCALE, text: after }] : []),
+      const lines: ReviewLine[] = [
+        ...(after ? [{ locale: change.translatable ? DEFAULT_LOCALE : undefined, text: after }] : []),
         ...change.translations.flatMap(({ locale: language, after: slice }) => {
           const text = builderAssistantSliceDisplay(slice, change.name)
           return text ? [{ locale: language, text }] : []
@@ -123,7 +124,7 @@ const rows = computed<ReviewRow[]>(() => assistant.changes.map((change): ReviewR
         id: change.id,
         title: own || change.nodeId === BUILDER_DOCUMENT_NODE_ID ? label : `${nodeName(change.nodeId)} · ${label}`,
         before: builderAssistantDisplay(change.before),
-        lines: lines.length > 0 ? lines : [{ locale: DEFAULT_LOCALE, text: t('review.cleared') }],
+        lines: lines.length > 0 ? lines : [{ locale: change.translatable ? DEFAULT_LOCALE : undefined, text: t('review.cleared') }],
       }
     }
     case 'visibility':
@@ -137,7 +138,7 @@ const rows = computed<ReviewRow[]>(() => assistant.changes.map((change): ReviewR
         id: change.id,
         title: t('review.order', { name: change.parentId ? nodeName(change.parentId) : t('review.page') }),
         before: change.before.map(nodeName).join(' → '),
-        lines: [{ locale: DEFAULT_LOCALE, text: change.after.map(nodeName).join(' → ') }],
+        lines: [{ text: change.after.map(nodeName).join(' → ') }],
       }
   }
 }))
@@ -397,10 +398,11 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
             </p>
             <p
               v-for="line in row.lines"
-              :key="line.locale"
+              :key="line.locale ?? 'all'"
               class="flex items-start gap-2 text-sm"
             >
               <UBadge
+                v-if="line.locale"
                 :label="line.locale.toUpperCase()"
                 color="neutral"
                 variant="subtle"

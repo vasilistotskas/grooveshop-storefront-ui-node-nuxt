@@ -2294,6 +2294,36 @@ describe('the assistant', () => {
     expect(api.callsTo(`${documentUrl('template:home')}/draft`)[0]!.options.body.assistant).toBe(true)
   })
 
+  it('prints a language badge for each language of a translatable change and none for any other setting', async () => {
+    const proposal = (settings: Record<string, unknown>, en?: string) => new Response(
+      [
+        ['proposal', {
+          draft: { ...HOME.draft, sections: { ...HOME.draft.sections, hero: { ...HOME.draft.sections.hero, settings: { ...HOME.draft.sections.hero.settings, ...settings } } } },
+          i18n: en ? { en: { hero: { '/heading': en } } } : {},
+        }],
+        ['done', {}],
+      ].map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join(''),
+      { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+    )
+    const wrapper = await openAssistant()
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+    const rows = () => wrapper.findAll('[aria-label="' + assistantTexts.t('review.group') + '"] li')
+
+    fetchMock.mockImplementationOnce(() => Promise.resolve(proposal({ heading: 'Ενέργεια' }, 'Energy')))
+    await button(wrapper, assistantTexts.t('asks.shorter.label')).trigger('click')
+    await vi.waitFor(() => expect(rows()).toHaveLength(1))
+    expect([...new Set(rows()[0]!.findAll('span').map(item => item.text()).filter(text => text === 'EL' || text === 'EN'))]).toEqual(['EL', 'EN'])
+
+    await button(wrapper, assistantTexts.t('new')).trigger('click')
+    await flushPromises()
+    fetchMock.mockImplementationOnce(() => Promise.resolve(proposal({ overlayOpacity: 0.4 })))
+    await button(wrapper, assistantTexts.t('asks.shorter.label')).trigger('click')
+    await vi.waitFor(() => expect(rows()).toHaveLength(1))
+    expect(rows()[0]!.text()).toContain('0.4')
+    expect(rows()[0]!.findAll('span').map(item => item.text()).filter(text => text === 'EL' || text === 'EN')).toEqual([])
+  })
+
   it('marks the section the assistant works on, in the outline, the settings and the top bar, and stops on request', async () => {
     let finish: (response: Response) => void = () => undefined
     fetchMock.mockImplementation(() => new Promise<Response>((resolve) => {

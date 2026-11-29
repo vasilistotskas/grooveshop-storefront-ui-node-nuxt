@@ -115,10 +115,28 @@ describe('the changes between the person\'s copy and the assistant\'s', () => {
         id: 'setting:hero:heading',
         nodeId: 'hero',
         name: 'heading',
+        translatable: true,
         before: 'Μεγάλος τίτλος',
         after: 'Τίτλος',
         translations: [{ locale: 'en', before: { '/heading': 'Big title' }, after: { '/heading': 'Title' } }],
       },
+    ])
+  })
+
+  it('gives a setting that is not translatable one value and no languages, and a translatable one every language', () => {
+    const current = page()
+    const proposed = structuredClone(current)
+    proposed.draft.sections.hero!.settings.heading = 'Τίτλος'
+    proposed.i18n.en!.hero!['/heading'] = 'Title'
+    proposed.draft.sections.hero!.settings.overlayOpacity = 40
+    // An overlay entry the block does not write per language is no translation.
+    proposed.i18n.en!.hero!['/overlayOpacity'] = 40
+
+    const changes = builderAssistantChanges(current, proposed)
+
+    expect(changes.map(change => change.kind === 'setting' && [change.name, change.translatable, change.translations.map(({ locale }) => locale)])).toEqual([
+      ['heading', true, ['en']],
+      ['overlayOpacity', false, []],
     ])
   })
 
@@ -128,7 +146,7 @@ describe('the changes between the person\'s copy and the assistant\'s', () => {
     proposed.i18n.en!.hero!['/ctaText'] = 'Look'
     proposed.draft.settings = { seoTitle: 'Νέα' }
 
-    const changes = builderAssistantChanges(current, proposed)
+    const changes = builderAssistantChanges(current, proposed, { documentTranslatable: ['/seoTitle'] })
 
     expect(changes.map(change => change.id)).toEqual(['setting:@document:seoTitle', 'setting:hero:ctaText'])
     expect(changes[1]).toMatchObject({ before: 'Δείτε', after: 'Δείτε', translations: [{ locale: 'en', after: { '/ctaText': 'Look' } }] })
