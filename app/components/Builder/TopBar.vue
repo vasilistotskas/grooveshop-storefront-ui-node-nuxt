@@ -121,11 +121,11 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
           :aria-label="t('assistant')"
           @click="assistant.show"
         >
-          <span class="max-sm:sr-only">{{ t('assistant') }}</span>
+          <span class="max-xl:sr-only">{{ t('assistant') }}</span>
           <span
             class="
               flex items-center gap-0.5
-              max-sm:hidden
+              max-xl:hidden
             "
           >
             <UKbd value="meta" />

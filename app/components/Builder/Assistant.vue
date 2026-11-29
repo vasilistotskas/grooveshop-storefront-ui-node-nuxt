@@ -482,11 +482,15 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
           :status="status"
           :disabled="Boolean(blocked) || !state"
           @stop="assistant.stop"
+          @reload="assistant.retryOnCurrent"
         />
       </UChatPrompt>
       <p
         v-if="!blocked"
-        class="mt-2 flex items-center gap-1.5 text-xs text-muted"
+        class="
+          mt-2 flex items-center gap-1.5 text-xs text-muted
+          pointer-coarse:hidden
+        "
       >
         <UKbd value="meta" />
         <UKbd value="k" />
