@@ -49,7 +49,16 @@ describe('POST /api/builder/publish', () => {
   it('refuses a body that names no documents, and asks Django nothing', async () => {
     const cookie = await signInBuilderStaff()
 
-    const response = await publish({ note: 'x' }, cookie)
+    const response = await publish({ note: 'x', revisions: { 'template:home': 5 } }, cookie)
+
+    expect(response.status).toBe(400)
+    expect(backend.requests.map(request => request.path)).not.toContain('http://backend.test/api/v1/builder/publish')
+  })
+
+  it('refuses a body that names no revisions reviewed, and asks Django nothing', async () => {
+    const cookie = await signInBuilderStaff()
+
+    const response = await publish({ documents: ['template:home'] }, cookie)
 
     expect(response.status).toBe(400)
     expect(backend.requests.map(request => request.path)).not.toContain('http://backend.test/api/v1/builder/publish')

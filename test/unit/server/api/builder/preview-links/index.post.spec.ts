@@ -56,9 +56,9 @@ describe('POST /api/builder/preview-links', () => {
   it.each([
     ['no documents', { documents: [], revisions: {} }],
     ['no revisions reviewed', { documents: ['template:home'] }],
-    ['a key that is not a document', { documents: ['home'] }],
-    ['more documents than a page and its groups', { documents: ['template:home', 'group:header', 'group:mobile', 'group:footer', 'group:extra'] }],
-    ['a note too long', { documents: ['template:home'], note: 'x'.repeat(256) }],
+    ['a key that is not a document', { documents: ['home'], revisions: { home: 1 } }],
+    ['more documents than a page and its groups', { documents: ['template:home', 'group:header', 'group:mobile', 'group:footer', 'group:extra'], revisions: { 'template:home': 1, 'group:header': 1, 'group:mobile': 1, 'group:footer': 1, 'group:extra': 1 } }],
+    ['a note too long', { documents: ['template:home'], note: 'x'.repeat(256), revisions: { 'template:home': 5 } }],
   ])('refuses %s before it asks Django', async (_case, body) => {
     const cookie = await signInBuilderStaff()
     const asked = backend.requests.length

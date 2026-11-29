@@ -51,7 +51,7 @@ describe('POST /api/builder/schedules', () => {
   it('refuses a body with no time, and asks Django nothing', async () => {
     const cookie = await signInBuilderStaff()
 
-    const response = await schedule({ documents: ['template:home'] }, cookie)
+    const response = await schedule({ documents: ['template:home'], revisions: { 'template:home': 5 } }, cookie)
 
     expect(response.status).toBe(400)
     expect(backend.requests.map(request => request.path)).not.toContain('http://backend.test/api/v1/builder/schedules')
