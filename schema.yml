@@ -10432,7 +10432,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BuilderRevisionConflict'
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '503':
           content:
@@ -10652,7 +10652,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BuilderRevisionConflict'
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '503':
           content:
@@ -10992,7 +10992,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BuilderRevisionConflict'
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '503':
           content:

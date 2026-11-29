@@ -19442,7 +19442,7 @@ export type ApiV1BuilderPreviewLinksCreateData = {
 export type ApiV1BuilderPreviewLinksCreateErrors = {
   400: ApiValidationError | ApiError | BuilderDocumentInvalidError
   404: ErrorResponse
-  409: BuilderRevisionConflict
+  409: ErrorResponse
   503: ErrorResponse
 }
 
@@ -19568,7 +19568,7 @@ export type ApiV1BuilderPublishCreateErrors = {
   400: ApiValidationError | ApiError | BuilderDocumentInvalidError
   403: ErrorResponse
   404: ErrorResponse
-  409: BuilderRevisionConflict
+  409: ErrorResponse
   503: ErrorResponse
 }
 
@@ -19752,7 +19752,7 @@ export type ApiV1BuilderSchedulesCreateErrors = {
   400: ApiValidationError | ApiError | BuilderDocumentInvalidError
   403: ErrorResponse
   404: ErrorResponse
-  409: BuilderRevisionConflict
+  409: ErrorResponse
   503: ErrorResponse
 }
 
