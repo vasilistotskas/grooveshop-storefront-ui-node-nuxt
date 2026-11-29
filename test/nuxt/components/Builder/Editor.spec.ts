@@ -2296,7 +2296,9 @@ describe('the assistant', () => {
 
   it('marks the section the assistant works on, in the outline, the settings and the top bar, and stops on request', async () => {
     let finish: (response: Response) => void = () => undefined
-    fetchMock.mockImplementation(() => new Promise<Response>((resolve) => { finish = resolve }))
+    fetchMock.mockImplementation(() => new Promise<Response>((resolve) => {
+      finish = resolve
+    }))
     const wrapper = await openAssistant()
     await button(wrapper, 'Βοηθός').trigger('click')
     await flushPromises()
