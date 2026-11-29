@@ -28,14 +28,14 @@ describe('POST /api/builder/preview-links', () => {
     const cookie = await signInBuilderStaff()
     backend.replyOnce(created)
 
-    const response = await make(cookie, { documents: ['template:home', 'group:header'], note: 'For Maria' })
+    const response = await make(cookie, { documents: ['template:home', 'group:header'], note: 'For Maria', revisions: { 'template:home': 5, 'group:header': 2 } })
 
     expect(response.status).toBe(201)
     expect(response.body).toEqual(created)
     expect(backend.lastRequest).toMatchObject({
       path: 'http://backend.test/api/v1/builder/preview-links',
       method: 'POST',
-      body: { documents: ['template:home', 'group:header'], note: 'For Maria' },
+      body: { documents: ['template:home', 'group:header'], note: 'For Maria', revisions: { 'template:home': 5, 'group:header': 2 } },
     })
     expect(backend.lastRequest.headers.get('authorization')).toBe(`StaffBearer ${BUILDER_STAFF_TOKEN}`)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
@@ -54,10 +54,11 @@ describe('POST /api/builder/preview-links', () => {
   })
 
   it.each([
-    ['no documents', { documents: [] }],
-    ['a key that is not a document', { documents: ['home'] }],
-    ['more documents than a page and its groups', { documents: ['template:home', 'group:header', 'group:mobile', 'group:footer', 'group:extra'] }],
-    ['a note too long', { documents: ['template:home'], note: 'x'.repeat(256) }],
+    ['no documents', { documents: [], revisions: {} }],
+    ['no revisions reviewed', { documents: ['template:home'] }],
+    ['a key that is not a document', { documents: ['home'], revisions: { home: 1 } }],
+    ['more documents than a page and its groups', { documents: ['template:home', 'group:header', 'group:mobile', 'group:footer', 'group:extra'], revisions: { 'template:home': 1, 'group:header': 1, 'group:mobile': 1, 'group:footer': 1, 'group:extra': 1 } }],
+    ['a note too long', { documents: ['template:home'], note: 'x'.repeat(256), revisions: { 'template:home': 5 } }],
   ])('refuses %s before it asks Django', async (_case, body) => {
     const cookie = await signInBuilderStaff()
     const asked = backend.requests.length
@@ -73,7 +74,7 @@ describe('POST /api/builder/preview-links', () => {
     const body = { detail: 'The document is not valid.', code: 'invalid_document', errors: [{ path: '/sections/hero', code: 'invalid_settings', message: 'Too long.', document: 'template:home' }] }
     backend.replyOnce(jsonResponse(body, 400))
 
-    const response = await make(cookie, { documents: ['template:home'] })
+    const response = await make(cookie, { documents: ['template:home'], revisions: { 'template:home': 5 } })
 
     expect(response.status).toBe(400)
     expect(response.body).toEqual(body)

@@ -37,6 +37,12 @@ describe('builderHistoryRows', () => {
     expect(rows.map(row => [row.kind, row.restoredFrom])).toEqual([['restore', 2], ['checkpoint', null]])
   })
 
+  it('names the AI app that made a version, and none for a person or the draft', () => {
+    const rows = builderHistoryRows(document, [{ ...version(3, 'checkpoint', '2026-11-03T10:00:00'), agent: 'Claude' }, version(2, 'publish', '2026-11-02T10:00:00')])
+
+    expect(rows.map(row => [row.id, row.agent])).toEqual([['draft', null], ['version-3', 'Claude'], ['version-2', null]])
+  })
+
   it('has no draft row when nothing is unpublished', () => {
     const rows = builderHistoryRows({ ...document, hasUnpublishedChanges: false }, [version(2, 'publish', '2026-11-02T10:00:00')])
 

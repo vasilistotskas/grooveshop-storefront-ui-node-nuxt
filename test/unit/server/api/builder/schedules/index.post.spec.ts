@@ -23,7 +23,7 @@ describe('POST /api/builder/schedules', () => {
   it('schedules the named documents at the time given, as the staff member', async () => {
     const cookie = await signInBuilderStaff()
     backend.replyOnce(jsonResponse(SCHEDULE, 201))
-    const body = { documents: ['template:home'], scheduledFor: '2026-11-05T08:00:00.000Z', note: 'Black Friday' }
+    const body = { documents: ['template:home'], scheduledFor: '2026-11-05T08:00:00.000Z', note: 'Black Friday', revisions: { 'template:home': 5 } }
 
     const response = await schedule(body, cookie)
 
@@ -51,7 +51,7 @@ describe('POST /api/builder/schedules', () => {
   it('refuses a body with no time, and asks Django nothing', async () => {
     const cookie = await signInBuilderStaff()
 
-    const response = await schedule({ documents: ['template:home'] }, cookie)
+    const response = await schedule({ documents: ['template:home'], revisions: { 'template:home': 5 } }, cookie)
 
     expect(response.status).toBe(400)
     expect(backend.requests.map(request => request.path)).not.toContain('http://backend.test/api/v1/builder/schedules')

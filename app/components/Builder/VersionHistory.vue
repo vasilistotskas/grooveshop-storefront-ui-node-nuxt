@@ -279,6 +279,9 @@ const panelUi = { body: 'p-0 sm:p-0' }
                   <template v-if="row.by">
                     · {{ t('by', { name: row.by.name }) }}
                   </template>
+                  <template v-if="row.agent">
+                    · {{ t('viaAgent', { agent: row.agent }) }}
+                  </template>
                 </p>
               </div>
               <div
@@ -412,6 +415,7 @@ el:
     restore: "Επαναφορά, έκδοση {number}"
     restoreFrom: "Έκδοση {number}: επαναφορά από την έκδοση {from}"
   by: "από {name}"
+  viaAgent: "AI μέσω {agent}"
   loading: Φόρτωση του ιστορικού…
   more: Παλαιότερες εκδόσεις
   cancel: Άκυρο
@@ -470,6 +474,7 @@ en:
     restore: "Restore, version {number}"
     restoreFrom: "Version {number}: restored from version {from}"
   by: "by {name}"
+  viaAgent: "AI via {agent}"
   loading: Loading the history…
   more: Older versions
   cancel: Cancel
