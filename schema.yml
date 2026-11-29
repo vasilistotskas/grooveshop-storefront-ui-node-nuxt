@@ -10945,12 +10945,6 @@ paths:
         - Builder
       requestBody:
         content:
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ScheduleWriteRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ScheduleWriteRequest'
           application/json:
             schema:
               $ref: '#/components/schemas/ScheduleWriteRequest'
