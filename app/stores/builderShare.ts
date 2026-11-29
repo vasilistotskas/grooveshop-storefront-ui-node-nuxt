@@ -28,19 +28,27 @@ export const useBuilderShareStore = defineStore('builderShare', () => {
   /**
    * Makes a link to the drafts of `documents`. Answers `'unsaved'`, having
    * made nothing, while the editor's own changes to them are not saved (the
-   * link would not show them). Rejects when Django refuses a draft or cannot
-   * be asked: the caller says so.
+   * link would not show them), and `'conflict'` when a draft moved since the
+   * person reviewed it (the editor's conflict dialog has it). Rejects when
+   * Django refuses a draft or cannot be asked: the caller says so.
    */
-  async function create(documents: readonly string[], note: string): Promise<PreviewLinkCreated | 'unsaved'> {
+  async function create(documents: readonly string[], note: string): Promise<PreviewLinkCreated | 'unsaved' | 'conflict'> {
     const autosave = useBuilderAutosaveStore()
     await Promise.all(documents.map(key => autosave.save(key)))
     if (documents.some(key => autosave.stateOf(key) !== 'saved')) return 'unsaved'
-    const link = await $api<PreviewLinkCreated>('/api/builder/preview-links', {
-      method: 'POST',
-      body: { documents, ...(note && { note }) },
-    })
-    await load()
-    return link
+    const revisions = useBuilderEditorStore().revisionsOf(documents)
+    try {
+      const link = await $api<PreviewLinkCreated>('/api/builder/preview-links', {
+        method: 'POST',
+        body: { documents, revisions, ...(note && { note }) },
+      })
+      await load()
+      return link
+    }
+    catch (error) {
+      if (await autosave.reportReviewConflict(revisions, error)) return 'conflict'
+      throw error
+    }
   }
 
   /** Ends a link at once. Rejects when Django cannot be asked. */

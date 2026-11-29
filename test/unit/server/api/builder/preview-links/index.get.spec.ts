@@ -8,6 +8,7 @@ const links = [{
   documents: ['group:header', 'template:home'],
   note: '',
   createdBy: null,
+  agent: null,
   createdAt: '2026-11-03T10:00:00+02:00',
   expiresAt: '2026-11-10T10:00:00+02:00',
 }]

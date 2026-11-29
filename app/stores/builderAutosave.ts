@@ -196,6 +196,34 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
     return true
   }
 
+  /**
+   * A publish, schedule or share named the revisions the person reviewed and
+   * Django refused with 409 `revision_conflict`: a draft moved since (an AI
+   * app's save, say). The body names no document, so each named one is read
+   * again, without touching what the editor holds, and EVERY one whose
+   * revision differs from the reviewed one goes into the conflict state with
+   * its own revision and saver: none can be sent again as reviewed until the
+   * person has seen it. Answers whether `error` was that conflict and a
+   * document had moved.
+   */
+  async function reportReviewConflict(reviewed: Readonly<Record<string, number>>, error: unknown): Promise<boolean> {
+    const body = apiErrorBodyOf(error)
+    if (body?.code !== 'revision_conflict') return false
+    let now: Record<string, DocumentDetail>
+    try {
+      now = await useBuilderEditorStore().peek(Object.keys(reviewed))
+    }
+    catch (peekError) {
+      log.error({ action: 'builder:review_conflict', error: peekError })
+      return false
+    }
+    const moved = Object.entries(now).filter(([key, meta]) => meta.draftRevision !== reviewed[key])
+    for (const [key, meta] of moved) {
+      reportConflict(key, { ...body, currentRevision: meta.draftRevision, updatedBy: meta.updatedBy, updatedAt: meta.updatedAt })
+    }
+    return moved.length > 0
+  }
+
   /** The conflict is settled by taking their copy: nothing of ours is left to save. */
   function settled(key: string): void {
     clearTimeout(timers.get(key))
@@ -249,5 +277,5 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
     return keys.every(key => stateOf(key) === 'saved')
   }
 
-  return { saves, overall, conflict, stateOf, schedule, save, keepMine, reportConflict, settled, retry, flush, settle }
+  return { saves, overall, conflict, stateOf, schedule, save, keepMine, reportConflict, reportReviewConflict, settled, retry, flush, settle }
 })

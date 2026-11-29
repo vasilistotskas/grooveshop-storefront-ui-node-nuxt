@@ -8,6 +8,7 @@ const version = (number: number, kind: BuilderVersionKindEnum, createdAt: string
   note: '',
   createdAt,
   createdBy: { id: 7, name: 'Maria' },
+  agent: null,
   sizeBytes: 100,
   blockTypes: [],
   catalogueHash: 'h',

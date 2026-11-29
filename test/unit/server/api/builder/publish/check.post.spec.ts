@@ -23,7 +23,7 @@ describe('POST /api/builder/publish/check', () => {
     expect(response.body).toEqual(ANSWER)
     expect(backend.lastRequest.path).toBe('http://backend.test/api/v1/builder/publish/check')
     expect(backend.lastRequest.method).toBe('POST')
-    expect(backend.lastRequest.body).toEqual({ documents: ['template:home', 'group:header'], note: '' })
+    expect(backend.lastRequest.body).toEqual({ documents: ['template:home', 'group:header'] })
     expect(backend.lastRequest.headers.get('authorization')).toBe(`StaffBearer ${BUILDER_STAFF_TOKEN}`)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
   })

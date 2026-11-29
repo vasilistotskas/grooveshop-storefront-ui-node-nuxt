@@ -850,7 +850,7 @@ describe('editing the structure of a page', () => {
 
       const order = api.mock.calls.map(([url]) => String(url)).filter(url => url === DRAFT_URL || url === PUBLISH_URL)
       expect(order).toEqual([DRAFT_URL, PUBLISH_URL])
-      expect(api.callsTo(PUBLISH_URL)[0]!.options).toMatchObject({ method: 'POST', body: { documents: ['template:home'], note: '' } })
+      expect(api.callsTo(PUBLISH_URL)[0]!.options).toMatchObject({ method: 'POST', body: { documents: ['template:home'], note: '', revisions: { 'template:home': 3 } } })
       await vi.waitFor(() => expect(document.body.textContent).toContain('Οι πελάτες βλέπουν πλέον την έκδοση #7.'))
     })
 
@@ -924,6 +924,32 @@ describe('editing the structure of a page', () => {
       expect(api.callsTo(PUBLISH_URL)).toHaveLength(0)
     })
 
+    it('hands a draft that moved since it was reviewed to the conflict dialog, and releases nothing', async () => {
+      let theirs = false
+      api.routes({
+        '/api/builder/documents': LIST,
+        [documentUrl('template:home')]: () => theirs ? { ...HOME, draftRevision: 6, hasUnpublishedChanges: true } : { ...HOME, hasUnpublishedChanges: true },
+        [documentUrl('group:header')]: HEADER,
+        [documentUrl('group:footer')]: FOOTER,
+        [CHECK_URL]: CHECK_OK,
+        '/api/builder/presence': NOBODY_ELSE,
+        [SCHEDULES_URL]: NO_SCHEDULES,
+        [PUBLISH_URL]: () => {
+          theirs = true
+          throw Object.assign(new Error('Conflict'), { statusCode: 409, data: { code: 'revision_conflict', detail: 'x', currentRevision: 6, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-03T10:00:00+02:00' } })
+        },
+      })
+      const wrapper = await open()
+
+      await openPublish(wrapper)
+      dialogButton('Δημοσίευση τώρα').click()
+      await vi.waitFor(() => expect(useBuilderAutosaveStore().stateOf('template:home')).toBe('conflict'))
+
+      expect(api.callsTo(PUBLISH_URL)[0]!.options.body.revisions).toEqual({ 'template:home': 2 })
+      expect(useBuilderAutosaveStore().conflict).toMatchObject({ key: 'template:home', currentRevision: 6 })
+      expect(document.body.textContent).not.toContain('Η δημοσίευση δεν έγινε')
+    })
+
     it('schedules the page for a time ahead, saved and checked now, and says when', async () => {
       api.routes({
         '/api/builder/documents': LIST,
@@ -948,6 +974,7 @@ describe('editing the structure of a page', () => {
 
       const { body } = scheduled()[0]!.options
       expect(body.documents).toEqual(['template:home'])
+      expect(body.revisions).toEqual({ 'template:home': 2 })
       // The time picked (two whole hours ahead to begin with), with an explicit offset (UTC).
       expect(body.scheduledFor).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:00:00\.000Z$/)
       expect(Date.parse(body.scheduledFor)).toBeGreaterThan(Date.now())

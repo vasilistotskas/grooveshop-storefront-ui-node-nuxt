@@ -36,6 +36,18 @@ describe('POST /api/builder/schedules', () => {
     expect(response.headers.get('cache-control')).toBe('private, no-store')
   })
 
+  it('forwards the revisions the person reviewed, and answers a draft that moved since as Django\'s 409', async () => {
+    const cookie = await signInBuilderStaff()
+    const conflict = { detail: 'x', code: 'revision_conflict', currentRevision: 6, updatedBy: null, updatedAt: '2026-11-03T10:00:00+02:00' }
+    backend.replyOnce(jsonResponse(conflict, 409))
+
+    const response = await schedule({ documents: ['template:home'], scheduledFor: '2026-11-05T08:00:00.000Z', revisions: { 'template:home': 5 } }, cookie)
+
+    expect(backend.lastRequest.body).toMatchObject({ revisions: { 'template:home': 5 } })
+    expect(response.status).toBe(409)
+    expect(response.body).toEqual(conflict)
+  })
+
   it('refuses a body with no time, and asks Django nothing', async () => {
     const cookie = await signInBuilderStaff()
 

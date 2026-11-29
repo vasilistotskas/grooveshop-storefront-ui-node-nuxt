@@ -43,6 +43,8 @@ paths:
       summary: Linked account profile (agent surface)
       tags:
         - Agent
+      security:
+        - agentAuth: []
       responses:
         '200':
           content:
@@ -57,6 +59,8 @@ paths:
       summary: Linked account's favourite products (agent surface)
       tags:
         - Agent
+      security:
+        - agentAuth: []
       responses:
         '200':
           content:
@@ -73,6 +77,8 @@ paths:
       summary: Linked account's loyalty summary (agent surface)
       tags:
         - Agent
+      security:
+        - agentAuth: []
       responses:
         '200':
           content:
@@ -87,6 +93,8 @@ paths:
       summary: Linked account's recent orders (agent surface)
       tags:
         - Agent
+      security:
+        - agentAuth: []
       responses:
         '200':
           content:
@@ -116,6 +124,8 @@ paths:
             type: string
       tags:
         - Agent staff
+      security:
+        - staffAgentAuth: []
       responses:
         '200':
           content:
@@ -148,6 +158,8 @@ paths:
       summary: Connected staff member (store-admin agent surface)
       tags:
         - Agent staff
+      security:
+        - staffAgentAuth: []
       responses:
         '200':
           content:
@@ -183,6 +195,8 @@ paths:
           description: How many rows to return; capped by the server.
       tags:
         - Agent staff
+      security:
+        - staffAgentAuth: []
       responses:
         '200':
           content:
@@ -259,6 +273,8 @@ paths:
               - SHIPPED
       tags:
         - Agent staff
+      security:
+        - staffAgentAuth: []
       responses:
         '200':
           content:
@@ -296,6 +312,8 @@ paths:
           required: true
       tags:
         - Agent staff
+      security:
+        - staffAgentAuth: []
       responses:
         '200':
           content:
@@ -353,6 +371,8 @@ paths:
             type: string
       tags:
         - Agent staff
+      security:
+        - staffAgentAuth: []
       responses:
         '200':
           content:
@@ -404,6 +424,8 @@ paths:
           description: First local day, inclusive. Defaults to the server's report window before `end`.
       tags:
         - Agent staff
+      security:
+        - staffAgentAuth: []
       responses:
         '200':
           content:
@@ -448,6 +470,8 @@ paths:
           description: NEW waits for approval, TRUE is approved, FALSE rejected.
       tags:
         - Agent staff
+      security:
+        - staffAgentAuth: []
       responses:
         '200':
           content:
@@ -499,6 +523,8 @@ paths:
           description: First local day, inclusive. Defaults to the server's report window before `end`.
       tags:
         - Agent staff
+      security:
+        - staffAgentAuth: []
       responses:
         '200':
           content:
@@ -539,6 +565,8 @@ paths:
       tags:
         - B2B
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -589,6 +617,8 @@ paths:
       tags:
         - B2B
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -650,6 +680,8 @@ paths:
               $ref: '#/components/schemas/BusinessProfileWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -959,6 +991,8 @@ paths:
       tags:
         - Blog Authors
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -1029,6 +1063,8 @@ paths:
               $ref: '#/components/schemas/BlogAuthorWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -1095,6 +1131,8 @@ paths:
       tags:
         - Blog Authors
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -1165,6 +1203,8 @@ paths:
               $ref: '#/components/schemas/BlogAuthorWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -1241,6 +1281,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedBlogAuthorWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -1297,6 +1339,8 @@ paths:
       tags:
         - Blog Authors
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -1645,6 +1689,8 @@ paths:
       tags:
         - Blog Authors
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -2080,6 +2126,8 @@ paths:
       tags:
         - Blog Categories
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -2150,6 +2198,8 @@ paths:
               $ref: '#/components/schemas/BlogCategoryWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -2216,6 +2266,8 @@ paths:
       tags:
         - Blog Categories
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -2286,6 +2338,8 @@ paths:
               $ref: '#/components/schemas/BlogCategoryWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -2362,6 +2416,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedBlogCategoryWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -2418,6 +2474,8 @@ paths:
       tags:
         - Blog Categories
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -2503,6 +2561,8 @@ paths:
       tags:
         - Blog Categories
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -2607,6 +2667,8 @@ paths:
       tags:
         - Blog Categories
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -2711,6 +2773,8 @@ paths:
       tags:
         - Blog Categories
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -3068,6 +3132,8 @@ paths:
       tags:
         - Blog Categories
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -3172,6 +3238,8 @@ paths:
       tags:
         - Blog Categories
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -3233,6 +3301,8 @@ paths:
               $ref: '#/components/schemas/BlogCategoryReorderRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -3328,6 +3398,8 @@ paths:
       tags:
         - Blog Categories
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -3852,6 +3924,8 @@ paths:
       tags:
         - Blog Comments
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -3921,6 +3995,8 @@ paths:
               $ref: '#/components/schemas/BlogCommentWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -3987,6 +4063,8 @@ paths:
       tags:
         - Blog Comments
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -4056,6 +4134,8 @@ paths:
               $ref: '#/components/schemas/BlogCommentWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -4132,6 +4212,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedBlogCommentWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -4188,6 +4270,8 @@ paths:
       tags:
         - Blog Comments
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -4227,6 +4311,8 @@ paths:
       tags:
         - Blog Comments
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -4750,6 +4836,8 @@ paths:
       tags:
         - Blog Comments
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -5273,6 +5361,8 @@ paths:
       tags:
         - Blog Comments
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -5330,6 +5420,8 @@ paths:
       tags:
         - Blog Comments
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -5390,6 +5482,8 @@ paths:
               $ref: '#/components/schemas/BlogCommentLikedCommentsRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -5905,6 +5999,8 @@ paths:
       tags:
         - Blog Comments
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -6264,6 +6360,8 @@ paths:
       tags:
         - Blog Post
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -6334,6 +6432,8 @@ paths:
               $ref: '#/components/schemas/BlogPostWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -6400,6 +6500,8 @@ paths:
       tags:
         - Blog Post
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -6470,6 +6572,8 @@ paths:
               $ref: '#/components/schemas/BlogPostWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -6546,6 +6650,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedBlogPostWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -6602,6 +6708,8 @@ paths:
       tags:
         - Blog Post
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -6682,6 +6790,8 @@ paths:
       tags:
         - Blog Posts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -7003,6 +7113,8 @@ paths:
       tags:
         - Blog Posts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -7063,6 +7175,8 @@ paths:
       tags:
         - Blog Posts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -7121,6 +7235,8 @@ paths:
       tags:
         - Blog Posts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -7473,6 +7589,8 @@ paths:
       tags:
         - Blog Posts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -7531,6 +7649,8 @@ paths:
       tags:
         - Blog Posts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -7594,6 +7714,8 @@ paths:
               $ref: '#/components/schemas/BlogPostLikedPostsRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -7945,6 +8067,8 @@ paths:
       tags:
         - Blog Posts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -8283,6 +8407,8 @@ paths:
       tags:
         - Blog Posts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -8651,6 +8777,8 @@ paths:
       tags:
         - Blog Tags
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -8721,6 +8849,8 @@ paths:
               $ref: '#/components/schemas/BlogTagWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -8787,6 +8917,8 @@ paths:
       tags:
         - Blog Tags
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -8857,6 +8989,8 @@ paths:
               $ref: '#/components/schemas/BlogTagWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -8933,6 +9067,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedBlogTagWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -8989,6 +9125,8 @@ paths:
       tags:
         - Blog Tags
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -9006,6 +9144,36 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/builder/catalogue:
+    get:
+      operationId: api_v1_builder_catalogue_retrieve
+      description: '`{catalogue, limits}`. `catalogue` is the storefront''s own catalogue for this store, the one every save is validated against, as the storefront serves it (its keys are not camelCased): `hash`, `blocks` (each block and section type with its `schema`, `version`, `kinds`, `presets`, `translatable`, `children`, `limits`), `documentKinds`, `templates`, `icons`. A block whose store feature is off is left out, since a save would refuse it. `limits`: the caps every document is held to (`BUILDER_MAX_SECTIONS_PER_DOCUMENT`, `BUILDER_MAX_BLOCKS_PER_NODE`, `BUILDER_MAX_DEPTH`, `BUILDER_MAX_DOCUMENT_BYTES`); a block''s own `limits` can only tighten them. 503 `storefront_unavailable` when the storefront cannot answer.'
+      tags:
+        - Builder
+      security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuilderCatalogue'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '503':
           content:
             application/json:
               schema:
@@ -9052,6 +9220,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9068,6 +9239,12 @@ paths:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/builder/documents/{key}:
     get:
       operationId: api_v1_builder_documents_retrieve
@@ -9081,6 +9258,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9113,6 +9293,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -9125,6 +9308,12 @@ paths:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
                   - $ref: '#/components/schemas/BuilderDocumentInvalidError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
           content:
@@ -9162,6 +9351,9 @@ paths:
             schema:
               $ref: '#/components/schemas/CheckpointWriteRequest'
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -9216,6 +9408,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9275,6 +9470,9 @@ paths:
               $ref: '#/components/schemas/DraftWriteRequest'
         required: true
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9352,6 +9550,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9359,6 +9560,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedVersionListList'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
   /api/v1/builder/documents/{key}/versions/{number}:
     get:
@@ -9381,6 +9588,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9421,6 +9631,9 @@ paths:
             schema:
               $ref: '#/components/schemas/PublishVersionWriteRequest'
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -9437,6 +9650,12 @@ paths:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
                   - $ref: '#/components/schemas/BuilderDocumentInvalidError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
           content:
@@ -9477,6 +9696,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9518,6 +9740,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9525,6 +9750,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BuilderFeatures'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
   /api/v1/builder/link-labels:
     get:
@@ -9569,6 +9800,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9584,6 +9818,12 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
   /api/v1/builder/link-search:
     get:
@@ -9608,6 +9848,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9623,6 +9866,12 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
   /api/v1/builder/link-targets:
     get:
@@ -9652,6 +9901,8 @@ paths:
       tags:
         - Builder
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -9708,6 +9959,9 @@ paths:
       tags:
         - Builder media
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9715,6 +9969,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedAssetList'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
     post:
       operationId: api_v1_builder_media_create
@@ -9728,6 +9988,9 @@ paths:
               $ref: '#/components/schemas/AssetUploadRequest'
         required: true
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -9743,6 +10006,18 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '409':
           content:
@@ -9765,6 +10040,9 @@ paths:
       tags:
         - Builder media
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9805,6 +10083,9 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedAssetUpdateRequest'
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9820,6 +10101,12 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
           content:
@@ -9848,6 +10135,9 @@ paths:
       tags:
         - Builder media
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -9859,6 +10149,12 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
           content:
@@ -9885,6 +10181,9 @@ paths:
               $ref: '#/components/schemas/AssetImportRequest'
         required: true
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -9900,6 +10199,18 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '409':
           content:
@@ -9932,6 +10243,8 @@ paths:
       tags:
         - Builder media
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -9968,6 +10281,9 @@ paths:
       tags:
         - Builder media
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -9984,6 +10300,12 @@ paths:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/builder/presence:
     post:
       operationId: api_v1_builder_presence_create
@@ -9997,6 +10319,9 @@ paths:
               $ref: '#/components/schemas/PresenceWriteRequest'
         required: true
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -10014,16 +10339,31 @@ paths:
                   - $ref: '#/components/schemas/ApiError'
                   - $ref: '#/components/schemas/BuilderDocumentInvalidError'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
     delete:
       operationId: api_v1_builder_presence_destroy
       description: 'Who else has a document open: a heartbeat, and sign-out.'
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
           description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/builder/preview-links:
     get:
       operationId: api_v1_builder_preview_links_list
@@ -10031,6 +10371,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -10041,9 +10384,15 @@ paths:
                 items:
                   $ref: '#/components/schemas/PreviewLink'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
     post:
       operationId: api_v1_builder_preview_links_create
-      description: Freeze the current drafts of the named documents behind a link anyone can open without signing in, for `BUILDER_PREVIEW_LINK_TTL_SECONDS`. Every draft is validated like a save (400 `invalid_document` with each problem's `document`). The `token` is in this answer only; open `published`-style at `preview/<token>/<pageKey>`.
+      description: 'Freeze the current drafts of the named documents behind a link anyone can open without signing in, for `BUILDER_PREVIEW_LINK_TTL_SECONDS` (an AI app''s, credited to it in `agent`: `BUILDER_AGENT_PREVIEW_LINK_TTL_SECONDS`). Every draft is validated like a save (400 `invalid_document` with each problem''s `document`). The `token` is in this answer only; open `published`-style at `preview/<token>/<pageKey>`.'
       tags:
         - Builder
       requestBody:
@@ -10053,6 +10402,9 @@ paths:
               $ref: '#/components/schemas/PreviewLinkWriteRequest'
         required: true
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -10104,6 +10456,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -10138,6 +10493,8 @@ paths:
       tags:
         - Builder media
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -10184,6 +10541,8 @@ paths:
       tags:
         - Builder
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -10212,6 +10571,9 @@ paths:
               $ref: '#/components/schemas/PreviewResolveRequest'
         required: true
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -10254,6 +10616,9 @@ paths:
               $ref: '#/components/schemas/PublishWriteRequest'
         required: true
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -10270,6 +10635,12 @@ paths:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
                   - $ref: '#/components/schemas/BuilderDocumentInvalidError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
           content:
@@ -10292,16 +10663,19 @@ paths:
   /api/v1/builder/publish/check:
     post:
       operationId: api_v1_builder_publish_check_create
-      description: 'What `POST publish` of the same documents would do, without doing it: `ok`, the documents whose draft differs from the released version (`changed`), and every problem with its `document` (a draft that fails validation, a reference that no longer exists, `nothing_to_publish`). Same permission as the publish; stores nothing and takes no lock. An unknown document is `404`; no catalogue is `503`.'
+      description: 'What `POST publish` of the same documents would do, without doing it: `ok`, the documents whose draft differs from the released version (`changed`), and every problem with its `document` (a draft that fails validation, a reference that no longer exists, `nothing_to_publish`). Same permission as the publish for a person; an AI app, which never publishes, needs the change permission. Stores nothing and takes no lock. An unknown document is `404`; no catalogue is `503`.'
       tags:
         - Builder
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PublishWriteRequest'
+              $ref: '#/components/schemas/PublishCheckWriteRequest'
         required: true
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -10349,6 +10723,8 @@ paths:
       tags:
         - Builder
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -10376,6 +10752,8 @@ paths:
       tags:
         - Builder
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -10422,6 +10800,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -10429,6 +10810,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedReleaseList'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
   /api/v1/builder/rollback:
     post:
@@ -10443,6 +10830,9 @@ paths:
               $ref: '#/components/schemas/RollbackWriteRequest'
         required: true
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -10459,6 +10849,12 @@ paths:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
                   - $ref: '#/components/schemas/BuilderDocumentInvalidError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
           content:
@@ -10514,6 +10910,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -10521,6 +10920,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedScheduleList'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
     post:
       operationId: api_v1_builder_schedules_create
@@ -10540,17 +10945,14 @@ paths:
         - Builder
       requestBody:
         content:
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ScheduleWriteRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ScheduleWriteRequest'
           application/json:
             schema:
               $ref: '#/components/schemas/ScheduleWriteRequest'
         required: true
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -10567,6 +10969,12 @@ paths:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
                   - $ref: '#/components/schemas/BuilderDocumentInvalidError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
           content:
@@ -10602,6 +11010,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -10636,6 +11047,9 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedRescheduleRequest'
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -10652,6 +11066,12 @@ paths:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
                   - $ref: '#/components/schemas/BuilderDocumentInvalidError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
           content:
@@ -10680,6 +11100,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -10695,6 +11118,12 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
           content:
@@ -10724,6 +11153,9 @@ paths:
       tags:
         - Builder
       security:
+        - staffAgentAuth: []
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -10739,6 +11171,12 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
           content:
@@ -10771,6 +11209,7 @@ paths:
               $ref: '#/components/schemas/StaffSessionTicketRequest'
         required: true
       security:
+        - staffTokenAuth: []
         - {}
       responses:
         '200':
@@ -10792,6 +11231,8 @@ paths:
       description: '``POST``: open a session from a ticket. ``DELETE``: end it.'
       tags:
         - Builder
+      security:
+        - staffTokenAuth: []
       responses:
         '204':
           description: No response body
@@ -10815,6 +11256,8 @@ paths:
       tags:
         - Cart
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -10862,6 +11305,8 @@ paths:
       tags:
         - Cart
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -10917,6 +11362,8 @@ paths:
       tags:
         - Cart
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -10972,6 +11419,8 @@ paths:
       tags:
         - Cart
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -11001,6 +11450,8 @@ paths:
       tags:
         - Cart
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -11073,6 +11524,8 @@ paths:
               $ref: '#/components/schemas/CouponApplyRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -11133,6 +11586,8 @@ paths:
       tags:
         - Cart
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -11193,6 +11648,8 @@ paths:
       tags:
         - Cart
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -11592,6 +12049,8 @@ paths:
       tags:
         - Cart Items
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -11664,6 +12123,8 @@ paths:
               $ref: '#/components/schemas/CartItemCreateRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -11742,6 +12203,8 @@ paths:
       tags:
         - Cart Items
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -11813,6 +12276,8 @@ paths:
             schema:
               $ref: '#/components/schemas/CartItemUpdateRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -11901,6 +12366,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedCartItemUpdateRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -11969,6 +12436,8 @@ paths:
       tags:
         - Cart Items
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -12343,6 +12812,8 @@ paths:
       tags:
         - Cart
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -12414,6 +12885,8 @@ paths:
             schema:
               $ref: '#/components/schemas/CartQuoteRequestRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -12482,6 +12955,8 @@ paths:
               $ref: '#/components/schemas/ReleaseReservationsRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -12538,6 +13013,8 @@ paths:
       tags:
         - Cart
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -12599,6 +13076,8 @@ paths:
               $ref: '#/components/schemas/ContactWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -12635,6 +13114,8 @@ paths:
               required:
                 - file
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -12732,6 +13213,8 @@ paths:
       tags:
         - Content Page
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -12802,6 +13285,8 @@ paths:
               $ref: '#/components/schemas/ContentPageWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -12865,6 +13350,8 @@ paths:
       tags:
         - Content Page
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -12932,6 +13419,8 @@ paths:
               $ref: '#/components/schemas/ContentPageWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -13005,6 +13494,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedContentPageWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -13058,6 +13549,8 @@ paths:
       tags:
         - Content Page
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -13540,6 +14033,8 @@ paths:
       tags:
         - Countries
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -13610,6 +14105,8 @@ paths:
               $ref: '#/components/schemas/CountryWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -13675,6 +14172,8 @@ paths:
       tags:
         - Countries
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -13744,6 +14243,8 @@ paths:
               $ref: '#/components/schemas/CountryWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -13819,6 +14320,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedCountryWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -13874,6 +14377,8 @@ paths:
       tags:
         - Countries
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -14315,6 +14820,8 @@ paths:
       tags:
         - Countries
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -14453,6 +14960,8 @@ paths:
               $ref: '#/components/schemas/FeedbackWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -14489,6 +14998,8 @@ paths:
               $ref: '#/components/schemas/GiftCardCheckRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -14595,6 +15106,8 @@ paths:
       tags:
         - Gift Cards
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -14653,6 +15166,8 @@ paths:
       tags:
         - Gift Cards
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -14698,8 +15213,8 @@ paths:
   /api/v1/giftcard/purchase:
     post:
       operationId: purchaseGiftCard
-      description: Αγορά δωροκάρτας (πληρωμή Stripe)
-      summary: Αγορά δωροκάρτας (πληρωμή Stripe)
+      description: Αγορά δωροκάρτας (ηλεκτρονική πληρωμή)
+      summary: Αγορά δωροκάρτας (ηλεκτρονική πληρωμή)
       tags:
         - Gift Cards
       requestBody:
@@ -14715,6 +15230,8 @@ paths:
               $ref: '#/components/schemas/GiftCardPurchaseRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -14765,6 +15282,8 @@ paths:
       tags:
         - Gift Cards
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -14814,6 +15333,8 @@ paths:
       tags:
         - Health
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -14840,6 +15361,8 @@ paths:
       tags:
         - Loyalty
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -14901,6 +15424,8 @@ paths:
       tags:
         - Loyalty
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -14963,6 +15488,8 @@ paths:
               $ref: '#/components/schemas/RedeemPointsRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -15011,6 +15538,8 @@ paths:
       tags:
         - Loyalty
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -15069,6 +15598,8 @@ paths:
       tags:
         - Loyalty
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -15167,6 +15698,8 @@ paths:
       tags:
         - Loyalty
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -15240,6 +15773,8 @@ paths:
               $ref: '#/components/schemas/NotificationIdsRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -15620,6 +16155,8 @@ paths:
       tags:
         - Notification Users
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -15683,6 +16220,8 @@ paths:
       tags:
         - Notification Users
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -15748,6 +16287,8 @@ paths:
             schema:
               $ref: '#/components/schemas/NotificationUserWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -15821,6 +16362,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedNotificationUserWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -15874,6 +16417,8 @@ paths:
       tags:
         - Notification Users
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -15904,6 +16449,8 @@ paths:
       tags:
         - Notification Users
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -15952,6 +16499,8 @@ paths:
       tags:
         - Notification Users
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -16012,6 +16561,8 @@ paths:
               $ref: '#/components/schemas/NotificationUserActionRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -16072,6 +16623,8 @@ paths:
               $ref: '#/components/schemas/NotificationUserActionRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -16120,6 +16673,8 @@ paths:
       tags:
         - Notification Users
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -16857,6 +17412,8 @@ paths:
       tags:
         - Orders
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -16926,6 +17483,8 @@ paths:
               $ref: '#/components/schemas/OrderCreateFromCartRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -17563,6 +18122,8 @@ paths:
       tags:
         - Order Items
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -17629,6 +18190,8 @@ paths:
       tags:
         - Order Items
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -17689,6 +18252,8 @@ paths:
             schema:
               $ref: '#/components/schemas/OrderItemRestockRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -17755,6 +18320,8 @@ paths:
       tags:
         - Orders
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -17824,6 +18391,8 @@ paths:
               $ref: '#/components/schemas/OrderWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -17900,6 +18469,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedOrderWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -17956,6 +18527,8 @@ paths:
       tags:
         - Orders
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -18007,6 +18580,8 @@ paths:
               $ref: '#/components/schemas/AddTrackingRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -18081,6 +18656,8 @@ paths:
             schema:
               $ref: '#/components/schemas/CancelOrderRequestRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -18163,6 +18740,8 @@ paths:
               $ref: '#/components/schemas/ConfirmAgentPaymentRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -18239,6 +18818,8 @@ paths:
               $ref: '#/components/schemas/CreateCheckoutSessionRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -18315,6 +18896,8 @@ paths:
       tags:
         - Orders
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -18378,6 +18961,8 @@ paths:
       tags:
         - Orders
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -18442,6 +19027,8 @@ paths:
       tags:
         - Orders
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -18505,6 +19092,8 @@ paths:
       tags:
         - Orders
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -18562,6 +19151,8 @@ paths:
       tags:
         - Orders
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -18631,6 +19222,8 @@ paths:
       tags:
         - Orders
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -18695,6 +19288,8 @@ paths:
       tags:
         - Orders
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -18765,6 +19360,8 @@ paths:
               $ref: '#/components/schemas/UpdateStatusRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -19501,6 +20098,8 @@ paths:
       tags:
         - Orders
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -19556,6 +20155,8 @@ paths:
       tags:
         - Orders
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -19615,6 +20216,8 @@ paths:
       tags:
         - Orders
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -19925,6 +20528,8 @@ paths:
       tags:
         - Payment methods
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -19995,6 +20600,8 @@ paths:
               $ref: '#/components/schemas/PayWayWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -20058,6 +20665,8 @@ paths:
       tags:
         - Payment methods
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -20125,6 +20734,8 @@ paths:
               $ref: '#/components/schemas/PayWayWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -20198,6 +20809,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedPayWayWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -20251,6 +20864,8 @@ paths:
       tags:
         - Payment methods
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -20845,6 +21460,8 @@ paths:
       tags:
         - Products
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -20915,6 +21532,8 @@ paths:
               $ref: '#/components/schemas/ProductWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -20981,6 +21600,8 @@ paths:
       tags:
         - Products
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -21051,6 +21672,8 @@ paths:
               $ref: '#/components/schemas/ProductWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -21127,6 +21750,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedProductWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -21183,6 +21808,8 @@ paths:
       tags:
         - Products
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -21238,6 +21865,8 @@ paths:
       tags:
         - Products
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -21299,6 +21928,8 @@ paths:
       tags:
         - Products
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -21398,6 +22029,8 @@ paths:
       tags:
         - Products
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -21463,6 +22096,8 @@ paths:
       tags:
         - Products
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -21523,6 +22158,8 @@ paths:
       tags:
         - Products
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -21591,6 +22228,8 @@ paths:
       tags:
         - Products
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -21724,6 +22363,8 @@ paths:
       tags:
         - Product Alerts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -21793,6 +22434,8 @@ paths:
               $ref: '#/components/schemas/ProductAlertRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -21878,6 +22521,8 @@ paths:
       tags:
         - Product Alerts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -21926,6 +22571,8 @@ paths:
       tags:
         - Product Alerts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '401':
@@ -22183,6 +22830,8 @@ paths:
       tags:
         - Product Attributes
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -22240,6 +22889,8 @@ paths:
       tags:
         - Product Attributes
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -22306,6 +22957,8 @@ paths:
       tags:
         - Product Attributes
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -22363,6 +23016,8 @@ paths:
       tags:
         - Product Attributes
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -22428,6 +23083,8 @@ paths:
       tags:
         - Product Attributes
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -22484,6 +23141,8 @@ paths:
       tags:
         - Product Attributes
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -22707,6 +23366,8 @@ paths:
       tags:
         - Product Attributes
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -22764,6 +23425,8 @@ paths:
       tags:
         - Product Attributes
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -22830,6 +23493,8 @@ paths:
       tags:
         - Product Attributes
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -22887,6 +23552,8 @@ paths:
       tags:
         - Product Attributes
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -22952,6 +23619,8 @@ paths:
       tags:
         - Product Attributes
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -23008,6 +23677,8 @@ paths:
       tags:
         - Product Attributes
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -23093,6 +23764,8 @@ paths:
       tags:
         - Brands
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -23160,6 +23833,8 @@ paths:
       tags:
         - Brands
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -23201,6 +23876,8 @@ paths:
       tags:
         - Brands
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -23568,6 +24245,8 @@ paths:
       tags:
         - Product Categories
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -23638,6 +24317,8 @@ paths:
               $ref: '#/components/schemas/ProductCategoryWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -23704,6 +24385,8 @@ paths:
       tags:
         - Product Categories
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -23774,6 +24457,8 @@ paths:
               $ref: '#/components/schemas/ProductCategoryWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -23850,6 +24535,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedProductCategoryWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -23906,6 +24593,8 @@ paths:
       tags:
         - Product Categories
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -23936,6 +24625,8 @@ paths:
       tags:
         - Product Categories
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -24094,6 +24785,8 @@ paths:
       tags:
         - Product Category Images
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -24164,6 +24857,8 @@ paths:
               $ref: '#/components/schemas/ProductCategoryImageWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -24230,6 +24925,8 @@ paths:
       tags:
         - Product Category Images
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -24300,6 +24997,8 @@ paths:
               $ref: '#/components/schemas/ProductCategoryImageWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -24376,6 +25075,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedProductCategoryImageWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -24432,6 +25133,8 @@ paths:
       tags:
         - Product Category Images
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -24473,6 +25176,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedProductCategoryImageBulkUpdateRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -24589,6 +25294,8 @@ paths:
       tags:
         - Product Category Images
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -24708,6 +25415,8 @@ paths:
       tags:
         - Product Category Images
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -24902,6 +25611,8 @@ paths:
       tags:
         - Product Favourites
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -24971,6 +25682,8 @@ paths:
               $ref: '#/components/schemas/ProductFavouriteWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -25034,6 +25747,8 @@ paths:
       tags:
         - Product Favourites
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -25100,6 +25815,8 @@ paths:
               $ref: '#/components/schemas/ProductFavouriteWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -25173,6 +25890,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedProductFavouriteWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -25226,6 +25945,8 @@ paths:
       tags:
         - Product Favourites
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -25262,6 +25983,8 @@ paths:
       tags:
         - Product Favourites
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -25417,6 +26140,8 @@ paths:
               $ref: '#/components/schemas/ProductFavouriteByProductsRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -26030,6 +26755,8 @@ paths:
       tags:
         - Products
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -26176,6 +26903,8 @@ paths:
       tags:
         - Product Images
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -26246,6 +26975,8 @@ paths:
               $ref: '#/components/schemas/ProductImageWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -26312,6 +27043,8 @@ paths:
       tags:
         - Product Images
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -26382,6 +27115,8 @@ paths:
               $ref: '#/components/schemas/ProductImageWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -26458,6 +27193,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedProductImageWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -26514,6 +27251,8 @@ paths:
       tags:
         - Product Images
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -26940,6 +27679,8 @@ paths:
       tags:
         - Product Reviews
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -27010,6 +27751,8 @@ paths:
               $ref: '#/components/schemas/ProductReviewWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -27076,6 +27819,8 @@ paths:
       tags:
         - Product Reviews
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -27146,6 +27891,8 @@ paths:
               $ref: '#/components/schemas/ProductReviewWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -27222,6 +27969,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedProductReviewWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -27278,6 +28027,8 @@ paths:
       tags:
         - Product Reviews
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -27314,6 +28065,8 @@ paths:
       tags:
         - Product Reviews
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -27369,6 +28122,8 @@ paths:
       tags:
         - Product Reviews
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -27427,6 +28182,8 @@ paths:
       tags:
         - Promotions
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -27470,6 +28227,8 @@ paths:
       tags:
         - Promotions
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -27542,6 +28301,8 @@ paths:
       tags:
         - Recommendations
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -27585,6 +28346,8 @@ paths:
               $ref: '#/components/schemas/RecommendationEventRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -27780,6 +28543,8 @@ paths:
       tags:
         - Regions
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -27850,6 +28615,8 @@ paths:
               $ref: '#/components/schemas/RegionWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -27915,6 +28682,8 @@ paths:
       tags:
         - Regions
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -27984,6 +28753,8 @@ paths:
               $ref: '#/components/schemas/RegionWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -28059,6 +28830,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedRegionWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -28114,6 +28887,8 @@ paths:
       tags:
         - Regions
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -28173,6 +28948,8 @@ paths:
       tags:
         - Geography
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -28240,6 +29017,8 @@ paths:
       tags:
         - Search
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -28292,6 +29071,8 @@ paths:
       tags:
         - Search
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -28328,6 +29109,8 @@ paths:
               $ref: '#/components/schemas/SearchClickRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -28481,6 +29264,8 @@ paths:
       tags:
         - Search
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -28525,6 +29310,8 @@ paths:
       tags:
         - Search
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -28542,6 +29329,8 @@ paths:
       tags:
         - Settings
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -28573,6 +29362,8 @@ paths:
       tags:
         - Settings
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -28602,6 +29393,8 @@ paths:
       tags:
         - Settings
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -28637,6 +29430,8 @@ paths:
               $ref: '#/components/schemas/AcsAddressValidationRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -28666,6 +29461,8 @@ paths:
       tags:
         - ACS pickup lists
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -28685,6 +29482,8 @@ paths:
       tags:
         - ACS pickup lists
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -28711,6 +29510,8 @@ paths:
       tags:
         - ACS shipments
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -28739,6 +29540,8 @@ paths:
       tags:
         - ACS shipments
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -28766,6 +29569,8 @@ paths:
       tags:
         - ACS shipments
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -28840,6 +29645,8 @@ paths:
       tags:
         - api
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -28863,6 +29670,8 @@ paths:
       tags:
         - api
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -28905,6 +29714,8 @@ paths:
       tags:
         - ACS stations
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -28997,6 +29808,8 @@ paths:
       tags:
         - BoxNow lockers
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -29061,6 +29874,8 @@ paths:
       tags:
         - BoxNow lockers
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -29126,6 +29941,8 @@ paths:
               $ref: '#/components/schemas/BoxNowNearestLockerRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -29187,6 +30004,8 @@ paths:
       tags:
         - BoxNow shipments
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -29215,6 +30034,8 @@ paths:
       tags:
         - BoxNow shipments
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -29247,6 +30068,8 @@ paths:
       tags:
         - Shipping
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -29308,6 +30131,8 @@ paths:
       tags:
         - Shipping
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -29341,6 +30166,8 @@ paths:
       tags:
         - Shipping
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -29369,6 +30196,8 @@ paths:
       tags:
         - Shipping
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -29398,6 +30227,8 @@ paths:
       tags:
         - api
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -29697,6 +30528,8 @@ paths:
       tags:
         - Tags
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -29767,6 +30600,8 @@ paths:
               $ref: '#/components/schemas/TagWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -29833,6 +30668,8 @@ paths:
       tags:
         - Tags
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -29903,6 +30740,8 @@ paths:
               $ref: '#/components/schemas/TagWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -29979,6 +30818,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedTagWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -30035,6 +30876,8 @@ paths:
       tags:
         - Tags
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -30257,6 +31100,8 @@ paths:
       tags:
         - Tagged Items
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -30327,6 +31172,8 @@ paths:
               $ref: '#/components/schemas/TaggedItemWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -30393,6 +31240,8 @@ paths:
       tags:
         - Tagged Items
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -30463,6 +31312,8 @@ paths:
               $ref: '#/components/schemas/TaggedItemWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -30539,6 +31390,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedTaggedItemWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -30595,6 +31448,8 @@ paths:
       tags:
         - Tagged Items
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -30617,6 +31472,64 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/tenant/ai-usage:
+    get:
+      operationId: api_v1_tenant_ai_usage_retrieve
+      description: 'The store''s AI tokens this calendar month and its budget. For the agent gateway only: it must send the shared secret in `X-Internal-Token`; any other caller gets 404.'
+      parameters:
+        - in: header
+          name: X-Internal-Token
+          schema:
+            type: string
+          description: The agent gateway's shared secret. A request without it is answered 404.
+        - in: query
+          name: schemaName
+          schema:
+            type: string
+          required: true
+      tags:
+        - Tenant
+      security:
+        - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIBudget'
+          description: ''
+    post:
+      operationId: api_v1_tenant_ai_usage_create
+      description: 'Records one model turn made with the store''s own AI key and answers the month after it. For the agent gateway only: it must send the shared secret in `X-Internal-Token`; any other caller gets 404.'
+      parameters:
+        - in: header
+          name: X-Internal-Token
+          schema:
+            type: string
+          description: The agent gateway's shared secret. A request without it is answered 404.
+      tags:
+        - Tenant
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AIUsageReportRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AIUsageReportRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIUsageReportRequest'
+        required: true
+      security:
+        - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIBudget'
+          description: ''
   /api/v1/tenant/legal-identity:
     get:
       operationId: api_v1_tenant_legal_identity_retrieve
@@ -30624,6 +31537,8 @@ paths:
       tags:
         - Tenant
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -30652,6 +31567,8 @@ paths:
       tags:
         - Tenant
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -30689,6 +31606,8 @@ paths:
       tags:
         - Tenant
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -30711,6 +31630,8 @@ paths:
       tags:
         - Texts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -30788,6 +31709,8 @@ paths:
       tags:
         - User Accounts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -30854,6 +31777,8 @@ paths:
       tags:
         - User Accounts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -30922,6 +31847,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UserWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -30998,6 +31925,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedUserWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -31108,6 +32037,8 @@ paths:
       tags:
         - User Accounts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -31218,6 +32149,8 @@ paths:
       tags:
         - User Accounts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -31287,6 +32220,8 @@ paths:
               $ref: '#/components/schemas/UsernameUpdateRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -31390,6 +32325,8 @@ paths:
       tags:
         - User Accounts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -31455,6 +32392,8 @@ paths:
       tags:
         - User Accounts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -31536,6 +32475,8 @@ paths:
               $ref: '#/components/schemas/DeleteAccountRequestRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -31646,6 +32587,8 @@ paths:
       tags:
         - User Accounts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -31756,6 +32699,8 @@ paths:
       tags:
         - User Accounts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -31856,6 +32801,8 @@ paths:
       tags:
         - User Accounts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -31966,6 +32913,8 @@ paths:
       tags:
         - User Accounts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -32076,6 +33025,8 @@ paths:
       tags:
         - User Accounts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -32133,6 +33084,8 @@ paths:
       tags:
         - User Accounts
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -32480,6 +33433,8 @@ paths:
       tags:
         - User Addresses
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -32549,6 +33504,8 @@ paths:
               $ref: '#/components/schemas/UserAddressWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -32615,6 +33572,8 @@ paths:
       tags:
         - User Addresses
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -32684,6 +33643,8 @@ paths:
               $ref: '#/components/schemas/UserAddressWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -32760,6 +33721,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedUserAddressWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -32816,6 +33779,8 @@ paths:
       tags:
         - User Addresses
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -32855,6 +33820,8 @@ paths:
       tags:
         - User Addresses
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -32903,6 +33870,8 @@ paths:
       tags:
         - User Subscriptions
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -32929,6 +33898,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedEmailPreferencesWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -33233,6 +34204,8 @@ paths:
       tags:
         - User Subscription
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -33302,6 +34275,8 @@ paths:
               $ref: '#/components/schemas/UserSubscriptionWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -33368,6 +34343,8 @@ paths:
       tags:
         - User Subscription
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -33437,6 +34414,8 @@ paths:
               $ref: '#/components/schemas/UserSubscriptionWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -33513,6 +34492,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedUserSubscriptionWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -33569,6 +34550,8 @@ paths:
       tags:
         - User Subscription
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -33608,6 +34591,8 @@ paths:
       tags:
         - User Subscriptions
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -33674,6 +34659,8 @@ paths:
               $ref: '#/components/schemas/BulkSubscriptionRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -33771,6 +34758,8 @@ paths:
       tags:
         - User Subscriptions
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -33805,6 +34794,8 @@ paths:
               $ref: '#/components/schemas/NewsletterSubscribeRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
         - {}
       responses:
@@ -34071,6 +35062,8 @@ paths:
       tags:
         - Subscription Topics
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -34140,6 +35133,8 @@ paths:
               $ref: '#/components/schemas/SubscriptionTopicWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '201':
@@ -34206,6 +35201,8 @@ paths:
       tags:
         - Subscription Topics
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -34275,6 +35272,8 @@ paths:
               $ref: '#/components/schemas/SubscriptionTopicWriteRequest'
         required: true
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -34351,6 +35350,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedSubscriptionTopicWriteRequest'
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -34407,6 +35408,8 @@ paths:
       tags:
         - Subscription Topics
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '204':
@@ -34446,6 +35449,8 @@ paths:
       tags:
         - Subscription Topics
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -34509,6 +35514,8 @@ paths:
       tags:
         - Subscription Topics
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -34567,6 +35574,8 @@ paths:
       tags:
         - Subscription Topics
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -34624,6 +35633,8 @@ paths:
       tags:
         - WebSocket
       security:
+        - tokenAuth: []
+        - staffTokenAuth: []
         - cookieAuth: []
       responses:
         '200':
@@ -34664,6 +35675,54 @@ paths:
           description: No response body
 components:
   schemas:
+    AIBudget:
+      type: object
+      description: A store's AI tokens this calendar month and the budget they meet.
+      properties:
+        monthTokens:
+          type: integer
+        monthlyTokenBudget:
+          type: integer
+          nullable: true
+        exhausted:
+          type: boolean
+      required:
+        - exhausted
+        - monthTokens
+        - monthlyTokenBudget
+    AIFeatureEnum:
+      enum:
+        - chat
+      type: string
+      description: '* `chat` - Συνομιλία καταστήματος'
+    AIUsageReportRequest:
+      type: object
+      description: One model turn the agent gateway made with a store's AI key.
+      properties:
+        schemaName:
+          type: string
+          minLength: 1
+          maxLength: 63
+        feature:
+          $ref: '#/components/schemas/AIFeatureEnum'
+        model:
+          type: string
+          minLength: 1
+          maxLength: 128
+        inputTokens:
+          type: integer
+          maximum: 1000000000
+          minimum: 0
+        outputTokens:
+          type: integer
+          maximum: 1000000000
+          minimum: 0
+      required:
+        - feature
+        - inputTokens
+        - model
+        - outputTokens
+        - schemaName
     AcsAddressValidationRequestRequest:
       type: object
       description: Free-text address payload — ACS does its own parsing.
@@ -37984,6 +39043,31 @@ components:
       required:
         - id
         - name
+    BuilderCatalogue:
+      type: object
+      description: |-
+        ``GET catalogue``: what a document of this store is validated
+        against.
+      properties:
+        catalogue:
+          type: object
+          properties:
+            hash:
+              type: string
+            blocks:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+          required:
+            - hash
+            - blocks
+          additionalProperties: true
+        limits:
+          $ref: '#/components/schemas/CatalogueLimits'
+      required:
+        - catalogue
+        - limits
     BuilderDocumentInvalidCodeEnum:
       enum:
         - invalid_document
@@ -39224,6 +40308,22 @@ components:
           minimum: 0
           nullable: true
           description: Πόντοι πιστότητας που θα εξαργυρώσει ο αγοραστής κατά τη δημιουργία της παραγγελίας· από το οφειλόμενο ποσό αφαιρείται η έκπτωση που προκύπτει. Στείλτε την ίδια τιμή στο σώμα της δημιουργίας παραγγελίας. Απαιτεί πιστοποιημένο αίτημα.
+    CatalogueLimits:
+      type: object
+      properties:
+        maxSectionsPerDocument:
+          type: integer
+        maxBlocksPerNode:
+          type: integer
+        maxDepth:
+          type: integer
+        maxDocumentBytes:
+          type: integer
+      required:
+        - maxBlocksPerNode
+        - maxDepth
+        - maxDocumentBytes
+        - maxSectionsPerDocument
     CheckoutQuote:
       type: object
       description: |-
@@ -46519,6 +47619,11 @@ components:
             - $ref: '#/components/schemas/Staff'
           nullable: true
           readOnly: true
+        agent:
+          type: string
+          nullable: true
+          readOnly: true
+          description: The AI app that made this link for `createdBy`, by the name it had then; null when the person made it.
         createdAt:
           type: string
           format: date-time
@@ -46529,6 +47634,7 @@ components:
           format: date-time
           title: Λήγει στις
       required:
+        - agent
         - createdAt
         - createdBy
         - documents
@@ -46557,6 +47663,11 @@ components:
             - $ref: '#/components/schemas/Staff'
           nullable: true
           readOnly: true
+        agent:
+          type: string
+          nullable: true
+          readOnly: true
+          description: The AI app that made this link for `createdBy`, by the name it had then; null when the person made it.
         createdAt:
           type: string
           format: date-time
@@ -46567,6 +47678,7 @@ components:
           format: date-time
           title: Λήγει στις
       required:
+        - agent
         - createdAt
         - createdBy
         - documents
@@ -46586,6 +47698,12 @@ components:
           type: string
           default: ''
           maxLength: 255
+        revisions:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+          description: The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. When sent it names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`.
       required:
         - documents
     PreviewResolveRequest:
@@ -50221,6 +51339,20 @@ components:
         - changed
         - ok
         - problems
+    PublishCheckWriteRequest:
+      type: object
+      description: |-
+        ``POST publish/check``: the documents a publish would name. It writes
+        nothing, so it takes no note and no reviewed revisions.
+      properties:
+        documents:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+      required:
+        - documents
     PublishProblem:
       type: object
       properties:
@@ -50263,6 +51395,12 @@ components:
           type: string
           default: ''
           maxLength: 255
+        revisions:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+          description: The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. When sent it names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`.
       required:
         - documents
     PublishedIndex:
@@ -51275,6 +52413,12 @@ components:
           type: string
           default: ''
           maxLength: 255
+        revisions:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+          description: The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. When sent it names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`.
       required:
         - documents
         - scheduledFor
@@ -54367,6 +55511,11 @@ components:
             - $ref: '#/components/schemas/Staff'
           nullable: true
           readOnly: true
+        agent:
+          type: string
+          nullable: true
+          readOnly: true
+          description: The AI app that made this version for `createdBy`, by the name it had then; null when the person made it.
         sizeBytes:
           type: integer
           readOnly: true
@@ -54390,6 +55539,7 @@ components:
           title: Αναφορές
           description: '{είδος: {αναγνωριστικό στόχου: [δείκτες κόμβων]}}'
       required:
+        - agent
         - blockTypes
         - catalogueHash
         - createdAt
@@ -54435,6 +55585,11 @@ components:
             - $ref: '#/components/schemas/Staff'
           nullable: true
           readOnly: true
+        agent:
+          type: string
+          nullable: true
+          readOnly: true
+          description: The AI app that made this version for `createdBy`, by the name it had then; null when the person made it.
         sizeBytes:
           type: integer
           readOnly: true
@@ -54452,6 +55607,7 @@ components:
           readOnly: true
           title: Αποτύπωμα καταλόγου
       required:
+        - agent
         - blockTypes
         - catalogueHash
         - createdAt
@@ -54658,7 +55814,23 @@ components:
       required:
         - fields
   securitySchemes:
+    agentAuth:
+      type: http
+      scheme: bearer
+      description: An access token the store issued to an AI agent for a shopper, bound to this store's /mcp.
     cookieAuth:
       type: apiKey
       in: cookie
       name: sessionid
+    staffAgentAuth:
+      type: http
+      scheme: bearer
+      description: An access token the platform issued to an AI app for a staff member, bound to this store's /mcp/admin.
+    staffTokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "StaffBearer"
+    tokenAuth:
+      type: http
+      scheme: bearer

@@ -128,20 +128,28 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     }
   }
 
+  /** Django's envelope of each named document as it stands now, applied to nothing. */
+  async function peek(keys: readonly string[]): Promise<Record<string, DocumentDetail>> {
+    return Object.fromEntries(await Promise.all(keys.map(async key =>
+      [key, await $api(`/api/builder/documents/${encodeURIComponent(key)}`)] as const)))
+  }
+
   /**
-   * Reads again what Django holds about the named documents, after a publish:
-   * the list (what is published, what has changes) and each one's envelope.
-   * The working copies are the editor's own and stay as they are.
+   * Reads again what is published, after a publish: the list and each named
+   * document's publish state (`publishedVersion`, `hasUnpublishedChanges`).
+   * Nothing else of the envelope is taken: its `draftRevision` stays the
+   * revision of the copy this editor holds, so a draft someone saved in the
+   * meantime is never vouched for by the next save's `If-Match` or the next
+   * publish's `revisions`: it meets them as a conflict.
    */
   async function refresh(keys: readonly string[]): Promise<void> {
-    const [list, metas] = await Promise.all([
-      $api('/api/builder/documents'),
-      Promise.all(keys.map(async key => [key, await $api(`/api/builder/documents/${encodeURIComponent(key)}`)] as const)),
-    ])
+    const [list, metas] = await Promise.all([$api('/api/builder/documents'), peek(keys)])
     documents.value = list
-    for (const [key, meta] of metas) {
+    for (const [key, meta] of Object.entries(metas)) {
       const document = opened.value[key]
-      if (document) put(key, { ...document, meta })
+      if (document) {
+        put(key, { ...document, meta: { ...document.meta, publishedVersion: meta.publishedVersion, hasUnpublishedChanges: meta.hasUnpublishedChanges } })
+      }
     }
   }
 
@@ -229,6 +237,21 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     return true
   }
 
+  /**
+   * The draft revision of each named document as this editor holds it: what
+   * the person reviewed. Read after the documents are saved (`settle`), so
+   * their own saves count as reviewed and only someone else's do not. Every
+   * named document must be open: a document the editor never showed was not
+   * reviewed, and naming fewer than the request does is Django's 400.
+   */
+  function revisionsOf(keys: readonly string[]): Record<string, number> {
+    return Object.fromEntries(keys.map((key) => {
+      const document = opened.value[key]
+      if (!document) throw new Error(`builder: ${key} is not open, so it was not reviewed`)
+      return [key, document.meta.draftRevision]
+    }))
+  }
+
   /** Points the next save of a document at another revision: "keep mine" after a conflict. */
   function rebase(key: string, revision: number): void {
     const document = opened.value[key]
@@ -248,6 +271,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     canUndo,
     canRedo,
     open,
+    peek,
     refresh,
     change,
     moved,
@@ -256,6 +280,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     redo,
     acceptSaved,
     takeTheirs,
+    revisionsOf,
     rebase,
   }
 })

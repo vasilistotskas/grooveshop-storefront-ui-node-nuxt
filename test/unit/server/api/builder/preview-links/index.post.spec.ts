@@ -11,6 +11,7 @@ const created = {
   documents: ['group:header', 'template:home'],
   note: 'For Maria',
   createdBy: { id: 7, name: 'Maria Papadopoulou' },
+  agent: null,
   createdAt: '2026-11-03T10:00:00+02:00',
   expiresAt: '2026-11-10T10:00:00+02:00',
 }
@@ -38,6 +39,18 @@ describe('POST /api/builder/preview-links', () => {
     })
     expect(backend.lastRequest.headers.get('authorization')).toBe(`StaffBearer ${BUILDER_STAFF_TOKEN}`)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
+  })
+
+  it('forwards the revisions the person reviewed, and a draft that moved since is Django\'s 409 as it is', async () => {
+    const cookie = await signInBuilderStaff()
+    const conflict = { detail: 'x', code: 'revision_conflict', currentRevision: 6, updatedBy: null, updatedAt: '2026-11-03T10:00:00+02:00' }
+    backend.replyOnce(jsonResponse(conflict, 409))
+
+    const response = await make(cookie, { documents: ['template:home'], revisions: { 'template:home': 5 } })
+
+    expect(backend.lastRequest.body).toMatchObject({ documents: ['template:home'], revisions: { 'template:home': 5 } })
+    expect(response.status).toBe(409)
+    expect(response.body).toEqual(conflict)
   })
 
   it.each([

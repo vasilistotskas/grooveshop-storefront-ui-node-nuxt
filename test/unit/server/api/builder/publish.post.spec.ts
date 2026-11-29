@@ -34,6 +34,18 @@ describe('POST /api/builder/publish', () => {
     expect(response.headers.get('cache-control')).toBe('private, no-store')
   })
 
+  it('forwards the revisions the person reviewed, and answers a draft that moved since as Django\'s 409', async () => {
+    const cookie = await signInBuilderStaff()
+    const conflict = { detail: 'x', code: 'revision_conflict', currentRevision: 6, updatedBy: null, updatedAt: '2026-11-03T10:00:00+02:00' }
+    backend.replyOnce(jsonResponse(conflict, 409))
+
+    const response = await publish({ documents: ['template:home'], revisions: { 'template:home': 5 } }, cookie)
+
+    expect(backend.lastRequest.body).toMatchObject({ documents: ['template:home'], revisions: { 'template:home': 5 } })
+    expect(response.status).toBe(409)
+    expect(response.body).toEqual(conflict)
+  })
+
   it('refuses a body that names no documents, and asks Django nothing', async () => {
     const cookie = await signInBuilderStaff()
 
