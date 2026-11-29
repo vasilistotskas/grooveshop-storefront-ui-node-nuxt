@@ -329,6 +329,76 @@ describe('keeping and undoing', () => {
   })
 })
 
+describe('what Keep may write', () => {
+  it('offers nothing outside the node asked about, so a Keep cannot overwrite an edit made there meanwhile', async () => {
+    const { editor, assistant } = await open()
+    const body = rewritten()
+    body.draft.sections.note = { type: 'rich_text@1', settings: { body: 'Του βοηθού' } }
+    fetchMock.mockResolvedValueOnce(turn([], body))
+    await assistant.ask('Πιο σύντομο', hero)
+
+    expect(assistant.changes.map(change => change.id)).toEqual(['setting:hero:heading'])
+    editor.change(HOME, setNodeSetting(editor.opened[HOME]!.copy, 'note', 'body', 'Δική μου'))
+    await assistant.keep()
+
+    expect(editor.opened[HOME]!.copy.draft.sections.note!.settings.body).toBe('Δική μου')
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Τίτλος')
+  })
+
+  it('keeps nothing while the person\'s own earlier edit is not saved, leaves its retry in place, and works once it is', async () => {
+    const { editor, assistant, autosave } = await open()
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+    editor.change(HOME, setNodeSetting(editor.opened[HOME]!.copy, 'note', 'body', 'Δική μου'))
+    const routes = (draftAnswer: unknown) => api.routes({
+      '/api/builder/documents': [makeBuilderDocumentRow({ key: HOME })],
+      [DETAIL]: envelope(3),
+      [DRAFT]: draftAnswer,
+    })
+    routes(() => {
+      throw Object.assign(new Error('Service Unavailable'), { statusCode: 503 })
+    })
+
+    await assistant.keep()
+
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Μεγάλος τίτλος')
+    expect(assistant.keepRefused).toBe(true)
+    expect(assistant.changes).toHaveLength(1)
+    expect(autosave.stateOf(HOME)).toBe('retrying')
+    expect(api.callsTo(DRAFT).every(call => !('assistant' in call.options.body))).toBe(true)
+
+    routes((_url: string, options: { body: object }) => envelope(4, options.body))
+    await vi.advanceTimersByTimeAsync(BUILDER_AUTOSAVE_RETRY_MS[0]!)
+    expect(autosave.stateOf(HOME)).toBe('saved')
+    await assistant.keep()
+
+    expect(assistant.keepRefused).toBe(false)
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Τίτλος')
+    expect(api.callsTo(DRAFT).at(-1)!.options.body).toMatchObject({ assistant: true })
+  })
+
+  it('keeps the idea that was chosen when Keep was pressed, whatever is chosen while an earlier save is awaited', async () => {
+    const { editor, assistant } = await open()
+    const idea = (id: string) => ({
+      title: id,
+      summary: id,
+      draft: { ...draft, sections: { ...draft.sections, hero: { ...draft.sections.hero, blocks: { [id]: { type: 'stat@1', settings: { label: id } } }, blockOrder: [id] } } },
+      i18n: {},
+    })
+    fetchMock.mockResolvedValueOnce(stream(sse([['ideas', { options: [idea('first'), idea('second')] }], ['done', {}]])))
+    await assistant.ask('2 ιδέες', hero, 'ideas')
+    editor.change(HOME, setNodeSetting(editor.opened[HOME]!.copy, 'note', 'body', 'Δική μου'))
+
+    const keeping = assistant.keep()
+    assistant.choose(1)
+    await keeping
+
+    expect(assistant.chosen).toBe(0)
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.blockOrder).toEqual(['first'])
+    expect(editor.opened[HOME]!.copy.draft.sections.note!.settings.body).toBe('Δική μου')
+  })
+})
+
 describe('a result that went out of date', () => {
   it('turns so when the node asked about changes, and offers nothing to keep or preview', async () => {
     const { editor, assistant } = await open()

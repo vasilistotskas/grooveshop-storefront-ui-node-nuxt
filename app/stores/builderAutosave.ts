@@ -154,15 +154,18 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
    * then changes the document (answering whether it did), and it is saved at
    * once with the assistant's mark (`assistant: true`), which Django records as a version kept from the
    * assistant with the person as its author. The mark stays on the save
-   * through its retries.
+   * through its retries. Nothing is applied while the person's own pending
+   * edits are not saved (a failed save, a conflict, a signed-out session):
+   * their retry or their choice stays in place, and the answer is `false`.
    */
-  async function keepFromAssistant(key: string, apply: () => boolean): Promise<void> {
-    await settle([key])
-    if (!apply()) return
+  async function keepFromAssistant(key: string, apply: () => boolean): Promise<boolean> {
+    if (!await settle([key])) return false
+    if (!apply()) return true
     clearTimeout(timers.get(key))
     timers.delete(key)
     assistantKeeps.add(key)
     await save(key)
+    return true
   }
 
   function failed(key: string, error: unknown, attempt: number): void {

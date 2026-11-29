@@ -29,19 +29,20 @@ const FAULT_BODY_MAX_BYTES = 4096
 async function documentedFault(answer: IncomingMessage): Promise<string | undefined> {
   const chunks: Buffer[] = []
   let size = 0
-  for await (const chunk of answer as AsyncIterable<Buffer>) {
-    size += chunk.length
-    if (size > FAULT_BODY_MAX_BYTES) {
-      answer.destroy()
-      return undefined
-    }
-    chunks.push(chunk)
-  }
-  const text = Buffer.concat(chunks).toString('utf8')
   try {
+    for await (const chunk of answer as AsyncIterable<Buffer>) {
+      size += chunk.length
+      if (size > FAULT_BODY_MAX_BYTES) {
+        answer.destroy()
+        return undefined
+      }
+      chunks.push(chunk)
+    }
+    const text = Buffer.concat(chunks).toString('utf8')
     return ZodBuilderAssistantUnavailable.safeParse(JSON.parse(text)).success ? text : undefined
   }
   catch {
+    // A body cut off or not JSON is no documented fault: it is dropped like any other.
     return undefined
   }
 }

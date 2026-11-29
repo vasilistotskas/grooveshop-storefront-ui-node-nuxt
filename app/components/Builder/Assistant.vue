@@ -13,7 +13,7 @@ const assistant = useBuilderAssistantStore()
 const editor = useBuilderEditorStore()
 const tenantStore = useTenantStore()
 const { selection } = useBuilderSelection()
-const { documentKey } = useBuilderEditorView()
+const { documentKey, openDocument } = useBuilderEditorView()
 const { documentLabel, nodeLabel, settingLabel, documentSettingLabel } = useBuilderLabels()
 
 const root = useTemplateRef<HTMLElement>('root')
@@ -46,6 +46,13 @@ const working = computed(() => assistant.status === 'working')
 const status = computed(() => working.value ? 'streaming' : assistant.failure ? 'error' : 'ready')
 const reviewing = computed(() => !working.value && assistant.changes.length > 0)
 const stale = computed(() => assistant.stale && assistant.changes.length > 0)
+/**
+ * Whether the document the changes are for is one the editor shows now: the
+ * open page and the section groups and theme around it. Keep writes THAT
+ * document, so it is offered only while the person looks at it.
+ */
+const inView = computed(() => !assistant.asked || editor.documentsWith(documentKey.value).includes(assistant.asked.documentKey))
+const elsewhere = computed(() => assistant.asked && !inView.value ? documentLabel(assistant.asked.documentKey) : undefined)
 const ideas = computed(() => assistant.ideas)
 
 function send(text: string, mode: BuilderAssistantMode = 'change'): void {
@@ -334,6 +341,26 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
           :actions="[{ label: t('stale.retry'), color: 'warning', variant: 'solid', icon: 'i-lucide-rotate-ccw', size: 'xs', onClick: assistant.retryOnCurrent }]"
         />
 
+        <UAlert
+          v-if="elsewhere && reviewing"
+          icon="i-lucide-file-symlink"
+          color="info"
+          variant="subtle"
+          :title="t('elsewhere.title', { page: elsewhere })"
+          :description="t('elsewhere.description')"
+          :actions="[{ label: t('elsewhere.open', { page: elsewhere }), color: 'info', variant: 'outline', size: 'xs', onClick: () => openDocument(assistant.asked!.documentKey) }]"
+        />
+
+        <UAlert
+          v-if="assistant.keepRefused"
+          role="status"
+          icon="i-lucide-cloud-off"
+          color="warning"
+          variant="subtle"
+          :title="t('unsaved.title')"
+          :description="t('unsaved.description')"
+        />
+
         <URadioGroup
           v-if="ideas && ideas.length > 0"
           :model-value="String(assistant.chosen)"
@@ -341,7 +368,7 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
           :legend="t('ideas.group')"
           variant="card"
           indicator="hidden"
-          :disabled="stale"
+          :disabled="stale || assistant.keeping"
           :ui="{ legend: 'sr-only', fieldset: 'gap-3', item: 'shrink-0 p-3', wrapper: `
             min-w-0 flex-1 items-stretch text-start
           ` }"
@@ -426,6 +453,7 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
                 :label="t('review.keep')"
                 size="xs"
                 :loading="assistant.keeping"
+                :disabled="!inView"
                 @click="() => assistant.keep([row.id])"
               />
             </div>
@@ -462,6 +490,7 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
           block
           class="flex-1"
           :loading="assistant.keeping"
+          :disabled="!inView"
           @click="() => assistant.keep()"
         />
       </div>
@@ -575,6 +604,13 @@ el:
     manage: Διαλέξτε πάροχο και μοντέλο και προσθέστε το κλειδί του καταστήματος στη διαχείριση.
     ask: Ζητήστε από τον ιδιοκτήτη ή έναν διαχειριστή του καταστήματος να ρυθμίσει το AI στη διαχείριση.
     action: Ρύθμιση στη διαχείριση
+  elsewhere:
+    title: "Αυτές οι αλλαγές είναι για: {page}"
+    description: Ανοίξτε εκείνη τη σελίδα για να τις κρατήσετε. Η Αναίρεση ισχύει από οπουδήποτε.
+    open: "Άνοιγμα: {page}"
+  unsaved:
+    title: Δεν κρατήθηκε τίποτα
+    description: Οι προηγούμενες αλλαγές σας δεν έχουν αποθηκευτεί ακόμη. Η αποθήκευση δοκιμάζεται ξανά· πατήστε Διατήρηση όταν ολοκληρωθεί.
   stale:
     title: Δεν ισχύει πια
     description: Αλλάξατε την ενότητα όσο δούλευε ο βοηθός. Η αλλαγή σας κρατήθηκε· αυτές οι προτάσεις δεν εφαρμόστηκαν.
@@ -672,6 +708,13 @@ en:
     manage: Choose a provider and a model and add the store's key in the admin.
     ask: Ask the store's owner or an admin to set up AI in the admin.
     action: Set up in the admin
+  elsewhere:
+    title: "These changes are for {page}"
+    description: Open that page to keep them. Undo works from anywhere.
+    open: "Open {page}"
+  unsaved:
+    title: Nothing was kept
+    description: Your earlier changes are not saved yet. Saving is being retried; press Keep once it succeeds.
   stale:
     title: Out of date
     description: You changed this section while the assistant was working. Your edit is kept; these suggestions were not applied.

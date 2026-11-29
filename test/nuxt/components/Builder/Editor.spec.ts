@@ -2324,6 +2324,26 @@ describe('the assistant', () => {
     expect(rows()[0]!.findAll('span').map(item => item.text()).filter(text => text === 'EL' || text === 'EN')).toEqual([])
   })
 
+  it('names the page its changes are for once another page is open, offers the way back, and keeps nothing until then', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(answer()))
+    const wrapper = await openAssistant()
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+    await button(wrapper, assistantTexts.t('asks.shorter.label')).trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(assistantTexts.t('review.keep')))
+    expect(wrapper.text()).not.toContain(assistantTexts.t('elsewhere.title', { page: 'Αρχική σελίδα' }))
+
+    await useRouter().push({ query: { doc: 'page:summer-sale' } })
+    await vi.waitFor(() => expect(wrapper.text()).toContain(assistantTexts.t('elsewhere.title', { page: 'Αρχική σελίδα' })))
+
+    const keeps = () => wrapper.findAll('button').filter(item => item.text() === assistantTexts.t('review.keep') || item.text() === assistantTexts.t('review.keepAll'))
+    expect(keeps().length).toBeGreaterThan(0)
+    expect(keeps().every(item => item.attributes('disabled') !== undefined)).toBe(true)
+    await button(wrapper, assistantTexts.t('elsewhere.open', { page: 'Αρχική σελίδα' })).trigger('click')
+    await vi.waitFor(() => expect(useRoute().query.doc).toBe('template:home'))
+    await vi.waitFor(() => expect(keeps().every(item => item.attributes('disabled') === undefined)).toBe(true))
+  })
+
   it('marks the section the assistant works on, in the outline, the settings and the top bar, and stops on request', async () => {
     let finish: (response: Response) => void = () => undefined
     fetchMock.mockImplementation(() => new Promise<Response>((resolve) => {

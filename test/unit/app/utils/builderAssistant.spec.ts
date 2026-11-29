@@ -10,6 +10,7 @@ import {
   builderAssistantCapabilities,
   builderAssistantChangedNodes,
   builderAssistantChanges,
+  builderAssistantChangesWithin,
   builderAssistantDisplay,
   builderAssistantRenewalDate,
   builderAssistantSliceDisplay,
@@ -265,7 +266,7 @@ describe('keeping what the assistant changed', () => {
     expect(kept.draft.order).toEqual(['note', 'hero', 'list'])
   })
 
-  it('orders the nodes it names first and keeps the ones the person added meanwhile after them', () => {
+  it('orders the nodes as proposed and keeps one the person added meanwhile after the one it followed', () => {
     const base = page()
     const proposed = structuredClone(base)
     proposed.draft.order = ['note', 'hero', 'list']
@@ -274,7 +275,84 @@ describe('keeping what the assistant changed', () => {
     edited.draft.sections.extra = node('rich_text@1', { body: 'Δική μου' })
     edited.draft.order = [...edited.draft.order, 'extra']
 
-    expect(applyBuilderAssistantChanges(edited, proposed, changes).draft.order).toEqual(['note', 'hero', 'list', 'extra'])
+    expect(applyBuilderAssistantChanges(edited, proposed, changes).draft.order).toEqual(['note', 'extra', 'hero', 'list'])
+  })
+})
+
+describe('keeping additions and orders', () => {
+  const withNewSection = (): BuilderWorkingCopy => {
+    const copy = structuredClone(page())
+    copy.draft.sections.extra = node('faq@1', { heading: 'Νέο' }, { c1: node('faq_item@1', { question: 'Νέα;' }) })
+    copy.draft.order = ['hero', 'list', 'note', 'extra']
+    copy.i18n.en = { ...copy.i18n.en, c1: { '/question': 'New?' } }
+    return copy
+  }
+
+  it('puts a new section with a new child in once, whichever of the two is applied first', () => {
+    const base = page()
+    const proposed = withNewSection()
+    const changes = builderAssistantChanges(base, proposed)
+
+    for (const ordered of [changes, [...changes].reverse()]) {
+      const kept = applyBuilderAssistantChanges(base, proposed, ordered)
+
+      expect(kept.draft.sections.extra!.blockOrder).toEqual(['c1'])
+      expect(Object.keys(kept.draft.sections.extra!.blocks!)).toEqual(['c1'])
+      expect(kept.i18n.en!.c1).toEqual({ '/question': 'New?' })
+    }
+  })
+
+  it('does not bring back a child of a new section the person did not keep', () => {
+    const base = page()
+    const proposed = withNewSection()
+    const changes = builderAssistantChanges(base, proposed).filter(change => change.id !== 'added:c1')
+
+    const kept = applyBuilderAssistantChanges(base, proposed, changes)
+
+    expect(kept.draft.sections.extra!.blockOrder).toBeUndefined()
+    expect(kept.i18n.en).not.toHaveProperty('c1')
+  })
+
+  it('keeps a kept addition at its proposed place when the order changes too', () => {
+    const base = page()
+    const proposed = structuredClone(base)
+    proposed.draft.sections.list!.blocks = { q2: proposed.draft.sections.list!.blocks!.q2!, x: node('faq_item@1', { question: 'Χ;' }), q1: proposed.draft.sections.list!.blocks!.q1! }
+    proposed.draft.sections.list!.blockOrder = ['q2', 'x', 'q1']
+    const changes = builderAssistantChanges(base, proposed)
+
+    expect(applyBuilderAssistantChanges(base, proposed, changes).draft.sections.list!.blockOrder).toEqual(['q2', 'x', 'q1'])
+    // Rejecting the addition leaves the reorder alone.
+    expect(applyBuilderAssistantChanges(base, proposed, changes.filter(change => change.kind !== 'added')).draft.sections.list!.blockOrder).toEqual(['q2', 'q1'])
+  })
+
+  it('leaves a node the person added meanwhile after the one it followed', () => {
+    const base = page()
+    const proposed = structuredClone(base)
+    proposed.draft.sections.list!.blockOrder = ['q2', 'q1']
+    const changes = builderAssistantChanges(base, proposed)
+    const edited = structuredClone(base)
+    edited.draft.sections.list!.blocks!.mine = node('faq_item@1', { question: 'Δική μου;' })
+    edited.draft.sections.list!.blockOrder = ['q1', 'mine', 'q2']
+
+    expect(applyBuilderAssistantChanges(edited, proposed, changes).draft.sections.list!.blockOrder).toEqual(['q2', 'q1', 'mine'])
+  })
+})
+
+describe('what an ask about one node may change', () => {
+  it('offers the changes inside the node and below it, a new block of it included, and none outside it', () => {
+    const base = page()
+    const proposed = structuredClone(base)
+    proposed.draft.sections.list!.settings.heading = 'Νέα'
+    proposed.draft.sections.list!.blocks!.q1!.settings.question = 'Άλλη;'
+    proposed.draft.sections.list!.blocks!.q3 = node('faq_item@1', { question: 'Γ;' })
+    proposed.draft.sections.list!.blockOrder = ['q1', 'q2', 'q3']
+    proposed.draft.sections.note!.settings.body = 'Αλλού'
+    proposed.draft.settings = { seoTitle: 'Νέα' }
+    proposed.draft.order = ['note', 'hero', 'list']
+    const changes = builderAssistantChanges(base, proposed, { documentTranslatable: ['/seoTitle'] })
+
+    expect(builderAssistantChangesWithin(changes, base, proposed, 'list').map(change => change.id)).toEqual(['setting:list:heading', 'setting:q1:question', 'added:q3'])
+    expect(builderAssistantChangesWithin(changes, base, proposed, null)).toHaveLength(changes.length)
   })
 })
 

@@ -78,6 +78,8 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
   /** The ids of the changes the person kept or undid: they are not offered again. */
   const settled = ref<ReadonlySet<string>>(new Set())
   const keeping = ref(false)
+  /** The last Keep did nothing because the person's own earlier edits were not saved. */
+  const keepRefused = ref(false)
   let controller: AbortController | undefined
 
   const available = computed(() => editor.canEdit && state.value?.available === true)
@@ -102,7 +104,8 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     const ask = asked.value
     if (!ask || !offered.value) return []
     const root = builderDocumentRootsFor(tenant.schemaName)[parseBuilderDocumentKey(ask.documentKey).kind]
-    return builderAssistantChanges(ask.base, offered.value, { documentTranslatable: root?.translatable }).filter(change => !settled.value.has(change.id))
+    const all = builderAssistantChanges(ask.base, offered.value, { documentTranslatable: root?.translatable })
+    return builderAssistantChangesWithin(all, ask.base, offered.value, ask.nodeId).filter(change => !settled.value.has(change.id))
   })
 
   /**
@@ -203,6 +206,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     const turns = history()
     const assistantId = crypto.randomUUID()
     failure.value = undefined
+    keepRefused.value = false
     dropResult()
     asked.value = { ...scope, message: text, mode, base: document.copy, snapshot: builderAssistantSnapshot(document.copy, scope.nodeId) }
     messages.value = [
@@ -324,25 +328,30 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
 
   /** Previews another of the ideas. */
   function choose(index: number): void {
-    if (ideas.value?.[index]) chosen.value = index
+    if (!keeping.value && ideas.value?.[index]) chosen.value = index
   }
 
   /**
    * Keeps the changes `ids` names (every one left when none are named): they
    * are applied to the editor's copy as one change, then saved at once as kept
-   * from the assistant. A result that went out of date meanwhile keeps nothing.
+   * from the assistant. The changes and the idea they come from are fixed when
+   * Keep is pressed, whatever is chosen while an earlier save is awaited. A
+   * result that went out of date meanwhile keeps nothing, and neither does a
+   * person whose own earlier edits could not be saved (`keepRefused`): their
+   * retry stays in place, and Keep can be pressed again once it succeeds.
    */
   async function keep(ids?: readonly string[]): Promise<void> {
     const turn = asked.value
     const target = offered.value
     if (!turn || !target || keeping.value || status.value === 'working') return
+    const kept = changes.value.filter(change => ids === undefined || ids.includes(change.id))
+    if (kept.length === 0) return
     keeping.value = true
+    keepRefused.value = false
     try {
-      await autosave.keepFromAssistant(turn.documentKey, () => {
+      const saved = await autosave.keepFromAssistant(turn.documentKey, () => {
         const copy = editor.opened[turn.documentKey]?.copy
         if (!copy || stale.value || asked.value !== turn) return false
-        const kept = changes.value.filter(change => ids === undefined || ids.includes(change.id))
-        if (kept.length === 0) return false
         const next = applyBuilderAssistantChanges(copy, target, kept)
         editor.change(turn.documentKey, next)
         // What was kept is the person's now: it does not make the rest out of date.
@@ -350,6 +359,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
         settled.value = new Set([...settled.value, ...kept.map(change => change.id)])
         return true
       })
+      keepRefused.value = !saved
     }
     finally {
       keeping.value = false
@@ -386,6 +396,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     stale,
     working,
     keeping,
+    keepRefused,
     load,
     show,
     ask,

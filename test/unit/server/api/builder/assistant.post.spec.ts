@@ -143,6 +143,21 @@ describe('POST /api/builder/assistant', () => {
     expect(JSON.stringify(other.body)).not.toContain('10.0.0.4')
   })
 
+  it('answers a 503 whose body is cut off, and never hangs on it', async () => {
+    const cookie = await signInBuilderStaff()
+    answer = (response) => {
+      response.writeHead(503, { 'Content-Type': 'application/json' })
+      response.write('{"error":"try')
+      response.destroy()
+    }
+
+    const response = await ask(cookie)
+
+    // The cut is the request's own error as often as the body's: either way it is a refusal, never a hang or an unhandled rejection.
+    expect([502, 503]).toContain(response.status)
+    expect(JSON.stringify(response.body ?? '')).not.toContain('try')
+  })
+
   it('answers 502 when the gateway cannot be reached', async () => {
     const cookie = await signInBuilderStaff()
     await new Promise(resolve => gateway.close(resolve))

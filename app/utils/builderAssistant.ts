@@ -214,29 +214,59 @@ function withDocumentSetting(copy: BuilderWorkingCopy, name: string, value: unkn
   return next
 }
 
+/** A node and every node below it, depth first. */
+function nodeIds(id: string, node: BuilderNode): string[] {
+  return [id, ...(node.blockOrder ?? []).flatMap(childId => nodeIds(childId, node.blocks![childId]!))]
+}
+
+/** The node without the blocks `keep` says no to, at any depth. */
+function pruned(node: BuilderNode, keep: (id: string) => boolean): BuilderNode {
+  const clone = structuredClone(node)
+  const order = (node.blockOrder ?? []).filter(keep)
+  delete clone.blocks
+  delete clone.blockOrder
+  if (order.length > 0) {
+    clone.blocks = Object.fromEntries(order.map(id => [id, pruned(node.blocks![id]!, keep)]))
+    clone.blockOrder = order
+  }
+  return clone
+}
+
 /**
  * `current` with the `changes` the person kept applied, read from the
  * assistant's `proposed` copy for what a change adds. Each change is applied
  * to the copy the person holds NOW, so what they edited elsewhere stays:
- * removals first, then additions in the order they are listed under their
- * parent, then settings, visibility and order. An order lists the nodes the
- * copy has under the parent, those it names first, in its order, then the
- * rest.
+ * removals first, then additions (a node under one the person did not keep is
+ * never put back; a node the copy has already, with its parent's subtree for
+ * one, is not put in twice), then settings, visibility and order. An order
+ * lists the nodes both copies have under the parent in the order proposed,
+ * the kept additions among them at their proposed places, and a node only the
+ * person's copy has after the one it followed.
  */
 export function applyBuilderAssistantChanges(current: BuilderWorkingCopy, proposed: BuilderWorkingCopy, changes: readonly BuilderAssistantChange[]): BuilderWorkingCopy {
   let copy = current
   for (const change of changes) {
     if (change.kind === 'removed') copy = removeNode(copy, change.nodeId)
   }
-  const added = changes.filter(change => change.kind === 'added').toSorted((a, b) => a.index - b.index)
+  const proposedNodes = new Map(builderDocumentNodes(proposed.draft).map(entry => [entry.id, entry]))
+  const depthOf = (id: string): number => {
+    const parentId = proposedNodes.get(id)?.parentId
+    return parentId === undefined ? 0 : 1 + depthOf(parentId)
+  }
+  const keptAdded = new Set(changes.flatMap(change => change.kind === 'added' ? [change.nodeId] : []))
+  const added = changes.filter(change => change.kind === 'added').toSorted((a, b) => depthOf(a.nodeId) - depthOf(b.nodeId) || a.index - b.index)
   for (const change of added) {
-    const node = findBuilderNode(proposed.draft, change.nodeId)
-    if (!node) continue
+    const proposedNode = proposedNodes.get(change.nodeId)?.node
+    if (!proposedNode || findBuilderNode(copy.draft, change.nodeId)) continue
+    const here = new Set(builderDocumentNodes(copy.draft).map(entry => entry.id))
+    const node = pruned(proposedNode, id => here.has(id) || keptAdded.has(id))
     copy = insertNode(copy, { parentId: change.parentId, index: change.index }, change.nodeId, node)
+    if (!findBuilderNode(copy.draft, change.nodeId)) continue
     const overlay = structuredClone(copy)
+    const own = new Set(nodeIds(change.nodeId, node))
     for (const [locale, nodes] of Object.entries(proposed.i18n)) {
-      const own = Object.fromEntries(builderSubtreeIds(proposed.draft, change.nodeId).flatMap(id => nodes[id] ? [[id, nodes[id]]] : []))
-      if (Object.keys(own).length > 0) overlay.i18n[locale] = { ...overlay.i18n[locale], ...own }
+      const texts = Object.fromEntries(Object.entries(nodes).filter(([id]) => own.has(id)))
+      if (Object.keys(texts).length > 0) overlay.i18n[locale] = { ...overlay.i18n[locale], ...texts }
     }
     copy = overlay
   }
@@ -254,10 +284,39 @@ export function applyBuilderAssistantChanges(current: BuilderWorkingCopy, propos
   for (const change of changes) {
     if (change.kind !== 'order') continue
     const now = childIds(copy, change.parentId)
-    const named = change.after.filter(id => now.includes(id))
-    copy = setNodeOrder(copy, change.parentId, [...named, ...now.filter(id => !named.includes(id))])
+    const proposedOrder = childIds(proposed, change.parentId).filter(id => now.includes(id))
+    const placed = [...proposedOrder]
+    for (const [index, id] of now.entries()) {
+      if (proposedOrder.includes(id)) continue
+      // A node the proposal does not list stays after the one it followed.
+      const before = now[index - 1]
+      placed.splice(before === undefined ? 0 : placed.indexOf(before) + 1, 0, id)
+    }
+    copy = setNodeOrder(copy, change.parentId, placed)
   }
   return copy
+}
+
+/**
+ * The changes inside what the ask was about: the node and everything below it
+ * (in the document as sent, and in what the assistant answered, which holds
+ * the nodes it added), or every change when none was selected. The gateway
+ * refuses a write outside the selected node (`outside_selection`), so none is
+ * expected; one that arrives anyway is never offered, because Keep could
+ * overwrite what the person edited outside the node while the assistant worked
+ * (the out-of-date check watches the node alone).
+ */
+export function builderAssistantChangesWithin(
+  changes: readonly BuilderAssistantChange[],
+  base: BuilderWorkingCopy,
+  proposed: BuilderWorkingCopy,
+  nodeId: string | null,
+): BuilderAssistantChange[] {
+  if (nodeId === null) return [...changes]
+  const inside = new Set([...builderSubtreeIds(base.draft, nodeId), ...builderSubtreeIds(proposed.draft, nodeId)])
+  return changes.filter(change => change.kind === 'order'
+    ? change.parentId !== undefined && inside.has(change.parentId)
+    : inside.has(change.nodeId))
 }
 
 /**
