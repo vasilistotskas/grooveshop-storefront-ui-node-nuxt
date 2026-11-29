@@ -210,16 +210,53 @@ export function upgradeOverlay(draft: BuilderDocument, overlay: BuilderOverlay, 
  * changed anywhere inside (settings, blocks, translations).
  */
 export function changedSections(mine: BuilderWorkingCopy, theirs: BuilderWorkingCopy): string[] {
-  const translationsOf = (copy: BuilderWorkingCopy, id: string) =>
-    Object.fromEntries(Object.entries(copy.i18n).map(([locale, nodes]) => [locale, subtreeIds(copy.draft, id).map(nodeId => nodes[nodeId])]))
-  const fingerprint = (copy: BuilderWorkingCopy, id: string) => JSON.stringify([copy.draft.sections[id], translationsOf(copy, id)])
   const ids = [...new Set([...mine.draft.order, ...theirs.draft.order])]
-  return ids.filter(id => fingerprint(mine, id) !== fingerprint(theirs, id))
+  return ids.filter(id => builderNodeFingerprint(mine, id) !== builderNodeFingerprint(theirs, id))
 }
 
-function subtreeIds(draft: BuilderDocument, sectionId: string): string[] {
-  const section = draft.sections[sectionId]
-  return section ? subtree(section, sectionId).map(({ id }) => id) : []
+/**
+ * What a node holds as the editor shows it: its settings, everything below it
+ * and the translations of all of those. Two copies of a node with the same
+ * fingerprint are the same node; a node the copy does not have has none of its
+ * own, so it differs from any node that exists.
+ */
+export function builderNodeFingerprint(copy: BuilderWorkingCopy, nodeId: string): string {
+  const node = placeOf(copy.draft, nodeId)?.node
+  const ids = builderSubtreeIds(copy.draft, nodeId)
+  const translations = Object.entries(copy.i18n).map(([locale, nodes]) => [locale, ids.map(id => nodes[id])])
+  return JSON.stringify([node, translations])
+}
+
+/** The ids of a node and every node below it, depth first; none for a node the document does not have. */
+export function builderSubtreeIds(draft: BuilderDocument, nodeId: string): string[] {
+  const node = placeOf(draft, nodeId)?.node
+  return node ? subtree(node, nodeId).map(({ id }) => id) : []
+}
+
+/**
+ * The copy with the children of `parentId` (the sections of the document
+ * without one) listed in `order`, which names each of them once. A move of
+ * several at once, which `moveNode` does one at a time.
+ */
+export function setNodeOrder(copy: BuilderWorkingCopy, parentId: string | undefined, order: readonly string[]): BuilderWorkingCopy {
+  const next = structuredClone(copy)
+  if (parentId === undefined) {
+    next.draft.order = [...order]
+    return next
+  }
+  const parent = placeOf(next.draft, parentId)?.node
+  if (!parent) return copy
+  parent.blockOrder = [...order]
+  return next
+}
+
+/** Every node of a document, sections and blocks, depth first, each with the id of the node it is in (none for a section). */
+export function builderDocumentNodes(draft: BuilderDocument): Array<{ id: string, node: BuilderNode, parentId?: string }> {
+  const walk = (id: string, node: BuilderNode, parentId?: string): Array<{ id: string, node: BuilderNode, parentId?: string }> => [
+    { id, node, parentId },
+    ...(node.blockOrder ?? []).flatMap(childId => walk(childId, node.blocks![childId]!, id)),
+  ]
+  return draft.order.flatMap(id => walk(id, draft.sections[id]!))
 }
 
 /** A setting's value by its path (`prompt.title`), or `undefined` when the node does not hold one. */

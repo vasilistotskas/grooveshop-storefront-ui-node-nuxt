@@ -17,6 +17,7 @@ const page = {
     createdAt: '2026-11-02T10:00:00+02:00',
     createdBy: { id: 7, name: 'Maria Papadopoulou' },
     agent: null,
+    assistant: false,
     sizeBytes: 1200,
     blockTypes: ['hero_banner@1'],
     catalogueHash: 'abc',

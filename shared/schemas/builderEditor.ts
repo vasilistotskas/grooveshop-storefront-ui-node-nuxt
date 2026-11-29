@@ -62,6 +62,16 @@ export const ZodBuilderDraftWrite = z.object({
 })
 
 /**
+ * `PUT /api/builder/documents/<key>/draft` with the person keeping what the
+ * editor's assistant proposed: the same working copy, marked `assistant`, so
+ * Django keeps the draft it replaces as a version first and credits the new
+ * one to the assistant (the person stays its author).
+ */
+export const ZodBuilderDraftSave = ZodBuilderDraftWrite.extend({
+  assistant: z.boolean().optional(),
+})
+
+/**
  * `POST /api/builder/preview`: the working copies the editor's preview
  * draws, by document key: the one page or template shown, and the section
  * groups around it.

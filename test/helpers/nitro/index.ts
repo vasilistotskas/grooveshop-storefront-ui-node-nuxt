@@ -268,17 +268,20 @@ export async function callRoute(handler: EventHandler | RouteHandler, req: Route
   return {
     status: response.status,
     headers: responseHeaders,
-    body: parseBody(response.body, responseHeaders),
+    body: await parseBody(response.body, responseHeaders),
     error,
     logger: loggerOf(event),
     event,
   }
 }
 
-function parseBody(body: unknown, headers: Headers): any {
+async function parseBody(body: unknown, headers: Headers): Promise<any> {
   if (body === undefined || body === null || body === '') return undefined
-  // A streamed response (`sendProxy`, `sendStream`) lands as a Uint8Array.
-  const text = body instanceof Uint8Array ? Buffer.from(body).toString('utf8') : String(body)
+  // A streamed response (`sendProxy`, `sendStream`) lands as a Uint8Array, and a
+  // web `Response` a handler returns (a proxied event stream) as its stream, read to its end.
+  const text = body instanceof ReadableStream
+    ? await new Response(body).text()
+    : body instanceof Uint8Array ? Buffer.from(body).toString('utf8') : String(body)
   return headers.get('content-type')?.includes('json') ? JSON.parse(text) : text
 }
 

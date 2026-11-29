@@ -1,0 +1,692 @@
+<script lang="ts" setup>
+import { DEFAULT_LOCALE } from '~~/i18n/locales'
+
+/**
+ * The editor's AI assistant, in the settings pane beside the settings (and
+ * in the same drawer on a narrow screen): what it can be asked about the
+ * selection, the conversation, and the changes it proposes field by field,
+ * each kept or undone by the person. The page shows what keeping would make
+ * (`Builder/Canvas.vue`); nothing is written until Keep.
+ */
+const { t, locale } = useStoreI18n('components/Builder/Assistant')
+const assistant = useBuilderAssistantStore()
+const editor = useBuilderEditorStore()
+const tenantStore = useTenantStore()
+const { selection } = useBuilderSelection()
+const { documentKey } = useBuilderEditorView()
+const { documentLabel, nodeLabel, settingLabel, documentSettingLabel } = useBuilderLabels()
+
+const root = useTemplateRef<HTMLElement>('root')
+const input = ref('')
+
+/** What an ask is about: the selected node, or the whole page when none is. */
+const scope = computed<BuilderAssistantScope>(() => selection.value
+  ? { documentKey: selection.value.documentKey, nodeId: selection.value.nodeId }
+  : { documentKey: documentKey.value, nodeId: null })
+const context = computed(() => selection.value?.label ?? documentLabel(documentKey.value))
+
+const asks = computed(() => {
+  const current = selection.value
+  const document = current && editor.opened[current.documentKey]
+  const node = current && document ? findBuilderNode(document.copy.draft, current.nodeId) : undefined
+  const definition = node && builderEditorBlocks.get(builderBlockType(node))
+  return definition ? builderAssistantAsks(definition, tenantStore.schemaName) : []
+})
+
+const state = computed(() => assistant.state)
+/** Why nothing can be asked, when so: the store has no AI profile, or this month's budget is used up. */
+const blocked = computed<'noProfile' | 'budget' | undefined>(() => {
+  if (!state.value) return undefined
+  if (!state.value.available) return 'noProfile'
+  return state.value.budget.exhausted ? 'budget' : undefined
+})
+const renewsOn = computed(() => state.value ? builderAssistantRenewalDate(state.value.budget.resetsAt, locale.value) : '')
+
+const working = computed(() => assistant.status === 'working')
+const status = computed(() => working.value ? 'streaming' : assistant.failure ? 'error' : 'ready')
+const reviewing = computed(() => !working.value && assistant.changes.length > 0)
+const stale = computed(() => assistant.stale && assistant.changes.length > 0)
+const ideas = computed(() => assistant.ideas)
+
+function send(text: string, mode: BuilderAssistantMode = 'change'): void {
+  const message = text.trim()
+  if (!message || blocked.value || working.value) return
+  input.value = ''
+  void assistant.ask(message, scope.value, mode)
+}
+
+/** An ask's own words are what the assistant receives, as the shopping chat's suggestions are. */
+const ask = (key: string, mode: BuilderAssistantMode) => send(t(`asks.${key}.message`), mode)
+
+// The shortcut and the buttons that open the assistant put the cursor in its prompt.
+watch(() => assistant.focusRequests, async () => {
+  await nextTick()
+  root.value?.querySelector('textarea')?.focus()
+}, { immediate: true })
+
+const TOOLS: Record<string, { icon: string, key: string }> = {
+  get_page: { icon: 'i-lucide-file-search', key: 'read' },
+  list_blocks: { icon: 'i-lucide-layout-grid', key: 'catalogue' },
+  get_block: { icon: 'i-lucide-layout-grid', key: 'catalogue' },
+  find_link_targets: { icon: 'i-lucide-link', key: 'links' },
+  find_media: { icon: 'i-lucide-images', key: 'media' },
+  add_section: { icon: 'i-lucide-plus', key: 'add' },
+  update_section: { icon: 'i-lucide-pencil-line', key: 'update' },
+  move_section: { icon: 'i-lucide-arrow-down-up', key: 'move' },
+  remove_section: { icon: 'i-lucide-trash-2', key: 'remove' },
+  set_texts: { icon: 'i-lucide-languages', key: 'texts' },
+  offer_ideas: { icon: 'i-lucide-lightbulb', key: 'ideas' },
+}
+const toolMeta = (name: string) => TOOLS[name] ?? { icon: 'i-lucide-cog', key: 'generic' }
+
+/** The last assistant message is empty while the model thinks: until a step or a word arrives the panel says it is working. */
+const thinking = computed(() => {
+  const last = assistant.messages.at(-1)
+  return working.value && last?.role === 'assistant' && last.text === '' && last.tools.length === 0
+})
+
+/** The name of a node of the document the ask was about, from the copy it was sent as or the one the assistant answered. */
+function nodeName(nodeId: string): string {
+  const turn = assistant.asked
+  const node = turn && (findBuilderNode(turn.base.draft, nodeId) ?? (assistant.preview && findBuilderNode(assistant.preview.copy.draft, nodeId)))
+  return node ? nodeLabel(node) : nodeId
+}
+
+interface ReviewLine {
+  locale: string
+  text: string
+}
+
+interface ReviewRow {
+  id: string
+  title: string
+  /** What the setting held before, in the store's default language; shown struck out. */
+  before?: string
+  /** What it holds after, in every language the assistant wrote it in. */
+  lines: ReviewLine[]
+}
+
+const rows = computed<ReviewRow[]>(() => assistant.changes.map((change): ReviewRow => {
+  const own = change.kind === 'setting' ? change.nodeId === assistant.asked?.nodeId : true
+  switch (change.kind) {
+    case 'setting': {
+      const label = change.nodeId === BUILDER_DOCUMENT_NODE_ID ? documentSettingLabel(change.name) : settingLabel(change.name)
+      const after = builderAssistantDisplay(change.after)
+      const lines = [
+        ...(after ? [{ locale: DEFAULT_LOCALE, text: after }] : []),
+        ...change.translations.flatMap(({ locale: language, after: slice }) => {
+          const text = builderAssistantSliceDisplay(slice, change.name)
+          return text ? [{ locale: language, text }] : []
+        }),
+      ]
+      return {
+        id: change.id,
+        title: own || change.nodeId === BUILDER_DOCUMENT_NODE_ID ? label : `${nodeName(change.nodeId)} · ${label}`,
+        before: builderAssistantDisplay(change.before),
+        lines: lines.length > 0 ? lines : [{ locale: DEFAULT_LOCALE, text: t('review.cleared') }],
+      }
+    }
+    case 'visibility':
+      return { id: change.id, title: t(change.hidden ? 'review.hidden' : 'review.shown', { name: nodeName(change.nodeId) }), lines: [] }
+    case 'added':
+      return { id: change.id, title: t('review.added', { name: nodeName(change.nodeId) }), lines: [] }
+    case 'removed':
+      return { id: change.id, title: t('review.removed', { name: nodeName(change.nodeId) }), lines: [] }
+    case 'order':
+      return {
+        id: change.id,
+        title: t('review.order', { name: change.parentId ? nodeName(change.parentId) : t('review.page') }),
+        before: change.before.map(nodeName).join(' → '),
+        lines: [{ locale: DEFAULT_LOCALE, text: change.after.map(nodeName).join(' → ') }],
+      }
+  }
+}))
+
+const ideaItems = computed(() => (ideas.value ?? []).map((idea, index) => ({
+  value: String(index),
+  label: idea.title,
+  description: idea.summary,
+})))
+
+/** Why the last turn gave nothing, in the editor's words for a code it knows and in the gateway's for the rest. */
+const failureText = computed(() => {
+  const failure = assistant.failure
+  if (!failure) return undefined
+  const known = ['session_expired', 'cannot_edit', 'assistant_unavailable', 'budget_exhausted', 'provider_error', 'turn_timeout', 'shutting_down', 'turn_failed'].includes(failure.code)
+  if (failure.code === 'rate_limited') {
+    return failure.retryAfter ? t('error.rateLimited', { when: retryWhen(failure.retryAfter, locale.value) }) : t('error.rateLimitedSoon')
+  }
+  return known ? t(`error.codes.${failure.code}`) : failure.message ?? t('error.codes.turn_failed')
+})
+/** A refusal that asking again cannot change. */
+const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_unavailable', 'budget_exhausted'].includes(assistant.failure?.code ?? ''))
+</script>
+
+<template>
+  <div
+    ref="root"
+    class="flex h-full min-h-0 flex-col"
+  >
+    <div
+      class="flex shrink-0 items-center gap-2 border-b border-default px-4 py-2"
+    >
+      <UBadge
+        icon="i-lucide-crosshair"
+        :label="context"
+        color="neutral"
+        variant="subtle"
+        class="min-w-0"
+        :ui="{ label: 'truncate' }"
+      />
+      <UTooltip :text="t('new')">
+        <UButton
+          icon="i-lucide-square-pen"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          class="ms-auto"
+          :aria-label="t('new')"
+          :disabled="assistant.messages.length === 0"
+          @click="assistant.reset"
+        />
+      </UTooltip>
+    </div>
+
+    <div
+      class="
+        flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4
+        *:shrink-0
+      "
+    >
+      <UEmpty
+        v-if="assistant.stateFailed && !state"
+        icon="i-lucide-cloud-off"
+        variant="naked"
+        class="flex-1"
+        :title="t('unreachable.title')"
+        :description="t('unreachable.description')"
+        :actions="[{ label: t('unreachable.retry'), color: 'neutral', variant: 'outline', onClick: assistant.load }]"
+      />
+      <UEmpty
+        v-else-if="!state"
+        loading
+        variant="naked"
+        class="flex-1"
+        :title="t('loading')"
+      />
+
+      <UEmpty
+        v-else-if="blocked === 'noProfile'"
+        icon="i-lucide-bot"
+        variant="naked"
+        class="flex-1"
+        :title="t('noProfile.title')"
+        :description="state.settingsUrl ? t('noProfile.manage') : t('noProfile.ask')"
+        :actions="state.settingsUrl ? [{ label: t('noProfile.action'), icon: 'i-lucide-external-link', color: 'neutral', variant: 'outline', to: state.settingsUrl, target: '_blank' }] : []"
+      />
+
+      <template v-else>
+        <UAlert
+          v-if="blocked === 'budget'"
+          icon="i-lucide-calendar-clock"
+          color="warning"
+          variant="subtle"
+          :title="t('budget.title')"
+          :description="t('budget.description', { date: renewsOn })"
+        />
+
+        <div
+          v-if="assistant.messages.length === 0 && blocked !== 'budget'"
+          class="
+            flex flex-1 flex-col items-center justify-center gap-4 text-center
+          "
+        >
+          <UAvatar
+            icon="i-lucide-sparkles"
+            size="xl"
+          />
+          <div>
+            <p class="font-semibold">
+              {{ t('empty.title') }}
+            </p>
+            <p class="mt-1 text-sm text-muted">
+              {{ selection ? t('empty.description') : t('empty.noSelection') }}
+            </p>
+          </div>
+          <div
+            v-if="asks.length > 0"
+            class="flex flex-col items-stretch gap-2 self-stretch"
+          >
+            <UButton
+              v-for="item in asks"
+              :key="item.key"
+              :icon="item.icon"
+              :label="t(`asks.${item.key}.label`)"
+              color="neutral"
+              variant="outline"
+              class="justify-start"
+              @click="() => ask(item.key, item.mode)"
+            />
+          </div>
+        </div>
+
+        <template v-for="message in assistant.messages">
+          <UChatMessage
+            v-if="message.role === 'user'"
+            :id="message.id"
+            :key="message.id"
+            role="user"
+            :parts="[{ type: 'text', text: message.text }]"
+            side="right"
+            variant="soft"
+          />
+          <div
+            v-else
+            :key="message.id"
+            class="flex flex-col gap-2"
+          >
+            <UChatTool
+              v-for="(tool, index) in message.tools"
+              :key="index"
+              :text="t(`tools.${toolMeta(tool.name).key}`)"
+              :icon="toolMeta(tool.name).icon"
+              :loading="tool.status === 'running'"
+              :streaming="tool.status === 'running'"
+              :error="tool.status === 'error'"
+            />
+            <UChatMessage
+              v-if="message.text !== ''"
+              :id="message.id"
+              role="assistant"
+              :parts="[{ type: 'text', text: message.text }]"
+              icon="i-lucide-sparkles"
+              variant="naked"
+            />
+          </div>
+        </template>
+
+        <p
+          v-if="thinking"
+          role="status"
+          class="text-sm"
+        >
+          <UChatShimmer :text="t('working')" />
+        </p>
+
+        <UAlert
+          v-if="assistant.failure && failureText"
+          icon="i-lucide-circle-alert"
+          color="error"
+          variant="subtle"
+          :title="t('error.title')"
+          :description="failureText"
+          :actions="retryable ? [{ label: t('error.retry'), color: 'error', variant: 'outline', icon: 'i-lucide-rotate-ccw', size: 'xs', onClick: assistant.retryOnCurrent }] : []"
+        />
+
+        <UAlert
+          v-if="stale"
+          icon="i-lucide-history"
+          color="warning"
+          variant="subtle"
+          :title="t('stale.title')"
+          :description="t('stale.description')"
+          :actions="[{ label: t('stale.retry'), color: 'warning', variant: 'solid', icon: 'i-lucide-rotate-ccw', size: 'xs', onClick: assistant.retryOnCurrent }]"
+        />
+
+        <URadioGroup
+          v-if="ideas && ideas.length > 0"
+          :model-value="String(assistant.chosen)"
+          :items="ideaItems"
+          :legend="t('ideas.group')"
+          variant="card"
+          indicator="hidden"
+          :disabled="stale"
+          :ui="{ legend: 'sr-only', fieldset: 'gap-3', item: 'shrink-0 p-3', wrapper: `
+            min-w-0 flex-1 items-stretch text-start
+          ` }"
+          @update:model-value="(value: string) => assistant.choose(Number(value))"
+        >
+          <template #label="{ item }">
+            <span class="flex items-center gap-2">
+              <span class="text-sm font-medium">{{ item.label }}</span>
+              <UBadge
+                v-if="String(assistant.chosen) === item.value && !stale"
+                icon="i-lucide-eye"
+                :label="t('ideas.previewing')"
+                color="warning"
+                variant="subtle"
+                size="sm"
+                class="ms-auto"
+              />
+            </span>
+          </template>
+        </URadioGroup>
+
+        <ul
+          v-else-if="rows.length > 0"
+          class="flex flex-col gap-2"
+          :class="stale ? 'opacity-60' : ''"
+          :aria-label="t('review.group')"
+        >
+          <li
+            v-for="(row, index) in rows"
+            :key="row.id"
+            class="flex flex-col gap-2 rounded-md p-3 ring ring-default"
+          >
+            <div class="flex items-center gap-2">
+              <UBadge
+                :label="String(index + 1)"
+                size="sm"
+                class="size-5 justify-center rounded-full"
+              />
+              <span class="min-w-0 truncate text-sm font-medium">{{ row.title }}</span>
+              <UBadge
+                v-if="stale"
+                :label="t('stale.badge')"
+                color="warning"
+                variant="subtle"
+                size="sm"
+                class="ms-auto"
+              />
+            </div>
+            <p
+              v-if="row.before"
+              class="text-xs text-muted line-through"
+            >
+              {{ row.before }}
+            </p>
+            <p
+              v-for="line in row.lines"
+              :key="line.locale"
+              class="flex items-start gap-2 text-sm"
+            >
+              <UBadge
+                :label="line.locale.toUpperCase()"
+                color="neutral"
+                variant="subtle"
+                size="sm"
+              />
+              {{ line.text }}
+            </p>
+            <div
+              v-if="!stale"
+              class="flex justify-end gap-2"
+            >
+              <UButton
+                :label="t('review.undo')"
+                color="neutral"
+                variant="outline"
+                size="xs"
+                :disabled="assistant.keeping"
+                @click="() => assistant.undo([row.id])"
+              />
+              <UButton
+                :label="t('review.keep')"
+                size="xs"
+                :loading="assistant.keeping"
+                @click="() => assistant.keep([row.id])"
+              />
+            </div>
+          </li>
+        </ul>
+      </template>
+    </div>
+
+    <div
+      v-if="reviewing && !stale"
+      class="
+        flex shrink-0 flex-col gap-2 border-t border-default bg-elevated/50 px-4
+        py-3
+      "
+    >
+      <p class="text-xs text-muted">
+        {{ ideas ? t('ideas.hint') : t('review.hint') }}
+      </p>
+      <div class="flex gap-2">
+        <UButton
+          :label="ideas ? t('ideas.discard') : t('review.undoAll')"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          block
+          class="flex-1"
+          :disabled="assistant.keeping"
+          @click="() => ideas ? assistant.discard() : assistant.undo()"
+        />
+        <UButton
+          :label="ideas ? t('ideas.keep') : t('review.keepAll')"
+          icon="i-lucide-check"
+          size="sm"
+          block
+          class="flex-1"
+          :loading="assistant.keeping"
+          @click="() => assistant.keep()"
+        />
+      </div>
+    </div>
+
+    <div class="shrink-0 border-t border-default p-3">
+      <UChatPrompt
+        v-model="input"
+        :placeholder="blocked || !state ? t('blocked') : t('placeholder')"
+        :status="status"
+        :disabled="Boolean(blocked) || !state"
+        :autofocus="false"
+        variant="subtle"
+        :rows="2"
+        :maxrows="6"
+        :maxlength="BUILDER_ASSISTANT_MESSAGE_MAX_LENGTH"
+        @submit="() => send(input)"
+      >
+        <UChatPromptSubmit
+          :status="status"
+          :disabled="Boolean(blocked) || !state"
+          @stop="assistant.stop"
+        />
+      </UChatPrompt>
+      <p
+        v-if="!blocked"
+        class="mt-2 flex items-center gap-1.5 text-xs text-muted"
+      >
+        <UKbd value="meta" />
+        <UKbd value="k" />
+        {{ t('shortcut') }}
+      </p>
+    </div>
+  </div>
+</template>
+
+<i18n lang="yaml">
+el:
+  new: Νέα συζήτηση
+  loading: Φόρτωση του βοηθού…
+  placeholder: Ρωτήστε ή ζητήστε μια αλλαγή…
+  blocked: Ο βοηθός δεν είναι διαθέσιμος
+  shortcut: για να ρωτήσετε από παντού
+  working: Ο βοηθός δουλεύει…
+  unreachable:
+    title: Ο βοηθός δεν φορτώθηκε
+    description: Δεν ήταν δυνατή η σύνδεση με το κατάστημα.
+    retry: Δοκιμάστε ξανά
+  empty:
+    title: Τι θέλετε να αλλάξει;
+    description: Ο βοηθός προτείνει αλλαγές στην ενότητα που διαλέξατε. Εσείς αποφασίζετε τι θα κρατήσετε.
+    noSelection: Διαλέξτε μια ενότητα για να δείτε προτάσεις, ή ζητήστε κάτι για ολόκληρη τη σελίδα.
+  asks:
+    shorter:
+      label: Πιο σύντομο κείμενο
+      message: Κάν' το πιο σύντομο.
+    warmer:
+      label: Πιο ζεστό ύφος
+      message: Κάν' το πιο ζεστό στο ύφος.
+    ideas:
+      label: 3 ιδέες για αυτή την ενότητα
+      message: Δώσε μου 3 ιδέες για αυτή την ενότητα.
+    chooseImage:
+      label: Επιλογή εικόνων από τη βιβλιοθήκη
+      message: Διάλεξε κατάλληλες εικόνες από τη βιβλιοθήκη πολυμέσων για αυτή την ενότητα.
+    altText:
+      label: Περιγραφές εικόνων σε όλες τις γλώσσες
+      message: Γράψε περιγραφές για τις εικόνες, σε κάθε γλώσσα του καταστήματος.
+    link:
+      label: Σύνδεσμος σε κατηγορία ή προϊόν
+      message: Σύνδεσε αυτή την ενότητα με μια κατάλληλη κατηγορία ή ένα προϊόν.
+    reorder:
+      label: Νέα σειρά
+      message: Πρότεινε μια καλύτερη σειρά για τα στοιχεία αυτής της ενότητας.
+  tools:
+    read: Διαβάζω τη σελίδα
+    catalogue: Κοιτάζω τις διαθέσιμες ενότητες
+    links: Ψάχνω προορισμούς για τον σύνδεσμο
+    media: Ψάχνω στη βιβλιοθήκη εικόνων
+    add: Προσθέτω ενότητα
+    update: Αλλάζω την ενότητα
+    move: Αλλάζω τη σειρά
+    remove: Αφαιρώ ενότητα
+    texts: Γράφω τα κείμενα σε όλες τις γλώσσες
+    ideas: Σκέφτομαι ιδέες
+    generic: Δουλεύω στη σελίδα
+  error:
+    title: Ο βοηθός δεν ολοκλήρωσε την αλλαγή
+    retry: Δοκιμή ξανά
+    rateLimited: "Ο βοηθός έχει πολλά αιτήματα αυτή τη στιγμή. Δοκιμάστε ξανά {when}."
+    rateLimitedSoon: Ο βοηθός έχει πολλά αιτήματα αυτή τη στιγμή. Δοκιμάστε ξανά σε λίγο.
+    codes:
+      session_expired: Η σύνδεσή σας έληξε. Ανοίξτε ξανά τον επεξεργαστή από τη διαχείριση του καταστήματος.
+      cannot_edit: Ο ρόλος σας δεν επιτρέπει αλλαγές στις σελίδες.
+      assistant_unavailable: Το κατάστημα δεν έχει ρυθμίσει AI.
+      budget_exhausted: Ο μηνιαίος προϋπολογισμός AI εξαντλήθηκε.
+      provider_error: Ο πάροχος AI του καταστήματος δεν απάντησε. Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά σε λίγο.
+      turn_timeout: Ο βοηθός άργησε πολύ. Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά με πιο μικρό αίτημα.
+      shutting_down: Ο βοηθός επανεκκινείται. Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά σε λίγο.
+      turn_failed: Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά σε λίγο.
+  budget:
+    title: Ο μηνιαίος προϋπολογισμός AI εξαντλήθηκε
+    description: "Ανανεώνεται στις {date}. Μέχρι τότε συνεχίζετε τη σελίδα μόνοι σας, και ό,τι έχετε κάνει είναι ασφαλές."
+  noProfile:
+    title: Το κατάστημα δεν έχει ρυθμίσει AI
+    manage: Διαλέξτε πάροχο και μοντέλο και προσθέστε το κλειδί του καταστήματος στη διαχείριση.
+    ask: Ζητήστε από τον ιδιοκτήτη ή έναν διαχειριστή του καταστήματος να ρυθμίσει το AI στη διαχείριση.
+    action: Ρύθμιση στη διαχείριση
+  stale:
+    title: Δεν ισχύει πια
+    description: Αλλάξατε την ενότητα όσο δούλευε ο βοηθός. Η αλλαγή σας κρατήθηκε· αυτές οι προτάσεις δεν εφαρμόστηκαν.
+    retry: Ξανά στην τρέχουσα έκδοση
+    badge: Δεν ισχύει
+  review:
+    group: Αλλαγές του βοηθού
+    keep: Διατήρηση
+    undo: Αναίρεση
+    keepAll: Διατήρηση όλων
+    undoAll: Αναίρεση όλων
+    hint: Η σελίδα δείχνει πώς θα γίνει με τις αλλαγές που απομένουν. Δεν αποθηκεύεται τίποτα πριν τη διατήρηση.
+    cleared: Αφαιρέθηκε το κείμενο
+    page: τη σελίδα
+    hidden: "Απόκρυψη: {name}"
+    shown: "Εμφάνιση: {name}"
+    added: "Νέο στοιχείο: {name}"
+    removed: "Αφαίρεση: {name}"
+    order: "Νέα σειρά στο: {name}"
+  ideas:
+    group: Ιδέες του βοηθού
+    previewing: Στη σελίδα
+    hint: Η επιλεγμένη ιδέα φαίνεται στη σελίδα ως προεπισκόπηση.
+    keep: Διατήρηση
+    discard: Απόρριψη
+en:
+  new: New conversation
+  loading: Loading the assistant…
+  placeholder: Ask or request a change…
+  blocked: The assistant isn't available
+  shortcut: to ask from anywhere
+  working: The assistant is working…
+  unreachable:
+    title: The assistant didn't load
+    description: The store couldn't be reached.
+    retry: Try again
+  empty:
+    title: What should change?
+    description: The assistant suggests changes to the section you picked. You decide what to keep.
+    noSelection: Pick a section to see suggestions, or ask for something about the whole page.
+  asks:
+    shorter:
+      label: Shorter text
+      message: Make it shorter.
+    warmer:
+      label: Warmer tone
+      message: Make the tone warmer.
+    ideas:
+      label: 3 ideas for this section
+      message: Give me 3 ideas for this section.
+    chooseImage:
+      label: Choose images from the library
+      message: Choose fitting images from the media library for this section.
+    altText:
+      label: Image descriptions in every language
+      message: Write descriptions for the images, in every language of the store.
+    link:
+      label: Link to a category or product
+      message: Link this section to a fitting category or product.
+    reorder:
+      label: New order
+      message: Suggest a better order for the items of this section.
+  tools:
+    read: Reading the page
+    catalogue: Looking at the available sections
+    links: Looking for link destinations
+    media: Searching the image library
+    add: Adding a section
+    update: Changing the section
+    move: Changing the order
+    remove: Removing a section
+    texts: Writing the texts in every language
+    ideas: Thinking of ideas
+    generic: Working on the page
+  error:
+    title: The assistant didn't finish the change
+    retry: Try again
+    rateLimited: "The assistant is busy right now. Try again {when}."
+    rateLimitedSoon: The assistant is busy right now. Try again in a moment.
+    codes:
+      session_expired: Your session has ended. Open the editor again from your store's admin.
+      cannot_edit: Your role can't change pages.
+      assistant_unavailable: This store hasn't set up AI.
+      budget_exhausted: This month's AI budget is used up.
+      provider_error: The store's AI provider didn't answer. The page is unchanged. Try again in a moment.
+      turn_timeout: The assistant took too long. The page is unchanged. Try again with a smaller request.
+      shutting_down: The assistant is restarting. The page is unchanged. Try again in a moment.
+      turn_failed: The page is unchanged. Try again in a moment.
+  budget:
+    title: This month's AI budget is used up
+    description: "It renews on {date}. Until then you can keep building the page by hand, and everything you made is safe."
+  noProfile:
+    title: This store hasn't set up AI
+    manage: Choose a provider and a model and add the store's key in the admin.
+    ask: Ask the store's owner or an admin to set up AI in the admin.
+    action: Set up in the admin
+  stale:
+    title: Out of date
+    description: You changed this section while the assistant was working. Your edit is kept; these suggestions were not applied.
+    retry: Try again on the current version
+    badge: Out of date
+  review:
+    group: The assistant's changes
+    keep: Keep
+    undo: Undo
+    keepAll: Keep all
+    undoAll: Undo all
+    hint: The page shows how it will look with the changes left. Nothing is saved before you keep it.
+    cleared: The text was removed
+    page: the page
+    hidden: "Hide: {name}"
+    shown: "Show: {name}"
+    added: "New item: {name}"
+    removed: "Remove: {name}"
+    order: "New order in: {name}"
+  ideas:
+    group: The assistant's ideas
+    previewing: On the page
+    hint: The chosen idea is shown on the page as a preview.
+    keep: Keep
+    discard: Discard
+</i18n>

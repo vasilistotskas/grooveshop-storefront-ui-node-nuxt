@@ -1,0 +1,68 @@
+import { request as httpRequest } from 'node:http'
+import type { IncomingMessage } from 'node:http'
+import { request as httpsRequest } from 'node:https'
+import { Readable } from 'node:stream'
+import { createError } from 'nuxt/server'
+
+/** What the gateway's editor endpoint is called with. */
+export interface GatewayAssistantCall {
+  /** The gateway's in-cluster base URL (`runtimeConfig.agentGatewayUrl`). */
+  baseUrl: string
+  /** The store's host: the gateway resolves the store from the real `Host` header only. */
+  host: string
+  /** `Authorization: StaffBearer <token>`, from `requireBuilderStaff`. */
+  headers: Record<string, string>
+  /** The request body, already validated and serialised. */
+  body: string
+  /** Aborts the upstream request: the browser went away. */
+  signal: AbortSignal
+}
+
+/**
+ * Calls the agent gateway's `POST /builder/assistant` and answers its reply
+ * as it comes: status, `Content-Type` and body, the SSE stream unbuffered.
+ *
+ * `node:http(s)` rather than `fetch`: the gateway names the store by the
+ * request's `Host`, and `fetch` cannot set it. A 5xx never forwards its body
+ * (it can carry a dependency's diagnostics), like every other proxied
+ * upstream; a 4xx is the gateway's JSON refusal (`{ detail, code }`) and goes
+ * through. Closing the answer's stream (the browser went away) or aborting
+ * `signal` destroys the upstream request, which cancels the model call.
+ */
+export function callGatewayAssistant(call: GatewayAssistantCall): Promise<Response> {
+  const url = new URL('/builder/assistant', call.baseUrl)
+  const send = url.protocol === 'https:' ? httpsRequest : httpRequest
+  return new Promise<Response>((resolve, reject) => {
+    const upstream = send(url, {
+      method: 'POST',
+      headers: {
+        ...call.headers,
+        'Host': call.host,
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(call.body),
+        'Accept': 'text/event-stream, application/json',
+      },
+      signal: call.signal,
+    }, (answer: IncomingMessage) => {
+      const status = answer.statusCode ?? 502
+      if (status >= 500) {
+        answer.resume()
+        reject(createError({ status, statusText: 'Assistant unavailable' }))
+        return
+      }
+      const headers = new Headers({
+        'Content-Type': answer.headers['content-type'] ?? 'application/json',
+        'Cache-Control': 'private, no-store, no-transform',
+        // The stream is read as it is written, whatever sits between the pod and the browser.
+        'X-Accel-Buffering': 'no',
+      })
+      const retryAfter = answer.headers['retry-after']
+      if (typeof retryAfter === 'string') headers.set('Retry-After', retryAfter)
+      resolve(new Response(Readable.toWeb(answer) as ReadableStream<Uint8Array>, { status, headers }))
+    })
+    upstream.on('error', (error) => {
+      reject(call.signal.aborted ? error : createError({ status: 502, statusText: 'Assistant unreachable', cause: error }))
+    })
+    upstream.end(call.body)
+  })
+}

@@ -15,6 +15,7 @@ const { t } = useStoreI18n('components/Builder/TopBar')
 const localePath = useLocalePath()
 const tenantStore = useTenantStore()
 const store = useBuilderEditorStore()
+const assistant = useBuilderAssistantStore()
 
 const accountItems = computed<DropdownMenuItem[][]>(() => [
   [{ label: t('signOut'), icon: 'i-lucide-log-out', onSelect: () => emit('signOut') }],
@@ -93,7 +94,45 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
         max-lg:w-full max-lg:justify-end
       "
     >
+      <UAvatar
+        v-if="assistant.working"
+        icon="i-lucide-sparkles"
+        size="sm"
+        role="img"
+        :aria-label="t('assistantWorking')"
+        class="
+          ring-2 ring-primary
+          motion-safe:animate-pulse
+        "
+      />
       <BuilderHistory />
+      <!-- The assistant's entry: labelled, with its shortcut, before Share so Publish stays the rightmost action. -->
+      <UTooltip
+        v-if="store.canEdit"
+        :text="t('assistant')"
+        :kbds="['meta', 'k']"
+        :content="{ side: 'bottom' }"
+      >
+        <UButton
+          icon="i-lucide-sparkles"
+          color="neutral"
+          variant="soft"
+          aria-keyshortcuts="Meta+K Control+K"
+          :aria-label="t('assistant')"
+          @click="assistant.show"
+        >
+          <span class="max-sm:sr-only">{{ t('assistant') }}</span>
+          <span
+            class="
+              flex items-center gap-0.5
+              max-sm:hidden
+            "
+          >
+            <UKbd value="meta" />
+            <UKbd value="k" />
+          </span>
+        </UButton>
+      </UTooltip>
       <BuilderShareDialog v-if="store.status === 'ready' && store.canEdit" />
       <BuilderVersionHistory v-if="store.status === 'ready'" />
       <BuilderPublish />
@@ -139,6 +178,8 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
 el:
   exit: Έξοδος στο κατάστημα
   outline: Δομή σελίδας
+  assistant: Βοηθός
+  assistantWorking: Ο βοηθός δουλεύει στη σελίδα
   settings: Ρυθμίσεις
   account: "Λογαριασμός: {name}"
   signOut: Αποσύνδεση
@@ -153,6 +194,8 @@ el:
 en:
   exit: Exit to the store
   outline: Page outline
+  assistant: Assistant
+  assistantWorking: The assistant is working on the page
   settings: Settings
   account: "Account: {name}"
   signOut: Sign out

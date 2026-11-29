@@ -9,6 +9,7 @@ const version = (number: number, kind: BuilderVersionKindEnum, createdAt: string
   createdAt,
   createdBy: { id: 7, name: 'Maria' },
   agent: null,
+  assistant: false,
   sizeBytes: 100,
   blockTypes: [],
   catalogueHash: 'h',
@@ -41,6 +42,12 @@ describe('builderHistoryRows', () => {
     const rows = builderHistoryRows(document, [{ ...version(3, 'checkpoint', '2026-11-03T10:00:00'), agent: 'Claude' }, version(2, 'publish', '2026-11-02T10:00:00')])
 
     expect(rows.map(row => [row.id, row.agent])).toEqual([['draft', null], ['version-3', 'Claude'], ['version-2', null]])
+  })
+
+  it('marks the versions the person kept from the editor\'s assistant', () => {
+    const rows = builderHistoryRows(document, [{ ...version(3, 'checkpoint', '2026-11-03T10:00:00'), assistant: true }, version(2, 'publish', '2026-11-02T10:00:00')])
+
+    expect(rows.map(row => [row.id, row.assistant])).toEqual([['draft', false], ['version-3', true], ['version-2', false]])
   })
 
   it('has no draft row when nothing is unpublished', () => {

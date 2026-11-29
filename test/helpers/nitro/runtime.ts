@@ -44,6 +44,7 @@ const TEST_APP_SECRET = 'unit-test-app-secret-0123456789abcdef'
 export function defaultRuntimeConfig() {
   return {
     apiBaseUrl: 'http://backend.test/api/v1',
+    agentGatewayUrl: '',
     djangoUrl: 'http://backend.test',
     mediaStreamPath: '',
     cacheBase: 'memory',

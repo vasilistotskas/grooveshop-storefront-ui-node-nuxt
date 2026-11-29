@@ -32,4 +32,13 @@ export default defineNitroPlugin(() => {
       throw new Error(`[startup] ${name} must be an absolute http(s) URL, got ${JSON.stringify(value ?? '')}.`)
     }
   }
+
+  // The gateway's address is optional (a store without the assistant never
+  // calls it), but one that is set must be a URL the route can call.
+  if (config.agentGatewayUrl) {
+    const protocol = URL.parse(config.agentGatewayUrl)?.protocol
+    if (protocol !== 'http:' && protocol !== 'https:') {
+      throw new Error(`[startup] NUXT_AGENT_GATEWAY_URL must be an absolute http(s) URL, got ${JSON.stringify(config.agentGatewayUrl)}.`)
+    }
+  }
 })

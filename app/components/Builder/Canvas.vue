@@ -15,6 +15,7 @@ const { t } = useStoreI18n('components/Builder/Canvas')
 const { documentLabel, nodeLabel } = useBuilderLabels()
 const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
+const assistant = useBuilderAssistantStore()
 const { device, selected, locale, openDocument, select, setDevice } = useBuilderEditorView()
 const localePath = useLocalePath()
 const toast = useToast()
@@ -39,10 +40,18 @@ watch(src, () => {
   state.value = 'loading'
 })
 
+/**
+ * What the assistant's result would make of the document it was asked about,
+ * while the person looks at it (`useBuilderAssistantStore().preview`): drawn
+ * in place of the editor's copy, which is untouched. Never over a stored
+ * version looked at.
+ */
+const proposed = computed(() => props.preview ? undefined : assistant.preview)
+
 /** The copies the preview draws: this page, and the section groups around it. */
 const documents = computed<BuilderCanvasDocuments>(() => Object.fromEntries(
   [props.documentKey, ...store.groups.map(({ key }) => key)].flatMap((key) => {
-    const copy = props.preview?.key === key ? props.preview.copy : store.opened[key]?.copy
+    const copy = props.preview?.key === key ? props.preview.copy : proposed.value?.documentKey === key ? proposed.value.copy : store.opened[key]?.copy
     return copy ? [[key, copy]] : []
   }),
 ))
@@ -54,13 +63,21 @@ const selectedNode = computed(() => {
 })
 
 /** Where the section under the pointer and the selected one are drawn in the canvas (its CSS pixels). */
-const boxes = ref<{ hover: BuilderCanvasBox | null, selected: BuilderCanvasBox | null }>({ hover: null, selected: null })
+const boxes = ref<{ hover: BuilderCanvasBox | null, selected: BuilderCanvasBox | null, changed: BuilderCanvasBox[] }>({ hover: null, selected: null, changed: [] })
 
 function tellSelection(): void {
   const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: selectedNode.value }
   frame.value?.contentWindow?.postMessage(command, window.location.origin)
 }
 watch(selectedNode, tellSelection)
+
+/** The sections of this page the assistant's result changes: the canvas says where they are, to be outlined. */
+const changedNodes = computed(() => proposed.value?.documentKey === props.documentKey ? proposed.value.sections : [])
+function tellChanged(): void {
+  const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'changed', nodes: changedNodes.value }
+  frame.value?.contentWindow?.postMessage(command, window.location.origin)
+}
+watch(changedNodes, tellChanged)
 
 function send(): void {
   const target = frame.value?.contentWindow
@@ -95,6 +112,7 @@ useEventListener(window, 'message', (event: MessageEvent) => {
       send()
       sendTheme()
       tellSelection()
+      tellChanged()
       break
     case 'pick':
       if (!props.preview) void select(builderNodeRef(props.documentKey, message.data.node))
@@ -105,7 +123,11 @@ useEventListener(window, 'message', (event: MessageEvent) => {
       boxes.value = {
         hover: message.data.hover ?? (onInsertPoint.value ? boxes.value.hover : null),
         selected: message.data.selected,
+        changed: message.data.changed,
       }
+      break
+    case 'assistant':
+      if (!props.preview && store.canEdit) assistant.show()
       break
     case 'drawn':
       state.value = 'drawn'
@@ -191,6 +213,10 @@ function inPane(box: BuilderCanvasBox | null) {
 }
 const hoverOutline = computed(() => inPane(boxes.value.hover))
 const selectedOutline = computed(() => inPane(boxes.value.selected))
+const changedOutlines = computed(() => boxes.value.changed.flatMap((box) => {
+  const outline = inPane(box)
+  return outline ? [{ node: box.node, ...outline }] : []
+}))
 const pixels = (value: number) => `${value}px`
 
 /** The toolbar sits above the selected section, inside it when there is no room above, and never past the pane's edges. */
@@ -341,6 +367,25 @@ const pageName = computed(() => documentLabel(props.documentKey))
           data-builder-outline="hover"
         />
         <div
+          v-for="outline in changedOutlines"
+          :key="outline.node"
+          class="
+            pointer-events-none absolute rounded-sm border-2 border-dashed
+            border-warning
+          "
+          :style="{ left: pixels(outline.left), top: pixels(outline.top), width: pixels(outline.width), height: pixels(outline.height) }"
+          data-builder-outline="assistant"
+        />
+        <UBadge
+          v-if="proposed && documents[proposed.documentKey]"
+          icon="i-lucide-eye"
+          :label="t('assistantPreview')"
+          color="warning"
+          variant="solid"
+          size="lg"
+          class="absolute top-3 right-3 shadow-md"
+        />
+        <div
           v-if="selectedOutline"
           class="
             pointer-events-none absolute rounded-sm border-2 border-primary
@@ -407,6 +452,7 @@ el:
     above: "Προσθήκη ενότητας πάνω από: {name}"
   frame: "Προεπισκόπηση: {name}"
   loading: Η προεπισκόπηση σχεδιάζεται…
+  assistantPreview: Προεπισκόπηση από τον βοηθό
   devices:
     label: Πλάτος προεπισκόπησης
     phone: Κινητό
@@ -435,6 +481,7 @@ en:
     above: "Add a section above {name}"
   frame: "Preview: {name}"
   loading: Drawing the preview…
+  assistantPreview: The assistant's preview
   devices:
     label: Preview width
     phone: Phone
