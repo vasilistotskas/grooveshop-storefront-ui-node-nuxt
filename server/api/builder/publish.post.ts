@@ -2,7 +2,7 @@ import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/se
 
 /**
  * Publishes the drafts of the named documents together, or none of them:
- * Django's `POST builder/publish` (`{ documents, note?, revisions? }`), which validates
+ * Django's `POST builder/publish` (`{ documents, revisions, note? }`), which validates
  * every draft in full, references included, and answers the new release
  * (`201`), or every problem with its `document` (`400 invalid_document`,
  * `nothing_to_publish` when no draft differs from what is live), or `409

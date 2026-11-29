@@ -13,6 +13,8 @@ export interface BuilderHistoryRow {
   restoredFrom: number | null
   at: string
   by: Staff | null
+  /** The AI app that made the version for `by`, by the name it had then; `null` when the person made it. */
+  agent: string | null
   note: string
   live: boolean
 }
@@ -30,7 +32,7 @@ export function builderHistoryRows(
   versions: readonly VersionList[],
 ): BuilderHistoryRow[] {
   const draft: BuilderHistoryRow[] = document?.hasUnpublishedChanges
-    ? [{ id: 'draft', kind: 'draft', restoredFrom: null, at: document.updatedAt, by: document.updatedBy, note: '', live: false }]
+    ? [{ id: 'draft', kind: 'draft', restoredFrom: null, at: document.updatedAt, by: document.updatedBy, agent: null, note: '', live: false }]
     : []
   return [
     ...draft,
@@ -41,6 +43,7 @@ export function builderHistoryRows(
       restoredFrom: version.restoredFrom ?? null,
       at: version.createdAt,
       by: version.createdBy,
+      agent: version.agent ?? null,
       note: version.note,
       live: version.number === document?.publishedVersion,
     })),

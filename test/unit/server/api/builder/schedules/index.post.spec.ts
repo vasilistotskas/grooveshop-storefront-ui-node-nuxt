@@ -23,7 +23,7 @@ describe('POST /api/builder/schedules', () => {
   it('schedules the named documents at the time given, as the staff member', async () => {
     const cookie = await signInBuilderStaff()
     backend.replyOnce(jsonResponse(SCHEDULE, 201))
-    const body = { documents: ['template:home'], scheduledFor: '2026-11-05T08:00:00.000Z', note: 'Black Friday' }
+    const body = { documents: ['template:home'], scheduledFor: '2026-11-05T08:00:00.000Z', note: 'Black Friday', revisions: { 'template:home': 5 } }
 
     const response = await schedule(body, cookie)
 

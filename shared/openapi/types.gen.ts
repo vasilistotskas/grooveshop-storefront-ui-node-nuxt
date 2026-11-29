@@ -2199,9 +2199,19 @@ export type BuilderCatalogue = {
     blocks: Array<{
       [key: string]: unknown
     }>
+    documentKinds?: {
+      [key: string]: {
+        [key: string]: unknown
+      }
+    }
+    templates?: Array<string>
+    icons: Array<{
+      [key: string]: unknown
+    }>
     [key: string]: unknown
   }
   limits: CatalogueLimits
+  languages: CatalogueLanguages
 }
 
 /**
@@ -2902,6 +2912,17 @@ export type CartQuoteRequestRequest = {
      * Πόντοι πιστότητας που θα εξαργυρώσει ο αγοραστής κατά τη δημιουργία της παραγγελίας· από το οφειλόμενο ποσό αφαιρείται η έκπτωση που προκύπτει. Στείλτε την ίδια τιμή στο σώμα της δημιουργίας παραγγελίας. Απαιτεί πιστοποιημένο αίτημα.
      */
   loyaltyPointsToRedeem?: number | null
+}
+
+export type CatalogueLanguages = {
+  /**
+     * The language a draft's settings are written in.
+     */
+  base: string
+  /**
+     * The languages a draft's `i18n` overlay may hold.
+     */
+  overlays: Array<string>
 }
 
 export type CatalogueLimits = {
@@ -7310,9 +7331,9 @@ export type PreviewLinkWriteRequest = {
   documents: Array<string>
   note?: string
   /**
-     * The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. When sent it names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`.
+     * The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. It names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`.
      */
-  revisions?: {
+  revisions: {
     [key: string]: number
   }
 }
@@ -9152,9 +9173,9 @@ export type PublishWriteRequest = {
   documents: Array<string>
   note?: string
   /**
-     * The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. When sent it names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`.
+     * The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. It names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`.
      */
-  revisions?: {
+  revisions: {
     [key: string]: number
   }
 }
@@ -9778,9 +9799,9 @@ export type ScheduleWriteRequest = {
   scheduledFor: string
   note?: string
   /**
-     * The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. When sent it names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`.
+     * The draft revision of each named document as its person reviewed it (`draftRevision`), keyed by document. It names exactly the documents, and a draft that moved since is refused with 409 `revision_conflict`.
      */
-  revisions?: {
+  revisions: {
     [key: string]: number
   }
 }

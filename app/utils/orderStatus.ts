@@ -2,7 +2,8 @@ import type { BadgeProps } from '@nuxt/ui'
 
 /**
  * An order's way from placed to done, as Django's `OrderStatus` walks it
- * (`src/order/enum/status.py`, the transitions in `src/order/services.py`).
+ * (`src/order/enum/status.py`, the transitions in `ALLOWED_TRANSITIONS` of
+ * `src/order/lifecycle/service.py`).
  * CANCELED, RETURNED and REFUNDED leave this path: they end an order
  * rather than move it along.
  */

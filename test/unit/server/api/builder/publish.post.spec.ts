@@ -23,13 +23,13 @@ describe('POST /api/builder/publish', () => {
     const cookie = await signInBuilderStaff()
     backend.replyOnce(jsonResponse(RELEASE, 201))
 
-    const response = await publish({ documents: ['template:home', 'group:header'], note: 'Νέο banner' }, cookie)
+    const response = await publish({ documents: ['template:home', 'group:header'], note: 'Νέο banner', revisions: { 'template:home': 5, 'group:header': 2 } }, cookie)
 
     expect(response.status).toBe(200)
     expect(response.body).toEqual(RELEASE)
     expect(backend.lastRequest.path).toBe('http://backend.test/api/v1/builder/publish')
     expect(backend.lastRequest.method).toBe('POST')
-    expect(backend.lastRequest.body).toEqual({ documents: ['template:home', 'group:header'], note: 'Νέο banner' })
+    expect(backend.lastRequest.body).toEqual({ documents: ['template:home', 'group:header'], note: 'Νέο banner', revisions: { 'template:home': 5, 'group:header': 2 } })
     expect(backend.lastRequest.headers.get('authorization')).toBe(`StaffBearer ${BUILDER_STAFF_TOKEN}`)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
   })
@@ -71,7 +71,7 @@ describe('POST /api/builder/publish', () => {
     }
     backend.replyOnce(jsonResponse(refusal, 400))
 
-    const response = await publish({ documents: ['template:home'] }, cookie)
+    const response = await publish({ documents: ['template:home'], revisions: { 'template:home': 5 } }, cookie)
 
     expect(response.status).toBe(400)
     expect(response.body).toEqual(refusal)

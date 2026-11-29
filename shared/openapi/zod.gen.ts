@@ -877,6 +877,11 @@ export const zCartItemUpdateRequest = z.object({
   recommendationImpressionId: z.uuid().nullish(),
 })
 
+export const zCatalogueLanguages = z.object({
+  base: z.string(),
+  overlays: z.array(z.string()),
+})
+
 export const zCatalogueLimits = z.object({
   maxSectionsPerDocument: z.int(),
   maxBlocksPerNode: z.int(),
@@ -892,8 +897,12 @@ export const zBuilderCatalogue = z.object({
   catalogue: z.object({
     hash: z.string(),
     blocks: z.array(z.record(z.string(), z.unknown())),
+    documentKinds: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
+    templates: z.array(z.string()).optional(),
+    icons: z.array(z.record(z.string(), z.unknown())),
   }),
   limits: zCatalogueLimits,
+  languages: zCatalogueLanguages,
 })
 
 export const zCheckpointWriteRequest = z.object({
@@ -2762,7 +2771,7 @@ export const zPreviewCopyRequest = z.object({
 export const zPreviewLinkWriteRequest = z.object({
   documents: z.array(z.string().min(1).max(80)),
   note: z.string().max(255).optional().default(''),
-  revisions: z.record(z.string(), z.int().gte(0)).optional(),
+  revisions: z.record(z.string(), z.int().gte(0)),
 })
 
 export const zPreviewResolveRequest = z.object({
@@ -3396,7 +3405,7 @@ export const zPublishVersionWriteRequest = z.object({
 export const zPublishWriteRequest = z.object({
   documents: z.array(z.string().min(1).max(80)),
   note: z.string().max(255).optional().default(''),
-  revisions: z.record(z.string(), z.int().gte(0)).optional(),
+  revisions: z.record(z.string(), z.int().gte(0)),
 })
 
 export const zPublishedPageEntry = z.object({
@@ -3847,7 +3856,7 @@ export const zScheduleWriteRequest = z.object({
   documents: z.array(z.string().min(1).max(80)),
   scheduledFor: z.iso.datetime({ offset: true }),
   note: z.string().max(255).optional().default(''),
-  revisions: z.record(z.string(), z.int().gte(0)).optional(),
+  revisions: z.record(z.string(), z.int().gte(0)),
 })
 
 /**
