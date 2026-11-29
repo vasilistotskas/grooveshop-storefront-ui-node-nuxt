@@ -1,3 +1,10 @@
+## [3.363.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.363.0...v3.363.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **builder:** regenerate the API types with the reviewed revisions required, show the AI app in the history ([#536](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/536)) ([3a60d7e](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3a60d7eb91bb1f5b2ba3289d0d90b4120555a470))
+
 # [3.363.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.362.0...v3.363.0) (2026-11-29)
 
 
