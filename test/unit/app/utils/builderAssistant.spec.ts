@@ -16,7 +16,7 @@ import {
   builderAssistantSliceDisplay,
   builderAssistantSnapshot,
 } from '~/utils/builderAssistant'
-import { setNodeSetting } from '~/utils/builderWorkingCopy'
+import { builderDocumentNodes, setNodeSetting } from '~/utils/builderWorkingCopy'
 import type { BuilderNode } from '~~/shared/types/builder'
 import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
 
@@ -311,6 +311,50 @@ describe('keeping additions and orders', () => {
 
     expect(kept.draft.sections.extra!.blockOrder).toBeUndefined()
     expect(kept.i18n.en).not.toHaveProperty('c1')
+  })
+
+  describe('a node moved into a new section', () => {
+    const moved = () => {
+      const base = page()
+      const proposed = structuredClone(base)
+      const q1 = proposed.draft.sections.list!.blocks!.q1!
+      delete proposed.draft.sections.list!.blocks!.q1
+      proposed.draft.sections.list!.blockOrder = ['q2']
+      proposed.draft.sections.extra = node('faq@1', { heading: 'Νέο' }, { q1 })
+      proposed.draft.order = ['hero', 'list', 'note', 'extra']
+      return { base, proposed, changes: builderAssistantChanges(base, proposed) }
+    }
+    /** How many parents hold `id`: a node must have one. */
+    const holders = (copy: BuilderWorkingCopy, id: string) => builderDocumentNodes(copy.draft).filter(entry => entry.node.blockOrder?.includes(id)).length
+
+    it('moves with its removal kept: it is in the new section and no longer in the old one', () => {
+      const { base, proposed, changes } = moved()
+
+      const kept = applyBuilderAssistantChanges(base, proposed, changes)
+
+      expect(kept.draft.sections.extra!.blockOrder).toEqual(['q1'])
+      expect(kept.draft.sections.list!.blockOrder).toEqual(['q2'])
+      expect(holders(kept, 'q1')).toBe(1)
+    })
+
+    it('stays where it is when only the new section is kept', () => {
+      const { base, proposed, changes } = moved()
+
+      const kept = applyBuilderAssistantChanges(base, proposed, changes.filter(change => change.id === 'added:extra'))
+
+      expect(kept.draft.sections.extra!.blockOrder).toBeUndefined()
+      expect(kept.draft.sections.list!.blockOrder).toEqual(['q1', 'q2'])
+      expect(holders(kept, 'q1')).toBe(1)
+    })
+
+    it('stays where it is when its new place is kept and its removal is not', () => {
+      const { base, proposed, changes } = moved()
+
+      const kept = applyBuilderAssistantChanges(base, proposed, changes.filter(change => change.id !== 'removed:q1'))
+
+      expect(kept.draft.sections.extra!.blockOrder).toBeUndefined()
+      expect(holders(kept, 'q1')).toBe(1)
+    })
   })
 
   it('keeps a kept addition at its proposed place when the order changes too', () => {

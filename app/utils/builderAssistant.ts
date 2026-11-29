@@ -236,9 +236,10 @@ function pruned(node: BuilderNode, keep: (id: string) => boolean): BuilderNode {
  * `current` with the `changes` the person kept applied, read from the
  * assistant's `proposed` copy for what a change adds. Each change is applied
  * to the copy the person holds NOW, so what they edited elsewhere stays:
- * removals first, then additions (a node under one the person did not keep is
- * never put back; a node the copy has already, with its parent's subtree for
- * one, is not put in twice), then settings, visibility and order. An order
+ * removals first, then additions (a node whose own addition was not kept is
+ * never put back, and a node the copy has already, which is also how a move
+ * whose removal was not kept looks, is not put in twice, so an id has one
+ * parent), then settings, visibility and order. An order
  * lists the nodes both copies have under the parent in the order proposed,
  * the kept additions among them at their proposed places, and a node only the
  * person's copy has after the one it followed.
@@ -258,8 +259,9 @@ export function applyBuilderAssistantChanges(current: BuilderWorkingCopy, propos
   for (const change of added) {
     const proposedNode = proposedNodes.get(change.nodeId)?.node
     if (!proposedNode || findBuilderNode(copy.draft, change.nodeId)) continue
+    // A node the copy holds elsewhere moves here only with its removal kept (applied above); otherwise it stays where it is.
     const here = new Set(builderDocumentNodes(copy.draft).map(entry => entry.id))
-    const node = pruned(proposedNode, id => here.has(id) || keptAdded.has(id))
+    const node = pruned(proposedNode, id => keptAdded.has(id) && !here.has(id))
     copy = insertNode(copy, { parentId: change.parentId, index: change.index }, change.nodeId, node)
     if (!findBuilderNode(copy.draft, change.nodeId)) continue
     const overlay = structuredClone(copy)

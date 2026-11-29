@@ -5,6 +5,7 @@ import { useBuilderAssistantStore } from '~/stores/builderAssistant'
 import { useBuilderAutosaveStore } from '~/stores/builderAutosave'
 import { useBuilderEditorStore } from '~/stores/builderEditor'
 import { setNodeSetting } from '~/utils/builderWorkingCopy'
+import { failWith } from '~~/test/helpers/api'
 import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
 
 /**
@@ -355,9 +356,7 @@ describe('what Keep may write', () => {
       [DETAIL]: envelope(3),
       [DRAFT]: draftAnswer,
     })
-    routes(() => {
-      throw Object.assign(new Error('Service Unavailable'), { statusCode: 503 })
-    })
+    routes(failWith(503))
 
     await assistant.keep()
 

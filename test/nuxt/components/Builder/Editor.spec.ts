@@ -2341,7 +2341,10 @@ describe('the assistant', () => {
     expect(keeps().every(item => item.attributes('disabled') !== undefined)).toBe(true)
     await button(wrapper, assistantTexts.t('elsewhere.open', { page: 'Αρχική σελίδα' })).trigger('click')
     await vi.waitFor(() => expect(useRoute().query.doc).toBe('template:home'))
-    await vi.waitFor(() => expect(keeps().every(item => item.attributes('disabled') === undefined)).toBe(true))
+    await vi.waitFor(() => {
+      expect(keeps().length).toBeGreaterThan(0)
+      expect(keeps().every(item => item.attributes('disabled') === undefined)).toBe(true)
+    })
   })
 
   it('marks the section the assistant works on, in the outline, the settings and the top bar, and stops on request', async () => {
