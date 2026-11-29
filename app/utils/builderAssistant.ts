@@ -321,9 +321,9 @@ function arrangeChildren(copy: BuilderWorkingCopy, proposed: BuilderWorkingCopy,
  * addition among `changes`, which are those not yet kept or undone; none for
  * any other change or when the parent is already there.
  */
-export function builderAssistantNeeds(change: BuilderAssistantChange, changes: readonly BuilderAssistantChange[]): BuilderAssistantChange | undefined {
+export function builderAssistantNeeds(change: BuilderAssistantChange, changes: readonly BuilderAssistantChange[]): Extract<BuilderAssistantChange, { kind: 'added' }> | undefined {
   if ((change.kind !== 'added' && change.kind !== 'moved') || change.parentId === undefined) return undefined
-  return changes.find(other => other.kind === 'added' && other.nodeId === change.parentId)
+  return changes.find((other): other is Extract<BuilderAssistantChange, { kind: 'added' }> => other.kind === 'added' && other.nodeId === change.parentId)
 }
 
 /**

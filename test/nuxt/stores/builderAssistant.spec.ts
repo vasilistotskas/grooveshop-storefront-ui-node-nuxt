@@ -63,7 +63,7 @@ const stream = (text: string, status = 200) => new Response(
 
 const fetchMock = vi.fn<typeof fetch>()
 
-const turn = (extra: Array<[string, unknown]> = [], body = rewritten()) => stream(sse([
+const turn = (extra: Array<[string, unknown]> = [], body: { draft: unknown, i18n: unknown } = rewritten()) => stream(sse([
   ['delta', { text: 'Έκανα ' }],
   ['delta', { text: 'τον τίτλο.' }],
   ['tool', { name: 'update_section', status: 'running', nodeId: 'hero' }],
