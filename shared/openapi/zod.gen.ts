@@ -4729,10 +4729,10 @@ export const zShippingKind = z.enum(['home_delivery', 'pickup_point'])
  * order-create body will carry, the email and the pickup point
  * included, so the quote is the total that order is created at and its
  * ``cartDigest`` the cart that order is made of. Send that
- * ``cartDigest`` back as ``expectedCartDigest`` on ``POST /api/v1/order``:
- * only then is the order refused when the cart changed since the quote
- * (409 ``cart_changed``, nothing created), a change at the same total
- * included.
+ * ``cartDigest`` back as ``expectedCartDigest`` on ``POST /api/v1/order``,
+ * which requires it: the order is refused when the cart changed since
+ * the quote (409 ``cart_changed``, nothing created), a change at the
+ * same total included.
  */
 export const zCartQuoteRequestRequest = z.object({
   boxnowLockerId: z.string().max(64).optional(),
@@ -7850,7 +7850,7 @@ export const zOrderCreateFromCartRequestWritable = z.object({
   acsChargeType: zAcsChargeType.optional(),
   acsItemQuantity: z.int().gte(1).lte(20).optional(),
   expectedTotal: zExpectedTotalRequest,
-  expectedCartDigest: z.string().min(1).max(64).optional(),
+  expectedCartDigest: z.string().min(1).max(64),
   meta: z.record(z.string(), z.unknown()).nullish(),
   agentCheckout: z.uuid().optional(),
   attribution: zOrderAttributionInputRequest.optional(),

@@ -2890,10 +2890,10 @@ export type CartQuote = {
  * order-create body will carry, the email and the pickup point
  * included, so the quote is the total that order is created at and its
  * ``cartDigest`` the cart that order is made of. Send that
- * ``cartDigest`` back as ``expectedCartDigest`` on ``POST /api/v1/order``:
- * only then is the order refused when the cart changed since the quote
- * (409 ``cart_changed``, nothing created), a change at the same total
- * included.
+ * ``cartDigest`` back as ``expectedCartDigest`` on ``POST /api/v1/order``,
+ * which requires it: the order is refused when the cart changed since
+ * the quote (409 ``cart_changed``, nothing created), a change at the
+ * same total included.
  */
 export type CartQuoteRequestRequest = {
   /**
@@ -12916,9 +12916,9 @@ export type OrderCreateFromCartRequestWritable = {
      */
   expectedTotal: ExpectedTotalRequest
   /**
-     * Το ``cartDigest`` του ``POST /cart/quote`` που είδε ο αγοραστής. Όταν αποστέλλεται, η παραγγελία δημιουργείται μόνο αν περιέχει ακριβώς ό,τι κοστολόγησε εκείνη η κοστολόγηση (γραμμές, προωθητικές ενέργειες, αποστολή, σημείο παραλαβής)· διαφορετικά η απάντηση είναι 409 ``cart_changed`` με τη νέα κοστολόγηση και δεν δημιουργείται τίποτα.
+     * Το ``cartDigest`` του ``POST /cart/quote`` που είδε ο αγοραστής. Η παραγγελία δημιουργείται μόνο αν περιέχει ακριβώς ό,τι κοστολόγησε εκείνη η κοστολόγηση (γραμμές, προωθητικές ενέργειες, αποστολή, σημείο παραλαβής)· διαφορετικά η απάντηση είναι 409 ``cart_changed`` με τη νέα κοστολόγηση και δεν δημιουργείται τίποτα.
      */
-  expectedCartDigest?: string
+  expectedCartDigest: string
   /**
      * Πλαίσιο Meta Pixel: κλειδιά ``fbp``, ``fbc``, ``client_user_agent``, ``event_ids`` (dict με {purchase, initiate_checkout, add_payment_info}), ``consent`` (dict με boolean ``ads``). Ένα ``client_ip_address`` που σταλεί εδώ αγνοείται: ο server το ορίζει από την επαληθευμένη διεύθυνση του edge. Κενό dict / null όταν ο πελάτης αρνήθηκε τα cookies μάρκετινγκ· ο αποστολέας CAPI τότε παραλείπει την αποστολή.
      */

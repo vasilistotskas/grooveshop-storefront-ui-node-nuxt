@@ -68197,7 +68197,7 @@
             },
             "CartQuoteRequestRequest": {
                 "type": "object",
-                "description": "Request body for ``POST /api/v1/cart/quote``.\n\nThe checkout's choices, each optional: a quote may be asked before\nthe shopper has chosen a delivery or a pay way, and the rows that\ndepend on a missing choice come back null. A delivery is priced once\nboth ``shipping_kind`` and ``country_id`` are given. Send what the\norder-create body will carry, the email and the pickup point\nincluded, so the quote is the total that order is created at and its\n``cartDigest`` the cart that order is made of. Send that\n``cartDigest`` back as ``expectedCartDigest`` on ``POST /api/v1/order``:\nonly then is the order refused when the cart changed since the quote\n(409 ``cart_changed``, nothing created), a change at the same total\nincluded.",
+                "description": "Request body for ``POST /api/v1/cart/quote``.\n\nThe checkout's choices, each optional: a quote may be asked before\nthe shopper has chosen a delivery or a pay way, and the rows that\ndepend on a missing choice come back null. A delivery is priced once\nboth ``shipping_kind`` and ``country_id`` are given. Send what the\norder-create body will carry, the email and the pickup point\nincluded, so the quote is the total that order is created at and its\n``cartDigest`` the cart that order is made of. Send that\n``cartDigest`` back as ``expectedCartDigest`` on ``POST /api/v1/order``,\nwhich requires it: the order is refused when the cart changed since\nthe quote (409 ``cart_changed``, nothing created), a change at the\nsame total included.",
                 "properties": {
                     "boxnowLockerId": {
                         "type": "string",
@@ -72267,7 +72267,7 @@
                         "type": "string",
                         "writeOnly": true,
                         "minLength": 1,
-                        "description": "Το ``cartDigest`` του ``POST /cart/quote`` που είδε ο αγοραστής. Όταν αποστέλλεται, η παραγγελία δημιουργείται μόνο αν περιέχει ακριβώς ό,τι κοστολόγησε εκείνη η κοστολόγηση (γραμμές, προωθητικές ενέργειες, αποστολή, σημείο παραλαβής)· διαφορετικά η απάντηση είναι 409 ``cart_changed`` με τη νέα κοστολόγηση και δεν δημιουργείται τίποτα.",
+                        "description": "Το ``cartDigest`` του ``POST /cart/quote`` που είδε ο αγοραστής. Η παραγγελία δημιουργείται μόνο αν περιέχει ακριβώς ό,τι κοστολόγησε εκείνη η κοστολόγηση (γραμμές, προωθητικές ενέργειες, αποστολή, σημείο παραλαβής)· διαφορετικά η απάντηση είναι 409 ``cart_changed`` με τη νέα κοστολόγηση και δεν δημιουργείται τίποτα.",
                         "maxLength": 64
                     },
                     "meta": {
@@ -72300,6 +72300,7 @@
                 "required": [
                     "countryId",
                     "email",
+                    "expectedCartDigest",
                     "expectedTotal",
                     "firstName",
                     "lastName",
