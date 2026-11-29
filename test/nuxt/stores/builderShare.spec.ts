@@ -27,6 +27,8 @@ const link = (id: number) => ({
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  // The editor holds every shared document; what it reviewed is its own concern (builderEditor.spec).
+  vi.spyOn(useBuilderEditorStore(), 'revisionsOf').mockReturnValue({ 'template:home': 4, 'group:header': 2 })
   api.routes({
     '/api/builder/preview-links': (_url: string, options?: { method?: string }) => options?.method === 'POST'
       ? { ...link(2), token: 'tok' }
@@ -46,7 +48,7 @@ describe('making a link', () => {
 
     expect(save.mock.calls.map(([key]) => key)).toEqual(DOCUMENTS)
     expect(made).toMatchObject({ id: 2, token: 'tok' })
-    expect(api.callsTo('/api/builder/preview-links')[0]!.options).toMatchObject({ method: 'POST', body: { documents: DOCUMENTS, note: 'For Maria' } })
+    expect(api.callsTo('/api/builder/preview-links')[0]!.options).toMatchObject({ method: 'POST', body: { documents: DOCUMENTS, note: 'For Maria', revisions: { 'template:home': 4, 'group:header': 2 } } })
     expect(share.links.map(({ id }) => id)).toEqual([2, 1])
   })
 

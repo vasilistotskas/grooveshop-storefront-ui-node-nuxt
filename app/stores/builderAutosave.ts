@@ -199,27 +199,29 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
   /**
    * A publish, schedule or share named the revisions the person reviewed and
    * Django refused with 409 `revision_conflict`: a draft moved since (an AI
-   * app's save, say). Its body does not name the document, so the named
-   * documents are read again and the one whose revision differs from the
-   * reviewed one takes the conflict dialog, where the person sees the change
-   * before trying again. Answers whether `error` was that conflict and a
-   * moved document took it.
+   * app's save, say). The body names no document, so each named one is read
+   * again, without touching what the editor holds, and EVERY one whose
+   * revision differs from the reviewed one goes into the conflict state with
+   * its own revision and saver: none can be sent again as reviewed until the
+   * person has seen it. Answers whether `error` was that conflict and a
+   * document had moved.
    */
   async function reportReviewConflict(reviewed: Readonly<Record<string, number>>, error: unknown): Promise<boolean> {
     const body = apiErrorBodyOf(error)
     if (body?.code !== 'revision_conflict') return false
-    const editor = useBuilderEditorStore()
-    const keys = Object.keys(reviewed)
+    let now: Record<string, DocumentDetail>
     try {
-      await editor.refresh(keys)
+      now = await useBuilderEditorStore().peek(Object.keys(reviewed))
     }
-    catch (refreshError) {
-      log.error({ action: 'builder:review_conflict', error: refreshError })
+    catch (peekError) {
+      log.error({ action: 'builder:review_conflict', error: peekError })
       return false
     }
-    const moved = keys.filter(key => editor.opened[key]?.meta.draftRevision !== reviewed[key])
-    const key = moved.find(candidate => editor.opened[candidate]?.meta.draftRevision === body.currentRevision) ?? moved[0]
-    return key !== undefined && reportConflict(key, body)
+    const moved = Object.entries(now).filter(([key, meta]) => meta.draftRevision !== reviewed[key])
+    for (const [key, meta] of moved) {
+      reportConflict(key, { ...body, currentRevision: meta.draftRevision, updatedBy: meta.updatedBy, updatedAt: meta.updatedAt })
+    }
+    return moved.length > 0
   }
 
   /** The conflict is settled by taking their copy: nothing of ours is left to save. */
