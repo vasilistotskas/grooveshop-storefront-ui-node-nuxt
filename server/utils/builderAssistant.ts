@@ -18,6 +18,34 @@ export interface GatewayAssistantCall {
   signal: AbortSignal
 }
 
+/** The most of a gateway fault's body that is read to see whether it is the documented one. */
+const FAULT_BODY_MAX_BYTES = 4096
+
+/**
+ * The gateway's one documented 5xx body, `{ error, code: 'unavailable' }`
+ * (Redis or Django could not be asked), as text; `undefined` for any other,
+ * whose body is dropped: it can carry a dependency's diagnostics.
+ */
+async function documentedFault(answer: IncomingMessage): Promise<string | undefined> {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of answer as AsyncIterable<Buffer>) {
+    size += chunk.length
+    if (size > FAULT_BODY_MAX_BYTES) {
+      answer.destroy()
+      return undefined
+    }
+    chunks.push(chunk)
+  }
+  const text = Buffer.concat(chunks).toString('utf8')
+  try {
+    return ZodBuilderAssistantUnavailable.safeParse(JSON.parse(text)).success ? text : undefined
+  }
+  catch {
+    return undefined
+  }
+}
+
 /**
  * Calls the agent gateway's `POST /builder/assistant` and answers its reply
  * as it comes: status, `Content-Type` and body, the SSE stream unbuffered.
@@ -25,7 +53,7 @@ export interface GatewayAssistantCall {
  * `node:http(s)` rather than `fetch`: the gateway names the store by the
  * request's `Host`, and `fetch` cannot set it. A 5xx never forwards its body
  * (it can carry a dependency's diagnostics), like every other proxied
- * upstream; a 4xx is the gateway's JSON refusal (`{ error, code }`) and goes
+ * upstream, except its documented 503 `unavailable`; a 4xx is the gateway's JSON refusal (`{ error, code }`) and goes
  * through. Closing the answer's stream (the browser went away) or aborting
  * `signal` destroys the upstream request, which cancels the model call.
  */
@@ -46,8 +74,10 @@ export function callGatewayAssistant(call: GatewayAssistantCall): Promise<Respon
     }, (answer: IncomingMessage) => {
       const status = answer.statusCode ?? 502
       if (status >= 500) {
-        answer.resume()
-        reject(createError({ status, statusText: 'Assistant unavailable' }))
+        void documentedFault(answer).then((body) => {
+          if (body === undefined) reject(createError({ status, statusText: 'Assistant unavailable' }))
+          else resolve(new Response(body, { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' } }))
+        })
         return
       }
       const headers = new Headers({

@@ -42,6 +42,12 @@ export const ZodBuilderAssistantRefusal = z.object({
   resetsAt: z.iso.datetime({ offset: true }).optional(),
 })
 
+/** The gateway's one documented 5xx before the stream: Redis or Django could not be asked, so nothing was spent. */
+export const ZodBuilderAssistantUnavailable = z.object({
+  error: z.string(),
+  code: z.literal('unavailable'),
+})
+
 const zCopy = { draft: ZodBuilderDraftWrite.shape.draft, i18n: ZodBuilderDraftWrite.shape.i18n }
 
 /**

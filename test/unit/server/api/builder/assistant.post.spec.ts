@@ -120,6 +120,29 @@ describe('POST /api/builder/assistant', () => {
     expect(JSON.stringify(response.body)).not.toContain('secret internals')
   })
 
+  it('passes the gateway\'s documented 503 unavailable through, and drops any other 503 body', async () => {
+    const cookie = await signInBuilderStaff()
+    answer = (response) => {
+      response.writeHead(503, { 'Content-Type': 'application/json' })
+      response.end('{"error":"try later","code":"unavailable"}')
+    }
+
+    const documented = await ask(cookie)
+
+    expect(documented.status).toBe(503)
+    expect(documented.body).toEqual({ error: 'try later', code: 'unavailable' })
+
+    answer = (response) => {
+      response.writeHead(503, { 'Content-Type': 'application/json' })
+      response.end('{"error":"redis at 10.0.0.4 refused","code":"internal"}')
+    }
+
+    const other = await ask(cookie)
+
+    expect(other.status).toBe(503)
+    expect(JSON.stringify(other.body)).not.toContain('10.0.0.4')
+  })
+
   it('answers 502 when the gateway cannot be reached', async () => {
     const cookie = await signInBuilderStaff()
     await new Promise(resolve => gateway.close(resolve))

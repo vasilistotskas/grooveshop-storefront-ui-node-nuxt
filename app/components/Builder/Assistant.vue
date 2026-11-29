@@ -153,7 +153,7 @@ const ideaItems = computed(() => (ideas.value ?? []).map((idea, index) => ({
 const failureText = computed(() => {
   const failure = assistant.failure
   if (!failure) return undefined
-  const known = ['session_expired', 'cannot_edit', 'assistant_unavailable', 'budget_exhausted', 'provider_error', 'turn_timeout', 'shutting_down', 'turn_failed'].includes(failure.code)
+  const known = ['session_expired', 'cannot_edit', 'assistant_unavailable', 'budget_exhausted', 'provider_error', 'turn_timeout', 'shutting_down', 'turn_failed', 'unavailable'].includes(failure.code)
   if (failure.code === 'rate_limited') {
     return failure.retryAfter ? t('error.rateLimited', { when: retryWhen(failure.retryAfter, locale.value) }) : t('error.rateLimitedSoon')
   }
@@ -565,6 +565,7 @@ el:
       provider_error: Ο πάροχος AI του καταστήματος δεν απάντησε. Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά σε λίγο.
       turn_timeout: Ο βοηθός άργησε πολύ. Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά με πιο μικρό αίτημα.
       shutting_down: Ο βοηθός επανεκκινείται. Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά σε λίγο.
+      unavailable: Ο βοηθός δεν είναι προσωρινά διαθέσιμος. Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά σε λίγο.
       turn_failed: Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά σε λίγο.
   budget:
     title: Ο μηνιαίος προϋπολογισμός AI εξαντλήθηκε
@@ -661,6 +662,7 @@ en:
       provider_error: The store's AI provider didn't answer. The page is unchanged. Try again in a moment.
       turn_timeout: The assistant took too long. The page is unchanged. Try again with a smaller request.
       shutting_down: The assistant is restarting. The page is unchanged. Try again in a moment.
+      unavailable: The assistant can't be reached right now. The page is unchanged. Try again in a moment.
       turn_failed: The page is unchanged. Try again in a moment.
   budget:
     title: This month's AI budget is used up
