@@ -187,7 +187,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     const body = ZodBuilderAssistantRefusal.safeParse(await response.json().catch(() => undefined))
     const code = body.success ? body.data.code : response.status === 401 ? 'session_expired' : 'turn_failed'
     const retryAfter = Number(response.headers.get('Retry-After')) || undefined
-    fail({ code, message: body.success ? body.data.detail : undefined, retryAfter }, body.success ? body.data.resetsAt : undefined)
+    fail({ code, message: body.success ? body.data.error : undefined, retryAfter }, body.success ? body.data.resetsAt : undefined)
   }
 
   /**

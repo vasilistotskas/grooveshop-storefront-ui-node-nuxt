@@ -85,20 +85,20 @@ describe('POST /api/builder/assistant', () => {
     const cookie = await signInBuilderStaff()
     answer = (response) => {
       response.writeHead(403, { 'Content-Type': 'application/json' })
-      response.end('{"detail":"used up","code":"budget_exhausted","resetsAt":"2026-12-01T00:00:00+02:00"}')
+      response.end('{"error":"used up","code":"budget_exhausted","resetsAt":"2026-12-01T00:00:00+02:00"}')
     }
 
     const response = await ask(cookie)
 
     expect(response.status).toBe(403)
-    expect(response.body).toEqual({ detail: 'used up', code: 'budget_exhausted', resetsAt: '2026-12-01T00:00:00+02:00' })
+    expect(response.body).toEqual({ error: 'used up', code: 'budget_exhausted', resetsAt: '2026-12-01T00:00:00+02:00' })
   })
 
   it('passes the wait of a rate limit on', async () => {
     const cookie = await signInBuilderStaff()
     answer = (response) => {
       response.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': '30' })
-      response.end('{"code":"rate_limited","detail":"slow down"}')
+      response.end('{"code":"rate_limited","error":"slow down"}')
     }
 
     const response = await ask(cookie)

@@ -183,7 +183,7 @@ describe('asking the assistant', () => {
     const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
       new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
 
-    fetchMock.mockResolvedValueOnce(json(429, { code: 'rate_limited', detail: 'x' }, { 'Retry-After': '90' }))
+    fetchMock.mockResolvedValueOnce(json(429, { code: 'rate_limited', error: 'x' }, { 'Retry-After': '90' }))
     await assistant.ask('Πιο σύντομο', hero)
     expect(assistant.failure).toEqual({ code: 'rate_limited', message: 'x', retryAfter: 90 })
 
@@ -191,7 +191,7 @@ describe('asking the assistant', () => {
     await assistant.ask('Πιο σύντομο', hero)
     expect(assistant.failure).toEqual({ code: 'session_expired', message: undefined, retryAfter: undefined })
 
-    fetchMock.mockResolvedValueOnce(json(404, { code: 'assistant_unavailable', detail: 'x' }))
+    fetchMock.mockResolvedValueOnce(json(404, { code: 'assistant_unavailable', error: 'x' }))
     await assistant.ask('Πιο σύντομο', hero)
     expect(assistant.state!.available).toBe(false)
   })

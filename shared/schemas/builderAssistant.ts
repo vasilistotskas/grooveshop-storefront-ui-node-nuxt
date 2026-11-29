@@ -33,12 +33,12 @@ export const ZodBuilderAssistantRequest = z.object({
 }).refine(request => request.mode === 'change' || request.nodeId !== null, { message: 'ideas need a selected node', path: ['nodeId'] })
 
 /**
- * A refusal before the stream starts: the gateway's JSON, `{ detail, code }`,
+ * A refusal before the stream starts: the gateway's JSON, `{ error, code }`,
  * with `resetsAt` when the month's budget is used up.
  */
 export const ZodBuilderAssistantRefusal = z.object({
   code: z.string(),
-  detail: z.string().optional(),
+  error: z.string().optional(),
   resetsAt: z.iso.datetime({ offset: true }).optional(),
 })
 

@@ -25,7 +25,7 @@ export interface GatewayAssistantCall {
  * `node:http(s)` rather than `fetch`: the gateway names the store by the
  * request's `Host`, and `fetch` cannot set it. A 5xx never forwards its body
  * (it can carry a dependency's diagnostics), like every other proxied
- * upstream; a 4xx is the gateway's JSON refusal (`{ detail, code }`) and goes
+ * upstream; a 4xx is the gateway's JSON refusal (`{ error, code }`) and goes
  * through. Closing the answer's stream (the browser went away) or aborting
  * `signal` destroys the upstream request, which cancels the model call.
  */
