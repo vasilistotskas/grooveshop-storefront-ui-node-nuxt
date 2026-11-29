@@ -1,0 +1,555 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { createPinia, setActivePinia } from 'pinia'
+import { useBuilderAssistantStore } from '~/stores/builderAssistant'
+import { useBuilderAutosaveStore } from '~/stores/builderAutosave'
+import { useBuilderEditorStore } from '~/stores/builderEditor'
+import { setNodeSetting } from '~/utils/builderWorkingCopy'
+import { failWith } from '~~/test/helpers/api'
+import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
+
+/**
+ * The editor's assistant: what it sends, how it reads the stream, and how a
+ * result is kept, undone or turns out of date. The assistant proposes whole
+ * copies; the person's Keep writes them through the editor's own `change`.
+ */
+const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+mockNuxtImport('$api', () => api)
+
+const HOME = 'template:home'
+const DETAIL = `/api/builder/documents/${encodeURIComponent(HOME)}`
+const DRAFT = `${DETAIL}/draft`
+const RESETS_AT = '2026-12-01T00:00:00+02:00'
+
+const draft = {
+  sections: {
+    hero: { type: 'hero_banner@2', settings: { heading: 'Μεγάλος τίτλος' } },
+    note: { type: 'rich_text@1', settings: { body: 'Σημείωση' } },
+  },
+  order: ['hero', 'note'],
+}
+const envelope = (revision: number, body?: unknown) => ({
+  key: HOME,
+  kind: 'template',
+  draftRevision: revision,
+  updatedAt: '2026-11-02T10:00:00+02:00',
+  updatedBy: null,
+  publishedVersion: 1,
+  hasUnpublishedChanges: false,
+  draft,
+  i18n: {},
+  draftCatalogueHash: 'h',
+  ...(body as object | undefined),
+})
+
+/** What the gateway answers: the whole copy with the hero's heading rewritten, in two languages. */
+const rewritten = (heading = 'Τίτλος', english = 'Title') => ({
+  draft: { ...draft, sections: { ...draft.sections, hero: { ...draft.sections.hero, settings: { heading } } } },
+  i18n: { en: { hero: { '/heading': english } } },
+})
+
+const sse = (events: Array<[string, unknown]>) =>
+  events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join('')
+
+const stream = (text: string, status = 200) => new Response(
+  new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(text))
+      controller.close()
+    },
+  }),
+  { status, headers: { 'Content-Type': 'text/event-stream' } },
+)
+
+const fetchMock = vi.fn<typeof fetch>()
+
+const turn = (extra: Array<[string, unknown]> = [], body: { draft: unknown, i18n: unknown } = rewritten()) => stream(sse([
+  ['delta', { text: 'Έκανα ' }],
+  ['delta', { text: 'τον τίτλο.' }],
+  ['tool', { name: 'update_section', status: 'running', nodeId: 'hero' }],
+  ['tool', { name: 'update_section', status: 'done', nodeId: 'hero' }],
+  ['proposal', body],
+  ...extra,
+  ['done', {}],
+]))
+
+async function open() {
+  const editor = useBuilderEditorStore()
+  editor.role = 'admin'
+  await editor.open(HOME)
+  const assistant = useBuilderAssistantStore()
+  assistant.state = { available: true, settingsUrl: null, budget: { exhausted: false, resetsAt: RESETS_AT } }
+  return { editor, assistant, autosave: useBuilderAutosaveStore() }
+}
+
+const requestBody = () => JSON.parse(String(fetchMock.mock.calls.at(-1)![1]!.body))
+const hero = { documentKey: HOME, nodeId: 'hero' }
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  localStorage.clear()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  vi.setSystemTime(new Date('2026-11-02T12:00:00Z'))
+  vi.stubGlobal('fetch', fetchMock)
+  api.routes({
+    '/api/builder/documents': [makeBuilderDocumentRow({ key: HOME })],
+    [DETAIL]: envelope(3),
+    [DRAFT]: (_url: string, options: { body: object }) => envelope(4, options.body),
+  })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('asking the assistant', () => {
+  it('sends the working copy as the editor holds it, the node, the mode and the conversation so far', async () => {
+    const { editor, assistant } = await open()
+    editor.change(HOME, setNodeSetting(editor.opened[HOME]!.copy, 'note', 'body', 'Αλλαγμένη σημείωση'))
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Κάν\' το πιο σύντομο.', hero)
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Και πιο ζεστό.', hero, 'ideas')
+
+    expect(fetchMock.mock.calls[0]![0]).toBe('/api/builder/assistant')
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body))).toMatchObject({
+      documentKey: HOME,
+      document: { draft: { sections: { note: { settings: { body: 'Αλλαγμένη σημείωση' } } } }, i18n: {} },
+      nodeId: 'hero',
+      mode: 'change',
+      message: 'Κάν\' το πιο σύντομο.',
+      history: [],
+      locale: 'el',
+    })
+    expect(requestBody()).toMatchObject({
+      mode: 'ideas',
+      history: [
+        { role: 'user', text: 'Κάν\' το πιο σύντομο.' },
+        { role: 'assistant', text: 'Έκανα τον τίτλο.' },
+      ],
+    })
+  })
+
+  it('shows the words, closes the steps and lists what changed, field by field', async () => {
+    const { assistant } = await open()
+    fetchMock.mockResolvedValueOnce(turn())
+
+    await assistant.ask('Πιο σύντομο', hero)
+
+    expect(assistant.status).toBe('idle')
+    expect(assistant.failure).toBeUndefined()
+    expect(assistant.messages.map(message => [message.role, message.text])).toEqual([['user', 'Πιο σύντομο'], ['assistant', 'Έκανα τον τίτλο.']])
+    expect(assistant.messages[1]!.tools).toEqual([{ name: 'update_section', status: 'done', nodeId: 'hero' }])
+    expect(assistant.changes).toMatchObject([{ kind: 'setting', nodeId: 'hero', name: 'heading', before: 'Μεγάλος τίτλος', after: 'Τίτλος', translations: [{ locale: 'en', after: { '/heading': 'Title' } }] }])
+  })
+
+  it('ignores an event it does not know', async () => {
+    const { assistant } = await open()
+    fetchMock.mockResolvedValueOnce(turn([['trace', { anything: true }]]))
+
+    await assistant.ask('Πιο σύντομο', hero)
+
+    expect(assistant.failure).toBeUndefined()
+    expect(assistant.changes).toHaveLength(1)
+  })
+
+  it('fails a stream that ended without done, and a payload that does not fit its event, and keeps none of their changes', async () => {
+    const { assistant } = await open()
+    fetchMock.mockResolvedValueOnce(stream(sse([['proposal', rewritten()]])))
+    await assistant.ask('Πιο σύντομο', hero)
+
+    expect(assistant.failure).toEqual({ code: 'turn_failed' })
+    expect(assistant.changes).toEqual([])
+
+    fetchMock.mockResolvedValueOnce(stream(sse([['proposal', { draft: 'no' }], ['done', {}]])))
+    await assistant.ask('Πιο σύντομο', hero)
+
+    expect(assistant.failure).toEqual({ code: 'turn_failed' })
+    expect(assistant.changes).toEqual([])
+  })
+
+  it('takes an error event as the turn\'s failure and, for the budget, learns when it renews', async () => {
+    const { assistant } = await open()
+    fetchMock.mockResolvedValueOnce(stream(sse([['proposal', rewritten()], ['error', { message: 'Εξαντλήθηκε', code: 'budget_exhausted', resetsAt: RESETS_AT }]])))
+
+    await assistant.ask('Πιο σύντομο', hero)
+
+    expect(assistant.failure).toMatchObject({ code: 'budget_exhausted' })
+    expect(assistant.state!.budget).toEqual({ exhausted: true, resetsAt: RESETS_AT })
+    expect(assistant.changes).toEqual([])
+  })
+
+  it('reads a refusal before the stream by its code, and a 401 of the route as an ended session', async () => {
+    const { assistant } = await open()
+    const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
+
+    fetchMock.mockResolvedValueOnce(json(429, { code: 'rate_limited', error: 'x' }, { 'Retry-After': '90' }))
+    await assistant.ask('Πιο σύντομο', hero)
+    expect(assistant.failure).toEqual({ code: 'rate_limited', message: 'x', retryAfter: 90 })
+
+    fetchMock.mockResolvedValueOnce(json(503, { code: 'unavailable', error: 'try later' }))
+    await assistant.ask('Πιο σύντομο', hero)
+    expect(assistant.failure).toEqual({ code: 'unavailable', message: 'try later', retryAfter: undefined })
+
+    fetchMock.mockResolvedValueOnce(new Response('{"statusMessage":"Builder sign-in required"}', { status: 401 }))
+    await assistant.ask('Πιο σύντομο', hero)
+    expect(assistant.failure).toEqual({ code: 'session_expired', message: undefined, retryAfter: undefined })
+
+    fetchMock.mockResolvedValueOnce(json(404, { code: 'assistant_unavailable', error: 'x' }))
+    await assistant.ask('Πιο σύντομο', hero)
+    expect(assistant.state!.available).toBe(false)
+  })
+
+  it('asks nothing of a store without AI, an empty message, or a person who cannot edit', async () => {
+    const { editor, assistant } = await open()
+
+    await assistant.ask('   ', hero)
+    editor.role = 'staff'
+    await assistant.ask('Πιο σύντομο', hero)
+
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('ends the turn when stopped, with nothing to keep', async () => {
+    const { assistant } = await open()
+    fetchMock.mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
+      init!.signal!.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+    }))
+
+    const asking = assistant.ask('Πιο σύντομο', hero)
+    expect(assistant.status).toBe('working')
+    expect(assistant.working).toMatchObject(hero)
+    assistant.stop()
+    await asking
+
+    expect(assistant.status).toBe('idle')
+    expect(assistant.failure).toBeUndefined()
+    expect(assistant.changes).toEqual([])
+  })
+})
+
+describe('keeping and undoing', () => {
+  it('applies a kept change through the editor, so it can be undone, and saves it at once as the assistant\'s', async () => {
+    const { editor, assistant } = await open()
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+
+    await assistant.keep()
+
+    const copy = editor.opened[HOME]!.copy
+    expect(copy.draft.sections.hero!.settings.heading).toBe('Τίτλος')
+    expect(copy.i18n.en!.hero).toEqual({ '/heading': 'Title' })
+    expect(api.callsTo(DRAFT)).toHaveLength(1)
+    expect(api.callsTo(DRAFT)[0]!.options).toMatchObject({ method: 'PUT', headers: { 'If-Match': '3' }, body: { ...copy, assistant: true } })
+    expect(assistant.changes).toEqual([])
+    expect(editor.canUndo).toBe(true)
+    editor.undo()
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Μεγάλος τίτλος')
+  })
+
+  it('saves what the person had pending first, so the checkpoint holds their work, and only the keep carries the mark', async () => {
+    const { editor, assistant } = await open()
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+    editor.change(HOME, setNodeSetting(editor.opened[HOME]!.copy, 'note', 'body', 'Δική μου'))
+
+    await assistant.keep()
+
+    const saves = api.callsTo(DRAFT)
+    expect(saves).toHaveLength(2)
+    expect(saves[0]!.options.body).not.toHaveProperty('assistant')
+    expect(saves[0]!.options.body.draft.sections.note.settings.body).toBe('Δική μου')
+    expect(saves[1]!.options.body).toMatchObject({ assistant: true })
+    expect(saves[1]!.options.body.draft.sections.hero.settings.heading).toBe('Τίτλος')
+    expect(saves[1]!.options.body.draft.sections.note.settings.body).toBe('Δική μου')
+  })
+
+  it('keeps the mark on the save through its retries', async () => {
+    const { assistant, autosave } = await open()
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+    const failing = vi.fn()
+    api.routes({
+      '/api/builder/documents': [makeBuilderDocumentRow({ key: HOME })],
+      [DETAIL]: envelope(3),
+      [DRAFT]: (_url: string, options: { body: object }) => {
+        if (failing.mock.calls.length === 0) {
+          failing()
+          throw Object.assign(new Error('Bad Gateway'), { statusCode: 502 })
+        }
+        return envelope(4, options.body)
+      },
+    })
+
+    await assistant.keep()
+    expect(autosave.stateOf(HOME)).toBe('retrying')
+    await vi.advanceTimersByTimeAsync(BUILDER_AUTOSAVE_RETRY_MS[0]!)
+
+    expect(api.callsTo(DRAFT).map(call => call.options.body.assistant)).toEqual([true, true])
+    expect(autosave.stateOf(HOME)).toBe('saved')
+  })
+
+  it('keeps one change and leaves the rest to keep, without them turning out of date', async () => {
+    const { editor, assistant } = await open()
+    const body = rewritten()
+    body.draft.sections.note = { type: 'rich_text@1', settings: { body: 'Νέα σημείωση' } }
+    fetchMock.mockResolvedValueOnce(turn([], body))
+    await assistant.ask('Πιο σύντομο', { documentKey: HOME, nodeId: null })
+    expect(assistant.changes.map(change => change.id)).toEqual(['setting:hero:heading', 'setting:note:body'])
+
+    await assistant.keep(['setting:note:body'])
+
+    expect(editor.opened[HOME]!.copy.draft.sections.note!.settings.body).toBe('Νέα σημείωση')
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Μεγάλος τίτλος')
+    expect(assistant.stale).toBe(false)
+    expect(assistant.changes.map(change => change.id)).toEqual(['setting:hero:heading'])
+  })
+
+  it('undoes a change without applying it, and lets go of the result once none is left', async () => {
+    const { editor, assistant } = await open()
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+
+    assistant.undo(['setting:hero:heading'])
+
+    expect(assistant.changes).toEqual([])
+    expect(assistant.preview).toBeUndefined()
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Μεγάλος τίτλος')
+    expect(api.callsTo(DRAFT)).toHaveLength(0)
+  })
+
+  it('draws what keeping would make, over the editor\'s copy, which stays as it is', async () => {
+    const { editor, assistant } = await open()
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+
+    expect(assistant.preview).toMatchObject({ documentKey: HOME, sections: ['hero'] })
+    expect(assistant.preview!.copy.draft.sections.hero!.settings.heading).toBe('Τίτλος')
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Μεγάλος τίτλος')
+  })
+})
+
+describe('what Keep may write', () => {
+  it('offers nothing outside the node asked about, so a Keep cannot overwrite an edit made there meanwhile', async () => {
+    const { editor, assistant } = await open()
+    const body = rewritten()
+    body.draft.sections.note = { type: 'rich_text@1', settings: { body: 'Του βοηθού' } }
+    fetchMock.mockResolvedValueOnce(turn([], body))
+    await assistant.ask('Πιο σύντομο', hero)
+
+    expect(assistant.changes.map(change => change.id)).toEqual(['setting:hero:heading'])
+    editor.change(HOME, setNodeSetting(editor.opened[HOME]!.copy, 'note', 'body', 'Δική μου'))
+    await assistant.keep()
+
+    expect(editor.opened[HOME]!.copy.draft.sections.note!.settings.body).toBe('Δική μου')
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Τίτλος')
+  })
+
+  it('keeps nothing while the person\'s own earlier edit is not saved, leaves its retry in place, and works once it is', async () => {
+    const { editor, assistant, autosave } = await open()
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+    editor.change(HOME, setNodeSetting(editor.opened[HOME]!.copy, 'note', 'body', 'Δική μου'))
+    const routes = (draftAnswer: unknown) => api.routes({
+      '/api/builder/documents': [makeBuilderDocumentRow({ key: HOME })],
+      [DETAIL]: envelope(3),
+      [DRAFT]: draftAnswer,
+    })
+    routes(failWith(503))
+
+    await assistant.keep()
+
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Μεγάλος τίτλος')
+    expect(assistant.keepRefused).toBe(true)
+    expect(assistant.changes).toHaveLength(1)
+    expect(autosave.stateOf(HOME)).toBe('retrying')
+    expect(api.callsTo(DRAFT).every(call => !('assistant' in call.options.body))).toBe(true)
+
+    routes((_url: string, options: { body: object }) => envelope(4, options.body))
+    await vi.advanceTimersByTimeAsync(BUILDER_AUTOSAVE_RETRY_MS[0]!)
+    expect(autosave.stateOf(HOME)).toBe('saved')
+    await assistant.keep()
+
+    expect(assistant.keepRefused).toBe(false)
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Τίτλος')
+    expect(api.callsTo(DRAFT).at(-1)!.options.body).toMatchObject({ assistant: true })
+  })
+
+  it('keeps the idea that was chosen when Keep was pressed, whatever is chosen while an earlier save is awaited', async () => {
+    const { editor, assistant } = await open()
+    const idea = (id: string) => ({
+      title: id,
+      summary: id,
+      draft: { ...draft, sections: { ...draft.sections, hero: { ...draft.sections.hero, blocks: { [id]: { type: 'stat@1', settings: { label: id } } }, blockOrder: [id] } } },
+      i18n: {},
+    })
+    fetchMock.mockResolvedValueOnce(stream(sse([['ideas', { options: [idea('first'), idea('second')] }], ['done', {}]])))
+    await assistant.ask('2 ιδέες', hero, 'ideas')
+    editor.change(HOME, setNodeSetting(editor.opened[HOME]!.copy, 'note', 'body', 'Δική μου'))
+
+    const keeping = assistant.keep()
+    assistant.choose(1)
+    await keeping
+
+    expect(assistant.chosen).toBe(0)
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.blockOrder).toEqual(['first'])
+    expect(editor.opened[HOME]!.copy.draft.sections.note!.settings.body).toBe('Δική μου')
+  })
+})
+
+describe('a change that waits for an addition', () => {
+  const faq = (...questions: string[]) => ({
+    type: 'faq@1',
+    settings: { heading: 'Ε' },
+    blocks: Object.fromEntries(questions.map(id => [id, { type: 'faq_item@1', settings: { question: id } }])),
+    blockOrder: questions,
+  })
+  const listed = { ...draft, sections: { ...draft.sections, list: faq('q1', 'q2') }, order: [...draft.order, 'list'] }
+  /** The proposal moves q1 out of the list into a new section. */
+  const proposal = {
+    draft: { ...listed, sections: { ...listed.sections, list: faq('q2'), extra: faq('q1') }, order: [...listed.order, 'extra'] },
+    i18n: {},
+  }
+  const scope = { documentKey: HOME, nodeId: null }
+
+  async function askForTheMove() {
+    api.routes({
+      '/api/builder/documents': [makeBuilderDocumentRow({ key: HOME })],
+      [DETAIL]: envelope(3, { draft: listed }),
+      [DRAFT]: (_url: string, options: { body: object }) => envelope(4, options.body),
+    })
+    const opened = await open()
+    fetchMock.mockResolvedValueOnce(turn([], proposal))
+    await opened.assistant.ask('Μετακίνηση', scope)
+    return opened
+  }
+  const holders = (editor: ReturnType<typeof useBuilderEditorStore>) => Object.entries(editor.opened[HOME]!.copy.draft.sections).filter(([, node]) => node.blockOrder?.includes('q1')).map(([id]) => id)
+
+  it('keeps a move into a new section only with the section, and shows it until then', async () => {
+    const { editor, assistant } = await askForTheMove()
+    expect(assistant.changes.map(change => change.id)).toEqual(['added:extra', 'moved:q1'])
+
+    await assistant.keep(['moved:q1'])
+
+    // Nothing was applied, and nothing vanished.
+    expect(holders(editor)).toEqual(['list'])
+    expect(assistant.changes.map(change => change.id)).toEqual(['added:extra', 'moved:q1'])
+    expect(api.callsTo(DRAFT)).toHaveLength(0)
+
+    await assistant.keep(['added:extra'])
+    expect(assistant.changes.map(change => change.id)).toEqual(['moved:q1'])
+    expect(holders(editor)).toEqual(['list'])
+
+    await assistant.keep(['moved:q1'])
+    expect(holders(editor)).toEqual(['extra'])
+    expect(assistant.changes).toEqual([])
+  })
+
+  it('keeps both with Keep all', async () => {
+    const { editor, assistant } = await askForTheMove()
+
+    await assistant.keep()
+
+    expect(holders(editor)).toEqual(['extra'])
+    expect(editor.opened[HOME]!.copy.draft.sections.list!.blockOrder).toEqual(['q2'])
+    expect(assistant.changes).toEqual([])
+  })
+
+  it('keeps a change that could not take effect on offer instead of dropping it', async () => {
+    const { editor, assistant } = await open()
+    const nested = (children: Record<string, unknown>, order: string[]) => ({ type: 'faq@1', settings: {}, blocks: children, blockOrder: order })
+    const group = (id: string, children: Record<string, unknown> = {}) => ({ type: 'faq_item@1', settings: { question: id }, ...(Object.keys(children).length > 0 && { blocks: children, blockOrder: Object.keys(children) }) })
+    // Two blocks that swap places in the tree: moving one into the other, which sits inside it, goes nowhere.
+    const before = { ...draft, sections: { ...draft.sections, a: nested({ x: group('x', { y: group('y') }) }, ['x']) }, order: [...draft.order, 'a'] }
+    const after = { ...draft, sections: { ...draft.sections, a: nested({ y: group('y', { x: group('x') }) }, ['y']) }, order: [...draft.order, 'a'] }
+    editor.opened = { ...editor.opened, [HOME]: { ...editor.opened[HOME]!, copy: { draft: before, i18n: {} } as never } }
+    fetchMock.mockResolvedValueOnce(turn([], { draft: after, i18n: {} }))
+    await assistant.ask('Αντιμετάθεση', scope)
+    expect(assistant.changes.map(change => change.id)).toEqual(['moved:y', 'moved:x'])
+
+    await assistant.keep(['moved:x'])
+
+    expect(assistant.changes.map(change => change.id)).toEqual(['moved:y', 'moved:x'])
+  })
+})
+
+describe('a result that went out of date', () => {
+  it('turns so when the node asked about changes, and offers nothing to keep or preview', async () => {
+    const { editor, assistant } = await open()
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+
+    editor.change(HOME, setNodeSetting(editor.opened[HOME]!.copy, 'hero', 'heading', 'Δικός μου'))
+    await assistant.keep()
+
+    expect(assistant.stale).toBe(true)
+    expect(assistant.preview).toBeUndefined()
+    expect(assistant.changes).toHaveLength(1)
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Δικός μου')
+    expect(api.callsTo(DRAFT).every(call => !('assistant' in call.options.body))).toBe(true)
+  })
+
+  it('does not when the person edits elsewhere on the page, and that edit is never undone by a keep', async () => {
+    const { editor, assistant } = await open()
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+
+    editor.change(HOME, setNodeSetting(editor.opened[HOME]!.copy, 'note', 'body', 'Δική μου'))
+
+    expect(assistant.stale).toBe(false)
+    expect(assistant.changes.map(change => change.id)).toEqual(['setting:hero:heading'])
+    await assistant.keep()
+    expect(editor.opened[HOME]!.copy.draft.sections.note!.settings.body).toBe('Δική μου')
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Τίτλος')
+  })
+
+  it('asks again on the current copy, in place of the old turn', async () => {
+    const { editor, assistant } = await open()
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+    editor.change(HOME, setNodeSetting(editor.opened[HOME]!.copy, 'hero', 'heading', 'Δικός μου'))
+    fetchMock.mockResolvedValueOnce(turn([], rewritten('Νέος', 'New')))
+
+    await assistant.retryOnCurrent()
+
+    expect(requestBody()).toMatchObject({ message: 'Πιο σύντομο', history: [], document: { draft: { sections: { hero: { settings: { heading: 'Δικός μου' } } } } } })
+    expect(assistant.messages.map(message => message.role)).toEqual(['user', 'assistant'])
+    expect(assistant.stale).toBe(false)
+  })
+})
+
+describe('ideas', () => {
+  const options = [
+    { title: 'Πρώτη', summary: 'Μία', ...rewritten('Πρώτος', 'First') },
+    { title: 'Δεύτερη', summary: 'Δύο', ...rewritten('Δεύτερος', 'Second') },
+  ]
+
+  it('previews the one chosen and keeps it like a change', async () => {
+    const { editor, assistant } = await open()
+    fetchMock.mockResolvedValueOnce(stream(sse([['ideas', { options }], ['done', {}]])))
+    await assistant.ask('3 ιδέες', hero, 'ideas')
+
+    expect(assistant.preview!.copy.draft.sections.hero!.settings.heading).toBe('Πρώτος')
+    assistant.choose(1)
+    expect(assistant.preview!.copy.draft.sections.hero!.settings.heading).toBe('Δεύτερος')
+    await assistant.keep()
+
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Δεύτερος')
+    expect(editor.opened[HOME]!.copy.i18n.en!.hero).toEqual({ '/heading': 'Second' })
+    expect(api.callsTo(DRAFT)[0]!.options.body.assistant).toBe(true)
+    expect(assistant.ideas).toBeUndefined()
+  })
+
+  it('drops them on discard, leaving the page as it was', async () => {
+    const { editor, assistant } = await open()
+    fetchMock.mockResolvedValueOnce(stream(sse([['ideas', { options }], ['done', {}]])))
+    await assistant.ask('3 ιδέες', hero, 'ideas')
+
+    assistant.discard()
+
+    expect(assistant.ideas).toBeUndefined()
+    expect(assistant.preview).toBeUndefined()
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Μεγάλος τίτλος')
+  })
+})

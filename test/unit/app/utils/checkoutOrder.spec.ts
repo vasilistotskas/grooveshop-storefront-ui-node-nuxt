@@ -498,10 +498,6 @@ describe('buildOrderCreateBody', () => {
       expect(body.expectedTotal).toBe(expectedTotal)
       expect(body.expectedCartDigest).toBe(CART_DIGEST)
     })
-
-    it('sends no digest when the quote had none to give', () => {
-      expect(placeOrderAt(buildOrderCreateBody(form(), ctx()), { expectedTotal, cartDigest: null })).not.toHaveProperty('expectedCartDigest')
-    })
   })
 
   describe('quoteRequestOf', () => {
@@ -588,6 +584,10 @@ describe('sameExpectedTotal', () => {
 describe('acceptedQuoteOf', () => {
   it('takes the total and the digest a quote states', () => {
     expect(acceptedQuoteOf(makeCheckoutQuote())).toEqual({ expectedTotal: { amount: 6300, currency: 'EUR' }, cartDigest: CART_DIGEST })
+  })
+
+  it('has nothing to accept without a digest: the order needs both', () => {
+    expect(acceptedQuoteOf(makeCheckoutQuote({ cartDigest: null }))).toBeNull()
   })
 
   it('has nothing to accept without a total', () => {

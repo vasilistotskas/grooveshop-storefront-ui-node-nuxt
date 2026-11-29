@@ -10,6 +10,7 @@ import { makeAsset } from '~~/test/fixtures/media'
 import { useBuilderAutosaveStore } from '~/stores/builderAutosave'
 import { resetBuilderEditorStores } from '~~/test/helpers/builderEditor'
 import { useBuilderLibraryStore } from '~/stores/builderLibrary'
+import { setNodeSetting } from '~/utils/builderWorkingCopy'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import Sortable from 'sortablejs'
 import type { SortableEvent } from 'sortablejs'
@@ -22,6 +23,8 @@ import historySource from '~/components/Builder/VersionHistory.vue?raw'
 import previewSource from '~/components/Builder/VersionPreview.vue?raw'
 import labels from '~/builder/labels/el.json'
 import { componentTexts } from '~~/test/helpers/componentTexts'
+import assistantSource from '~/components/Builder/Assistant.vue?raw'
+import { useBuilderAssistantStore } from '~/stores/builderAssistant'
 
 /**
  * The page editor around a signed-in staff member: it opens the page the
@@ -401,14 +404,14 @@ describe('the preview', () => {
   it('outlines the section under the pointer and the selected one, with the selection\'s toolbar', async () => {
     const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
 
-    tell({ type: 'boxes', hover: box('grid'), selected: box('hero') })
+    tell({ type: 'boxes', hover: box('grid'), selected: box('hero'), changed: [] })
     await flushPromises()
 
     expect(wrapper.find('[data-builder-outline="hover"]').exists()).toBe(true)
     expect(wrapper.find('[data-builder-outline="selected"]').exists()).toBe(true)
     expect(wrapper.findAll('[role="toolbar"]')).toHaveLength(2)
 
-    tell({ type: 'boxes', hover: null, selected: null })
+    tell({ type: 'boxes', hover: null, selected: null, changed: [] })
     await flushPromises()
     expect(wrapper.find('[data-builder-outline]').exists()).toBe(false)
   })
@@ -416,7 +419,7 @@ describe('the preview', () => {
   it('outlines the selection for STAFF, with no toolbar to change it', async () => {
     const wrapper = await openWithCanvas('/_builder?node=template:home/hero', { ...session, staff: { ...session.staff, role: 'staff' } })
 
-    tell({ type: 'boxes', hover: null, selected: box('hero') })
+    tell({ type: 'boxes', hover: null, selected: box('hero'), changed: [] })
     await flushPromises()
 
     expect(wrapper.find('[data-builder-outline="selected"]').exists()).toBe(true)
@@ -430,18 +433,18 @@ describe('the preview', () => {
     it('offers to add a section below the one under the pointer, and above the first', async () => {
       const wrapper = await openWithCanvas()
 
-      tell({ type: 'boxes', hover: box('grid'), selected: null })
+      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [] })
       await flushPromises()
       expect(points(wrapper)).toEqual(['Προσθήκη ενότητας κάτω από: Πλέγμα προϊόντων'])
 
-      tell({ type: 'boxes', hover: box('hero'), selected: null })
+      tell({ type: 'boxes', hover: box('hero'), selected: null, changed: [] })
       await flushPromises()
       expect(points(wrapper)).toEqual(['Προσθήκη ενότητας κάτω από: Ενέργεια για όλη τη μέρα', 'Προσθήκη ενότητας πάνω από: Ενέργεια για όλη τη μέρα'])
     })
 
     it('opens the library at the place the point names', async () => {
       const wrapper = await openWithCanvas()
-      tell({ type: 'boxes', hover: box('grid'), selected: null })
+      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [] })
       await flushPromises()
 
       await wrapper.get('[data-builder-insert]').trigger('click')
@@ -451,16 +454,16 @@ describe('the preview', () => {
 
     it('keeps a point while the pointer is on it, though it left the frame', async () => {
       const wrapper = await openWithCanvas()
-      tell({ type: 'boxes', hover: box('grid'), selected: null })
+      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [] })
       await flushPromises()
 
       await wrapper.get('[data-builder-insert]').trigger('mouseenter')
-      tell({ type: 'boxes', hover: null, selected: null })
+      tell({ type: 'boxes', hover: null, selected: null, changed: [] })
       await flushPromises()
       expect(points(wrapper)).toHaveLength(1)
 
       await wrapper.get('[data-builder-insert]').trigger('mouseleave')
-      tell({ type: 'boxes', hover: null, selected: null })
+      tell({ type: 'boxes', hover: null, selected: null, changed: [] })
       await flushPromises()
       expect(points(wrapper)).toEqual([])
     })
@@ -468,7 +471,7 @@ describe('the preview', () => {
     it('offers STAFF nowhere to add', async () => {
       const wrapper = await openWithCanvas('/_builder', { ...session, staff: { ...session.staff, role: 'staff' } })
 
-      tell({ type: 'boxes', hover: box('grid'), selected: null })
+      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [] })
       await flushPromises()
 
       expect(points(wrapper)).toEqual([])
@@ -2134,4 +2137,286 @@ describe('sharing a preview', () => {
     expect(text).not.toContain(labels.groups.header)
     expect(text.toLocaleLowerCase('el')).not.toContain('κεφαλίδα')
   })
+})
+
+describe('the assistant', () => {
+  const assistantTexts = componentTexts(assistantSource, 'Assistant.vue')
+  const RESETS_AT = '2026-12-01T00:00:00+02:00'
+  const READY = { available: true, settingsUrl: null, budget: { exhausted: false, resetsAt: RESETS_AT } }
+  const SETTINGS_URL = 'https://api.test/el/admin/tenant/tenant/1/change/'
+  let canvas: MessagePort
+  let sent: ReturnType<typeof vi.fn<MessagePort['postMessage']>>
+  const fetchMock = vi.fn<typeof fetch>()
+
+  /** What the gateway answers for the hero's heading: shorter, in two languages. */
+  const answer = () => new Response(
+    ['delta', { text: 'Έγινε.' }].length
+      ? [
+          ['delta', { text: 'Έγινε.' }],
+          ['proposal', {
+            draft: { ...HOME.draft, sections: { ...HOME.draft.sections, hero: { ...HOME.draft.sections.hero, settings: { heading: 'Ενέργεια' } } } },
+            i18n: { en: { hero: { '/heading': 'Energy' } } },
+          }],
+          ['done', {}],
+        ].map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join('')
+      : '',
+    { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+  )
+
+  /** The store's answers, and what the assistant's state is in this test. */
+  const serve = (state: Record<string, unknown> = READY) => api.routes({
+    '/api/builder/documents': LIST,
+    '/api/builder/presence': NOBODY_ELSE,
+    '/api/builder/assistant': state,
+    [documentUrl('template:home')]: HOME,
+    [documentUrl('group:header')]: HEADER,
+    [documentUrl('group:footer')]: FOOTER,
+    [documentUrl('page:summer-sale')]: ABOUT,
+  })
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock)
+    serve()
+  })
+
+  async function openAssistant(route = '/_builder?node=template:home/hero', as = session) {
+    const wrapper = await open(route, as)
+    canvas = new MessageChannel().port1
+    sent = vi.fn<MessagePort['postMessage']>()
+    vi.spyOn(canvas, 'postMessage').mockImplementation(sent)
+    Object.defineProperty(wrapper.get('iframe').element, 'contentWindow', { value: canvas, configurable: true })
+    return wrapper
+  }
+
+  const tab = (wrapper: Awaited<ReturnType<typeof open>>) => wrapper.findAll('[role="tab"]').find(item => item.text() === 'Βοηθός')!
+  const button = (wrapper: Awaited<ReturnType<typeof open>>, name: string) => wrapper.findAll('button').find(item => item.text() === name || item.attributes('aria-label') === name)!
+
+  it('is a tab beside the settings, and the top bar\'s labelled button opens it', async () => {
+    const wrapper = await openAssistant()
+    const prompt = `textarea[placeholder="${assistantTexts.t('placeholder')}"]`
+    expect(wrapper.find(prompt).exists()).toBe(false)
+
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+
+    expect(useBuilderAssistantStore().open).toBe(true)
+    expect(wrapper.find(prompt).exists()).toBe(true)
+    expect(tab(wrapper).attributes('aria-selected')).toBe('true')
+  })
+
+  it('opens from the section\'s own toolbar, and lists the asks its block offers', async () => {
+    const wrapper = await openAssistant()
+
+    await button(wrapper, 'Ρωτήστε τον βοηθό').trigger('click')
+    await flushPromises()
+
+    const asks = wrapper.findAll('button').map(item => item.text()).filter(text => text !== '')
+    expect(asks).toEqual(expect.arrayContaining([assistantTexts.t('asks.shorter.label'), assistantTexts.t('asks.warmer.label'), assistantTexts.t('asks.ideas.label'), assistantTexts.t('asks.altText.label')]))
+    expect(wrapper.text()).toContain('Κεντρικό banner')
+  })
+
+  it('opens on Ctrl+K and Cmd+K, wherever the focus is, and on the canvas\'s word that it was pressed there', async () => {
+    const wrapper = await openAssistant()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }))
+    await flushPromises()
+    expect(useBuilderAssistantStore().open).toBe(true)
+
+    useBuilderAssistantStore().open = false
+    await flushPromises()
+    window.dispatchEvent(new MessageEvent('message', { data: { channel: BUILDER_CANVAS_CHANNEL, type: 'assistant' }, source: canvas, origin: window.location.origin }))
+    await flushPromises()
+
+    expect(useBuilderAssistantStore().open).toBe(true)
+    expect(wrapper.find('textarea').exists()).toBe(true)
+  })
+
+  it('offers STAFF none of it: they may look, not change', async () => {
+    const wrapper = await openAssistant('/_builder', { ...session, staff: { ...session.staff, role: 'staff' as const } })
+
+    expect(button(wrapper, 'Βοηθός')).toBeUndefined()
+    expect(tab(wrapper)).toBeUndefined()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }))
+    expect(useBuilderAssistantStore().open).toBe(false)
+    expect(api.callsTo('/api/builder/assistant')).toHaveLength(0)
+  })
+
+  it('says the store has set up no AI, with the way to do it for who may, and what to ask for who may not', async () => {
+    serve({ available: false, settingsUrl: SETTINGS_URL, budget: { exhausted: false, resetsAt: RESETS_AT } })
+    const wrapper = await openAssistant()
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain(assistantTexts.t('noProfile.manage'))
+    expect(wrapper.find(`a[href="${SETTINGS_URL}"]`).exists()).toBe(true)
+    expect(wrapper.get('textarea').attributes('disabled')).toBeDefined()
+
+    useBuilderAssistantStore().state = { available: false, settingsUrl: null, budget: { exhausted: false, resetsAt: RESETS_AT } }
+    await flushPromises()
+    expect(wrapper.text()).toContain(assistantTexts.t('noProfile.ask'))
+    expect(wrapper.find(`a[href="${SETTINGS_URL}"]`).exists()).toBe(false)
+  })
+
+  it('says when the month\'s budget renews, as the store wrote the date', async () => {
+    serve({ ...READY, budget: { exhausted: true, resetsAt: RESETS_AT } })
+    const wrapper = await openAssistant()
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(assistantTexts.t('budget.description', { date: '1 Δεκεμβρίου' }))
+    expect(wrapper.get('textarea').attributes('disabled')).toBeDefined()
+  })
+
+  it('asks as a suggestion says, then lists the changes with Keep and Undo, and shows them in the preview before they are kept', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(answer()))
+    const wrapper = await openAssistant()
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+
+    await button(wrapper, assistantTexts.t('asks.shorter.label')).trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(assistantTexts.t('review.keep')))
+    await flushPromises()
+
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body))).toMatchObject({ documentKey: 'template:home', nodeId: 'hero', mode: 'change', message: assistantTexts.t('asks.shorter.message') })
+    expect(wrapper.text()).toContain('Ενέργεια για όλη τη μέρα')
+    expect(wrapper.text()).toContain('EN')
+    expect(wrapper.text()).toContain('Energy')
+    // The editor's own copy is untouched; the canvas is sent what keeping would make, with the section to outline.
+    expect(useBuilderEditorStore().opened['template:home']!.copy.draft.sections.hero!.settings.heading).toBe('Ενέργεια για όλη τη μέρα')
+    tell(canvas, { type: 'ready' })
+    const commands = sent.mock.calls.map(([command]) => command)
+    expect(commands.filter(command => command.type === 'documents').at(-1).documents['template:home'].draft.sections.hero.settings.heading).toBe('Ενέργεια')
+    expect(commands.filter(command => command.type === 'changed').at(-1).nodes).toEqual(['hero'])
+    expect(wrapper.text()).toContain(componentTexts(canvasSource, 'Canvas.vue').t('assistantPreview'))
+
+    await button(wrapper, assistantTexts.t('review.keep')).trigger('click')
+    await vi.waitFor(() => expect(api.callsTo(`${documentUrl('template:home')}/draft`)).toHaveLength(1))
+    expect(useBuilderEditorStore().opened['template:home']!.copy.draft.sections.hero!.settings.heading).toBe('Ενέργεια')
+    expect(api.callsTo(`${documentUrl('template:home')}/draft`)[0]!.options.body.assistant).toBe(true)
+  })
+
+  it('prints a language badge for each language of a translatable change and none for any other setting', async () => {
+    const proposal = (settings: Record<string, unknown>, en?: string) => new Response(
+      [
+        ['proposal', {
+          draft: { ...HOME.draft, sections: { ...HOME.draft.sections, hero: { ...HOME.draft.sections.hero, settings: { ...HOME.draft.sections.hero.settings, ...settings } } } },
+          i18n: en ? { en: { hero: { '/heading': en } } } : {},
+        }],
+        ['done', {}],
+      ].map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join(''),
+      { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+    )
+    const wrapper = await openAssistant()
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+    const rows = () => wrapper.findAll('[aria-label="' + assistantTexts.t('review.group') + '"] li')
+
+    fetchMock.mockImplementationOnce(() => Promise.resolve(proposal({ heading: 'Ενέργεια' }, 'Energy')))
+    await button(wrapper, assistantTexts.t('asks.shorter.label')).trigger('click')
+    await vi.waitFor(() => expect(rows()).toHaveLength(1))
+    expect([...new Set(rows()[0]!.findAll('span').map(item => item.text()).filter(text => text === 'EL' || text === 'EN'))]).toEqual(['EL', 'EN'])
+
+    await button(wrapper, assistantTexts.t('new')).trigger('click')
+    await flushPromises()
+    fetchMock.mockImplementationOnce(() => Promise.resolve(proposal({ overlayOpacity: 0.4 })))
+    await button(wrapper, assistantTexts.t('asks.shorter.label')).trigger('click')
+    await vi.waitFor(() => expect(rows()).toHaveLength(1))
+    expect(rows()[0]!.text()).toContain('0.4')
+    expect(rows()[0]!.findAll('span').map(item => item.text()).filter(text => text === 'EL' || text === 'EN')).toEqual([])
+  })
+
+  it('names the page its changes are for once another page is open, offers the way back, and keeps nothing until then', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(answer()))
+    const wrapper = await openAssistant()
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+    await button(wrapper, assistantTexts.t('asks.shorter.label')).trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(assistantTexts.t('review.keep')))
+    expect(wrapper.text()).not.toContain(assistantTexts.t('elsewhere.title', { page: 'Αρχική σελίδα' }))
+
+    await useRouter().push({ query: { doc: 'page:summer-sale' } })
+    await vi.waitFor(() => expect(wrapper.text()).toContain(assistantTexts.t('elsewhere.title', { page: 'Αρχική σελίδα' })))
+
+    const keeps = () => wrapper.findAll('button').filter(item => item.text() === assistantTexts.t('review.keep') || item.text() === assistantTexts.t('review.keepAll'))
+    expect(keeps().length).toBeGreaterThan(0)
+    expect(keeps().every(item => item.attributes('disabled') !== undefined)).toBe(true)
+    await button(wrapper, assistantTexts.t('elsewhere.open', { page: 'Αρχική σελίδα' })).trigger('click')
+    await vi.waitFor(() => expect(useRoute().query.doc).toBe('template:home'))
+    await vi.waitFor(() => {
+      expect(keeps().length).toBeGreaterThan(0)
+      expect(keeps().every(item => item.attributes('disabled') === undefined)).toBe(true)
+    })
+  })
+
+  it('shows a move into a new section with its Keep off and the name of what it needs, until the section is kept', async () => {
+    const { s1 } = HOME.draft.sections.hero.blocks
+    const draft = {
+      ...HOME.draft,
+      sections: {
+        ...HOME.draft.sections,
+        hero: { ...HOME.draft.sections.hero, blocks: undefined, blockOrder: undefined },
+        extra: { type: 'newsletter_signup@1', settings: {}, blocks: { s1 }, blockOrder: ['s1'] },
+      },
+      order: [...HOME.draft.order, 'extra'],
+    }
+    fetchMock.mockImplementation(() => Promise.resolve(new Response(
+      ['proposal', 'done'].map(event => `event: ${event}\ndata: ${JSON.stringify(event === 'done' ? {} : { draft, i18n: {} })}\n\n`).join(''),
+      { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+    )))
+    const wrapper = await openAssistant('/_builder')
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+    void useBuilderAssistantStore().ask('Μετακίνηση', { documentKey: 'template:home', nodeId: null })
+    await vi.waitFor(() => expect(wrapper.text()).toContain(assistantTexts.t('review.needs', { name: 'Εγγραφή στο newsletter' })))
+
+    const keeps = () => wrapper.findAll('li button').filter(item => item.text() === assistantTexts.t('review.keep'))
+    expect(keeps().map(item => item.attributes('disabled') !== undefined)).toEqual([false, true])
+
+    await keeps()[0]!.trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).not.toContain(assistantTexts.t('review.needs', { name: 'Εγγραφή στο newsletter' })))
+    await vi.waitFor(() => expect(keeps().map(item => item.attributes('disabled') !== undefined)).toEqual([false]))
+  })
+
+  it('marks the section the assistant works on, in the outline, the settings and the top bar, and stops on request', async () => {
+    let finish: (response: Response) => void = () => undefined
+    fetchMock.mockImplementation(() => new Promise<Response>((resolve) => {
+      finish = resolve
+    }))
+    const wrapper = await openAssistant()
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+
+    void useBuilderAssistantStore().ask('Πιο σύντομο', { documentKey: 'template:home', nodeId: 'hero' })
+    await flushPromises()
+
+    expect(wrapper.findAll('[role="treeitem"]').find(item => item.text().includes('Κεντρικό banner'))!.text()).toContain('Βοηθός')
+    expect(wrapper.find('[role="img"][aria-label="Ο βοηθός δουλεύει στη σελίδα"]').exists()).toBe(true)
+    expect(useBuilderAssistantStore().working).toMatchObject({ nodeId: 'hero' })
+    finish(answer())
+    await vi.waitFor(() => expect(useBuilderAssistantStore().status).toBe('idle'))
+    await flushPromises()
+    expect(wrapper.find('[role="img"][aria-label="Ο βοηθός δουλεύει στη σελίδα"]').exists()).toBe(false)
+  })
+
+  it('turns a result out of date when the section is changed meanwhile, and offers to ask again on the current one', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(answer()))
+    const wrapper = await openAssistant()
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+    await button(wrapper, assistantTexts.t('asks.shorter.label')).trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(assistantTexts.t('review.keep')))
+
+    const editor = useBuilderEditorStore()
+    editor.change('template:home', setNodeSetting(editor.opened['template:home']!.copy, 'hero', 'heading', 'Δικός μου'))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(assistantTexts.t('stale.title'))
+    expect(button(wrapper, assistantTexts.t('review.keep'))).toBeUndefined()
+    await button(wrapper, assistantTexts.t('stale.retry')).trigger('click')
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(JSON.parse(String(fetchMock.mock.calls[1]![1]!.body)).document.draft.sections.hero.settings.heading).toBe('Δικός μου')
+  })
+
+  function tell(source: MessagePort, data: Record<string, unknown>) {
+    window.dispatchEvent(new MessageEvent('message', { data: { channel: BUILDER_CANVAS_CHANNEL, ...data }, source, origin: window.location.origin }))
+  }
 })

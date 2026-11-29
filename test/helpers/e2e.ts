@@ -140,6 +140,7 @@ export async function setupDevServer(
     env: {
       NUXT_API_BASE_URL: `http://127.0.0.1:${fakeDjango.port}/api/v1`,
       NUXT_DJANGO_URL: `http://127.0.0.1:${fakeDjango.port}`,
+      NUXT_AGENT_GATEWAY_URL: 'http://127.0.0.1:1',
       NUXT_CACHE_BASE: 'memory',
       NUXT_APP_SECRET: 'e2e-test-app-secret-32-chars-minimum-abcdef0123',
       ...env,

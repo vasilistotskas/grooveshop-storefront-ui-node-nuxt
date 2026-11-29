@@ -54,6 +54,8 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
   const saves = ref<Record<string, DocumentSave>>({})
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
   const inFlight = new Set<string>()
+  /** The documents whose next save keeps what the assistant proposed (`keepFromAssistant`): it carries the assistant's mark until one succeeds. */
+  const assistantKeeps = new Set<string>()
   const host = useRequestURL().host
 
   const stateOf = (key: string): BuilderSaveState => saves.value[key]?.state ?? 'saved'
@@ -112,6 +114,8 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
     const document = editor.opened[key]
     if (!document || inFlight.has(key)) return
     if (!options.force && sameWorkingCopy(document.copy, document.saved)) {
+      // Nothing left to send, so nothing for the assistant's mark to ride on.
+      assistantKeeps.delete(key)
       set(key, { state: 'saved' })
       return
     }
@@ -124,7 +128,7 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
       const meta = await $api<DocumentDetail>(`/api/builder/documents/${encodeURIComponent(key)}/draft`, {
         method: 'PUT',
         headers: { 'If-Match': String(document.meta.draftRevision) },
-        body: sent,
+        body: assistantKeeps.has(key) ? { ...sent, assistant: true } : sent,
         keepalive: options.keepalive,
         // A request that gets no answer would hold the document "saving" for
         // good, every later change queued behind it: past the timeout it is
@@ -132,6 +136,7 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
         timeout: BUILDER_SAVE_TIMEOUT_MS,
       })
       editor.acceptSaved(key, meta, sent)
+      assistantKeeps.delete(key)
       clearBuilderRecovery(host, key)
       const now = editor.opened[key]!
       if (sameWorkingCopy(now.copy, now.saved)) set(key, { state: 'saved' })
@@ -143,6 +148,26 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
     finally {
       inFlight.delete(key)
     }
+  }
+
+  /**
+   * Keeps what the assistant proposed in `key`: whatever the person had
+   * pending is saved first, so Django's checkpoint holds their work; `apply`
+   * then changes the document (answering whether it did), and it is saved at
+   * once with the assistant's mark (`assistant: true`), which Django records as a version kept from the
+   * assistant with the person as its author. The mark stays on the save
+   * through its retries. Nothing is applied while the person's own pending
+   * edits are not saved (a failed save, a conflict, a signed-out session):
+   * their retry or their choice stays in place, and the answer is `false`.
+   */
+  async function keepFromAssistant(key: string, apply: () => boolean): Promise<boolean> {
+    if (!await settle([key])) return false
+    if (!apply()) return true
+    clearTimeout(timers.get(key))
+    timers.delete(key)
+    assistantKeeps.add(key)
+    await save(key)
+    return true
   }
 
   function failed(key: string, error: unknown, attempt: number): void {
@@ -228,6 +253,7 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
   function settled(key: string): void {
     clearTimeout(timers.get(key))
     timers.delete(key)
+    assistantKeeps.delete(key)
     clearBuilderRecovery(host, key)
     set(key, { state: 'saved' })
   }
@@ -277,5 +303,5 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
     return keys.every(key => stateOf(key) === 'saved')
   }
 
-  return { saves, overall, conflict, stateOf, schedule, save, keepMine, reportConflict, reportReviewConflict, settled, retry, flush, settle }
+  return { saves, overall, conflict, stateOf, schedule, save, keepFromAssistant, keepMine, reportConflict, reportReviewConflict, settled, retry, flush, settle }
 })

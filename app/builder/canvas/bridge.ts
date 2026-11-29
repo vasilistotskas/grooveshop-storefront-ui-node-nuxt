@@ -21,7 +21,10 @@ import type { NuxtApp } from '#app'
  *   drawn (`boxes`), whenever that changes: the pointer moves to another
  *   section, the selection changes, the page scrolls, resizes or is redrawn.
  *   The editor draws the outlines and the toolbar over the frame, in its own
- *   look; the store's page is never painted on.
+ *   look; the store's page is never painted on. Its `changed` are the
+ *   sections the assistant changed (`changed` command), outlined the same way.
+ * - Ctrl+K / Cmd+K is the editor's assistant, not the store's search: the
+ *   canvas tells the editor to open it.
  *
  * Answers the function that stops it.
  */
@@ -35,6 +38,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   let latest = 0
   let hovered: string | null = null
   let selected: string | null = null
+  let changed: string[] = []
   let measuring = 0
 
   const sectionAt = (target: EventTarget | null) =>
@@ -61,7 +65,16 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     if (measuring) return
     measuring = requestAnimationFrame(() => {
       measuring = 0
-      tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'boxes', hover: hovered === selected ? null : boxOf(hovered), selected: boxOf(selected) })
+      tell({
+        channel: BUILDER_CANVAS_CHANNEL,
+        type: 'boxes',
+        hover: hovered === selected ? null : boxOf(hovered),
+        selected: boxOf(selected),
+        changed: changed.flatMap((node) => {
+          const box = boxOf(node)
+          return box ? [box] : []
+        }),
+      })
     })
   }
 
@@ -137,6 +150,11 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
       select(command.data.node)
       return
     }
+    if (command.data.type === 'changed') {
+      changed = command.data.nodes
+      measure()
+      return
+    }
     if (command.data.type === 'theme') {
       themeStyle.textContent = themeCss(command.data.settings, design)
       // Last in the head: same specificity as the store's own theme block, so it wins.
@@ -178,6 +196,14 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     const target = new URL(link.href, window.location.href)
     if (target.origin === origin) tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'navigate', path: target.pathname })
   }, { capture: true, signal })
+
+  // The store's own search answers Ctrl+K / Cmd+K and does not on the canvas
+  // (`useSearchShortcut`): the editor's assistant does, wherever the focus is.
+  document.addEventListener('keydown', (event) => {
+    if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return
+    event.preventDefault()
+    tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'assistant' })
+  }, { signal })
 
   document.addEventListener('submit', event => event.preventDefault(), { capture: true, signal })
 

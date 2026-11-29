@@ -157,6 +157,17 @@ describe('the canvas bridge', () => {
     ])
   })
 
+  it('tells the editor to open the assistant on Ctrl+K and Cmd+K, which it answers instead of the store\'s search', () => {
+    const control = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })
+    const command = new KeyboardEvent('keydown', { key: 'K', metaKey: true, bubbles: true, cancelable: true })
+    const plain = new KeyboardEvent('keydown', { key: 'k', bubbles: true, cancelable: true })
+
+    for (const event of [control, command, plain]) document.dispatchEvent(event)
+
+    expect(told().filter(type => type === 'assistant')).toHaveLength(2)
+    expect([control.defaultPrevented, command.defaultPrevented, plain.defaultPrevented]).toEqual([true, true, false])
+  })
+
   describe('sections', () => {
     /** Each section as the renderer marks it on the canvas, with the box its contents take. */
     function drawSections(boxes: Record<string, DOMRect>) {
@@ -196,7 +207,18 @@ describe('the canvas bridge', () => {
         type: 'boxes',
         hover: null,
         selected: { node: 'grid', x: 0, y: 400, width: 800, height: 300 },
+        changed: [],
       }))
+    })
+
+    it('says where the sections the assistant changed are, and none once they are not', async () => {
+      drawSections({ hero: new DOMRect(0, 0, 800, 400), grid: new DOMRect(0, 400, 800, 300) })
+
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'changed', nodes: ['grid', 'gone'] })
+
+      await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ changed: [{ node: 'grid', x: 0, y: 400, width: 800, height: 300 }] }))
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'changed', nodes: [] })
+      await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ changed: [] }))
     })
 
     it('says where the section under the pointer is, apart from the selected one', async () => {

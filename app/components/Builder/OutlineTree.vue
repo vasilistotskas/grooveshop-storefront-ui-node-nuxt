@@ -13,6 +13,7 @@ const { blockLabel } = useBuilderLabels()
 const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
 const { selected, select } = useBuilderEditorView()
+const assistant = useBuilderAssistantStore()
 
 /** One row of the outline, as `UTree` takes it. */
 interface OutlineItem {
@@ -24,6 +25,8 @@ interface OutlineItem {
   hidden: boolean
   /** Django refused the last save because of this node. */
   problem: boolean
+  /** The assistant is working on this node. */
+  assistant: boolean
   children?: OutlineItem[]
   /** Folded away while a sibling is dragged. */
   ui?: { item: string }
@@ -52,10 +55,14 @@ function toItem(node: BuilderOutlineNode, problems: ReadonlySet<string>, depth =
     ...(node.title !== undefined && { blockName: blockLabel(node.blockType) }),
     hidden: node.hidden,
     problem: problems.has(node.nodeId),
+    assistant: node.nodeId === assistantNode.value,
     ...(node.children.length > 0 && { children: node.children.map(child => toItem(child, problems, depth + 1)) }),
     ...(drag.value?.folded.has(node.ref) && { ui: { item: 'hidden' } }),
   }
 }
+
+/** The node the assistant is working on in this document, while it does. */
+const assistantNode = computed(() => assistant.working?.documentKey === props.documentKey ? assistant.working.nodeId : null)
 
 const items = computed(() => {
   const problems = new Set((autosave.saves[props.documentKey]?.problems ?? []).flatMap(({ path }) => builderProblemNodeId(path) ?? []))
@@ -185,6 +192,15 @@ watch(reducedMotion, () => option('animation', animation()))
           class="size-4 shrink-0"
         />
       </template>
+      <template #item-trailing="{ item }">
+        <UBadge
+          v-if="item.assistant"
+          icon="i-lucide-sparkles"
+          :label="t('assistant')"
+          size="sm"
+          variant="subtle"
+        />
+      </template>
       <template #item-label="{ item }">
         <span
           class="truncate"
@@ -236,9 +252,11 @@ watch(reducedMotion, () => option('animation', animation()))
 el:
   hidden: Κρυφό
   problem: δεν αποθηκεύτηκε
+  assistant: Βοηθός
   empty: Δεν έχει ενότητες ακόμη.
 en:
   hidden: Hidden
   problem: not saved
+  assistant: Assistant
   empty: No sections yet.
 </i18n>

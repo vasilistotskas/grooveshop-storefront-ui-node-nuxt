@@ -30,6 +30,8 @@ export const ZodBuilderCanvasCommand = z.discriminatedUnion('type', [
   message({ type: z.literal('documents'), documents: ZodBuilderPreviewRequest.shape.documents }),
   /** The section selected in the editor, or none: the canvas brings it into view and says where it is. */
   message({ type: z.literal('select'), node: zNodeId.nullable() }),
+  /** The sections the assistant changed in the copies it was sent, or none: the canvas says where each is drawn. */
+  message({ type: z.literal('changed'), nodes: z.array(zNodeId) }),
   /** The theme being edited: the canvas draws the page with it, as the published theme will. */
   message({ type: z.literal('theme'), settings: zThemeSettings }),
 ])
@@ -47,7 +49,9 @@ export const ZodBuilderCanvasEvent = z.discriminatedUnion('type', [
   /** A section was clicked: the editor selects it. */
   message({ type: z.literal('pick'), node: zNodeId }),
   /** Where the section under the pointer and the selected one are drawn now; `null` for none in view. */
-  message({ type: z.literal('boxes'), hover: zBox.nullable(), selected: zBox.nullable() }),
+  message({ type: z.literal('boxes'), hover: zBox.nullable(), selected: zBox.nullable(), changed: z.array(zBox) }),
+  /** The assistant's shortcut (Ctrl+K / Cmd+K) was pressed inside the canvas, where the store's own search does not answer it. */
+  message({ type: z.literal('assistant') }),
 ])
 
 export type BuilderCanvasCommand = z.infer<typeof ZodBuilderCanvasCommand>

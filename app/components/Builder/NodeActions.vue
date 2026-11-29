@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/Builder/NodeActions')
 const store = useBuilderEditorStore()
+const assistant = useBuilderAssistantStore()
 const { selection, move, toggleHidden, duplicate, remove } = useBuilderSelection()
 
 const library = useBuilderLibraryStore()
@@ -42,11 +43,20 @@ async function confirmRemove(): Promise<void> {
     v-if="selection && store.canEdit"
     class="flex w-full flex-col gap-2"
   >
-    <p
-      class="truncate text-xs text-muted"
-    >
-      {{ selection.label }}
-    </p>
+    <div class="flex items-center justify-between gap-2">
+      <p class="min-w-0 truncate text-xs text-muted">
+        {{ selection.label }}
+      </p>
+      <UButton
+        icon="i-lucide-sparkles"
+        :label="t('askAssistant')"
+        color="neutral"
+        variant="soft"
+        size="xs"
+        class="shrink-0"
+        @click="assistant.show"
+      />
+    </div>
     <div
       role="toolbar"
       :aria-label="t('label', { name: selection.label })"
@@ -166,6 +176,7 @@ el:
   show: Εμφάνιση στους πελάτες
   addBelow: Προσθήκη από κάτω
   addInside: Προσθήκη μέσα
+  askAssistant: Ρωτήστε τον βοηθό
   remove: Αφαίρεση
   confirm:
     title: "Αφαίρεση: {name};"
@@ -182,6 +193,7 @@ en:
   show: Show to shoppers
   addBelow: Add below
   addInside: Add inside
+  askAssistant: Ask the assistant
   remove: Remove
   confirm:
     title: "Remove {name}?"
