@@ -1,4 +1,4 @@
-import { createError, defineEventHandler, getRequestHeader, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
+import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
 
 /**
  * Asks the editor's AI assistant: the agent gateway's `POST /builder/assistant`,
@@ -10,17 +10,18 @@ import { createError, defineEventHandler, getRequestHeader, readValidatedBody, u
  * (`callGatewayAssistant`). When the browser goes away the upstream request is
  * destroyed, which ends the model call.
  *
+ * The body is read with its cap enforced on the bytes received
+ * (`readCappedJson`), not on the length the request declares.
+ *
  * Staff only, never cached.
  */
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   try {
     const { headers } = await requireBuilderStaff(event)
-    const length = Number(getRequestHeader(event, 'content-length'))
-    if (length > BUILDER_ASSISTANT_BODY_MAX_BYTES) {
-      throw createError({ status: 413, statusText: 'The request is too large' })
-    }
-    const body = await readValidatedBody(event, ZodBuilderAssistantRequest)
+    const parsed = ZodBuilderAssistantRequest.safeParse(await readCappedJson(event, BUILDER_ASSISTANT_BODY_MAX_BYTES))
+    if (!parsed.success) throw requestValidationError(parsed.error.issues)
+    const body = parsed.data
     return await callGatewayAssistant({
       baseUrl: config.agentGatewayUrl,
       host: requestTenantHost(event),

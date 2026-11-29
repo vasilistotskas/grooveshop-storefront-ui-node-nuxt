@@ -191,12 +191,53 @@ describe('POST /api/builder/assistant', () => {
     expect(seen).toBeUndefined()
   })
 
-  it('refuses a body larger than the editor ever sends', async () => {
+  describe('a body over the cap', () => {
+    const OVER = BUILDER_ASSISTANT_BODY_MAX_BYTES + 1
+    const padded = (bytes: number) => JSON.stringify({ ...ASK, message: 'x', filler: 'y'.repeat(bytes) })
+
+    it('is refused by its declared length before any byte is read', async () => {
+      const cookie = await signInBuilderStaff()
+
+      const response = await callRoute(handler, { route, method: 'POST', headers: { cookie }, body: ASK, declaredLength: OVER })
+
+      expect(response.status).toBe(413)
+      expect(seen).toBeUndefined()
+    })
+
+    it('is refused when it declares a small length and sends more', async () => {
+      const cookie = await signInBuilderStaff()
+
+      const response = await callRoute(handler, { route, method: 'POST', headers: { cookie }, body: padded(OVER), declaredLength: 120 })
+
+      expect(response.status).toBe(413)
+      expect(seen).toBeUndefined()
+    })
+
+    it('is refused when it declares no length at all (chunked)', async () => {
+      const cookie = await signInBuilderStaff()
+
+      const response = await callRoute(handler, { route, method: 'POST', headers: { cookie, 'transfer-encoding': 'chunked' }, body: padded(OVER), declaredLength: null })
+
+      expect(response.status).toBe(413)
+      expect(seen).toBeUndefined()
+    })
+  })
+
+  it('still takes a valid body under the cap, whatever length it declares', async () => {
     const cookie = await signInBuilderStaff()
 
-    const response = await ask(cookie, ASK, { 'content-length': String(BUILDER_ASSISTANT_BODY_MAX_BYTES + 1) })
+    const response = await callRoute(handler, { route, method: 'POST', headers: { cookie }, body: ASK, declaredLength: 3 })
 
-    expect(response.status).toBe(413)
+    expect(response.status).toBe(200)
+    expect(JSON.parse(seen!.body)).toEqual(ASK)
+  })
+
+  it('answers 400 for a body that is not JSON', async () => {
+    const cookie = await signInBuilderStaff()
+
+    const response = await callRoute(handler, { route, method: 'POST', headers: { cookie }, body: '{"documentKey":' })
+
+    expect(response.status).toBe(400)
     expect(seen).toBeUndefined()
   })
 })

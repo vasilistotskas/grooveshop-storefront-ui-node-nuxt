@@ -87,6 +87,11 @@ export interface TestRequest {
   context?: Record<string, unknown>
   /** The socket peer address h3's `getRequestIP` falls back to. */
   remoteAddress?: string
+  /**
+   * The `Content-Length` the request declares: by default the body's own
+   * length; a number says another (a lying one), `null` none (a chunked body).
+   */
+  declaredLength?: number | null
 }
 
 const TEST_HOST = 'shop.test'
@@ -139,7 +144,8 @@ export function createTestEvent(req: TestRequest = {}): H3Event {
     // On the request stream, where h3's `readRawBody` reads a node
     // request that declares a `content-length`.
     const bytes = Buffer.from(body)
-    nodeReq.headers['content-length'] = String(bytes.length)
+    if (req.declaredLength === null) delete nodeReq.headers['content-length']
+    else nodeReq.headers['content-length'] = String(req.declaredLength ?? bytes.length)
     nodeReq.push(bytes)
     nodeReq.push(null)
   }
@@ -249,6 +255,8 @@ export async function callRoute(handler: EventHandler | RouteHandler, req: Route
   }), method.toLowerCase() as RouterMethod)
   app.use(router)
   const headers = requestHeaders(req)
+  if (typeof req.declaredLength === 'number') headers['content-length'] = String(req.declaredLength)
+  else if (req.declaredLength === null) delete headers['content-length']
   let body = serialiseBody(req.body) as BodyInit | undefined
   if (req.body instanceof FormData) {
     // Serialise once, so the boundary in the header matches the body.
