@@ -112,9 +112,16 @@ interface ReviewRow {
   before?: string
   /** What it holds after, in every language the assistant wrote it in. */
   lines: ReviewLine[]
+  /** The name of the addition this change waits for, while that one is not kept. */
+  needs?: string
 }
 
-const rows = computed<ReviewRow[]>(() => assistant.changes.map((change): ReviewRow => {
+const rows = computed<ReviewRow[]>(() => assistant.changes.map((change) => {
+  const needed = builderAssistantNeeds(change, assistant.changes)
+  return { ...rowOf(change), ...(needed && { needs: nodeName(needed.nodeId) }) }
+}))
+
+function rowOf(change: BuilderAssistantChange): ReviewRow {
   const own = change.kind === 'setting' ? change.nodeId === assistant.asked?.nodeId : true
   switch (change.kind) {
     case 'setting': {
@@ -150,7 +157,7 @@ const rows = computed<ReviewRow[]>(() => assistant.changes.map((change): ReviewR
         lines: [{ text: change.after.map(nodeName).join(' → ') }],
       }
   }
-}))
+}
 
 const ideaItems = computed(() => (ideas.value ?? []).map((idea, index) => ({
   value: String(index),
@@ -439,6 +446,12 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
               />
               {{ line.text }}
             </p>
+            <p
+              v-if="row.needs && !stale"
+              class="text-xs text-muted"
+            >
+              {{ t('review.needs', { name: row.needs }) }}
+            </p>
             <div
               v-if="!stale"
               class="flex justify-end gap-2"
@@ -455,7 +468,7 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
                 :label="t('review.keep')"
                 size="xs"
                 :loading="assistant.keeping"
-                :disabled="!inView"
+                :disabled="!inView || Boolean(row.needs)"
                 @click="() => assistant.keep([row.id])"
               />
             </div>
@@ -631,6 +644,7 @@ el:
     shown: "Εμφάνιση: {name}"
     added: "Νέο στοιχείο: {name}"
     moved: "Μετακίνηση: {name}"
+    needs: "Χρειάζεται πρώτα το: {name}"
     removed: "Αφαίρεση: {name}"
     order: "Νέα σειρά στο: {name}"
   ideas:
@@ -736,6 +750,7 @@ en:
     shown: "Show: {name}"
     added: "New item: {name}"
     moved: "Move: {name}"
+    needs: "Needs {name} first"
     removed: "Remove: {name}"
     order: "New order in: {name}"
   ideas:

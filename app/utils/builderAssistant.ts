@@ -316,6 +316,17 @@ function arrangeChildren(copy: BuilderWorkingCopy, proposed: BuilderWorkingCopy,
 }
 
 /**
+ * The change a kept `change` waits for: a node put under a node the assistant
+ * adds (`added`, `moved`) has nowhere to go until that addition is kept. The
+ * addition among `changes`, which are those not yet kept or undone; none for
+ * any other change or when the parent is already there.
+ */
+export function builderAssistantNeeds(change: BuilderAssistantChange, changes: readonly BuilderAssistantChange[]): BuilderAssistantChange | undefined {
+  if ((change.kind !== 'added' && change.kind !== 'moved') || change.parentId === undefined) return undefined
+  return changes.find(other => other.kind === 'added' && other.nodeId === change.parentId)
+}
+
+/**
  * The changes inside what the ask was about: the node and everything below it
  * (in the document as sent, and in what the assistant answered, which holds
  * the nodes it added), or every change when none was selected. The gateway

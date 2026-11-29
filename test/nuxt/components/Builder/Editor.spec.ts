@@ -2347,6 +2347,35 @@ describe('the assistant', () => {
     })
   })
 
+  it('shows a move into a new section with its Keep off and the name of what it needs, until the section is kept', async () => {
+    const { s1 } = HOME.draft.sections.hero.blocks
+    const draft = {
+      ...HOME.draft,
+      sections: {
+        ...HOME.draft.sections,
+        hero: { ...HOME.draft.sections.hero, blocks: undefined, blockOrder: undefined },
+        extra: { type: 'newsletter_signup@1', settings: {}, blocks: { s1 }, blockOrder: ['s1'] },
+      },
+      order: [...HOME.draft.order, 'extra'],
+    }
+    fetchMock.mockImplementation(() => Promise.resolve(new Response(
+      ['proposal', 'done'].map(event => `event: ${event}\ndata: ${JSON.stringify(event === 'done' ? {} : { draft, i18n: {} })}\n\n`).join(''),
+      { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+    )))
+    const wrapper = await openAssistant('/_builder')
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+    void useBuilderAssistantStore().ask('Μετακίνηση', { documentKey: 'template:home', nodeId: null })
+    await vi.waitFor(() => expect(wrapper.text()).toContain(assistantTexts.t('review.needs', { name: 'Εγγραφή στο newsletter' })))
+
+    const keeps = () => wrapper.findAll('li button').filter(item => item.text() === assistantTexts.t('review.keep'))
+    expect(keeps().map(item => item.attributes('disabled') !== undefined)).toEqual([false, true])
+
+    await keeps()[0]!.trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).not.toContain(assistantTexts.t('review.needs', { name: 'Εγγραφή στο newsletter' })))
+    await vi.waitFor(() => expect(keeps().map(item => item.attributes('disabled') !== undefined)).toEqual([false]))
+  })
+
   it('marks the section the assistant works on, in the outline, the settings and the top bar, and stops on request', async () => {
     let finish: (response: Response) => void = () => undefined
     fetchMock.mockImplementation(() => new Promise<Response>((resolve) => {

@@ -398,6 +398,82 @@ describe('what Keep may write', () => {
   })
 })
 
+describe('a change that waits for an addition', () => {
+  const faq = (...questions: string[]) => ({
+    type: 'faq@1',
+    settings: { heading: 'Ε' },
+    blocks: Object.fromEntries(questions.map(id => [id, { type: 'faq_item@1', settings: { question: id } }])),
+    blockOrder: questions,
+  })
+  const listed = { ...draft, sections: { ...draft.sections, list: faq('q1', 'q2') }, order: [...draft.order, 'list'] }
+  /** The proposal moves q1 out of the list into a new section. */
+  const proposal = {
+    draft: { ...listed, sections: { ...listed.sections, list: faq('q2'), extra: faq('q1') }, order: [...listed.order, 'extra'] },
+    i18n: {},
+  }
+  const scope = { documentKey: HOME, nodeId: null }
+
+  async function askForTheMove() {
+    api.routes({
+      '/api/builder/documents': [makeBuilderDocumentRow({ key: HOME })],
+      [DETAIL]: envelope(3, { draft: listed }),
+      [DRAFT]: (_url: string, options: { body: object }) => envelope(4, options.body),
+    })
+    const opened = await open()
+    fetchMock.mockResolvedValueOnce(turn([], proposal))
+    await opened.assistant.ask('Μετακίνηση', scope)
+    return opened
+  }
+  const holders = (editor: ReturnType<typeof useBuilderEditorStore>) => Object.entries(editor.opened[HOME]!.copy.draft.sections).filter(([, node]) => node.blockOrder?.includes('q1')).map(([id]) => id)
+
+  it('keeps a move into a new section only with the section, and shows it until then', async () => {
+    const { editor, assistant } = await askForTheMove()
+    expect(assistant.changes.map(change => change.id)).toEqual(['added:extra', 'moved:q1'])
+
+    await assistant.keep(['moved:q1'])
+
+    // Nothing was applied, and nothing vanished.
+    expect(holders(editor)).toEqual(['list'])
+    expect(assistant.changes.map(change => change.id)).toEqual(['added:extra', 'moved:q1'])
+    expect(api.callsTo(DRAFT)).toHaveLength(0)
+
+    await assistant.keep(['added:extra'])
+    expect(assistant.changes.map(change => change.id)).toEqual(['moved:q1'])
+    expect(holders(editor)).toEqual(['list'])
+
+    await assistant.keep(['moved:q1'])
+    expect(holders(editor)).toEqual(['extra'])
+    expect(assistant.changes).toEqual([])
+  })
+
+  it('keeps both with Keep all', async () => {
+    const { editor, assistant } = await askForTheMove()
+
+    await assistant.keep()
+
+    expect(holders(editor)).toEqual(['extra'])
+    expect(editor.opened[HOME]!.copy.draft.sections.list!.blockOrder).toEqual(['q2'])
+    expect(assistant.changes).toEqual([])
+  })
+
+  it('keeps a change that could not take effect on offer instead of dropping it', async () => {
+    const { editor, assistant } = await open()
+    const nested = (children: Record<string, unknown>, order: string[]) => ({ type: 'faq@1', settings: {}, blocks: children, blockOrder: order })
+    const group = (id: string, children: Record<string, unknown> = {}) => ({ type: 'faq_item@1', settings: { question: id }, ...(Object.keys(children).length > 0 && { blocks: children, blockOrder: Object.keys(children) }) })
+    // Two blocks that swap places in the tree: moving one into the other, which sits inside it, goes nowhere.
+    const before = { ...draft, sections: { ...draft.sections, a: nested({ x: group('x', { y: group('y') }) }, ['x']) }, order: [...draft.order, 'a'] }
+    const after = { ...draft, sections: { ...draft.sections, a: nested({ y: group('y', { x: group('x') }) }, ['y']) }, order: [...draft.order, 'a'] }
+    editor.opened = { ...editor.opened, [HOME]: { ...editor.opened[HOME]!, copy: { draft: before, i18n: {} } as never } }
+    fetchMock.mockResolvedValueOnce(turn([], { draft: after, i18n: {} }))
+    await assistant.ask('Αντιμετάθεση', scope)
+    expect(assistant.changes.map(change => change.id)).toEqual(['moved:y', 'moved:x'])
+
+    await assistant.keep(['moved:x'])
+
+    expect(assistant.changes.map(change => change.id)).toEqual(['moved:y', 'moved:x'])
+  })
+})
+
 describe('a result that went out of date', () => {
   it('turns so when the node asked about changes, and offers nothing to keep or preview', async () => {
     const { editor, assistant } = await open()

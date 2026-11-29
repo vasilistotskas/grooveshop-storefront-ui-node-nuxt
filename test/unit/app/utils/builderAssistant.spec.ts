@@ -13,6 +13,7 @@ import {
   builderAssistantChanges,
   builderAssistantChangesWithin,
   builderAssistantDisplay,
+  builderAssistantNeeds,
   builderAssistantRenewalDate,
   builderAssistantSliceDisplay,
   builderAssistantSnapshot,
@@ -278,6 +279,28 @@ describe('keeping what the assistant changed', () => {
     edited.draft.order = [...edited.draft.order, 'extra']
 
     expect(applyBuilderAssistantChanges(edited, proposed, changes).draft.order).toEqual(['note', 'extra', 'hero', 'list'])
+  })
+})
+
+describe('what a change waits for', () => {
+  it('is the addition of the node a moved or added node is put under, and nothing for any other change', () => {
+    const base = page()
+    const proposed = structuredClone(base)
+    const q1 = proposed.draft.sections.list!.blocks!.q1!
+    delete proposed.draft.sections.list!.blocks!.q1
+    proposed.draft.sections.list!.blockOrder = ['q2']
+    proposed.draft.sections.extra = node('faq@1', { heading: 'Νέο' }, { q1, c1: node('faq_item@1', { question: 'Νέα;' }) })
+    proposed.draft.order = ['hero', 'list', 'note', 'extra']
+    proposed.draft.sections.hero!.settings.heading = 'Άλλος'
+    const changes = builderAssistantChanges(base, proposed)
+    const byId = (id: string) => changes.find(change => change.id === id)!
+
+    expect(builderAssistantNeeds(byId('moved:q1'), changes)?.id).toBe('added:extra')
+    expect(builderAssistantNeeds(byId('added:c1'), changes)?.id).toBe('added:extra')
+    expect(builderAssistantNeeds(byId('added:extra'), changes)).toBeUndefined()
+    expect(builderAssistantNeeds(byId('setting:hero:heading'), changes)).toBeUndefined()
+    // Once the addition is kept it is no longer among the changes, and nothing is waited for.
+    expect(builderAssistantNeeds(byId('moved:q1'), changes.filter(change => change.id !== 'added:extra'))).toBeUndefined()
   })
 })
 
@@ -559,6 +582,17 @@ describe('keeping any subset of the changes', () => {
       proposed: copyOf({ a: n('sec', 'A', { q2: n('item', 'Q2'), x: n('item', 'X'), q1: n('item', 'Q1') }) }),
     },
     {
+      name: 'a group moved out of a section that is then removed, with texts of its own',
+      base: copyOf(
+        { a: n('sec', 'A', { x: n('group', 'X', { c: n('item', 'C') }), z: n('item', 'Z') }), b: n('sec', 'B', { y: n('item', 'Y') }) },
+        { en: { x: { '/t': 'X-en' }, c: { '/t': 'C-en' }, z: { '/t': 'Z-en' } } },
+      ),
+      proposed: copyOf(
+        { b: n('sec', 'B', { y: n('item', 'Y'), x: n('group', 'X', { c: n('item', 'C') }) }) },
+        { en: { x: { '/t': 'X-en' }, c: { '/t': 'C-en' } } },
+      ),
+    },
+    {
       name: 'an addition whose id the person\'s copy has taken meanwhile',
       meanwhile: copy => insertNode(copy, { parentId: 'a', index: 0 }, 'x', n('item', 'Mine')),
       base: copyOf({ a: n('sec', 'A', { q1: n('item', 'Q1') }) }),
@@ -608,18 +642,23 @@ describe('keeping any subset of the changes', () => {
   function leakProblems(base: BuilderWorkingCopy, result: BuilderWorkingCopy, changes: readonly BuilderAssistantChange[], kept: ReadonlySet<string>, label: string): string[] {
     const problems: string[] = []
     const differ = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b)
-    // No node is lost but by a removal that was kept (its own, or its parent's when it was not moved out), and none appears but by an addition that was kept.
+    // No node is lost but by a removal that was kept, and none appears but by an addition that was kept.
     for (const id of ids(base)) {
-      const removedWith = [id, ...ancestors(base, id)].some(removed => kept.has(`removed:${removed}`)) && !kept.has(`moved:${id}`)
+      // Lost only by a removal that is the nearest kept move or removal on its way up: a node that moved out of a removed section was moved first.
+      const nearest = [id, ...ancestors(base, id)].find(on => kept.has(`removed:${on}`) || kept.has(`moved:${on}`))
+      const removedWith = nearest !== undefined && kept.has(`removed:${nearest}`)
       if (!removedWith && !has(result, id)) problems.push(`${label}: ${id} was lost`)
     }
     for (const id of ids(result)) {
       if (!has(base, id) && !kept.has(`added:${id}`)) problems.push(`${label}: ${id} appeared`)
     }
-    // A node nothing kept touches is the person's, as it was.
+    // A node nothing kept touches is the person's, as it was: its settings and its texts in every language, wherever it now sits.
     for (const id of ids(base)) {
       if (!has(result, id) || [...kept].some(key => key.startsWith(`setting:${id}:`))) continue
       if (differ(nodeAt(result, id)!.settings, nodeAt(base, id)!.settings)) problems.push(`${label}: the settings of ${id}`)
+      for (const locale of new Set([...Object.keys(base.i18n), ...Object.keys(result.i18n)])) {
+        if (differ(slice(result, locale, id), slice(base, locale, id))) problems.push(`${label}: the ${locale} texts of ${id}`)
+      }
     }
     for (const change of changes.filter(({ id }) => !kept.has(id))) {
       const where = `${label}: ${change.id} was not kept`

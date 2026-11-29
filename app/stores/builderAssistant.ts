@@ -344,7 +344,12 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     const turn = asked.value
     const target = offered.value
     if (!turn || !target || keeping.value || status.value === 'working') return
-    const kept = changes.value.filter(change => ids === undefined || ids.includes(change.id))
+    // A change that waits for an addition is kept with it, never alone.
+    const requested = changes.value.filter(change => ids === undefined || ids.includes(change.id))
+    const kept = requested.filter((change) => {
+      const needed = builderAssistantNeeds(change, changes.value)
+      return !needed || requested.some(other => other.id === needed.id)
+    })
     if (kept.length === 0) return
     keeping.value = true
     keepRefused.value = false
@@ -353,7 +358,11 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
         const copy = editor.opened[turn.documentKey]?.copy
         if (!copy || stale.value || asked.value !== turn) return false
         const next = applyBuilderAssistantChanges(copy, target, kept)
-        settled.value = new Set([...settled.value, ...kept.map(change => change.id)])
+        // Only a change that took effect is done with: a node that cannot go where the proposal puts it (into its own subtree, say) stays on offer.
+        const stuck = (change: BuilderAssistantChange) => change.kind === 'added'
+          ? false
+          : change.kind === 'moved' && findBuilderNode(next.draft, change.nodeId) !== undefined && builderNodePosition(next, change.nodeId)?.parentId !== change.parentId
+        settled.value = new Set([...settled.value, ...kept.filter(change => !stuck(change)).map(change => change.id)])
         // A Keep that changes nothing (a move into a node's own subtree, a node already gone) must not mark the person's next save as the assistant's.
         if (sameWorkingCopy(copy, next)) return false
         editor.change(turn.documentKey, next)
