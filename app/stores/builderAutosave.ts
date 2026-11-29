@@ -114,6 +114,8 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
     const document = editor.opened[key]
     if (!document || inFlight.has(key)) return
     if (!options.force && sameWorkingCopy(document.copy, document.saved)) {
+      // Nothing left to send, so nothing for the assistant's mark to ride on.
+      assistantKeeps.delete(key)
       set(key, { state: 'saved' })
       return
     }
@@ -251,6 +253,7 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
   function settled(key: string): void {
     clearTimeout(timers.get(key))
     timers.delete(key)
+    assistantKeeps.delete(key)
     clearBuilderRecovery(host, key)
     set(key, { state: 'saved' })
   }

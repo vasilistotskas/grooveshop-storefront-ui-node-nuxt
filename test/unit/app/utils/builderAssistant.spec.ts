@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 import { defineBlock } from '~~/shared/builder/defineBlock'
 import { builderField } from '~~/shared/builder/fields'
+import { parseDocument } from '~~/shared/builder/document'
 import { BUILDER_DOCUMENT_NODE_ID } from '~~/shared/constants/builder'
 import { builderEditorBlocks } from '~/utils/builderEditorBlocks'
 import {
@@ -16,8 +17,9 @@ import {
   builderAssistantSliceDisplay,
   builderAssistantSnapshot,
 } from '~/utils/builderAssistant'
-import { builderDocumentNodes, setNodeSetting } from '~/utils/builderWorkingCopy'
-import type { BuilderNode } from '~~/shared/types/builder'
+import { builderDocumentNodes, insertNode, removeNode, setNodeSetting } from '~/utils/builderWorkingCopy'
+import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
+import type { BuilderAssistantChange } from '~/utils/builderAssistant'
 import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
 
 const block = (type: string) => {
@@ -181,7 +183,7 @@ describe('the changes between the person\'s copy and the assistant\'s', () => {
     ]))
   })
 
-  it('treats a node moved under another parent as removed and added', () => {
+  it('names a node moved under another parent once, as moved', () => {
     const current = page()
     const proposed = structuredClone(current)
     const moved = proposed.draft.sections.list!.blocks!.q2!
@@ -190,7 +192,7 @@ describe('the changes between the person\'s copy and the assistant\'s', () => {
     proposed.draft.sections.note!.blocks = { q2: moved }
     proposed.draft.sections.note!.blockOrder = ['q2']
 
-    expect(builderAssistantChanges(current, proposed).map(change => change.id)).toEqual(['removed:q2', 'added:q2'])
+    expect(builderAssistantChanges(current, proposed).map(change => change.id)).toEqual(['moved:q2'])
   })
 
   it('lists the nodes the changes touch, for the preview to outline', () => {
@@ -327,7 +329,7 @@ describe('keeping additions and orders', () => {
     /** How many parents hold `id`: a node must have one. */
     const holders = (copy: BuilderWorkingCopy, id: string) => builderDocumentNodes(copy.draft).filter(entry => entry.node.blockOrder?.includes(id)).length
 
-    it('moves with its removal kept: it is in the new section and no longer in the old one', () => {
+    it('moves with its move kept: it is in the new section and no longer in the old one', () => {
       const { base, proposed, changes } = moved()
 
       const kept = applyBuilderAssistantChanges(base, proposed, changes)
@@ -347,12 +349,12 @@ describe('keeping additions and orders', () => {
       expect(holders(kept, 'q1')).toBe(1)
     })
 
-    it('stays where it is when its new place is kept and its removal is not', () => {
+    it('stays where it is when its move is kept but the new section is not', () => {
       const { base, proposed, changes } = moved()
 
-      const kept = applyBuilderAssistantChanges(base, proposed, changes.filter(change => change.id !== 'removed:q1'))
+      const kept = applyBuilderAssistantChanges(base, proposed, changes.filter(change => change.id !== 'added:extra'))
 
-      expect(kept.draft.sections.extra!.blockOrder).toBeUndefined()
+      expect(kept.draft.sections.list!.blockOrder).toEqual(['q1', 'q2'])
       expect(holders(kept, 'q1')).toBe(1)
     })
   })
@@ -444,5 +446,252 @@ describe('what the review prints', () => {
     expect(builderAssistantRenewalDate('2026-12-01T00:00:00+02:00', 'en')).toBe('December 1')
     expect(builderAssistantRenewalDate('2026-12-01T00:00:00+02:00', 'el')).toBe('1 Δεκεμβρίου')
     expect(builderAssistantRenewalDate('2026-12-01T00:00:00-05:00', 'en')).toBe('December 1')
+  })
+})
+
+/**
+ * The class of bug a Keep can have is a document the editor then cannot save:
+ * a node under two parents, an order that does not name what it holds, a
+ * translation of a node that is gone, a change that shows although it was not
+ * kept. Each fixture is small enough to try EVERY subset of the changes the
+ * assistant offers, and every result must be a document the storefront's own
+ * parse takes whole.
+ */
+describe('keeping any subset of the changes', () => {
+  const textSchema = z.object({ t: z.string().optional() })
+  const sec = defineBlock({ type: 'sec', version: 1, kinds: ['section'], schema: textSchema, translatable: ['/t'], children: { allowed: ['group', 'item'], maxDepth: 2 } })
+  const group = defineBlock({ type: 'group', version: 1, kinds: ['block'], schema: textSchema, translatable: ['/t'], children: { allowed: ['group', 'item'] } })
+  const item = defineBlock({ type: 'item', version: 1, kinds: ['block'], schema: textSchema, translatable: ['/t'] })
+  const registry = new Map<string, BlockDefinition>([sec, group, item].map(block => [block.type, block]))
+
+  const n = (type: 'sec' | 'group' | 'item', t: string, children?: Record<string, BuilderNode>, extra: Partial<BuilderNode> = {}): BuilderNode => ({
+    type: `${type}@1`,
+    settings: { t },
+    ...(children && { blocks: children, blockOrder: Object.keys(children) }),
+    ...extra,
+  })
+  const copyOf = (sections: Record<string, BuilderNode>, i18n: BuilderWorkingCopy['i18n'] = {}, settings?: Record<string, unknown>, order = Object.keys(sections)): BuilderWorkingCopy => ({
+    draft: { ...(settings && { settings }), sections, order },
+    i18n,
+  })
+
+  interface Fixture {
+    name: string
+    base: BuilderWorkingCopy
+    proposed: BuilderWorkingCopy
+    /** What the ask was about: a node id, or the whole document. */
+    scope?: string
+    /** What the person did to the copy while the assistant worked, when anything: Keep applies to THAT copy. */
+    meanwhile?: (copy: BuilderWorkingCopy) => BuilderWorkingCopy
+  }
+
+  const fixtures: Fixture[] = [
+    {
+      name: 'a group moved with its children, one of them edited',
+      base: copyOf(
+        { a: n('sec', 'A', { x: n('group', 'X', { c: n('item', 'C'), d: n('item', 'D') }) }), b: n('sec', 'B', { y: n('item', 'Y') }) },
+        { en: { c: { '/t': 'C-en' }, x: { '/t': 'X-en' } } },
+      ),
+      proposed: copyOf(
+        { a: n('sec', 'A'), b: n('sec', 'B', { y: n('item', 'Y'), x: n('group', 'X', { c: n('item', 'C2'), d: n('item', 'D') }) }) },
+        { en: { c: { '/t': 'C2-en' }, x: { '/t': 'X-en' } } },
+      ),
+    },
+    {
+      name: 'a new section with a new group and item, and a new item before an old one',
+      base: copyOf({ a: n('sec', 'A', { x: n('item', 'X') }) }),
+      proposed: copyOf(
+        { a: n('sec', 'A', { e3: n('item', 'E3'), x: n('item', 'X') }), extra: n('sec', 'Extra', { e1: n('group', 'E1', { e2: n('item', 'E2') }) }) },
+        { en: { e2: { '/t': 'E2-en' }, extra: { '/t': 'Extra-en' } } },
+      ),
+    },
+    {
+      name: 'a move into another section together with a reorder',
+      base: copyOf({ a: n('sec', 'A', { q1: n('item', 'Q1'), q2: n('item', 'Q2'), q3: n('item', 'Q3') }), b: n('sec', 'B', { y: n('item', 'Y') }) }),
+      proposed: copyOf({ a: n('sec', 'A', { q3: n('item', 'Q3'), q2: n('item', 'Q2') }), b: n('sec', 'B', { q1: n('item', 'Q1'), y: n('item', 'Y') }) }),
+    },
+    {
+      name: 'a group removed, one child moved out and edited, a sibling edited, a new section added',
+      base: copyOf(
+        { a: n('sec', 'A', { x: n('group', 'X', { c: n('item', 'C'), d: n('item', 'D') }) }), b: n('sec', 'B', { y: n('item', 'Y') }) },
+        { en: { c: { '/t': 'C-en' }, d: { '/t': 'D-en' }, x: { '/t': 'X-en' } } },
+      ),
+      proposed: copyOf(
+        { a: n('sec', 'A', { z: n('item', 'Z') }), b: n('sec', 'B', { y: n('item', 'Y2'), c: n('item', 'C2') }) },
+        { en: { c: { '/t': 'C2-en' }, y: { '/t': 'Y2-en' } } },
+      ),
+    },
+    {
+      name: 'settings with translations, a hidden section, an order of sections and the page\'s own setting',
+      base: copyOf(
+        { a: n('sec', 'A'), b: n('sec', 'B', undefined, { disabled: true }), c: n('sec', 'C') },
+        { en: { a: { '/t': 'A-en' } } },
+        { seoTitle: 'Αρχική' },
+      ),
+      proposed: copyOf(
+        { c: n('sec', 'C2'), a: n('sec', 'A2'), b: n('sec', 'B') },
+        { en: { a: { '/t': 'A2-en' }, c: { '/t': 'C2-en' }, [BUILDER_DOCUMENT_NODE_ID]: { '/seoTitle': 'Home' } } },
+        { seoTitle: 'Νέα' },
+        ['c', 'a', 'b'],
+      ),
+    },
+    {
+      name: 'two groups that swap places in the tree',
+      base: copyOf({ a: n('sec', 'A', { x: n('group', 'X', { y: n('group', 'Y') }) }) }),
+      proposed: copyOf({ a: n('sec', 'A', { y: n('group', 'Y', { x: n('group', 'X') }) }) }),
+    },
+    {
+      name: 'a group moved with its children while the person deleted one of them meanwhile',
+      meanwhile: copy => removeNode(copy, 'c'),
+      base: copyOf(
+        { a: n('sec', 'A', { x: n('group', 'X', { c: n('item', 'C'), d: n('item', 'D') }) }), b: n('sec', 'B', { y: n('item', 'Y') }) },
+        { en: { c: { '/t': 'C-en' }, x: { '/t': 'X-en' } } },
+      ),
+      proposed: copyOf(
+        { a: n('sec', 'A'), b: n('sec', 'B', { y: n('item', 'Y'), x: n('group', 'X2', { c: n('item', 'C2'), d: n('item', 'D') }) }) },
+        { en: { c: { '/t': 'C2-en' }, x: { '/t': 'X2-en' } } },
+      ),
+    },
+    {
+      name: 'a reorder and an addition while the person added an item of their own meanwhile',
+      meanwhile: copy => insertNode(copy, { parentId: 'a', index: 1 }, 'mine', n('item', 'Mine')),
+      base: copyOf({ a: n('sec', 'A', { q1: n('item', 'Q1'), q2: n('item', 'Q2') }) }),
+      proposed: copyOf({ a: n('sec', 'A', { q2: n('item', 'Q2'), x: n('item', 'X'), q1: n('item', 'Q1') }) }),
+    },
+    {
+      name: 'an addition whose id the person\'s copy has taken meanwhile',
+      meanwhile: copy => insertNode(copy, { parentId: 'a', index: 0 }, 'x', n('item', 'Mine')),
+      base: copyOf({ a: n('sec', 'A', { q1: n('item', 'Q1') }) }),
+      proposed: copyOf({ a: n('sec', 'A', { q1: n('item', 'Q1'), x: n('item', 'X') }) }),
+    },
+    {
+      name: 'an ask about one section, the proposal also touching another',
+      scope: 'a',
+      base: copyOf({ a: n('sec', 'A', { q1: n('item', 'Q1'), q2: n('item', 'Q2') }), note: n('sec', 'Note') }, { en: { a: { '/t': 'A-en' } } }),
+      proposed: copyOf({ note: n('sec', 'Note2'), a: n('sec', 'A2', { q2: n('item', 'Q2'), q3: n('item', 'Q3') }) }, { en: { a: { '/t': 'A2-en' } } }, undefined, ['note', 'a']),
+    },
+  ]
+
+  const walk = (copy: BuilderWorkingCopy): Array<{ id: string, node: BuilderNode, parentId?: string }> => builderDocumentNodes(copy.draft)
+  const ids = (copy: BuilderWorkingCopy) => walk(copy).map(({ id }) => id)
+  const parentOf = (copy: BuilderWorkingCopy, id: string) => walk(copy).find(entry => entry.id === id)?.parentId
+  const has = (copy: BuilderWorkingCopy, id: string) => walk(copy).some(entry => entry.id === id)
+  const nodeAt = (copy: BuilderWorkingCopy, id: string) => walk(copy).find(entry => entry.id === id)?.node
+  const slice = (copy: BuilderWorkingCopy, locale: string, id: string) => copy.i18n[locale]?.[id] ?? {}
+  const ancestors = (copy: BuilderWorkingCopy, id: string): string[] => {
+    const parentId = parentOf(copy, id)
+    return parentId === undefined ? [] : [parentId, ...ancestors(copy, parentId)]
+  }
+
+  /** Every way a document can be left in two minds, for one result. */
+  function expectSound(result: BuilderWorkingCopy, label: string) {
+    const all = ids(result)
+    expect(new Set(all).size, `${label}: an id has two parents`).toBe(all.length)
+    expect([...result.draft.order].toSorted(), `${label}: the sections' order`).toEqual(Object.keys(result.draft.sections).toSorted())
+    for (const { id, node } of walk(result)) {
+      expect([...(node.blockOrder ?? [])].toSorted(), `${label}: the order of ${id}`).toEqual(Object.keys(node.blocks ?? {}).toSorted())
+      expect(Boolean(node.blocks) === Boolean(node.blockOrder), `${label}: ${id} holds blocks and an order together`).toBe(true)
+    }
+    for (const [locale, nodes] of Object.entries(result.i18n)) {
+      for (const id of Object.keys(nodes)) expect(id === BUILDER_DOCUMENT_NODE_ID || all.includes(id), `${label}: a ${locale} text of the missing ${id}`).toBe(true)
+    }
+    const skipped: unknown[] = []
+    parseDocument(result.draft, 'page', registry, { featureOn: () => true, onSkip: skip => skipped.push(skip) })
+    expect(skipped, `${label}: the storefront's own parse`).toEqual([])
+  }
+
+  function expectNothingElseShows(base: BuilderWorkingCopy, result: BuilderWorkingCopy, changes: readonly BuilderAssistantChange[], kept: ReadonlySet<string>, label: string) {
+    // No node is lost but by a removal that was kept (its own, or its parent's when it was not moved out), and none appears but by an addition that was kept.
+    for (const id of ids(base)) {
+      const removedWith = [id, ...ancestors(base, id)].some(removed => kept.has(`removed:${removed}`)) && !kept.has(`moved:${id}`)
+      if (!removedWith) expect(has(result, id), `${label}: ${id} was lost`).toBe(true)
+    }
+    for (const id of ids(result)) {
+      if (!has(base, id)) expect(kept.has(`added:${id}`), `${label}: ${id} appeared`).toBe(true)
+    }
+    // A node nothing kept touches is the person's, as it was.
+    for (const id of ids(base)) {
+      if (!has(result, id) || [...kept].some(key => key.startsWith(`setting:${id}:`))) continue
+      expect(nodeAt(result, id)!.settings, `${label}: the settings of ${id}`).toEqual(nodeAt(base, id)!.settings)
+    }
+    for (const change of changes.filter(({ id }) => !kept.has(id))) {
+      const where = `${label}: ${change.id} was not kept`
+      if (change.kind === 'setting') {
+        const was = change.nodeId === BUILDER_DOCUMENT_NODE_ID ? base.draft.settings ?? {} : nodeAt(base, change.nodeId)?.settings ?? {}
+        const now = change.nodeId === BUILDER_DOCUMENT_NODE_ID ? result.draft.settings ?? {} : nodeAt(result, change.nodeId)?.settings
+        if (now) expect(now[change.name], where).toEqual(was[change.name])
+        for (const { locale } of change.translations) {
+          if (change.nodeId === BUILDER_DOCUMENT_NODE_ID || has(result, change.nodeId)) {
+            const only = (copy: BuilderWorkingCopy) => Object.fromEntries(Object.entries(slice(copy, locale, change.nodeId)).filter(([pointer]) => pointer === `/${change.name}`))
+            expect(only(result), where).toEqual(only(base))
+          }
+        }
+      }
+      else if (change.kind === 'visibility') {
+        const now = nodeAt(result, change.nodeId)
+        if (now) expect(now.disabled === true, where).toBe(nodeAt(base, change.nodeId)!.disabled === true)
+      }
+      else if (change.kind === 'moved') {
+        if (has(result, change.nodeId)) expect(parentOf(result, change.nodeId), where).toBe(parentOf(base, change.nodeId))
+      }
+      else if (change.kind === 'added') {
+        if (!has(base, change.nodeId)) expect(has(result, change.nodeId), where).toBe(false)
+      }
+      else if (change.kind === 'removed') {
+        const takenOut = ancestors(base, change.nodeId).some(ancestor => kept.has(`removed:${ancestor}`)) && !kept.has(`moved:${change.nodeId}`)
+        if (!takenOut) expect(has(result, change.nodeId), where).toBe(true)
+      }
+      else {
+        const listOf = (copy: BuilderWorkingCopy) => change.parentId === undefined ? copy.draft.order : nodeAt(copy, change.parentId)?.blockOrder ?? []
+        const kept_ = listOf(result)
+        const sharedBase = listOf(base).filter(id => kept_.includes(id) && parentOf(base, id) === parentOf(result, id))
+        expect(kept_.filter(id => sharedBase.includes(id)), where).toEqual(sharedBase)
+      }
+    }
+  }
+
+  describe.each(fixtures)('$name', ({ base: written, proposed, scope, meanwhile }) => {
+    // The assistant read `written`; the person's copy by the time they keep is `base`.
+    const base = meanwhile ? meanwhile(written) : written
+    const offered = (() => {
+      const all = builderAssistantChanges(written, proposed, { blocks: registry, documentTranslatable: ['/seoTitle'] })
+      return scope === undefined ? all : builderAssistantChangesWithin(all, written, proposed, scope)
+    })()
+
+    it('offers few enough changes to try every subset', () => {
+      expect(offered.length).toBeGreaterThan(0)
+      expect(offered.length).toBeLessThanOrEqual(13)
+    })
+
+    it('leaves a sound document, and nothing that was not kept, for every subset of the changes', () => {
+      for (let mask = 0; mask < 2 ** offered.length; mask++) {
+        const subset = offered.filter((_, index) => (mask >> index) & 1)
+        const kept = new Set(subset.map(({ id }) => id))
+        const label = `{${subset.map(({ id }) => id).join(', ')}}`
+
+        const result = applyBuilderAssistantChanges(base, proposed, subset)
+
+        expectSound(result, label)
+        expectNothingElseShows(base, result, offered, kept, label)
+        if (subset.length === 0) expect(result, label).toEqual(base)
+      }
+    })
+
+    it('makes the proposal of keeping all of them, and the copy of keeping none', () => {
+      const all = applyBuilderAssistantChanges(base, proposed, offered)
+
+      if (meanwhile) {
+        expectSound(all, 'all kept')
+      }
+      else if (scope === undefined) {
+        expect(all).toEqual(proposed)
+      }
+      else {
+        // The nodes outside the ask are the copy's, whatever the proposal said.
+        expect(nodeAt(all, 'note')).toEqual(nodeAt(base, 'note'))
+        expect(nodeAt(all, 'a')!.settings).toEqual(nodeAt(proposed, 'a')!.settings)
+      }
+      expect(applyBuilderAssistantChanges(base, proposed, [])).toEqual(base)
+    })
   })
 })

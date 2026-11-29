@@ -315,6 +315,34 @@ export function insertNode(copy: BuilderWorkingCopy, at: BuilderInsertPoint, nod
   return next
 }
 
+/**
+ * The copy with a node, everything below it and its translations (which are
+ * keyed by id, so they stay) taken out of its parent and put at `at`, among
+ * the children of another node or the sections of the document. The copy it
+ * was given when the node or the place does not exist, or the place is the
+ * node itself or inside it (a node cannot go into its own subtree).
+ */
+export function relocateNode(copy: BuilderWorkingCopy, nodeId: string, at: BuilderInsertPoint): BuilderWorkingCopy {
+  const from = placeOf(copy.draft, nodeId)
+  if (!from) return copy
+  if (at.parentId !== undefined && (!placeOf(copy.draft, at.parentId) || subtree(from.node, nodeId).some(({ id }) => id === at.parentId))) return copy
+  const next = structuredClone(copy)
+  const place = placeOf(next.draft, nodeId)!
+  const node = place.node
+  place.order.splice(place.order.indexOf(nodeId), 1)
+  if (place.parent) {
+    place.parent.blocks = Object.fromEntries(Object.entries(place.parent.blocks!).filter(([id]) => id !== nodeId))
+    if (place.parent.blockOrder!.length === 0) {
+      delete place.parent.blocks
+      delete place.parent.blockOrder
+    }
+  }
+  else {
+    next.draft.sections = Object.fromEntries(Object.entries(next.draft.sections).filter(([id]) => id !== nodeId))
+  }
+  return insertNode(next, at, nodeId, node)
+}
+
 /** Why the library shows a block it cannot add there now. */
 export type BuilderLibraryRefusal = 'feature' | 'perTemplate' | 'full' | 'lists'
 

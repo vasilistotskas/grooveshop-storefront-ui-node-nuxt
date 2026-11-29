@@ -136,6 +136,8 @@ const rows = computed<ReviewRow[]>(() => assistant.changes.map((change): ReviewR
     }
     case 'visibility':
       return { id: change.id, title: t(change.hidden ? 'review.hidden' : 'review.shown', { name: nodeName(change.nodeId) }), lines: [] }
+    case 'moved':
+      return { id: change.id, title: t('review.moved', { name: nodeName(change.nodeId) }), lines: [] }
     case 'added':
       return { id: change.id, title: t('review.added', { name: nodeName(change.nodeId) }), lines: [] }
     case 'removed':
@@ -628,6 +630,7 @@ el:
     hidden: "Απόκρυψη: {name}"
     shown: "Εμφάνιση: {name}"
     added: "Νέο στοιχείο: {name}"
+    moved: "Μετακίνηση: {name}"
     removed: "Αφαίρεση: {name}"
     order: "Νέα σειρά στο: {name}"
   ideas:
@@ -732,6 +735,7 @@ en:
     hidden: "Hide: {name}"
     shown: "Show: {name}"
     added: "New item: {name}"
+    moved: "Move: {name}"
     removed: "Remove: {name}"
     order: "New order in: {name}"
   ideas:

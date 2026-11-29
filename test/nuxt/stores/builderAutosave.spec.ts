@@ -406,6 +406,63 @@ describe('the autosave', () => {
     })
   })
 
+  describe('the assistant\'s mark on a save', () => {
+    const marked = () => saves().map(call => 'assistant' in call.options.body)
+
+    it('rides on the save of a Keep that changed the document, and on that one alone', async () => {
+      const editor = await openHome()
+      const autosave = useBuilderAutosaveStore()
+
+      expect(await autosave.keepFromAssistant(HOME, () => {
+        changeOnce(editor)
+        return true
+      })).toBe(true)
+      changeOnce(editor, false)
+      await vi.advanceTimersByTimeAsync(BUILDER_AUTOSAVE_DELAY_MS)
+
+      expect(marked()).toEqual([true, false])
+    })
+
+    it('is not given to the person\'s next save by a Keep that changed nothing', async () => {
+      const editor = await openHome()
+      const autosave = useBuilderAutosaveStore()
+
+      expect(await autosave.keepFromAssistant(HOME, () => false)).toBe(true)
+      changeOnce(editor)
+      await vi.advanceTimersByTimeAsync(BUILDER_AUTOSAVE_DELAY_MS)
+
+      expect(marked()).toEqual([false])
+    })
+
+    it('is dropped when the save it rode on turns out to have nothing to send, and when the document is settled by taking theirs', async () => {
+      const editor = await openHome()
+      const autosave = useBuilderAutosaveStore()
+      api.routes({ [LIST]: [row], [DETAIL]: envelope(3), [DRAFT]: failWith(503) })
+      await autosave.keepFromAssistant(HOME, () => {
+        changeOnce(editor)
+        return true
+      })
+      expect(autosave.stateOf(HOME)).toBe('retrying')
+      // The person undoes the Keep: the retry finds nothing to send.
+      editor.undo()
+      api.routes({ [LIST]: [row], [DETAIL]: envelope(3), [DRAFT]: (_url: string, options: { body: unknown }) => envelope(4, { draft: (options.body as { draft: unknown }).draft }) })
+      await vi.advanceTimersByTimeAsync(BUILDER_AUTOSAVE_RETRY_MS[0]!)
+      changeOnce(editor)
+      await vi.advanceTimersByTimeAsync(BUILDER_AUTOSAVE_DELAY_MS)
+
+      expect(marked().at(-1)).toBe(false)
+
+      await autosave.keepFromAssistant(HOME, () => {
+        changeOnce(editor, false)
+        return true
+      })
+      autosave.settled(HOME)
+      changeOnce(editor)
+      await vi.advanceTimersByTimeAsync(BUILDER_AUTOSAVE_DELAY_MS)
+      expect(marked().at(-1)).toBe(false)
+    })
+  })
+
   it('reports the most urgent state of all documents', async () => {
     const editor = await openHome()
     const autosave = useBuilderAutosaveStore()

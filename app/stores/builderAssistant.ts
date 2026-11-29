@@ -353,10 +353,12 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
         const copy = editor.opened[turn.documentKey]?.copy
         if (!copy || stale.value || asked.value !== turn) return false
         const next = applyBuilderAssistantChanges(copy, target, kept)
+        settled.value = new Set([...settled.value, ...kept.map(change => change.id)])
+        // A Keep that changes nothing (a move into a node's own subtree, a node already gone) must not mark the person's next save as the assistant's.
+        if (sameWorkingCopy(copy, next)) return false
         editor.change(turn.documentKey, next)
         // What was kept is the person's now: it does not make the rest out of date.
         asked.value = { ...turn, snapshot: builderAssistantSnapshot(next, turn.nodeId) }
-        settled.value = new Set([...settled.value, ...kept.map(change => change.id)])
         return true
       })
       keepRefused.value = !saved

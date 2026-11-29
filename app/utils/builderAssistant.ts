@@ -76,6 +76,7 @@ export type BuilderAssistantChange
     | { kind: 'visibility', id: string, nodeId: string, hidden: boolean }
     | { kind: 'order', id: string, parentId?: string, before: string[], after: string[] }
     | { kind: 'added', id: string, nodeId: string, parentId?: string, index: number }
+    | { kind: 'moved', id: string, nodeId: string, parentId?: string, index: number }
     | { kind: 'removed', id: string, nodeId: string }
 
 /** Whether a value says nothing: a setting that holds it is absent (`setNodeSetting`). */
@@ -118,9 +119,10 @@ const childIds = (copy: BuilderWorkingCopy, parentId: string | undefined): strin
 /**
  * What the assistant's `proposed` copy changes in the person's `current`
  * one: every setting (with its translations, in every language), whether a
- * node is hidden, which nodes were added or removed (a node that changed
- * its parent is both), and the order of the nodes both copies list under one
- * parent. Nothing for what is the same. A setting is `translatable` when its
+ * node is hidden, which nodes were added (the copy has no such id) or removed
+ * (the proposal has none), which were moved to another parent (with everything
+ * below them), and the order of the nodes both copies list under one parent.
+ * Nothing for what is the same. A setting is `translatable` when its
  * block (or the document's root) writes it per language: only those carry
  * translations; any other is one value, the same in every language.
  */
@@ -164,11 +166,12 @@ export function builderAssistantChanges(
   changes.push(...settingChanges(BUILDER_DOCUMENT_NODE_ID))
   for (const [id, entry] of after) {
     const was = before.get(id)
-    if (!was || was.parentId !== entry.parentId) {
-      if (was) changes.push({ kind: 'removed', id: `removed:${id}`, nodeId: id })
-      changes.push({ kind: 'added', id: `added:${id}`, nodeId: id, parentId: entry.parentId, index: childIds(proposed, entry.parentId).indexOf(id) })
+    const index = childIds(proposed, entry.parentId).indexOf(id)
+    if (!was) {
+      changes.push({ kind: 'added', id: `added:${id}`, nodeId: id, parentId: entry.parentId, index })
       continue
     }
+    if (was.parentId !== entry.parentId) changes.push({ kind: 'moved', id: `moved:${id}`, nodeId: id, parentId: entry.parentId, index })
     changes.push(...settingChanges(id))
     if ((was.node.disabled === true) !== (entry.node.disabled === true)) {
       changes.push({ kind: 'visibility', id: `visibility:${id}`, nodeId: id, hidden: entry.node.disabled === true })
@@ -214,89 +217,102 @@ function withDocumentSetting(copy: BuilderWorkingCopy, name: string, value: unkn
   return next
 }
 
-/** A node and every node below it, depth first. */
-function nodeIds(id: string, node: BuilderNode): string[] {
-  return [id, ...(node.blockOrder ?? []).flatMap(childId => nodeIds(childId, node.blocks![childId]!))]
-}
-
-/** The node without the blocks `keep` says no to, at any depth. */
-function pruned(node: BuilderNode, keep: (id: string) => boolean): BuilderNode {
-  const clone = structuredClone(node)
-  const order = (node.blockOrder ?? []).filter(keep)
-  delete clone.blocks
-  delete clone.blockOrder
-  if (order.length > 0) {
-    clone.blocks = Object.fromEntries(order.map(id => [id, pruned(node.blocks![id]!, keep)]))
-    clone.blockOrder = order
-  }
-  return clone
-}
-
 /**
  * `current` with the `changes` the person kept applied, read from the
  * assistant's `proposed` copy for what a change adds. Each change is applied
- * to the copy the person holds NOW, so what they edited elsewhere stays:
- * removals first, then additions (a node whose own addition was not kept is
- * never put back, and a node the copy has already, which is also how a move
- * whose removal was not kept looks, is not put in twice, so an id has one
- * parent), then settings, visibility and order. An order
- * lists the nodes both copies have under the parent in the order proposed,
- * the kept additions among them at their proposed places, and a node only the
- * person's copy has after the one it followed.
+ * to the copy the person holds NOW, so what they edited elsewhere stays, and
+ * every node keeps exactly one parent:
+ * - a node is placed parent first: an added node (alone: what is below it is
+ *   its own additions) or a moved one (with everything below it as the
+ *   person's copy has it, translations included); an id the copy holds already
+ *   is never added, and a node is never moved into its own subtree;
+ * - settings and visibility apply to nodes the copy holds;
+ * - removals come last, so a node moved out of a removed one is not lost;
+ * - a parent that gained nodes, or whose order is kept, is arranged as the
+ *   proposal lists it: kept order changes as proposed (a node only the
+ *   person's copy has stays after the one it followed), arrivals after their
+ *   proposed predecessor among the nodes already there.
  */
 export function applyBuilderAssistantChanges(current: BuilderWorkingCopy, proposed: BuilderWorkingCopy, changes: readonly BuilderAssistantChange[]): BuilderWorkingCopy {
   let copy = current
-  for (const change of changes) {
-    if (change.kind === 'removed') copy = removeNode(copy, change.nodeId)
-  }
   const proposedNodes = new Map(builderDocumentNodes(proposed.draft).map(entry => [entry.id, entry]))
   const depthOf = (id: string): number => {
     const parentId = proposedNodes.get(id)?.parentId
     return parentId === undefined ? 0 : 1 + depthOf(parentId)
   }
-  const keptAdded = new Set(changes.flatMap(change => change.kind === 'added' ? [change.nodeId] : []))
-  const added = changes.filter(change => change.kind === 'added').toSorted((a, b) => depthOf(a.nodeId) - depthOf(b.nodeId) || a.index - b.index)
-  for (const change of added) {
-    const proposedNode = proposedNodes.get(change.nodeId)?.node
-    if (!proposedNode || findBuilderNode(copy.draft, change.nodeId)) continue
-    // A node the copy holds elsewhere moves here only with its removal kept (applied above); otherwise it stays where it is.
-    const here = new Set(builderDocumentNodes(copy.draft).map(entry => entry.id))
-    const node = pruned(proposedNode, id => keptAdded.has(id) && !here.has(id))
-    copy = insertNode(copy, { parentId: change.parentId, index: change.index }, change.nodeId, node)
-    if (!findBuilderNode(copy.draft, change.nodeId)) continue
-    const overlay = structuredClone(copy)
-    const own = new Set(nodeIds(change.nodeId, node))
-    for (const [locale, nodes] of Object.entries(proposed.i18n)) {
-      const texts = Object.fromEntries(Object.entries(nodes).filter(([id]) => own.has(id)))
-      if (Object.keys(texts).length > 0) overlay.i18n[locale] = { ...overlay.i18n[locale], ...texts }
+  const arrivals = new Map<string | undefined, Set<string>>()
+  const placements = changes.filter(change => change.kind === 'added' || change.kind === 'moved').toSorted((a, b) => depthOf(a.nodeId) - depthOf(b.nodeId) || a.index - b.index)
+  for (const change of placements) {
+    const at = { parentId: change.parentId, index: Number.MAX_SAFE_INTEGER }
+    if (change.kind === 'added') {
+      const proposedNode = proposedNodes.get(change.nodeId)?.node
+      if (!proposedNode || findBuilderNode(copy.draft, change.nodeId)) continue
+      const alone = structuredClone(proposedNode)
+      delete alone.blocks
+      delete alone.blockOrder
+      copy = insertNode(copy, at, change.nodeId, alone)
+      if (!findBuilderNode(copy.draft, change.nodeId)) continue
+      const overlay = structuredClone(copy)
+      for (const [locale, nodes] of Object.entries(proposed.i18n)) {
+        if (nodes[change.nodeId]) overlay.i18n[locale] = { ...overlay.i18n[locale], [change.nodeId]: nodes[change.nodeId]! }
+      }
+      copy = overlay
     }
-    copy = overlay
+    else {
+      copy = relocateNode(copy, change.nodeId, at)
+      if (builderNodePosition(copy, change.nodeId)?.parentId !== change.parentId) continue
+    }
+    arrivals.set(change.parentId, (arrivals.get(change.parentId) ?? new Set()).add(change.nodeId))
   }
   for (const change of changes) {
     if (change.kind === 'setting') {
-      copy = change.nodeId === BUILDER_DOCUMENT_NODE_ID
-        ? withDocumentSetting(copy, change.name, change.after)
-        : setNodeSetting(copy, change.nodeId, change.name, change.after)
-      copy = withTranslations(copy, change.nodeId, change.name, change.translations)
+      if (change.nodeId === BUILDER_DOCUMENT_NODE_ID) {
+        copy = withTranslations(withDocumentSetting(copy, change.name, change.after), change.nodeId, change.name, change.translations)
+      }
+      else if (findBuilderNode(copy.draft, change.nodeId)) {
+        copy = withTranslations(setNodeSetting(copy, change.nodeId, change.name, change.after), change.nodeId, change.name, change.translations)
+      }
     }
     else if (change.kind === 'visibility') {
       copy = setNodeHidden(copy, change.nodeId, change.hidden)
     }
   }
   for (const change of changes) {
-    if (change.kind !== 'order') continue
-    const now = childIds(copy, change.parentId)
-    const proposedOrder = childIds(proposed, change.parentId).filter(id => now.includes(id))
-    const placed = [...proposedOrder]
+    if (change.kind === 'removed') copy = removeNode(copy, change.nodeId)
+  }
+  const orderKept = new Set(changes.flatMap(change => change.kind === 'order' ? [change.parentId] : []))
+  for (const parentId of new Set([...arrivals.keys(), ...orderKept])) {
+    copy = arrangeChildren(copy, proposed, parentId, arrivals.get(parentId) ?? new Set(), orderKept.has(parentId))
+  }
+  return copy
+}
+
+/**
+ * The children of `parentId` in the order the proposal lists them, as far as
+ * the copy holds them. With the proposal's order kept, every node is where the
+ * proposal puts it; otherwise the nodes already there keep their order and the
+ * `arrivals` go after their predecessor in the proposal. A node only the
+ * person's copy has stays after the one it followed.
+ */
+function arrangeChildren(copy: BuilderWorkingCopy, proposed: BuilderWorkingCopy, parentId: string | undefined, arrivals: ReadonlySet<string>, orderKept: boolean): BuilderWorkingCopy {
+  const now = childIds(copy, parentId)
+  const proposedOrder = childIds(proposed, parentId)
+  if (orderKept) {
+    const placed = proposedOrder.filter(id => now.includes(id))
     for (const [index, id] of now.entries()) {
-      if (proposedOrder.includes(id)) continue
-      // A node the proposal does not list stays after the one it followed.
+      if (placed.includes(id)) continue
       const before = now[index - 1]
       placed.splice(before === undefined ? 0 : placed.indexOf(before) + 1, 0, id)
     }
-    copy = setNodeOrder(copy, change.parentId, placed)
+    return setNodeOrder(copy, parentId, placed)
   }
-  return copy
+  const result = now.filter(id => !arrivals.has(id))
+  for (const [index, id] of proposedOrder.entries()) {
+    if (!arrivals.has(id) || !now.includes(id)) continue
+    const predecessor = proposedOrder.slice(0, index).findLast(other => result.includes(other))
+    result.splice(predecessor === undefined ? 0 : result.indexOf(predecessor) + 1, 0, id)
+  }
+  return setNodeOrder(copy, parentId, result)
 }
 
 /**
