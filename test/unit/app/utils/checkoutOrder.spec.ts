@@ -498,7 +498,6 @@ describe('buildOrderCreateBody', () => {
       expect(body.expectedTotal).toBe(expectedTotal)
       expect(body.expectedCartDigest).toBe(CART_DIGEST)
     })
-
   })
 
   describe('quoteRequestOf', () => {
