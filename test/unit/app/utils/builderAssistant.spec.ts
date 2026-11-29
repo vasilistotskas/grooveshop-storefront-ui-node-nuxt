@@ -583,71 +583,74 @@ describe('keeping any subset of the changes', () => {
     return parentId === undefined ? [] : [parentId, ...ancestors(copy, parentId)]
   }
 
-  /** Every way a document can be left in two minds, for one result. */
-  function expectSound(result: BuilderWorkingCopy, label: string) {
+  /** Every way a document can be left in two minds, for one result: what is wrong, in words. */
+  function soundProblems(result: BuilderWorkingCopy, label: string): string[] {
+    const problems: string[] = []
     const all = ids(result)
-    expect(new Set(all).size, `${label}: an id has two parents`).toBe(all.length)
-    expect([...result.draft.order].toSorted(), `${label}: the sections' order`).toEqual(Object.keys(result.draft.sections).toSorted())
+    if (new Set(all).size !== all.length) problems.push(`${label}: an id has two parents`)
+    if (result.draft.order.toSorted().join() !== Object.keys(result.draft.sections).toSorted().join()) problems.push(`${label}: the sections' order`)
     for (const { id, node } of walk(result)) {
-      expect([...(node.blockOrder ?? [])].toSorted(), `${label}: the order of ${id}`).toEqual(Object.keys(node.blocks ?? {}).toSorted())
-      expect(Boolean(node.blocks) === Boolean(node.blockOrder), `${label}: ${id} holds blocks and an order together`).toBe(true)
+      if ((node.blockOrder ?? []).toSorted().join() !== Object.keys(node.blocks ?? {}).toSorted().join()) problems.push(`${label}: the order of ${id}`)
+      if (Boolean(node.blocks) !== Boolean(node.blockOrder)) problems.push(`${label}: ${id} holds blocks and an order apart`)
     }
     for (const [locale, nodes] of Object.entries(result.i18n)) {
-      for (const id of Object.keys(nodes)) expect(id === BUILDER_DOCUMENT_NODE_ID || all.includes(id), `${label}: a ${locale} text of the missing ${id}`).toBe(true)
+      for (const id of Object.keys(nodes)) {
+        if (id !== BUILDER_DOCUMENT_NODE_ID && !all.includes(id)) problems.push(`${label}: a ${locale} text of the missing ${id}`)
+      }
     }
     const skipped: unknown[] = []
     parseDocument(result.draft, 'page', registry, { featureOn: () => true, onSkip: skip => skipped.push(skip) })
-    expect(skipped, `${label}: the storefront's own parse`).toEqual([])
+    if (skipped.length > 0) problems.push(`${label}: the storefront's own parse skipped ${JSON.stringify(skipped)}`)
+    return problems
   }
 
-  function expectNothingElseShows(base: BuilderWorkingCopy, result: BuilderWorkingCopy, changes: readonly BuilderAssistantChange[], kept: ReadonlySet<string>, label: string) {
+  /** What shows although it was not kept, or is gone although nothing kept took it: what is wrong, in words. */
+  function leakProblems(base: BuilderWorkingCopy, result: BuilderWorkingCopy, changes: readonly BuilderAssistantChange[], kept: ReadonlySet<string>, label: string): string[] {
+    const problems: string[] = []
+    const differ = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b)
     // No node is lost but by a removal that was kept (its own, or its parent's when it was not moved out), and none appears but by an addition that was kept.
     for (const id of ids(base)) {
       const removedWith = [id, ...ancestors(base, id)].some(removed => kept.has(`removed:${removed}`)) && !kept.has(`moved:${id}`)
-      if (!removedWith) expect(has(result, id), `${label}: ${id} was lost`).toBe(true)
+      if (!removedWith && !has(result, id)) problems.push(`${label}: ${id} was lost`)
     }
     for (const id of ids(result)) {
-      if (!has(base, id)) expect(kept.has(`added:${id}`), `${label}: ${id} appeared`).toBe(true)
+      if (!has(base, id) && !kept.has(`added:${id}`)) problems.push(`${label}: ${id} appeared`)
     }
     // A node nothing kept touches is the person's, as it was.
     for (const id of ids(base)) {
       if (!has(result, id) || [...kept].some(key => key.startsWith(`setting:${id}:`))) continue
-      expect(nodeAt(result, id)!.settings, `${label}: the settings of ${id}`).toEqual(nodeAt(base, id)!.settings)
+      if (differ(nodeAt(result, id)!.settings, nodeAt(base, id)!.settings)) problems.push(`${label}: the settings of ${id}`)
     }
     for (const change of changes.filter(({ id }) => !kept.has(id))) {
       const where = `${label}: ${change.id} was not kept`
       if (change.kind === 'setting') {
-        const was = change.nodeId === BUILDER_DOCUMENT_NODE_ID ? base.draft.settings ?? {} : nodeAt(base, change.nodeId)?.settings ?? {}
-        const now = change.nodeId === BUILDER_DOCUMENT_NODE_ID ? result.draft.settings ?? {} : nodeAt(result, change.nodeId)?.settings
-        if (now) expect(now[change.name], where).toEqual(was[change.name])
+        const isDocument = change.nodeId === BUILDER_DOCUMENT_NODE_ID
+        const was = isDocument ? base.draft.settings ?? {} : nodeAt(base, change.nodeId)?.settings ?? {}
+        const now = isDocument ? result.draft.settings ?? {} : nodeAt(result, change.nodeId)?.settings
+        if (now && differ(now[change.name], was[change.name])) problems.push(`${where}: its value shows`)
         for (const { locale } of change.translations) {
-          if (change.nodeId === BUILDER_DOCUMENT_NODE_ID || has(result, change.nodeId)) {
-            const only = (copy: BuilderWorkingCopy) => Object.fromEntries(Object.entries(slice(copy, locale, change.nodeId)).filter(([pointer]) => pointer === `/${change.name}`))
-            expect(only(result), where).toEqual(only(base))
-          }
+          const only = (copy: BuilderWorkingCopy) => Object.entries(slice(copy, locale, change.nodeId)).filter(([pointer]) => pointer === `/${change.name}`)
+          if ((isDocument || has(result, change.nodeId)) && differ(only(result), only(base))) problems.push(`${where}: its ${locale} text shows`)
         }
       }
       else if (change.kind === 'visibility') {
         const now = nodeAt(result, change.nodeId)
-        if (now) expect(now.disabled === true, where).toBe(nodeAt(base, change.nodeId)!.disabled === true)
+        if (now && (now.disabled === true) !== (nodeAt(base, change.nodeId)!.disabled === true)) problems.push(`${where}: it shows`)
       }
       else if (change.kind === 'moved') {
-        if (has(result, change.nodeId)) expect(parentOf(result, change.nodeId), where).toBe(parentOf(base, change.nodeId))
+        if (has(result, change.nodeId) && parentOf(result, change.nodeId) !== parentOf(base, change.nodeId)) problems.push(`${where}: the node moved`)
       }
       else if (change.kind === 'added') {
-        if (!has(base, change.nodeId)) expect(has(result, change.nodeId), where).toBe(false)
+        if (!has(base, change.nodeId) && has(result, change.nodeId)) problems.push(`${where}: the node is there`)
       }
-      else if (change.kind === 'removed') {
-        const takenOut = ancestors(base, change.nodeId).some(ancestor => kept.has(`removed:${ancestor}`)) && !kept.has(`moved:${change.nodeId}`)
-        if (!takenOut) expect(has(result, change.nodeId), where).toBe(true)
-      }
-      else {
+      else if (change.kind === 'order') {
         const listOf = (copy: BuilderWorkingCopy) => change.parentId === undefined ? copy.draft.order : nodeAt(copy, change.parentId)?.blockOrder ?? []
-        const kept_ = listOf(result)
-        const sharedBase = listOf(base).filter(id => kept_.includes(id) && parentOf(base, id) === parentOf(result, id))
-        expect(kept_.filter(id => sharedBase.includes(id)), where).toEqual(sharedBase)
+        const now = listOf(result)
+        const shared = listOf(base).filter(id => now.includes(id) && parentOf(base, id) === parentOf(result, id))
+        if (differ(now.filter(id => shared.includes(id)), shared)) problems.push(`${where}: the order changed`)
       }
     }
+    return problems
   }
 
   describe.each(fixtures)('$name', ({ base: written, proposed, scope, meanwhile }) => {
@@ -664,34 +667,32 @@ describe('keeping any subset of the changes', () => {
     })
 
     it('leaves a sound document, and nothing that was not kept, for every subset of the changes', () => {
+      const problems: string[] = []
       for (let mask = 0; mask < 2 ** offered.length; mask++) {
         const subset = offered.filter((_, index) => (mask >> index) & 1)
         const kept = new Set(subset.map(({ id }) => id))
         const label = `{${subset.map(({ id }) => id).join(', ')}}`
-
         const result = applyBuilderAssistantChanges(base, proposed, subset)
 
-        expectSound(result, label)
-        expectNothingElseShows(base, result, offered, kept, label)
-        if (subset.length === 0) expect(result, label).toEqual(base)
+        problems.push(...soundProblems(result, label), ...leakProblems(base, result, offered, kept, label))
       }
+
+      expect(problems).toEqual([])
     })
 
-    it('makes the proposal of keeping all of them, and the copy of keeping none', () => {
+    it('leaves the copy as it is when nothing is kept', () => {
+      expect(applyBuilderAssistantChanges(base, proposed, [])).toEqual(base)
+    })
+
+    it.runIf(!meanwhile && scope === undefined)('makes the proposal of keeping all of them', () => {
+      expect(applyBuilderAssistantChanges(base, proposed, offered)).toEqual(proposed)
+    })
+
+    it.runIf(scope !== undefined)('leaves the nodes outside the ask as the copy has them, whatever the proposal said', () => {
       const all = applyBuilderAssistantChanges(base, proposed, offered)
 
-      if (meanwhile) {
-        expectSound(all, 'all kept')
-      }
-      else if (scope === undefined) {
-        expect(all).toEqual(proposed)
-      }
-      else {
-        // The nodes outside the ask are the copy's, whatever the proposal said.
-        expect(nodeAt(all, 'note')).toEqual(nodeAt(base, 'note'))
-        expect(nodeAt(all, 'a')!.settings).toEqual(nodeAt(proposed, 'a')!.settings)
-      }
-      expect(applyBuilderAssistantChanges(base, proposed, [])).toEqual(base)
+      expect(nodeAt(all, 'note')).toEqual(nodeAt(base, 'note'))
+      expect(nodeAt(all, 'a')!.settings).toEqual(nodeAt(proposed, 'a')!.settings)
     })
   })
 })
