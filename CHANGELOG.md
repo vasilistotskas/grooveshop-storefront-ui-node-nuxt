@@ -1,3 +1,10 @@
+# [3.363.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.362.0...v3.363.0) (2026-11-29)
+
+
+### Features
+
+* **builder:** the editor sends the revisions the person reviewed ([#535](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/535)) ([1efc535](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/1efc53504f2b19269240920f7e69f81f2d539985))
+
 # [3.362.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.361.2...v3.362.0) (2026-11-28)
 
 
