@@ -188,8 +188,8 @@ describe('describeApiErrorWith', () => {
     expect(describe_({ status: 429, data: { statusCode: 429, statusMessage: 'Too Many Requests' } }).description).toBe('Πολλές αιτήσεις.')
   })
 
-  it('never shows transport text: error.message and statusMessage', () => {
-    const error = Object.assign(new Error('[POST] "/api/x": 400 Bad Request'), { ...forwarded(400, undefined), statusMessage: 'Bad Request' })
+  it('never shows transport text: error.message and statusText', () => {
+    const error = Object.assign(new Error('[POST] "/api/x": 400 Bad Request'), { ...forwarded(400, undefined), statusText: 'Bad Request' })
 
     expect(describe_(error).description).not.toMatch(/POST|Bad Request/)
   })

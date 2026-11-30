@@ -15,7 +15,7 @@ let fail = false
 let values = makePublicValues()
 registerEndpoint('/api/settings/public', () => {
   calls++
-  if (fail) throw createError({ statusCode: 503 })
+  if (fail) throw createError({ status: 503 })
   return { settings: {}, values }
 })
 

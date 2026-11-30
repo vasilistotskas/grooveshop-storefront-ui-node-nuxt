@@ -129,7 +129,7 @@ describe('Storefront/BlogCategory', () => {
     await mountSuspended(Parent, { route: false })
     await flushPromises()
 
-    expect(captured).toMatchObject({ statusCode: 404 })
+    expect(captured).toMatchObject({ status: 404 })
   })
 
   describe('og:image size', () => {
@@ -219,6 +219,6 @@ describe('webside Storefront/BlogCategory', () => {
     await mountSuspended(Parent, { route: false })
     await flushPromises()
 
-    expect(captured).toMatchObject({ statusCode: 404 })
+    expect(captured).toMatchObject({ status: 404 })
   })
 })

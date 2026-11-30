@@ -89,7 +89,7 @@ export async function useBlogAuthorPage(options: {
 
   if (error.value || !author.value) {
     throw createError({
-      statusCode: 404,
+      status: 404,
       message: t('error.page.not.found'),
     })
   }

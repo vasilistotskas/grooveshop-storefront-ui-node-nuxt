@@ -65,7 +65,7 @@ beforeEach(() => {
   clearNuxtData('account-quick-menu-summary')
   registerEndpoint('/api/user/account/summary', () => {
     state.calls += 1
-    if (state.response.kind === 'fail') throw createError({ statusCode: 500, statusMessage: 'down' })
+    if (state.response.kind === 'fail') throw createError({ status: 500, statusText: 'down' })
     return state.summary
   })
 })

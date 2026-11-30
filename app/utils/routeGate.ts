@@ -13,6 +13,6 @@ export function createFeatureGate(name: StoreFeatureName) {
   return defineNuxtRouteMiddleware(() => {
     if (useStoreFeature(name).value) return
 
-    throw createError({ statusCode: 404, statusMessage: 'Not Found' })
+    throw createError({ status: 404, statusText: 'Not Found' })
   })
 }

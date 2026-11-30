@@ -166,10 +166,10 @@ describe('useB2BPricing', () => {
   it.each([
     [404, 'the runtime gate is off'],
     [403, 'the caller is outside the program'],
-  ])('halts for the session on a %i (%s)', async (statusCode) => {
+  ])('halts for the session on a %i (%s)', async (status) => {
     setLoggedIn(true)
     setTenantFeatures({ wholesale: true })
-    api.routes({ '/api/b2b/prices': failWith(statusCode) })
+    api.routes({ '/api/b2b/prices': failWith(status) })
 
     const { register, active } = b2bPricing()
     register(1)

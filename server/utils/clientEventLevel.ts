@@ -26,7 +26,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 export function isConnectionFailure(error: unknown, depth = 0): boolean {
   if (!isRecord(error) || depth > MAX_CAUSE_DEPTH) return false
-  if (typeof error.status === 'number' || typeof error.statusCode === 'number') return false
+  if (typeof error.status === 'number') return false
   const message = typeof error.message === 'string' ? error.message : ''
   if (error.name === 'ChunkLoadError' || isChunkLoadMessage(message) || isNoResponseMessage(message)) return true
   return isConnectionFailure(error.cause, depth + 1)

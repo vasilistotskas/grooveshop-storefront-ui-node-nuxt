@@ -16,9 +16,9 @@ export type BuilderSessionStatus
  */
 export function builderSessionFailure(error: unknown): Exclude<BuilderSessionStatus, 'loading' | 'signedIn'> {
   if (typeof error !== 'object' || error === null) return 'error'
-  const statusCode = 'statusCode' in error ? error.statusCode : undefined
-  if (statusCode === 401) return 'signedOut'
+  const status = 'status' in error ? error.status : undefined
+  if (status === 401) return 'signedOut'
   const data = 'data' in error ? error.data : undefined
   const code = typeof data === 'object' && data !== null && 'code' in data ? data.code : undefined
-  return statusCode === 400 && code === 'invalid_ticket' ? 'invalidTicket' : 'error'
+  return status === 400 && code === 'invalid_ticket' ? 'invalidTicket' : 'error'
 }

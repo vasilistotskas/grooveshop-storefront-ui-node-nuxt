@@ -220,14 +220,14 @@ describe('useAllAuthAuthentication', () => {
         signedOut()
       })
 
-      await expect(call(useAllAuthAuthentication())).rejects.toMatchObject({ statusCode: 400 })
+      await expect(call(useAllAuthAuthentication())).rejects.toMatchObject({ status: 400 })
       expect(api.callsTo(`${AUTH}/session`).map(c => c.options.method)).toEqual(['DELETE'])
     })
 
     it('still fails on any other error without touching the session', async () => {
       api.mockImplementation(async () => wrongPassword())
 
-      await expect(call(useAllAuthAuthentication())).rejects.toMatchObject({ statusCode: 400 })
+      await expect(call(useAllAuthAuthentication())).rejects.toMatchObject({ status: 400 })
       expect(api.callsTo(`${AUTH}/session`)).toEqual([])
     })
   })

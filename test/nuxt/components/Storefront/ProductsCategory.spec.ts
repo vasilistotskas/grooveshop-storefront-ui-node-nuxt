@@ -192,8 +192,8 @@ describe.each(trees(ProductsCategory, WebsideProductsCategory))('$tree Storefron
     [404, 404],
     [500, 503],
     [502, 503],
-  ])('is a %i for a category Django answers %i for', async (statusCode, expected) => {
-    api.routes({ '/api/products/categories/5': failWith(statusCode) })
+  ])('is a %i for a category Django answers %i for', async (status, expected) => {
+    api.routes({ '/api/products/categories/5': failWith(status) })
     let captured: unknown
     const Parent = defineComponent({
       setup() {
@@ -208,6 +208,6 @@ describe.each(trees(ProductsCategory, WebsideProductsCategory))('$tree Storefron
     await mountSuspended(Parent, { route: false, global: { stubs } })
     await flushPromises()
 
-    expect(captured).toMatchObject({ statusCode: expected })
+    expect(captured).toMatchObject({ status: expected })
   })
 })

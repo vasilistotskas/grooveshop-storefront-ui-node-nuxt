@@ -95,7 +95,7 @@ describe('useLoyalty', () => {
     it('rejects when the points cannot be read', async () => {
       api.routes({ '/api/loyalty/product/points': failWith(503) })
 
-      await expect(useLoyalty().fetchPointsPerProduct([7])).rejects.toMatchObject({ statusCode: 503 })
+      await expect(useLoyalty().fetchPointsPerProduct([7])).rejects.toMatchObject({ status: 503 })
     })
 
     it('asks nothing for no products', async () => {

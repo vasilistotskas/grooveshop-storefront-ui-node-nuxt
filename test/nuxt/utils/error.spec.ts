@@ -31,7 +31,7 @@ describe('handleAllAuthClientError', () => {
   })
 
   it('tells the shopper when allauth gave no answer at all', () => {
-    const failure = Object.assign(new Error('fetch failed'), { statusCode: 502 })
+    const failure = Object.assign(new Error('fetch failed'), { status: 502 })
 
     handleAllAuthClientError(failure)
 

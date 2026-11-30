@@ -128,7 +128,7 @@ describe('Account/subscriptions/SubscriptionTopicsList', () => {
       [TOPICS]: page([OFFERS]),
       [MINE]: page([]),
       '/api/subscriptions/topics/*': () => {
-        throw Object.assign(new Error('Bad Gateway'), { statusCode: 502 })
+        throw Object.assign(new Error('Bad Gateway'), { status: 502 })
       },
     })
 

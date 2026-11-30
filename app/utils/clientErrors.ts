@@ -13,8 +13,8 @@ export type SerializedClientError = {
   name?: string
   message: string
   stack?: string
-  statusCode?: number
-  statusMessage?: string
+  status?: number
+  statusText?: string
   /** The failed `/api` response's request id, to join this report to the server and Django lines. */
   requestId?: string
 }
@@ -95,8 +95,8 @@ export function serializeClientError(error: unknown): SerializedClientError {
   const serialized: SerializedClientError = { message: redact(message).slice(0, MAX_ERROR_MESSAGE_LENGTH) }
   if (typeof error.name === 'string') serialized.name = error.name
   if (typeof error.stack === 'string') serialized.stack = boundedStack(error.stack)
-  if (typeof error.statusCode === 'number') serialized.statusCode = error.statusCode
-  if (typeof error.statusMessage === 'string') serialized.statusMessage = redact(error.statusMessage).slice(0, MAX_ERROR_MESSAGE_LENGTH)
+  if (typeof error.status === 'number') serialized.status = error.status
+  if (typeof error.statusText === 'string') serialized.statusText = redact(error.statusText).slice(0, MAX_ERROR_MESSAGE_LENGTH)
   const requestId = requestIdOf(error)
   if (requestId) serialized.requestId = requestId.slice(0, MAX_ERROR_MESSAGE_LENGTH)
   return serialized

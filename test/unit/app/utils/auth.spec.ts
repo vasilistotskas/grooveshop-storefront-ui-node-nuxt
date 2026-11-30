@@ -149,7 +149,7 @@ describe('Utils - Auth', () => {
   })
 
   // The thrown $fetch error's real shape: error.data is Nitro's error wrapper
-  // (`statusCode`, not `status`), and the allauth payload sits at
+  // (`status`, not `status`), and the allauth payload sits at
   // error.data.data. Build it that way so the tests match production.
   const wrapAllAuthError = (payload: unknown) => ({
     data: { statusCode: 401, statusMessage: 'Unauthorized', data: payload },
@@ -453,7 +453,7 @@ describe('Utils - Auth', () => {
   })
 
   describe('reauthenticationRequiredFrom', () => {
-    const refused = (body: unknown) => Object.assign(new Error('Forbidden'), { statusCode: 403, data: body })
+    const refused = (body: unknown) => Object.assign(new Error('Forbidden'), { status: 403, data: body })
 
     it('reads Django\'s refusal as allauth\'s answer that asks for a confirmation', () => {
       const answer = reauthenticationRequiredFrom(refused({

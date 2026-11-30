@@ -114,7 +114,7 @@ describe.each(trees(QuantitySelector, WebsideQuantitySelector))('$tree Quantity/
       '/api/cart': () => cartWith(serverQuantity),
       '/api/cart/items/1': () => {
         throw Object.assign(new Error('Bad Request'), {
-          statusCode: 400,
+          status: 400,
           data: { nonFieldErrors: ['Διαθέσιμα μόνο 3 τεμάχια'] },
         })
       },

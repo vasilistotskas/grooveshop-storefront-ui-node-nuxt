@@ -142,7 +142,7 @@ const QUIET = ['CheckoutItems', 'CheckoutCouponInput', 'CheckoutGiftCardInput', 
  */
 const refused = (body: Record<string, unknown>, status = 400, requestId = 'req-checkout-42') => () => {
   const response = { ok: false, status, _data: body, headers: new Headers({ 'x-request-id': requestId }) }
-  throw Object.assign(new Error(`${status}`), { status, statusCode: status, response, data: body })
+  throw Object.assign(new Error(`${status}`), { status, response, data: body })
 }
 
 const t = (key: string, params: Record<string, unknown> = {}) => useNuxtApp().$i18n.t(key, params)

@@ -192,7 +192,7 @@ describe('Auth/ResendCode', () => {
   })
 
   it('asks the shopper to wait on a 429, and waits the cooldown again', async () => {
-    send.mockRejectedValue({ statusCode: 429, data: { statusCode: 429 } })
+    send.mockRejectedValue({ status: 429, data: { statusCode: 429 } })
     const wrapper = await mountResend()
     await tick(30)
 

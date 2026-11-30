@@ -131,8 +131,8 @@ export default defineEventHandler(async (event) => {
     return parsed
   }
   catch (error) {
-    if (error instanceof FetchError && (error.statusCode === 401 || error.statusCode === 403)) {
-      log.info('cart', `Auth expired (${error.statusCode}), returning empty cart`)
+    if (error instanceof FetchError && (error.status === 401 || error.status === 403)) {
+      log.info('cart', `Auth expired (${error.status}), returning empty cart`)
       return null
     }
     return handleError(event, error)

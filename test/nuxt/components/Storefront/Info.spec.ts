@@ -109,28 +109,28 @@ describe.each([
     expect(text).toContain('Αποστολές')
   })
 
-  it.each([[500], [502], [503]])('answers 503 when the upstream fails with %s', async (statusCode) => {
-    api.routes({ '/api/content-pages/shipping': failWith(statusCode) })
+  it.each([[500], [502], [503]])('answers 503 when the upstream fails with %s', async (status) => {
+    api.routes({ '/api/content-pages/shipping': failWith(status) })
 
-    expect((await render()).error).toMatchObject({ statusCode: 503 })
+    expect((await render()).error).toMatchObject({ status: 503 })
   })
 
   it('answers 404 when the upstream has no such page', async () => {
     api.routes({ '/api/content-pages/shipping': failWith(404) })
 
-    expect((await render()).error).toMatchObject({ statusCode: 404 })
+    expect((await render()).error).toMatchObject({ status: 404 })
   })
 
   it('answers 404 for the route\'s "no published page" answer', async () => {
     api.routes({ '/api/content-pages/shipping': { page: null } })
 
-    expect((await render()).error).toMatchObject({ statusCode: 404 })
+    expect((await render()).error).toMatchObject({ status: 404 })
   })
 
   it('answers 404 for a page with no body in any language it could show', async () => {
     api.routes({ '/api/content-pages/shipping': { page: page('shipping', { el: { title: 'Κενό', body: '' } }) } })
 
-    expect((await render()).error).toMatchObject({ statusCode: 404 })
+    expect((await render()).error).toMatchObject({ status: 404 })
   })
 
   it('tells the head pipeline only the locales the page is written in', async () => {

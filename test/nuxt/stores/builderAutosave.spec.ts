@@ -330,7 +330,7 @@ describe('the autosave', () => {
       const sent = reviewed(editor)
       api.routes({ [LIST]: [row], [DETAIL]: envelope(7, { updatedBy: { id: 9, name: 'Nikos' } }) })
 
-      expect(await autosave.reportReviewConflict(sent, Object.assign(new Error('Conflict'), { statusCode: 409, data: CONFLICT }))).toBe(true)
+      expect(await autosave.reportReviewConflict(sent, Object.assign(new Error('Conflict'), { status: 409, data: CONFLICT }))).toBe(true)
 
       expect(autosave.stateOf(HOME)).toBe('conflict')
       expect(autosave.conflict).toMatchObject({ key: HOME, currentRevision: 7, updatedBy: { name: 'Nikos' } })
@@ -347,7 +347,7 @@ describe('the autosave', () => {
       const sent = editor.revisionsOf([HOME, HEADER])
       api.routes({ [LIST]: [row], [DETAIL]: envelope(7), [headerDetail]: headerEnvelope(5, { updatedBy: { id: 4, name: 'Claude' } }) })
 
-      expect(await autosave.reportReviewConflict(sent, Object.assign(new Error('Conflict'), { statusCode: 409, data: CONFLICT }))).toBe(true)
+      expect(await autosave.reportReviewConflict(sent, Object.assign(new Error('Conflict'), { status: 409, data: CONFLICT }))).toBe(true)
 
       expect([autosave.stateOf(HOME), autosave.stateOf(HEADER)]).toEqual(['conflict', 'conflict'])
       expect(autosave.saves[HEADER]!.conflict).toMatchObject({ currentRevision: 5, updatedBy: { name: 'Claude' } })
@@ -369,8 +369,8 @@ describe('the autosave', () => {
       const autosave = useBuilderAutosaveStore()
       const sent = reviewed(editor)
 
-      expect(await autosave.reportReviewConflict(sent, Object.assign(new Error('Bad'), { statusCode: 400, data: { code: 'revisions_mismatch' } }))).toBe(false)
-      expect(await autosave.reportReviewConflict(sent, Object.assign(new Error('Conflict'), { statusCode: 409, data: CONFLICT }))).toBe(false)
+      expect(await autosave.reportReviewConflict(sent, Object.assign(new Error('Bad'), { status: 400, data: { code: 'revisions_mismatch' } }))).toBe(false)
+      expect(await autosave.reportReviewConflict(sent, Object.assign(new Error('Conflict'), { status: 409, data: CONFLICT }))).toBe(false)
       expect(autosave.stateOf(HOME)).toBe('saved')
     })
   })

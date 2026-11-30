@@ -24,13 +24,13 @@ describe('locale-available.global middleware', () => {
 
   it('404s a prefix the tenant does not serve, naming the locale', () => {
     expect(run('/en/products?page=2')).toThrow(expect.objectContaining({
-      statusCode: 404,
+      status: 404,
       data: { locale: 'en', path: '/en/products?page=2' },
     }))
   })
 
   it('404s the bare prefix too', () => {
-    expect(run('/en')).toThrow(expect.objectContaining({ statusCode: 404 }))
+    expect(run('/en')).toThrow(expect.objectContaining({ status: 404 }))
   })
 
   it('serves the unprefixed default locale', () => {

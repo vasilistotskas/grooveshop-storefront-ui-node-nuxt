@@ -155,7 +155,7 @@ describe.each([
 
     it('shows the failure when allauth rejects the token', async () => {
       api.routes({ [OAUTH_PARAMS]: { provider: 'google', client_id: 'cid', process: 'login' } })
-      providerToken.mockRejectedValue(Object.assign(new Error('Bad Request'), { statusCode: 400 }))
+      providerToken.mockRejectedValue(Object.assign(new Error('Bad Request'), { status: 400 }))
 
       const wrapper = await mount({ provider: 'google', process: 'login' })
 
@@ -216,7 +216,7 @@ describe.each([
 
     it('says it failed when allauth rejects the token', async () => {
       api.routes({ [OAUTH_PARAMS]: { provider: 'google', client_id: 'cid', process: 'connect' } })
-      providerToken.mockRejectedValue(Object.assign(new Error('Bad Request'), { statusCode: 400 }))
+      providerToken.mockRejectedValue(Object.assign(new Error('Bad Request'), { status: 400 }))
 
       const wrapper = await mount({ provider: 'google', process: 'connect' })
 

@@ -46,14 +46,14 @@ describe('isRateLimitedClientError', () => {
   it.each([
     ['the Nuxt proxy\'s H3 error', { data: { statusCode: 429 } }],
     ['allauth\'s own 429 body, forwarded', { data: { statusCode: 400, data: { status: 429 } } }],
-    ['a createError thrown in the app', { statusCode: 429 }],
+    ['a createError thrown in the app', { status: 429 }],
   ])('recognises %s', (_case, error) => {
     expect(isRateLimitedClientError(error)).toBe(true)
   })
 
   it.each([
-    ['another status', { statusCode: 400, data: { statusCode: 400, data: { status: 400 } } }],
-    ['429 as a string', { statusCode: '429' }],
+    ['another status', { status: 400, data: { statusCode: 400, data: { status: 400 } } }],
+    ['429 as a string', { status: '429' }],
     ['an error without status', new Error('boom')],
     ['null', null],
     ['a number', 429],
@@ -69,7 +69,7 @@ describe('isConflictClientError', () => {
 
   it.each([
     ['another allauth status', { data: { statusCode: 400, data: { status: 400 } } }],
-    ['a bare 409 without allauth\'s body', { statusCode: 409 }],
+    ['a bare 409 without allauth\'s body', { status: 409 }],
     ['an error without data', new Error('boom')],
     ['null', null],
   ])('rejects %s', (_case, error) => {

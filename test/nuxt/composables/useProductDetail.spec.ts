@@ -99,13 +99,13 @@ describe('useProductDetail', () => {
   it('is a 404 for a product Django does not have', async () => {
     serve(failWith(404))
 
-    await expect(productDetail()).rejects.toMatchObject({ statusCode: 404 })
+    await expect(productDetail()).rejects.toMatchObject({ status: 404 })
   })
 
   it('is a 503, temporary for crawlers, when Django fails', async () => {
     serve(failWith(502))
 
-    await expect(productDetail()).rejects.toMatchObject({ statusCode: 503 })
+    await expect(productDetail()).rejects.toMatchObject({ status: 503 })
   })
 
   // The Greek row is written (its description) but its name was left

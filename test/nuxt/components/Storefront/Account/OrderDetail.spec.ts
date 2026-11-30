@@ -169,7 +169,7 @@ describe.each(trees(OrderDetailPage, WebsideOrderDetailPage))('$tree Storefront/
       const wrapper = await mountPage(C)
       registerEndpoint('/api/orders/3', () => {
         fetches++
-        throw createError({ statusCode: 503 })
+        throw createError({ status: 503 })
       })
 
       await button(wrapper, payNow)!.trigger('click')
@@ -365,7 +365,7 @@ describe.each(trees(OrderDetailPage, WebsideOrderDetailPage))('$tree Storefront/
 
   it.runIf(defaultOnly)('says the parcel is with the courier when Django refuses the cancel for that', async () => {
     cancelOrder.mockRejectedValueOnce(Object.assign(new Error('Bad Request'), {
-      statusCode: 400,
+      status: 400,
       data: { detail: 'refused', error: { type: 'parcel_with_courier' } },
     }))
     const wrapper = await mountPage(C)
@@ -385,13 +385,13 @@ describe.each(trees(OrderDetailPage, WebsideOrderDetailPage))('$tree Storefront/
   it.runIf(defaultOnly).each([
     {
       name: 'the courier gives no answer',
-      statusCode: 503,
+      status: 503,
       data: { detail: 'unreachable', error: { type: 'courier_unreachable' } },
       says: 'σε λίγα λεπτά',
     },
-    { name: 'anything else fails', statusCode: 500, data: undefined, says: 'Κάτι πήγε στραβά' },
-  ])('asks to try again, and keeps the order as it was, when $name', async ({ statusCode, data, says }) => {
-    cancelOrder.mockRejectedValueOnce(Object.assign(new Error('failed'), { statusCode, data }))
+    { name: 'anything else fails', status: 500, data: undefined, says: 'Κάτι πήγε στραβά' },
+  ])('asks to try again, and keeps the order as it was, when $name', async ({ status, data, says }) => {
+    cancelOrder.mockRejectedValueOnce(Object.assign(new Error('failed'), { status, data }))
     const wrapper = await mountPage(C)
 
     await button(wrapper, 'Ακύρωση παραγγελίας')!.trigger('click')

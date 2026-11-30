@@ -39,7 +39,7 @@ let cartAfter: Cart
 function routes(extra: Record<string, unknown> = {}) {
   api.routes({
     '/api/settings/public': () => {
-      if (flags.promotionsSetting === null) throw Object.assign(new Error('Bad Gateway'), { statusCode: 502 })
+      if (flags.promotionsSetting === null) throw Object.assign(new Error('Bad Gateway'), { status: 502 })
       return { settings: { PROMOTIONS_ENABLED: flags.promotionsSetting } }
     },
     '/api/cart': () => cartAfter,

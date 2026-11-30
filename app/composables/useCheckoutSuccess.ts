@@ -23,7 +23,7 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
   const blogEnabled = useStoreFeature('blog')
   const arrival = readCheckoutArrival()
   if (!arrival) {
-    throw createError({ statusCode: 404, statusMessage: 'Missing order UUID', fatal: true })
+    throw createError({ status: 404, statusText: 'Missing order UUID', fatal: true })
   }
   const orderUUID: string = arrival.orderUuid
 
@@ -373,7 +373,7 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
   // (`GUEST_ORDER_ACCESS_DAYS`) ends here too, answering 403.
   if (!order.value || error.value) {
     throw createError({
-      statusCode: 404,
+      status: 404,
       message: t('error.page.not.found'),
       fatal: true,
     })

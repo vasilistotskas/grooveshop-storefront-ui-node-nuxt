@@ -6,7 +6,7 @@ import plugin from '~~/server/plugins/redirect-errors'
 
 /**
  * nuxt-ai-ready answers a `.md` request whose page redirects by setting
- * `Location` and returning `createError({ statusCode: 301 })`. That is a
+ * `Location` and returning `createError({ status: 301 })`. That is a
  * redirect: answered as one, with no error body, and never reported to
  * Nitro's error capture (which is what logs a server error).
  */
@@ -25,7 +25,7 @@ async function answer(handler: (event: H3Event) => unknown, path = '/page.md') {
 const redirectingTo = (location: string, statusCode: number) => (event: H3Event) => {
   setResponseHeader(event, 'location', location)
   // As the module does: the internal fetch's `statusText` is empty.
-  return createError({ statusCode, statusMessage: '' })
+  return createError({ status: statusCode, statusText: '' })
 }
 
 describe('server/plugins/redirect-errors', () => {
@@ -73,7 +73,7 @@ describe('server/plugins/redirect-errors', () => {
   })
 
   it('leaves a client error to the error handler', async () => {
-    const { handleError } = await answer(() => createError({ statusCode: 404 }))
+    const { handleError } = await answer(() => createError({ status: 404 }))
 
     expect(handleError).toHaveBeenCalledOnce()
   })
@@ -81,14 +81,14 @@ describe('server/plugins/redirect-errors', () => {
   it('leaves a server error to the error handler, even with a Location header', async () => {
     const { handleError } = await answer((event) => {
       setResponseHeader(event, 'location', '/elsewhere')
-      return createError({ statusCode: 502 })
+      return createError({ status: 502 })
     })
 
     expect(handleError).toHaveBeenCalledOnce()
   })
 
   it('leaves a 3xx with no Location to the error handler', async () => {
-    const { handleError } = await answer(() => createError({ statusCode: 301 }))
+    const { handleError } = await answer(() => createError({ status: 301 }))
 
     expect(handleError).toHaveBeenCalledOnce()
   })

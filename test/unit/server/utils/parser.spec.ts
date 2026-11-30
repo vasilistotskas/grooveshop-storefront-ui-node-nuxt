@@ -54,7 +54,7 @@ describe('isResponseContractError', () => {
   })
 
   it.each([
-    ['an inbound-validation H3Error', createError({ statusCode: 400, data: new ZodError([]) })],
+    ['an inbound-validation H3Error', createError({ status: 400, data: new ZodError([]) })],
     ['a plain Error', new Error('x')],
     ['null', null],
     ['a string', 'boom'],

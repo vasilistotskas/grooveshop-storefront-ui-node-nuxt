@@ -20,10 +20,10 @@ mockNuxtImport('resolveChrome', () => (key: string) => defineComponent({
   setup: () => () => h('div', { 'data-chrome': key }),
 }))
 
-const error = (statusCode: number) => createError({ statusCode, statusMessage: 'x' })
+const error = (status: number) => createError({ status, statusText: 'x' })
 
-const mountScreen = async (statusCode = 404) => {
-  const wrapper = await mountSuspended(ErrorScreen, { route: false, props: { error: error(statusCode) } })
+const mountScreen = async (status = 404) => {
+  const wrapper = await mountSuspended(ErrorScreen, { route: false, props: { error: error(status) } })
   await flushPromises()
   return wrapper
 }

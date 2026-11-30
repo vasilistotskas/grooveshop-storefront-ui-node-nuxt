@@ -47,11 +47,11 @@ useSeoMeta({
 // Same normalization as the custom [slug] page — a backend outage is
 // 503, a genuinely absent page is 404.
 if (error.value || !page.value) {
-  const upstreamStatus = error.value?.statusCode ?? 404
+  const upstreamStatus = error.value?.status ?? 404
   throw createError(
     upstreamStatus >= 500
-      ? { statusCode: 503, message: t('error.service.unavailable') }
-      : { statusCode: 404, message: t('error.page.not.found') },
+      ? { status: 503, message: t('error.service.unavailable') }
+      : { status: 404, message: t('error.page.not.found') },
   )
 }
 </script>

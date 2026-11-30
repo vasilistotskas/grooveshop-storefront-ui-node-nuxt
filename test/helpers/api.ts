@@ -31,7 +31,7 @@ export type ApiMock = Mock<ApiFetch> & {
 
 /**
  * A handler that fails the way `$fetch` does on an HTTP error: it throws
- * an `Error` named by the status text, carrying `statusCode` and, when
+ * an `Error` named by the status text, carrying `status` and, when
  * given, `data` — the error body the app reads (`error.data`).
  *
  * ```ts
@@ -39,11 +39,11 @@ export type ApiMock = Mock<ApiFetch> & {
  * api.routes({ '/api/cart/coupon': failWith(400, { reason: 'discount_code_expired' }) })
  * ```
  */
-export function failWith(statusCode: number, data?: unknown): () => never {
+export function failWith(status: number, data?: unknown): () => never {
   return () => {
     throw Object.assign(
-      new Error(STATUS_CODES[statusCode] ?? `HTTP ${statusCode}`),
-      data === undefined ? { statusCode } : { statusCode, data },
+      new Error(STATUS_CODES[status] ?? `HTTP ${status}`),
+      data === undefined ? { status } : { status, data },
     )
   }
 }

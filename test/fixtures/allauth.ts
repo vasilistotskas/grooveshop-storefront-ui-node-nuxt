@@ -159,7 +159,7 @@ export function makeProviderAccount(
 
 /** A `$fetch` error carrying an allauth body the Nuxt proxy re-threw. */
 export interface ProxiedAllAuthError<T extends { status?: number }> {
-  statusCode: T['status']
+  status: T['status']
   data: { statusCode: T['status'], data: T }
 }
 
@@ -170,5 +170,5 @@ export interface ProxiedAllAuthError<T extends { status?: number }> {
  * `error.data.data` (see `extractAllAuthError` in `app/utils/auth.ts`).
  */
 export function asProxiedError<T extends { status?: number }>(body: T): ProxiedAllAuthError<T> {
-  return { statusCode: body.status, data: { statusCode: body.status, data: body } }
+  return { status: body.status, data: { statusCode: body.status, data: body } }
 }

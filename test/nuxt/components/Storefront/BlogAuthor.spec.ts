@@ -137,7 +137,7 @@ describe('Webside author page', () => {
     author.data.value = data
     author.error.value = error
 
-    expect(await setupError()).toMatchObject({ statusCode: 404 })
+    expect(await setupError()).toMatchObject({ status: 404 })
   })
 
   it('links the author\'s website in a new tab without passing authority', async () => {
@@ -209,7 +209,7 @@ describe('Storefront/BlogAuthor', () => {
     await flushPromises()
     wrapper.unmount()
 
-    expect(captured).toMatchObject({ statusCode: 404 })
+    expect(captured).toMatchObject({ status: 404 })
   })
 
   describe('identity card', () => {

@@ -193,7 +193,7 @@ export async function respondWithRssFeed(
   const tenant = event.context.tenant
   if (unservedLanguage || !tenant || !storeFeatureOn(tenant, 'blog')) {
     setHeaders(event, { 'Cache-Control': PRIVATE_CACHE_CONTROL })
-    throw createError({ statusCode: 404, statusMessage: 'Not Found' })
+    throw createError({ status: 404, statusText: 'Not Found' })
   }
 
   try {
@@ -247,7 +247,7 @@ export async function respondWithRssFeed(
     // the reader gets one generic failure, the log gets the cause.
     log.error({ action: 'rss:generate', feed: kind, error })
     setHeaders(event, { 'Cache-Control': PRIVATE_CACHE_CONTROL })
-    throw createError({ statusCode: 500, statusMessage: 'Failed to generate RSS feed' })
+    throw createError({ status: 500, statusText: 'Failed to generate RSS feed' })
   }
 }
 

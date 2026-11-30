@@ -71,7 +71,7 @@ describe('allauth fixtures', () => {
   it('wraps a body where the app reads a proxied allauth error from', () => {
     const body = makePendingFlowResponse('login_by_code')
 
-    expect(asProxiedError(body)).toMatchObject({ statusCode: 401, data: { statusCode: 401 } })
+    expect(asProxiedError(body)).toMatchObject({ status: 401, data: { statusCode: 401 } })
     expect(extractAllAuthError(asProxiedError(body))).toBe(body)
   })
 })

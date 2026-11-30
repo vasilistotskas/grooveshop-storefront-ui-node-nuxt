@@ -58,7 +58,7 @@ describe('feature-gate middlewares', () => {
     it(`404s when ${feature} is off, whatever else is on`, async () => {
       setTenant({ features: everythingBut(false) })
 
-      await expect(run(gate)).rejects.toMatchObject({ statusCode: 404 })
+      await expect(run(gate)).rejects.toMatchObject({ status: 404 })
     })
 
     it(`serves the page when ${feature} is on, whatever else is off`, async () => {
@@ -78,7 +78,7 @@ describe('feature-gate middlewares', () => {
       })
       api.routes({ [SETTINGS]: { settings: Object.fromEntries(Object.keys(ALL_OFF).map(k => [k, 'True'])) } })
 
-      await expect(run(gate)).rejects.toMatchObject({ statusCode: 404 })
+      await expect(run(gate)).rejects.toMatchObject({ status: 404 })
       expect(api.callsTo(SETTINGS)).toEqual([])
     })
   })
@@ -88,7 +88,7 @@ describe('createFeatureGate', () => {
   it('serves the page once the feature is switched on, with no reload', async () => {
     const gate = createFeatureGate('giftCards')
     setTenant({ features: { ...ALL_OFF, giftCards: false } })
-    await expect(run(gate)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(run(gate)).rejects.toMatchObject({ status: 404 })
 
     setTenant({ features: { ...ALL_OFF, giftCards: true } })
     await expect(run(gate)).resolves.toBeUndefined()

@@ -45,7 +45,7 @@ export default defineEventHandler(async (event) => {
     // A 409 names the lines that could not be held; the client turns it
     // into the per-line alert (`parseInsufficientStockError`). Returned with
     // its status like every upstream 4xx, so the body is `error.data`.
-    if (error instanceof FetchError && error.statusCode === 409) {
+    if (error instanceof FetchError && error.status === 409) {
       const errorData = error.data as Record<string, unknown> | undefined
       log.warn({
         action: 'checkout:reserveStock:insufficientStock',

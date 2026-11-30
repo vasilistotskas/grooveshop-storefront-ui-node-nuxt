@@ -31,8 +31,8 @@ useHtmlLanguage()
 // visible while debugging. Lives in the shell, not ErrorScreen, so the
 // retry fires even if the lazy chunk fails to load.
 onMounted(() => {
-  const statusCode = props.error?.statusCode ?? 0
-  if (!import.meta.dev && statusCode >= 500) {
+  const status = props.error?.status ?? 0
+  if (!import.meta.dev && status >= 500) {
     reloadNuxtApp({ ttl: 30000 })
   }
 })

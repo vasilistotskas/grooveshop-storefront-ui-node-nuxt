@@ -66,7 +66,7 @@ beforeEach(() => {
   clearNuxtData('account-reviews-7')
   registerEndpoint('/api/user/account/7/product-reviews', (event) => {
     requests.push(Object.fromEntries(new URL(event.node.req.url ?? '', 'http://x').searchParams))
-    if (state.failList) throw createError({ statusCode: 500 })
+    if (state.failList) throw createError({ status: 500 })
     return { count: state.total ?? state.reviews.length, results: state.reviews }
   })
 })

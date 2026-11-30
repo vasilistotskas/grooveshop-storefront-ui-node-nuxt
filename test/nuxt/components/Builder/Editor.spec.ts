@@ -926,7 +926,7 @@ describe('editing the structure of a page', () => {
         [SCHEDULES_URL]: NO_SCHEDULES,
         [PUBLISH_URL]: () => {
           theirs = true
-          throw Object.assign(new Error('Conflict'), { statusCode: 409, data: { code: 'revision_conflict', detail: 'x', currentRevision: 6, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-03T10:00:00+02:00' } })
+          throw Object.assign(new Error('Conflict'), { status: 409, data: { code: 'revision_conflict', detail: 'x', currentRevision: 6, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-03T10:00:00+02:00' } })
         },
       })
       const wrapper = await open()

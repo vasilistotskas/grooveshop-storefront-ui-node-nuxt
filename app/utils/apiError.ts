@@ -65,9 +65,7 @@ const stringOf = (value: unknown): string | undefined =>
 /** The status of a failed call: ofetch's, a thrown route error's, or the response's. */
 function statusOf(error: unknown): number | undefined {
   if (!isRecord(error)) return undefined
-  for (const key of ['status', 'statusCode']) {
-    if (typeof error[key] === 'number') return error[key]
-  }
+  if (typeof error.status === 'number') return error.status
   const response = error.response
   return isRecord(response) && typeof response.status === 'number' ? response.status : undefined
 }

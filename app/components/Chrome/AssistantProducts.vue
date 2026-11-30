@@ -36,8 +36,8 @@ async function load() {
   )
   products.value = results.flatMap((result) => {
     if (result.status === 'rejected') {
-      const statusCode = (result.reason as { statusCode?: number })?.statusCode
-      if (statusCode !== 404) {
+      const status = (result.reason as { status?: number })?.status
+      if (status !== 404) {
         log.warn({ tag: 'shop-chat', message: 'product card failed to load' })
       }
       return []

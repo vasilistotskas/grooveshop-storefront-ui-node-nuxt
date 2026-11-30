@@ -22,14 +22,14 @@ useHead({
 })
 
 const helpfulTips = computed(() => {
-  if (props.error?.statusCode === 404) {
+  if (props.error?.status === 404) {
     return [
       t('tip.check.url'),
       t('tip.use.search'),
       t('tip.go.home'),
     ]
   }
-  else if (props.error?.statusCode === 500) {
+  else if (props.error?.status === 500) {
     return [
       t('tip.server.error'),
       t('tip.try.again'),
@@ -40,9 +40,9 @@ const helpfulTips = computed(() => {
 })
 
 const statusHeading = computed(() => {
-  const statusCode = props.error?.statusCode ?? 0
-  if (statusCode === 404) return t('status.not.found')
-  if (statusCode >= 500) return t('status.server')
+  const status = props.error?.status ?? 0
+  if (status === 404) return t('status.not.found')
+  if (status >= 500) return t('status.server')
   return t('status.generic')
 })
 </script>
@@ -60,7 +60,7 @@ const statusHeading = computed(() => {
          paths — every non-blue tenant got an off-brand error page, and
          the 50KB animation runtime shipped for it). -->
     <div
-      v-if="error.statusCode === 404"
+      v-if="error.status === 404"
       class="
         pointer-events-none mx-auto flex max-w-md items-center justify-center
         px-6 pt-10
@@ -135,9 +135,9 @@ const statusHeading = computed(() => {
           dark:text-primary-300
         "
       >
-        {{ error.statusCode }}
+        {{ error.status }}
       </h1>
-      <!-- Localized per status — the raw statusMessage is an English
+      <!-- Localized per status — the raw statusText is an English
            internal string ("Server Error", "Page not found") that has
            no place on a Greek storefront; debug mode still surfaces it
            in the card below. -->

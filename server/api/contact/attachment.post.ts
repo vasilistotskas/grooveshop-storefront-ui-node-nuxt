@@ -49,8 +49,8 @@ export default defineEventHandler(async (event) => {
   const ceiling = Number(config.contactAttachmentMaxBytes)
   if (declared > ceiling) {
     throw createError({
-      statusCode: 413,
-      statusMessage: 'Payload Too Large',
+      status: 413,
+      statusText: 'Payload Too Large',
     })
   }
 

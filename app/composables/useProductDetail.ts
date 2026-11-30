@@ -234,11 +234,11 @@ export async function useProductDetail(productId: string, t: ReturnType<typeof u
     // so crawlers treat it as temporary — a 404 here de-indexes live
     // products during backend blips — and so error.vue's one-shot
     // reload can self-heal the visit.
-    const upstreamStatus = productError.value?.statusCode ?? 404
+    const upstreamStatus = productError.value?.status ?? 404
     throw createError(
       upstreamStatus >= 500
-        ? { statusCode: 503, message: t('error.service.unavailable') }
-        : { statusCode: 404, message: t('error.page.not.found') },
+        ? { status: 503, message: t('error.service.unavailable') }
+        : { status: 404, message: t('error.page.not.found') },
     )
   }
 

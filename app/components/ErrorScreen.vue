@@ -28,17 +28,17 @@ const mobileBottomNavEnabled = useStorePreference('mobileBottomNav')
 
 const showDebug = import.meta.dev || Boolean((config.public as Record<string, unknown>).debug)
 
-const statusCode = computed(() => props.error?.statusCode ?? 0)
+const status = computed(() => props.error?.status ?? 0)
 const kind = computed(() =>
-  statusCode.value === 404 ? 'not_found' : statusCode.value >= 500 ? 'server' : 'generic',
+  status.value === 404 ? 'not_found' : status.value >= 500 ? 'server' : 'generic',
 )
 
-// Localized per kind — the raw statusMessage is an English internal
+// Localized per kind — the raw statusText is an English internal
 // string ("Server Error", "Page not found") that has no place on a
 // Greek storefront; debug mode still surfaces it in the card below.
 const heading = computed(() => t(`${kind.value}.title`))
 const lead = computed(() => t(`${kind.value}.lead`))
-const pageTitle = computed(() => t('page_title', { code: statusCode.value }))
+const pageTitle = computed(() => t('page_title', { code: status.value }))
 
 useSeoMeta({
   title: () => pageTitle.value,
@@ -50,7 +50,7 @@ useHead({
 })
 
 /** "404" as three glyphs, so the middle one can take the accent. */
-const digits = computed(() => String(statusCode.value).split(''))
+const digits = computed(() => String(status.value).split(''))
 
 const term = ref('')
 const search = async () => {
@@ -81,7 +81,7 @@ const goTo = (name: 'products' | 'contact') =>
         "
       >
         <p
-          :aria-label="String(statusCode)"
+          :aria-label="String(status)"
           class="
             flex font-display text-[7rem]/none font-bold text-highlighted
             sm:text-[11rem]/none
