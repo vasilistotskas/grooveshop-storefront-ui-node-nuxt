@@ -1,3 +1,10 @@
+## [3.365.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.365.0...v3.365.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **builder:** a share link the store refuses shows the expired page with a 404, not unavailable with a 503 ([#544](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/544)) ([ec4138f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ec4138f32d8ac7622a05b3947d2022ba47285038)), closes [#543](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/543)
+
 # [3.365.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.364.1...v3.365.0) (2026-11-30)
 
 
