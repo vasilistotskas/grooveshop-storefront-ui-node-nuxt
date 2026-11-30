@@ -93,4 +93,18 @@ describe('a share link opened', () => {
     expect(wrapper.text()).not.toContain('Ο σύνδεσμος δεν ισχύει πια')
     expect(wrapper.find('[data-body]').exists()).toBe(false)
   })
+
+  it.each(['..%2F..%2Fcart', 'a%2Fb', '..%2Fx'])('keeps the token %s inside /api/builder/shared/ when it asks for the link', async (encoded) => {
+    api.routes({ '/api/builder/shared/*': PREVIEW })
+
+    await mountSuspended(SharePreviewPage, { route: `/_builder/preview/${encoded}?page=home` })
+    await flushPromises()
+
+    const requested = api.mock.calls.map(([request]) => String(request).split('?')[0]!)
+    // One path segment: the slash and the dots of the token are escaped, so the request cannot leave the route.
+    expect(requested).toContain(`/api/builder/shared/${encoded}`)
+    for (const path of requested.filter(path => path.startsWith('/api/builder/shared/'))) {
+      expect(path.slice('/api/builder/shared/'.length)).not.toContain('/')
+    }
+  })
 })

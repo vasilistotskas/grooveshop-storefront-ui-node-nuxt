@@ -28,7 +28,7 @@ const page = typeof route.query[BUILDER_SHARE_PAGE_QUERY] === 'string' ? route.q
 // it from there. It is set before the body is set up (this awaits), and it
 // travels in the server payload, so the page hydrates as rendered.
 const preview = useBuilderCanvasPreview()
-const { data, error } = await useApi<BuilderPreviewResponse>(`/api/builder/shared/${token}`, {
+const { data, error } = await useApi<BuilderPreviewResponse>(`/api/builder/shared/${encodeURIComponent(token)}`, {
   key: `builder-share-${token}-${page}-${locale.value}`,
   query: { [BUILDER_SHARE_PAGE_QUERY]: page },
 })
@@ -41,7 +41,7 @@ const gone = computed(() => error.value !== undefined && error.value !== null)
 // a 422 for a Django answer that broke the contract included, is a failure of
 // ours or Django's: "unavailable, try again", with a 503.
 const LINK_REFUSALS: ReadonlySet<number> = new Set([400, 404])
-const refused = computed(() => LINK_REFUSALS.has(error.value?.statusCode ?? 0))
+const refused = computed(() => LINK_REFUSALS.has(error.value?.status ?? 0))
 const body = computed(() => builderShareBody(page))
 const component = computed(() => resolvePage(body.value.key, tenantStore.schemaName))
 
