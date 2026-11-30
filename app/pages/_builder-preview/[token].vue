@@ -35,14 +35,13 @@ const { data, error } = await useApi<BuilderPreviewResponse>(`/api/builder/share
 preview.value = data.value ?? null
 
 const gone = computed(() => error.value !== undefined && error.value !== null)
-// Any refusal (4xx: an unknown, revoked or expired token, a page the link does
-// not hold, or a link whose token or page has a shape no link has) means this
-// link shows nothing: the expired state, with a 404. Only a failure of ours or
-// Django's (5xx, no answer) is "unavailable, try again", with a 503.
-const refused = computed(() => {
-  const status = error.value?.statusCode
-  return status !== undefined && status >= 400 && status < 500
-})
+// The share route's two refusals mean this link shows nothing: 404 (Django's
+// `preview_link_expired` or `page_not_published`) and 400 (a token or page with
+// a shape no link has). Both get the expired state, with a 404. Anything else,
+// a 422 for a Django answer that broke the contract included, is a failure of
+// ours or Django's: "unavailable, try again", with a 503.
+const LINK_REFUSALS: ReadonlySet<number> = new Set([400, 404])
+const refused = computed(() => LINK_REFUSALS.has(error.value?.statusCode ?? 0))
 const body = computed(() => builderShareBody(page))
 const component = computed(() => resolvePage(body.value.key, tenantStore.schemaName))
 

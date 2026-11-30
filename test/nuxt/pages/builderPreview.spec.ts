@@ -83,12 +83,13 @@ describe('a share link opened', () => {
     expect(wrapper.find('[data-body]').exists()).toBe(false)
   })
 
-  it('says the preview is unavailable, not that the link is invalid, when the store fails', async () => {
-    api.routes({ [`/api/builder/shared/${TOKEN}`]: failWith(503, {}) })
+  it.each([503, 422])('says the preview is unavailable, not that the link is invalid, for a %s', async (status) => {
+    api.routes({ [`/api/builder/shared/${TOKEN}`]: failWith(status, {}) })
 
     const wrapper = await mount('?page=home')
     await flushPromises()
 
+    expect(wrapper.text()).toContain('Η προεπισκόπηση δεν φορτώθηκε')
     expect(wrapper.text()).not.toContain('Ο σύνδεσμος δεν ισχύει πια')
     expect(wrapper.find('[data-body]').exists()).toBe(false)
   })
