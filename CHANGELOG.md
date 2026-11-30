@@ -1,3 +1,10 @@
+# [3.365.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.364.1...v3.365.0) (2026-11-30)
+
+
+### Features
+
+* **builder:** share-preview pages may be framed by any https site; chat product lists keep their own cards; a signed-out editor reads no session ([#540](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/540)) ([8aa29d6](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/8aa29d68b22c32e217baa5edfec38a2c924e633e)), closes [#538](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/538) [#539](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/539) [#542](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/542)
+
 ## [3.364.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.364.0...v3.364.1) (2026-11-30)
 
 
