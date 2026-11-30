@@ -149,7 +149,7 @@ describe('Utils - Auth', () => {
   })
 
   // The thrown $fetch error's real shape: error.data is Nitro's error wrapper
-  // (`status`, not `status`), and the allauth payload sits at
+  // (`statusCode`, not `status`), and the allauth payload sits at
   // error.data.data. Build it that way so the tests match production.
   const wrapAllAuthError = (payload: unknown) => ({
     data: { statusCode: 401, statusMessage: 'Unauthorized', data: payload },
