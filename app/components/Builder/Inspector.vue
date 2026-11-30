@@ -5,23 +5,22 @@ const { t } = useStoreI18n('components/Builder/Inspector')
 const { groupLabel, featureLabel } = useBuilderLabels()
 const { selection, remove } = useBuilderSelection()
 const store = useBuilderEditorStore()
-const autosave = useBuilderAutosaveStore()
+const tenantStore = useTenantStore()
 const assistant = useBuilderAssistantStore()
 
 /**
- * The store feature the selected node needs and the store has off, when its
- * last save was refused for it (`feature_disabled`): the document cannot be
- * saved until the node is removed or the feature is turned on, so the
- * inspector says so on the node, with the way out.
+ * The store feature the selected node needs when the store has it off: the
+ * storefront skips the node at render so it stays hidden on the store until
+ * the feature is turned on, and the inspector says so on the node, with the
+ * way out.
  */
 const disabledFeature = computed(() => {
   const current = selection.value
   if (!current) return undefined
-  const refused = autosave.saves[current.documentKey]?.problems?.some(problem =>
-    problem.code === 'feature_disabled' && builderProblemNodeId(problem.path) === current.nodeId)
   const document = store.opened[current.documentKey]
   const node = document ? findBuilderNode(document.copy.draft, current.nodeId) : undefined
-  return refused && node ? builderEditorBlocks.get(builderBlockType(node))?.feature : undefined
+  const feature = node ? builderEditorBlocks.get(builderBlockType(node))?.feature : undefined
+  return feature && !storeFeatureOn(tenantStore.config, feature) ? feature : undefined
 })
 
 // Where this staff member turns that feature on: the store admin's page for
@@ -33,7 +32,7 @@ const { data: features } = useLazyApi('/api/builder/features', {
 })
 const turnOnUrl = computed(() => disabledFeature.value ? features.value?.features[disabledFeature.value]?.turnOnUrl ?? undefined : undefined)
 
-/** The way out of a refused save: remove the node, or (for whoever may) turn its feature on in the store admin. */
+/** The way out when a block's feature is off: remove the node, or (for whoever may) turn its feature on in the store admin. */
 const featureActions = computed(() => {
   if (!store.canEdit || !disabledFeature.value) return []
   const feature = featureLabel(disabledFeature.value)
@@ -184,8 +183,8 @@ el:
     stop: Διακοπή
   featureOff:
     title: "Χρειάζεται {feature}, που είναι κλειστό σε αυτό το κατάστημα"
-    description: Η σελίδα δεν αποθηκεύεται όσο υπάρχει. Αφαιρέστε το, ή ζητήστε να ανοίξει η λειτουργία.
-    descriptionTurnOn: Η σελίδα δεν αποθηκεύεται όσο υπάρχει. Αφαιρέστε το, ή ενεργοποιήστε τη λειτουργία στις ρυθμίσεις του καταστήματος και κάντε ξανά μια αλλαγή.
+    description: Παραμένει κρυφό στο κατάστημα όσο η λειτουργία είναι κλειστή. Αφαιρέστε το, ή ζητήστε να ανοίξει η λειτουργία.
+    descriptionTurnOn: Παραμένει κρυφό στο κατάστημα όσο η λειτουργία είναι κλειστή. Αφαιρέστε το, ή ενεργοποιήστε τη λειτουργία στις ρυθμίσεις του καταστήματος.
     remove: Αφαίρεση
     turnOn: "Ενεργοποιήστε {feature}"
   empty:
@@ -202,8 +201,8 @@ en:
     stop: Stop
   featureOff:
     title: "Needs {feature}, which is off for this store"
-    description: The page can't be saved while it's here. Remove it, or have the feature turned on.
-    descriptionTurnOn: The page can't be saved while it's here. Remove it, or turn the feature on in the store settings and make a change again.
+    description: It stays hidden on the store until the feature is on. Remove it, or have the feature turned on.
+    descriptionTurnOn: It stays hidden on the store until the feature is on. Remove it, or turn the feature on in the store settings.
     remove: Remove
     turnOn: "Turn on {feature}"
   empty:
