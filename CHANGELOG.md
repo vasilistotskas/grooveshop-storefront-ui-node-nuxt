@@ -1,3 +1,10 @@
+## [3.364.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.364.0...v3.364.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **builder:** the editor says a block whose feature is off is hidden on the store, not that the page cannot be saved ([#541](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/541)) ([c4177f1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c4177f1521f458d43fbadf1eee9175b4f7f1b6fe))
+
 # [3.364.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.363.1...v3.364.0) (2026-11-29)
 
 

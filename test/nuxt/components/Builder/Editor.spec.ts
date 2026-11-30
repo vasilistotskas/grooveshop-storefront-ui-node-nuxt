@@ -77,6 +77,7 @@ const documentUrl = (key: string) => `/api/builder/documents/${encodeURIComponen
 
 beforeEach(() => {
   resetBuilderEditorStores()
+  setTenant()
   api.routes({
     '/api/builder/documents': LIST,
     '/api/builder/presence': NOBODY_ELSE,
@@ -668,39 +669,33 @@ describe('editing the structure of a page', () => {
 
   describe('a section whose store feature is off', () => {
     const NEWS = '/_builder?node=template:home/news'
+    const FEATURES_URL = '/api/builder/features'
+    const TURN_ON_URL = 'https://api.webside.gr/el/admin/extra_settings/setting/12/change/'
 
     beforeEach(() => {
+      setTenantFeatures({ newsletter: false })
+      clearNuxtData()
       api.routes({
         '/api/builder/documents': LIST,
         '/api/builder/presence': NOBODY_ELSE,
         [documentUrl('template:home')]: HOME,
         [documentUrl('group:header')]: HEADER,
         [documentUrl('group:footer')]: FOOTER,
-        [DRAFT_URL]: failWith(400, {
-          code: 'invalid_document',
-          detail: 'x',
-          errors: [{ path: '/sections/news/type', code: 'feature_disabled', message: 'newsletter_signup needs a feature that is off for this store.', document: null, params: null }],
-        }),
         [FEATURES_URL]: { features: { newsletter: { on: false, turnOnUrl: TURN_ON_URL } } },
       })
     })
 
-    const FEATURES_URL = '/api/builder/features'
-    const TURN_ON_URL = 'https://api.webside.gr/el/admin/extra_settings/setting/12/change/'
+    afterEach(() => {
+      setTenant()
+    })
 
-    /** A change, so the page is saved and the store refuses it for the node's feature. */
-    async function refuse(wrapper: Awaited<ReturnType<typeof open>>) {
-      await button(wrapper, 'Εμφάνιση στους πελάτες').trigger('click')
-      await saveNow()
-      await vi.waitFor(() => expect(wrapper.text()).toContain('Χρειάζεται το newsletter, που είναι κλειστό σε αυτό το κατάστημα'))
-      await flushPromises()
-    }
-
-    it('asks where the feature is turned on only once one is off, and offers to, in the store admin', async () => {
-      const wrapper = await open(NEWS)
+    it('asks where the feature is turned on only once a feature-off node is selected, and offers to, in the store admin', async () => {
+      const wrapper = await open(HERO)
       expect(api.callsTo(FEATURES_URL)).toHaveLength(0)
 
-      await refuse(wrapper)
+      await wrapper.findAll('[role="treeitem"]').find(item => item.text().startsWith('Εγγραφή στο newsletter'))!.trigger('click')
+      await vi.waitFor(() => expect(wrapper.text()).toContain('Χρειάζεται το newsletter, που είναι κλειστό σε αυτό το κατάστημα'))
+      await flushPromises()
 
       const turnOn = wrapper.findAll('a').find(item => item.text().includes('Ενεργοποιήστε το newsletter'))!
       expect(turnOn.attributes('href')).toBe(TURN_ON_URL)
@@ -716,27 +711,19 @@ describe('editing the structure of a page', () => {
         [documentUrl('template:home')]: HOME,
         [documentUrl('group:header')]: HEADER,
         [documentUrl('group:footer')]: FOOTER,
-        [DRAFT_URL]: failWith(400, {
-          code: 'invalid_document',
-          detail: 'x',
-          errors: [{ path: '/sections/news/type', code: 'feature_disabled', message: 'newsletter_signup needs a feature that is off for this store.', document: null, params: null }],
-        }),
         [FEATURES_URL]: { features: { newsletter: { on: false, turnOnUrl: null } } },
       })
       const wrapper = await open(NEWS)
-
-      await refuse(wrapper)
+      await vi.waitFor(() => expect(wrapper.text()).toContain('Χρειάζεται το newsletter, που είναι κλειστό σε αυτό το κατάστημα'))
+      await flushPromises()
 
       expect(api.callsTo(FEATURES_URL)).toHaveLength(1)
       expect(wrapper.text()).not.toContain('Ενεργοποιήστε')
       expect(wrapper.text()).toContain('ζητήστε να ανοίξει η λειτουργία')
     })
 
-    it('says so on the node when a save is refused for it, and removes it in one click', async () => {
+    it('says so on the node when its feature is off, and removes it in one click', async () => {
       const wrapper = await open(NEWS)
-      // A change, so the page is saved and the store refuses it.
-      await button(wrapper, 'Εμφάνιση στους πελάτες').trigger('click')
-      await saveNow()
 
       await vi.waitFor(() => expect(wrapper.text()).toContain('Χρειάζεται το newsletter, που είναι κλειστό σε αυτό το κατάστημα'))
       await wrapper.findAll('button').find(item => item.text() === 'Αφαίρεση' && item.element.closest('[role="alert"], [data-slot="root"]'))!.trigger('click')
