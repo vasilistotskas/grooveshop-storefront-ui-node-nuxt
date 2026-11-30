@@ -12,7 +12,7 @@
  * then Django's own message (already in the page's language), then a
  * generic line, which is "something went wrong on our side" for a 5xx or
  * a call that got no answer and "not accepted" otherwise. Never
- * `error.message` or `statusMessage`: those are English transport text.
+ * `error.message` or `statusText`: those are English transport text.
  */
 export interface DescribedFieldError {
   /** The form field path, dotted for nested serializers (`items.1.quantity`). */

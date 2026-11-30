@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { requestIdOf, serializeError } from '~~/shared/utils/error'
 
 describe('serializeError', () => {
-  it('keeps what a log line needs from an H3-style error', () => {
+  it('keeps what a log line needs from a FetchError- or NuxtError-like error', () => {
     expect(serializeError({ message: 'boom', status: 502, statusText: 'Bad Gateway', data: { detail: 'x' } }))
       .toEqual({ message: 'boom', status: 502, statusText: 'Bad Gateway', data: { detail: 'x' } })
   })

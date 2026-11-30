@@ -66,7 +66,7 @@ describe('serializeClientError', () => {
     expect(serializeClientError(error)).not.toHaveProperty('requestId')
   })
 
-  it('reads a plain error-like object (a hydrated payload error)', () => {
+  it('reads a plain error-like object carrying status', () => {
     expect(serializeClientError({ message: 'Boom', status: 500 })).toEqual({ message: 'Boom', status: 500 })
   })
 

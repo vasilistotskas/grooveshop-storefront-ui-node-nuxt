@@ -192,7 +192,7 @@ describe('asking the assistant', () => {
     await assistant.ask('Πιο σύντομο', hero)
     expect(assistant.failure).toEqual({ code: 'unavailable', message: 'try later', retryAfter: undefined })
 
-    fetchMock.mockResolvedValueOnce(new Response('{"statusText":"Builder sign-in required"}', { status: 401 }))
+    fetchMock.mockResolvedValueOnce(new Response('{"statusMessage":"Builder sign-in required"}', { status: 401 }))
     await assistant.ask('Πιο σύντομο', hero)
     expect(assistant.failure).toEqual({ code: 'session_expired', message: undefined, retryAfter: undefined })
 
