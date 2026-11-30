@@ -1,8 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import AssistantPanel from '~/components/Chrome/AssistantPanel.vue'
+import productsSource from '~/components/Chrome/AssistantProducts.vue?raw'
 import { makeProduct } from '~~/test/fixtures/product'
+import { componentTexts } from '~~/test/helpers/componentTexts'
+
+const productsTexts = componentTexts(productsSource, 'AssistantProducts.vue')
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
@@ -95,6 +100,58 @@ describe('Chrome/AssistantPanel', () => {
     expect(text.indexOf('Ψάχνω φορτιστές.')).toBeLessThan(text.indexOf('Προϊόν 5'))
     expect(text.indexOf('Βρήκα έναν.')).toBeLessThan(text.indexOf('Προϊόν 5'))
     expect(api.callsTo('/api/products/*').map(call => call.url)).toEqual(['/api/products/5'])
+  })
+
+  it('keeps each product list with its own heading and cards when text streams in after two lists', async () => {
+    api.routes({
+      '/api/products/5': makeProduct({ id: 5 }),
+      '/api/products/6': makeProduct({ id: 6 }),
+    })
+
+    let push!: (chunk: string) => void
+    let close!: () => void
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        push = chunk => controller.enqueue(encoder.encode(chunk))
+        close = () => controller.close()
+      },
+    })
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(stream, { status: 200 }))))
+
+    const wrapper = await mountPanel()
+    const sendPromise = useShopChat().send('Έχετε θήκες;')
+
+    // Both `products` events arrive before any text: segments are [listA, listB].
+    push(
+      'event: products\ndata: {"tool":"search_products","query":"ακουστικά","total":0,"products":[]}\n\n'
+      + 'event: products\ndata: {"tool":"search_products","query":"θήκες","total":9,"products":[{"id":5},{"id":6}]}\n\n',
+    )
+    await vi.waitFor(() => {
+      expect(wrapper.findAll('section')).toHaveLength(2)
+      expect(wrapper.findAll('li h4')).toHaveLength(2)
+    })
+
+    // Text then streams in ahead of both lists: segments become [text, listA, listB].
+    push(
+      'event: delta\ndata: {"text":"Δεν βρήκα ακουστικά, αλλά βρήκα αυτές τις θήκες."}\n\n'
+      + 'event: done\ndata: {"conversationId":"c1","cartMutated":false}\n\n',
+    )
+    close()
+    await sendPromise
+    await flushPromises()
+
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain('Δεν βρήκα ακουστικά, αλλά βρήκα αυτές τις θήκες.')
+    })
+
+    const sections = wrapper.findAll('section')
+    expect(sections).toHaveLength(2)
+    expect(sections[0]!.find('p').text()).toBe(productsTexts.t('found', { count: 0 }, 0))
+    expect(sections[0]!.findAll('li h4')).toHaveLength(0)
+    expect(sections[1]!.find('p').text()).toBe(productsTexts.t('found', { count: 9 }, 9))
+    expect(sections[1]!.findAll('li h4').map(h => h.text())).toEqual(['Προϊόν 5', 'Προϊόν 6'])
+    expect(wrapper.findAll('li h4').map(h => h.text())).toEqual(['Προϊόν 5', 'Προϊόν 6'])
+    expect(api.callsTo('/api/products/*').map(call => call.url).sort()).toEqual(['/api/products/5', '/api/products/6'])
   })
 
   it('says a cart-changing turn updated the cart and links to it', async () => {

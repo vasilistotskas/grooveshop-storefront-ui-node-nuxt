@@ -267,7 +267,7 @@ function onSubmit() {
             />
             <template
               v-for="(segment, index) in shownMessage(message.id)?.segments"
-              :key="`${message.id}-segment-${index}`"
+              :key="`${message.id}-${segment.key}`"
             >
               <Markdown
                 v-if="segment.type === 'text'"

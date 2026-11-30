@@ -42,7 +42,11 @@ async function signOutFrom(wrapper: Awaited<ReturnType<typeof open>>) {
 }
 
 beforeEach(() => {
-  api.routes({ [SESSION_URL]: info, '/api/builder/documents': [], '/api/builder/presence': { documents: {} } })
+  api.routes({
+    [SESSION_URL]: (_url: string, options?: { method?: string }) => (options?.method === 'POST' ? info : { session: info }),
+    '/api/builder/documents': [],
+    '/api/builder/presence': { documents: {} },
+  })
 })
 
 describe('the builder shell', () => {
@@ -83,7 +87,7 @@ describe('the builder shell', () => {
     })
 
     it('says the visitor is not signed in when there is no session', async () => {
-      api.routes({ [SESSION_URL]: failWith(401) })
+      api.routes({ [SESSION_URL]: { session: null } })
 
       const wrapper = await open()
 
@@ -113,7 +117,7 @@ describe('the builder shell', () => {
     })
 
     it('offers it only to someone signed in', async () => {
-      api.routes({ [SESSION_URL]: failWith(401) })
+      api.routes({ [SESSION_URL]: { session: null } })
 
       const wrapper = await open()
 

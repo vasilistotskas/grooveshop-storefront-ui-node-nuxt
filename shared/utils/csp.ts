@@ -22,11 +22,18 @@ import { EMBED_FRAME_ORIGINS } from './embeds'
  * it from the installed module, so a handler change fails CI.
  */
 /**
- * Who may frame a page: nobody (`'none'`), or the store's own pages
- * (`'self'`), which only the editor's preview of a page is given
- * (`builderCanvasFraming`, `server/utils/builderSession.ts`).
+ * Who may frame a page: nobody (`'none'`), the store's own pages (`'self'`,
+ * the editor's preview for a live staff session), or any HTTPS site (`https:`,
+ * a token-gated share-preview page) — decided in one place
+ * (`builderFraming`, `server/utils/builderSession.ts`).
  */
-export type CspFrameAncestors = 'none' | 'self'
+export type CspFrameAncestors = 'none' | 'self' | 'https'
+
+const FRAME_ANCESTORS_SOURCE: Record<CspFrameAncestors, string> = {
+  none: `'none'`,
+  self: `'self'`,
+  https: 'https:',
+}
 
 const NUXT_IMAGE_ONERROR_HASH = 'sha256-bwK6T5wZVTANitXbrTsel7kl/PyCjCd/Dq5Qoz3imjM='
 
@@ -350,6 +357,6 @@ export function buildCspDirectives(options: CspOptions): string[] {
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'${metaFormAction}`,
-    `frame-ancestors '${frameAncestors}'`,
+    `frame-ancestors ${FRAME_ANCESTORS_SOURCE[frameAncestors]}`,
   ]
 }

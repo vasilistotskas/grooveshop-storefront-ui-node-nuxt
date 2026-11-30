@@ -145,42 +145,50 @@ describe('GET /api/builder/session', () => {
     const response = await get(cookie)
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual({ staff, expiresAt: session.expiresAt })
+    expect(response.body).toEqual({ session: { staff, expiresAt: session.expiresAt } })
     expect(JSON.stringify(response.body)).not.toContain('knox-secret-token')
     expect(response.headers.get('cache-control')).toBe('private, no-store')
   })
 
-  it('is a 401 for a request with no cookie, and does not mint one', async () => {
+  it('answers 200 with no session for a request with no cookie, does not mint one, and is never cached', async () => {
     const response = await get()
 
-    expect(response.status).toBe(401)
+    expect(response.status).toBe(200)
+    expect(response.body).toEqual({ session: null })
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
     expect(response.headers.getSetCookie()).toEqual([])
   })
 
-  it('is a 401 for a customer session: that cookie is not this one', async () => {
+  it('answers 200 with no session for a customer session: that cookie is not this one', async () => {
     const response = await get('nuxt-auth-session=sealed-customer-session')
 
-    expect(response.status).toBe(401)
+    expect(response.status).toBe(200)
+    expect(response.body).toEqual({ session: null })
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
   })
 
   it.each([
     ['not a sealed value', `${BUILDER_SESSION_COOKIE}=garbage`],
     ['empty', `${BUILDER_SESSION_COOKIE}=`],
-  ])('is a 401 for a cookie that is %s, and expires it', async (_, cookie) => {
+  ])('answers 200 with no session for a cookie that is %s, and expires it', async (_, cookie) => {
     const response = await get(cookie)
 
-    expect(response.status).toBe(401)
+    expect(response.status).toBe(200)
+    expect(response.body).toEqual({ session: null })
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
     expect(response.headers.getSetCookie().every(header => !header.startsWith(`${BUILDER_SESSION_COOKIE}=`) || /Max-Age=0/.test(header))).toBe(true)
   })
 
-  it('is a 401 once the session has expired, and expires the cookie', async () => {
+  it('answers 200 with no session once the session has expired, and expires the cookie', async () => {
     const cookie = await signIn(staffSession({ expiresAt: expiresIn(60) }))
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(Date.now() + 120 * 1000) })
 
     const response = await get(cookie)
     vi.useRealTimers()
 
-    expect(response.status).toBe(401)
+    expect(response.status).toBe(200)
+    expect(response.body).toEqual({ session: null })
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
     expect(response.headers.getSetCookie().find(header => header.startsWith(`${BUILDER_SESSION_COOKIE}=`))).toMatch(/Max-Age=0/)
   })
 })

@@ -111,7 +111,7 @@ export const BUILDER_SETTINGS_PANE = { min: 300, default: 340, max: 480 } as con
 /**
  * The query parameter that marks a request for a store page as the editor's
  * preview (its canvas): only such a request, from a live staff session, may
- * be framed, and only by the store's own pages (`builderCanvasFraming`).
+ * be framed, and only by the store's own pages (`builderFraming`).
  * Every response to it is private (`server/utils/edgeCache.ts`).
  */
 export const BUILDER_CANVAS_QUERY = 'builder-canvas'
