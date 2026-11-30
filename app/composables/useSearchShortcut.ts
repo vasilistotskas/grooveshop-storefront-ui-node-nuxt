@@ -21,12 +21,17 @@ interface SearchField {
  * field that hydrates late (`hydrate-on-idle`) owns the shortcut from the
  * server render on and answers it once it has hydrated.
  *
+ * On the page builder's canvas (`useBuilderSurface`) there is no owner: the
+ * preview is a picture of the store, not a store to search, and Ctrl+K / Cmd+K
+ * there belongs to the editor's assistant (the canvas forwards it).
+ *
  * @param header whether the field is the header's
  * @param open what the shortcut does: open this field's palette
  */
 export function useSearchShortcut(header: boolean, open: () => void) {
   const fields = useState<SearchField[]>('search-shortcut-fields', () => [])
   const id = useId()
+  const onCanvas = useBuilderSurface() === 'canvas'
 
   if (!fields.value.some(field => field.id === id)) {
     fields.value = [...fields.value, { id, header }]
@@ -35,7 +40,7 @@ export function useSearchShortcut(header: boolean, open: () => void) {
     fields.value = fields.value.filter(field => field.id !== id)
   })
 
-  const owner = computed(() => (fields.value.find(field => field.header) ?? fields.value[0])?.id === id)
+  const owner = computed(() => !onCanvas && (fields.value.find(field => field.header) ?? fields.value[0])?.id === id)
 
   defineShortcuts(computed(() => owner.value
     ? {

@@ -6,6 +6,7 @@ const { groupLabel, featureLabel } = useBuilderLabels()
 const { selection, remove } = useBuilderSelection()
 const store = useBuilderEditorStore()
 const tenantStore = useTenantStore()
+const assistant = useBuilderAssistantStore()
 
 /**
  * The store feature the selected node needs when the store has it off: the
@@ -41,6 +42,13 @@ const featureActions = computed(() => {
       ? [{ label: t('featureOff.turnOn', { feature }), color: 'warning' as const, variant: 'outline' as const, trailingIcon: 'i-lucide-external-link', to: turnOnUrl.value, target: '_blank' }]
       : []),
   ]
+})
+
+/** Whether the assistant is working on the selected node (a soft marker: nothing is locked). */
+const assistantWorking = computed(() => {
+  const current = selection.value
+  const working = assistant.working
+  return Boolean(current && working && working.documentKey === current.documentKey && working.nodeId === current.nodeId)
 })
 
 /** Where the selected node lives, as the outline names it: a section group, or this page. */
@@ -131,6 +139,15 @@ const translating = computed(() => locale.value === DEFAULT_LOCALE ? undefined :
       </h2>
     </header>
     <UAlert
+      v-if="assistantWorking"
+      icon="i-lucide-sparkles"
+      color="neutral"
+      variant="subtle"
+      :title="t('assistantWorking.title')"
+      :description="t('assistantWorking.description')"
+      :actions="[{ label: t('assistantWorking.stop'), color: 'neutral', variant: 'outline', icon: 'i-lucide-square', size: 'xs', onClick: assistant.stop }]"
+    />
+    <UAlert
       v-if="disabledFeature"
       color="warning"
       variant="subtle"
@@ -160,6 +177,10 @@ el:
   pageSettings: Ρυθμίσεις σελίδας
   theme: Θέμα του καταστήματος
   translating: "Μετάφραση: {language}"
+  assistantWorking:
+    title: Ο βοηθός δουλεύει σε αυτή την ενότητα
+    description: Συνεχίστε κανονικά. Αν την αλλάξετε, κρατιέται η δική σας αλλαγή και οι προτάσεις του σημειώνονται ως «Δεν ισχύει πια».
+    stop: Διακοπή
   featureOff:
     title: "Χρειάζεται {feature}, που είναι κλειστό σε αυτό το κατάστημα"
     description: Παραμένει κρυφό στο κατάστημα όσο η λειτουργία είναι κλειστή. Αφαιρέστε το, ή ζητήστε να ανοίξει η λειτουργία.
@@ -174,6 +195,10 @@ en:
   pageSettings: Page settings
   theme: Store theme
   translating: "Translating: {language}"
+  assistantWorking:
+    title: The assistant is working on this section
+    description: Carry on as usual. If you change it, your edit is kept and the assistant's suggestions are marked "Out of date".
+    stop: Stop
   featureOff:
     title: "Needs {feature}, which is off for this store"
     description: It stays hidden on the store until the feature is on. Remove it, or have the feature turned on.

@@ -11,6 +11,7 @@ const { t } = useStoreI18n('components/Builder/Editor')
 
 const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
+const assistant = useBuilderAssistantStore()
 const toast = useToast()
 const { documentKey, openDocument } = useBuilderEditorView()
 const { selection, move } = useBuilderSelection()
@@ -20,6 +21,24 @@ const { nodeLabel } = useBuilderLabels()
 const outlineOpen = ref(false)
 /** The settings as a drawer, below the width that fits them beside the preview. */
 const settingsOpen = ref(false)
+
+// The assistant lives in the settings pane, beside the settings: whatever opens
+// it (the shortcut, the buttons, the canvas) opens that drawer on a narrow screen.
+const pane = computed({
+  get: () => assistant.open ? 'assistant' : 'settings',
+  set: (value: string) => { assistant.open = value === 'assistant' },
+})
+const paneTabs = computed(() => [
+  { label: t('settings.title'), value: 'settings', icon: 'i-lucide-sliders-horizontal' },
+  { label: t('assistant'), value: 'assistant', icon: 'i-lucide-sparkles' },
+])
+watch(() => assistant.focusRequests, () => {
+  settingsOpen.value = true
+})
+onMounted(() => {
+  if (store.canEdit) void assistant.load()
+})
+onBeforeUnmount(() => assistant.reset())
 
 // The library opens over everything: on a narrow screen the drawer it was
 // opened from closes, so what is added lands in view of the preview.
@@ -48,6 +67,8 @@ defineShortcuts(computed(() => ({
   meta_z: store.canUndo ? () => step('undo') : undefined,
   meta_shift_z: store.canRedo ? () => step('redo') : undefined,
   meta_y: store.canRedo ? () => step('redo') : undefined,
+  // Also while typing: it is how the prompt is reached from anywhere.
+  meta_k: store.canEdit ? { usingInput: true, handler: assistant.show } : undefined,
   alt_arrowup: selection.value?.canMoveUp && store.canEdit ? () => move(-1) : undefined,
   alt_arrowdown: selection.value?.canMoveDown && store.canEdit ? () => move(1) : undefined,
 })))
@@ -201,10 +222,23 @@ watch(() => autosave.overall, (state) => {
       :min-size="BUILDER_SETTINGS_PANE.min"
       :default-size="BUILDER_SETTINGS_PANE.default"
       :max-size="BUILDER_SETTINGS_PANE.max"
-      :ui="{ root: 'min-h-0', header: 'h-12 justify-between', body: 'px-4 py-3' }"
+      :ui="{ root: 'min-h-0',
+             header: 'h-12 justify-between',
+             body: assistant.open ? `p-0` : `px-4 py-3` }"
     >
       <template #header>
-        <h2 class="text-sm font-semibold">
+        <UTabs
+          v-if="store.canEdit"
+          v-model="pane"
+          :items="paneTabs"
+          :content="false"
+          size="sm"
+          class="min-w-0 flex-1"
+        />
+        <h2
+          v-else
+          class="text-sm font-semibold"
+        >
           {{ t('settings.title') }}
         </h2>
         <UButton
@@ -217,7 +251,8 @@ watch(() => autosave.overall, (state) => {
           @click="() => { settingsOpen = false }"
         />
       </template>
-      <BuilderInspector v-if="store.status === 'ready'" />
+      <BuilderAssistant v-if="assistant.open && store.canEdit" />
+      <BuilderInspector v-else-if="store.status === 'ready'" />
     </UDashboardSidebar>
   </UDashboardGroup>
 
@@ -228,6 +263,7 @@ watch(() => autosave.overall, (state) => {
 <i18n lang="yaml">
 el:
   moved: "{name}: μετακινήθηκε στη θέση {position} από {count}"
+  assistant: Βοηθός
   settings:
     title: Ρυθμίσεις
     close: Κλείσιμο των ρυθμίσεων
@@ -260,6 +296,7 @@ el:
     retry: Δοκιμάστε ξανά
 en:
   moved: "{name} moved to position {position} of {count}"
+  assistant: Assistant
   settings:
     title: Settings
     close: Close the settings

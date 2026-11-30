@@ -172,6 +172,10 @@ export default defineNuxtConfig({
     // frontend pod's memory limit.
     cacheMemoryMaxMb: Number(process.env.NUXT_CACHE_MEMORY_MAX_MB || 128),
     djangoUrl: process.env.NUXT_DJANGO_URL,
+    // The agent gateway's in-cluster base URL, server only: the editor's AI
+    // assistant (`server/api/builder/assistant.post.ts`) is called there with
+    // the store's own `Host`. The dev proxy for `/chat` reads the same variable.
+    agentGatewayUrl: process.env.NUXT_AGENT_GATEWAY_URL,
     cachePurgeToken: process.env.NUXT_CACHE_PURGE_TOKEN,
     // Upper bound on ONE contact-attachment upload streamed through
     // `server/api/contact/attachment.post.ts`. It bounds the SSR hop,

@@ -13,14 +13,6 @@
                 "summary": "Read an order (agent gateway only)",
                 "parameters": [
                     {
-                        "in": "header",
-                        "name": "X-Internal-Token",
-                        "schema": {
-                            "type": "string"
-                        },
-                        "description": "The agent gateway's shared secret. A request without it is answered 404, like an unknown order."
-                    },
-                    {
                         "in": "path",
                         "name": "uuid",
                         "schema": {
@@ -32,6 +24,11 @@
                 ],
                 "tags": [
                     "Agent"
+                ],
+                "security": [
+                    {
+                        "internalToken": []
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -16187,6 +16184,51 @@
                 }
             }
         },
+        "/api/v1/builder/assistant": {
+            "get": {
+                "operationId": "api_v1_builder_assistant_retrieve",
+                "description": "`available`: the store has an AI profile. `settingsUrl`: the store admin page of the AI profile and budget, only for a person who may change the store's own settings (Admin, Owner); null otherwise. `budget`: whether this month's AI budget is used up, and when it renews. The agent gateway checks both again on every ask.",
+                "tags": [
+                    "Builder"
+                ],
+                "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssistantState"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/builder/catalogue": {
             "get": {
                 "operationId": "api_v1_builder_catalogue_retrieve",
@@ -19934,6 +19976,30 @@
             }
         },
         "/api/v1/builder/staff-session": {
+            "get": {
+                "operationId": "api_v1_builder_staff_session_retrieve",
+                "description": "The person this session token belongs to, as the session's sign-in stated them, read again now: the agent gateway checks an editor's token with it before it runs the assistant.",
+                "tags": [
+                    "Builder"
+                ],
+                "security": [
+                    {
+                        "staffTokenAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaffSessionInfo"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
             "post": {
                 "operationId": "api_v1_builder_staff_session_create",
                 "description": "Spend a single-use ticket (minted by the store admin's `Edit storefront`) for a staff token that works on the builder's routes only (`Authorization: StaffBearer <token>`), is not renewed by use and ends at `expiresAt`. Any problem with the ticket, or with the person's right to edit this store's pages now, is `400 invalid_ticket`.",
@@ -19998,7 +20064,7 @@
             },
             "delete": {
                 "operationId": "api_v1_builder_staff_session_destroy",
-                "description": "``POST``: open a session from a ticket. ``DELETE``: end it.",
+                "description": "``POST``: open a session from a ticket. ``GET``: who it is.\n``DELETE``: end it.",
                 "tags": [
                     "Builder"
                 ],
@@ -55189,14 +55255,6 @@
                 "description": "The store's AI tokens this calendar month and its budget. For the agent gateway only: it must send the shared secret in `X-Internal-Token`; any other caller gets 404.",
                 "parameters": [
                     {
-                        "in": "header",
-                        "name": "X-Internal-Token",
-                        "schema": {
-                            "type": "string"
-                        },
-                        "description": "The agent gateway's shared secret. A request without it is answered 404."
-                    },
-                    {
                         "in": "query",
                         "name": "schemaName",
                         "schema": {
@@ -55209,7 +55267,9 @@
                     "Tenant"
                 ],
                 "security": [
-                    {}
+                    {
+                        "internalToken": []
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -55227,16 +55287,6 @@
             "post": {
                 "operationId": "api_v1_tenant_ai_usage_create",
                 "description": "Records one model turn made with the store's own AI key and answers the month after it. For the agent gateway only: it must send the shared secret in `X-Internal-Token`; any other caller gets 404.",
-                "parameters": [
-                    {
-                        "in": "header",
-                        "name": "X-Internal-Token",
-                        "schema": {
-                            "type": "string"
-                        },
-                        "description": "The agent gateway's shared secret. A request without it is answered 404."
-                    }
-                ],
                 "tags": [
                     "Tenant"
                 ],
@@ -55261,7 +55311,9 @@
                     "required": true
                 },
                 "security": [
-                    {}
+                    {
+                        "internalToken": []
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -62392,20 +62444,27 @@
                     },
                     "exhausted": {
                         "type": "boolean"
+                    },
+                    "resetsAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When this month's budget renews: midnight of the next month's first day in the platform's time zone."
                     }
                 },
                 "required": [
                     "exhausted",
                     "monthTokens",
-                    "monthlyTokenBudget"
+                    "monthlyTokenBudget",
+                    "resetsAt"
                 ]
             },
             "AIFeatureEnum": {
                 "enum": [
-                    "chat"
+                    "chat",
+                    "builder"
                 ],
                 "type": "string",
-                "description": "* `chat` - Συνομιλία καταστήματος"
+                "description": "* `chat` - Συνομιλία καταστήματος\n* `builder` - Βοηθός του επεξεργαστή σελίδων"
             },
             "AIUsageReportRequest": {
                 "type": "object",
@@ -63556,6 +63615,48 @@
                 },
                 "required": [
                     "file"
+                ]
+            },
+            "AssistantBudget": {
+                "type": "object",
+                "properties": {
+                    "exhausted": {
+                        "type": "boolean",
+                        "description": "This month's AI budget is used up."
+                    },
+                    "resetsAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When this month's budget renews: midnight of the next month's first day in the platform's time zone."
+                    }
+                },
+                "required": [
+                    "exhausted",
+                    "resetsAt"
+                ]
+            },
+            "AssistantState": {
+                "type": "object",
+                "description": "The editor's AI assistant in this store, as this person sees it.",
+                "properties": {
+                    "available": {
+                        "type": "boolean",
+                        "description": "The store has an AI profile, so the assistant can run."
+                    },
+                    "settingsUrl": {
+                        "type": "string",
+                        "format": "uri",
+                        "nullable": true,
+                        "description": "The store admin page of the store's AI profile and budget; null when this person may not change them."
+                    },
+                    "budget": {
+                        "$ref": "#/components/schemas/AssistantBudget"
+                    }
+                },
+                "required": [
+                    "available",
+                    "budget",
+                    "settingsUrl"
                 ]
             },
             "Attribute": {
@@ -68096,7 +68197,7 @@
             },
             "CartQuoteRequestRequest": {
                 "type": "object",
-                "description": "Request body for ``POST /api/v1/cart/quote``.\n\nThe checkout's choices, each optional: a quote may be asked before\nthe shopper has chosen a delivery or a pay way, and the rows that\ndepend on a missing choice come back null. A delivery is priced once\nboth ``shipping_kind`` and ``country_id`` are given. Send what the\norder-create body will carry, the email and the pickup point\nincluded, so the quote is the total that order is created at and its\n``cartDigest`` the cart that order is made of. Send that\n``cartDigest`` back as ``expectedCartDigest`` on ``POST /api/v1/order``:\nonly then is the order refused when the cart changed since the quote\n(409 ``cart_changed``, nothing created), a change at the same total\nincluded.",
+                "description": "Request body for ``POST /api/v1/cart/quote``.\n\nThe checkout's choices, each optional: a quote may be asked before\nthe shopper has chosen a delivery or a pay way, and the rows that\ndepend on a missing choice come back null. A delivery is priced once\nboth ``shipping_kind`` and ``country_id`` are given. Send what the\norder-create body will carry, the email and the pickup point\nincluded, so the quote is the total that order is created at and its\n``cartDigest`` the cart that order is made of. Send that\n``cartDigest`` back as ``expectedCartDigest`` on ``POST /api/v1/order``,\nwhich requires it: the order is refused when the cart changed since\nthe quote (409 ``cart_changed``, nothing created), a change at the\nsame total included.",
                 "properties": {
                     "boxnowLockerId": {
                         "type": "string",
@@ -69583,7 +69684,12 @@
                 "type": "object",
                 "properties": {
                     "draft": {},
-                    "i18n": {}
+                    "i18n": {},
+                    "assistant": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "The person keeps a change the editor's AI assistant proposed: the draft it replaces is kept as a version first, and the new one is credited to the assistant."
+                    }
                 },
                 "required": [
                     "draft"
@@ -72161,7 +72267,7 @@
                         "type": "string",
                         "writeOnly": true,
                         "minLength": 1,
-                        "description": "Το ``cartDigest`` του ``POST /cart/quote`` που είδε ο αγοραστής. Όταν αποστέλλεται, η παραγγελία δημιουργείται μόνο αν περιέχει ακριβώς ό,τι κοστολόγησε εκείνη η κοστολόγηση (γραμμές, προωθητικές ενέργειες, αποστολή, σημείο παραλαβής)· διαφορετικά η απάντηση είναι 409 ``cart_changed`` με τη νέα κοστολόγηση και δεν δημιουργείται τίποτα.",
+                        "description": "Το ``cartDigest`` του ``POST /cart/quote`` που είδε ο αγοραστής. Η παραγγελία δημιουργείται μόνο αν περιέχει ακριβώς ό,τι κοστολόγησε εκείνη η κοστολόγηση (γραμμές, προωθητικές ενέργειες, αποστολή, σημείο παραλαβής)· διαφορετικά η απάντηση είναι 409 ``cart_changed`` με τη νέα κοστολόγηση και δεν δημιουργείται τίποτα.",
                         "maxLength": 64
                     },
                     "meta": {
@@ -72194,6 +72300,7 @@
                 "required": [
                     "countryId",
                     "email",
+                    "expectedCartDigest",
                     "expectedTotal",
                     "firstName",
                     "lastName",
@@ -84970,18 +85077,34 @@
                     "scope"
                 ]
             },
-            "StaffSessionResponse": {
+            "StaffSessionInfo": {
                 "type": "object",
                 "properties": {
-                    "token": {
-                        "type": "string"
-                    },
                     "expiresAt": {
                         "type": "string",
                         "format": "date-time"
                     },
                     "staff": {
                         "$ref": "#/components/schemas/StaffSessionStaff"
+                    }
+                },
+                "required": [
+                    "expiresAt",
+                    "staff"
+                ]
+            },
+            "StaffSessionResponse": {
+                "type": "object",
+                "properties": {
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "staff": {
+                        "$ref": "#/components/schemas/StaffSessionStaff"
+                    },
+                    "token": {
+                        "type": "string"
                     }
                 },
                 "required": [
@@ -87670,6 +87793,12 @@
                         "readOnly": true,
                         "description": "The AI app that made this version for `createdBy`, by the name it had then; null when the person made it."
                     },
+                    "assistant": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "title": "Από τον βοηθό",
+                        "description": "Το πρόσωπο κράτησε αυτή την αλλαγή από τον βοηθό AI του επεξεργαστή."
+                    },
                     "sizeBytes": {
                         "type": "integer",
                         "readOnly": true,
@@ -87700,6 +87829,7 @@
                 },
                 "required": [
                     "agent",
+                    "assistant",
                     "blockTypes",
                     "catalogueHash",
                     "createdAt",
@@ -87763,6 +87893,12 @@
                         "readOnly": true,
                         "description": "The AI app that made this version for `createdBy`, by the name it had then; null when the person made it."
                     },
+                    "assistant": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "title": "Από τον βοηθό",
+                        "description": "Το πρόσωπο κράτησε αυτή την αλλαγή από τον βοηθό AI του επεξεργαστή."
+                    },
                     "sizeBytes": {
                         "type": "integer",
                         "readOnly": true,
@@ -87786,6 +87922,7 @@
                 },
                 "required": [
                     "agent",
+                    "assistant",
                     "blockTypes",
                     "catalogueHash",
                     "createdAt",
@@ -88102,6 +88239,12 @@
                 "type": "apiKey",
                 "in": "cookie",
                 "name": "sessionid"
+            },
+            "internalToken": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "X-Internal-Token",
+                "description": "The internal services' shared secret (the agent gateway). A request without it is answered 404."
             },
             "staffAgentAuth": {
                 "type": "http",

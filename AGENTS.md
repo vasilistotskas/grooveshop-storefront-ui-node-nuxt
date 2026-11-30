@@ -138,6 +138,7 @@ Copy `.env.example` to `.env`. Key variables:
 - `NUXT_PUBLIC_MEDIA_STREAM_ORIGIN` / `NUXT_PUBLIC_MEDIA_STREAM_PATH` — Media processing service
 - `NUXT_PUBLIC_STATIC_ORIGIN` — Static file origin (Django)
 - `NUXT_PUBLIC_MAPS_TILE_JSON_URL` — TileJSON of the basemap on the platform maps host (`maps.grooveshop.space`, a regional Protomaps extract served by `pmtiles serve`; `grooveshop-infrastructure/docs/maps.md`). Every map reads it (checkout locker map, store-location section: `app/utils/basemap.ts`, `app/composables/useMapLibre.ts`), and the CSP puts its origin in `connect-src`. Public, keyless, CORS `*`, never per-tenant. Empty means no map renders and an error is logged. The glyphs are same-origin (`public/maps/fonts`).
+- `NUXT_AGENT_GATEWAY_URL` — the agent gateway's in-cluster base URL (`runtimeConfig.agentGatewayUrl`, server only): the page editor's AI assistant route (`server/api/builder/assistant.post.ts`) calls its `POST /builder/assistant` there with the store's own `Host`; the dev proxy for `/chat` reads the same variable. Required: the server refuses to boot without an absolute http(s) URL
 - `NUXT_CACHE_PURGE_TOKEN` — shared secret for the `/api/admin/cache/purge` route (`runtimeConfig.cachePurgeToken`); Django's Cache Management admin sends it to invalidate the Nitro SSR cache
 - `NUXT_CACHE_BASE` — `redis` or `memory`
 - `NUXT_REDIS_HOST` / `NUXT_REDIS_PORT` / `NUXT_REDIS_TTL` / `NUXT_REDIS_PASSWORD` / `NUXT_REDIS_DB` — Redis config

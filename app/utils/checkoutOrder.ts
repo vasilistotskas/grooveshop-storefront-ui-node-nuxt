@@ -165,17 +165,19 @@ function loyaltyRefusalOf(errorData: any): string | undefined {
 /**
  * What the shopper accepts with a click: the quote's `expectedTotal` and
  * `cartDigest` as Django sent them (never converted here). The order is
- * created only at that total and of that cart. The digest is `null` while
- * the quote has no delivery and pay way to digest.
+ * created only at that total and of that cart (Django requires both).
  */
 export interface AcceptedQuote {
   expectedTotal: ExpectedTotal
-  cartDigest: string | null
+  cartDigest: string
 }
 
-/** What a quote lets the shopper accept, `null` while it has no total. */
+/**
+ * What a quote lets the shopper accept, `null` while it has no total or no
+ * digest (the quote digests the cart once it has a delivery and a pay way).
+ */
 export function acceptedQuoteOf(quote: Pick<CheckoutQuote, 'expectedTotal' | 'cartDigest'> | null | undefined): AcceptedQuote | null {
-  return quote?.expectedTotal
+  return quote?.expectedTotal && quote.cartDigest
     ? { expectedTotal: quote.expectedTotal, cartDigest: quote.cartDigest }
     : null
 }
@@ -479,15 +481,14 @@ export function buildOrderCreateBody(
 
 /**
  * The order body placed at the quote the shopper accepted: Django creates
- * it only at that `expectedTotal` and, once the quote digested a delivery
- * and a pay way, only of that cart (`expectedCartDigest`; a 409
- * `cart_changed` otherwise).
+ * it only at that `expectedTotal` and only of that cart
+ * (`expectedCartDigest`, required; a 409 `cart_changed` otherwise).
  */
 export function placeOrderAt(choices: OrderChoices, accepted: AcceptedQuote): OrderCreateFromCartRequestWritable {
   return {
     ...choices,
     expectedTotal: accepted.expectedTotal,
-    ...(accepted.cartDigest ? { expectedCartDigest: accepted.cartDigest } : {}),
+    expectedCartDigest: accepted.cartDigest,
   }
 }
 

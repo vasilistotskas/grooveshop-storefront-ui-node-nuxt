@@ -12,8 +12,12 @@ import { defineEventHandler, getRequestHeader, readValidatedBody, useRuntimeConf
  * `updatedBy`, `updatedAt`), 400 `invalid_document` (every problem with
  * its JSON pointer), and the documented 503 `storefront_unavailable` (no
  * catalogue to check against, nothing saved). The body is checked here by
- * its structure only (`ZodBuilderDraftWrite`): what a block's settings may
+ * its structure only (`ZodBuilderDraftSave`): what a block's settings may
  * hold is Django's check, against this build's catalogue.
+ *
+ * `assistant: true` is the person keeping what the editor's AI assistant
+ * proposed: Django keeps the draft it replaces as a version and credits the
+ * new one to the assistant.
  *
  * Staff only, never cached.
  */
@@ -24,7 +28,7 @@ export default defineEventHandler(async (event) => {
     const { key } = await parseRouterParams(event, ZodBuilderDocumentParams)
     const revision = ZodBuilderRevisionHeaders.safeParse({ 'if-match': getRequestHeader(event, 'if-match') })
     if (!revision.success) throw requestValidationError(revision.error.issues)
-    const body = await readValidatedBody(event, ZodBuilderDraftWrite)
+    const body = await readValidatedBody(event, ZodBuilderDraftSave)
     const response = await useBackendFetch(event)(
       `${config.apiBaseUrl}/builder/documents/${encodeURIComponent(key)}/draft`,
       { method: 'PUT', headers: { ...headers, 'If-Match': revision.data['if-match'] }, body },

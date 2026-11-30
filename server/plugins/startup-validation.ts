@@ -26,6 +26,8 @@ export default defineNitroPlugin(() => {
   for (const [name, value] of [
     ['NUXT_API_BASE_URL', config.apiBaseUrl],
     ['NUXT_DJANGO_URL', config.djangoUrl],
+    // The editor's AI assistant calls the agent gateway on every store.
+    ['NUXT_AGENT_GATEWAY_URL', config.agentGatewayUrl],
   ] as const) {
     const protocol = typeof value === 'string' ? URL.parse(value)?.protocol : undefined
     if (protocol !== 'http:' && protocol !== 'https:') {

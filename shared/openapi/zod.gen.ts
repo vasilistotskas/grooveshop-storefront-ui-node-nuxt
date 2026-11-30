@@ -9,12 +9,14 @@ export const zAiBudget = z.object({
   monthTokens: z.int(),
   monthlyTokenBudget: z.int().nullable(),
   exhausted: z.boolean(),
+  resetsAt: z.iso.datetime({ offset: true }),
 })
 
 /**
  * * `chat` - Συνομιλία καταστήματος
+ * * `builder` - Βοηθός του επεξεργαστή σελίδων
  */
-export const zAiFeatureEnum = z.enum(['chat'])
+export const zAiFeatureEnum = z.enum(['chat', 'builder'])
 
 /**
  * One model turn the agent gateway made with a store's AI key.
@@ -152,6 +154,20 @@ export const zAssetUploadRequest = z.object({
   focalX: z.number().nullish(),
   focalY: z.number().nullish(),
   alt: z.unknown().optional(),
+})
+
+export const zAssistantBudget = z.object({
+  exhausted: z.boolean(),
+  resetsAt: z.iso.datetime({ offset: true }),
+})
+
+/**
+ * The editor's AI assistant in this store, as this person sees it.
+ */
+export const zAssistantState = z.object({
+  available: z.boolean(),
+  settingsUrl: z.url().nullable(),
+  budget: zAssistantBudget,
 })
 
 /**
@@ -1216,6 +1232,7 @@ export const zDetail = z.object({
 export const zDraftWriteRequest = z.object({
   draft: z.unknown(),
   i18n: z.unknown().optional(),
+  assistant: z.boolean().optional().default(false),
 })
 
 export const zEmailPreference = z.object({
@@ -4712,10 +4729,10 @@ export const zShippingKind = z.enum(['home_delivery', 'pickup_point'])
  * order-create body will carry, the email and the pickup point
  * included, so the quote is the total that order is created at and its
  * ``cartDigest`` the cart that order is made of. Send that
- * ``cartDigest`` back as ``expectedCartDigest`` on ``POST /api/v1/order``:
- * only then is the order refused when the cart changed since the quote
- * (409 ``cart_changed``, nothing created), a change at the same total
- * included.
+ * ``cartDigest`` back as ``expectedCartDigest`` on ``POST /api/v1/order``,
+ * which requires it: the order is refused when the cart changed since
+ * the quote (409 ``cart_changed``, nothing created), a change at the
+ * same total included.
  */
 export const zCartQuoteRequestRequest = z.object({
   boxnowLockerId: z.string().max(64).optional(),
@@ -5456,10 +5473,15 @@ export const zStaffSessionStaff = z.object({
   role: zStaffSessionRoleEnum,
 })
 
-export const zStaffSessionResponse = z.object({
-  token: z.string(),
+export const zStaffSessionInfo = z.object({
   expiresAt: z.iso.datetime({ offset: true }),
   staff: zStaffSessionStaff,
+})
+
+export const zStaffSessionResponse = z.object({
+  expiresAt: z.iso.datetime({ offset: true }),
+  staff: zStaffSessionStaff,
+  token: z.string(),
 })
 
 export const zStaffSessionTicketRequest = z.object({
@@ -6958,6 +6980,7 @@ export const zVersionDetail = z.object({
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   createdBy: zStaff.nullable(),
   agent: z.string().readonly().nullable(),
+  assistant: z.boolean().readonly(),
   sizeBytes: z.int().readonly(),
   blockTypes: z.array(z.string().max(80)).readonly(),
   catalogueHash: z.string().readonly(),
@@ -6975,6 +6998,7 @@ export const zVersionList = z.object({
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   createdBy: zStaff.nullable(),
   agent: z.string().readonly().nullable(),
+  assistant: z.boolean().readonly(),
   sizeBytes: z.int().readonly(),
   blockTypes: z.array(z.string().max(80)).readonly(),
   catalogueHash: z.string().readonly(),
@@ -7826,7 +7850,7 @@ export const zOrderCreateFromCartRequestWritable = z.object({
   acsChargeType: zAcsChargeType.optional(),
   acsItemQuantity: z.int().gte(1).lte(20).optional(),
   expectedTotal: zExpectedTotalRequest,
-  expectedCartDigest: z.string().min(1).max(64).optional(),
+  expectedCartDigest: z.string().min(1).max(64),
   meta: z.record(z.string(), z.unknown()).nullish(),
   agentCheckout: z.uuid().optional(),
   attribution: zOrderAttributionInputRequest.optional(),
@@ -9294,10 +9318,6 @@ export const zPaginatedVersionListListWritable = z.object({
   pageTotalResults: z.int().optional(),
   page: z.int().optional(),
   results: z.array(zVersionListWritable),
-})
-
-export const zGetAgentInternalOrderHeaders = z.object({
-  'X-Internal-Token': z.string().optional(),
 })
 
 export const zGetAgentInternalOrderPath = z.object({
@@ -12046,6 +12066,8 @@ export const zUpdateBlogTagQuery = z.object({
 
 export const zUpdateBlogTagResponse = zBlogTagDetail
 
+export const zApiV1BuilderAssistantRetrieveResponse = zAssistantState
+
 export const zApiV1BuilderCatalogueRetrieveResponse = zBuilderCatalogue
 
 export const zApiV1BuilderDocumentsListQuery = z.object({
@@ -12441,6 +12463,8 @@ export const zApiV1BuilderSchedulesAcknowledgeCreateResponse = zSchedule
  * No response body
  */
 export const zApiV1BuilderStaffSessionDestroyResponse = z.void()
+
+export const zApiV1BuilderStaffSessionRetrieveResponse = zStaffSessionInfo
 
 export const zApiV1BuilderStaffSessionCreateBody = zStaffSessionTicketRequest
 
@@ -17487,10 +17511,6 @@ export const zUpdateTaggedItemQuery = z.object({
 
 export const zUpdateTaggedItemResponse = zTaggedItemDetail
 
-export const zApiV1TenantAiUsageRetrieveHeaders = z.object({
-  'X-Internal-Token': z.string().optional(),
-})
-
 export const zApiV1TenantAiUsageRetrieveQuery = z.object({
   schemaName: z.string(),
 })
@@ -17498,10 +17518,6 @@ export const zApiV1TenantAiUsageRetrieveQuery = z.object({
 export const zApiV1TenantAiUsageRetrieveResponse = zAiBudget
 
 export const zApiV1TenantAiUsageCreateBody = zAiUsageReportRequest
-
-export const zApiV1TenantAiUsageCreateHeaders = z.object({
-  'X-Internal-Token': z.string().optional(),
-})
 
 export const zApiV1TenantAiUsageCreateResponse = zAiBudget
 
