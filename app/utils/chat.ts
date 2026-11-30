@@ -1,6 +1,6 @@
 export type ChatSegment
-  = | { type: 'text', text: string }
-    | { type: 'products', event: ShopChatProducts }
+  = | { type: 'text', key: string, text: string }
+    | { type: 'products', key: string, event: ShopChatProducts }
 
 /**
  * A message's text and its product lists in the order they happened: each
@@ -9,6 +9,11 @@ export type ChatSegment
  * returns, before the words that introduce it, so a list at the start of a
  * paragraph's words follows them rather than preceding them. Empty text
  * runs are dropped.
+ *
+ * Every segment carries a stable `key` so rendered lists keep their
+ * component instance as text streams in ahead of them or later lists
+ * arrive: a text run is keyed by its start offset (`text-<start>`), and a
+ * product list by its arrival position in `products` (`products-<index>`).
  */
 export function chatSegments(text: string, products: ShopChatProducts[] = []): ChatSegment[] {
   const segments: ChatSegment[] = []
@@ -16,15 +21,19 @@ export function chatSegments(text: string, products: ShopChatProducts[] = []): C
   const pushText = (end: number) => {
     const run = text.slice(cursor, end)
     if (run.trim() !== '') {
-      segments.push({ type: 'text', text: run })
+      segments.push({ type: 'text', key: `text-${cursor}`, text: run })
     }
     cursor = end
   }
 
-  for (const event of products.toSorted((a, b) => a.at - b.at)) {
+  const ordered = products
+    .map((event, index) => ({ event, index }))
+    .toSorted((a, b) => a.event.at - b.event.at)
+
+  for (const { event, index } of ordered) {
     const paragraphEnd = text.indexOf('\n\n', Math.min(event.at, text.length))
     pushText(Math.max(cursor, paragraphEnd === -1 ? text.length : paragraphEnd))
-    segments.push({ type: 'products', event })
+    segments.push({ type: 'products', key: `products-${index}`, event })
   }
   pushText(text.length)
   return segments
