@@ -1,3 +1,10 @@
+## [3.365.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.365.1...v3.365.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **openapi:** regenerate from the schema that declares the 204 and 202 statuses, and drop the order place field ([#547](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/547)) ([0299a36](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/0299a36829d6fc4a92cafcb2e9e62075f85790e3)), closes [#684](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/684) [#684](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/684)
+
 ## [3.365.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.365.0...v3.365.1) (2026-11-30)
 
 
