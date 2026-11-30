@@ -120,7 +120,6 @@ export function makeOrderListItem(overrides: Partial<Order> = {}): Order {
     lastName: 'Papadopoulou',
     email: 'maria@example.com',
     zipcode: '10563',
-    place: '',
     city: 'Αθήνα',
     phone: '+306912345678',
     customerNotes: '',

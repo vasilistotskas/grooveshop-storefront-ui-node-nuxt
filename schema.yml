@@ -11461,6 +11461,8 @@ paths:
         - cookieAuth: []
         - {}
       responses:
+        '204':
+          description: No response body
         '401':
           content:
             application/json:
@@ -12478,6 +12480,8 @@ paths:
         - cookieAuth: []
         - {}
       responses:
+        '204':
+          description: No response body
         '401':
           content:
             application/json:
@@ -17169,15 +17173,6 @@ paths:
           schema:
             type: string
         - in: query
-          name: place
-          schema:
-            type: string
-          description: Φίλτρο ανά τοποθεσία (χωρίς διάκριση πεζών/κεφαλαίων)
-        - in: query
-          name: place_Icontains
-          schema:
-            type: string
-        - in: query
           name: recentOrders
           schema:
             oneOf:
@@ -19852,15 +19847,6 @@ paths:
           description: Φίλτρο ανά αριθμό τηλεφώνου
         - in: query
           name: phone_Icontains
-          schema:
-            type: string
-        - in: query
-          name: place
-          schema:
-            type: string
-          description: Φίλτρο ανά τοποθεσία (χωρίς διάκριση πεζών/κεφαλαίων)
-        - in: query
-          name: place_Icontains
           schema:
             type: string
         - in: query
@@ -22612,6 +22598,8 @@ paths:
         - staffTokenAuth: []
         - cookieAuth: []
       responses:
+        '204':
+          description: No response body
         '401':
           content:
             application/json:
@@ -32505,12 +32493,12 @@ paths:
         - staffTokenAuth: []
         - cookieAuth: []
       responses:
-        '200':
+        '202':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/DeleteAccountResponse'
-          description: ''
+          description: Η διαγραφή έχει μπει στην ουρά
         '400':
           content:
             application/json:
@@ -33114,12 +33102,12 @@ paths:
         - staffTokenAuth: []
         - cookieAuth: []
       responses:
-        '200':
+        '202':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserDataExport'
-          description: ''
+          description: Η εξαγωγή έχει μπει στην ουρά ή είναι ήδη σε εξέλιξη
         '400':
           content:
             application/json:
@@ -43015,10 +43003,6 @@ components:
           type: string
           title: Τ.Κ.
           maxLength: 255
-        place:
-          type: string
-          title: Τόπος
-          maxLength: 255
         city:
           type: string
           title: Πόλη
@@ -43796,10 +43780,6 @@ components:
         zipcode:
           type: string
           title: Τ.Κ.
-          maxLength: 255
-        place:
-          type: string
-          title: Τόπος
           maxLength: 255
         city:
           type: string
@@ -44609,10 +44589,6 @@ components:
           type: string
           minLength: 1
           title: Τ.Κ.
-          maxLength: 255
-        place:
-          type: string
-          title: Τόπος
           maxLength: 255
         city:
           type: string
@@ -46602,10 +46578,6 @@ components:
           type: string
           minLength: 1
           title: Τ.Κ.
-          maxLength: 255
-        place:
-          type: string
-          title: Τόπος
           maxLength: 255
         city:
           type: string

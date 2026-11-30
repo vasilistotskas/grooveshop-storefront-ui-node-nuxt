@@ -2001,7 +2001,6 @@ export const zOrderWriteRequest = z.object({
   lastName: z.string().min(1).max(255),
   email: z.email().min(1).max(255),
   zipcode: z.string().min(1).max(255),
-  place: z.string().max(255).optional(),
   city: z.string().min(1).max(255),
   phone: z.string().min(1),
   customerNotes: z.string().optional(),
@@ -2343,7 +2342,6 @@ export const zPatchedOrderWriteRequest = z.object({
   lastName: z.string().min(1).max(255).optional(),
   email: z.email().min(1).max(255).optional(),
   zipcode: z.string().min(1).max(255).optional(),
-  place: z.string().max(255).optional(),
   city: z.string().min(1).max(255).optional(),
   phone: z.string().min(1).optional(),
   customerNotes: z.string().optional(),
@@ -4868,7 +4866,6 @@ export const zOrder = z.object({
   lastName: z.string().max(255),
   email: z.email().max(255),
   zipcode: z.string().max(255),
-  place: z.string().max(255).optional(),
   city: z.string().max(255),
   phone: z.string(),
   customerNotes: z.string().optional(),
@@ -6292,7 +6289,6 @@ export const zOrderDetail = z.object({
   lastName: z.string().max(255),
   email: z.email().max(255),
   zipcode: z.string().max(255),
-  place: z.string().max(255).optional(),
   city: z.string().max(255),
   phone: z.string().readonly(),
   customerNotes: z.string().optional(),
@@ -7890,7 +7886,6 @@ export const zOrderWritable = z.object({
   lastName: z.string().max(255),
   email: z.email().max(255),
   zipcode: z.string().max(255),
-  place: z.string().max(255).optional(),
   city: z.string().max(255),
   phone: z.string(),
   customerNotes: z.string().optional(),
@@ -7925,7 +7920,6 @@ export const zOrderDetailWritable = z.object({
   lastName: z.string().max(255),
   email: z.email().max(255),
   zipcode: z.string().max(255),
-  place: z.string().max(255).optional(),
   city: z.string().max(255),
   customerNotes: z.string().optional(),
   items: z.array(zOrderItemDetailWritable),
@@ -12474,6 +12468,11 @@ export const zDestroyCartHeaders = z.object({
   'X-Cart-Id': z.uuid().optional(),
 })
 
+/**
+ * No response body
+ */
+export const zDestroyCartResponse = z.void()
+
 export const zRetrieveCartHeaders = z.object({
   'X-Cart-Id': z.uuid().optional(),
   'X-Cart-Token': z.string().optional(),
@@ -12681,6 +12680,11 @@ export const zDestroyCartItemPath = z.object({
     z.int(),
   ]),
 })
+
+/**
+ * No response body
+ */
+export const zDestroyCartItemResponse = z.void()
 
 export const zRetrieveCartItemHeaders = z.object({
   'X-Cart-Id': z.uuid().optional(),
@@ -13859,8 +13863,6 @@ export const zListOrderQuery = z.object({
   ]).optional(),
   phone: z.string().optional(),
   phone_Icontains: z.string().optional(),
-  place: z.string().optional(),
-  place_Icontains: z.string().optional(),
   recentOrders: z.union([
     z.literal('true'),
     z.literal('false'),
@@ -14601,8 +14603,6 @@ export const zListMyOrdersQuery = z.object({
   ]).optional(),
   phone: z.string().optional(),
   phone_Icontains: z.string().optional(),
-  place: z.string().optional(),
-  place_Icontains: z.string().optional(),
   recentOrders: z.union([
     z.literal('true'),
     z.literal('false'),
@@ -15321,6 +15321,11 @@ export const zDestroyProductAlertPath = z.object({
     z.int(),
   ]),
 })
+
+/**
+ * No response body
+ */
+export const zDestroyProductAlertResponse = z.void()
 
 export const zRetrieveProductAlertPath = z.object({
   id: z.union([
@@ -17738,6 +17743,9 @@ export const zDeleteUserAccountGdprPath = z.object({
   ]),
 })
 
+/**
+ * Η διαγραφή έχει μπει στην ουρά
+ */
 export const zDeleteUserAccountGdprResponse = zDeleteAccountResponse
 
 export const zGetUserAccountFavouriteProductsPath = z.object({
@@ -17892,6 +17900,9 @@ export const zRequestUserAccountDataExportPath = z.object({
   ]),
 })
 
+/**
+ * Η εξαγωγή έχει μπει στην ουρά ή είναι ήδη σε εξέλιξη
+ */
 export const zRequestUserAccountDataExportResponse = zUserDataExport
 
 export const zListUserAddressQuery = z.object({
