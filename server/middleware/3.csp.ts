@@ -19,21 +19,25 @@ import { defineEventHandler, getRequestHost, useRuntimeConfig } from 'nuxt/serve
  *     effective — the policy must not mention nonces at all or browsers
  *     disable 'unsafe-inline'.
  *
- * Framing: no page may be framed (`frame-ancestors 'none'`, `X-Frame-Options:
- * DENY`), except a page the editor shows as its preview, to a live staff
- * session: `'self'` and `SAMEORIGIN` (`builderCanvasFraming`). Decided
- * here, on the request itself, outside Nitro's page cache, so a cached
- * entry never carries one request's framing. `X-Frame-Options` goes on
- * every response this middleware sees, the API's included, so the store
- * keeps it without the ingress adding one.
+ * Framing: decided per request by `builderFraming` (`server/utils/builderSession.ts`),
+ * outside Nitro's page cache so a cached entry never carries one request's framing:
+ *   - a token-gated share-preview page (`isBuilderSharePath`): `frame-ancestors https:`
+ *     and no `X-Frame-Options` header (`X-Frame-Options` cannot express "any HTTPS site",
+ *     and `DENY`/`SAMEORIGIN` would make browsers refuse the frame).
+ *   - a page the editor shows as its preview (`hasBuilderCanvasMarker`), to a live staff
+ *     session: `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`.
+ *   - every other response (API routes included): `frame-ancestors 'none'` and
+ *     `X-Frame-Options: DENY`, so the store keeps it without the ingress adding one.
  *
  * The CSP itself is skipped for API routes (JSON responses) and static assets.
  */
 export default defineEventHandler(async (event) => {
   const path = event.url.pathname
 
-  const frameAncestors = await builderCanvasFraming(event)
-  event.res.headers.set('X-Frame-Options', frameAncestors === 'self' ? 'SAMEORIGIN' : 'DENY')
+  const frameAncestors = await builderFraming(event)
+  if (frameAncestors !== 'https') {
+    event.res.headers.set('X-Frame-Options', frameAncestors === 'self' ? 'SAMEORIGIN' : 'DENY')
+  }
 
   // Skip CSP for API routes, static assets, and internal Nuxt routes
   if (path.startsWith('/api/') || path.startsWith('/_nuxt/') || path.startsWith('/_ipx/')) {

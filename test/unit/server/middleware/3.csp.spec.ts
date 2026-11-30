@@ -61,6 +61,7 @@ describe('who may frame a response', () => {
   })
   const NOBODY = { frameAncestors: `frame-ancestors 'none'`, xFrameOptions: 'DENY' }
   const THE_STORE = { frameAncestors: `frame-ancestors 'self'`, xFrameOptions: 'SAMEORIGIN' }
+  const ANY_HTTPS = { frameAncestors: 'frame-ancestors https:', xFrameOptions: undefined }
 
   it('lets nobody frame a page', async () => {
     expect(framing(await runWith('/products'))).toEqual(NOBODY)
@@ -81,6 +82,17 @@ describe('who may frame a response', () => {
     const cookie = await signInBuilderStaff()
 
     expect(framing(await runWith('/products', { requestHeaders: { cookie } }))).toEqual(NOBODY)
+  })
+
+  it('lets any https site frame a share-preview page, with or without a locale prefix and without a staff session', async () => {
+    expect(framing(await runWith('/_builder/preview/tok-123?page=home'))).toEqual(ANY_HTTPS)
+    expect(framing(await runWith('/en/_builder/preview/tok-123?page=home'))).toEqual(ANY_HTTPS)
+  })
+
+  it('keeps denying framing on paths that only look like a share-preview link', async () => {
+    expect(framing(await runWith('/_builder/previewx/abc'))).toEqual(NOBODY)
+    expect(framing(await runWith('/_builder'))).toEqual(NOBODY)
+    expect(framing(await runWith('/en/_builder'))).toEqual(NOBODY)
   })
 
   it('denies framing an API answer, which carries no CSP', async () => {

@@ -7,7 +7,7 @@ import { REPO, withoutComments } from '../../helpers/sourceText'
  * The page builder's staff session (`server/utils/builderSession.ts`) is
  * read ONLY by `server/api/builder/**`, and none of the routes that read it
  * is cached; and by the CSP middleware, for one answer: whether a page asked
- * for as the editor's preview may be framed (`builderCanvasFraming`).
+ * for as the editor's preview may be framed (`builderFraming`).
  *
  * The storefront's SSR and handler caches hold ANONYMOUS renders, replayed
  * to every visitor of a store. A page or route that read the staff cookie
@@ -21,7 +21,7 @@ import { REPO, withoutComments } from '../../helpers/sourceText'
  * writes go on that one response, which is private
  * (`server/utils/edgeCache.ts`).
  */
-const SESSION_NAMES = /\b(?:BUILDER_SESSION_COOKIE|readBuilderSession|writeBuilderSession|clearBuilderSession|requireBuilderStaff|builderCanvasFraming)\b/
+const SESSION_NAMES = /\b(?:BUILDER_SESSION_COOKIE|readBuilderSession|writeBuilderSession|clearBuilderSession|requireBuilderStaff|builderFraming)\b/
 
 /** The one file outside the builder routes that may ask about the session, and only who may frame. */
 const FRAMING_READER = 'server/middleware/3.csp.ts'
@@ -66,7 +66,7 @@ describe('the builder staff session', () => {
     const { source } = sourceFiles.find(({ path }) => path === FRAMING_READER)!
     const named = [...source.matchAll(new RegExp(SESSION_NAMES.source, 'g'))].map(([name]) => name)
 
-    expect([...new Set(named)]).toEqual(['builderCanvasFraming'])
+    expect([...new Set(named)]).toEqual(['builderFraming'])
     expect(source).not.toMatch(/\bdefine(?:CachedRoute|CachedEventHandler|CachedFunction)\b/)
   })
 

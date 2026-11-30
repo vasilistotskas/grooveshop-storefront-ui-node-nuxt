@@ -24,8 +24,12 @@ describe('Nuxt DevTools', () => {
 })
 
 describe('who may frame a page', () => {
-  it.each(['none', 'self'] as const)('says frame-ancestors %s, as asked', (frameAncestors) => {
-    expect(pick(buildCspDirectives({ dev: false, frameAncestors }), 'frame-ancestors')).toEqual([`'${frameAncestors}'`])
+  it.each([
+    ['none', `'none'`],
+    ['self', `'self'`],
+    ['https', 'https:'],
+  ] as const)('says frame-ancestors %s as %s', (frameAncestors, rendered) => {
+    expect(pick(buildCspDirectives({ dev: false, frameAncestors }), 'frame-ancestors')).toEqual([rendered])
   })
 })
 

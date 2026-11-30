@@ -2,7 +2,7 @@ import type { NuxtApp } from '#app'
 
 /**
  * The canvas's half of the editor's preview: a store page, framed by the
- * editor on the same origin (`builderCanvasFraming`), that draws the working
+ * editor on the same origin (`builderFraming`), that draws the working
  * copies the editor sends instead of the published store.
  *
  * - It takes a command only from its parent window, its own origin, on its
