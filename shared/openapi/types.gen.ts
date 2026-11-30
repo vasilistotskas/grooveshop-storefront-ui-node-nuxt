@@ -4616,10 +4616,6 @@ export type Order = {
      */
   zipcode: string
   /**
-     * Τόπος
-     */
-  place?: string
-  /**
      * Πόλη
      */
   city: string
@@ -5183,10 +5179,6 @@ export type OrderDetail = {
      */
   zipcode: string
   /**
-     * Τόπος
-     */
-  place?: string
-  /**
      * Πόλη
      */
   city: string
@@ -5666,10 +5658,6 @@ export type OrderWriteRequest = {
      * Τ.Κ.
      */
   zipcode: string
-  /**
-     * Τόπος
-     */
-  place?: string
   /**
      * Πόλη
      */
@@ -6504,10 +6492,6 @@ export type PatchedOrderWriteRequest = {
      * Τ.Κ.
      */
   zipcode?: string
-  /**
-     * Τόπος
-     */
-  place?: string
   /**
      * Πόλη
      */
@@ -12641,10 +12625,6 @@ export type OrderWritable = {
      */
   zipcode: string
   /**
-     * Τόπος
-     */
-  place?: string
-  /**
      * Πόλη
      */
   city: string
@@ -12987,10 +12967,6 @@ export type OrderDetailWritable = {
      * Τ.Κ.
      */
   zipcode: string
-  /**
-     * Τόπος
-     */
-  place?: string
   /**
      * Πόλη
      */
@@ -22744,11 +22720,6 @@ export type ListOrderData = {
     phone?: string
     phone_Icontains?: string
     /**
-         * Φίλτρο ανά τοποθεσία (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    place?: string
-    place_Icontains?: string
-    /**
          * Φίλτρο παραγγελιών των τελευταίων 30 ημερών
          */
     recentOrders?: 'true' | 'false' | '1' | '0' | boolean
@@ -23919,11 +23890,6 @@ export type ListMyOrdersData = {
          */
     phone?: string
     phone_Icontains?: string
-    /**
-         * Φίλτρο ανά τοποθεσία (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    place?: string
-    place_Icontains?: string
     /**
          * Φίλτρο παραγγελιών των τελευταίων 30 ημερών
          */
