@@ -21,11 +21,19 @@ export function useBuilderSession() {
       if (typeof ticket === 'string') {
         await router.replace({ query })
         info.value = await $api('/api/builder/session', { method: 'POST', body: { ticket } })
+        status.value = 'signedIn'
       }
       else {
-        info.value = await $api('/api/builder/session')
+        const { session } = await $api('/api/builder/session')
+        if (session) {
+          info.value = session
+          status.value = 'signedIn'
+        }
+        else {
+          info.value = undefined
+          status.value = 'signedOut'
+        }
       }
-      status.value = 'signedIn'
     }
     catch (error) {
       status.value = builderSessionFailure(error)

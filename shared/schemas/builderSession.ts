@@ -29,6 +29,12 @@ export const ZodBuilderSessionData = ZodBuilderStaffSession
 /** What the browser is told about its session: never the token. */
 export const ZodBuilderSessionInfo = ZodBuilderStaffSession.omit({ token: true })
 
+/** What `GET /api/builder/session` answers: the live session, or `null` when signed out. */
+export const ZodBuilderSessionAnswer = z.object({
+  session: ZodBuilderSessionInfo.nullable(),
+})
+
 export type BuilderStaff = z.infer<typeof ZodBuilderStaff>
 export type BuilderSessionData = z.infer<typeof ZodBuilderSessionData>
 export type BuilderSessionInfo = z.infer<typeof ZodBuilderSessionInfo>
+export type BuilderSessionAnswer = z.infer<typeof ZodBuilderSessionAnswer>
