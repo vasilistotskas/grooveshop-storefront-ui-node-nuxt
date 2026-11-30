@@ -91,8 +91,8 @@ export function useB2BPricing() {
       }
     }
     catch (error) {
-      const statusCode = (error as { statusCode?: number })?.statusCode
-      if (statusCode === 404 || statusCode === 403) {
+      const status = (error as { status?: number })?.status
+      if (status === 404 || status === 403) {
         // Feature dark or caller outside the program — stop asking
         // for the rest of the session.
         halted.value = true

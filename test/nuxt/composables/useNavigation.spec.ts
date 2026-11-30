@@ -18,7 +18,7 @@ let withMobileSlot = true
 /** Whether the menus cannot be read: the route fails, as when Django or the content pages are down. */
 let failing = false
 registerEndpoint('/api/builder/navigation', () => failing
-  ? Promise.reject(Object.assign(new Error('Service Unavailable'), { statusCode: 503 }))
+  ? Promise.reject(Object.assign(new Error('Service Unavailable'), { status: 503 }))
   : ({
       header: [
         { label: 'Προϊόντα', to: '/products' },

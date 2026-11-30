@@ -453,7 +453,7 @@ describe('Utils - Auth', () => {
   })
 
   describe('reauthenticationRequiredFrom', () => {
-    const refused = (body: unknown) => Object.assign(new Error('Forbidden'), { statusCode: 403, data: body })
+    const refused = (body: unknown) => Object.assign(new Error('Forbidden'), { status: 403, data: body })
 
     it('reads Django\'s refusal as allauth\'s answer that asks for a confirmation', () => {
       const answer = reauthenticationRequiredFrom(refused({

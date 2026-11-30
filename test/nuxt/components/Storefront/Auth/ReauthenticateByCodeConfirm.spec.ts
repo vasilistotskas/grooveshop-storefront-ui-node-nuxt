@@ -87,7 +87,7 @@ describe.each(trees(ReauthenticateByCodeConfirm, WebsideReauthenticateByCodeConf
   })
 
   it('does not call the code wrong when the request itself failed', async () => {
-    confirmReauthenticationCode.mockRejectedValue(Object.assign(new Error('Too Many Requests'), { statusCode: 429 }))
+    confirmReauthenticationCode.mockRejectedValue(Object.assign(new Error('Too Many Requests'), { status: 429 }))
     const wrapper = await mountPage()
 
     await typeCode(wrapper, '123456')

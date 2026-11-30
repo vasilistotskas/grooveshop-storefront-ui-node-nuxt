@@ -48,8 +48,8 @@ export default defineNuxtRouteMiddleware((to) => {
   // the unprefixed default always is.
   if (servedLocale(current, tenantStore.config) !== current) {
     throw createError({
-      statusCode: 404,
-      statusMessage: 'Not Found',
+      status: 404,
+      statusText: 'Not Found',
       data: { locale: current, path: to.fullPath },
     })
   }

@@ -51,7 +51,7 @@ const posted: Record<string, unknown[]> = {}
 
 function mark(path: string) {
   registerEndpoint(`/api/notification/user/${path}`, async (event) => {
-    if (state.failMark) throw createError({ statusCode: 502 })
+    if (state.failMark) throw createError({ status: 502 })
     const body = await readBody(event).catch(() => undefined)
     posted[path] = [...(posted[path] ?? []), body]
     return { success: true }
@@ -73,7 +73,7 @@ beforeEach(() => {
   clearNuxtData(['userNotifications7', 'unseenNotificationsCount'])
   registerEndpoint('/api/user/account/7/notifications', (event) => {
     asked.push(getQuery(event))
-    if (state.fail) throw createError({ statusCode: 502 })
+    if (state.fail) throw createError({ status: 502 })
     return { count: state.rows.length, links: { next: null, previous: null }, results: state.rows }
   })
   registerEndpoint('/api/notification/user/unseen-count', () => ({ count: state.unseen }))

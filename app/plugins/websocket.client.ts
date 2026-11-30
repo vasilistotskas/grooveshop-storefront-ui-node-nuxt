@@ -232,8 +232,8 @@ export default defineNuxtPlugin({
       }
       catch (error) {
         if (!isCurrent()) return
-        const statusCode = (error as { statusCode?: number })?.statusCode
-        if (statusCode === 401 || statusCode === 403) {
+        const status = (error as { status?: number })?.status
+        if (status === 401 || status === 403) {
           // Route through the canonical auth:change pipeline so Pinia stores
           // clear, navigation happens, and the user sees the session-expired
           // toast. Bare useUserSession().clear() would leave the UI half-stale.

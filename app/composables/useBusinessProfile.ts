@@ -35,7 +35,7 @@ export async function useBusinessProfile(options: {
     headers: useRequestHeaders(),
   })
 
-  const absent = computed(() => error.value?.statusCode === 404)
+  const absent = computed(() => error.value?.status === 404)
 
   const state = reactive<Partial<Schema>>({})
 

@@ -276,7 +276,7 @@ describe('keeping and undoing', () => {
       [DRAFT]: (_url: string, options: { body: object }) => {
         if (failing.mock.calls.length === 0) {
           failing()
-          throw Object.assign(new Error('Bad Gateway'), { statusCode: 502 })
+          throw Object.assign(new Error('Bad Gateway'), { status: 502 })
         }
         return envelope(4, options.body)
       },

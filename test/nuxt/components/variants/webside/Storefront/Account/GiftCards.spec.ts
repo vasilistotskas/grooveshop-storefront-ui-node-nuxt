@@ -37,7 +37,7 @@ beforeEach(() => {
       setResponseStatus(event, refusal.status)
       return refusal.body
     }
-    if (failing) throw createError({ statusCode: 502 })
+    if (failing) throw createError({ status: 502 })
     return { count: cards.length, next: null, previous: null, results: cards }
   })
 })

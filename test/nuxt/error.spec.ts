@@ -14,7 +14,7 @@ describe('error.vue', () => {
     setTenant()
     const locale = useNuxtApp().$i18n.locale.value as keyof typeof LOCALE_PROPERTIES
 
-    expect(await renderedHtmlAttributes(ErrorShell, { error: { statusCode: 404, statusMessage: 'Page not found' } })).toEqual({
+    expect(await renderedHtmlAttributes(ErrorShell, { error: { status: 404, statusText: 'Page not found' } })).toEqual({
       lang: LOCALE_PROPERTIES[locale].language,
       dir: LOCALE_PROPERTIES[locale].dir,
     })

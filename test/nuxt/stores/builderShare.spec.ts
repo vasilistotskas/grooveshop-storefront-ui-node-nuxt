@@ -99,7 +99,7 @@ describe('the revisions reviewed', () => {
 
     expect(await share.create(DOCUMENTS, '')).toBe('conflict')
 
-    expect(report).toHaveBeenCalledWith({ 'template:home': 4 }, expect.objectContaining({ statusCode: 409 }))
+    expect(report).toHaveBeenCalledWith({ 'template:home': 4 }, expect.objectContaining({ status: 409 }))
     expect(share.links).toHaveLength(0)
   })
 
@@ -110,7 +110,7 @@ describe('the revisions reviewed', () => {
     vi.spyOn(autosave, 'reportReviewConflict').mockResolvedValue(false)
     api.routes({ '/api/builder/preview-links': failWith(400, { code: 'revisions_mismatch' }) })
 
-    await expect(useBuilderShareStore().create(DOCUMENTS, '')).rejects.toMatchObject({ statusCode: 400 })
+    await expect(useBuilderShareStore().create(DOCUMENTS, '')).rejects.toMatchObject({ status: 400 })
   })
 })
 

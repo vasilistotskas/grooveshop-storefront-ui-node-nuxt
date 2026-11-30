@@ -989,7 +989,7 @@ describe('useCheckoutSubmit', () => {
     it('orders nothing when the total cannot be quoted, and says why', async () => {
       q.priced = null
       q.error = Object.assign(new Error('400'), {
-        statusCode: 400,
+        status: 400,
         data: { detail: 'Ο τρόπος πληρωμής δεν είναι διαθέσιμος.', reason: 'pay_way_unavailable', code: 'pay_way_unavailable' },
       })
       const { onSubmit } = setup(COD)

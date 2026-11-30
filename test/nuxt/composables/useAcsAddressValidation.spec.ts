@@ -160,7 +160,7 @@ describe('useAcsAddressValidation', () => {
 
     it('swallows a failure: no suggestion, the status message kept for diagnostics', async () => {
       api.routes({
-        [URL]: () => { throw Object.assign(new Error('503'), { statusMessage: 'ACS is not configured' }) },
+        [URL]: () => { throw Object.assign(new Error('503'), { statusText: 'ACS is not configured' }) },
       })
       const { validate, resolved, isLoading, errorMessage } = useAcsAddressValidation()
 

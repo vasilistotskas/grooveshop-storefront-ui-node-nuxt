@@ -88,7 +88,7 @@ export function useAcsAddressValidation() {
       // Failures are intentionally silent (UX guidance above).
       resolved.value = null
       errorMessage.value
-        = (error as { statusMessage?: string })?.statusMessage ?? null
+        = (error as { statusText?: string })?.statusText ?? null
     }
     finally {
       if (pending === controller) {

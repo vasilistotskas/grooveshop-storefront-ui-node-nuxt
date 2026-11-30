@@ -31,7 +31,7 @@ defineProps({
         "
       >
         {{ t('error') }}
-        <span v-if="enabled">({{ error?.statusMessage }})</span>
+        <span v-if="enabled">({{ error?.statusText }})</span>
       </span>
       <UIcon
         name="i-heroicons-exclamation-circle"

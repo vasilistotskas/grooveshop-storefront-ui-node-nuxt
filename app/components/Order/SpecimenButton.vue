@@ -41,7 +41,7 @@ async function download() {
   }
   catch (error) {
     log.error({ action: 'order:specimen:download', error })
-    const status = (error as { statusCode?: number }).statusCode
+    const status = (error as { status?: number }).status
     notify('order:specimen', error, {
       title: t('error_title'),
       fallback: isRateLimitedClientError(error)

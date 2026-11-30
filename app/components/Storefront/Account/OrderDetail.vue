@@ -202,7 +202,7 @@ async function confirmCancel() {
     toast.add({ title: t('cancel.success'), color: 'success', icon: 'i-lucide-circle-check' })
   }
   catch (error) {
-    const status = (error as { statusCode?: number })?.statusCode
+    const status = (error as { status?: number })?.status
     const refusal = (error as { data?: OrderCancelError })?.data?.error?.type
     log.error({ action: 'order:cancel', status, refusal, error })
     // The order moved on since the page loaded (or someone else

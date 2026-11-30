@@ -8,8 +8,8 @@
  */
 export interface SerializedError {
   message: string
-  statusCode?: number
-  statusMessage?: string
+  status?: number
+  statusText?: string
   data?: Record<string, unknown>
   /** The failed `/api` response's request id (`requestIdOf`), which a stored error would otherwise lose. */
   requestId?: string
@@ -19,9 +19,9 @@ export function serializeError(err: unknown): SerializedError {
   if (err && typeof err === 'object') {
     const e = err as Record<string, unknown>
     return {
-      message: String(e.message ?? e.statusMessage ?? 'Unknown error'),
-      statusCode: typeof e.statusCode === 'number' ? e.statusCode : undefined,
-      statusMessage: typeof e.statusMessage === 'string' ? e.statusMessage : undefined,
+      message: String(e.message ?? e.statusText ?? 'Unknown error'),
+      status: typeof e.status === 'number' ? e.status : undefined,
+      statusText: typeof e.statusText === 'string' ? e.statusText : undefined,
       data: e.data != null && typeof e.data === 'object' ? e.data as Record<string, unknown> : undefined,
       requestId: requestIdOf(err),
     }

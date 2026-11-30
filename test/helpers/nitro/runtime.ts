@@ -439,7 +439,7 @@ export async function requireUserSession(event: H3Event, opts: { statusCode?: nu
   const session = await getUserSession(event)
   if (!session.user) {
     if (isEvent(event)) {
-      throw createError({ statusCode: opts.statusCode || 401, message: opts.message || 'Unauthorized' })
+      throw createError({ status: opts.statusCode || 401, message: opts.message || 'Unauthorized' })
     }
     throw new Response(opts.message || 'Unauthorized', { status: opts.statusCode || 401 })
   }

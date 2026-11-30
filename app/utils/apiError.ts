@@ -12,7 +12,7 @@
  * then Django's own message (already in the page's language), then a
  * generic line, which is "something went wrong on our side" for a 5xx or
  * a call that got no answer and "not accepted" otherwise. Never
- * `error.message` or `statusMessage`: those are English transport text.
+ * `error.message` or `statusText`: those are English transport text.
  */
 export interface DescribedFieldError {
   /** The form field path, dotted for nested serializers (`items.1.quantity`). */
@@ -65,9 +65,7 @@ const stringOf = (value: unknown): string | undefined =>
 /** The status of a failed call: ofetch's, a thrown route error's, or the response's. */
 function statusOf(error: unknown): number | undefined {
   if (!isRecord(error)) return undefined
-  for (const key of ['status', 'statusCode']) {
-    if (typeof error[key] === 'number') return error[key]
-  }
+  if (typeof error.status === 'number') return error.status
   const response = error.response
   return isRecord(response) && typeof response.status === 'number' ? response.status : undefined
 }

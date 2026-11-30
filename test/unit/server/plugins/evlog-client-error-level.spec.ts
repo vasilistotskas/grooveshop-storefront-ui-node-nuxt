@@ -19,11 +19,11 @@ async function levelAfter(error: unknown) {
 
 describe('server/plugins/evlog-client-error-level', () => {
   it.each([404, 401, 400, 499])('downgrades a %s to warn', async (statusCode) => {
-    expect(await levelAfter(createError({ statusCode }))).toBe('warn')
+    expect(await levelAfter(createError({ status: statusCode }))).toBe('warn')
   })
 
   it('leaves a 5xx at error', async () => {
-    expect(await levelAfter(createError({ statusCode: 502 }))).toBeUndefined()
+    expect(await levelAfter(createError({ status: 502 }))).toBeUndefined()
   })
 
   it('leaves a response contract failure at error, although it is a 422', async () => {
@@ -36,6 +36,6 @@ describe('server/plugins/evlog-client-error-level', () => {
     const nitroApp = await runNitroPlugin(plugin)
     const event = createTestEvent({ context: { log: undefined } })
 
-    await expect(nitroApp.hooks.callHook('error', createError({ statusCode: 404 }), { event })).resolves.toBeUndefined()
+    await expect(nitroApp.hooks.callHook('error', createError({ status: 404 }), { event })).resolves.toBeUndefined()
   })
 })

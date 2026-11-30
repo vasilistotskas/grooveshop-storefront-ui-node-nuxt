@@ -24,7 +24,7 @@ async function answer(handler: (event: H3Event) => unknown, path = '/page.md') {
 
 const redirectingTo = (location: string, statusCode: number) => (event: H3Event) => {
   setResponseHeader(event, 'location', location)
-  // As the module does: the internal fetch's `statusText` is empty.
+  // As the module does: the internal fetch's `statusMessage` is empty.
   return createError({ statusCode, statusMessage: '' })
 }
 
@@ -73,7 +73,7 @@ describe('server/plugins/redirect-errors', () => {
   })
 
   it('leaves a client error to the error handler', async () => {
-    const { handleError } = await answer(() => createError({ statusCode: 404 }))
+    const { handleError } = await answer(() => createError({ status: 404 }))
 
     expect(handleError).toHaveBeenCalledOnce()
   })
@@ -81,14 +81,14 @@ describe('server/plugins/redirect-errors', () => {
   it('leaves a server error to the error handler, even with a Location header', async () => {
     const { handleError } = await answer((event) => {
       setResponseHeader(event, 'location', '/elsewhere')
-      return createError({ statusCode: 502 })
+      return createError({ status: 502 })
     })
 
     expect(handleError).toHaveBeenCalledOnce()
   })
 
   it('leaves a 3xx with no Location to the error handler', async () => {
-    const { handleError } = await answer(() => createError({ statusCode: 301 }))
+    const { handleError } = await answer(() => createError({ status: 301 }))
 
     expect(handleError).toHaveBeenCalledOnce()
   })

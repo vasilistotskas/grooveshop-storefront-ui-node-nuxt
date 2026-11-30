@@ -23,7 +23,7 @@ mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 
 const REFUSED = asProxiedError(makeBadResponse({ code: 'invalid', param: 'email', message: 'Εισαγάγετε μια έγκυρη διεύθυνση email.' }))
 
-const RATE_LIMITED = { statusCode: 429, data: { statusCode: 429, data: { status: 429 } } }
+const RATE_LIMITED = { status: 429, data: { statusCode: 429, data: { status: 429 } } }
 
 /** Each tree's own `<i18n>` copy (el) — the strings the form owns. */
 const COPY = {

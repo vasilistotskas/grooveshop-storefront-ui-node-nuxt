@@ -42,7 +42,7 @@ export const readPublishedPage = defineCachedFunction(
       return parseBuilderPage(featureOn, published.page)
     }
     catch (error) {
-      if (error instanceof FetchError && error.statusCode === 404 && isNotPublished(error.data)) return null
+      if (error instanceof FetchError && error.status === 404 && isNotPublished(error.data)) return null
       throw error
     }
   },

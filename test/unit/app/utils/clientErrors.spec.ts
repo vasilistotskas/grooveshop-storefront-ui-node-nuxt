@@ -46,11 +46,11 @@ describe('serializeClientError', () => {
   })
 
   it('keeps the status of a NuxtError-like error and nothing else', () => {
-    const error = Object.assign(new Error('Page not found'), { statusCode: 404, statusMessage: 'Not Found', data: { secret: 'x' } })
+    const error = Object.assign(new Error('Page not found'), { status: 404, statusText: 'Not Found', data: { secret: 'x' } })
 
     const serialized = serializeClientError(error)
 
-    expect(serialized).toMatchObject({ message: 'Page not found', statusCode: 404, statusMessage: 'Not Found' })
+    expect(serialized).toMatchObject({ message: 'Page not found', status: 404, statusText: 'Not Found' })
     expect(serialized).not.toHaveProperty('data')
   })
 
@@ -66,8 +66,8 @@ describe('serializeClientError', () => {
     expect(serializeClientError(error)).not.toHaveProperty('requestId')
   })
 
-  it('reads a plain error-like object (a hydrated payload error)', () => {
-    expect(serializeClientError({ message: 'Boom', statusCode: 500 })).toEqual({ message: 'Boom', statusCode: 500 })
+  it('reads a plain error-like object carrying status', () => {
+    expect(serializeClientError({ message: 'Boom', status: 500 })).toEqual({ message: 'Boom', status: 500 })
   })
 
   it('wraps a string', () => {
@@ -190,7 +190,7 @@ describe('createClientErrorReporter', () => {
 
     report('window-error', new Error('a'))
     report('unhandled-rejection', 'b')
-    report('app-error', { message: 'c', statusCode: 500 })
+    report('app-error', { message: 'c', status: 500 })
 
     expect(send.mock.calls.map(([level]) => level)).toEqual(['error', 'error', 'error'])
   })
@@ -201,7 +201,7 @@ describe('createClientErrorReporter', () => {
 
     report('chunk-error', new Error('boom'))
     report('vue-error', new TypeError('Failed to fetch dynamically imported module: https://x.test/a.js'), 'https://vuejs.org/error-reference/#runtime-13')
-    report('app-error', { message: 'Importing a module script failed.', statusCode: 500 })
+    report('app-error', { message: 'Importing a module script failed.', status: 500 })
 
     expect(send.mock.calls.map(([level]) => level)).toEqual(['warn', 'warn', 'warn'])
   })
@@ -220,8 +220,8 @@ describe('createClientErrorReporter', () => {
     const send = sender()
     const report = createClientErrorReporter(send, { unsupportedBrowser: true })
 
-    report('app-error', { message: 'Module specifier, \'#entry\' does not start with "/", "./", or "../".', statusCode: 500 })
-    report('app-error', { message: 'H().$routeBaseName is not a function', statusCode: 500 })
+    report('app-error', { message: 'Module specifier, \'#entry\' does not start with "/", "./", or "../".', status: 500 })
+    report('app-error', { message: 'H().$routeBaseName is not a function', status: 500 })
 
     expect(send.mock.calls.map(([level, entry]) => [level, entry.unsupportedBrowser])).toEqual([['warn', true], ['warn', true]])
   })

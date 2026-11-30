@@ -31,7 +31,7 @@ const CODE_SENT = asProxiedError(makePendingFlowResponse('login_by_code'))
 
 const UNKNOWN_EMAIL = asProxiedError(makeBadResponse({ code: 'unknown_email', param: 'email', message: 'Δεν βρέθηκε λογαριασμός με αυτό το email.' }))
 
-const RATE_LIMITED = { statusCode: 429, data: { statusCode: 429, data: { status: 429 } } }
+const RATE_LIMITED = { status: 429, data: { statusCode: 429, data: { status: 429 } } }
 
 /** The component's own `<i18n>` copy (el) — the strings this form owns. */
 const COPY = {

@@ -46,8 +46,8 @@ export function isRateLimitedClientError(error: unknown): boolean {
       if ('status' in inner && inner.status === 429) return true
     }
   }
-  // Direct statusCode on error object (e.g. from createError)
-  if ('statusCode' in err && err.statusCode === 429) return true
+  // Direct status on error object (e.g. from createError)
+  if ('status' in err && err.status === 429) return true
   return false
 }
 

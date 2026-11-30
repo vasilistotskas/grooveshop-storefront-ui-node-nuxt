@@ -32,7 +32,7 @@ export default defineCachedRoute(async (event): Promise<ContentPageResponse> => 
     // per render. Every other failure — 5xx, network, schema mismatch
     // — still propagates, so /info/[slug] can tell a missing page apart
     // from an outage. See shared/types/contentPage.ts.
-    if (error instanceof FetchError && error.statusCode === 404) {
+    if (error instanceof FetchError && error.status === 404) {
       return { page: null }
     }
     return handleError(event, error)

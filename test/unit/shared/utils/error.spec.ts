@@ -2,19 +2,19 @@ import { describe, it, expect } from 'vitest'
 import { requestIdOf, serializeError } from '~~/shared/utils/error'
 
 describe('serializeError', () => {
-  it('keeps what a log line needs from an H3-style error', () => {
-    expect(serializeError({ message: 'boom', statusCode: 502, statusMessage: 'Bad Gateway', data: { detail: 'x' } }))
-      .toEqual({ message: 'boom', statusCode: 502, statusMessage: 'Bad Gateway', data: { detail: 'x' } })
+  it('keeps what a log line needs from a FetchError- or NuxtError-like error', () => {
+    expect(serializeError({ message: 'boom', status: 502, statusText: 'Bad Gateway', data: { detail: 'x' } }))
+      .toEqual({ message: 'boom', status: 502, statusText: 'Bad Gateway', data: { detail: 'x' } })
   })
 
-  it('falls back from message to statusMessage, then to a placeholder', () => {
-    expect(serializeError({ statusMessage: 'Not Found' }).message).toBe('Not Found')
+  it('falls back from message to statusText, then to a placeholder', () => {
+    expect(serializeError({ statusText: 'Not Found' }).message).toBe('Not Found')
     expect(serializeError({}).message).toBe('Unknown error')
   })
 
   it('drops fields of the wrong type rather than logging them as-is', () => {
-    expect(serializeError({ message: 'm', statusCode: '500', statusMessage: 7, data: 'text' }))
-      .toEqual({ message: 'm', statusCode: undefined, statusMessage: undefined, data: undefined })
+    expect(serializeError({ message: 'm', status: '500', statusText: 7, data: 'text' }))
+      .toEqual({ message: 'm', status: undefined, statusText: undefined, data: undefined })
   })
 
   it('stringifies a thrown primitive', () => {

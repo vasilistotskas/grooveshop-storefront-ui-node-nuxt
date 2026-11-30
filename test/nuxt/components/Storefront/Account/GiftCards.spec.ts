@@ -39,7 +39,7 @@ beforeEach(() => {
       setResponseStatus(event, answer.status)
       return answer.data
     }
-    if (answer.status !== 200) throw createError({ statusCode: answer.status })
+    if (answer.status !== 200) throw createError({ status: answer.status })
     return { count: answer.cards.length, next: null, previous: null, results: answer.cards }
   })
   registerEndpoint('/api/settings/public', () => ({ settings: {}, values: answer.values }))

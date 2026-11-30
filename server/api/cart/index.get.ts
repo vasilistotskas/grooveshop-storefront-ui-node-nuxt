@@ -71,8 +71,8 @@ export default defineEventHandler(async (event) => {
     // was likely cleared by the allauth routes during the same SSR pass.
     // Return null (no cart) instead of throwing — the browser will get the
     // session-clearing cookie and subsequent requests will work cleanly.
-    if (error instanceof FetchError && (error.statusCode === 401 || error.statusCode === 403)) {
-      log.info('cart', `Auth expired (${error.statusCode}), returning empty cart`)
+    if (error instanceof FetchError && (error.status === 401 || error.status === 403)) {
+      log.info('cart', `Auth expired (${error.status}), returning empty cart`)
       report({ ...identity, outcome: 'auth-rejected' })
       return null
     }

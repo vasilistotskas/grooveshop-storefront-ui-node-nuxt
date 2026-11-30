@@ -70,7 +70,7 @@ async function absentOn404<T>(request: Promise<T>): Promise<T | null> {
     return await request
   }
   catch (error) {
-    if (error instanceof FetchError && error.statusCode === 404) return null
+    if (error instanceof FetchError && error.status === 404) return null
     throw error
   }
 }

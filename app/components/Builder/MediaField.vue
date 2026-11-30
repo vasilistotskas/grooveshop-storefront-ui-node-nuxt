@@ -25,7 +25,7 @@ const { data: asset, error, refresh } = useLazyApi(() => `/api/builder/media/${i
 })
 
 /** Whether the library no longer has the image: the page shows that block without one. */
-const unavailable = computed(() => id.value !== undefined && error.value?.statusCode === 404)
+const unavailable = computed(() => id.value !== undefined && error.value?.status === 404)
 /** Why the image could not be read, when the library did not simply say it is gone. */
 const failure = computed(() => id.value !== undefined && error.value && !unavailable.value
   ? describeApiError(error.value, { fallback: t('unreadable') }).description

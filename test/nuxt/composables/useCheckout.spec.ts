@@ -34,7 +34,7 @@ describe('useCheckout', () => {
     })
 
     it('rethrows any other failure unchanged', async () => {
-      const outage = Object.assign(new Error('503'), { statusCode: 503 })
+      const outage = Object.assign(new Error('503'), { status: 503 })
       api.routes({
         '/api/cart/reserve-stock': () => {
           throw outage

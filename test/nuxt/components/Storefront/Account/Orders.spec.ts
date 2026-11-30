@@ -51,7 +51,7 @@ beforeEach(() => {
   clearNuxtData('account-orders')
   registerEndpoint('/api/orders/my-orders', (event) => {
     asked.push(getQuery(event))
-    if (state.fail) throw createError({ statusCode: 502 })
+    if (state.fail) throw createError({ status: 502 })
     return { count: state.count, results: state.orders }
   })
 })

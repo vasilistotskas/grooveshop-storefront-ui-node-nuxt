@@ -16,7 +16,7 @@ const { route, builderPage } = vi.hoisted(() => ({
   route: { params: { slug: 'our-story' } as Record<string, string> },
   builderPage: {
     page: null as null | { sections: [] },
-    error: null as null | { statusCode: number },
+    error: null as null | { status: number },
     slugs: [] as string[],
   },
 }))
@@ -78,30 +78,30 @@ describe.each([
     expect(builderPage.slugs).toEqual(['our-story'])
   })
 
-  it.each([[500], [502], [503], [504]])('answers 503 when the upstream fails with %s', async (statusCode) => {
+  it.each([[500], [502], [503], [504]])('answers 503 when the upstream fails with %s', async (status) => {
     builderPage.page = null
-    builderPage.error = { statusCode }
+    builderPage.error = { status }
 
-    expect(await setupError()).toMatchObject({ statusCode: 503 })
+    expect(await setupError()).toMatchObject({ status: 503 })
   })
 
   it('answers 404 when the upstream has no such page', async () => {
     builderPage.page = null
-    builderPage.error = { statusCode: 404 }
+    builderPage.error = { status: 404 }
 
-    expect(await setupError()).toMatchObject({ statusCode: 404 })
+    expect(await setupError()).toMatchObject({ status: 404 })
   })
 
   it('answers 404 when the store has not built the page, which is no error upstream', async () => {
     builderPage.page = null
 
-    expect(await setupError()).toMatchObject({ statusCode: 404 })
+    expect(await setupError()).toMatchObject({ status: 404 })
   })
 
   it('answers 404 without a slug, before asking for a page', async () => {
     route.params = {}
 
-    expect(await setupError()).toMatchObject({ statusCode: 404 })
+    expect(await setupError()).toMatchObject({ status: 404 })
     expect(builderPage.slugs).toEqual([])
   })
 })

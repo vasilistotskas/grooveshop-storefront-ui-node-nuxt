@@ -63,8 +63,8 @@ describe('useSignOut', () => {
     expect(navigateToMock).not.toHaveBeenCalled()
   })
 
-  it.each([401, 410])('takes allauth\'s %i as the sign-out succeeding', async (statusCode) => {
-    deleteSession.mockRejectedValue(Object.assign(new Error('Unauthorized'), { statusCode }))
+  it.each([401, 410])('takes allauth\'s %i as the sign-out succeeding', async (status) => {
+    deleteSession.mockRejectedValue(Object.assign(new Error('Unauthorized'), { status }))
 
     await useSignOut().signOut()
 
@@ -72,7 +72,7 @@ describe('useSignOut', () => {
   })
 
   it('puts the explicit flag back and says so when the sign-out failed', async () => {
-    deleteSession.mockRejectedValue(Object.assign(new Error('Bad Gateway'), { statusCode: 502 }))
+    deleteSession.mockRejectedValue(Object.assign(new Error('Bad Gateway'), { status: 502 }))
 
     await useSignOut().signOut()
 

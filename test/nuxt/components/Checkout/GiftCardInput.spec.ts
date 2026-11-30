@@ -37,7 +37,7 @@ const REDEEMABLE = {
 function routes(check: unknown = REDEEMABLE) {
   api.routes({
     '/api/settings/public': () => {
-      if (flags.giftCardsSetting === null) throw Object.assign(new Error('Bad Gateway'), { statusCode: 502 })
+      if (flags.giftCardsSetting === null) throw Object.assign(new Error('Bad Gateway'), { status: 502 })
       return { settings: { GIFT_CARDS_ENABLED: flags.giftCardsSetting } }
     },
     '/api/giftcard/check': check,

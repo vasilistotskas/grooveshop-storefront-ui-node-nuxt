@@ -41,7 +41,7 @@ The provider's `baseURL` option is static (baked from `NUXT_PUBLIC_MEDIA_STREAM_
 
 ## Failed calls: the server's reason
 
-A failed `$api` call tells the shopper why, in the page's language, from Django's error body (`docs/error-contract.md` in the Django repo: `detail` or the field keys, a stable `code`, and for validation `fields: { field: [{ message, code }] }`). Never a sentence the component wrote in advance, never `error.message` / `statusMessage` (English transport text), and never a comparison against translated text.
+A failed `$api` call tells the shopper why, in the page's language, from Django's error body (`docs/error-contract.md` in the Django repo: `detail` or the field keys, a stable `code`, and for validation `fields: { field: [{ message, code }] }`). Never a sentence the component wrote in advance, never `error.message` / `statusText` (English transport text), and never a comparison against translated text.
 
 - `describeApiError(error, { title?, reason?, fallback? })` (`app/utils/apiError.ts`) → `{ title, description, code, fieldErrors, requestId, status, serverFault }`. Django's body is `error.data` whichever route was called (`handleError` forwards it); only allauth's flows wrap theirs, at `error.data.data`. Text priority: `errors.codes.<code>` in the locale files, then `reason` (a typed refusal the component can explain better), then Django's message, then `fallback`, then a generic line: "something went wrong on our side" for a 5xx or no answer, "not accepted" otherwise.
 - `useApiError().notify(id, error, { title, fallback })` toasts it: the action's headline, the reason, and behind «Λεπτομέρειες» the code and the request id. The id is the ACTION's (`review:create`), so a repeated failure pulses one toast instead of stacking.

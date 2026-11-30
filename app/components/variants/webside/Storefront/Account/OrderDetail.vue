@@ -325,7 +325,7 @@ async function handleCancelOrder() {
     })
   }
   catch (error) {
-    const status = (error as { statusCode?: number })?.statusCode
+    const status = (error as { status?: number })?.status
     log.error({ action: 'order:cancel', status, error })
     const isConflict = status === 409 || status === 400
     notify('webside-order:cancel', error, {

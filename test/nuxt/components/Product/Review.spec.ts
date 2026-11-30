@@ -212,7 +212,7 @@ describe('Product/Review', () => {
   it('logs the request id of the refused submit, to join the report to the server and Django lines', async () => {
     api.routes({
       '/api/products/reviews': () => {
-        throw Object.assign(new Error('Bad Request'), { statusCode: 400, response: { headers: new Headers({ 'x-request-id': 'req-4242' }) } })
+        throw Object.assign(new Error('Bad Request'), { status: 400, response: { headers: new Headers({ 'x-request-id': 'req-4242' }) } })
       },
     })
     const wrapper = await mountSheet()

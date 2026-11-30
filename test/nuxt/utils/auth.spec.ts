@@ -61,7 +61,7 @@ describe('onAllAuthResponseError', () => {
   it.each([401, 410])('forwards the allauth payload of a %i', async (status) => {
     const payload = { status, meta: { is_authenticated: false }, data: { flows: [] } }
 
-    await onAllAuthResponseError(response(status, { statusCode: status, data: payload }))
+    await onAllAuthResponseError(response(status, { status: status, data: payload }))
 
     expect(callHook).toHaveBeenCalledWith('auth:change', { detail: payload })
   })
@@ -70,7 +70,7 @@ describe('onAllAuthResponseError', () => {
     // The production error handler strips thrown-route bodies; a 410 is
     // unambiguous without one, and a silent mid-page expiry left stores
     // stale and the shopper on a page that 401s.
-    await onAllAuthResponseError(response(410, { statusCode: 410 }), { explicit: false })
+    await onAllAuthResponseError(response(410, { status: 410 }), { explicit: false })
 
     expect(callHook).toHaveBeenCalledWith('auth:change', { detail: SYNTHETIC_EXPIRED_SESSION, explicit: false })
   })
@@ -78,8 +78,8 @@ describe('onAllAuthResponseError', () => {
   it.each([
     // The deliberate "not signed in" throw of an anonymous flow: firing
     // LOGGED_OUT there would toast every anonymous visitor.
-    ['a 401 without a payload', response(401, { statusCode: 401 })],
-    ['a status that says nothing about the session', response(403, { statusCode: 403, data: { status: 403 } })],
+    ['a 401 without a payload', response(401, { status: 401 })],
+    ['a status that says nothing about the session', response(403, { status: 403, data: { status: 403 } })],
     ['an error with no body', response(410, undefined)],
   ])('stays silent for %s', async (_case, res) => {
     await onAllAuthResponseError(res)

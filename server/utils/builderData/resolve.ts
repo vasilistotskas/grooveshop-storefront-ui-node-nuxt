@@ -61,7 +61,7 @@ function logFailedRead(what: Record<string, unknown>, error: unknown): void {
     tag: 'builder-data',
     message: 'read failed',
     ...what,
-    status: (error as { statusCode?: number })?.statusCode,
+    status: (error as { status?: number })?.status,
   })
 }
 

@@ -454,7 +454,7 @@ describe.each(trees(CheckoutGenericLockerPicker, WebsideCheckoutGenericLockerPic
   })
 
   it('shows the server\'s reason when it refuses the catalogue', async () => {
-    const refusal = Object.assign(new Error('429'), { statusCode: 429, data: { detail: 'Δοκιμάστε ξανά σε 30 δευτερόλεπτα.' } })
+    const refusal = Object.assign(new Error('429'), { status: 429, data: { detail: 'Δοκιμάστε ξανά σε 30 δευτερόλεπτα.' } })
     await openPicker(fakeCarrier({ fetchAll: vi.fn(() => Promise.reject(refusal)) }))
 
     expect(inBody('Δοκιμάστε ξανά σε 30 δευτερόλεπτα.')).toBe(true)

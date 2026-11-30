@@ -42,7 +42,7 @@ async function handleCancel() {
     emit('cancelled', order.value.id)
   }
   catch (error) {
-    const status = (error as { statusCode?: number })?.statusCode
+    const status = (error as { status?: number })?.status
     log.error({ action: 'order:cancel:card', status, error })
     const isConflict = status === 409 || status === 400
     notify('webside-order-card:cancel', error, {

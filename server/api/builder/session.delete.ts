@@ -2,8 +2,8 @@ import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/se
 
 /** Whether `error` is Django answering with one of `statuses`. */
 function answeredWith(error: unknown, ...statuses: number[]): boolean {
-  return typeof error === 'object' && error !== null && 'statusCode' in error
-    && typeof error.statusCode === 'number' && statuses.includes(error.statusCode)
+  return typeof error === 'object' && error !== null && 'status' in error
+    && typeof error.status === 'number' && statuses.includes(error.status)
 }
 
 /**

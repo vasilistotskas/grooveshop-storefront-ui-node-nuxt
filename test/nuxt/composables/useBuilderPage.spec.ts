@@ -151,14 +151,14 @@ describe('useBuilderPage', () => {
     mockUseFetchFn.mockReturnValue({
       data: ref(null),
       status: ref('error'),
-      error: ref(Object.assign(new Error('Service Unavailable'), { statusCode: 503 })),
+      error: ref(Object.assign(new Error('Service Unavailable'), { status: 503 })),
     })
 
     const { page, sections, error } = await callUseBuilderPage('home')
 
     expect(page.value).toBeNull()
     expect(sections.value).toEqual([])
-    expect(error.value?.statusCode).toBe(503)
+    expect(error.value?.status).toBe(503)
   })
 
   it('requests the route of its own page key', async () => {

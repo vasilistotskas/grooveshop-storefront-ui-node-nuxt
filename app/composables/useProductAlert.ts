@@ -111,7 +111,7 @@ export function useProductAlert(options: {
       }
     }
     catch (error) {
-      const status = (error as { statusCode?: number })?.statusCode
+      const status = (error as { status?: number })?.status
       log.warn({ tag: 'product:notify-me', message: 'create failed', kind: options.kind(), status, error })
       // Django says the alert exists — read it so the drawing shows it.
       if (status === 409) {

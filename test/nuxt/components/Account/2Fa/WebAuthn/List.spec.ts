@@ -151,7 +151,7 @@ describe.each(trees(List, WebsideList))('$tree Account/2Fa/WebAuthn/List', ({ tr
   })
 
   it('keeps the form open and says why when allauth refuses the new name', async () => {
-    updateWebAuthnCredential.mockRejectedValue(Object.assign(new Error('Bad Request'), { statusCode: 400, data: { detail: 'Name too long.' } }))
+    updateWebAuthnCredential.mockRejectedValue(Object.assign(new Error('Bad Request'), { status: 400, data: { detail: 'Name too long.' } }))
     const wrapper = await mountList()
 
     await rename(wrapper, 'YubiKey 5C', 'x'.repeat(101))

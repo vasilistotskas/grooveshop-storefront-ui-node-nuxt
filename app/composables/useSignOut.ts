@@ -43,7 +43,7 @@ export function useSignOut() {
       await deleteSession({ explicit: true })
     }
     catch (error) {
-      const status = (error as { statusCode?: number } | null)?.statusCode
+      const status = (error as { status?: number } | null)?.status
       if (status === 401 || status === 410) return
       userInitiatedLogout.value = false
       log.error({ action: 'auth:logout', error })

@@ -108,12 +108,12 @@ describe('StorefrontLegal', () => {
 
   it.each([
     ['there is no document', { hasDocument: false }, 404],
-    ['the API answered 404', { error: { statusCode: 404 } }, 404],
-    ['the API is down', { error: { statusCode: 502 } }, 503],
-  ])('fails with %s → %i instead of rendering an empty page', async (_case, overrides, statusCode) => {
+    ['the API answered 404', { error: { status: 404 } }, 404],
+    ['the API is down', { error: { status: 502 } }, 503],
+  ])('fails with %s → %i instead of rendering an empty page', async (_case, overrides, status) => {
     legalPage.mockResolvedValue(document({ hasDocument: !('hasDocument' in overrides), ...overrides }))
 
-    expect(await thrownBy()).toMatchObject({ statusCode })
+    expect(await thrownBy()).toMatchObject({ status })
   })
 
   it('dates the document, and describes it, under its one heading', async () => {

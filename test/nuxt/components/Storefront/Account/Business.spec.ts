@@ -36,7 +36,7 @@ beforeEach(() => {
     method: 'GET',
     handler: () => {
       answer.reads++
-      if (answer.status !== 200) throw createError({ statusCode: answer.status })
+      if (answer.status !== 200) throw createError({ status: answer.status })
       return answer.profile
     },
   })

@@ -41,7 +41,7 @@ const { data: library, status, error: libraryError, refresh } = useLazyApi('/api
 
 // Django answers 404 past the end of the list, whatever emptied the last page: a deletion, an edit that left the search, another member of staff.
 watch(libraryError, (failure) => {
-  if (failure?.statusCode === 404 && page.value > 1) page.value -= 1
+  if (failure?.status === 404 && page.value > 1) page.value -= 1
 })
 
 /** The image being looked at, and the alt text being written for it, by language. */

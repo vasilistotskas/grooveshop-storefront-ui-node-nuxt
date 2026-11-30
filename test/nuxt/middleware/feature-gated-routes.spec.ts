@@ -79,7 +79,7 @@ async function outcome(path: string): Promise<'served' | 404> {
     return 'served'
   }
   catch (error) {
-    if ((error as { statusCode?: number }).statusCode === 404) return 404
+    if ((error as { status?: number }).status === 404) return 404
     throw error
   }
 }
@@ -158,7 +158,7 @@ describe('the pages that need the cart', () => {
     const [first] = [to.meta.middleware ?? []].flat()
 
     expect(first).toBe('cart-enabled')
-    await expect(Promise.resolve().then(() => cartEnabled(to, to))).rejects.toMatchObject({ statusCode: 404 })
+    await expect(Promise.resolve().then(() => cartEnabled(to, to))).rejects.toMatchObject({ status: 404 })
   })
 })
 
@@ -189,6 +189,6 @@ describe('the account area', () => {
     setTenant({ features: { ...featuresWith(true), customerAccounts: false } })
     const to = useRouter().resolve(path) as unknown as RouteLocationNormalized
 
-    await expect(Promise.resolve().then(() => customerAccountsEnabled(to, to))).rejects.toMatchObject({ statusCode: 404 })
+    await expect(Promise.resolve().then(() => customerAccountsEnabled(to, to))).rejects.toMatchObject({ status: 404 })
   })
 })

@@ -458,11 +458,11 @@ describe('webside design render', () => {
   })
 
   it('error screen 404', async () => {
-    await expectSnapshot(ErrorScreen, { props: { error: { statusCode: 404, statusMessage: 'Not Found', message: 'Not Found' } } })
+    await expectSnapshot(ErrorScreen, { props: { error: { status: 404, statusText: 'Not Found', message: 'Not Found' } } })
   })
 
   it('error screen 500', async () => {
-    await expectSnapshot(ErrorScreen, { props: { error: { statusCode: 500, statusMessage: 'Server Error', message: 'Server Error' } } })
+    await expectSnapshot(ErrorScreen, { props: { error: { status: 500, statusText: 'Server Error', message: 'Server Error' } } })
   })
 
   it('login form', async () => {

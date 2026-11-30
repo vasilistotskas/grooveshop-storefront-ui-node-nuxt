@@ -229,7 +229,7 @@ describe.each(trees(CouponPicker, WebsideCouponPicker))('$tree Checkout/CouponPi
       api.routes({
         '/api/cart/coupons': () => coupons,
         '/api/cart/coupon': () => {
-          throw Object.assign(new Error('Bad Request'), { statusCode: 400, data: { reason: 'discount_code_minimum_not_met' } })
+          throw Object.assign(new Error('Bad Request'), { status: 400, data: { reason: 'discount_code_minimum_not_met' } })
         },
       })
       const wrapper = await mount()

@@ -285,8 +285,8 @@ describe('websocket plugin', () => {
     expect(sockets.map(socket => socket.url)).toEqual(['ws://api.test.local/ws/notifications/?ticket=t2'])
   })
 
-  it.each([[401], [403]])('treats a ticket refused with %s as an expired session, and stops', async (statusCode) => {
-    api.routes({ [TICKET]: failWith(statusCode) })
+  it.each([[401], [403]])('treats a ticket refused with %s as an expired session, and stops', async (status) => {
+    api.routes({ [TICKET]: failWith(status) })
 
     await install()
     await vi.advanceTimersByTimeAsync(60000)

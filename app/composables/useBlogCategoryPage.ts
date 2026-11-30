@@ -71,7 +71,7 @@ export async function useBlogCategoryPage(options: {
 
   if (error.value || !category.value) {
     throw createError({
-      statusCode: 404,
+      status: 404,
       message: t('error.page.not.found'),
     })
   }

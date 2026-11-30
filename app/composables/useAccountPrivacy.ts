@@ -130,7 +130,7 @@ export function useAccountPrivacy(options: {
     catch (error) {
       log.error({ action: 'privacy:downloadExport', error })
       // A blob response holds Django's reason as a Blob, so the status names it.
-      const status = (error as { statusCode?: number }).statusCode
+      const status = (error as { status?: number }).status
       // The page loaded it as ready; show what it is now, with "request again".
       if (status === 410) {
         exports.value = exports.value.map(row => row.id === exportId ? { ...row, status: 'expired' } : row)

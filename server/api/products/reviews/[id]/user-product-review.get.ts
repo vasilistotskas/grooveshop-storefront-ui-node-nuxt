@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
     // 404 is the expected "user has no review for this product" answer.
     // Anything else (Django 5xx, network failure, schema mismatch) must
     // NOT be silently presented as "no review" — let it propagate/log.
-    if (error instanceof FetchError && error.statusCode === 404) {
+    if (error instanceof FetchError && error.status === 404) {
       return null
     }
     return handleError(event, error)
