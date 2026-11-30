@@ -20432,6 +20432,9 @@
                             }
                         },
                         "description": ""
+                    },
+                    "204": {
+                        "description": "No response body"
                     }
                 }
             }
@@ -22220,6 +22223,9 @@
                             }
                         },
                         "description": ""
+                    },
+                    "204": {
+                        "description": "No response body"
                     }
                 }
             }
@@ -39760,6 +39766,9 @@
                             }
                         },
                         "description": ""
+                    },
+                    "204": {
+                        "description": "No response body"
                     }
                 }
             }
@@ -57028,7 +57037,7 @@
                         },
                         "description": ""
                     },
-                    "200": {
+                    "202": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -57036,7 +57045,7 @@
                                 }
                             }
                         },
-                        "description": ""
+                        "description": "Η διαγραφή έχει μπει στην ουρά"
                     }
                 }
             }
@@ -58094,7 +58103,7 @@
                         },
                         "description": ""
                     },
-                    "200": {
+                    "202": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -58102,7 +58111,7 @@
                                 }
                             }
                         },
-                        "description": ""
+                        "description": "Η εξαγωγή έχει μπει στην ουρά ή είναι ήδη σε εξέλιξη"
                     }
                 }
             }

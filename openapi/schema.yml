@@ -11461,6 +11461,8 @@ paths:
         - cookieAuth: []
         - {}
       responses:
+        '204':
+          description: No response body
         '401':
           content:
             application/json:
@@ -12478,6 +12480,8 @@ paths:
         - cookieAuth: []
         - {}
       responses:
+        '204':
+          description: No response body
         '401':
           content:
             application/json:
@@ -22612,6 +22616,8 @@ paths:
         - staffTokenAuth: []
         - cookieAuth: []
       responses:
+        '204':
+          description: No response body
         '401':
           content:
             application/json:
@@ -32505,12 +32511,12 @@ paths:
         - staffTokenAuth: []
         - cookieAuth: []
       responses:
-        '200':
+        '202':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/DeleteAccountResponse'
-          description: ''
+          description: Η διαγραφή έχει μπει στην ουρά
         '400':
           content:
             application/json:
@@ -33114,12 +33120,12 @@ paths:
         - staffTokenAuth: []
         - cookieAuth: []
       responses:
-        '200':
+        '202':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserDataExport'
-          description: ''
+          description: Η εξαγωγή έχει μπει στην ουρά ή είναι ήδη σε εξέλιξη
         '400':
           content:
             application/json:

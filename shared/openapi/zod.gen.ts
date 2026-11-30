@@ -12474,6 +12474,11 @@ export const zDestroyCartHeaders = z.object({
   'X-Cart-Id': z.uuid().optional(),
 })
 
+/**
+ * No response body
+ */
+export const zDestroyCartResponse = z.void()
+
 export const zRetrieveCartHeaders = z.object({
   'X-Cart-Id': z.uuid().optional(),
   'X-Cart-Token': z.string().optional(),
@@ -12681,6 +12686,11 @@ export const zDestroyCartItemPath = z.object({
     z.int(),
   ]),
 })
+
+/**
+ * No response body
+ */
+export const zDestroyCartItemResponse = z.void()
 
 export const zRetrieveCartItemHeaders = z.object({
   'X-Cart-Id': z.uuid().optional(),
@@ -15322,6 +15332,11 @@ export const zDestroyProductAlertPath = z.object({
   ]),
 })
 
+/**
+ * No response body
+ */
+export const zDestroyProductAlertResponse = z.void()
+
 export const zRetrieveProductAlertPath = z.object({
   id: z.union([
     z.string().regex(/^-?\d+$/),
@@ -17738,6 +17753,9 @@ export const zDeleteUserAccountGdprPath = z.object({
   ]),
 })
 
+/**
+ * Η διαγραφή έχει μπει στην ουρά
+ */
 export const zDeleteUserAccountGdprResponse = zDeleteAccountResponse
 
 export const zGetUserAccountFavouriteProductsPath = z.object({
@@ -17892,6 +17910,9 @@ export const zRequestUserAccountDataExportPath = z.object({
   ]),
 })
 
+/**
+ * Η εξαγωγή έχει μπει στην ουρά ή είναι ήδη σε εξέλιξη
+ */
 export const zRequestUserAccountDataExportResponse = zUserDataExport
 
 export const zListUserAddressQuery = z.object({

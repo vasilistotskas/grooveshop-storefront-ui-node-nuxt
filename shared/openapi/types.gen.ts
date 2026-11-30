@@ -20012,6 +20012,15 @@ export type DestroyCartErrors = {
 
 export type DestroyCartError = DestroyCartErrors[keyof DestroyCartErrors]
 
+export type DestroyCartResponses = {
+  /**
+     * No response body
+     */
+  204: void
+}
+
+export type DestroyCartResponse = DestroyCartResponses[keyof DestroyCartResponses]
+
 export type RetrieveCartData = {
   body?: never
   headers?: {
@@ -20474,6 +20483,15 @@ export type DestroyCartItemErrors = {
 }
 
 export type DestroyCartItemError = DestroyCartItemErrors[keyof DestroyCartItemErrors]
+
+export type DestroyCartItemResponses = {
+  /**
+     * No response body
+     */
+  204: void
+}
+
+export type DestroyCartItemResponse = DestroyCartItemResponses[keyof DestroyCartItemResponses]
 
 export type RetrieveCartItemData = {
   body?: never
@@ -25132,6 +25150,15 @@ export type DestroyProductAlertErrors = {
 }
 
 export type DestroyProductAlertError = DestroyProductAlertErrors[keyof DestroyProductAlertErrors]
+
+export type DestroyProductAlertResponses = {
+  /**
+     * No response body
+     */
+  204: void
+}
+
+export type DestroyProductAlertResponse = DestroyProductAlertResponses[keyof DestroyProductAlertResponses]
 
 export type RetrieveProductAlertData = {
   body?: never
@@ -29893,7 +29920,10 @@ export type DeleteUserAccountGdprErrors = {
 export type DeleteUserAccountGdprError = DeleteUserAccountGdprErrors[keyof DeleteUserAccountGdprErrors]
 
 export type DeleteUserAccountGdprResponses = {
-  200: DeleteAccountResponse
+  /**
+     * Η διαγραφή έχει μπει στην ουρά
+     */
+  202: DeleteAccountResponse
 }
 
 export type DeleteUserAccountGdprResponse = DeleteUserAccountGdprResponses[keyof DeleteUserAccountGdprResponses]
@@ -30180,7 +30210,10 @@ export type RequestUserAccountDataExportErrors = {
 export type RequestUserAccountDataExportError = RequestUserAccountDataExportErrors[keyof RequestUserAccountDataExportErrors]
 
 export type RequestUserAccountDataExportResponses = {
-  200: UserDataExport
+  /**
+     * Η εξαγωγή έχει μπει στην ουρά ή είναι ήδη σε εξέλιξη
+     */
+  202: UserDataExport
 }
 
 export type RequestUserAccountDataExportResponse = RequestUserAccountDataExportResponses[keyof RequestUserAccountDataExportResponses]
