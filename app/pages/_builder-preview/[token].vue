@@ -35,11 +35,19 @@ const { data, error } = await useApi<BuilderPreviewResponse>(`/api/builder/share
 preview.value = data.value ?? null
 
 const gone = computed(() => error.value !== undefined && error.value !== null)
+// Any refusal (4xx: an unknown, revoked or expired token, a page the link does
+// not hold, or a link whose token or page has a shape no link has) means this
+// link shows nothing: the expired state, with a 404. Only a failure of ours or
+// Django's (5xx, no answer) is "unavailable, try again", with a 503.
+const refused = computed(() => {
+  const status = error.value?.statusCode
+  return status !== undefined && status >= 400 && status < 500
+})
 const body = computed(() => builderShareBody(page))
 const component = computed(() => resolvePage(body.value.key, tenantStore.schemaName))
 
 if (import.meta.server && gone.value) {
-  setResponseStatus(useRequestEvent()!, error.value?.statusCode === 404 ? 404 : 503)
+  setResponseStatus(useRequestEvent()!, refused.value ? 404 : 503)
 }
 </script>
 
@@ -49,8 +57,8 @@ if (import.meta.server && gone.value) {
       v-if="gone"
       class="min-h-96"
       icon="i-lucide-link-2-off"
-      :title="error?.statusCode === 404 ? t('expired.title') : t('unavailable.title')"
-      :description="error?.statusCode === 404 ? t('expired.description') : t('unavailable.description')"
+      :title="refused ? t('expired.title') : t('unavailable.title')"
+      :description="refused ? t('expired.description') : t('unavailable.description')"
     />
     <template v-else>
       <UAlert

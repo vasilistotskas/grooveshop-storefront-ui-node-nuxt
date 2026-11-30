@@ -72,4 +72,24 @@ describe('a share link opened', () => {
     expect(wrapper.find('[data-body]').exists()).toBe(false)
     expect(useBuilderCanvasPreview().value).toBeNull()
   })
+
+  it('says the link is no longer valid for a link whose token has a shape no link has, not that the store is unavailable', async () => {
+    api.routes({ [`/api/builder/shared/${TOKEN}`]: failWith(400, { message: 'Validation failed' }) })
+
+    const wrapper = await mount('?page=home')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Ο σύνδεσμος δεν ισχύει πια')
+    expect(wrapper.find('[data-body]').exists()).toBe(false)
+  })
+
+  it('says the preview is unavailable, not that the link is invalid, when the store fails', async () => {
+    api.routes({ [`/api/builder/shared/${TOKEN}`]: failWith(503, {}) })
+
+    const wrapper = await mount('?page=home')
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Ο σύνδεσμος δεν ισχύει πια')
+    expect(wrapper.find('[data-body]').exists()).toBe(false)
+  })
 })
