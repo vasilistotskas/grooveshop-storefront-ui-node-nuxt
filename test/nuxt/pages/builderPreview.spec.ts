@@ -72,4 +72,39 @@ describe('a share link opened', () => {
     expect(wrapper.find('[data-body]').exists()).toBe(false)
     expect(useBuilderCanvasPreview().value).toBeNull()
   })
+
+  it('says the link is no longer valid for a link whose token has a shape no link has, not that the store is unavailable', async () => {
+    api.routes({ [`/api/builder/shared/${TOKEN}`]: failWith(400, { message: 'Validation failed' }) })
+
+    const wrapper = await mount('?page=home')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Ο σύνδεσμος δεν ισχύει πια')
+    expect(wrapper.find('[data-body]').exists()).toBe(false)
+  })
+
+  it.each([503, 422])('says the preview is unavailable, not that the link is invalid, for a %s', async (status) => {
+    api.routes({ [`/api/builder/shared/${TOKEN}`]: failWith(status, {}) })
+
+    const wrapper = await mount('?page=home')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Η προεπισκόπηση δεν φορτώθηκε')
+    expect(wrapper.text()).not.toContain('Ο σύνδεσμος δεν ισχύει πια')
+    expect(wrapper.find('[data-body]').exists()).toBe(false)
+  })
+
+  it.each(['..%2F..%2Fcart', 'a%2Fb', '..%2Fx'])('keeps the token %s inside /api/builder/shared/ when it asks for the link', async (encoded) => {
+    api.routes({ '/api/builder/shared/*': PREVIEW })
+
+    await mountSuspended(SharePreviewPage, { route: `/_builder/preview/${encoded}?page=home` })
+    await flushPromises()
+
+    const requested = api.mock.calls.map(([request]) => String(request).split('?')[0]!)
+    // One path segment: the slash and the dots of the token are escaped, so the request cannot leave the route.
+    expect(requested).toContain(`/api/builder/shared/${encoded}`)
+    for (const path of requested.filter(path => path.startsWith('/api/builder/shared/'))) {
+      expect(path.slice('/api/builder/shared/'.length)).not.toContain('/')
+    }
+  })
 })
