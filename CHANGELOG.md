@@ -1,3 +1,16 @@
+# [3.366.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.365.2...v3.366.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **builder:** sign in from the editor's signed-out screens; hide 0-hit chat searches ([#553](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/553)) ([c4e1c3e](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c4e1c3e28775e76a5fca5d8f8e58cf6fd8a2e173)), closes [#549](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/549) [#548](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/548) [#548](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/548) [#549](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/549)
+
+
+### Features
+
+* **builder:** ask the assistant about the whole page ([#554](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/554)) ([393d707](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/393d70746156edcf1f11f01a85035af28ad46dd1)), closes [#550](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/550)
+* **builder:** create and delete the store's own pages in the editor ([#555](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/555)) ([8f47e3d](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/8f47e3d759629ba148b4fb78ce1993dd5df57930)), closes [#551](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/551)
+
 ## [3.365.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.365.1...v3.365.2) (2026-11-30)
 
 
