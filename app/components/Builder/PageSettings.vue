@@ -14,7 +14,8 @@ const { t } = useStoreI18n('components/Builder/PageSettings')
 const { documentSettingLabel, documentSettingHelp } = useBuilderLabels()
 const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
-const { documentKey, locale } = useBuilderEditorView()
+const { documentKey, locale, openDocument } = useBuilderEditorView()
+const { notify } = useApiError()
 
 const document = computed(() => documentKey.value ? store.opened[documentKey.value] : undefined)
 const fields = computed(() => documentKey.value ? builderPageSettingFields(documentKey.value) : [])
@@ -39,6 +40,36 @@ const errors = computed(() => {
   }
   return byKey
 })
+
+/** Only a page the store made can be deleted, by who may edit; a page type or a group cannot. */
+const deletable = computed(() => store.canEdit && documentKey.value !== undefined && parseBuilderDocumentKey(documentKey.value).kind === 'page')
+const confirming = ref(false)
+const deleting = ref(false)
+
+/** Django's reason for refusing a delete (`page_in_use`: which pages link to it), in its own words. */
+function refusalOf(error: unknown): string | undefined {
+  const body = zBuilderDocumentInvalidError.safeParse((error as { data?: unknown } | null)?.data)
+  return body.success ? body.data.errors[0]?.message : undefined
+}
+
+/** Deletes the open page once its own saves have settled, then opens the home page. */
+async function remove(): Promise<void> {
+  const key = documentKey.value
+  if (!key) return
+  deleting.value = true
+  try {
+    if (!await autosave.settle([key])) return
+    await store.deletePage(key)
+    confirming.value = false
+    await openDocument(BUILDER_EDITOR_HOME_DOCUMENT)
+  }
+  catch (error) {
+    notify('builder:delete_page', error, { title: t('delete.failed'), reason: refusalOf(error) })
+  }
+  finally {
+    deleting.value = false
+  }
+}
 
 function update(key: string, value: string): void {
   const current = document.value
@@ -98,13 +129,59 @@ function update(key: string, value: string): void {
   >
     {{ t('none') }}
   </p>
+  <div
+    v-if="deletable"
+    class="mt-6 flex flex-col gap-2 border-t border-default pt-4"
+  >
+    <UModal
+      v-model:open="confirming"
+      :title="t('delete.title')"
+      :description="t('delete.description')"
+    >
+      <UButton
+        icon="i-lucide-trash-2"
+        :label="t('delete.action')"
+        color="error"
+        variant="soft"
+        class="self-start"
+      />
+      <template #footer="{ close }">
+        <UButton
+          :label="t('delete.cancel')"
+          color="neutral"
+          variant="ghost"
+          @click="close"
+        />
+        <UButton
+          :label="t('delete.confirm')"
+          color="error"
+          :loading="deleting"
+          @click="remove"
+        />
+      </template>
+    </UModal>
+  </div>
 </template>
 
 <i18n lang="yaml">
 el:
   tooLong: Είναι πολύ μεγάλο.
   none: Αυτό το έγγραφο δεν έχει δικές του ρυθμίσεις σελίδας.
+  delete:
+    action: Διαγραφή σελίδας
+    title: Διαγραφή αυτής της σελίδας;
+    description: Αν είναι δημοσιευμένη, φεύγει από το κατάστημα αμέσως. Δεν διαγράφεται αν άλλη σελίδα ή κάποιο μενού έχει σύνδεσμο προς αυτή.
+    cancel: Ακύρωση
+    confirm: Διαγραφή
+    failed: Η σελίδα δεν διαγράφηκε
 en:
   tooLong: It's too long.
   none: This document has no page settings of its own.
+  delete:
+    action: Delete page
+    title: Delete this page?
+    description: If it is published, it leaves the store at once. It is not deleted while another page or a menu links to it.
+    cancel: Cancel
+    confirm: Delete
+    failed: The page was not deleted
 </i18n>
