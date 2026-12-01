@@ -32,6 +32,8 @@ describe('DELETE /api/builder/documents/<key>', () => {
   it.each([
     ['no If-Match', { ifMatch: '' }],
     ['a document key Django would not hold', { key: 'summer-sale' }],
+    ['a document that is no page', { key: 'template:home' }],
+    ['the theme', { key: 'theme' }],
   ])('refuses %s before it asks Django', async (_case, request) => {
     const cookie = await signInBuilderStaff()
     const asked = backend.requests.length

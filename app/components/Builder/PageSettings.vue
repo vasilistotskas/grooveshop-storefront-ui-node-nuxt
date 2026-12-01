@@ -42,7 +42,7 @@ const errors = computed(() => {
 })
 
 /** Only a page the store made can be deleted, by who may edit; a page type or a group cannot. */
-const deletable = computed(() => store.canEdit && documentKey.value !== undefined && parseBuilderDocumentKey(documentKey.value).kind === 'page')
+const deletable = computed(() => store.canEdit && document.value !== undefined && documentKey.value !== undefined && parseBuilderDocumentKey(documentKey.value).kind === 'page')
 const confirming = ref(false)
 const deleting = ref(false)
 
