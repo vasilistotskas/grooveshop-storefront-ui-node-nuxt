@@ -104,6 +104,7 @@ describe('Chrome/AssistantPanel', () => {
 
   it('keeps each product list with its own heading and cards when text streams in after two lists', async () => {
     api.routes({
+      '/api/products/4': makeProduct({ id: 4 }),
       '/api/products/5': makeProduct({ id: 5 }),
       '/api/products/6': makeProduct({ id: 6 }),
     })
@@ -123,17 +124,17 @@ describe('Chrome/AssistantPanel', () => {
 
     // Both `products` events arrive before any text: segments are [listA, listB].
     push(
-      'event: products\ndata: {"tool":"search_products","query":"ακουστικά","total":0,"products":[]}\n\n'
+      'event: products\ndata: {"tool":"search_products","query":"ακουστικά","total":1,"products":[{"id":4}]}\n\n'
       + 'event: products\ndata: {"tool":"search_products","query":"θήκες","total":9,"products":[{"id":5},{"id":6}]}\n\n',
     )
     await vi.waitFor(() => {
       expect(wrapper.findAll('section')).toHaveLength(2)
-      expect(wrapper.findAll('li h4')).toHaveLength(2)
+      expect(wrapper.findAll('li h4')).toHaveLength(3)
     })
 
     // Text then streams in ahead of both lists: segments become [text, listA, listB].
     push(
-      'event: delta\ndata: {"text":"Δεν βρήκα ακουστικά, αλλά βρήκα αυτές τις θήκες."}\n\n'
+      'event: delta\ndata: {"text":"Βρήκα ένα ακουστικό και αυτές τις θήκες."}\n\n'
       + 'event: done\ndata: {"conversationId":"c1","cartMutated":false}\n\n',
     )
     close()
@@ -141,17 +142,17 @@ describe('Chrome/AssistantPanel', () => {
     await flushPromises()
 
     await vi.waitFor(() => {
-      expect(wrapper.text()).toContain('Δεν βρήκα ακουστικά, αλλά βρήκα αυτές τις θήκες.')
+      expect(wrapper.text()).toContain('Βρήκα ένα ακουστικό και αυτές τις θήκες.')
     })
 
     const sections = wrapper.findAll('section')
     expect(sections).toHaveLength(2)
-    expect(sections[0]!.find('p').text()).toBe(productsTexts.t('found', { count: 0 }, 0))
-    expect(sections[0]!.findAll('li h4')).toHaveLength(0)
+    expect(sections[0]!.find('p').text()).toBe(productsTexts.t('found', { count: 1 }, 1))
+    expect(sections[0]!.findAll('li h4').map(h => h.text())).toEqual(['Προϊόν 4'])
     expect(sections[1]!.find('p').text()).toBe(productsTexts.t('found', { count: 9 }, 9))
     expect(sections[1]!.findAll('li h4').map(h => h.text())).toEqual(['Προϊόν 5', 'Προϊόν 6'])
-    expect(wrapper.findAll('li h4').map(h => h.text())).toEqual(['Προϊόν 5', 'Προϊόν 6'])
-    expect(api.callsTo('/api/products/*').map(call => call.url).sort()).toEqual(['/api/products/5', '/api/products/6'])
+    expect(wrapper.findAll('li h4').map(h => h.text())).toEqual(['Προϊόν 4', 'Προϊόν 5', 'Προϊόν 6'])
+    expect(api.callsTo('/api/products/*').map(call => call.url).sort()).toEqual(['/api/products/4', '/api/products/5', '/api/products/6'])
   })
 
   it('says a cart-changing turn updated the cart and links to it', async () => {

@@ -16,12 +16,16 @@ const localePath = useLocalePath()
 const products = ref<ProductRetrieve[]>([])
 const loading = ref(true)
 
-// A search that matched more than it listed still says how many it found.
+// A search that matched more than it listed still says how many it found,
+// with a link to all of them, even when its cards were shown earlier in the
+// reply. A search that found nothing draws nothing: the assistant's words
+// already say so.
 const isSearch = computed(() => props.event.tool === 'search_products')
 const total = computed(() => props.event.total ?? props.event.ids.length)
-const showSummary = computed(() => isSearch.value && props.event.total !== undefined)
+const showSummary = computed(() => isSearch.value && props.event.total !== undefined && total.value > 0)
+const hasCards = computed(() => props.event.ids.length > 0)
 const searchLocation = computed(() =>
-  props.event.query && total.value > 0
+  props.event.query
     ? localePath({ name: 'search', query: { query: props.event.query } })
     : undefined,
 )
@@ -52,7 +56,7 @@ onMounted(load)
 
 <template>
   <section
-    v-if="showSummary || loading || products.length > 0"
+    v-if="showSummary || (hasCards && (loading || products.length > 0))"
     class="my-2 flex min-w-0 flex-col gap-2"
     :aria-label="t('region')"
   >
@@ -110,11 +114,11 @@ onMounted(load)
 el:
   region: Προϊόντα που βρήκε ο βοηθός
   loading: Φόρτωση προϊόντων
-  found: 'Δεν βρέθηκαν προϊόντα | Βρέθηκε {count} προϊόν | Βρέθηκαν {count} προϊόντα'
+  found: 'Βρέθηκε {count} προϊόν | Βρέθηκαν {count} προϊόντα'
   view_all: Δες όλα
 en:
   region: Products the assistant found
   loading: Loading products
-  found: 'No products found | Found {count} product | Found {count} products'
+  found: 'Found {count} product | Found {count} products'
   view_all: View all
 </i18n>

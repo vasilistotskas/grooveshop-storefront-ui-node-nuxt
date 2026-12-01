@@ -167,14 +167,26 @@ describe('Chrome/AssistantProducts', () => {
     expect(link?.attributes('href')).toBe(`/search?query=${encodeURIComponent('καφετιέρα')}`)
   })
 
-  it('reports an empty search and offers no link to it', async () => {
+  it('draws nothing for a search that found nothing', async () => {
     catalogue({})
 
     const wrapper = await mountCards({ ids: [], total: 0, query: 'xyz' })
-    await flushPromises()
 
-    expect(wrapper.text()).toContain(own(wrapper, 'found', { count: 0 }, 0))
-    expect(wrapper.findAll('a')).toHaveLength(0)
+    expect(wrapper.find('section').exists()).toBe(false)
+    await flushPromises()
+    expect(wrapper.find('section').exists()).toBe(false)
+  })
+
+  it('keeps the count and the link of a search whose cards were shown earlier in the reply', async () => {
+    catalogue({})
+
+    const wrapper = await mountCards({ ids: [], total: 5, query: 'κούπα' })
+
+    expect(wrapper.find('[aria-busy]').exists()).toBe(false)
+    await flushPromises()
+    expect(wrapper.text()).toContain(own(wrapper, 'found', { count: 5 }, 5))
+    const link = wrapper.findAll('a').find(a => a.text() === own(wrapper, 'view_all'))
+    expect(link?.attributes('href')).toBe(`/search?query=${encodeURIComponent('κούπα')}`)
   })
 
   it('asks the panel to close when a card or View all is followed', async () => {
