@@ -2137,6 +2137,7 @@ describe('the store\'s own pages', () => {
     ['an address the store already uses', 'blog', 'errors.addressReserved'],
     ['an address a page already has', 'summer-sale', 'errors.addressTaken'],
     ['an address that is not lowercase Latin', 'Καλοκαίρι', 'errors.addressFormat'],
+    ['an address that starts with a hyphen', '-sale', 'errors.addressStart'],
   ])('refuses %s without asking the store', async (_case, address, error) => {
     const wrapper = await open()
 
@@ -2145,6 +2146,18 @@ describe('the store\'s own pages', () => {
     await vi.waitFor(() => expect(dialog().textContent).toContain(newPage.t(error)))
 
     expect(api.callsTo('/api/builder/documents/*').filter(call => call.options?.method === 'PUT')).toHaveLength(0)
+  })
+
+  it('says in the store\'s words why it made no page, past the store\'s limit', async () => {
+    const refusal = { detail: 'The document has problems that must be fixed first.', code: 'invalid_document', errors: [{ document: null, path: '', code: 'too_many_pages', message: 'Ένα κατάστημα έχει έως 100 σελίδες.', params: null }] }
+    serve({ [`${documentUrl('page:one-more')}/draft`]: failWith(400, refusal) })
+    const wrapper = await open()
+
+    await fill(wrapper, 'Μία ακόμη', 'one-more')
+    dialogButton(newPage.t('create')).click()
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Ένα κατάστημα έχει έως 100 σελίδες.'))
+
+    expect(useRoute().query.doc).toBeUndefined()
   })
 
   it('offers STAFF no new page', async () => {
@@ -2179,6 +2192,41 @@ describe('the store\'s own pages', () => {
 
     expect(useRoute().query.doc).toBe('page:summer-sale')
     expect(useBuilderEditorStore().opened['page:summer-sale']).toBeDefined()
+  })
+
+  it('hands a page someone saved since to the conflict dialog, and keeps it', async () => {
+    const conflict = { detail: 'Someone else changed this document since you opened it.', code: 'revision_conflict', currentRevision: 9, updatedBy: { id: 9, name: 'Νίκος' }, updatedAt: '2026-12-01T10:05:00+02:00' }
+    serve({ [documentUrl('page:summer-sale')]: (_url: string, options?: { method?: string }) => options?.method === 'DELETE' ? failWith(409, conflict)() : ABOUT })
+    const wrapper = await open('/_builder?doc=page:summer-sale&panel=page')
+
+    await wrapper.findAll('button').find(item => item.text() === pageSettings.t('delete.action'))!.trigger('click')
+    await flushPromises()
+    dialogButton(pageSettings.t('delete.confirm')).click()
+    await vi.waitFor(() => expect(useBuilderAutosaveStore().stateOf('page:summer-sale')).toBe('conflict'))
+
+    expect(useBuilderEditorStore().opened['page:summer-sale']).toBeDefined()
+    expect(useRoute().query.doc).toBe('page:summer-sale')
+  })
+
+  it('leaves nothing to undo of a deleted page, and Back does not return to it', async () => {
+    serve({
+      [documentUrl('page:summer-sale')]: (_url: string, options?: { method?: string }) => options?.method === 'DELETE' ? undefined : ABOUT,
+      [`${documentUrl('page:summer-sale')}/draft`]: ABOUT,
+    })
+    const wrapper = await open('/_builder?doc=page:summer-sale&panel=page')
+    const editor = useBuilderEditorStore()
+    editor.change('page:summer-sale', setBuilderPageSetting(editor.opened['page:summer-sale']!.copy, 'seoTitle', 'Καλοκαίρι'))
+    await flushPromises()
+    expect(editor.canUndo).toBe(true)
+    const historyLength = window.history.length
+
+    await wrapper.findAll('button').find(item => item.text() === pageSettings.t('delete.action'))!.trigger('click')
+    await flushPromises()
+    dialogButton(pageSettings.t('delete.confirm')).click()
+    await vi.waitFor(() => expect(useRoute().query.doc).toBe('template:home'))
+
+    expect(editor.canUndo).toBe(false)
+    expect(window.history.length).toBe(historyLength)
   })
 
   it('offers no delete for a page type of the store', async () => {

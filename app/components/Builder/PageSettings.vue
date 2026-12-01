@@ -46,25 +46,29 @@ const deletable = computed(() => store.canEdit && documentKey.value !== undefine
 const confirming = ref(false)
 const deleting = ref(false)
 
-/** Django's reason for refusing a delete (`page_in_use`: which pages link to it), in its own words. */
-function refusalOf(error: unknown): string | undefined {
-  const body = zBuilderDocumentInvalidError.safeParse((error as { data?: unknown } | null)?.data)
-  return body.success ? body.data.errors[0]?.message : undefined
-}
-
-/** Deletes the open page once its own saves have settled, then opens the home page. */
+/**
+ * Deletes the open page, then opens the home page in its place. Pending saves
+ * go first, so the revision sent is the one Django holds; a save Django
+ * refused does not stop the delete, which does not need the unsaved change.
+ * A page someone saved since is a 409 handed to the conflict dialog.
+ */
 async function remove(): Promise<void> {
   const key = documentKey.value
   if (!key) return
   deleting.value = true
   try {
-    if (!await autosave.settle([key])) return
+    await autosave.settle([key])
     await store.deletePage(key)
     confirming.value = false
-    await openDocument(BUILDER_EDITOR_HOME_DOCUMENT)
+    await openDocument(BUILDER_EDITOR_HOME_DOCUMENT, { replace: true })
   }
   catch (error) {
-    notify('builder:delete_page', error, { title: t('delete.failed'), reason: refusalOf(error) })
+    const body = apiErrorBodyOf(error)
+    if (body?.code === 'revision_conflict' && autosave.reportConflict(key, body)) {
+      confirming.value = false
+      return
+    }
+    notify('builder:delete_page', error, { title: t('delete.failed'), reason: builderRefusalOf(error) })
   }
   finally {
     deleting.value = false

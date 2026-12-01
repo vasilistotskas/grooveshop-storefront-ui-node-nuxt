@@ -27,7 +27,9 @@ function validate(values: Partial<typeof state>): FormError[] {
   if (!values.title?.trim()) errors.push({ name: 'title', message: t('errors.titleRequired') })
   const address = values.address ?? ''
   if (!address) errors.push({ name: 'address', message: t('errors.addressRequired') })
-  else if (!/^[a-z0-9-]+$/.test(address) || !BUILDER_DOCUMENT_KEY_PATTERN.test(builderDocumentKey('page', address))) errors.push({ name: 'address', message: t('errors.addressFormat') })
+  else if (!/^[a-z0-9-]+$/.test(address) || !BUILDER_DOCUMENT_KEY_PATTERN.test(builderDocumentKey('page', address))) {
+    errors.push({ name: 'address', message: t(address.startsWith('-') ? 'errors.addressStart' : 'errors.addressFormat') })
+  }
   else if (!isCustomPageSlug(address)) errors.push({ name: 'address', message: t('errors.addressReserved') })
   else if (store.documents.some(document => document.key === builderDocumentKey('page', address))) errors.push({ name: 'address', message: t('errors.addressTaken') })
   return errors
@@ -43,7 +45,7 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
     await openDocument(key)
   }
   catch (error) {
-    notify('builder:create_page', error, { title: t('failed') })
+    notify('builder:create_page', error, { title: t('failed'), reason: builderRefusalOf(error) })
   }
   finally {
     creating.value = false
@@ -137,6 +139,7 @@ el:
     titleRequired: Γράψτε έναν τίτλο.
     addressRequired: Γράψτε μια διεύθυνση.
     addressFormat: Μόνο πεζά λατινικά γράμματα, αριθμοί και παύλες, έως 64 χαρακτήρες.
+    addressStart: Η διεύθυνση ξεκινά με γράμμα ή αριθμό, όχι με παύλα.
     addressReserved: Αυτή τη διεύθυνση τη χρησιμοποιεί ήδη το κατάστημα. Διαλέξτε άλλη.
     addressTaken: Υπάρχει ήδη σελίδα με αυτή τη διεύθυνση.
   failed: Η σελίδα δεν δημιουργήθηκε
@@ -154,6 +157,7 @@ en:
     titleRequired: Write a title.
     addressRequired: Write an address.
     addressFormat: Only lowercase Latin letters, digits and hyphens, up to 64 characters.
+    addressStart: The address starts with a letter or a digit, not a hyphen.
     addressReserved: The store already uses this address. Choose another one.
     addressTaken: There is already a page at this address.
   failed: The page was not created
