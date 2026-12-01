@@ -56,6 +56,24 @@ export function builderAssistantCapabilities(definition: BlockDefinition, design
   return capabilities.flatMap(([capability, offered]) => offered ? [capability] : [])
 }
 
+/** The asks suggested for the whole page, in the order the panel lists them. */
+const PAGE_ASKS: readonly BuilderAssistantAsk[] = [
+  { key: 'pageReview', icon: 'i-lucide-list-checks', mode: 'change' },
+  { key: 'pageShorter', icon: 'i-lucide-scissors', mode: 'change' },
+  { key: 'pageTranslate', icon: 'i-lucide-languages', mode: 'change' },
+  { key: 'pageAltText', icon: 'i-lucide-text-quote', mode: 'change' },
+]
+
+/**
+ * The asks suggested for the whole page: every section of it at once. Each
+ * is a change the person reviews field by field, as a section's are; ideas
+ * need a section, so the page offers none. Missing translations only for a
+ * store that serves more than one language.
+ */
+export function builderAssistantPageAsks(multilingual: boolean): BuilderAssistantAsk[] {
+  return PAGE_ASKS.filter(ask => ask.key !== 'pageTranslate' || multilingual)
+}
+
 /** The asks suggested for a block, in the order the prompt lists them. */
 export function builderAssistantAsks(definition: BlockDefinition, design?: string | null): BuilderAssistantAsk[] {
   return builderAssistantCapabilities(definition, design).flatMap(capability => ASKS[capability])

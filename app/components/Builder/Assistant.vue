@@ -19,13 +19,24 @@ const { documentLabel, nodeLabel, settingLabel, documentSettingLabel } = useBuil
 const root = useTemplateRef<HTMLElement>('root')
 const input = ref('')
 
-/** What an ask is about: the selected node, or the whole page when none is. */
-const scope = computed<BuilderAssistantScope>(() => selection.value
+const aboutPage = computed(() => assistant.wholePage || !selection.value)
+
+/** What an ask is about: the selected node, or the open page (`nodeId: null`) when none is or the person chose the page. */
+const scope = computed<BuilderAssistantScope>(() => selection.value && !aboutPage.value
   ? { documentKey: selection.value.documentKey, nodeId: selection.value.nodeId }
   : { documentKey: documentKey.value, nodeId: null })
-const context = computed(() => selection.value?.label ?? documentLabel(documentKey.value))
+const pageLabel = computed(() => documentLabel(documentKey.value))
+const scopeItems = computed(() => [
+  { label: selection.value?.label ?? '', value: 'section', icon: 'i-lucide-crosshair' },
+  { label: t('scope.page'), value: 'page', icon: 'i-lucide-file-text' },
+])
+const scopeValue = computed({
+  get: () => aboutPage.value ? 'page' : 'section',
+  set: (value: string) => { assistant.wholePage = value === 'page' },
+})
 
 const asks = computed(() => {
+  if (aboutPage.value) return builderAssistantPageAsks(tenantStore.isMultilingual)
   const current = selection.value
   const document = current && editor.opened[current.documentKey]
   const node = current && document ? findBuilderNode(document.copy.draft, current.nodeId) : undefined
@@ -187,9 +198,23 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
     <div
       class="flex shrink-0 items-center gap-2 border-b border-default px-4 py-2"
     >
+      <URadioGroup
+        v-if="selection"
+        v-model="scopeValue"
+        :items="scopeItems"
+        :legend="t('scope.label')"
+        orientation="horizontal"
+        variant="table"
+        indicator="hidden"
+        size="xs"
+        color="neutral"
+        class="min-w-0"
+        :ui="{ legend: 'sr-only', item: 'min-w-0', label: 'truncate' }"
+      />
       <UBadge
-        icon="i-lucide-crosshair"
-        :label="context"
+        v-else
+        icon="i-lucide-file-text"
+        :label="pageLabel"
         color="neutral"
         variant="subtle"
         class="min-w-0"
@@ -267,7 +292,7 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
               {{ t('empty.title') }}
             </p>
             <p class="mt-1 text-sm text-muted">
-              {{ selection ? t('empty.description') : t('empty.noSelection') }}
+              {{ aboutPage ? t('empty.page') : t('empty.description') }}
             </p>
           </div>
           <div
@@ -561,8 +586,23 @@ el:
   empty:
     title: Τι θέλετε να αλλάξει;
     description: Ο βοηθός προτείνει αλλαγές στην ενότητα που διαλέξατε. Εσείς αποφασίζετε τι θα κρατήσετε.
-    noSelection: Διαλέξτε μια ενότητα για να δείτε προτάσεις, ή ζητήστε κάτι για ολόκληρη τη σελίδα.
+    page: Ο βοηθός προτείνει αλλαγές σε όλες τις ενότητες της σελίδας. Η κεφαλίδα και το υποσέλιδο εμφανίζονται σε κάθε σελίδα· για αυτά, διαλέξτε μια ενότητά τους.
+  scope:
+    label: Τι αφορά η ερώτηση
+    page: Όλη η σελίδα
   asks:
+    pageReview:
+      label: Έλεγχος της σελίδας
+      message: Έλεγξε όλη τη σελίδα, ενότητα προς ενότητα, και διόρθωσε ό,τι βρεις, πρώτα τα πιο σημαντικά. Ορθογραφικά λάθη, κείμενα που δεν ταιριάζουν μεταξύ τους, κουμπιά χωρίς σύνδεσμο ή χωρίς κείμενο, εικόνες χωρίς περιγραφή.
+    pageShorter:
+      label: Πιο σύντομα κείμενα σε όλη τη σελίδα
+      message: Κάνε τα κείμενα όλης της σελίδας πιο σύντομα και πιο εύκολα στην ανάγνωση, χωρίς να χαθεί κάτι σημαντικό.
+    pageTranslate:
+      label: Μεταφράσεις που λείπουν
+      message: Βρες τα κείμενα της σελίδας που λείπουν σε κάποια γλώσσα του καταστήματος και γράψε τα σε αυτή.
+    pageAltText:
+      label: Περιγραφές για όλες τις εικόνες
+      message: Γράψε περιγραφές για όλες τις εικόνες της σελίδας που δεν έχουν, σε κάθε γλώσσα του καταστήματος.
     shorter:
       label: Πιο σύντομο κείμενο
       message: Κάν' το πιο σύντομο.
@@ -667,8 +707,23 @@ en:
   empty:
     title: What should change?
     description: The assistant suggests changes to the section you picked. You decide what to keep.
-    noSelection: Pick a section to see suggestions, or ask for something about the whole page.
+    page: The assistant suggests changes to every section of the page. The header and footer show on every page; for them, pick one of their sections.
+  scope:
+    label: What the question is about
+    page: Whole page
   asks:
+    pageReview:
+      label: Review the page
+      message: Review the whole page, section by section, and fix what you find, the most important first. Spelling mistakes, texts that do not agree with each other, buttons with no link or no text, images with no description.
+    pageShorter:
+      label: Shorter texts across the page
+      message: Make the texts of the whole page shorter and easier to read, without losing anything important.
+    pageTranslate:
+      label: Missing translations
+      message: Find the texts of the page that are missing in a language of the store and write them in it.
+    pageAltText:
+      label: Descriptions for every image
+      message: Write descriptions for every image of the page that has none, in every language of the store.
     shorter:
       label: Shorter text
       message: Make it shorter.

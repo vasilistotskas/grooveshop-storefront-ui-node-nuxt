@@ -54,7 +54,7 @@ async function confirmRemove(): Promise<void> {
         variant="soft"
         size="xs"
         class="shrink-0"
-        @click="assistant.show"
+        @click="() => assistant.show('section')"
       />
     </div>
     <div
