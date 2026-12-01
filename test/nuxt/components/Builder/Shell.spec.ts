@@ -7,6 +7,8 @@ import BuilderShell from '~/components/Builder/Shell.vue'
 import BuilderLayout from '~/layouts/builder.vue'
 import { failWith } from '~~/test/helpers/api'
 import { setTenant } from '~~/test/helpers/tenant'
+import { componentTexts } from '~~/test/helpers/componentTexts'
+import shellSource from '~/components/Builder/Shell.vue?raw'
 
 /**
  * The page editor's shell: it signs the staff member in with the ticket
@@ -32,7 +34,7 @@ async function open(route = '/_builder') {
 }
 
 /** The sign-in action: the store admin's way into the editor, on the store's own API host. */
-const signInLink = (wrapper: Awaited<ReturnType<typeof open>>) => wrapper.findAll('a').find(a => a.text() === 'Σύνδεση')
+const signInLink = (wrapper: Awaited<ReturnType<typeof open>>) => wrapper.findAll('a').find(a => a.text() === componentTexts(shellSource, 'Shell.vue').t('signIn'))
 
 const methodsOf = () => api.callsTo(SESSION_URL).map(call => call.options?.method ?? 'GET')
 
@@ -107,6 +109,16 @@ describe('the builder shell', () => {
       const wrapper = await open()
 
       expect(signInLink(wrapper)?.attributes('href')).toBe('https://api.store.example/admin/edit-storefront/')
+    })
+
+    it('offers no sign-in for a store config without its API host', async () => {
+      setTenant({ apiDomain: '' })
+      api.routes({ [SESSION_URL]: { session: null } })
+
+      const wrapper = await open()
+
+      expect(wrapper.text()).toContain('Δεν είστε συνδεδεμένοι')
+      expect(signInLink(wrapper)).toBeUndefined()
     })
 
     it('says the sign-in failed for anything else, and offers no sign-in', async () => {

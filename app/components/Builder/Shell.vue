@@ -4,9 +4,14 @@ const { t } = useStoreI18n('components/Builder/Shell')
 const { status, info, open, signOut } = useBuilderSession()
 const tenantStore = useTenantStore()
 
-/** Signing in again goes through the store admin, which hands back a fresh ticket. */
+/**
+ * Signing in again goes through the store admin, on the store's own API host,
+ * which hands back a fresh ticket. Every store has that host (Django derives
+ * it from the store's domain); a config without one offers no sign-in rather
+ * than a link that cannot work: the platform's admin has no storefront.
+ */
 const signInUrl = computed(() => `https://${tenantStore.apiDomain}${BUILDER_ADMIN_ENTRY_PATH}`)
-const canSignIn = computed(() => status.value === 'signedOut' || status.value === 'invalidTicket')
+const canSignIn = computed(() => tenantStore.apiDomain !== '' && (status.value === 'signedOut' || status.value === 'invalidTicket'))
 
 onMounted(open)
 </script>
