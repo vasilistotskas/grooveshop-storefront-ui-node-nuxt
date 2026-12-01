@@ -165,3 +165,10 @@ export const BUILDER_QUERY_DEFAULT_LIMIT = 8
 
 /** How many images the media picker shows on one page of the library. */
 export const BUILDER_MEDIA_PAGE_SIZE = 24
+
+/**
+ * The `If-Match` revision that creates a document: Django's
+ * `NEW_DOCUMENT_REVISION` (`builder.services`). A draft saved against it
+ * makes the document, and is a 409 `revision_conflict` when one exists.
+ */
+export const BUILDER_NEW_DOCUMENT_REVISION = 0

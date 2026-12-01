@@ -89,3 +89,14 @@ export function hasBuilderCanvasMarker(path: string): boolean {
   const query = path.split('#', 1)[0]!.split('?').slice(1).join('?')
   return new URLSearchParams(query).has(BUILDER_CANVAS_QUERY)
 }
+
+/**
+ * Django's own words for refusing a builder write: the first problem of its
+ * 400 `invalid_document` (`page_in_use`, `too_many_pages`, ...), whose
+ * `detail` says only that the document has problems. Undefined for any
+ * other error.
+ */
+export function builderRefusalOf(error: unknown): string | undefined {
+  const body = zBuilderDocumentInvalidError.safeParse((error as { data?: unknown } | null)?.data)
+  return body.success ? body.data.errors[0]?.message : undefined
+}

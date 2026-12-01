@@ -24,6 +24,8 @@ import previewSource from '~/components/Builder/VersionPreview.vue?raw'
 import labels from '~/builder/labels/el.json'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import assistantSource from '~/components/Builder/Assistant.vue?raw'
+import newPageSource from '~/components/Builder/NewPage.vue?raw'
+import pageSettingsSource from '~/components/Builder/PageSettings.vue?raw'
 import { useBuilderAssistantStore } from '~/stores/builderAssistant'
 
 /**
@@ -2081,6 +2083,156 @@ describe('the page\'s own settings', () => {
     const wrapper = await open('/_builder?panel=page', { ...session, staff: { ...session.staff, role: 'staff' } })
 
     expect(control(wrapper, 'Τίτλος για τις μηχανές αναζήτησης').element.disabled).toBe(true)
+  })
+})
+
+describe('the store\'s own pages', () => {
+  const newPage = componentTexts(newPageSource, 'NewPage.vue')
+  const pageSettings = componentTexts(pageSettingsSource, 'PageSettings.vue')
+  const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!
+  const dialogButton = (text: string) => [...dialog().querySelectorAll<HTMLButtonElement>('button')].find(item => item.textContent?.trim() === text)!
+  /** The store's documents, as every test of the editor has them, with `extra` answered as well. */
+  const serve = (extra: Record<string, unknown>, documents = LIST) => api.routes({
+    '/api/builder/documents': documents,
+    '/api/builder/presence': NOBODY_ELSE,
+    [documentUrl('template:home')]: HOME,
+    [documentUrl('group:header')]: HEADER,
+    [documentUrl('group:footer')]: FOOTER,
+    [documentUrl('page:summer-sale')]: ABOUT,
+    ...extra,
+  })
+
+  /** Opens the new-page dialog and fills it in. */
+  async function fill(wrapper: Awaited<ReturnType<typeof open>>, title: string, address: string) {
+    await wrapper.get(`button[aria-label="${newPage.t('title')}"]`).trigger('click')
+    await flushPromises()
+    const [titleInput, addressInput] = dialog().querySelectorAll<HTMLInputElement>('input')
+    titleInput!.value = title
+    titleInput!.dispatchEvent(new Event('input'))
+    addressInput!.value = address
+    addressInput!.dispatchEvent(new Event('input'))
+    await flushPromises()
+  }
+
+  it('makes a page at the address given, empty with its title, and opens it', async () => {
+    const created = detail('page:back-to-school', 'page', { settings: { seoTitle: 'Πίσω στα θρανία' }, sections: {}, order: [] })
+    const made = { [`${documentUrl('page:back-to-school')}/draft`]: created, [documentUrl('page:back-to-school')]: created }
+    serve(made)
+    const wrapper = await open()
+
+    await fill(wrapper, 'Πίσω στα θρανία', 'back-to-school')
+    serve(made, [...LIST, row('page:back-to-school', 'page')])
+    dialogButton(newPage.t('create')).click()
+    await vi.waitFor(() => expect(useRoute().query.doc).toBe('page:back-to-school'))
+
+    const [call] = api.callsTo(`${documentUrl('page:back-to-school')}/draft`)
+    expect(call!.options).toMatchObject({
+      method: 'PUT',
+      headers: { 'If-Match': '0' },
+      body: { draft: { settings: { seoTitle: 'Πίσω στα θρανία' }, sections: {}, order: [] }, i18n: {} },
+    })
+  })
+
+  it.each([
+    ['an address the store already uses', 'blog', 'errors.addressReserved'],
+    ['an address a page already has', 'summer-sale', 'errors.addressTaken'],
+    ['an address that is not lowercase Latin', 'Καλοκαίρι', 'errors.addressFormat'],
+    ['an address that starts with a hyphen', '-sale', 'errors.addressStart'],
+  ])('refuses %s without asking the store', async (_case, address, error) => {
+    const wrapper = await open()
+
+    await fill(wrapper, 'Σελίδα', address)
+    dialogButton(newPage.t('create')).click()
+    await vi.waitFor(() => expect(dialog().textContent).toContain(newPage.t(error)))
+
+    expect(api.callsTo('/api/builder/documents/*').filter(call => call.options?.method === 'PUT')).toHaveLength(0)
+  })
+
+  it('says in the store\'s words why it made no page, past the store\'s limit', async () => {
+    const refusal = { detail: 'The document has problems that must be fixed first.', code: 'invalid_document', errors: [{ document: null, path: '', code: 'too_many_pages', message: 'Ένα κατάστημα έχει έως 100 σελίδες.', params: null }] }
+    serve({ [`${documentUrl('page:one-more')}/draft`]: failWith(400, refusal) })
+    const wrapper = await open()
+
+    await fill(wrapper, 'Μία ακόμη', 'one-more')
+    dialogButton(newPage.t('create')).click()
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Ένα κατάστημα έχει έως 100 σελίδες.'))
+
+    expect(useRoute().query.doc).toBeUndefined()
+  })
+
+  it('offers STAFF no new page', async () => {
+    const wrapper = await open('/_builder', { ...session, staff: { ...session.staff, role: 'staff' } })
+
+    expect(wrapper.find(`button[aria-label="${newPage.t('title')}"]`).exists()).toBe(false)
+  })
+
+  it('deletes a page against the revision it holds, then opens the home page', async () => {
+    serve({ [documentUrl('page:summer-sale')]: (_url: string, options?: { method?: string }) => options?.method === 'DELETE' ? undefined : ABOUT })
+    const wrapper = await open('/_builder?doc=page:summer-sale&panel=page')
+
+    await wrapper.findAll('button').find(item => item.text() === pageSettings.t('delete.action'))!.trigger('click')
+    await flushPromises()
+    dialogButton(pageSettings.t('delete.confirm')).click()
+    await vi.waitFor(() => expect(useRoute().query.doc).toBe('template:home'))
+
+    const deleted = api.callsTo(documentUrl('page:summer-sale')).filter(call => call.options?.method === 'DELETE')
+    expect(deleted.map(call => call.options.headers)).toEqual([{ 'If-Match': String(ABOUT.draftRevision) }])
+    expect(useBuilderEditorStore().opened['page:summer-sale']).toBeUndefined()
+  })
+
+  it('says why the store kept a page another links to, and keeps it open', async () => {
+    const refusal = { detail: 'The document is not valid.', code: 'invalid_document', errors: [{ document: null, path: '', code: 'page_in_use', message: 'Αυτή τη σελίδα τη συνδέει η Αρχική σελίδα.', params: null }] }
+    serve({ [documentUrl('page:summer-sale')]: (_url: string, options?: { method?: string }) => options?.method === 'DELETE' ? failWith(400, refusal)() : ABOUT })
+    const wrapper = await open('/_builder?doc=page:summer-sale&panel=page')
+
+    await wrapper.findAll('button').find(item => item.text() === pageSettings.t('delete.action'))!.trigger('click')
+    await flushPromises()
+    dialogButton(pageSettings.t('delete.confirm')).click()
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Αυτή τη σελίδα τη συνδέει η Αρχική σελίδα.'))
+
+    expect(useRoute().query.doc).toBe('page:summer-sale')
+    expect(useBuilderEditorStore().opened['page:summer-sale']).toBeDefined()
+  })
+
+  it('hands a page someone saved since to the conflict dialog, and keeps it', async () => {
+    const conflict = { detail: 'Someone else changed this document since you opened it.', code: 'revision_conflict', currentRevision: 9, updatedBy: { id: 9, name: 'Νίκος' }, updatedAt: '2026-12-01T10:05:00+02:00' }
+    serve({ [documentUrl('page:summer-sale')]: (_url: string, options?: { method?: string }) => options?.method === 'DELETE' ? failWith(409, conflict)() : ABOUT })
+    const wrapper = await open('/_builder?doc=page:summer-sale&panel=page')
+
+    await wrapper.findAll('button').find(item => item.text() === pageSettings.t('delete.action'))!.trigger('click')
+    await flushPromises()
+    dialogButton(pageSettings.t('delete.confirm')).click()
+    await vi.waitFor(() => expect(useBuilderAutosaveStore().stateOf('page:summer-sale')).toBe('conflict'))
+
+    expect(useBuilderEditorStore().opened['page:summer-sale']).toBeDefined()
+    expect(useRoute().query.doc).toBe('page:summer-sale')
+  })
+
+  it('leaves nothing to undo of a deleted page, and Back does not return to it', async () => {
+    serve({
+      [documentUrl('page:summer-sale')]: (_url: string, options?: { method?: string }) => options?.method === 'DELETE' ? undefined : ABOUT,
+      [`${documentUrl('page:summer-sale')}/draft`]: ABOUT,
+    })
+    const wrapper = await open('/_builder?doc=page:summer-sale&panel=page')
+    const editor = useBuilderEditorStore()
+    editor.change('page:summer-sale', setBuilderPageSetting(editor.opened['page:summer-sale']!.copy, 'seoTitle', 'Καλοκαίρι'))
+    await flushPromises()
+    expect(editor.canUndo).toBe(true)
+    const historyLength = window.history.length
+
+    await wrapper.findAll('button').find(item => item.text() === pageSettings.t('delete.action'))!.trigger('click')
+    await flushPromises()
+    dialogButton(pageSettings.t('delete.confirm')).click()
+    await vi.waitFor(() => expect(useRoute().query.doc).toBe('template:home'))
+
+    expect(editor.canUndo).toBe(false)
+    expect(window.history.length).toBe(historyLength)
+  })
+
+  it('offers no delete for a page type of the store', async () => {
+    const wrapper = await open('/_builder?panel=page')
+
+    expect(wrapper.findAll('button').some(item => item.text() === pageSettings.t('delete.action'))).toBe(false)
   })
 })
 

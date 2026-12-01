@@ -56,9 +56,11 @@ export function useBuilderEditorView() {
     return value !== undefined && Object.hasOwn(BUILDER_PREVIEW_DEVICES, value) ? value as BuilderPreviewDevice : 'full'
   })
 
-  async function openDocument(key: string): Promise<void> {
+  /** Opens `key`; `replace` when the document left behind is gone (a deleted page), so Back does not return to it. */
+  async function openDocument(key: string, { replace = false }: { replace?: boolean } = {}): Promise<void> {
     const { [BUILDER_EDITOR_QUERY.node]: _, ...query } = route.query
-    await router.push({ query: { ...query, [BUILDER_EDITOR_QUERY.document]: key } })
+    const location = { query: { ...query, [BUILDER_EDITOR_QUERY.document]: key } }
+    await (replace ? router.replace(location) : router.push(location))
   }
 
   async function select(ref: string | undefined): Promise<void> {

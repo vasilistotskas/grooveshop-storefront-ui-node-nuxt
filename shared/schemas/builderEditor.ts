@@ -2,12 +2,17 @@ import { z } from 'zod'
 import type { BuilderNode } from '../types/builder'
 import { BUILDER_DOCUMENT_NODE_ID, BUILDER_NODE_ID_PATTERN } from '../constants/builder'
 import { BUILDER_DOCUMENT_KEY_PATTERN, BUILDER_PREVIEW_MAX_DOCUMENTS } from '../constants/builderEditor'
-import { builderPageKind } from '../utils/builderEditor'
+import { builderPageKind, parseBuilderDocumentKey } from '../utils/builderEditor'
 import { zPreviewLinkWriteRequest } from '../openapi/zod.gen'
 
 /** `/api/builder/documents/<key>`: a document key as Django names them. */
 export const ZodBuilderDocumentParams = z.object({
   key: z.string().regex(BUILDER_DOCUMENT_KEY_PATTERN),
+})
+
+/** One of the store's own pages (`page:<slug>`): the only document a delete may name. */
+export const ZodBuilderPageDocumentParams = z.object({
+  key: z.string().regex(BUILDER_DOCUMENT_KEY_PATTERN).refine(key => parseBuilderDocumentKey(key).kind === 'page', { message: 'only a page can be deleted' }),
 })
 
 const zNodeId = z.string().regex(BUILDER_NODE_ID_PATTERN)

@@ -258,6 +258,44 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     if (document) put(key, { ...document, meta: { ...document.meta, draftRevision: revision } })
   }
 
+  /**
+   * Makes one of the store's own pages at `/<slug>`, empty, with `title` as
+   * its title for search engines in the store's default language: a draft
+   * saved against revision 0, which Django creates (at most
+   * `BUILDER_MAX_PAGES`, its 400 `too_many_pages` past that). The page is
+   * live only once published. Answers its key; a refusal is thrown for the
+   * caller to say.
+   */
+  async function createPage(slug: string, title: string): Promise<string> {
+    const key = builderDocumentKey('page', slug)
+    await $api(`/api/builder/documents/${encodeURIComponent(key)}/draft`, {
+      method: 'PUT',
+      headers: { 'If-Match': String(BUILDER_NEW_DOCUMENT_REVISION) },
+      body: { draft: { settings: { seoTitle: title }, sections: {}, order: [] }, i18n: {} },
+    })
+    return key
+  }
+
+  /**
+   * Deletes one of the store's own pages against the revision this editor
+   * holds, which the caller has let its saves settle for: a released page
+   * leaves the store with a new release. Its working copy and its undo
+   * steps go with it, so an undo can never write the page back. A refusal
+   * (Django's `page_in_use`, a conflict) is thrown and changes nothing here.
+   */
+  async function deletePage(key: string): Promise<void> {
+    const revision = revisionsOf([key])[key]!
+    await $api(`/api/builder/documents/${encodeURIComponent(key)}`, {
+      method: 'DELETE',
+      headers: { 'If-Match': String(revision) },
+    })
+    const { [key]: _, ...rest } = opened.value
+    opened.value = rest
+    undoStack.value = undoStack.value.filter(entry => entry.key !== key)
+    redoStack.value = redoStack.value.filter(entry => entry.key !== key)
+    documents.value = documents.value.filter(document => document.key !== key)
+  }
+
   return {
     role,
     canEdit,
@@ -282,5 +320,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     takeTheirs,
     revisionsOf,
     rebase,
+    createPage,
+    deletePage,
   }
 })

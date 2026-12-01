@@ -30,16 +30,19 @@ const selected = computed({
 </script>
 
 <template>
-  <USelectMenu
-    v-model="selected"
-    :items="items"
-    value-key="value"
-    color="neutral"
-    variant="ghost"
-    :search-input="{ placeholder: t('search') }"
-    :aria-label="t('label')"
-    :ui="{ content: 'min-w-64' }"
-  />
+  <div class="flex min-w-0 items-center gap-1">
+    <USelectMenu
+      v-model="selected"
+      :items="items"
+      value-key="value"
+      color="neutral"
+      variant="ghost"
+      :search-input="{ placeholder: t('search') }"
+      :aria-label="t('label')"
+      :ui="{ content: 'min-w-64' }"
+    />
+    <BuilderNewPage v-if="store.canEdit" />
+  </div>
 </template>
 
 <i18n lang="yaml">
