@@ -39,6 +39,10 @@ onMounted(() => {
   if (store.canEdit) void assistant.load()
 })
 onBeforeUnmount(() => assistant.reset())
+// Picking another section gives the assistant's ask back to the section.
+watch(() => selection.value && `${selection.value.documentKey}/${selection.value.nodeId}`, () => {
+  assistant.wholePage = false
+})
 
 // The library opens over everything: on a narrow screen the drawer it was
 // opened from closes, so what is added lands in view of the preview.

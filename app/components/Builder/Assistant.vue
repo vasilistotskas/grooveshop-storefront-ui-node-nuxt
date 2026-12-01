@@ -19,15 +19,7 @@ const { documentLabel, nodeLabel, settingLabel, documentSettingLabel } = useBuil
 const root = useTemplateRef<HTMLElement>('root')
 const input = ref('')
 
-/**
- * Whether an ask is about the whole page although a section is selected:
- * the person's choice, which picking another section gives back to it.
- */
-const wholePage = ref(false)
-watch(() => selection.value && `${selection.value.documentKey}/${selection.value.nodeId}`, () => {
-  wholePage.value = false
-})
-const aboutPage = computed(() => wholePage.value || !selection.value)
+const aboutPage = computed(() => assistant.wholePage || !selection.value)
 
 /** What an ask is about: the selected node, or the open page (`nodeId: null`) when none is or the person chose the page. */
 const scope = computed<BuilderAssistantScope>(() => selection.value && !aboutPage.value
@@ -40,11 +32,11 @@ const scopeItems = computed(() => [
 ])
 const scopeValue = computed({
   get: () => aboutPage.value ? 'page' : 'section',
-  set: (value: string | number) => { wholePage.value = value === 'page' },
+  set: (value: string) => { assistant.wholePage = value === 'page' },
 })
 
 const asks = computed(() => {
-  if (aboutPage.value) return BUILDER_ASSISTANT_PAGE_ASKS
+  if (aboutPage.value) return builderAssistantPageAsks(tenantStore.isMultilingual)
   const current = selection.value
   const document = current && editor.opened[current.documentKey]
   const node = current && document ? findBuilderNode(document.copy.draft, current.nodeId) : undefined
@@ -206,17 +198,18 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
     <div
       class="flex shrink-0 items-center gap-2 border-b border-default px-4 py-2"
     >
-      <UTabs
+      <URadioGroup
         v-if="selection"
         v-model="scopeValue"
         :items="scopeItems"
-        :content="false"
+        :legend="t('scope.label')"
+        orientation="horizontal"
+        variant="table"
+        indicator="hidden"
         size="xs"
         color="neutral"
-        variant="pill"
-        :aria-label="t('scope.label')"
         class="min-w-0"
-        :ui="{ label: 'truncate' }"
+        :ui="{ legend: 'sr-only', item: 'min-w-0', label: 'truncate' }"
       />
       <UBadge
         v-else

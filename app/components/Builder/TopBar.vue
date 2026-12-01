@@ -119,7 +119,7 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
           variant="soft"
           aria-keyshortcuts="Meta+K Control+K"
           :aria-label="t('assistant')"
-          @click="assistant.show"
+          @click="() => assistant.show()"
         >
           <span class="max-xl:sr-only">{{ t('assistant') }}</span>
           <span

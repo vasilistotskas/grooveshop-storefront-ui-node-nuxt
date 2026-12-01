@@ -67,6 +67,13 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
   const open = ref(false)
   /** Asked for by the shortcut and the buttons: the panel focuses its prompt when it changes. */
   const focusRequests = ref(0)
+  /**
+   * Whether an ask is about the whole page although a section is selected:
+   * the person's choice in the panel. It outlives the panel closing; picking
+   * another section, or a section's own "Ask the assistant", gives the ask
+   * back to the section (`Builder/Editor.vue`, `show('section')`).
+   */
+  const wholePage = ref(false)
 
   const messages = ref<BuilderAssistantMessage[]>([])
   const status = ref<'idle' | 'working'>('idle')
@@ -136,8 +143,12 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     }
   }
 
-  /** Shows the assistant in the settings pane and puts the cursor in its prompt. */
-  function show(): void {
+  /**
+   * Shows the assistant in the settings pane and puts the cursor in its
+   * prompt; `section`, from a section's own button, asks about that section.
+   */
+  function show(about?: 'section'): void {
+    if (about === 'section') wholePage.value = false
     open.value = true
     focusRequests.value++
   }
@@ -396,6 +407,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     available,
     open,
     focusRequests,
+    wholePage,
     messages,
     status,
     failure,

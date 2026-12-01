@@ -2202,34 +2202,81 @@ describe('the assistant', () => {
     expect(wrapper.text()).toContain('Κεντρικό banner')
   })
 
-  it('asks about the whole page on request, with the page\'s own asks, and goes back to the section when another is picked', async () => {
+  /** The scope switch's option labelled `label`: its radio. */
+  const scopeOption = (wrapper: Awaited<ReturnType<typeof open>>, label: string) =>
+    wrapper.findAll('[role="radiogroup"] [data-slot="item"]').find(item => item.text() === label)!.get('[role="radio"]')
+
+  const checked = (option: ReturnType<typeof scopeOption>) => option.attributes('aria-checked')
+
+  async function choose(wrapper: Awaited<ReturnType<typeof open>>, label: string) {
+    await scopeOption(wrapper, label).trigger('click')
+    await flushPromises()
+  }
+
+  it('names its scope switch, asks about the whole page on request with the page\'s own asks, and goes back to the section when another is picked', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(answer()))
     const wrapper = await openAssistant()
     await button(wrapper, 'Βοηθός').trigger('click')
     await flushPromises()
-    const scope = (label: string) => wrapper.findAll('[role="tab"]').find(item => item.text() === label)!
-    expect(scope('Ενέργεια για όλη τη μέρα').attributes('aria-selected')).toBe('true')
+    expect(wrapper.get('[role="radiogroup"]').text()).toContain(assistantTexts.t('scope.label'))
+    expect(checked(scopeOption(wrapper, 'Ενέργεια για όλη τη μέρα'))).toBe('true')
 
-    await scope(assistantTexts.t('scope.page')).trigger('mousedown', { button: 0 })
-    await flushPromises()
+    await choose(wrapper, assistantTexts.t('scope.page'))
 
-    expect(scope(assistantTexts.t('scope.page')).attributes('aria-selected')).toBe('true')
+    expect(checked(scopeOption(wrapper, assistantTexts.t('scope.page')))).toBe('true')
     expect(button(wrapper, assistantTexts.t('asks.shorter.label'))).toBeUndefined()
     await button(wrapper, assistantTexts.t('asks.pageReview.label')).trigger('click')
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
     expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body))).toMatchObject({ documentKey: 'template:home', nodeId: null, mode: 'change', message: assistantTexts.t('asks.pageReview.message') })
 
+    await button(wrapper, assistantTexts.t('new')).trigger('click')
     await useBuilderEditorView().select('template:home/grid')
     await flushPromises()
-    expect(scope(assistantTexts.t('scope.page')).attributes('aria-selected')).toBe('false')
+    expect(checked(scopeOption(wrapper, assistantTexts.t('scope.page')))).toBe('false')
+    expect(button(wrapper, assistantTexts.t('asks.pageReview.label'))).toBeUndefined()
   })
 
-  it('offers the page\'s asks when nothing is selected', async () => {
+  it('asks about the open page, never the header, when a header section is selected', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(answer()))
+    const wrapper = await openAssistant('/_builder?node=group:header/menu')
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+
+    await choose(wrapper, assistantTexts.t('scope.page'))
+    await button(wrapper, assistantTexts.t('asks.pageReview.label')).trigger('click')
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
+
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body))).toMatchObject({ documentKey: 'template:home', nodeId: null })
+  })
+
+  it('keeps the whole page when the panel closes and opens, and a section\'s own button gives the ask back to it', async () => {
+    const wrapper = await openAssistant()
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+    await choose(wrapper, assistantTexts.t('scope.page'))
+
+    useBuilderAssistantStore().open = false
+    await flushPromises()
+    useBuilderAssistantStore().show()
+    await flushPromises()
+    expect(checked(scopeOption(wrapper, assistantTexts.t('scope.page')))).toBe('true')
+
+    await button(wrapper, 'Ρωτήστε τον βοηθό').trigger('click')
+    await flushPromises()
+    expect(checked(scopeOption(wrapper, assistantTexts.t('scope.page')))).toBe('false')
+  })
+
+  it('offers the page\'s asks when nothing is selected, missing translations only to a store of several languages', async () => {
     const wrapper = await openAssistant('/_builder')
     await button(wrapper, 'Βοηθός').trigger('click')
     await flushPromises()
 
     expect(wrapper.text()).toContain(assistantTexts.t('empty.page'))
+    expect(button(wrapper, assistantTexts.t('asks.pageReview.label'))).toBeDefined()
+    expect(button(wrapper, assistantTexts.t('asks.pageTranslate.label'))).toBeUndefined()
+
+    setTenant({ availableLocales: ['el', 'en'] })
+    await flushPromises()
     expect(button(wrapper, assistantTexts.t('asks.pageTranslate.label'))).toBeDefined()
   })
 
