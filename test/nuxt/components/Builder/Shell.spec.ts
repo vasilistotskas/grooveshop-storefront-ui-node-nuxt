@@ -6,6 +6,7 @@ import { UApp } from '#components'
 import BuilderShell from '~/components/Builder/Shell.vue'
 import BuilderLayout from '~/layouts/builder.vue'
 import { failWith } from '~~/test/helpers/api'
+import { setTenant } from '~~/test/helpers/tenant'
 
 /**
  * The page editor's shell: it signs the staff member in with the ticket
@@ -30,6 +31,9 @@ async function open(route = '/_builder') {
   return wrapper
 }
 
+/** The sign-in action: the store admin's way into the editor, on the store's own API host. */
+const signInLink = (wrapper: Awaited<ReturnType<typeof open>>) => wrapper.findAll('a').find(a => a.text() === 'Σύνδεση')
+
 const methodsOf = () => api.callsTo(SESSION_URL).map(call => call.options?.method ?? 'GET')
 
 /** The editor's account button, which only a signed-in staff member has. */
@@ -42,6 +46,7 @@ async function signOutFrom(wrapper: Awaited<ReturnType<typeof open>>) {
 }
 
 beforeEach(() => {
+  setTenant({ apiDomain: 'api.store.example' })
   api.routes({
     [SESSION_URL]: (_url: string, options?: { method?: string }) => (options?.method === 'POST' ? info : { session: info }),
     '/api/builder/documents': [],
@@ -75,6 +80,7 @@ describe('the builder shell', () => {
 
       expect(wrapper.text()).toContain('Ο σύνδεσμος δεν ισχύει πια')
       expect(wrapper.find(ACCOUNT).exists()).toBe(false)
+      expect(signInLink(wrapper)?.attributes('href')).toBe('https://api.store.example/admin/edit-storefront/')
     })
   })
 
@@ -95,12 +101,21 @@ describe('the builder shell', () => {
       expect(wrapper.find(ACCOUNT).exists()).toBe(false)
     })
 
-    it('says the sign-in failed for anything else', async () => {
+    it('signs in through the store admin, which hands back a fresh ticket', async () => {
+      api.routes({ [SESSION_URL]: { session: null } })
+
+      const wrapper = await open()
+
+      expect(signInLink(wrapper)?.attributes('href')).toBe('https://api.store.example/admin/edit-storefront/')
+    })
+
+    it('says the sign-in failed for anything else, and offers no sign-in', async () => {
       api.routes({ [SESSION_URL]: failWith(502) })
 
       const wrapper = await open()
 
       expect(wrapper.text()).toContain('Η σύνδεση απέτυχε')
+      expect(signInLink(wrapper)).toBeUndefined()
     })
   })
 

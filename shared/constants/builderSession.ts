@@ -22,3 +22,11 @@ export const BUILDER_STAFF_AUTH_SCHEME = 'StaffBearer'
  * editor shows them everything read-only.
  */
 export const BUILDER_EDITING_ROLES: readonly StaffSessionRoleEnum[] = ['admin', 'owner', 'superuser']
+
+/**
+ * The store admin's way into the editor (`builder.admin_views.edit_storefront`
+ * in Django, on the store's API host): it mints the single-use ticket and
+ * sends the browser to `/_builder?ticket=`. A visitor not signed in to the
+ * admin is sent to its login first, which returns here after.
+ */
+export const BUILDER_ADMIN_ENTRY_PATH = '/admin/edit-storefront/'
