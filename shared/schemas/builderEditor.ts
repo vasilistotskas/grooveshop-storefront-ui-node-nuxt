@@ -11,7 +11,7 @@ export const ZodBuilderDocumentParams = z.object({
 })
 
 /** One of the store's own pages (`page:<slug>`): the only document a delete may name. */
-export const ZodBuilderPageParams = z.object({
+export const ZodBuilderPageDocumentParams = z.object({
   key: z.string().regex(BUILDER_DOCUMENT_KEY_PATTERN).refine(key => parseBuilderDocumentKey(key).kind === 'page', { message: 'only a page can be deleted' }),
 })
 

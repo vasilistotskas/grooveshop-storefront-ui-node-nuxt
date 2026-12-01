@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   try {
     const { headers } = await requireBuilderStaff(event)
-    const { key } = await parseRouterParams(event, ZodBuilderPageParams)
+    const { key } = await parseRouterParams(event, ZodBuilderPageDocumentParams)
     const revision = ZodBuilderRevisionHeaders.safeParse({ 'if-match': getRequestHeader(event, 'if-match') })
     if (!revision.success) throw requestValidationError(revision.error.issues)
     await useBackendFetch(event)(
