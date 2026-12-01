@@ -2202,6 +2202,37 @@ describe('the assistant', () => {
     expect(wrapper.text()).toContain('Κεντρικό banner')
   })
 
+  it('asks about the whole page on request, with the page\'s own asks, and goes back to the section when another is picked', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(answer()))
+    const wrapper = await openAssistant()
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+    const scope = (label: string) => wrapper.findAll('[role="tab"]').find(item => item.text() === label)!
+    expect(scope('Ενέργεια για όλη τη μέρα').attributes('aria-selected')).toBe('true')
+
+    await scope(assistantTexts.t('scope.page')).trigger('mousedown', { button: 0 })
+    await flushPromises()
+
+    expect(scope(assistantTexts.t('scope.page')).attributes('aria-selected')).toBe('true')
+    expect(button(wrapper, assistantTexts.t('asks.shorter.label'))).toBeUndefined()
+    await button(wrapper, assistantTexts.t('asks.pageReview.label')).trigger('click')
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body))).toMatchObject({ documentKey: 'template:home', nodeId: null, mode: 'change', message: assistantTexts.t('asks.pageReview.message') })
+
+    await useBuilderEditorView().select('template:home/grid')
+    await flushPromises()
+    expect(scope(assistantTexts.t('scope.page')).attributes('aria-selected')).toBe('false')
+  })
+
+  it('offers the page\'s asks when nothing is selected', async () => {
+    const wrapper = await openAssistant('/_builder')
+    await button(wrapper, 'Βοηθός').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(assistantTexts.t('empty.page'))
+    expect(button(wrapper, assistantTexts.t('asks.pageTranslate.label'))).toBeDefined()
+  })
+
   it('opens on Ctrl+K and Cmd+K, wherever the focus is, and on the canvas\'s word that it was pressed there', async () => {
     const wrapper = await openAssistant()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }))
