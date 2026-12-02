@@ -32,11 +32,14 @@ function fnv1a64(text: string): string {
  *
  * `<parentId>-<slot>` while that fits a node id; a parent id too long for it
  * (any id up to 64 characters is valid) gives a 64-bit hash of itself in its
- * place, `<16 hex digits>-<slot>`, which always fits.
+ * place, `<16 hex digits>_<slot>`, which always fits. The two forms never
+ * meet: a plain id holds a `-` and a hashed one none (neither the hex digits
+ * nor a slot holds one), so a parent whose id is a hash's 16 digits cannot
+ * name another parent's part.
  */
 export function staticChildId(parentId: string, slot: string): string {
   const plain = `${parentId}-${slot}`
-  return plain.length <= BUILDER_NODE_ID_MAX_LENGTH ? plain : `${fnv1a64(parentId)}-${slot}`
+  return plain.length <= BUILDER_NODE_ID_MAX_LENGTH ? plain : `${fnv1a64(parentId)}_${slot}`
 }
 
 /** The slot of `parent` whose static part `childId` is, or `undefined` for a child the merchant added. */

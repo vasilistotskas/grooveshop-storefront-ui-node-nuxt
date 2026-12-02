@@ -40,9 +40,16 @@ describe('a static part', () => {
   it('is named by a hash of a parent id too long to add the slot to, and still fits a node id', () => {
     const parentId = `hero_showcase_${'x'.repeat(46)}`
 
-    expect(staticChildId(parentId, 'secondaryButton')).toBe('da37972c3984141c-secondaryButton')
+    expect(staticChildId(parentId, 'secondaryButton')).toBe('da37972c3984141c_secondaryButton')
     expect(staticChildId('0f8fad5b-d9cb-469f-a165-70867728950e', 'a'.repeat(27))).toHaveLength(64)
     expect(staticSlotOf(showcase, parentId, staticChildId(parentId, 'primaryButton'))).toBe('primaryButton')
+  })
+
+  it('never shares an id with the part of a parent whose id is a hash\'s 16 digits', () => {
+    const parentId = `hero_showcase_${'x'.repeat(46)}`
+
+    expect(staticChildId(parentId, 'primaryButton')).not.toBe(staticChildId('da37972c3984141c', 'primaryButton'))
+    expect(staticChildId(parentId, 'primaryButton')).not.toContain('-')
   })
 
   it('is named by its parent\'s id and its slot', () => {

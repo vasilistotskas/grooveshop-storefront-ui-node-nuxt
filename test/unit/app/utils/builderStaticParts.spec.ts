@@ -87,6 +87,24 @@ describe('translations moved into a part', () => {
     expect(upgradeNodeTranslations(stored, 's', showcase, { '/ctaText': 'Αγορά' }, blocks)).toEqual({})
   })
 
+  it('follow the part\'s own upgrade, read at its block\'s current version', () => {
+    const renamed = defineBlock({
+      type: 'button',
+      version: 2,
+      kinds: ['block'],
+      schema: z.object({ text: z.string().optional() }),
+      translatable: ['/text'],
+      upgrade: { 1: body => ({ ...body, settings: { text: body.settings.label } }) },
+      presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {} }],
+    })
+    const current = new Map<string, BlockDefinition>([renamed, showcase].map(block => [block.type, block]))
+
+    expect(upgradeNodeTranslations(stored, 's', showcase, { '/heading': 'New', '/ctaText': 'Shop' }, current))
+      .toEqual({ 's': { '/heading': 'New' }, 's-primaryButton': { '/text': 'Shop' } })
+    // A text that only repeats the draft's is left out, which needs the draft read at /text too.
+    expect(upgradeNodeTranslations(stored, 's', showcase, { '/ctaText': 'Αγορά' }, current)).toEqual({})
+  })
+
   it('move the same way in a stored overlay', () => {
     const draft = { sections: { s: stored }, order: ['s'] }
 
