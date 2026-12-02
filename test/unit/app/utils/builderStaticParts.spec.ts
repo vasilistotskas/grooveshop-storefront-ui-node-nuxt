@@ -101,6 +101,8 @@ describe('translations moved into a part', () => {
 
     expect(upgradeNodeTranslations(stored, 's', showcase, { '/heading': 'New', '/ctaText': 'Shop' }, current))
       .toEqual({ 's': { '/heading': 'New' }, 's-primaryButton': { '/text': 'Shop' } })
+    // A text that only repeats the draft's is left out, which needs the draft read at /text too.
+    expect(upgradeNodeTranslations(stored, 's', showcase, { '/ctaText': 'Αγορά' }, current)).toEqual({})
   })
 
   it('move the same way in a stored overlay', () => {
