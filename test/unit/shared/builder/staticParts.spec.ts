@@ -98,4 +98,16 @@ describe('the catalogue\'s static parts', () => {
   it('refuses a part of a block it does not define', () => {
     expect(() => buildBlockCatalogue([card, showcase])).toThrow(/static part "primaryButton"/)
   })
+
+  it('refuses a part with parts of its own, which could nest without end', () => {
+    const panel = defineBlock({ type: 'button', version: 1, kinds: ['block'], schema: z.object({}), static: { inner: 'card' } })
+
+    expect(() => buildBlockCatalogue([panel, card, showcase])).toThrow(/has static parts of its own/)
+  })
+
+  it('refuses more parts than the block holds', () => {
+    const crowded = defineBlock({ type: 'crowded', version: 1, kinds: ['section'], schema: z.object({}), limits: { maxBlocks: 1 }, static: { a: 'button', b: 'button' } })
+
+    expect(() => buildBlockCatalogue([button, crowded])).toThrow(/more static parts than its maxBlocks/)
+  })
 })
