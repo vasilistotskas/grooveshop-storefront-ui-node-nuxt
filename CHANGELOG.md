@@ -1,3 +1,10 @@
+# [3.367.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.366.0...v3.367.0) (2026-12-02)
+
+
+### Features
+
+* **builder:** a section's static parts, starting with hero_showcase's buttons ([#557](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/557)) ([47a53cd](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/47a53cd436750a9e2f54b291ad84b41f5b70c7df))
+
 # [3.366.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.365.2...v3.366.0) (2026-12-01)
 
 
