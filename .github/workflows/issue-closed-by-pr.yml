@@ -1,0 +1,74 @@
+name: Issue closes through its pull request
+
+# An issue that ships closes through the merged pull request that ships it
+# ("Closes #N" in its body): that pull request is how the workspace progress
+# page measures the issue's time to production. One closed as completed any
+# other way (by hand, by a bot, by a commit pushed without a pull request, by
+# a project workflow, by a pull request that was not merged) is reopened with
+# a note. An issue that will not ship is closed as "not planned" or
+# "duplicate", which this leaves alone, and so is an epic ("Epic:" title),
+# which closes when its stages do.
+
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: issue-closed-by-pr-${{ github.event.issue.number }}
+
+jobs:
+  closing-pull-request:
+    if: github.event.issue.state_reason == 'completed' && !startsWith(github.event.issue.title, 'Epic:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Reopen an issue closed without a merged pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          # Read now, not from the event: an issue reopened, closed again as
+          # not planned or duplicate, or deleted since this run was queued is
+          # "settled" and left as it is. The close event can reach the
+          # timeline after the webhook: "pending" is read again, never taken
+          # for a close by hand.
+          read_closer() {
+            local out
+            # The $owner, $name and $number in the query are GraphQL variables, not the shell's.
+            # shellcheck disable=SC2016
+            if ! out=$(gh api graphql \
+              -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){state stateReason timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{closer{__typename ... on PullRequest{merged}}}}}}}}' \
+              -f owner="${REPO%/*}" -f name="${REPO#*/}" -F number="$NUMBER" \
+              --jq '.data.repository.issue | if . == null or .state != "CLOSED" or .stateReason != "COMPLETED" then "settled" elif (.timelineItems.nodes | length) == 0 then "pending" else (.timelineItems.nodes[0].closer | if . == null then "hand" elif .__typename == "PullRequest" and .merged then "merged-pull-request" else .__typename end) end' 2>&1); then
+              if grep -q "Could not resolve to an Issue" <<<"$out"; then
+                echo settled
+                return
+              fi
+              echo "$out" >&2
+              return 1
+            fi
+            echo "$out"
+          }
+          closer=pending
+          for attempt in 1 2 3 4 5; do
+            closer=$(read_closer)
+            [ "$closer" = pending ] || break
+            sleep $((attempt * 6))
+          done
+          case "$closer" in
+            settled) echo "The issue is no longer closed as completed."; exit 0 ;;
+            merged-pull-request) echo "Closed by its merged pull request."; exit 0 ;;
+            pending) echo "::error::The close of #${NUMBER} is not in its timeline yet; left closed."; exit 1 ;;
+            hand) how="by hand or by a bot" ;;
+            Commit) how="by a commit pushed without a pull request" ;;
+            PullRequest) how="by a pull request that was not merged" ;;
+            ProjectV2) how="by a project workflow" ;;
+            *) how="by ${closer}" ;;
+          esac
+          gh issue reopen "$NUMBER" --repo "$REPO" --comment "Reopened: this issue was closed as completed ${how}, not by the merged pull request that ships it. An issue that ships closes through its pull request, \`Closes #${NUMBER}\` in that pull request's body, so its time to production can be measured. An issue that will not ship is closed as not planned or as a duplicate."
+          echo "::warning::Issue #${NUMBER} was closed ${how} and has been reopened."
