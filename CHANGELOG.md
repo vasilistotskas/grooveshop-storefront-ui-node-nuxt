@@ -1,3 +1,10 @@
+## [3.367.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.367.0...v3.367.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** clear the cross-spawn and minimatch Dependabot alerts ([#560](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/560)) ([b1f8dd3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/b1f8dd32428ed6ef23dcefbdb29fd8909357a48d))
+
 # [3.367.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.366.0...v3.367.0) (2026-12-02)
 
 
