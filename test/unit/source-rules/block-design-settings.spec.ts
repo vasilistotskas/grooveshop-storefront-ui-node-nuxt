@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { compileScript } from 'vue/compiler-sfc'
-import { builderSettingsFields } from '~/utils/builderSettingsFields'
+import { builderPartDrawn, builderSettingsFields } from '~/utils/builderSettingsFields'
 import { APP, COMPONENTS, callsIn, componentsByName, isElement, parseScript, parseSfc, propertyOf, readSource, sfcTemplate, vueFiles, walkAst } from '../../helpers/sourceText'
 import type { AstNode, ElementNode } from '../../helpers/sourceText'
 import { realBlocks } from '~~/test/helpers/realBlocks'
@@ -41,8 +41,12 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * wrap the platform's band): the rule follows the root, recursively, less
  * what the wrapper binds on it itself.
  *
- * Settings only: a child block's form, drawn by its parent's component through
- * a list prop (`childList`), is not checked here.
+ * The block's static parts count as its settings do: each arrives as the prop
+ * named by its slot, and a design's list leaves out a part its component does
+ * not draw (`builderPartDrawn`), which the outline then leaves out.
+ *
+ * A child block's form, drawn by its parent's component through a list prop
+ * (`childList`), is not checked here.
  */
 const definitions = realBlocks
 const byType = new Map(definitions.map(block => [block.type, block]))
@@ -171,8 +175,9 @@ describe('the settings form of each design', () => {
   // A design's list is in `editor.designSettings` of the block; the platform's component draws every setting.
   it.each(entries.map(entry => [entry.key, entry] as const))('%s: the form offers what the component draws', (key, { type, design, file }) => {
     const definition = byType.get(type)!
-    const offered = builderSettingsFields(definition).map(field => field.path)
-    const shown = builderSettingsFields(definition, design).map(field => field.path)
+    const slots = Object.keys(definition.static)
+    const offered = [...builderSettingsFields(definition).map(field => field.path), ...slots]
+    const shown = [...builderSettingsFields(definition, design).map(field => field.path), ...slots.filter(slot => builderPartDrawn(definition, slot, design))]
 
     expect(shown, `the settings form of ${key} (expected: what its component draws)`).toEqual(drawnBy(file, offered))
   })

@@ -75,7 +75,7 @@ describe('PageSection/BlogCategoryTiles', () => {
   })
 
   it('carries the band\'s heading, sub-line and call to action', async () => {
-    const wrapper = await mountTiles({ title: 'Διάλεξε θέμα', subheading: 'Σύντομα άρθρα.', ctaText: 'Όλα τα άρθρα', ctaLink: '/blog' })
+    const wrapper = await mountTiles({ title: 'Διάλεξε θέμα', subheading: 'Σύντομα άρθρα.', seeAllButton: { label: 'Όλα τα άρθρα', to: '/blog' } })
 
     expect(wrapper.get('h2').text()).toBe('Διάλεξε θέμα')
     expect(wrapper.text()).toContain('Σύντομα άρθρα.')
@@ -83,7 +83,7 @@ describe('PageSection/BlogCategoryTiles', () => {
   })
 
   it('draws no call to action without its link', async () => {
-    const wrapper = await mountTiles({ ctaText: 'Όλα τα άρθρα' })
+    const wrapper = await mountTiles({ seeAllButton: { label: 'Όλα τα άρθρα' } })
 
     expect(wrapper.text()).not.toContain('Όλα τα άρθρα')
   })
@@ -116,7 +116,7 @@ describe('PageSection/BlogCategoryTiles in its bold look', () => {
   })
 
   it('reads {count} in the link as the posts the categories hold, and keeps the link off a phone', async () => {
-    const wrapper = await mountTiles({ look: 'bold', ctaText: 'Όλα τα {count} άρθρα', ctaLink: '/blog', categories: categories([makeBlogCategory({ id: 1, postCount: 26 }), makeBlogCategory({ id: 2, postCount: 61 })]) })
+    const wrapper = await mountTiles({ look: 'bold', seeAllButton: { label: 'Όλα τα {count} άρθρα', to: '/blog' }, categories: categories([makeBlogCategory({ id: 1, postCount: 26 }), makeBlogCategory({ id: 2, postCount: 61 })]) })
 
     const link = wrapper.get('a[href="/blog"]')
     expect(link.text()).toBe('Όλα τα 87 άρθρα')
@@ -124,8 +124,8 @@ describe('PageSection/BlogCategoryTiles in its bold look', () => {
   })
 
   it('reads {count} in the default look too, and leaves a text without it as typed', async () => {
-    const counted = await mountTiles({ ctaText: 'Όλα τα {count} άρθρα', ctaLink: '/blog', categories: categories([makeBlogCategory({ id: 1, postCount: 26 }), makeBlogCategory({ id: 2, postCount: 61 })]) })
-    const plain = await mountTiles({ ctaText: 'Όλα τα άρθρα', ctaLink: '/blog' })
+    const counted = await mountTiles({ seeAllButton: { label: 'Όλα τα {count} άρθρα', to: '/blog' }, categories: categories([makeBlogCategory({ id: 1, postCount: 26 }), makeBlogCategory({ id: 2, postCount: 61 })]) })
+    const plain = await mountTiles({ seeAllButton: { label: 'Όλα τα άρθρα', to: '/blog' } })
 
     expect(counted.get('a[href="/blog"]').text()).toBe('Όλα τα 87 άρθρα')
     expect(plain.get('a[href="/blog"]').text()).toBe('Όλα τα άρθρα')

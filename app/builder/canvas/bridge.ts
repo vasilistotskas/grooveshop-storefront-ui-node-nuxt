@@ -43,12 +43,16 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
 
   const sectionAt = (target: EventTarget | null) =>
     target instanceof Element ? target.closest<HTMLElement>(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`) : null
-  const sectionOf = (node: string) =>
-    document.querySelector<HTMLElement>(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="${CSS.escape(node)}"]`)
+  /**
+   * Every element that marks a node. A section marks one; a static part may
+   * be drawn twice, one of them per screen width (a band's "see all" beside
+   * its heading on a desk, under what it lists on a phone).
+   */
+  const marksOf = (node: string) =>
+    document.querySelectorAll<HTMLElement>(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="${CSS.escape(node)}"]`)
 
-  function boxOf(node: string | null): BuilderCanvasBox | null {
-    const element = node ? sectionOf(node) : null
-    if (!node || !element) return null
+  /** Where one marking element is drawn, in view; `null` for one not drawn at this width. */
+  function boxOfMark(node: string, element: HTMLElement): BuilderCanvasBox | null {
     // A static part marks its own element, which has a box. A section's mark
     // is `display: contents`, which has none: the section is the box of what
     // it holds.
@@ -61,6 +65,16 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     const left = Math.max(x, 0)
     const right = Math.min(x + width, window.innerWidth)
     return right > left && height > 0 ? { node, x: left, y, width: right - left, height } : null
+  }
+
+  /** Where a node is drawn: its first marking element drawn at this width. */
+  function boxOf(node: string | null): BuilderCanvasBox | null {
+    if (!node) return null
+    for (const element of marksOf(node)) {
+      const box = boxOfMark(node, element)
+      if (box) return box
+    }
+    return null
   }
 
   /** Says where the sections are, once per frame however many changes ask for it. */

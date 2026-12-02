@@ -12,6 +12,18 @@ import { setTenant } from '~~/test/helpers/tenant'
 const mountBand = (props: Record<string, unknown> = {}, slots: Record<string, () => string> = { default: () => 'body' }) =>
   mountSuspended(Band, { route: false, props, slots })
 
+/** "See all" as a section hands it over (`useButtonElement`): the band's own look unless a setting says otherwise. */
+const seeAll = (label: string, to: string, chosen: Partial<ButtonElement> = {}): ButtonElement => ({
+  slot: 'seeAllButton',
+  label,
+  to,
+  ...bandButtonLook(undefined),
+  ownLook: true,
+  ownSize: true,
+  mark: {},
+  ...chosen,
+})
+
 describe('PageSection/Band', () => {
   // Groove Volt, the platform's design: a store with none of its own.
   beforeEach(() => {
@@ -52,8 +64,7 @@ describe('PageSection/Band', () => {
       eyebrow: 'Νέο',
       heading: 'Προσφορές',
       subheading: 'Όλη την εβδομάδα',
-      ctaText: 'Όλες',
-      ctaLink: '/offers',
+      button: seeAll('Όλες', '/offers'),
     })
 
     expect(wrapper.find('h2').text()).toBe('Προσφορές')
@@ -62,14 +73,38 @@ describe('PageSection/Band', () => {
     expect([link.text(), link.attributes('href')]).toEqual(['Όλες', '/offers'])
   })
 
-  it('draws no link without both its text and its target', async () => {
-    const textOnly = await mountBand({ heading: 'Προσφορές', ctaText: 'Όλες' })
-    expect(textOnly.find('section').text()).toBe('Προσφορέςbody')
+  it('draws no link without a button, and no heading row with nothing else set', async () => {
+    const wrapper = await mountBand({})
 
-    const linkOnly = await mountBand({ ctaLink: '/offers' })
-    expect(linkOnly.find('a').exists()).toBe(false)
-    // …and with nothing else set, no heading row at all.
-    expect(linkOnly.find('section').text()).toBe('body')
+    expect(wrapper.find('a').exists()).toBe(false)
+    expect(wrapper.find('section').text()).toBe('body')
+  })
+
+  it('draws the link in the band\'s own look, its arrow, and the volt on the ink band, while the merchant chooses none', async () => {
+    const ink = await mountBand({ surface: 'inverted', button: { ...seeAll('Όλες', '/offers'), ...bandButtonLook('inverted') } })
+
+    const link = ink.get('a[href="/offers"]')
+    expect(link.classes()).toEqual(expect.arrayContaining(['bg-volt', 'text-on-volt']))
+    expect(link.html()).toContain('arrow-right')
+  })
+
+  it('draws the merchant\'s colour, style, size and icon over the band\'s, without the band\'s arrow or volt', async () => {
+    const wrapper = await mountBand({
+      surface: 'inverted',
+      button: seeAll('Όλες', '/offers', { color: 'primary', variant: 'soft', size: 'lg', icon: 'i-lucide-tag', ownLook: false, ownSize: false }),
+    })
+
+    const link = wrapper.get('a[href="/offers"]')
+    const button = wrapper.getComponent({ name: 'UButton' })
+    expect([button.props('color'), button.props('variant'), button.props('size'), button.props('icon')]).toEqual(['primary', 'soft', 'lg', 'i-lucide-tag'])
+    expect(link.classes()).not.toContain('bg-volt')
+    expect(link.html()).not.toContain('arrow-right')
+  })
+
+  it('marks the link as the section\'s part on the editor\'s preview', async () => {
+    const wrapper = await mountBand({ button: seeAll('Όλες', '/offers', { mark: { [BUILDER_CANVAS_NODE_ATTRIBUTE]: 's-seeAllButton' } }) })
+
+    expect(wrapper.get('a[href="/offers"]').attributes(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('s-seeAllButton')
   })
 
   it('lets a section replace the whole heading row', async () => {
@@ -101,7 +136,7 @@ describe('PageSection/Band', () => {
   // (WCAG 2.5.5), measured in the real layout at 390px, while from `sm` up
   // the control keeps the size it had. happy-dom lays nothing out.
   it('stacks the heading over its link on a phone, the link a 44px target, and keeps them side by side from sm up', async () => {
-    const wrapper = await mountBand({ heading: 'Χρήσιμα gadgets', subheading: 'Λίγα, επιλεγμένα.', ctaText: 'Όλα τα προϊόντα', ctaLink: '/products' })
+    const wrapper = await mountBand({ heading: 'Χρήσιμα gadgets', subheading: 'Λίγα, επιλεγμένα.', button: seeAll('Όλα τα προϊόντα', '/products') })
 
     const row = wrapper.get('h2').element.parentElement!.parentElement!
     expect([...row.classList]).toEqual(expect.arrayContaining(['flex-col', 'items-start', 'sm:flex-row', 'sm:items-end']))
@@ -144,11 +179,22 @@ describe('PageSection/Band in its bold look', () => {
   })
 
   it('draws "see all" as a plain accent link with its arrow, a 44px target', async () => {
-    const wrapper = await mountSuspended(Band, { route: false, props: { look: 'bold', heading: 'Νέα άρθρα', ctaText: 'Όλα τα άρθρα', ctaLink: '/blog' } })
+    const wrapper = await mountSuspended(Band, { route: false, props: { look: 'bold', heading: 'Νέα άρθρα', button: seeAll('Όλα τα άρθρα', '/blog', bandButtonLook(undefined, 'bold')) } })
 
     const link = wrapper.get('a[href="/blog"]')
     expect(link.classes()).toEqual(expect.arrayContaining(['text-accent', 'min-h-11']))
-    expect(link.findComponent({ name: 'UButton' }).exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'UButton' }).exists()).toBe(false)
+  })
+
+  it('draws "see all" as the merchant\'s button once they choose its look', async () => {
+    const wrapper = await mountSuspended(Band, {
+      route: false,
+      props: { look: 'bold', heading: 'Νέα άρθρα', button: seeAll('Όλα τα άρθρα', '/blog', { ...bandButtonLook(undefined, 'bold'), color: 'primary', ownLook: false }) },
+    })
+
+    const button = wrapper.getComponent({ name: 'UButton' })
+    expect([button.props('color'), button.props('variant'), button.props('to')]).toEqual(['primary', 'link', '/blog'])
+    expect(wrapper.get('a[href="/blog"]').classes()).not.toContain('text-accent')
   })
 
   it.each([
@@ -156,7 +202,7 @@ describe('PageSection/Band in its bold look', () => {
     ['below', true, true],
     ['none', true, false],
   ] as const)('puts the phone\'s link %s', async (phoneCta, hiddenInRow, buttonBelow) => {
-    const wrapper = await mountSuspended(Band, { route: false, props: { look: 'bold', heading: 'Χρήσιμα gadgets', ctaText: 'Όλα τα προϊόντα', ctaLink: '/products', phoneCta } })
+    const wrapper = await mountSuspended(Band, { route: false, props: { look: 'bold', heading: 'Χρήσιμα gadgets', button: seeAll('Όλα τα προϊόντα', '/products', bandButtonLook(undefined, 'bold')), phoneCta } })
 
     const links = wrapper.findAll('a[href="/products"]')
     expect(links[0]!.classes().includes('max-sm:hidden')).toBe(hiddenInRow)
@@ -164,14 +210,14 @@ describe('PageSection/Band in its bold look', () => {
   })
 
   it('shows a shorter link text on a phone where the section gives one', async () => {
-    const wrapper = await mountSuspended(Band, { route: false, props: { look: 'bold', heading: 'Νέα άρθρα', ctaText: 'Όλα τα άρθρα', ctaLink: '/blog', phoneCtaText: 'Όλα' } })
+    const wrapper = await mountSuspended(Band, { route: false, props: { look: 'bold', heading: 'Νέα άρθρα', button: seeAll('Όλα τα άρθρα', '/blog', bandButtonLook(undefined, 'bold')), phoneCtaText: 'Όλα' } })
 
     const spans = wrapper.get('a[href="/blog"]').findAll('span').filter(span => span.text())
     expect(spans.map(span => [span.text(), span.classes()[0]])).toEqual([['Όλα', 'sm:hidden'], ['Όλα τα άρθρα', 'max-sm:hidden']])
   })
 
   it('keeps the band as it was without the bold look', async () => {
-    const wrapper = await mountSuspended(Band, { route: false, props: { eyebrow: 'Κατάστημα', heading: 'Χ', ctaText: 'Όλα', ctaLink: '/products', phoneCta: 'below' } })
+    const wrapper = await mountSuspended(Band, { route: false, props: { eyebrow: 'Κατάστημα', heading: 'Χ', button: seeAll('Όλα', '/products'), phoneCta: 'below' } })
 
     expect(wrapper.findComponent({ name: 'PageSectionBandBold' }).exists()).toBe(false)
     expect(wrapper.get('h2').classes()).toContain('font-bold')

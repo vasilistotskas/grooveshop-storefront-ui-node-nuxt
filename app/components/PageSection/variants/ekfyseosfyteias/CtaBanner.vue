@@ -24,6 +24,8 @@ const props = defineProps<{
   buttonLink?: string
 }>()
 
+const linkTo = useLinkTo()
+
 const hasLink = computed(() => !!(props.buttonText && props.buttonLink))
 </script>
 
@@ -70,7 +72,7 @@ const hasLink = computed(() => !!(props.buttonText && props.buttonLink))
 
         <PageSectionVariantsEkfyseosfyteiasLink
           v-if="hasLink"
-          :to="buttonLink!"
+          :to="linkTo(buttonLink!)"
           look="apricot"
           class="justify-self-start"
           arrow

@@ -40,7 +40,7 @@ const offers = (items: Array<{ id: number, code: string }>, total = items.length
 }) as unknown as ResolvedQuery<DataItems['promotion'], DataDescriptor<'promotion'>>
 
 const mountBand = (props: Record<string, unknown> = {}) =>
-  mountSuspended(OffersPreview, { route: false, props: { offers: offers([offer(1), offer(2), offer(3)], 4), ...props }, global: { stubs: { OffersCoupon: CardStub } } })
+  mountSuspended(OffersPreview, { route: false, props: { offers: offers([offer(1), offer(2), offer(3)], 4), seeAllButton: {}, ...props }, global: { stubs: { OffersCoupon: CardStub } } })
 
 const cards = (wrapper: Awaited<ReturnType<typeof mountBand>>) =>
   wrapper.findAll('[data-offer]').map(card => card.attributes('data-offer'))
@@ -74,7 +74,7 @@ describe('PageSection/OffersPreview', () => {
   })
 
   it('lets the operator\'s own words and link win over the counted one', async () => {
-    const wrapper = await mountBand({ ctaText: 'Δες τα κουπόνια', ctaLink: '/info/coupons' })
+    const wrapper = await mountBand({ seeAllButton: { label: 'Δες τα κουπόνια', to: '/info/coupons' } })
 
     const link = wrapper.find('a')
     expect([link.text(), link.attributes('href')]).toEqual(['Δες τα κουπόνια', '/info/coupons'])

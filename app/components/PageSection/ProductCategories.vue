@@ -17,12 +17,21 @@ const props = defineProps<{
   heading?: string
   layout?: 'slider'
   surface?: 'default' | 'muted'
+  /** The "see all" `button` part (`static`); hidden, none. */
+  seeAllButton?: ButtonElementProps
   /** What the band lists: the categories, and the rule they came from. */
   categories: ResolvedQuery<ProductCategory, DataDescriptor<'category'>>
 }>()
 
 const { t, locale } = useStoreI18n('components/PageSection/ProductCategories')
 const localePath = useLocalePath()
+const buttonElement = useButtonElement()
+
+/** "See all", the `seeAllButton` part: left empty, all products. */
+const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(props.surface), {
+  label: t('all_products'),
+  to: localePath('products'),
+}))
 
 const entries = computed(() => props.categories.items.map(category => categoryMenuEntry(category, locale.value)))
 
@@ -47,8 +56,7 @@ const DESK_COLUMNS = [
   <PageSectionBand
     v-if="entries.length"
     :heading="label"
-    :cta-text="t('all_products')"
-    :cta-link="localePath('products')"
+    :button="seeAll"
     :surface="surface"
   >
     <UCarousel

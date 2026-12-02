@@ -28,7 +28,7 @@ const COPY = inlineCopy('app/components/PageSection/ProductsSlider.vue')
 const mountSlider = (props: Record<string, unknown> = {}) =>
   mountSuspended(ProductsSlider, {
     route: false,
-    props: { products: products([7, 8], rule('newest')), ...props },
+    props: { products: products([7, 8], rule('newest')), seeAllButton: {}, ...props },
     global: { stubs: { ProductsRail: RailStub } },
   })
 
@@ -97,7 +97,7 @@ describe('PageSection/ProductsSlider', () => {
   })
 
   it('uses the operator\'s heading and link over the defaults', async () => {
-    const wrapper = await mountSlider({ title: 'Τίτλος', heading: 'Για σένα', ctaText: 'Δες τα', ctaLink: '/offers' })
+    const wrapper = await mountSlider({ title: 'Τίτλος', heading: 'Για σένα', seeAllButton: { label: 'Δες τα', to: '/offers' } })
 
     expect(wrapper.find('h2').text()).toBe('Για σένα')
     expect(seeAll(wrapper)).toEqual(['Δες τα', '/offers'])
@@ -110,13 +110,13 @@ describe('PageSection/ProductsSlider', () => {
     [rule('newest', 'inStockOnly'), '/products?sort=-createdAt&inStock=true'],
     [rule('topRated', 'inStockOnly'), '/products?inStock=true'],
   ])('keeps the listing of %j when the operator words the link without a target', async (descriptor, href) => {
-    const wrapper = await mountSlider({ products: products([7, 8], descriptor), ctaText: 'Δες τα' })
+    const wrapper = await mountSlider({ products: products([7, 8], descriptor), seeAllButton: { label: 'Δες τα' } })
 
     expect(seeAll(wrapper)).toEqual(['Δες τα', href])
   })
 
   it('names an operator link without words generically, since it may lead anywhere', async () => {
-    const wrapper = await mountSlider({ products: products([7, 8], rule('newest', 'inStockOnly')), ctaLink: '/offers' })
+    const wrapper = await mountSlider({ products: products([7, 8], rule('newest', 'inStockOnly')), seeAllButton: { to: '/offers' } })
 
     expect(seeAll(wrapper)).toEqual([COPY.all_products, '/offers'])
   })

@@ -14,6 +14,8 @@ defineProps<{
   label?: string
   items?: { name: string, href?: string }[]
 }>()
+
+const linkTo = useLinkTo()
 </script>
 
 <template>
@@ -49,7 +51,7 @@ defineProps<{
         >
           <PageSectionVariantsEkfyseosfyteiasLink
             v-if="item.href"
-            :to="item.href"
+            :to="linkTo(item.href)"
             look="plain"
           >
             {{ item.name }}

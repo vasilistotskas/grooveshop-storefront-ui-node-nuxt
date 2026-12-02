@@ -32,7 +32,7 @@ const envelope = (key: string, draft: unknown, i18n: unknown = {}): DocumentDeta
 const row = (key: string) => makeBuilderDocumentRow({ key })
 
 const HOME_DRAFT = {
-  sections: { a: { type: 'hero_banner@3', settings: {} }, b: { type: 'products_grid@4', settings: { products: { mode: 'filter', ordering: 'newest', limit: 8 } } } },
+  sections: { a: { type: 'hero_banner@3', settings: {} }, b: { type: 'products_grid@5', settings: { products: { mode: 'filter', ordering: 'newest', limit: 8 } }, blocks: { 'b-seeAllButton': { type: 'button@1', settings: {} } }, blockOrder: ['b-seeAllButton'] } },
   order: ['a', 'b'],
 }
 const HEADER_DRAFT = { sections: { menu: { type: 'header_menu@1', settings: {} } }, order: ['menu'] }

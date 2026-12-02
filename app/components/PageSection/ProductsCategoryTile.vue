@@ -6,12 +6,16 @@
  * products it holds, and a link to the whole shop. A desk's tile: on a phone
  * the band's own button leads to the shop, so the tile is not drawn there.
  *
+ * Its three texts are `products_grid`'s settings (`categoryTileEyebrow`,
+ * `categoryTileTitle`, `categoryTileLinkLabel`); one left out is the tile's
+ * own wording.
+ *
  * Renders nothing without a category. Every colour is a token, so it follows
  * a band forced light or dark in every design.
  */
 const props = defineProps<{
   categories: readonly ProductCategory[]
-}>()
+} & CategoryTileTexts>()
 
 const { t, n, locale } = useStoreI18n('components/PageSection/ProductsCategoryTile')
 const localePath = useLocalePath()
@@ -34,10 +38,10 @@ const entries = computed(() => props.categories.map(category => categoryMenuEntr
           text-[0.8125rem] font-bold tracking-[0.06em] text-muted uppercase
         "
       >
-        {{ t('eyebrow') }}
+        {{ eyebrow || t('eyebrow') }}
       </p>
       <p class="mt-2.5 text-[1.375rem]/[1.25] font-extrabold text-balance">
-        {{ t('title') }}
+        {{ title || t('title') }}
       </p>
     </div>
     <ul class="flex flex-col text-[0.9375rem]">
@@ -68,7 +72,7 @@ const entries = computed(() => props.categories.map(category => categoryMenuEntr
         focus-visible:outline-2 focus-visible:outline-secondary
       "
     >
-      {{ t('all_shop') }}
+      {{ linkLabel || t('all_shop') }}
       <UIcon
         name="i-lucide-arrow-right"
         class="size-4"

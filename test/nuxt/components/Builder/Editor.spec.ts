@@ -61,7 +61,12 @@ const HOME = detail('template:home', 'template', {
       blocks: { s1: { type: 'stat@1', settings: { label: 'παραγγελίες', value: '2.500+' } } },
       blockOrder: ['s1'],
     },
-    grid: { type: 'products_grid@3', settings: { products: { mode: 'filter', ordering: 'newest', limit: 8 } } },
+    grid: {
+      type: 'products_grid@5',
+      settings: { products: { mode: 'filter', ordering: 'newest', limit: 8 } },
+      blocks: { 'grid-seeAllButton': { type: 'button@1', settings: {} } },
+      blockOrder: ['grid-seeAllButton'],
+    },
     news: { type: 'newsletter_signup@1', disabled: true, settings: {} },
   },
   order: ['hero', 'grid', 'news'],
@@ -1346,13 +1351,13 @@ describe('editing the structure of a page', () => {
     })
 
     it('points a link at a record picked by its name, and saves it as the record', async () => {
-      const wrapper = await open('/_builder?node=template:home/grid')
+      const wrapper = await open('/_builder?node=template:home/grid-seeAllButton')
 
-      await wrapper.get('[aria-label="Πού οδηγεί: Σύνδεσμος κουμπιού"]').trigger('keydown', { key: 'Enter' })
+      await wrapper.get('[aria-label="Πού οδηγεί: Σύνδεσμος"]').trigger('keydown', { key: 'Enter' })
       await flushPromises()
       ;[...document.querySelectorAll<HTMLElement>('[role="option"]')].find(node => node.textContent?.includes('Προϊόν, κατηγορία'))!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
       await flushPromises()
-      await wrapper.get('[aria-label="Εγγραφή: Σύνδεσμος κουμπιού"]').trigger('click')
+      await wrapper.get('[aria-label="Εγγραφή: Σύνδεσμος"]').trigger('click')
       await flushPromises()
       await searchRecords('καλ')
       expect(api.callsTo('/api/builder/link-search')[0]!.options.query).toEqual({ q: 'καλ', kinds: 'product,category,blogCategory,blogPost,page,contentPage' })
@@ -1360,7 +1365,7 @@ describe('editing the structure of a page', () => {
       await flushPromises()
       await saveNow()
 
-      expect(api.callsTo(DRAFT_URL)[0]!.options.body.draft.sections.grid.settings.ctaLink).toEqual({ ref: { kind: 'category', id: 7 } })
+      expect(api.callsTo(DRAFT_URL)[0]!.options.body.draft.sections.grid.blocks['grid-seeAllButton'].settings.to).toEqual({ ref: { kind: 'category', id: 7 } })
     })
 
     describe('a hero that still stores its image as a URL', () => {

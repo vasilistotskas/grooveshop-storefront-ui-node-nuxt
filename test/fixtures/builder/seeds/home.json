@@ -11,16 +11,25 @@
         "settings": {}
       },
       "00000000-0000-4000-8000-5eed00000003": {
-        "type": "product_categories@3",
+        "type": "product_categories@4",
         "settings": {
           "categories": {
             "mode": "roots",
             "limit": 8
           }
-        }
+        },
+        "blocks": {
+          "00000000-0000-4000-8000-5eed00000003-seeAllButton": {
+            "type": "button@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "00000000-0000-4000-8000-5eed00000003-seeAllButton"
+        ]
       },
       "00000000-0000-4000-8000-5eed00000004": {
-        "type": "products_grid@4",
+        "type": "products_grid@5",
         "settings": {
           "surface": "muted",
           "products": {
@@ -28,25 +37,52 @@
             "ordering": "newest",
             "limit": 8
           }
-        }
+        },
+        "blocks": {
+          "00000000-0000-4000-8000-5eed00000004-seeAllButton": {
+            "type": "button@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "00000000-0000-4000-8000-5eed00000004-seeAllButton"
+        ]
       },
       "00000000-0000-4000-8000-5eed00000005": {
-        "type": "offers_preview@4",
+        "type": "offers_preview@5",
         "settings": {
           "offers": {
             "limit": 3
           }
-        }
+        },
+        "blocks": {
+          "00000000-0000-4000-8000-5eed00000005-seeAllButton": {
+            "type": "button@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "00000000-0000-4000-8000-5eed00000005-seeAllButton"
+        ]
       },
       "00000000-0000-4000-8000-5eed00000006": {
-        "type": "featured_products@4",
+        "type": "featured_products@5",
         "settings": {
           "products": {
             "mode": "filter",
             "ordering": "mostLiked",
             "limit": 8
           }
-        }
+        },
+        "blocks": {
+          "00000000-0000-4000-8000-5eed00000006-seeAllButton": {
+            "type": "button@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "00000000-0000-4000-8000-5eed00000006-seeAllButton"
+        ]
       },
       "00000000-0000-4000-8000-5eed00000007": {
         "type": "loyalty_hero@1",
@@ -61,7 +97,7 @@
         }
       },
       "00000000-0000-4000-8000-5eed00000009": {
-        "type": "blog_posts_grid@4",
+        "type": "blog_posts_grid@5",
         "settings": {
           "surface": "muted",
           "posts": {
@@ -69,7 +105,16 @@
             "ordering": "newest",
             "limit": 3
           }
-        }
+        },
+        "blocks": {
+          "00000000-0000-4000-8000-5eed00000009-seeAllButton": {
+            "type": "button@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "00000000-0000-4000-8000-5eed00000009-seeAllButton"
+        ]
       },
       "00000000-0000-4000-8000-5eed00000010": {
         "type": "testimonials@3",

@@ -8,6 +8,7 @@ import { sectionProps } from '~~/shared/builder/props'
 import { staticChildId, staticSlotOf } from '~~/shared/builder/staticParts'
 import { upgradeNode } from '~~/shared/builder/upgrade'
 import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
+import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
  * A section's static parts (`BlockConfig.static`): fixed children by slot,
@@ -125,5 +126,46 @@ describe('the catalogue\'s static parts', () => {
     const crowded = defineBlock({ type: 'crowded', version: 1, kinds: ['section'], schema: z.object({}), limits: { maxBlocks: 1 }, static: { a: 'button', b: 'button' } })
 
     expect(() => buildBlockCatalogue([button, crowded])).toThrow(/more static parts than its maxBlocks/)
+  })
+
+  // A section made from its preset holds the preset's blocks and its parts, which no save checks first.
+  describe('a preset', () => {
+    const section = (maxBlocks: number) => defineBlock({
+      type: 'section',
+      version: 1,
+      kinds: ['section'],
+      schema: z.object({}),
+      limits: { maxBlocks },
+      children: { allowed: ['card'] },
+      static: { primaryButton: 'button' },
+      presets: [{ id: 'default', blocks: [{ type: 'card' }, { type: 'card' }] }],
+    })
+
+    it('is refused when its blocks and the parts outgrow what the block holds', () => {
+      expect(() => buildBlockCatalogue([button, card, section(2)])).toThrow(/preset "default" makes 3 children with its static parts, more than its maxBlocks of 2/)
+    })
+
+    it('is kept when they fit', () => {
+      expect(buildBlockCatalogue([button, card, section(3)]).blocks.map(({ type }) => type)).toContain('section')
+    })
+
+    it('is held to its own block\'s limit for a child it makes, whose own preset makes its children', () => {
+      const crowdedCard = defineBlock({
+        type: 'card',
+        version: 1,
+        kinds: ['block'],
+        schema: z.object({}),
+        limits: { maxBlocks: 1 },
+        children: { allowed: ['button'] },
+        static: { primaryButton: 'button' },
+        presets: [{ id: 'default', blocks: [{ type: 'button' }] }],
+      })
+
+      expect(() => buildBlockCatalogue([button, crowdedCard, section(3)])).toThrow(/card's preset "default" makes 2 children/)
+    })
+  })
+
+  it('leaves every block of the build within its limits', () => {
+    expect(() => buildBlockCatalogue(realBlocks)).not.toThrow()
   })
 })

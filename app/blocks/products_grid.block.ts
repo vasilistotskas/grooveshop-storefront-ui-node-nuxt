@@ -1,9 +1,12 @@
 import * as z from 'zod'
 
-/** A grid of products. */
+/**
+ * A grid of products. Its "see all" link is its static part, a `button`
+ * element (version 5 moved its text and link into it).
+ */
 export default defineBlock({
   type: 'products_grid',
-  version: 4,
+  version: 5,
   kinds: ['section'],
   feature: 'catalogue',
   schema: z.object({
@@ -15,11 +18,18 @@ export default defineBlock({
     phoneLimit: builderField.integer(1, 24).optional(),
     /** The categories a last tile of the grid lists, on a desk; left out, no tile. */
     categoryTile: builderField.query('category', { onEmpty: 'empty', maxLimit: 12 }).optional(),
+    /** The category tile's small line above its heading; left out, the tile's own. */
+    categoryTileEyebrow: builderField.text(100).optional(),
+    /** The category tile's heading; left out, the tile's own. */
+    categoryTileTitle: builderField.text(200).optional(),
+    /** The text of the category tile's link to the whole shop; left out, the tile's own. */
+    categoryTileLinkLabel: builderField.text(100).optional(),
     /** `bold`: the heavier look of the home board (bigger, bolder headings, an accent eyebrow, text links). Left out, the look it always had. */
     look: z.enum(['bold']).optional(),
   }),
-  translatable: ['/eyebrow', '/heading', '/subheading', '/ctaText'],
-  upgrade: { 1: upgradeProductRail({ ordering: 'featured', limit: 8 }, 24), 2: upgradeTitleIntoHeading, 3: upgradeLeavingOutDefaults({ '/surface': 'default', '/products/stock': 'any' }) },
+  translatable: ['/eyebrow', '/heading', '/subheading', '/categoryTileEyebrow', '/categoryTileTitle', '/categoryTileLinkLabel'],
+  static: { seeAllButton: 'button' },
+  upgrade: { 1: upgradeProductRail({ ordering: 'featured', limit: 8 }, 24), 2: upgradeTitleIntoHeading, 3: upgradeLeavingOutDefaults({ '/surface': 'default', '/products/stock': 'any' }), 4: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: 'ctaText', to: 'ctaLink' } } }) },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { products: { mode: 'filter', ordering: 'mostViewed', limit: 8 } } }],
   editor: { title: ['heading'], category: 'products' },
 })

@@ -1,9 +1,14 @@
 import * as z from 'zod'
 
-/** The blog's categories, as a rail (`slider`, the default) or as tiles with each category's post count. */
+/**
+ * The blog's categories, as a rail (`slider`, the default) or as tiles with
+ * each category's post count. Its "see all" link is its static part, a
+ * `button` element drawn with both its label and its link (version 4 moved
+ * its text and link into it).
+ */
 export default defineBlock({
   type: 'blog_categories',
-  version: 3,
+  version: 4,
   kinds: ['section'],
   feature: 'blog',
   schema: z.object({
@@ -11,15 +16,14 @@ export default defineBlock({
     eyebrow: builderField.text(100).optional(),
     title: builderField.text(200).optional(),
     subheading: builderField.text(500).optional(),
-    ctaText: builderField.text(100).optional(),
-    ctaLink: builderField.link().optional(),
     layout: z.enum(['tiles']).optional(),
     categories: builderField.query('blogCategory', { onEmpty: 'hide' }),
     /** `bold`: the heavier look of the home board (bigger, bolder headings, an accent eyebrow, text links). Left out, the look it always had. */
     look: z.enum(['bold']).optional(),
   }),
-  translatable: ['/eyebrow', '/title', '/subheading', '/ctaText'],
-  upgrade: { 1: upgradeBlogCategories(10), 2: upgradeLeavingOutDefaults({ '/layout': 'slider' }) },
+  translatable: ['/eyebrow', '/title', '/subheading'],
+  static: { seeAllButton: 'button' },
+  upgrade: { 1: upgradeBlogCategories(10), 2: upgradeLeavingOutDefaults({ '/layout': 'slider' }), 3: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: 'ctaText', to: 'ctaLink' } } }) },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { categories: { limit: 10 } } }],
   editor: { title: ['title'], category: 'blog' },
 })

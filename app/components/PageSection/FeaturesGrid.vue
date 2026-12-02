@@ -44,6 +44,15 @@ const columnsClass = computed(
 )
 
 const framed = computed(() => props.decor === 'framed')
+
+/**
+ * TRANSITIONAL (#570, which makes it a part): the link at the end of the
+ * heading row from the section's own `ctaText` and `ctaLink`, in the band's
+ * look. Not a part, so nothing on the editor's preview marks it.
+ */
+const button = computed<ButtonElement | undefined>(() => props.ctaText && props.ctaLink
+  ? { slot: 'ctaText', label: props.ctaText, to: linkTo(props.ctaLink), ...bandButtonLook(props.surface), ownLook: true, ownSize: true, mark: {} }
+  : undefined)
 </script>
 
 <template>
@@ -51,8 +60,7 @@ const framed = computed(() => props.decor === 'framed')
     v-if="items?.length"
     :heading="heading || title"
     :subheading="body"
-    :cta-text="ctaText"
-    :cta-link="ctaLink ? linkTo(ctaLink) : undefined"
+    :button="button"
     :surface="surface"
   >
     <div

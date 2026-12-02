@@ -13,8 +13,8 @@ const props = defineProps<{
   eyebrow?: string
   title?: string
   subheading?: string
-  ctaText?: string
-  ctaLink?: string
+  /** The "see all" `button` part (`static`): drawn with both its label and its link. */
+  seeAllButton?: ButtonElementProps
   layout?: 'slider' | 'tiles'
   /** `bold`: the tiles' bold look (`PageSection/BlogCategoryTilesBold`). */
   look?: 'bold'
@@ -22,10 +22,13 @@ const props = defineProps<{
 }>()
 
 const { isMobileOrTablet } = useDevice()
-const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
 
-/** Whether the band has anything of its own to draw around the slider: the band draws a call to action only with its link. */
-const banded = computed(() => !!(props.eyebrow || props.title || props.subheading || (props.ctaText && props.ctaLink)))
+/** "See all", the `seeAllButton` part, with both its label and its link. */
+const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(undefined)))
+
+/** Whether the band has anything of its own to draw around the slider. */
+const banded = computed(() => !!(props.eyebrow || props.title || props.subheading || seeAll.value))
 
 const sliderClass = computed(() => [
   'w-full',
@@ -39,8 +42,7 @@ const sliderClass = computed(() => [
     :eyebrow="eyebrow"
     :title="title"
     :subheading="subheading"
-    :cta-text="ctaText"
-    :cta-link="ctaLink"
+    :see-all-button="seeAllButton"
     :categories="categories"
     :look="look"
   />
@@ -49,8 +51,7 @@ const sliderClass = computed(() => [
     :eyebrow="eyebrow"
     :heading="title"
     :subheading="subheading"
-    :cta-text="ctaText"
-    :cta-link="ctaLink ? linkTo(ctaLink) : undefined"
+    :button="seeAll"
     padding="sm"
   >
     <WebsideBlogCategoriesSlider

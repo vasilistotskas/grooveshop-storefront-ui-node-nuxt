@@ -151,9 +151,14 @@ describe('defineBlock', () => {
       expect(define({ schema: designSchema, editor: { designSettings: { webside: ['title', 'items'] } } }).editor.designSettings).toEqual({ webside: ['title', 'items'] })
     })
 
+    it('keeps the static parts a design draws, by slot', () => {
+      expect(define({ schema: designSchema, static: { seeAllButton: 'button' }, editor: { designSettings: { webside: ['title', 'seeAllButton'] } } }).editor.designSettings)
+        .toEqual({ webside: ['title', 'seeAllButton'] })
+    })
+
     it.each([
-      ['a setting the schema does not have', { webside: ['title', 'heading'] }, /designSettings.webside must list distinct settings/],
-      ['a repeated setting', { webside: ['title', 'title'] }, /designSettings.webside must list distinct settings/],
+      ['a setting the schema does not have', { webside: ['title', 'heading'] }, /designSettings.webside must list distinct settings of the schema and static slots/],
+      ['a repeated setting', { webside: ['title', 'title'] }, /designSettings.webside must list distinct settings of the schema and static slots/],
       ['a name that is no tenant schema', { 'web-side': ['title'] }, /names "web-side", which is not a design/],
       ['a design that leaves out a required setting', { webside: ['subtitle'] }, /leaves out the required title/],
     ])('refuses %s', (_case, designSettings, message) => {

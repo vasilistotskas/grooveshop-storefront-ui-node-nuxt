@@ -52,7 +52,7 @@ describe('PageSection/BlogCategories', () => {
   })
 
   it('carries a sub-line and a call to action over the rail', async () => {
-    const wrapper = await mountBand({ subheading: 'Σύντομα άρθρα.', ctaText: 'Όλα τα άρθρα', ctaLink: '/blog' })
+    const wrapper = await mountBand({ subheading: 'Σύντομα άρθρα.', seeAllButton: { label: 'Όλα τα άρθρα', to: '/blog' } })
 
     expect(wrapper.text()).toContain('Σύντομα άρθρα.')
     expect(wrapper.get('a[href="/blog"]').text()).toContain('Όλα τα άρθρα')
@@ -70,17 +70,17 @@ describe('PageSection/BlogCategories', () => {
   })
 
   it('hands the tiles layout the band settings and the categories', async () => {
-    const wrapper = await mountBand({ layout: 'tiles', subheading: 'Σύντομα άρθρα.', ctaText: 'Όλα', ctaLink: '/blog' }, {
+    const wrapper = await mountBand({ layout: 'tiles', subheading: 'Σύντομα άρθρα.', seeAllButton: { label: 'Όλα', to: '/blog' } }, {
       BlogCategoriesSlider: { template: '<div data-test="slider" />' },
       PageSectionBlogCategoryTiles: {
-        props: ['title', 'subheading', 'ctaText', 'ctaLink', 'categories'],
-        template: '<div data-test="tiles" :data-props="JSON.stringify({ title, subheading, ctaText, ctaLink, count: categories.items.length })" />',
+        props: ['title', 'subheading', 'seeAllButton', 'categories'],
+        template: '<div data-test="tiles" :data-props="JSON.stringify({ title, subheading, seeAllButton, count: categories.items.length })" />',
       },
     })
 
     expect(wrapper.find('[data-test="slider"]').exists()).toBe(false)
     expect(JSON.parse(wrapper.get('[data-test="tiles"]').attributes('data-props')!)).toEqual({
-      title: 'Κατηγορίες', subheading: 'Σύντομα άρθρα.', ctaText: 'Όλα', ctaLink: '/blog', count: 1,
+      title: 'Κατηγορίες', subheading: 'Σύντομα άρθρα.', seeAllButton: { label: 'Όλα', to: '/blog' }, count: 1,
     })
   })
 })

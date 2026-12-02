@@ -1,14 +1,18 @@
 import * as z from 'zod'
 
-/** The latest blog posts as a carousel. */
+/**
+ * The latest blog posts as a carousel. Its "see all" link is its static part,
+ * a `button` element (version 4 moved its text and link into it).
+ */
 export default defineBlock({
   type: 'blog_posts_carousel',
-  version: 3,
+  version: 4,
   kinds: ['section'],
   feature: 'blog',
   schema: z.object(builderField.blogRail(12)),
-  translatable: ['/heading', '/subheading', '/ctaText'],
-  upgrade: { 1: upgradeBlogRail(6, 12), 2: upgradeLeavingOutDefaults({ '/surface': 'default' }) },
+  translatable: ['/heading', '/subheading'],
+  static: { seeAllButton: 'button' },
+  upgrade: { 1: upgradeBlogRail(6, 12), 2: upgradeLeavingOutDefaults({ '/surface': 'default' }), 3: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: 'ctaText', to: 'ctaLink' } } }) },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { posts: { mode: 'filter', ordering: 'newest', limit: 6 } } }],
   editor: { category: 'blog' },
 })
