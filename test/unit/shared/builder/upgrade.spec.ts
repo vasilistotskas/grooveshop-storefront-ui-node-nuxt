@@ -27,13 +27,13 @@ describe('upgradeNode', () => {
   it('returns a node that is already current as it is', () => {
     const current: BuilderNode = { type: 'promo@2', settings: { title: 'Sale' } }
 
-    expect(upgradeNode(current, { type: 'promo', version: 2 })).toBe(current)
+    expect(upgradeNode(current, { type: 'promo', version: 2 }, 'node')).toBe(current)
   })
 
   it('applies the step from the node\'s version and names the current version', () => {
     const step = rename('heading', 'title')
 
-    expect(upgradeNode(v1, { type: 'promo', version: 2, upgrade: { 1: step } })).toEqual({
+    expect(upgradeNode(v1, { type: 'promo', version: 2, upgrade: { 1: step } }, 'node')).toEqual({
       type: 'promo@2',
       settings: { keep: true, title: 'Sale' },
     })
@@ -47,7 +47,7 @@ describe('upgradeNode', () => {
       3: vi.fn((body: BuilderNodeBody) => (calls.push(3), { ...body, settings: { ...body.settings, three: true } })),
     }
 
-    const upgraded = upgradeNode({ type: 'promo@2', settings: {} }, { type: 'promo', version: 4, upgrade })
+    const upgraded = upgradeNode({ type: 'promo@2', settings: {} }, { type: 'promo', version: 4, upgrade }, 'node')
 
     expect(calls).toEqual([2, 3])
     expect(upgraded).toEqual({ type: 'promo@4', settings: { two: true, three: true } })
@@ -62,7 +62,7 @@ describe('upgradeNode', () => {
       blockOrder: ['a'],
     }
 
-    expect(upgradeNode(node, { type: 'promo', version: 2, upgrade: { 1: rename('heading', 'title') } })).toEqual({
+    expect(upgradeNode(node, { type: 'promo', version: 2, upgrade: { 1: rename('heading', 'title') } }, 'node')).toEqual({
       type: 'promo@2',
       disabled: true,
       settings: { title: 'x' },
@@ -80,7 +80,7 @@ describe('upgradeNode', () => {
       },
     }
 
-    const upgraded = upgradeNode(node, { type: 'promo', version: 2, upgrade })
+    const upgraded = upgradeNode(node, { type: 'promo', version: 2, upgrade }, 'node')
 
     expect(node.settings.list).toEqual(['a'])
     expect(upgraded.settings.list).toEqual(['a', 'b'])
@@ -92,13 +92,13 @@ describe('upgradeNode', () => {
     ['a version newer than the build', { type: 'promo@3', settings: {} }, 'newer_version'],
     ['a version no step reaches', { type: 'promo@1', settings: {} }, 'no_upgrade_path'],
   ] as const)('refuses %s', (_, node, code) => {
-    expect(() => upgradeNode(node, { type: 'promo', version: 2 })).toThrow(expect.objectContaining({ name: 'BlockUpgradeError', code }))
+    expect(() => upgradeNode(node, { type: 'promo', version: 2 }, 'node')).toThrow(expect.objectContaining({ name: 'BlockUpgradeError', code }))
   })
 
   it('refuses a step that returns no settings', () => {
     const upgrade = { 1: () => ({}) as BuilderNodeBody }
 
-    expect(() => upgradeNode(v1, { type: 'promo', version: 2, upgrade })).toThrow(BlockUpgradeError)
-    expect(() => upgradeNode(v1, { type: 'promo', version: 2, upgrade })).toThrow(expect.objectContaining({ code: 'invalid_result' }))
+    expect(() => upgradeNode(v1, { type: 'promo', version: 2, upgrade }, 'node')).toThrow(BlockUpgradeError)
+    expect(() => upgradeNode(v1, { type: 'promo', version: 2, upgrade }, 'node')).toThrow(expect.objectContaining({ code: 'invalid_result' }))
   })
 })

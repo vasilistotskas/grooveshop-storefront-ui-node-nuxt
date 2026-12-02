@@ -56,6 +56,8 @@ export function useBuilderLabels() {
 
   return {
     blockLabel,
+    /** What a static part of a section is called, by its slot (`primaryButton`): one name per slot, whichever section has it. */
+    partLabel: (slot: string) => read(`parts.${slot}.label`),
     /** What a section or block is called: its own title where it has one, else what its type is called. */
     nodeLabel: (node: BuilderNode) => builderNodeTitle(node, builderEditorBlocks) ?? blockLabel(builderBlockType(node)),
     groupLabel: (group: BuilderEditorGroup) => read(`groups.${group}`),

@@ -1,4 +1,4 @@
-import type { BlockUpgrade, SettingsPointer } from '../types/builder'
+import type { BodyUpgrade, SettingsPointer } from '../types/builder'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -25,7 +25,7 @@ function without(settings: Record<string, unknown>, [key, ...rest]: string[], va
  * `/products/stock` inside a data setting) and the value its component
  * draws without it; any other value stays.
  */
-export function upgradeLeavingOutDefaults(defaults: Readonly<Partial<Record<SettingsPointer, string | readonly string[]>>>): BlockUpgrade {
+export function upgradeLeavingOutDefaults(defaults: Readonly<Partial<Record<SettingsPointer, string | readonly string[]>>>): BodyUpgrade {
   return ({ settings, ...body }) => ({
     ...body,
     settings: Object.entries(defaults).reduce(

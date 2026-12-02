@@ -28,7 +28,8 @@ export class BlockUpgradeError extends Error {
 /**
  * Brings a node written for an older version of its block up to the
  * current one by applying `definition.upgrade[n]` for each version from
- * the node's own up to the one before the current. Pure: the node is
+ * the node's own up to the one before the current. `id` is the node's own,
+ * from which a step derives its static parts' ids. Pure: the node is
  * never touched (each function gets a copy), and one already current is
  * returned as it is.
  *
@@ -39,6 +40,7 @@ export class BlockUpgradeError extends Error {
 export function upgradeNode(
   node: BuilderNode,
   definition: Pick<BlockDefinition, 'type' | 'version' | 'upgrade'>,
+  id: string,
 ): BuilderNode {
   const written = parseVersionedType(node.type)
   if (!written) {
@@ -61,7 +63,7 @@ export function upgradeNode(
     if (!step) {
       throw new BlockUpgradeError('no_upgrade_path', `no upgrade from ${formatVersionedType(definition.type, from)}`)
     }
-    body = step(structuredClone(body))
+    body = step(structuredClone(body), { id })
     if (typeof body?.settings !== 'object' || body.settings === null) {
       throw new BlockUpgradeError('invalid_result', `the upgrade from ${formatVersionedType(definition.type, from)} returned no settings`)
     }

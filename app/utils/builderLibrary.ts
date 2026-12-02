@@ -6,18 +6,20 @@
 export type BuilderPresetText = (type: string, preset: string) => Readonly<Record<string, string>> | undefined
 
 /**
- * A new node of `definition` as its preset `presetId` has it: the preset's
- * settings with its text filled in (`text`), and its child blocks, each from
- * its own type's default preset, so a container arrives with something in it.
- * Every node gets a fresh id (`newId`). What comes back is a node a draft
- * save accepts: `test/unit/app/builder/presets.spec.ts` holds every block's
- * default preset to that.
+ * A new node `id` of `definition` as its preset `presetId` has it: the preset's
+ * settings with its text filled in (`text`), its child blocks, each from its
+ * own type's default preset, so a container arrives with something in it, and
+ * every static part (`static`) from its block's default preset, under its
+ * derived id. Every other node gets a fresh id (`newId`). What comes back is a
+ * node a draft save accepts: `test/unit/app/builder/presets.spec.ts` holds
+ * every block's default preset to that.
  */
 export function builderPresetNode(
   definition: BlockDefinition,
   presetId: string,
   blocks: ReadonlyMap<string, BlockDefinition>,
   text: BuilderPresetText,
+  id: string,
   newId: () => string,
 ): BuilderNode {
   const preset = definition.presets?.find(({ id }) => id === presetId)
@@ -27,9 +29,15 @@ export function builderPresetNode(
   const children = (preset?.blocks ?? []).flatMap((child) => {
     const childDefinition = blocks.get(child.type)
     if (!childDefinition) return []
-    const built = builderPresetNode(childDefinition, BUILDER_DEFAULT_PRESET, blocks, text, newId)
-    return [[newId(), child.settings ? { ...built, settings: { ...built.settings, ...structuredClone(child.settings) } } : built] as const]
+    const childId = newId()
+    const built = builderPresetNode(childDefinition, BUILDER_DEFAULT_PRESET, blocks, text, childId, newId)
+    return [[childId, child.settings ? { ...built, settings: { ...built.settings, ...structuredClone(child.settings) } } : built] as const]
   })
+  for (const [slot, type] of Object.entries(definition.static)) {
+    const partDefinition = blocks.get(type)
+    const partId = staticChildId(id, slot)
+    if (partDefinition) children.push([partId, builderPresetNode(partDefinition, BUILDER_DEFAULT_PRESET, blocks, text, partId, newId)])
+  }
   if (children.length > 0) {
     node.blocks = Object.fromEntries(children)
     node.blockOrder = children.map(([id]) => id)

@@ -11,7 +11,7 @@ const block = (type: string) => realBlocks.find(definition => definition.type ==
 
 const upgraded = (type: string, settings: Record<string, unknown>) => {
   const definition = block(type)
-  const node = upgradeNode({ type: `${type}@1`, settings }, definition)
+  const node = upgradeNode({ type: `${type}@1`, settings }, definition, 'node')
   return { node, parsed: definition.schema.safeParse(node.settings) }
 }
 

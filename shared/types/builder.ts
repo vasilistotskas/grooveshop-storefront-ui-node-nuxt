@@ -67,11 +67,21 @@ export interface BuilderDocument {
 
 // ── The definition ─────────────────────────────────────────────────
 
+/** What an upgrade knows of a node beside its body: its id, which its static parts' ids derive from (`staticChildId`). */
+export interface BlockUpgradeContext {
+  id: string
+}
+
 /**
  * Turns a node written for version `n` into one for version `n + 1`.
- * Pure: it gets a copy and returns the new body.
+ * Pure: it gets a copy and returns the new body. A step may move settings
+ * into the node's static parts (`context.id` names them); a language's
+ * translations follow (`upgradeNodeTranslations`).
  */
-export type BlockUpgrade = (body: BuilderNodeBody) => BuilderNodeBody
+export type BlockUpgrade = (body: BuilderNodeBody, context: BlockUpgradeContext) => BuilderNodeBody
+
+/** An upgrade that reads the node's body alone, as most do: a `BlockUpgrade` that needs no context. */
+export type BodyUpgrade = (body: BuilderNodeBody) => BuilderNodeBody
 
 export interface BlockLimits {
   /** Most children one node of this type holds. */
@@ -133,6 +143,14 @@ export interface BlockConfig<Schema extends ZodObject = ZodObject> {
    * output to `sectionProps`). Every key is an allowed child.
    */
   childList?: Readonly<Record<string, string>>
+  /**
+   * The fixed parts of a section, by slot: `static[slot]` is the block type of
+   * the one node in it, under the id `staticChildId(id, slot)`. A merchant may
+   * hide a part (`disabled`), never remove, move or add one; what they may
+   * add is `children.allowed`. The component receives a part's props as the
+   * prop named by its slot (`sectionProps`), left out while it is hidden.
+   */
+  static?: Readonly<Record<string, string>>
   /** What only the editor reads: never part of the catalogue, so it changes nothing Django checks. */
   editor?: BlockEditorConfig
   /**
@@ -197,6 +215,7 @@ export interface BlockDefinition<Schema extends ZodObject = ZodObject> extends B
   limits: BlockLimits
   children: BlockChildren
   childList: Readonly<Record<string, string>>
+  static: Readonly<Record<string, string>>
   editor: BlockEditorConfig
 }
 
@@ -218,6 +237,8 @@ export interface CatalogueBlock {
   data?: Record<string, DataDeclaration>
   limits: BlockLimits
   children: { allowed: string[], maxDepth?: number }
+  /** The fixed parts by slot, when the block has any (`BlockConfig.static`). */
+  static?: Record<string, string>
   kinds: BlockKind[]
   groups?: string[]
   templates?: string[]

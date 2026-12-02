@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest'
+import * as z from 'zod'
+import { buildBlockCatalogue } from '~~/server/utils/builderCatalogue'
+import { defineBlock } from '~~/shared/builder/defineBlock'
+import { parseDocument } from '~~/shared/builder/document'
+import { upgradeIntoParts } from '~~/shared/builder/partUpgrades'
+import { sectionProps } from '~~/shared/builder/props'
+import { staticChildId, staticSlotOf } from '~~/shared/builder/staticParts'
+import { upgradeNode } from '~~/shared/builder/upgrade'
+import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
+
+/**
+ * A section's static parts (`BlockConfig.static`): fixed children by slot,
+ * under the id derived from the section's, that a merchant may hide but not
+ * remove, and that the section's component receives by slot.
+ */
+const button = defineBlock({ type: 'button', version: 1, kinds: ['block'], schema: z.object({ label: z.string().optional() }), translatable: ['/label'] })
+const card = defineBlock({ type: 'card', version: 1, kinds: ['block'], schema: z.object({ text: z.string() }) })
+const showcase = defineBlock({
+  type: 'showcase',
+  version: 2,
+  kinds: ['section'],
+  schema: z.object({ heading: z.string().optional() }),
+  children: { allowed: ['card'] },
+  childList: { card: 'cards' },
+  static: { primaryButton: 'button' },
+  upgrade: { 1: upgradeIntoParts({ primaryButton: { type: 'button@1', settings: { label: 'ctaText' } } }) },
+})
+const registry = new Map<string, BlockDefinition>([button, card, showcase].map(block => [block.type, block]))
+
+const withPart = (part: Partial<BuilderNode> = {}, children: Record<string, BuilderNode> = {}): BuilderNode => ({
+  type: 'showcase@2',
+  settings: { heading: 'Νέα' },
+  blocks: { 's-primaryButton': { type: 'button@1', settings: { label: 'Αγορά' }, ...part }, ...children },
+  blockOrder: ['s-primaryButton', ...Object.keys(children)],
+})
+
+describe('a static part', () => {
+  it('is named by its parent\'s id and its slot', () => {
+    expect(staticChildId('s', 'primaryButton')).toBe('s-primaryButton')
+    expect(staticSlotOf(showcase, 's', 's-primaryButton')).toBe('primaryButton')
+    expect(staticSlotOf(showcase, 's', 'other-primaryButton')).toBeUndefined()
+    expect(staticSlotOf(showcase, 's', 'c1')).toBeUndefined()
+  })
+
+  it('reaches its section as the prop of its slot, never in a list', () => {
+    const node = withPart({}, { c1: { type: 'card@1', settings: { text: 'x' } } })
+
+    expect(sectionProps(node, 's', registry)).toEqual({ heading: 'Νέα', cards: [{ text: 'x' }], primaryButton: { label: 'Αγορά' } })
+  })
+
+  it('is left out of the props while it is hidden', () => {
+    expect(sectionProps(withPart({ disabled: true }), 's', registry)).toEqual({ heading: 'Νέα' })
+  })
+
+  it('is parsed in its slot although its parent allows no such child, and only of its slot\'s block', () => {
+    const skipped: string[] = []
+    const parse = (node: BuilderNode) => parseDocument({ sections: { s: node }, order: ['s'] }, 'page', registry, {
+      featureOn: () => true,
+      onSkip: ({ path, reason }) => skipped.push(`${path} ${reason}`),
+    })
+
+    expect(parse(withPart()).sections.s!.blockOrder).toEqual(['s-primaryButton'])
+    expect(skipped).toEqual([])
+
+    parse({ ...withPart(), blocks: { 's-primaryButton': { type: 'card@1', settings: { text: 'x' } } } })
+    parse({ ...withPart(), blocks: { x: { type: 'button@1', settings: {} } }, blockOrder: ['x'] })
+    expect(skipped).toEqual(['s/s-primaryButton not_allowed', 's/x not_allowed'])
+  })
+
+  it('is made by the upgrade that moves its settings out of the section', () => {
+    const node: BuilderNode = { type: 'showcase@1', settings: { heading: 'Νέα', ctaText: 'Αγορά' } }
+
+    expect(upgradeNode(node, showcase, 's')).toEqual(withPart())
+  })
+})
+
+describe('defineBlock\'s static parts', () => {
+  const declare = (slot: string) => () => defineBlock({ type: 'x', version: 1, kinds: ['section'], schema: z.object({ heading: z.string() }), childList: {}, static: { [slot]: 'button' } })
+
+  it.each(['Primary', 'primary-button', 'a'.repeat(28)])('refuse a slot no id can be derived from: %s', (slot) => {
+    expect(declare(slot)).toThrow(/static slot/)
+  })
+
+  it('refuses a slot that is a setting of the block already', () => {
+    expect(declare('heading')).toThrow(/prop of the component already/)
+  })
+})
+
+describe('the catalogue\'s static parts', () => {
+  it('states them by slot', () => {
+    const catalogue = buildBlockCatalogue([button, card, showcase])
+
+    expect(catalogue.blocks.find(({ type }) => type === 'showcase')!.static).toEqual({ primaryButton: 'button' })
+    expect(catalogue.blocks.find(({ type }) => type === 'button')).not.toHaveProperty('static')
+  })
+
+  it('refuses a part of a block it does not define', () => {
+    expect(() => buildBlockCatalogue([card, showcase])).toThrow(/static part "primaryButton"/)
+  })
+})

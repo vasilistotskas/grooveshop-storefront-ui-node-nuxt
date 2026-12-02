@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import el from '~/builder/labels/el.json'
 import { builderPresetNode } from '~/utils/builderLibrary'
+import { staticChildId, staticSlotOf } from '~~/shared/builder/staticParts'
 import { BUILDER_DEFAULT_PRESET } from '~~/shared/constants/builderEditor'
 import type { BuilderNode } from '~~/shared/types/builder'
 import { realBlocks } from '~~/test/helpers/realBlocks'
@@ -26,8 +27,8 @@ const presetText = (type: string, preset: string) =>
 let counter = 0
 const newId = () => `n${++counter}`
 
-/** What is wrong with a node, as a save would see it: none for a valid one. */
-function problems(node: BuilderNode, path: string): string[] {
+/** What is wrong with a node `id`, as a save would see it: none for a valid one. */
+function problems(node: BuilderNode, path: string, id: string): string[] {
   const type = node.type.split('@')[0]!
   const definition = blocks.get(type)!
   const found: string[] = []
@@ -35,11 +36,16 @@ function problems(node: BuilderNode, path: string): string[] {
   if (!settings.success) found.push(`${path}: ${settings.error.issues.map(issue => `${issue.path.join('.')} ${issue.code}`).join(', ')}`)
   const children = node.blockOrder ?? []
   if (definition.limits.maxBlocks !== undefined && children.length > definition.limits.maxBlocks) found.push(`${path}: ${children.length} children, at most ${definition.limits.maxBlocks}`)
-  for (const id of children) {
-    const child = node.blocks![id]!
+  for (const childId of children) {
+    const child = node.blocks![childId]!
     const childType = child.type.split('@')[0]!
-    if (!definition.children.allowed.includes(childType)) found.push(`${path}/${id}: ${childType} may not sit in ${type}`)
-    found.push(...problems(child, `${path}/${childType}`))
+    const slot = staticSlotOf(definition, id, childId)
+    const fits = slot === undefined ? definition.children.allowed.includes(childType) : definition.static[slot] === childType
+    if (!fits) found.push(`${path}/${childId}: ${childType} may not sit in ${type}`)
+    found.push(...problems(child, `${path}/${childType}`, childId))
+  }
+  for (const slot of Object.keys(definition.static)) {
+    if (!children.includes(staticChildId(id, slot))) found.push(`${path}: its ${slot} part is missing`)
   }
   return found
 }
@@ -48,7 +54,7 @@ describe('the presets the library inserts', () => {
   it.each(offered.map(block => [block.type, block] as const))('%s has a default preset that saves', (_type, block) => {
     expect(block.presets?.map(({ id }) => id)).toContain(BUILDER_DEFAULT_PRESET)
 
-    expect(problems(builderPresetNode(block, BUILDER_DEFAULT_PRESET, blocks, presetText, newId), block.type)).toEqual([])
+    expect(problems(builderPresetNode(block, BUILDER_DEFAULT_PRESET, blocks, presetText, 'preset', newId), block.type, 'preset')).toEqual([])
   })
 
   it('offers every block but those awaiting the media picker, which have no preset to insert', () => {

@@ -1,4 +1,4 @@
-import type { BlockUpgrade } from '../types/builder'
+import type { BodyUpgrade } from '../types/builder'
 
 /**
  * The upgrades that move a block's list settings onto a data setting
@@ -28,7 +28,7 @@ const isLegacyOrdering = (value: unknown): value is LegacyProductOrdering =>
  * what was drawn (the page size always won), and is dropped. A size above
  * what a descriptor may list is cut to it.
  */
-export function upgradeProductRail(defaults: { ordering: LegacyProductOrdering, limit: number }, maxLimit: number): BlockUpgrade {
+export function upgradeProductRail(defaults: { ordering: LegacyProductOrdering, limit: number }, maxLimit: number): BodyUpgrade {
   return ({ settings, ...body }) => {
     const { ordering, categoryId, pageSize, columns: _columns, ...kept } = settings
     const limit = typeof pageSize === 'number' ? pageSize : defaults.limit

@@ -9,10 +9,9 @@ export interface HeroShowcaseInput {
   imageDecorative?: boolean
   imageLink?: string
   showSearch?: boolean
-  ctaText?: string
-  ctaLink?: string
-  secondaryCtaText?: string
-  secondaryCtaLink?: string
+  /** The `button` parts (`hero_showcase`'s `static`). */
+  primaryButton?: ButtonElementProps
+  secondaryButton?: ButtonElementProps
   product?: ResolvedRef<ProductCard>
 }
 
@@ -26,7 +25,7 @@ export interface HeroShowcaseInput {
  * A store without a catalogue gets no search and no product.
  */
 export function useHeroShowcase(props: HeroShowcaseInput) {
-  const linkTo = useLinkTo()
+  const buttonElement = useButtonElement()
   const { isMobileOrTablet } = useDevice()
   const catalogueEnabled = useStoreFeature('catalogue')
 
@@ -56,14 +55,11 @@ export function useHeroShowcase(props: HeroShowcaseInput) {
 
   const search = computed(() => !!props.showSearch && catalogueEnabled.value)
 
+  /** The main button solid and the second outlined, both in the secondary colour at the largest size, unless the merchant chose otherwise. */
   const buttons = computed(() => [
-    props.ctaText && props.ctaLink
-      ? { label: props.ctaText, to: linkTo(props.ctaLink), variant: 'solid' as const }
-      : null,
-    props.secondaryCtaText && props.secondaryCtaLink
-      ? { label: props.secondaryCtaText, to: linkTo(props.secondaryCtaLink), variant: 'outline' as const }
-      : null,
-  ].filter(button => button !== null))
+    buttonElement('primaryButton', props.primaryButton, { color: 'secondary', variant: 'solid', size: 'xl' }),
+    buttonElement('secondaryButton', props.secondaryButton, { color: 'secondary', variant: 'outline', size: 'xl' }),
+  ].filter(button => button !== undefined))
 
   const hasHeading = computed(() => !!(props.heading || props.headingAccent))
   const hasCopy = computed(() => hasHeading.value || !!props.eyebrow || !!props.subheading)

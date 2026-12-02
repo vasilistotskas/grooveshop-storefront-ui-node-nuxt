@@ -27,10 +27,9 @@ const props = withDefaults(defineProps<{
   showSearch?: boolean
   /** The search field's own question. */
   searchPlaceholder?: string
-  ctaText?: string
-  ctaLink?: string
-  secondaryCtaText?: string
-  secondaryCtaLink?: string
+  /** The `button` parts, read by `useHeroShowcase`. */
+  primaryButton?: ButtonElementProps
+  secondaryButton?: ButtonElementProps
   product?: ResolvedRef<ProductCard>
   showAddToCart?: boolean
   colorScheme?: SectionColorScheme
@@ -175,17 +174,19 @@ const searchField = useSearchFieldPart()
       >
         <UButton
           v-for="button in buttons"
-          :key="button.variant"
+          :key="button.slot"
+          v-bind="button.mark"
           :to="button.to"
           :variant="button.variant"
-          color="secondary"
-          size="xl"
-          :trailing-icon="button.variant === 'solid' ? 'i-lucide-arrow-right' : undefined"
+          :color="button.color"
+          :size="button.size"
+          :icon="button.icon"
+          :trailing-icon="button.slot === 'primaryButton' && button.ownLook ? 'i-lucide-arrow-right' : undefined"
           class="
             min-h-12 min-w-0 justify-center px-2 text-[0.9375rem]
             sm:flex-none sm:px-5
           "
-          :class="button.variant === 'solid' ? `
+          :class="!button.ownLook ? undefined : button.slot === 'primaryButton' ? `
             bg-(--ui-secondary-deep) font-bold text-(--ui-on-secondary-deep)
             hover:bg-(--ui-secondary-deep)/90
           ` : 'font-semibold text-accent ring-accented'"

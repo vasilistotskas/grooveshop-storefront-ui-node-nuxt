@@ -12,21 +12,28 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * upgrades into the stored documents, so its port is held to the same cases,
  * and this side proves each one against the block as it is declared. One node
  * at a time: `upgradeNode` leaves a node's own children to the walk over the
- * document, which is why a case's child stays as it was.
+ * document, which is why a case's child stays as it was; the static parts an
+ * upgrade makes are the node's own.
  */
 interface UpgradeCase {
   name: string
+  /** The node's id, which its static parts' ids derive from; `node` when the case does not say. */
+  id?: string
   before: BuilderNode
   after: BuilderNode
   /** A language's translations of `before`, and what they are of `after`. */
   translations?: Record<string, unknown>
   translationsAfter?: Record<string, unknown>
+  /** What they are of each static part the upgrade made, by the part's id. */
+  partTranslationsAfter?: Record<string, Record<string, unknown>>
 }
 
 const upgradeCases = cases as UpgradeCase[]
 
 const definitions = realBlocks
-const definitionOf = (node: BuilderNode) => definitions.find(({ type }) => type === parseVersionedType(node.type)?.type)!
+const byType = new Map(definitions.map(definition => [definition.type, definition]))
+const definitionOf = (node: BuilderNode) => byType.get(parseVersionedType(node.type)!.type)!
+const idOf = (upgradeCase: UpgradeCase) => upgradeCase.id ?? 'node'
 
 describe('upgrade-cases.json', () => {
   it('has a case for every block that can be upgraded', () => {
@@ -36,28 +43,39 @@ describe('upgrade-cases.json', () => {
     expect(upgradable.filter(type => !covered.has(type))).toEqual([])
   })
 
-  it.each(upgradeCases)('$name', ({ before, after }) => {
-    expect(upgradeNode(before, definitionOf(before))).toStrictEqual(after)
+  it.each(upgradeCases)('$name', (upgradeCase) => {
+    const { before, after } = upgradeCase
+    expect(upgradeNode(before, definitionOf(before), idOf(upgradeCase))).toStrictEqual(after)
   })
 
   const translated = upgradeCases.filter(({ translations }) => translations)
 
-  it.each(translated)('moves the translations: $name', ({ before, translations, translationsAfter }) => {
-    expect(upgradeNodeTranslations(before, definitionOf(before), translations!)).toEqual(translationsAfter)
+  it.each(translated)('moves the translations: $name', (upgradeCase) => {
+    const { before, translations, translationsAfter, partTranslationsAfter } = upgradeCase
+    const expected = Object.fromEntries(Object.entries({ [idOf(upgradeCase)]: translationsAfter!, ...partTranslationsAfter })
+      .filter(([, entries]) => Object.keys(entries).length > 0))
+
+    expect(upgradeNodeTranslations(before, idOf(upgradeCase), definitionOf(before), translations!, byType)).toEqual(expected)
   })
 
   // Why the move is right: a language reads the same text before the upgrade
   // (Django merges the overlay, the storefront upgrades) as after it (the
-  // stored node is upgraded, Django merges the moved overlay).
-  it.each(translated)('leaves a language reading what it read: $name', ({ before, translations }) => {
+  // stored node is upgraded, Django merges the moved overlay), in the node
+  // and in every part the upgrade made.
+  it.each(translated)('leaves a language reading what it read: $name', (upgradeCase) => {
+    const { before, translations } = upgradeCase
+    const id = idOf(upgradeCase)
     const definition = definitionOf(before)
-    const read = upgradeNode({ ...before, settings: builderTranslatedSettings(before.settings, translations) }, definition)
-    const upgraded = upgradeNode(before, definition)
-    const moved = upgradeNodeTranslations(before, definition, translations!)
+    const read = upgradeNode({ ...before, settings: builderTranslatedSettings(before.settings, translations!) }, definition, id)
+    const upgraded = upgradeNode(before, definition, id)
+    const moved = upgradeNodeTranslations(before, id, definition, translations!, byType)
+    const made = Object.keys(upgraded.blocks ?? {}).filter(childId => !before.blocks?.[childId])
 
-    for (const pointer of definition.translatable) {
-      const path = pointer.slice(1).split('/').join('.')
-      expect(settingAt(builderTranslatedSettings(upgraded.settings, moved), path), pointer).toEqual(settingAt(read.settings, path))
+    for (const [nodeId, node, readNode] of [[id, upgraded, read] as const, ...made.map(childId => [childId, upgraded.blocks![childId]!, read.blocks![childId]!] as const)]) {
+      for (const pointer of definitionOf(node).translatable) {
+        const path = pointer.slice(1).split('/').join('.')
+        expect(settingAt(builderTranslatedSettings(node.settings, moved[nodeId] ?? {}), path), `${nodeId}${pointer}`).toEqual(settingAt(readNode.settings, path))
+      }
     }
   })
 })

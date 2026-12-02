@@ -29,7 +29,7 @@ describe('upgradeIconSetting', () => {
  * page (PR 475 review).
  */
 describe('the trust badge’s icon upgrade', () => {
-  const upgrade = ({ settings }: { settings: Record<string, unknown> }) => upgradeNode({ type: 'trust_badge@1', settings }, trustBadge)
+  const upgrade = ({ settings }: { settings: Record<string, unknown> }) => upgradeNode({ type: 'trust_badge@1', settings }, trustBadge, 'node')
 
   it('gives a badge whose only mark was an icon off the list its preset icon, and the badge passes its rule', () => {
     const upgraded = upgrade({ settings: { kind: 'custom', label: 'Εγγύηση', icon: 'i-lucide-star' } })

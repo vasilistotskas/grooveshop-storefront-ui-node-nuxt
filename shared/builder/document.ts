@@ -12,6 +12,7 @@ import type {
   DocumentRoot,
 } from '../types/builder'
 import { BUILDER_DOCUMENT_ROOTS } from './documentRoots'
+import { staticSlotOf } from './staticParts'
 import { BlockUpgradeError, parseVersionedType, upgradeNode } from './upgrade'
 import type { StoreFeatureName } from '../utils/storeFeature'
 
@@ -42,6 +43,15 @@ interface ParseContext {
 }
 
 /**
+ * Whether a child of `type` may sit under `parent` as `childId`: a static
+ * part holds its slot's block, any other child is one the parent allows.
+ */
+function fitsParent(parent: { id: string, definition: BlockDefinition }, childId: string, type: string): boolean {
+  const slot = staticSlotOf(parent.definition, parent.id, childId)
+  return slot === undefined ? parent.definition.children.allowed.includes(type) : parent.definition.static[slot] === type
+}
+
+/**
  * One node and, below it, its children; `undefined` (reported) when
  * the node cannot be used. `depth` is the node's level (a section is 1) and
  * `depthLimit` the deepest level its ancestors allow.
@@ -51,7 +61,7 @@ function parseNode(
   raw: unknown,
   id: string,
   path: string,
-  position: { depth: number, depthLimit: number, kind: BlockKind, allowed?: readonly string[] },
+  position: { depth: number, depthLimit: number, kind: BlockKind, parent?: { id: string, definition: BlockDefinition } },
 ): BuilderNode | undefined {
   if (!BUILDER_NODE_ID_PATTERN.test(id)) return skip(context, path, 'invalid_id')
   const shell = zNodeShell.safeParse(raw)
@@ -62,12 +72,12 @@ function parseNode(
   const definition = context.registry.get(written.type)
   if (!definition) return skip(context, path, 'unknown_type', shell.data.type)
   if (!definition.kinds.includes(position.kind)) return skip(context, path, 'wrong_kind', `${written.type} is not a ${position.kind}`)
-  if (position.allowed && !position.allowed.includes(written.type)) return skip(context, path, 'not_allowed', written.type)
+  if (position.parent && !fitsParent(position.parent, id, written.type)) return skip(context, path, 'not_allowed', written.type)
   if (definition.feature && !context.featureOn(definition.feature)) return skip(context, path, 'feature_disabled', definition.feature)
 
   let upgraded: BuilderNode
   try {
-    upgraded = upgradeNode(shell.data as BuilderNode, definition)
+    upgraded = upgradeNode(shell.data as BuilderNode, definition, id)
   }
   catch (error) {
     return error instanceof BlockUpgradeError
@@ -92,7 +102,7 @@ function parseNode(
       depth: position.depth + 1,
       depthLimit,
       kind: 'block',
-      allowed: definition.children.allowed,
+      parent: { id, definition },
     })
     if (child) {
       blocks[childId] = child

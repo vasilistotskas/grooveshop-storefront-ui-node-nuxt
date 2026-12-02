@@ -1,4 +1,4 @@
-import type { BlockUpgrade } from '../types/builder'
+import type { BodyUpgrade } from '../types/builder'
 
 /**
  * Version 1 of a hero slide named its product `productId`, the id the
@@ -6,7 +6,7 @@ import type { BlockUpgrade } from '../types/builder'
  * (`product`, a data setting the page route resolves), so the setting no
  * longer says "id" about something the component receives as a product.
  */
-export const upgradeHeroSlide: BlockUpgrade = ({ settings, ...body }) => {
+export const upgradeHeroSlide: BodyUpgrade = ({ settings, ...body }) => {
   const { productId, ...kept } = settings
   return { ...body, settings: { ...kept, ...(productId !== undefined && { product: productId }) } }
 }

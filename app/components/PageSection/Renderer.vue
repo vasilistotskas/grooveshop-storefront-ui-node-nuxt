@@ -21,6 +21,8 @@ const component = computed(() =>
 // attributes through to its root. Off the canvas there is no wrapper.
 const onCanvas = useBuilderSurface() === 'canvas'
 const canvasMark = { [BUILDER_CANVAS_NODE_ATTRIBUTE]: props.section.id }
+// A section's static parts mark themselves inside it (`useBuilderPartMark`).
+if (onCanvas) provideCanvasSectionId(props.section.id)
 
 // section.props is already validated and unknown keys STRIPPED by the
 // builder page route (`server/api/builder/pages/[pageKey].get.ts`, through

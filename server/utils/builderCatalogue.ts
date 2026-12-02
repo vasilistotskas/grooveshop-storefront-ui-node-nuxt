@@ -55,6 +55,7 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
     ...(Object.keys(definition.data).length > 0 && { data: structuredClone(definition.data) }),
     limits: { ...definition.limits },
     children: { allowed: [...definition.children.allowed], ...(maxDepth === undefined ? {} : { maxDepth }) },
+    ...(Object.keys(definition.static).length > 0 && { static: { ...definition.static } }),
     kinds: [...definition.kinds],
     ...(definition.groups && { groups: [...definition.groups] }),
     ...(definition.templates && { templates: [...definition.templates] }),
@@ -82,7 +83,8 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
  * of the hash.
  *
  * Refuses a set that contradicts itself: two blocks of one type, or a
- * block that names as a child a type that is missing or cannot be one.
+ * block that names as a child or as a static part a type that is missing or
+ * cannot be one.
  */
 export function buildBlockCatalogue(
   definitions: readonly BlockDefinition[],
@@ -101,6 +103,11 @@ export function buildBlockCatalogue(
     for (const child of definition.children.allowed) {
       if (!byType.get(child)?.kinds.includes('block')) {
         throw new Error(`${definition.type} allows "${child}" inside it, which is not a defined block of kind "block"`)
+      }
+    }
+    for (const [slot, part] of Object.entries(definition.static)) {
+      if (!byType.get(part)?.kinds.includes('block')) {
+        throw new Error(`${definition.type}'s static part "${slot}" is "${part}", which is not a defined block of kind "block"`)
       }
     }
   }

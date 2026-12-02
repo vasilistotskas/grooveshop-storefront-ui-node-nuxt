@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+import type { ZodType } from 'zod'
+import { BUILDER_ELEMENTS } from '~~/scripts/builder/elements'
+import { readNuxtUiProps } from '~~/scripts/builder/nuxtUiProps'
+import { realBlocks } from '~~/test/helpers/realBlocks'
+
+/**
+ * Each element block keeps the props of its Nuxt UI component it maps
+ * (`scripts/builder/elements.ts`): a Nuxt UI upgrade or a theme change that
+ * renames a prop, drops one or changes the values a theme prop takes fails
+ * here, so the element gets a reviewed version and upgrade step instead of
+ * stored pages that no longer render as saved.
+ */
+const props = readNuxtUiProps(process.cwd(), Object.values(BUILDER_ELEMENTS).map(({ component }) => component))
+const byType = new Map(realBlocks.map(definition => [definition.type, definition]))
+
+/** The schema of a setting without its `.optional()`. */
+const unwrapped = (schema: ZodType): ZodType => (schema.def.type === 'optional' ? (schema.def as unknown as { innerType: ZodType }).innerType : schema)
+
+describe.each(Object.entries(BUILDER_ELEMENTS))('the %s element', (type, element) => {
+  const definition = byType.get(type)!
+  const componentProps = props.get(element.component)!
+
+  it('is a block, with exactly the settings it maps', () => {
+    expect(definition.kinds).toEqual(['block'])
+    expect(Object.keys(definition.schema.shape)).toEqual(Object.keys(element.props))
+  })
+
+  const mapped = (kind: string) => Object.entries(element.props).filter(([, prop]) => prop.kind === kind).map(([name]) => name)
+
+  it.each(Object.keys(element.props))('maps %s to a prop the component still takes', (name) => {
+    expect(componentProps.get(name), `${element.component}Props.${name}`).toBeDefined()
+  })
+
+  it.each(mapped('theme'))('offers for %s exactly the values the theme gives it', (name) => {
+    const setting = unwrapped(definition.schema.shape[name] as ZodType)
+    expect(setting.def.type === 'enum' && (setting as unknown as { options: string[] }).options).toEqual(componentProps.get(name)?.values)
+  })
+
+  it.each(mapped('text'))('keeps %s a text the component takes, written per language', (name) => {
+    expect([componentProps.get(name)?.acceptsString, definition.translatable.includes(`/${name}`)]).toEqual([true, true])
+  })
+
+  it.each(mapped('link'))('keeps %s a link the component takes as an address', (name) => {
+    expect([componentProps.get(name)?.acceptsString, definition.linkRefs.includes(`/${name}`)]).toEqual([true, true])
+  })
+
+  it.each(mapped('boolean'))('keeps %s a yes or no', (name) => {
+    expect(componentProps.get(name)?.isBoolean).toBe(true)
+  })
+})

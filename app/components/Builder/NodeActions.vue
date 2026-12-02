@@ -63,6 +63,7 @@ async function confirmRemove(): Promise<void> {
       class="flex items-center gap-1"
     >
       <UTooltip
+        v-if="!selection.part"
         :text="t('moveUp')"
         :kbds="['alt', 'arrowup']"
       >
@@ -76,6 +77,7 @@ async function confirmRemove(): Promise<void> {
         />
       </UTooltip>
       <UTooltip
+        v-if="!selection.part"
         :text="t('moveDown')"
         :kbds="['alt', 'arrowdown']"
       >
@@ -88,7 +90,10 @@ async function confirmRemove(): Promise<void> {
           @click="() => move(1)"
         />
       </UTooltip>
-      <UTooltip :text="selection.canDuplicate ? t('duplicate') : t('duplicateLimit')">
+      <UTooltip
+        v-if="!selection.part"
+        :text="selection.canDuplicate ? t('duplicate') : t('duplicateLimit')"
+      >
         <UButton
           icon="i-lucide-copy"
           color="neutral"
@@ -108,7 +113,10 @@ async function confirmRemove(): Promise<void> {
           @click="toggleHidden"
         />
       </UTooltip>
-      <UTooltip :text="t('addBelow')">
+      <UTooltip
+        v-if="!selection.part"
+        :text="t('addBelow')"
+      >
         <UButton
           icon="i-lucide-plus"
           color="neutral"
@@ -129,7 +137,10 @@ async function confirmRemove(): Promise<void> {
           @click="addInside"
         />
       </UTooltip>
-      <UTooltip :text="t('remove')">
+      <UTooltip
+        v-if="!selection.part"
+        :text="t('remove')"
+      >
         <UButton
           icon="i-lucide-trash-2"
           color="error"

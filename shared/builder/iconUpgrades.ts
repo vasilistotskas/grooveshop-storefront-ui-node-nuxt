@@ -1,4 +1,4 @@
-import type { BlockUpgrade } from '../types/builder'
+import type { BodyUpgrade } from '../types/builder'
 import { builderIconOf } from './icons'
 import type { BuilderIcon } from './icons'
 
@@ -8,7 +8,7 @@ import type { BuilderIcon } from './icons'
  * setting is optional), so the node passes the closed field and the page
  * renders as before, the icon painted on the server.
  */
-export const upgradeIconSetting: BlockUpgrade = ({ settings, ...body }) => {
+export const upgradeIconSetting: BodyUpgrade = ({ settings, ...body }) => {
   const { icon, ...rest } = settings
   if (typeof icon !== 'string') return { ...body, settings }
   const listed = builderIconOf(icon)
@@ -22,7 +22,7 @@ export const upgradeIconSetting: BlockUpgrade = ({ settings, ...body }) => {
  * node still passes its block's rule rather than being left off the page.
  * Django's port takes the same argument (`block_upgrades.py`).
  */
-export function upgradeIconSettingKeepingAMark(fallback: BuilderIcon): BlockUpgrade {
+export function upgradeIconSettingKeepingAMark(fallback: BuilderIcon): BodyUpgrade {
   return (body) => {
     const upgraded = upgradeIconSetting(body)
     const { settings } = upgraded

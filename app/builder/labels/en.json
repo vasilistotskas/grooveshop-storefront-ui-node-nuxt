@@ -37,6 +37,9 @@
     "business_hours": {
       "label": "Opening hours"
     },
+    "button": {
+      "label": "Button"
+    },
     "contact_panel": {
       "label": "Contact"
     },
@@ -255,6 +258,9 @@
       "label": "Category tile",
       "help": "A last tile in the grid listing the shop's categories and how many products each holds, on a computer. Empty: no tile."
     },
+    "color": {
+      "label": "Colour"
+    },
     "colorScheme": {
       "label": "Colour scheme",
       "help": "Light or dark in both of the page's colour modes. Default: as the page."
@@ -447,6 +453,9 @@
     "showsMerchantIdentity": {
       "label": "Business details"
     },
+    "size": {
+      "label": "Size"
+    },
     "subheading": {
       "label": "Subheading"
     },
@@ -464,6 +473,9 @@
     },
     "title": {
       "label": "Title"
+    },
+    "to": {
+      "label": "Link"
     },
     "value": {
       "label": "Value"
@@ -500,7 +512,13 @@
       "dark": "Dark"
     },
     "variant": {
-      "thread": "Woven strip"
+      "thread": "Woven strip",
+      "solid": "Solid",
+      "outline": "Outline",
+      "soft": "Soft",
+      "subtle": "Subtle",
+      "ghost": "Ghost",
+      "link": "As a link"
     },
     "decor": {
       "gradient_tiles": "Gradient tiles",
@@ -588,6 +606,22 @@
       "i-lucide-traffic-cone": "Traffic cone",
       "i-lucide-wrench": "Wrench",
       "i-lucide-zap": "Lightning"
+    },
+    "color": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "success": "Success",
+      "info": "Info",
+      "warning": "Warning",
+      "error": "Error",
+      "neutral": "Neutral"
+    },
+    "size": {
+      "xs": "Extra small",
+      "sm": "Small",
+      "md": "Medium",
+      "lg": "Large",
+      "xl": "Extra large"
     }
   },
   "routes": {
@@ -679,5 +713,13 @@
     "newsletter": "the newsletter",
     "catalogue": "the product catalogue",
     "cart": "the cart"
+  },
+  "parts": {
+    "primaryButton": {
+      "label": "Main button"
+    },
+    "secondaryButton": {
+      "label": "Second button"
+    }
   }
 }

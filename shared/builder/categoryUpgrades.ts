@@ -1,4 +1,4 @@
-import type { BlockUpgrade } from '../types/builder'
+import type { BodyUpgrade } from '../types/builder'
 
 /**
  * The upgrade that moves the categories band onto a data setting
@@ -11,7 +11,7 @@ import type { BlockUpgrade } from '../types/builder'
  * main categories, as many as it asked for, or as its component drew when it
  * asked for none (`defaultLimit`).
  */
-export function upgradeProductCategories(defaultLimit: number): BlockUpgrade {
+export function upgradeProductCategories(defaultLimit: number): BodyUpgrade {
   return ({ settings, ...body }) => {
     const { parentId, limit, ...kept } = settings
     const size = typeof limit === 'number' ? limit : defaultLimit

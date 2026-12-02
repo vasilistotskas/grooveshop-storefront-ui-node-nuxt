@@ -9,7 +9,7 @@
 export function useBuilderSelection() {
   const store = useBuilderEditorStore()
   const { selected, select } = useBuilderEditorView()
-  const { nodeLabel } = useBuilderLabels()
+  const { nodeLabel, partLabel } = useBuilderLabels()
 
   const selection = computed(() => {
     const ref = selected.value
@@ -19,13 +19,17 @@ export function useBuilderSelection() {
     if (!parsed || !document || !node) return undefined
     const copy = document.copy
     const index = builderNodeSiblings(copy, parsed.nodeId)!.indexOf(parsed.nodeId)
+    // A static part of its section: hidden or shown, never moved, copied or removed.
+    const slot = builderStaticSlot(copy, parsed.nodeId, builderEditorBlocks)
+    const part = slot !== undefined
     return {
       ...parsed,
-      label: nodeLabel(node),
+      label: part ? partLabel(slot) : nodeLabel(node),
       hidden: node.disabled === true,
       index,
-      canMoveUp: canMoveNode(copy, parsed.nodeId, index - 1),
-      canMoveDown: canMoveNode(copy, parsed.nodeId, index + 1),
+      part,
+      canMoveUp: !part && canMoveNode(copy, parsed.nodeId, index - 1),
+      canMoveDown: !part && canMoveNode(copy, parsed.nodeId, index + 1),
       canDuplicate: canDuplicateNode(copy, parsed.nodeId, builderEditorBlocks),
     }
   })
@@ -45,14 +49,14 @@ export function useBuilderSelection() {
   async function duplicate(): Promise<void> {
     const current = selection.value
     if (!current?.canDuplicate) return
-    const { copy, nodeId } = duplicateNode(copyOf(current.documentKey), current.nodeId, () => crypto.randomUUID())
+    const { copy, nodeId } = duplicateNode(copyOf(current.documentKey), current.nodeId, () => crypto.randomUUID(), builderEditorBlocks)
     store.change(current.documentKey, copy)
     await select(builderNodeRef(current.documentKey, nodeId))
   }
 
   async function remove(): Promise<void> {
     const current = selection.value
-    if (!current) return
+    if (!current || current.part) return
     store.change(current.documentKey, removeNode(copyOf(current.documentKey), current.nodeId))
     await select(undefined)
   }

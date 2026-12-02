@@ -10,7 +10,7 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
 const slide = realBlocks.find(definition => definition.type === 'hero_slide')!
 
 const upgraded = (settings: Record<string, unknown>) => {
-  const node = upgradeNode({ type: 'hero_slide@1', settings }, slide)
+  const node = upgradeNode({ type: 'hero_slide@1', settings }, slide, 'node')
   return { node, parsed: slide.schema.safeParse(node.settings) }
 }
 
