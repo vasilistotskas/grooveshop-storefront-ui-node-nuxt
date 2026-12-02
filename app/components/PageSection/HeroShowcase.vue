@@ -211,9 +211,9 @@ const searchField = useSearchFieldPart()
           :icon="button.icon"
           class="
             min-h-12 min-w-0 flex-1 justify-center
-            max-sm:px-2 max-sm:text-sm
             sm:min-h-0 sm:flex-none
           "
+          :class="button.ownSize ? 'max-sm:px-2 max-sm:text-sm' : undefined"
         >
           <span class="text-center text-balance wrap-break-word">{{ button.label }}</span>
         </UButton>

@@ -381,6 +381,9 @@ describe('PageSection/HeroShowcase in its bold look', () => {
     expect(main!.props()).toMatchObject({ color: 'neutral', variant: 'soft', size: 'md', icon: 'i-lucide-zap' })
     expect(main!.props('trailingIcon')).toBeUndefined()
     expect(wrapper.get('a[href="/products"]').classes()).not.toContain('bg-(--ui-secondary-deep)')
+    // A size the merchant chose is not overridden by the look's own type and padding.
+    expect(wrapper.get('a[href="/products"]').classes()).not.toContain('text-[0.9375rem]')
+    expect(wrapper.get('a[href="/blog"]').classes()).toContain('text-[0.9375rem]')
   })
 
   it('centres the copy against the picture and the product on a desk', async () => {

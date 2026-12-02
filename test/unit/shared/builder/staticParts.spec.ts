@@ -36,6 +36,15 @@ const withPart = (part: Partial<BuilderNode> = {}, children: Record<string, Buil
 })
 
 describe('a static part', () => {
+  // The same vector is in Django's tests (`static_child_id`): both sides must derive one id.
+  it('is named by a hash of a parent id too long to add the slot to, and still fits a node id', () => {
+    const parentId = `hero_showcase_${'x'.repeat(46)}`
+
+    expect(staticChildId(parentId, 'secondaryButton')).toBe('da37972c3984141c-secondaryButton')
+    expect(staticChildId('0f8fad5b-d9cb-469f-a165-70867728950e', 'a'.repeat(27))).toHaveLength(64)
+    expect(staticSlotOf(showcase, parentId, staticChildId(parentId, 'primaryButton'))).toBe('primaryButton')
+  })
+
   it('is named by its parent\'s id and its slot', () => {
     expect(staticChildId('s', 'primaryButton')).toBe('s-primaryButton')
     expect(staticSlotOf(showcase, 's', 's-primaryButton')).toBe('primaryButton')

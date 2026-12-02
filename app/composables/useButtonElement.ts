@@ -28,6 +28,8 @@ export interface ButtonElement {
   icon?: string
   /** The merchant chose neither colour nor style: the look may dress it its own way (an accent shade, an arrow). */
   ownLook: boolean
+  /** The merchant chose no size: the look may set its own type and padding (a phone's narrower button). */
+  ownSize: boolean
   /** Marks the part on the editor's preview (`useBuilderPartMark`). */
   mark: Record<string, string>
 }
@@ -51,6 +53,7 @@ export function useButtonElement(): (slot: string, part: ButtonElementProps | un
         size: part.size ?? look.size,
         ...(part.icon && { icon: part.icon }),
         ownLook: part.color === undefined && part.variant === undefined,
+        ownSize: part.size === undefined,
         mark: mark(slot),
       }
     : undefined

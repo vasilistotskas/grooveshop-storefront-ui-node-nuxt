@@ -183,13 +183,20 @@ const searchField = useSearchFieldPart()
           :icon="button.icon"
           :trailing-icon="button.slot === 'primaryButton' && button.ownLook ? 'i-lucide-arrow-right' : undefined"
           class="
-            min-h-12 min-w-0 justify-center px-2 text-[0.9375rem]
-            sm:flex-none sm:px-5
+            min-h-12 min-w-0 justify-center
+            sm:flex-none
           "
-          :class="!button.ownLook ? undefined : button.slot === 'primaryButton' ? `
-            bg-(--ui-secondary-deep) font-bold text-(--ui-on-secondary-deep)
-            hover:bg-(--ui-secondary-deep)/90
-          ` : 'font-semibold text-accent ring-accented'"
+          :class="[
+            // The look's own type and padding only for a size left to it: a size the merchant chose is drawn as it is.
+            button.ownSize ? `
+              px-2 text-[0.9375rem]
+              sm:px-5
+            ` : undefined,
+            !button.ownLook ? undefined : button.slot === 'primaryButton' ? `
+              bg-(--ui-secondary-deep) font-bold text-(--ui-on-secondary-deep)
+              hover:bg-(--ui-secondary-deep)/90
+            ` : 'font-semibold text-accent ring-accented',
+          ]"
           :ui="{ trailingIcon: 'max-sm:hidden' }"
         >
           <span class="text-center text-balance wrap-break-word">{{ button.label }}</span>

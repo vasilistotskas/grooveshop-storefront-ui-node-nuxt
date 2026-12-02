@@ -1,19 +1,40 @@
 import { describe, expect, it } from 'vitest'
 import { BUILDER_SCHEMATICS, BUILDER_SCHEMATIC_VIEW } from '~/utils/builderSchematics'
+import { builderLibraryOffers } from '~/utils/builderWorkingCopy'
+import { BUILDER_EDITOR_GROUPS } from '~~/shared/constants/builderEditor'
+import type { BuilderNode } from '~~/shared/types/builder'
+import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
+import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
- * Every card of the add-section library has its picture: each block with a
- * preset to insert has a schematic, there is none for a block that does not
- * exist, and every shape stays inside the canvas.
+ * Every card of the add-section library has its picture: each block the
+ * library offers somewhere (`builderLibraryOffers`, the rule the library
+ * itself runs) has a schematic, there is none for a block it never offers,
+ * and every shape stays inside the canvas.
+ *
+ * "Somewhere" is every design, every kind of document at the top, and inside
+ * every node that takes children, down to the deepest level a document
+ * nests: a section holding each child it allows, which holds each of its own.
  */
-// What the library can insert: a section, or a block some block takes as a child.
-// A block only ever a static part (the `button` element today) is never inserted on its own.
-const addable = new Set(realBlocks.flatMap(block => block.children.allowed))
-const offered = realBlocks
-  .filter(block => !block.deprecated && block.presets?.length && (block.kinds.includes('section') || addable.has(block.type)))
-  .map(block => block.type)
-  .sort()
+const blocks = new Map(realBlocks.map(block => [block.type, block]))
+const designs = ['default', ...new Set(realBlocks.flatMap(block => block.designs ?? []))]
+const documentKeys = ['theme', 'page:any', ...BUILDER_EDITOR_GROUPS.map(group => `group:${group}`), ...Object.keys(STATIC_LAYOUT_ROUTES).map(name => `template:${name}`)]
+const nodeOf = (type: string): BuilderNode => ({ type: `${type}@${blocks.get(type)!.version}`, settings: {} })
+const sections = realBlocks.filter(block => block.kinds.includes('section'))
+/** A copy holding a section with one child that has one child of its own, and the ids to insert at. */
+const nestings = sections.flatMap(section => section.children.allowed.flatMap((childType) => {
+  const grandchildren = blocks.get(childType)!.children.allowed
+  return (grandchildren.length > 0 ? grandchildren : [undefined]).map((grandchildType): BuilderWorkingCopy => {
+    const child: BuilderNode = grandchildType ? { ...nodeOf(childType), blocks: { g: nodeOf(grandchildType) }, blockOrder: ['g'] } : nodeOf(childType)
+    return { draft: { sections: { s: { ...nodeOf(section.type), blocks: { c: child }, blockOrder: ['c'] } }, order: ['s'] }, i18n: {} }
+  })
+}))
+const empty: BuilderWorkingCopy = { draft: { sections: {}, order: [] }, i18n: {} }
+const offered = [...new Set(designs.flatMap(design => [
+  ...documentKeys.flatMap(key => builderLibraryOffers(empty, key, {}, blocks, () => true, design)),
+  ...nestings.flatMap(copy => ['s', 'c'].flatMap(parentId => builderLibraryOffers(copy, 'page:any', { parentId }, blocks, () => true, design))),
+]).map(({ definition }) => definition.type))].sort()
 
 describe('the library\'s schematics', () => {
   it('draw every block the library offers, and only those', () => {

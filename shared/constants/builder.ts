@@ -15,14 +15,18 @@ export const LINK_REF_KINDS = ['product', 'category', 'blogCategory', 'blogPost'
  */
 export const BUILDER_MAX_NODE_DEPTH = 3
 
+/** The longest a node id may be; Django's `NODE_ID` holds the same. */
+export const BUILDER_NODE_ID_MAX_LENGTH = 64
+
 /** A section or block id in a document (and a key of its `sections` / `blocks` maps). */
 export const BUILDER_NODE_ID_PATTERN = /^[\w-]{1,64}$/
 
 /**
  * A static part's slot (`BlockConfig.static`): a camelCase name, the prop its
- * section receives it as, short enough that the part's id
- * (`staticChildId`) keeps a UUID parent within `BUILDER_NODE_ID_PATTERN`'s
- * 64 characters. Django refuses any other (`storefront.STATIC_SLOT`).
+ * section receives it as, short enough that the part's id (`staticChildId`)
+ * keeps a UUID parent, or the hash a longer parent id gives, within
+ * `BUILDER_NODE_ID_PATTERN`'s 64 characters. Django refuses any other
+ * (`storefront.STATIC_SLOT`).
  */
 export const BUILDER_STATIC_SLOT_PATTERN = /^[a-z][A-Za-z0-9]{0,26}$/
 
