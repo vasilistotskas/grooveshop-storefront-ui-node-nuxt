@@ -1,0 +1,41 @@
+name: Issue closes through its pull request
+
+# An issue that ships closes through the merged pull request that ships it
+# ("Closes #N" in its body): that pull request is how the workspace progress
+# page measures the issue's time to production. One closed by hand as
+# completed is reopened with a note; an issue that will not ship is closed as
+# "not planned" or "duplicate", which this leaves alone, and so is an epic
+# ("Epic:" title), which closes when its stages do.
+
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  issues: write
+
+jobs:
+  closing-pull-request:
+    if: github.event.issue.state_reason == 'completed' && !startsWith(github.event.issue.title, 'Epic:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Reopen an issue closed without a merged pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          # The $owner, $name and $number in the query are GraphQL variables, not the shell's.
+          # shellcheck disable=SC2016
+          closer=$(gh api graphql \
+            -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{closer{__typename ... on PullRequest{merged}}}}}}}}' \
+            -f owner="${REPO%/*}" -f name="${REPO#*/}" -F number="$NUMBER" \
+            --jq '.data.repository.issue.timelineItems.nodes[0].closer | if . == null then "none" elif .__typename == "PullRequest" and .merged then "merged-pull-request" else .__typename end')
+          if [ "$closer" = "merged-pull-request" ]; then
+            echo "Closed by its merged pull request."
+            exit 0
+          fi
+          gh issue reopen "$NUMBER" --repo "$REPO" --comment "Reopened: this issue was closed as completed without the merged pull request that ships it (closed by: ${closer}). An issue that ships closes through its pull request, \`Closes #${NUMBER}\` in that pull request's body, so its time to production can be measured. An issue that will not ship is closed as not planned or as a duplicate."
+          echo "::warning::Issue #${NUMBER} was closed by hand (${closer}) and has been reopened."
