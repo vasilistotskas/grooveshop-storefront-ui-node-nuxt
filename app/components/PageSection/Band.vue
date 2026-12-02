@@ -44,9 +44,13 @@ const props = withDefaults(defineProps<{
   heading?: string
   /** One line under the heading. */
   subheading?: string
-  /** Optional link at the end of the heading row ("See all"). */
-  ctaText?: string
-  ctaLink?: string
+  /**
+   * The link at the end of the heading row ("See all"), as drawn: the
+   * section's `seeAllButton` part (`useButtonElement`). A colour or style the
+   * merchant left to the band is the band's own: neutral, outlined, or solid
+   * in the volt on the ink band, with its arrow.
+   */
+  button?: ButtonElement
   /** Vertical rhythm. `none` is for a band that paints its own. */
   padding?: 'none' | 'sm' | 'md'
   /**
@@ -93,8 +97,7 @@ const container = computed(() =>
     :eyebrow="eyebrow"
     :heading="heading"
     :subheading="subheading"
-    :cta-text="ctaText"
-    :cta-link="ctaLink"
+    :button="button"
     :padding="padding"
     :bleed="bleed"
     :phone-cta="phoneCta"
@@ -135,7 +138,7 @@ const container = computed(() =>
     >
       <slot name="header">
         <div
-          v-if="heading || subheading || eyebrow || (ctaText && ctaLink)"
+          v-if="heading || subheading || eyebrow || button"
           class="flex justify-between gap-4"
           :class="headingSize === 'lg'
             ? `
@@ -194,14 +197,16 @@ const container = computed(() =>
           </div>
 
           <UButton
-            v-if="ctaText && ctaLink"
-            :to="ctaLink"
-            :label="ctaText"
-            size="sm"
-            trailing-icon="i-heroicons-arrow-right"
-            color="neutral"
-            :variant="surface === 'inverted' ? 'solid' : 'outline'"
-            :class="surface === 'inverted' && `
+            v-if="button"
+            v-bind="button.mark"
+            :to="button.to"
+            :label="button.label"
+            :icon="button.icon"
+            :size="button.size"
+            :trailing-icon="button.ownLook ? 'i-heroicons-arrow-right' : undefined"
+            :color="button.color"
+            :variant="button.variant"
+            :class="surface === 'inverted' && button.ownLook && `
               bg-volt text-on-volt
               hover:bg-volt/90
             `"

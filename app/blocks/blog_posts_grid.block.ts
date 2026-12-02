@@ -1,9 +1,12 @@
 import * as z from 'zod'
 
-/** The latest blog posts as a grid. */
+/**
+ * The latest blog posts as a grid. Its "see all" link is its static part, a
+ * `button` element (version 5 moved its text and link into it).
+ */
 export default defineBlock({
   type: 'blog_posts_grid',
-  version: 4,
+  version: 5,
   kinds: ['section'],
   feature: 'blog',
   schema: z.object({
@@ -25,13 +28,14 @@ export default defineBlock({
     /** `bold`: the heavier look of the home board (bigger, bolder headings, an accent eyebrow, text links). Left out, the look it always had. */
     look: z.enum(['bold']).optional(),
   }),
-  translatable: ['/eyebrow', '/heading', '/subheading', '/ctaText'],
-  upgrade: { 1: upgradeBlogRail(3, 24), 2: upgradeIconSetting, 3: upgradeLeavingOutDefaults({ '/surface': 'default' }) },
+  translatable: ['/eyebrow', '/heading', '/subheading'],
+  static: { seeAllButton: 'button' },
+  upgrade: { 1: upgradeBlogRail(3, 24), 2: upgradeIconSetting, 3: upgradeLeavingOutDefaults({ '/surface': 'default' }), 4: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: 'ctaText', to: 'ctaLink' } } }) },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { posts: { mode: 'filter', ordering: 'newest', limit: 3 } } }],
   editor: {
     category: 'blog',
     designSettings: {
-      ekfyseosfyteias: ['heading', 'subheading', 'ctaText', 'ctaLink', 'posts'],
+      ekfyseosfyteias: ['heading', 'subheading', 'posts', 'seeAllButton'],
     },
   },
 })

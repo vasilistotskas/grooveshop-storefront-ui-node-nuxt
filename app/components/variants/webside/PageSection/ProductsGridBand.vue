@@ -14,7 +14,7 @@ defineProps<{
 
 <template>
   <PageSectionProductsGrid :products="products">
-    <template #list="{ items, showAddToCart, phoneLimit, categories }">
+    <template #list="{ items, showAddToCart, phoneLimit, categories, tile }">
       <!-- Two columns 12px apart on a phone; from `sm` up as many 260px
            columns as fit, 24px apart: four at 1440 in the store's measure. -->
       <ol
@@ -31,7 +31,10 @@ defineProps<{
           :show-add-to-cart-button="showAddToCart"
           :data-phone-hidden="phoneHidden(phoneLimit, index)"
         />
-        <PageSectionProductsCategoryTile :categories="categories" />
+        <PageSectionProductsCategoryTile
+          :categories="categories"
+          v-bind="tile"
+        />
       </ol>
     </template>
   </PageSectionProductsGrid>

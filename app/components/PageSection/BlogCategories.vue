@@ -9,13 +9,13 @@
  * on the demo store this section is FIRST, so a store with no posts opened
  * on it. The band is what decides; the rail renders what it is handed.
  */
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   /** The operator's section title, from the section row itself. */
   eyebrow?: string
   title?: string
   subheading?: string
-  ctaText?: string
-  ctaLink?: string
+  /** The "see all" `button` part (`static`): drawn with both its label and its link. */
+  seeAllButton?: ButtonElementProps
   layout?: 'slider' | 'tiles'
   /** `bold`: the tiles' bold look (`PageSection/BlogCategoryTilesBold`). */
   look?: 'bold'
@@ -24,7 +24,10 @@ withDefaults(defineProps<{
   layout: 'slider',
 })
 
-const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
+
+/** "See all", the `seeAllButton` part: the band gives it no wording or link of its own. */
+const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(undefined)))
 </script>
 
 <template>
@@ -33,8 +36,7 @@ const linkTo = useLinkTo()
     :eyebrow="eyebrow"
     :title="title"
     :subheading="subheading"
-    :cta-text="ctaText"
-    :cta-link="ctaLink"
+    :see-all-button="seeAllButton"
     :categories="categories"
     :look="look"
   />
@@ -43,8 +45,7 @@ const linkTo = useLinkTo()
     :eyebrow="eyebrow"
     :heading="title"
     :subheading="subheading"
-    :cta-text="ctaText"
-    :cta-link="ctaLink ? linkTo(ctaLink) : undefined"
+    :button="seeAll"
     padding="sm"
   >
     <BlogCategoriesSlider

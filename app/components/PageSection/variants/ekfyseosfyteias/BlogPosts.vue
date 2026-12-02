@@ -26,8 +26,8 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   heading?: string
   subheading?: string
-  ctaText?: string
-  ctaLink?: string
+  /** The "see all" `button` part (`static`); hidden, none. */
+  seeAllButton?: ButtonElementProps
   /** What the band lists: the posts, read by the page route. */
   posts: ResolvedQuery<BlogPost, DataDescriptor<'blogPost'>>
   loadMore?: boolean
@@ -52,6 +52,18 @@ const SEASON_BY_MONTH = [
 
 const { t, locale } = useStoreI18n('components/PageSection/variants/ekfyseosfyteias/BlogPosts')
 const { blogPostUrl } = useUrls()
+const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
+
+/**
+ * "See all", the `seeAllButton` part: left empty, all posts, on the blog. The
+ * header draws it as the tenant's text link; a colour, style or size the
+ * merchant chose draws a button, neutral and as a link where one is left out.
+ */
+const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, { color: 'neutral', variant: 'link', size: 'md' }, {
+  label: t('all_posts'),
+  to: linkTo(BLOG_PATH),
+}))
 
 const { items, hasMore, loading, added, loadMore: loadNext } = useBlogPostsLoadMore({
   posts: () => props.posts,
@@ -87,8 +99,7 @@ const cards = computed(() => items.value.map(post => ({
       <PageSectionVariantsEkfyseosfyteiasSectionHeader
         :heading="heading || t('heading')"
         :lead="subheading"
-        :cta-text="ctaText || t('all_posts')"
-        :cta-link="ctaLink || BLOG_PATH"
+        :button="seeAll"
       />
 
       <!-- A teaser of /blog: on a phone the cards run in a row the thumb

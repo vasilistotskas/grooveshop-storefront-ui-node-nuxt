@@ -93,8 +93,6 @@ function productRail(maxLimit: number) {
     colorScheme: z.enum(SECTION_COLOR_SCHEMES).optional(),
     heading: text(200).optional(),
     subheading: text(500).optional(),
-    ctaText: text(100).optional(),
-    ctaLink: link().optional(),
     showAddToCart: z.boolean().optional(),
     products: query('product', { onEmpty: 'hide', maxLimit }),
   }
@@ -107,8 +105,6 @@ function blogRail(maxLimit: number) {
     colorScheme: z.enum(SECTION_COLOR_SCHEMES).optional(),
     heading: text(200).optional(),
     subheading: text(500).optional(),
-    ctaText: text(100).optional(),
-    ctaLink: link().optional(),
     posts: query('blogPost', { onEmpty: 'hide', maxLimit }),
   }
 }

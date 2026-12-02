@@ -31,3 +31,14 @@ export const PRODUCT_LISTING_SORT: Partial<Record<ProductRailKind, string>> = {
 export function productRailStockQuery(descriptor: DataDescriptor<'product'>): { inStock?: 'true' } {
   return descriptor.mode === 'filter' && descriptor.stock === 'inStockOnly' ? { inStock: 'true' } : {}
 }
+
+/**
+ * The texts of a product grid's category tile (`PageSection/ProductsCategoryTile`),
+ * `products_grid`'s `categoryTileEyebrow`, `categoryTileTitle` and
+ * `categoryTileLinkLabel`: each left out is the tile's own wording.
+ */
+export interface CategoryTileTexts {
+  eyebrow?: string
+  title?: string
+  linkLabel?: string
+}

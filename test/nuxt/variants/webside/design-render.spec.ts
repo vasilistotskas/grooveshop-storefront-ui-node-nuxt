@@ -535,7 +535,9 @@ describe('webside design render', () => {
   it('section products_grid', async () => {
     const products = { status: 'ok', items: [PRODUCT_CARD], total: 1, descriptor: { mode: 'filter', ordering: 'newest', limit: 8 } }
 
-    await expectSnapshot(ProductsGrid, { props: { products } }, (html) => {
+    // As every stored section reaches the band since its "see all" became a
+    // part: the part, empty (the band's own wording and listing).
+    await expectSnapshot(ProductsGrid, { props: { products, seeAllButton: {} } }, (html) => {
       expect(html).toContain('product-card')
     })
   })
@@ -543,7 +545,7 @@ describe('webside design render', () => {
   it('section products_slider', async () => {
     const products = { status: 'ok', items: [PRODUCT_CARD], total: 1, descriptor: { mode: 'filter', ordering: 'newest', limit: 8 } }
 
-    await expectSnapshot(ProductsSlider, { props: { products } }, (html) => {
+    await expectSnapshot(ProductsSlider, { props: { products, seeAllButton: {} } }, (html) => {
       expect(html).toContain('product-card')
     })
   })

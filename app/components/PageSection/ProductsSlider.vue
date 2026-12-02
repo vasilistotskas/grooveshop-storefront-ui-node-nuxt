@@ -17,8 +17,8 @@
 const props = withDefaults(defineProps<{
   heading?: string
   subheading?: string
-  ctaText?: string
-  ctaLink?: string
+  /** The "see all" `button` part (`products_slider`'s `static`); hidden, none. */
+  seeAllButton?: ButtonElementProps
   showAddToCart?: boolean
   surface?: 'default' | 'muted'
   colorScheme?: SectionColorScheme
@@ -34,7 +34,7 @@ const slots = defineSlots<{
 
 const { t } = useStoreI18n('components/PageSection/ProductsSlider')
 const localePath = useLocalePath()
-const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
 
 const kind = computed(() => productRailKind(props.products.descriptor))
 
@@ -44,22 +44,22 @@ const label = computed(
 )
 
 /**
- * "See all". Only the operator's own link replaces where it goes; otherwise it
- * is the listing sorted as the rail is (`PRODUCT_LISTING_SORT`), filtered to
- * what is in stock when the rule hides sold-out products
- * (`productRailStockQuery`), whatever words the operator gave it. Without
- * their words it says which listing (what tells three rails on one page
- * apart), and the generic label where there is no listing sort or the link is
- * the operator's.
+ * "See all", the `seeAllButton` part. Only the operator's own link replaces
+ * where it goes; otherwise it is the listing sorted as the rail is
+ * (`PRODUCT_LISTING_SORT`), filtered to what is in stock when the rule hides
+ * sold-out products (`productRailStockQuery`), whatever words the operator
+ * gave it. Without their words it says which listing (what tells three rails
+ * on one page apart), and the generic label where there is no listing sort or
+ * the link is the operator's.
  */
-const cta = computed(() => {
+const seeAll = computed(() => {
   const sort = PRODUCT_LISTING_SORT[kind.value]
   const query = { ...(sort && { sort }), ...productRailStockQuery(props.products.descriptor) }
   const listing = Object.keys(query).length ? localePath({ path: '/products', query }) : localePath('products')
-  return {
-    text: props.ctaText || (sort && !props.ctaLink ? t(`all.${kind.value}`) : t('all_products')),
-    link: props.ctaLink ? linkTo(props.ctaLink) : listing,
-  }
+  return buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(props.surface), {
+    label: sort && !props.seeAllButton?.to ? t(`all.${kind.value}`) : t('all_products'),
+    to: listing,
+  })
 })
 </script>
 
@@ -68,8 +68,7 @@ const cta = computed(() => {
     v-if="products.items.length"
     :heading="label"
     :subheading="subheading"
-    :cta-text="cta.text"
-    :cta-link="cta.link"
+    :button="seeAll"
     :surface="surface"
     :color-scheme="colorScheme"
   >

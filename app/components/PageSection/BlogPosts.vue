@@ -20,8 +20,8 @@ const props = defineProps<{
   eyebrow?: string
   heading?: string
   subheading?: string
-  ctaText?: string
-  ctaLink?: string
+  /** The "see all" `button` part (`static`); hidden, none. */
+  seeAllButton?: ButtonElementProps
   surface?: 'default' | 'muted'
   colorScheme?: SectionColorScheme
   /** What the band lists: the posts, and the rule or hand-picked list they came from. */
@@ -43,6 +43,7 @@ const props = defineProps<{
 const { t } = useStoreI18n('components/PageSection/BlogPosts')
 const localePath = useLocalePath()
 const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
 
 // The name of each post's category is the store's own list of categories:
 // one shared read for every band and page that shows one.
@@ -61,6 +62,15 @@ const allPostsLink = computed(() => {
   return path ? linkTo(path) : localePath('blog')
 })
 
+/**
+ * "See all", the `seeAllButton` part: left empty, all posts, where
+ * `allPostsLink` goes. The feature card draws it as its own button, neutral and
+ * solid at the largest size; the band in its heading row.
+ */
+const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, props.layout === 'feature'
+  ? { color: 'neutral', variant: 'solid', size: 'xl' }
+  : bandButtonLook(props.surface, props.look), { label: t('all_posts'), to: allPostsLink.value }))
+
 const { items, hasMore, loading, added, loadMore: loadNext } = useBlogPostsLoadMore({
   posts: () => props.posts,
   enabled: () => props.loadMore === true,
@@ -75,8 +85,7 @@ const { items, hasMore, loading, added, loadMore: loadNext } = useBlogPostsLoadM
     :heading="heading || title || t('heading')"
     :subheading="subheading"
     :icon="icon"
-    :cta-text="ctaText || t('all_posts')"
-    :cta-link="ctaLink ? linkTo(ctaLink) : allPostsLink"
+    :button="seeAll"
     :color-scheme="colorScheme"
     :posts="posts.items"
     :phone-limit="phoneLimit"
@@ -86,9 +95,8 @@ const { items, hasMore, loading, added, loadMore: loadNext } = useBlogPostsLoadM
     :eyebrow="eyebrow"
     :heading="heading || title || t('heading')"
     :subheading="subheading"
-    :cta-text="ctaText || t('all_posts')"
-    :phone-cta-text="ctaText ? undefined : t('all_short')"
-    :cta-link="ctaLink ? linkTo(ctaLink) : allPostsLink"
+    :button="seeAll"
+    :phone-cta-text="seeAllButton?.label ? undefined : t('all_short')"
     :surface="surface"
     :color-scheme="colorScheme"
     :look="look"

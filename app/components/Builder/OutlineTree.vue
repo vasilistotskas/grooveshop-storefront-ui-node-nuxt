@@ -14,6 +14,7 @@ const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
 const { selected, select } = useBuilderEditorView()
 const assistant = useBuilderAssistantStore()
+const tenantStore = useTenantStore()
 
 /** One row of the outline, as `UTree` takes it. */
 interface OutlineItem {
@@ -45,7 +46,7 @@ const HANDLE = 'data-builder-drag'
 
 const nodes = computed(() => {
   const document = store.opened[props.documentKey]
-  return document ? builderOutline(props.documentKey, document.copy.draft, builderEditorBlocks) : []
+  return document ? builderOutline(props.documentKey, document.copy.draft, builderEditorBlocks, tenantStore.schemaName) : []
 })
 
 /** What the row being dragged may do, while one is. */

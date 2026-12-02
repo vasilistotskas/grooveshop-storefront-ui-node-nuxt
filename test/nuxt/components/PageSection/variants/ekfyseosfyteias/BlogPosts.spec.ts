@@ -37,7 +37,7 @@ const posts = (items: BlogPost[], total = items.length) => ({
 }) as ResolvedQuery<BlogPost, DataDescriptor<'blogPost'>>
 
 const mountPosts = (props: Record<string, unknown> = {}, items: BlogPost[] = POSTS, total = items.length) =>
-  mountSuspended(BlogPosts, { route: false, props: { posts: posts(items, total), ...props } })
+  mountSuspended(BlogPosts, { route: false, props: { posts: posts(items, total), seeAllButton: {}, ...props } })
 
 /**
  * The season cards. The data path is the base band's (the posts arrive
@@ -98,7 +98,7 @@ describe('ekfyseosfyteias blog_posts_grid', () => {
   })
 
   it('heads the band with its own copy and link, else the blog\'s', async () => {
-    const custom = await mountPosts({ heading: 'Δράσεις', subheading: 'Όλο τον χρόνο.', ctaText: 'Όλες οι δράσεις', ctaLink: '/info' })
+    const custom = await mountPosts({ heading: 'Δράσεις', subheading: 'Όλο τον χρόνο.', seeAllButton: { label: 'Όλες οι δράσεις', to: '/info' } })
     expect(custom.find('h2').text()).toBe('Δράσεις')
     expect(custom.text()).toContain('Όλο τον χρόνο.')
     expect(custom.find('a').attributes('href')).toBe('/info')

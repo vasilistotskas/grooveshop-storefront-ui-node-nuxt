@@ -15,17 +15,18 @@ const props = defineProps<{
   eyebrow?: string
   title?: string
   subheading?: string
-  ctaText?: string
-  ctaLink?: string
+  /** The "see all" `button` part: drawn with both its label and its link, `{count}` in its label read as the posts' total. */
+  seeAllButton?: ButtonElementProps
   categories: ResolvedQuery<BlogCategory, DataDescriptor<'blogCategory'>>
   /** `bold`: the bold look (`PageSection/BlogCategoryTilesBold`). */
   look?: 'bold'
 }>()
 
 const { t } = useStoreI18n('components/PageSection/BlogCategoryTiles')
-const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
 
-const { tiles, ctaLabel } = useBlogCategoryTiles(props, count => t('posts', { count }, count))
+const { tiles, seeAllPart } = useBlogCategoryTiles(props, count => t('posts', { count }, count))
+const seeAll = computed(() => buttonElement('seeAllButton', seeAllPart.value, bandButtonLook(undefined)))
 /** This component's texts, for its bold look (`PageSection/BlogCategoryTilesBold`). */
 const texts = (key: string, named: Record<string, unknown> = {}, plural?: number) =>
   plural === undefined ? t(key, named) : t(key, named, plural)
@@ -42,8 +43,7 @@ const texts = (key: string, named: Record<string, unknown> = {}, plural?: number
     :eyebrow="eyebrow"
     :heading="title"
     :subheading="subheading"
-    :cta-text="ctaLabel"
-    :cta-link="ctaLink ? linkTo(ctaLink) : undefined"
+    :button="seeAll"
   >
     <UPageGrid
       as="ul"

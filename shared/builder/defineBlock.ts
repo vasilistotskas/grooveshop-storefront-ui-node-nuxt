@@ -135,12 +135,13 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
   }
 
   const required = [...settings].filter(setting => !config.schema.shape[setting]!.safeParse(undefined).success)
+  const slots = new Set(Object.keys(config.static ?? {}))
   for (const [design, drawn] of Object.entries(config.editor?.designSettings ?? {})) {
     if (!BUILDER_DESIGN_PATTERN.test(design) || (config.designs !== undefined && !config.designs.includes(design))) {
       fail(`editor.designSettings names "${design}", which is not a design that draws the block`)
     }
-    if (new Set(drawn).size !== drawn.length || drawn.some(setting => !settings.has(setting))) {
-      fail(`editor.designSettings.${design} must list distinct settings of the schema`)
+    if (new Set(drawn).size !== drawn.length || drawn.some(setting => !settings.has(setting) && !slots.has(setting))) {
+      fail(`editor.designSettings.${design} must list distinct settings of the schema and static slots`)
     }
     const hidden = required.filter(setting => !drawn.includes(setting))
     if (hidden.length > 0) {

@@ -71,11 +71,22 @@ function outlineNode(
   nodeId: string,
   node: BuilderNode,
   blocks: ReadonlyMap<string, BlockDefinition>,
+  design: string | null | undefined,
   slot?: string,
 ): BuilderOutlineNode {
   const blockType = builderBlockType(node)
   const title = builderNodeTitle(node, blocks)
   const definition = blocks.get(blockType)
+  /**
+   * A static part the store's design does not draw changes nothing on its
+   * pages, so it is left out, as the settings form leaves out a setting the
+   * design does not draw; while it holds a setting (written in another design,
+   * or before the part was one) it stays, to be cleared.
+   */
+  const listed = (childId: string, childSlot: string | undefined) => definition === undefined
+    || childSlot === undefined
+    || builderPartDrawn(definition, childSlot, design)
+    || Object.keys(node.blocks![childId]!.settings).length > 0
   return {
     ref: builderNodeRef(documentKey, nodeId),
     documentKey,
@@ -84,22 +95,27 @@ function outlineNode(
     ...(title !== undefined && { title }),
     hidden: node.disabled === true,
     ...(slot !== undefined && { slot }),
-    children: (node.blockOrder ?? []).map(childId =>
-      outlineNode(documentKey, childId, node.blocks![childId]!, blocks, definition && staticSlotOf(definition, nodeId, childId))),
+    children: (node.blockOrder ?? []).flatMap((childId) => {
+      const childSlot = definition && staticSlotOf(definition, nodeId, childId)
+      return listed(childId, childSlot) ? [outlineNode(documentKey, childId, node.blocks![childId]!, blocks, design, childSlot)] : []
+    }),
   }
 }
 
 /**
  * A document's sections, and the blocks inside each, in their order: what
- * the outline draws for one document. The document is a parsed working copy
- * (`ZodBuilderDraft`), whose orders name every node of their maps.
+ * the outline draws for one document in a store of `design` (its tenant
+ * schema), less the static parts that design does not draw and that hold
+ * nothing. The document is a parsed working copy (`ZodBuilderDraft`), whose
+ * orders name every node of their maps.
  */
 export function builderOutline(
   documentKey: string,
   document: BuilderDocument,
   blocks: ReadonlyMap<string, BlockDefinition>,
+  design?: string | null,
 ): BuilderOutlineNode[] {
-  return document.order.map(id => outlineNode(documentKey, id, document.sections[id]!, blocks))
+  return document.order.map(id => outlineNode(documentKey, id, document.sections[id]!, blocks, design))
 }
 
 /** What dragging one row of the outline may do (`builderOutlineDrag`). */

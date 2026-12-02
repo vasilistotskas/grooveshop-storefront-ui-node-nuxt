@@ -40,7 +40,7 @@ describe('webside blog_categories', () => {
   // Webside's production home sets none of these: its render must stay the
   // bare slider (pinned by the design-render snapshot too).
   it('draws the bare slider, with no band around it, when nothing of the band is set', async () => {
-    const wrapper = await mountBand({ ctaText: 'Όλα' })
+    const wrapper = await mountBand({ seeAllButton: { label: 'Όλα' } })
 
     expect(wrapper.find('section').exists()).toBe(false)
     expect(wrapper.find('h2').exists()).toBe(false)
@@ -48,7 +48,7 @@ describe('webside blog_categories', () => {
   })
 
   it('draws the slider in the shared band with the title, the sub-line and the call to action set', async () => {
-    const wrapper = await mountBand({ title: 'Θέματα', subheading: 'Σύντομα άρθρα.', ctaText: 'Όλα τα άρθρα', ctaLink: '/blog' })
+    const wrapper = await mountBand({ title: 'Θέματα', subheading: 'Σύντομα άρθρα.', seeAllButton: { label: 'Όλα τα άρθρα', to: '/blog' } })
 
     const band = wrapper.get('section')
     expect(band.get('h2').text()).toBe('Θέματα')
@@ -59,7 +59,7 @@ describe('webside blog_categories', () => {
 
   it.each([
     ['a sub-line alone', { subheading: 'Σύντομα άρθρα.' }],
-    ['a call to action alone', { ctaText: 'Όλα τα άρθρα', ctaLink: '/blog' }],
+    ['a call to action alone', { seeAllButton: { label: 'Όλα τα άρθρα', to: '/blog' } }],
   ])('draws the band for %s', async (_, props) => {
     const wrapper = await mountBand(props)
 

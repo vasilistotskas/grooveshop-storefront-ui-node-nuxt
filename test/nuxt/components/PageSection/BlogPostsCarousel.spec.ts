@@ -18,7 +18,7 @@ const posts = (items: BlogPost[]) => ({
 const stubs = { BlogPostCard: { props: ['post'], template: '<article data-test="post">{{ post.id }}</article>' } }
 
 const mountCarousel = (props: Record<string, unknown> = {}) =>
-  mountSuspended(BlogPostsCarousel, { route: false, props: { posts: posts([makeBlogPost({ id: 1 }), makeBlogPost({ id: 2 })]), ...props }, global: { stubs } })
+  mountSuspended(BlogPostsCarousel, { route: false, props: { posts: posts([makeBlogPost({ id: 1 }), makeBlogPost({ id: 2 })]), seeAllButton: {}, ...props }, global: { stubs } })
 
 describe('PageSection/BlogPostsCarousel', () => {
   beforeEach(() => {

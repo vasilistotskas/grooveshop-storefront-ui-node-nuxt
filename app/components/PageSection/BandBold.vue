@@ -4,8 +4,9 @@
  * `PageSection/Band`'s frame with a heavier heading row. The eyebrow in the
  * accent, in capitals; the heading at 26px on a phone and 34px on a desk, at
  * 800; the sub-line on a desk only; "see all" as an accent text link with its
- * arrow, and on a phone where the section asks for it (`phoneCta`): beside
- * the heading, as a full-width button under what the band lists, or nowhere.
+ * arrow (the merchant's colour, style, size or icon draw it as that button instead),
+ * and on a phone where the section asks for it (`phoneCta`): beside the
+ * heading, as a full-width button under what the band lists, or nowhere.
  *
  * Laid out `open` by its shell (`useBandFlow`), bold bands share the page's
  * ground without rules, each spaced from the one above by its top padding;
@@ -17,8 +18,12 @@ const props = withDefaults(defineProps<{
   eyebrow?: string
   heading?: string
   subheading?: string
-  ctaText?: string
-  ctaLink?: string
+  /**
+   * "See all", as drawn: the section's `seeAllButton` part
+   * (`useButtonElement`). With neither colour, style, size nor icon chosen it
+   * is the band's accent text link; a choice draws it as that button.
+   */
+  button?: ButtonElement
   padding?: 'none' | 'sm' | 'md'
   bleed?: boolean
   /** Where the link goes on a phone: beside the heading, under the content as a button, or nowhere. */
@@ -45,7 +50,8 @@ const container = computed(() =>
   props.bleed ? 'div' : resolveComponent('UContainer'),
 )
 
-const hasLink = computed(() => !!(props.ctaText && props.ctaLink))
+/** The band's own text link: the merchant chose neither colour, style, size nor icon. */
+const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize && !props.button.icon)
 </script>
 
 <template>
@@ -83,7 +89,7 @@ const hasLink = computed(() => !!(props.ctaText && props.ctaLink))
     >
       <slot name="header">
         <div
-          v-if="heading || subheading || eyebrow || hasLink"
+          v-if="heading || subheading || eyebrow || button"
           class="
             flex items-center justify-between gap-4
             sm:items-end sm:gap-5
@@ -129,8 +135,9 @@ const hasLink = computed(() => !!(props.ctaText && props.ctaLink))
 
           <!-- A 44px target (WCAG 2.5.5), text alone with its arrow. -->
           <NuxtLink
-            v-if="hasLink"
-            :to="ctaLink"
+            v-if="button && textLink"
+            v-bind="button.mark"
+            :to="button.to"
             class="
               inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-sm
               font-semibold text-accent
@@ -142,16 +149,39 @@ const hasLink = computed(() => !!(props.ctaText && props.ctaLink))
           >
             <template v-if="phoneCtaText">
               <span class="sm:hidden">{{ phoneCtaText }}</span>
-              <span class="max-sm:hidden">{{ ctaText }}</span>
+              <span class="max-sm:hidden">{{ button.label }}</span>
             </template>
             <template v-else>
-              {{ ctaText }}
+              {{ button.label }}
             </template>
             <UIcon
               name="i-lucide-arrow-right"
               class="size-4 shrink-0"
             />
           </NuxtLink>
+          <UButton
+            v-else-if="button"
+            v-bind="button.mark"
+            :to="button.to"
+            :color="button.color"
+            :variant="button.variant"
+            :size="button.size"
+            :icon="button.icon"
+            :trailing-icon="button.ownLook ? 'i-lucide-arrow-right' : undefined"
+            class="
+              min-h-11 shrink-0
+              sm:min-h-0
+            "
+            :class="phoneCta !== 'inline' && 'max-sm:hidden'"
+          >
+            <template v-if="phoneCtaText">
+              <span class="sm:hidden">{{ phoneCtaText }}</span>
+              <span class="max-sm:hidden">{{ button.label }}</span>
+            </template>
+            <template v-else>
+              {{ button.label }}
+            </template>
+          </UButton>
         </div>
       </slot>
 
@@ -160,18 +190,21 @@ const hasLink = computed(() => !!(props.ctaText && props.ctaLink))
       <!-- The phone's link as a full-width button under what the band
            lists, where a thumb finishes reading it. -->
       <UButton
-        v-if="phoneCta === 'below' && hasLink"
-        :to="ctaLink"
-        :label="phoneCtaText || ctaText"
-        color="neutral"
-        variant="outline"
-        size="xl"
-        trailing-icon="i-lucide-arrow-right"
-        class="
-          min-h-12 w-full justify-center text-[0.9375rem] font-semibold
-          text-highlighted
-          sm:hidden
-        "
+        v-if="phoneCta === 'below' && button"
+        v-bind="button.mark"
+        :to="button.to"
+        :label="phoneCtaText || button.label"
+        :color="button.ownLook ? 'neutral' : button.color"
+        :variant="button.ownLook ? 'outline' : button.variant"
+        :size="button.ownSize ? 'xl' : button.size"
+        :icon="button.icon"
+        :trailing-icon="button.ownLook ? 'i-lucide-arrow-right' : undefined"
+        :class="[
+          'min-h-12 w-full justify-center',
+          button.ownSize && 'text-[0.9375rem] font-semibold',
+          button.ownLook && 'text-highlighted',
+          'sm:hidden',
+        ]"
       />
     </component>
   </section>

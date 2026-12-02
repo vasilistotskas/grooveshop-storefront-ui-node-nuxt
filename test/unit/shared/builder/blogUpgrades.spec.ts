@@ -18,11 +18,12 @@ const upgraded = (type: string, settings: Record<string, unknown>) => {
 // The version a version 1 node reaches: the grid went on to 3 when its icon
 // took the builder's list (`upgradeIconSetting`), and each band one further
 // when its choice of ground lost the one it draws by default
-// (`upgradeLeavingOutDefaults`), which leave these alone.
+// (`upgradeLeavingOutDefaults`), and one further when its "see all" link
+// became its part (`upgradeIntoParts`), which leave these settings alone.
 describe.each([
-  ['blog_posts_grid', 'count', 3, 4],
-  ['blog_posts_list', 'pageSize', 3, 3],
-  ['blog_posts_carousel', 'count', 6, 3],
+  ['blog_posts_grid', 'count', 3, 5],
+  ['blog_posts_list', 'pageSize', 3, 4],
+  ['blog_posts_carousel', 'count', 6, 4],
 ] as const)('%s, version 1 to 2', (type, sizeKey, defaultSize, current) => {
   it('turns the category and the size into the descriptor of what it lists, newest first', () => {
     const { node, parsed } = upgraded(type, { categoryId: 5, [sizeKey]: 4, heading: 'Νέα', surface: 'muted' })
@@ -43,10 +44,11 @@ describe.each([
     expect(parsed.success).toBe(true)
   })
 
-  it('keeps the words of the band, which a store may translate', () => {
+  it('keeps the words of the band, which a store may translate, and its link in its part', () => {
     const { node } = upgraded(type, { heading: 'Επικεφαλίδα', subheading: 'Υπότιτλος', ctaText: 'Όλα', ctaLink: { route: '/blog' } })
 
-    expect(node.settings).toMatchObject({ heading: 'Επικεφαλίδα', subheading: 'Υπότιτλος', ctaText: 'Όλα', ctaLink: { route: '/blog' } })
+    expect(node.settings).toMatchObject({ heading: 'Επικεφαλίδα', subheading: 'Υπότιτλος' })
+    expect(node.blocks?.['node-seeAllButton']).toEqual({ type: 'button@1', settings: { label: 'Όλα', to: { route: '/blog' } } })
   })
 })
 
@@ -62,7 +64,7 @@ describe('blog_categories, version 1 to 2', () => {
   it('lists the first ten, as its component drew, and keeps the title', () => {
     const { node, parsed } = upgraded('blog_categories', { title: 'Κατηγορίες' })
 
-    expect(node.type).toBe('blog_categories@3')
+    expect(node.type).toBe('blog_categories@4')
     expect(node.settings).toEqual({ title: 'Κατηγορίες', categories: { limit: 10 } })
     expect(parsed.success).toBe(true)
   })

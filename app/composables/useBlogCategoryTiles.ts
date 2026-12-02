@@ -2,12 +2,12 @@
  * The tiles of `blog_categories`' `tiles` layout, whatever their look
  * (`PageSection/BlogCategoryTiles`, `PageSection/BlogCategoryTilesBold`): each
  * category's icon (`BlogCategory.icon`, else its picture), name, post count and
- * page; and the link's text with `{count}` read as how many posts the
- * categories hold between them («Όλα τα {count} άρθρα»), so the figure never
- * goes stale.
+ * page; and the `seeAllButton` part with `{count}` in its label read as how
+ * many posts the categories hold between them («Όλα τα {count} άρθρα»), so
+ * the figure never goes stale.
  */
 export function useBlogCategoryTiles(
-  props: { categories: ResolvedQuery<BlogCategory, DataDescriptor<'blogCategory'>>, ctaText?: string },
+  props: { categories: ResolvedQuery<BlogCategory, DataDescriptor<'blogCategory'>>, seeAllButton?: ButtonElementProps },
   postsLabel: (count: number) => string,
 ) {
   const { locale, n } = useI18n({ useScope: 'global' })
@@ -22,11 +22,12 @@ export function useBlogCategoryTiles(
     to: localePath({ name: 'blog-category-id-slug', params: { id: category.id, slug: category.slug } }),
   })))
 
-  const ctaLabel = computed(() => {
-    if (!props.ctaText?.includes('{count}')) return props.ctaText
+  const seeAllPart = computed(() => {
+    const part = props.seeAllButton
+    if (!part?.label?.includes('{count}')) return part
     const total = props.categories.items.reduce((sum, category) => sum + category.postCount, 0)
-    return props.ctaText.replaceAll('{count}', n(total))
+    return { ...part, label: part.label.replaceAll('{count}', n(total)) }
   })
 
-  return { tiles, ctaLabel }
+  return { tiles, seeAllPart }
 }

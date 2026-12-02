@@ -14,8 +14,8 @@ const props = withDefaults(defineProps<{
   eyebrow?: string
   heading?: string
   subheading?: string
-  ctaText?: string
-  ctaLink?: string
+  /** The "see all" `button` part (`static`); hidden, none. */
+  seeAllButton?: ButtonElementProps
   /** The design sets the offers on ink; a layout may ask for a lighter ground. */
   surface?: 'default' | 'muted' | 'ink'
   /** What the band shows: the first offers, and how many are running in all. */
@@ -26,9 +26,18 @@ const props = withDefaults(defineProps<{
 
 const { t } = useStoreI18n('components/PageSection/OffersPreview')
 const localePath = useLocalePath()
-const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
 const { copy, isSupported: clipboardSupported } = useClipboard()
 const toast = useToast()
+
+/** The band's ground: the ink band unless a layout asked for a lighter one. */
+const bandSurface = computed(() => props.surface === 'ink' ? 'inverted' : props.surface)
+
+/** "See all", the `seeAllButton` part: left empty, how many offers there are, on the offers page. */
+const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(bandSurface.value), {
+  label: t('all_offers', { count: props.offers.total }, props.offers.total),
+  to: localePath('offers'),
+}))
 
 // Same affordance as the /offers page: a code is copied in one tap
 // rather than selected by hand on a phone.
@@ -44,9 +53,8 @@ function onCopy(code: string) {
     :eyebrow="eyebrow || t('eyebrow')"
     :heading="heading || t('heading')"
     :subheading="subheading"
-    :cta-text="ctaText || t('all_offers', { count: offers.total }, offers.total)"
-    :cta-link="ctaLink ? linkTo(ctaLink) : localePath('offers')"
-    :surface="props.surface === 'ink' ? 'inverted' : props.surface"
+    :button="seeAll"
+    :surface="bandSurface"
     heading-size="lg"
   >
     <ul
