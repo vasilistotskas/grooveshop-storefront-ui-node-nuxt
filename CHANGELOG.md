@@ -1,3 +1,10 @@
+## [3.367.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.367.1...v3.367.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **builder:** read a made part's translations at its block's current version, and give a hashed part id a form no plain id can take ([#563](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/563)) ([f754f9a](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f754f9a9b48ecb23343c97cafe50f93530059442))
+
 ## [3.367.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.367.0...v3.367.1) (2026-12-02)
 
 
