@@ -1,14 +1,26 @@
 import { BUILDER_NODE_ID_MAX_LENGTH } from '../constants/builder'
 import type { BlockDefinition } from '../types/builder'
 
-/** FNV-1a, 64 bits, over the id's characters (an id is ASCII: `BUILDER_NODE_ID_PATTERN`), as 16 hex digits. */
+/**
+ * FNV-1a, 64 bits, over the id's characters (an id is ASCII:
+ * `BUILDER_NODE_ID_PATTERN`), as 16 hex digits. Computed on four 16-bit
+ * limbs, least significant first, so it needs no BigInt (part of the build
+ * targets ES2019, where BigInt literals are not safe) and every intermediate
+ * stays an exact integer.
+ */
 function fnv1a64(text: string): string {
-  let hash = 0xCBF29CE484222325n
-  for (const char of text) {
-    hash ^= BigInt(char.charCodeAt(0))
-    hash = (hash * 0x100000001B3n) & 0xFFFFFFFFFFFFFFFFn
+  // The offset basis 0xcbf29ce484222325 and the prime 0x100000001b3 (= 0x1b3 + 0x100 << 32).
+  let h = [0x2325, 0x8422, 0x9CE4, 0xCBF2]
+  for (let i = 0; i < text.length; i++) {
+    h[0]! ^= text.charCodeAt(i)
+    const [a, b, c, d] = h as [number, number, number, number]
+    const t0 = a * 0x1B3
+    const t1 = b * 0x1B3 + Math.floor(t0 / 0x10000)
+    const t2 = c * 0x1B3 + a * 0x100 + Math.floor(t1 / 0x10000)
+    const t3 = d * 0x1B3 + b * 0x100 + Math.floor(t2 / 0x10000)
+    h = [t0 % 0x10000, t1 % 0x10000, t2 % 0x10000, t3 % 0x10000]
   }
-  return hash.toString(16).padStart(16, '0')
+  return h.toReversed().map(limb => limb.toString(16).padStart(4, '0')).join('')
 }
 
 /**
