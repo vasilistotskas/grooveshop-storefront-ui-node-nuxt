@@ -66,7 +66,7 @@ export function navigationItems(
     const slot = node && !node.disabled ? MENU_SLOTS[parseVersionedType(node.type)?.type ?? ''] : undefined
     if (!node || !slot) continue
     // Parsed props: the blocks' own schemas have already vouched for these shapes.
-    const props = sectionProps(node, registry) as { links?: LinkProps[], columns?: ColumnProps[] }
+    const props = sectionProps(node, id, registry) as { links?: LinkProps[], columns?: ColumnProps[] }
     if (slot === 'footer') {
       items.footer = (props.columns ?? []).flatMap((column) => {
         const children = (column.children ?? []).flatMap(link => visibleLink(link, targets) ?? [])

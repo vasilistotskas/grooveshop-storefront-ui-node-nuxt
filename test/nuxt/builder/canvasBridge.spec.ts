@@ -211,6 +211,21 @@ describe('the canvas bridge', () => {
       }))
     })
 
+    // A static part (a hero's button) marks its own element inside its
+    // section's mark: the innermost mark is picked, and outlined by its own box.
+    it('picks a static part before its section, and outlines its own box', async () => {
+      drawSections({ hero: new DOMRect(0, 0, 800, 400) })
+      const part = document.querySelector('a')!
+      part.setAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE, 'hero-primaryButton')
+      vi.spyOn(part, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 300, 160, 48))
+
+      part.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'hero-primaryButton' })
+
+      expect(tells.mock.calls.map(([event]) => event)).toContainEqual({ channel: BUILDER_CANVAS_CHANNEL, type: 'pick', node: 'hero-primaryButton' })
+      await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ selected: { node: 'hero-primaryButton', x: 40, y: 300, width: 160, height: 48 } }))
+    })
+
     it('says where the sections the assistant changed are, and none once they are not', async () => {
       drawSections({ hero: new DOMRect(0, 0, 800, 400), grid: new DOMRect(0, 400, 800, 300) })
 

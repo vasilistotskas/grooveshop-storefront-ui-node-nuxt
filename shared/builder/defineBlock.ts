@@ -6,6 +6,7 @@ import {
   BLOCK_TYPE_PATTERN,
   BUILDER_DESIGN_PATTERN,
   BUILDER_MAX_NODE_DEPTH,
+  BUILDER_STATIC_SLOT_PATTERN,
 } from '../constants/builder'
 import type { BlockConfig, BlockDefinition, SettingsPointer } from '../types/builder'
 import { dataPointers } from './dataPointers'
@@ -118,6 +119,15 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
     fail('childList props must be distinct and not a setting of the schema')
   }
 
+  for (const slot of Object.keys(config.static ?? {})) {
+    if (!BUILDER_STATIC_SLOT_PATTERN.test(slot)) {
+      fail(`static slot "${slot}" must be a camelCase name of at most 27 characters`)
+    }
+    if (settings.has(slot) || lists.some(([, list]) => list === slot)) {
+      fail(`static slot "${slot}" is a prop of the component already (a setting or a childList)`)
+    }
+  }
+
   for (const setting of config.editor?.title ?? []) {
     if (!settings.has(setting)) {
       fail(`editor.title names "${setting}", which is not a setting of the schema`)
@@ -147,6 +157,7 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
     limits: config.limits ?? {},
     children: config.children ?? { allowed: [] },
     childList: config.childList ?? {},
+    static: config.static ?? {},
     editor: config.editor ?? {},
   }
 }

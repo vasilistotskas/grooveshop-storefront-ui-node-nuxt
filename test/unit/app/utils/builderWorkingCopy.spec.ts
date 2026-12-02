@@ -123,7 +123,7 @@ describe('duplicating a node', () => {
   }
 
   it('puts the copy right after the node, under fresh ids, with its blocks and their translations', () => {
-    const { copy, nodeId } = duplicateNode(page(), 'list', ids())
+    const { copy, nodeId } = duplicateNode(page(), 'list', ids(), blocks)
 
     expect(nodeId).toBe('new1')
     expect(copy.draft.order).toEqual(['top', 'list', 'new1'])
@@ -132,13 +132,13 @@ describe('duplicating a node', () => {
   })
 
   it('copies a block inside its own section', () => {
-    const { copy } = duplicateNode(page(), 'b', ids())
+    const { copy } = duplicateNode(page(), 'b', ids(), blocks)
 
     expect(copy.draft.sections.list!.blockOrder).toEqual(['a', 'b', 'new1'])
   })
 
   it('is refused where the parent holds its most blocks, or the page its most of a type', () => {
-    const full = duplicateNode(page(), 'a', ids()).copy
+    const full = duplicateNode(page(), 'a', ids(), blocks).copy
 
     expect(canDuplicateNode(page(), 'a', blocks)).toBe(true)
     expect(canDuplicateNode(full, 'a', blocks)).toBe(false)

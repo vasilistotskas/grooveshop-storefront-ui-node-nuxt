@@ -108,7 +108,7 @@ describe('a page whose documents hold only the old URLs', () => {
 
     const adapted = legacyImageRefs(parsed, registry)
 
-    expect(sectionProps(only(adapted), registry)).toEqual({
+    expect(sectionProps(only(adapted), 'node', registry)).toEqual({
       artworks: [ok('https://cdn.test/1.jpg')],
       slides: [{ image: ok('https://cdn.test/s.jpg', 'Slide') }],
     })

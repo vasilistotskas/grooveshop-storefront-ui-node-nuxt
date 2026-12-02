@@ -10,15 +10,16 @@
 interface NodePlace {
   node: BuilderNode
   parent?: BuilderNode
+  parentId?: string
   order: string[]
 }
 
-function findIn(container: { order: string[], map: Record<string, BuilderNode> }, nodeId: string, parent?: BuilderNode): NodePlace | undefined {
+function findIn(container: { order: string[], map: Record<string, BuilderNode> }, nodeId: string, parent?: { node: BuilderNode, id: string }): NodePlace | undefined {
   for (const id of container.order) {
     const node = container.map[id]!
-    if (id === nodeId) return { node, parent, order: container.order }
+    if (id === nodeId) return { node, parent: parent?.node, parentId: parent?.id, order: container.order }
     const below = node.blockOrder?.length
-      ? findIn({ order: node.blockOrder, map: node.blocks! }, nodeId, node)
+      ? findIn({ order: node.blockOrder, map: node.blocks! }, nodeId, { node, id })
       : undefined
     if (below) return below
   }
@@ -45,6 +46,17 @@ function allNodes(draft: BuilderDocument): Array<{ id: string, node: BuilderNode
 /** The ids of a node and its siblings, in order: the sections of the document, or the blocks of its parent. */
 export function builderNodeSiblings(copy: BuilderWorkingCopy, nodeId: string): readonly string[] | undefined {
   return placeOf(copy.draft, nodeId)?.order
+}
+
+/**
+ * The slot of the static part `nodeId` is (`BlockConfig.static`), or
+ * `undefined` for a node a merchant added. A part may be hidden, never moved,
+ * duplicated or removed: its section draws it in its own place.
+ */
+export function builderStaticSlot(copy: BuilderWorkingCopy, nodeId: string, blocks: ReadonlyMap<string, BlockDefinition>): string | undefined {
+  const place = placeOf(copy.draft, nodeId)
+  const parent = place?.parent && blocks.get(builderBlockType(place.parent))
+  return parent && place?.parentId ? staticSlotOf(parent, place.parentId, nodeId) : undefined
 }
 
 /** Whether a node can move to place `to` among its siblings (0 is the first), a place other than its own. */
@@ -105,7 +117,7 @@ export function removeNode(copy: BuilderWorkingCopy, nodeId: string): BuilderWor
  */
 export function canDuplicateNode(copy: BuilderWorkingCopy, nodeId: string, blocks: ReadonlyMap<string, BlockDefinition>): boolean {
   const place = placeOf(copy.draft, nodeId)
-  if (!place) return false
+  if (!place || builderStaticSlot(copy, nodeId, blocks) !== undefined) return false
   const parentLimit = place.parent ? blocks.get(builderBlockType(place.parent))?.limits.maxBlocks : undefined
   if (parentLimit !== undefined && place.order.length >= parentLimit) return false
   if (builderListCount(Object.values(copy.draft.sections), blocks) + builderListCount([place.node], blocks) > DATA_LIMITS.maxQueriesPerDocument) return false
@@ -120,18 +132,29 @@ export function canDuplicateNode(copy: BuilderWorkingCopy, nodeId: string, block
 
 /**
  * The copy with a node copied right after it, the nodes below it and their
- * translations with it, under fresh ids (`newId`). Answers the copy and the
- * new node's id.
+ * translations with it, under fresh ids (`newId`); a static part's id is
+ * derived from its copied parent's (`staticChildId`). Answers the copy and
+ * the new node's id.
  */
 export function duplicateNode(
   copy: BuilderWorkingCopy,
   nodeId: string,
   newId: () => string,
+  blocks: ReadonlyMap<string, BlockDefinition>,
 ): { copy: BuilderWorkingCopy, nodeId: string } {
   const next = structuredClone(copy)
   const place = placeOf(next.draft, nodeId)
   if (!place) return { copy, nodeId }
-  const ids = new Map(subtree(place.node, nodeId).map(({ id }) => [id, newId()]))
+  const ids = new Map<string, string>()
+  const name = (node: BuilderNode, id: string, fresh: string): void => {
+    ids.set(id, fresh)
+    const definition = blocks.get(builderBlockType(node))
+    for (const childId of node.blockOrder ?? []) {
+      const slot = definition && staticSlotOf(definition, id, childId)
+      name(node.blocks![childId]!, childId, slot === undefined ? newId() : staticChildId(fresh, slot))
+    }
+  }
+  name(place.node, nodeId, newId())
   const renamed = (node: BuilderNode): BuilderNode => {
     const clone = structuredClone(node)
     if (clone.blockOrder) {
@@ -165,22 +188,22 @@ export function sameWorkingCopy(a: BuilderWorkingCopy, b: BuilderWorkingCopy): b
  * saved by this editor, so it is not opened.
  */
 export function upgradeDraft(draft: BuilderDocument, blocks: ReadonlyMap<string, BlockDefinition>): BuilderDocument | undefined {
-  const upgrade = (node: BuilderNode): BuilderNode | undefined => {
+  const upgrade = (node: BuilderNode, id: string): BuilderNode | undefined => {
     const definition = blocks.get(builderBlockType(node))
     if (!definition) return undefined
     let current: BuilderNode
     try {
-      current = upgradeNode(node, definition)
+      current = upgradeNode(node, definition, id)
     }
     catch {
       return undefined
     }
     if (!current.blockOrder) return current
-    const children = current.blockOrder.map(id => [id, upgrade(current.blocks![id]!)] as const)
+    const children = current.blockOrder.map(childId => [childId, upgrade(current.blocks![childId]!, childId)] as const)
     if (children.some(([, child]) => child === undefined)) return undefined
     return { ...current, blocks: Object.fromEntries(children) as Record<string, BuilderNode> }
   }
-  const sections = draft.order.map(id => [id, upgrade(draft.sections[id]!)] as const)
+  const sections = draft.order.map(id => [id, upgrade(draft.sections[id]!, id)] as const)
   if (sections.some(([, section]) => section === undefined)) return undefined
   return { ...draft, sections: Object.fromEntries(sections) as Record<string, BuilderNode> }
 }
@@ -197,8 +220,8 @@ export function upgradeOverlay(draft: BuilderDocument, overlay: BuilderOverlay, 
     const translated = Object.entries(perNode).flatMap(([nodeId, translations]) => {
       const node = nodes.get(nodeId)
       const definition = node && blocks.get(builderBlockType(node))
-      const upgraded = definition ? upgradeNodeTranslations(node, definition, translations) : translations
-      return Object.keys(upgraded).length === 0 ? [] : [[nodeId, upgraded] as const]
+      const upgraded = definition ? upgradeNodeTranslations(node, nodeId, definition, translations, blocks) : { [nodeId]: translations }
+      return Object.entries(upgraded).filter(([, entries]) => Object.keys(entries).length > 0)
     })
     return translated.length === 0 ? [] : [[locale, Object.fromEntries(translated)] as const]
   })) as BuilderOverlay
@@ -391,7 +414,7 @@ export function builderLibraryOffers(
    */
   const listsOf = (definition: BlockDefinition) => {
     let sample = 0
-    return builderListCount([builderPresetNode(definition, BUILDER_DEFAULT_PRESET, blocks, () => undefined, () => String(++sample))], blocks)
+    return builderListCount([builderPresetNode(definition, BUILDER_DEFAULT_PRESET, blocks, () => undefined, 'sample', () => String(++sample))], blocks)
   }
   return candidates.map((definition) => {
     const limit = definition.limits.maxPerTemplate

@@ -11,13 +11,13 @@ const banner = (extra: Partial<BuilderNode> = {}): BuilderNode => ({ type: 'prom
 
 describe('sectionProps', () => {
   it('is the settings of a node with no children', () => {
-    expect(sectionProps(banner(), registry)).toEqual({ title: 'Sale' })
+    expect(sectionProps(banner(), 'node', registry)).toEqual({ title: 'Sale' })
   })
 
   it('puts the children under the list prop the block names, in order', () => {
     const node = banner({ blocks: { a: item('A'), b: item('B') }, blockOrder: ['b', 'a'] })
 
-    expect(sectionProps(node, registry)).toEqual({ title: 'Sale', items: [{ label: 'B' }, { label: 'A' }] })
+    expect(sectionProps(node, 'node', registry)).toEqual({ title: 'Sale', items: [{ label: 'B' }, { label: 'A' }] })
   })
 
   it('leaves out a disabled child, and a child whose type feeds no list', () => {
@@ -26,11 +26,11 @@ describe('sectionProps', () => {
       blockOrder: ['a', 'b', 'c'],
     })
 
-    expect(sectionProps(node, registry)).toEqual({ title: 'Sale', items: [{ label: 'B' }] })
+    expect(sectionProps(node, 'node', registry)).toEqual({ title: 'Sale', items: [{ label: 'B' }] })
   })
 
   it('has no list prop at all for a block with no children', () => {
-    expect(sectionProps(banner({ blocks: {}, blockOrder: [] }), registry)).not.toHaveProperty('items')
+    expect(sectionProps(banner({ blocks: {}, blockOrder: [] }), 'node', registry)).not.toHaveProperty('items')
   })
 
   it('reads the children of children, each by its own block\'s list', () => {
@@ -44,6 +44,6 @@ describe('sectionProps', () => {
       blockOrder: ['c'],
     }
 
-    expect(sectionProps(node, new Map([row, card, list].map(block => [block.type, block])))).toEqual({ cards: [{ rows: [{ text: 'x' }] }] })
+    expect(sectionProps(node, 'node', new Map([row, card, list].map(block => [block.type, block])))).toEqual({ cards: [{ rows: [{ text: 'x' }] }] })
   })
 })

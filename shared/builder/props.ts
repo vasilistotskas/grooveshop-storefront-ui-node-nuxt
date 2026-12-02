@@ -1,4 +1,5 @@
 import type { BlockDefinition, BuilderNode } from '../types/builder'
+import { staticChildId } from './staticParts'
 import { parseVersionedType } from './upgrade'
 
 /**
@@ -7,25 +8,39 @@ import { parseVersionedType } from './upgrade'
  * (`childList`), in order: the flat props shape the section components
  * were written against, so no component has to read blocks itself.
  *
- * A disabled child is left out, as a hidden slide would be. A block with no
- * children has no list prop at all (an empty list and none render alike).
+ * A static part's props are the prop named by its slot (`static`), and a part
+ * is never in a list.
+ *
+ * A disabled child is left out, as a hidden slide would be, and so is a hidden
+ * part. A block with no children has no list prop at all (an empty list and
+ * none render alike).
  * The node must come from `parseDocument`: its types are known and its
  * settings already match their schemas.
  */
 export function sectionProps(
   node: BuilderNode,
+  id: string,
   registry: ReadonlyMap<string, BlockDefinition>,
 ): Record<string, unknown> {
   const definition = registry.get(parseVersionedType(node.type)?.type ?? '')
   const lists: Record<string, Record<string, unknown>[]> = {}
-  for (const id of node.blockOrder ?? []) {
-    const child = node.blocks?.[id]
+  const parts: Record<string, Record<string, unknown>> = {}
+  const partIds = new Set<string>()
+  for (const slot of Object.keys(definition?.static ?? {})) {
+    const partId = staticChildId(id, slot)
+    const part = node.blocks?.[partId]
+    partIds.add(partId)
+    if (part && !part.disabled) parts[slot] = sectionProps(part, partId, registry)
+  }
+  for (const childId of node.blockOrder ?? []) {
+    if (partIds.has(childId)) continue
+    const child = node.blocks?.[childId]
     const list = definition && child && !child.disabled
       ? definition.childList[parseVersionedType(child.type)?.type ?? '']
       : undefined
     if (list && child) {
-      (lists[list] ??= []).push(sectionProps(child, registry))
+      (lists[list] ??= []).push(sectionProps(child, childId, registry))
     }
   }
-  return { ...node.settings, ...lists }
+  return { ...node.settings, ...lists, ...parts }
 }

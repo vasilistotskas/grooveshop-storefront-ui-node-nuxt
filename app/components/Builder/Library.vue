@@ -79,7 +79,7 @@ async function add(offer: BuilderLibraryOffer): Promise<void> {
   const document = target && store.opened[target.documentKey]
   if (!target || !document || offer.refusal || !store.canEdit) return
   const id = crypto.randomUUID()
-  const node = builderPresetNode(offer.definition, BUILDER_DEFAULT_PRESET, builderEditorBlocks, builderPresetText, () => crypto.randomUUID())
+  const node = builderPresetNode(offer.definition, BUILDER_DEFAULT_PRESET, builderEditorBlocks, builderPresetText, id, () => crypto.randomUUID())
   store.change(target.documentKey, insertNode(document.copy, target, id, node))
   library.close()
   await select(builderNodeRef(target.documentKey, id))

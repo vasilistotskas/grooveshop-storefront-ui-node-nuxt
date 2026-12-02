@@ -55,6 +55,7 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
     ...(Object.keys(definition.data).length > 0 && { data: structuredClone(definition.data) }),
     limits: { ...definition.limits },
     children: { allowed: [...definition.children.allowed], ...(maxDepth === undefined ? {} : { maxDepth }) },
+    ...(Object.keys(definition.static).length > 0 && { static: { ...definition.static } }),
     kinds: [...definition.kinds],
     ...(definition.groups && { groups: [...definition.groups] }),
     ...(definition.templates && { templates: [...definition.templates] }),
@@ -81,8 +82,10 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
  * them outside a block, such as a blog category's icon. All three are part
  * of the hash.
  *
- * Refuses a set that contradicts itself: two blocks of one type, or a
- * block that names as a child a type that is missing or cannot be one.
+ * Refuses a set that contradicts itself: two blocks of one type, a block
+ * that names as a child or as a static part a type that is missing or cannot
+ * be one, a part that has parts of its own, or more parts than `maxBlocks`
+ * holds. Django refuses the same when it reads the catalogue.
  */
 export function buildBlockCatalogue(
   definitions: readonly BlockDefinition[],
@@ -102,6 +105,19 @@ export function buildBlockCatalogue(
       if (!byType.get(child)?.kinds.includes('block')) {
         throw new Error(`${definition.type} allows "${child}" inside it, which is not a defined block of kind "block"`)
       }
+    }
+    for (const [slot, part] of Object.entries(definition.static)) {
+      if (!byType.get(part)?.kinds.includes('block')) {
+        throw new Error(`${definition.type}'s static part "${slot}" is "${part}", which is not a defined block of kind "block"`)
+      }
+      // A part of a part could nest without end, and its id would outgrow BUILDER_NODE_ID_PATTERN.
+      if (Object.keys(byType.get(part)!.static).length > 0) {
+        throw new Error(`${definition.type}'s static part "${slot}" is "${part}", which has static parts of its own`)
+      }
+    }
+    const { maxBlocks } = definition.limits
+    if (maxBlocks !== undefined && Object.keys(definition.static).length > maxBlocks) {
+      throw new Error(`${definition.type} has more static parts than its maxBlocks of ${maxBlocks}`)
     }
   }
   const blocks = [...byType.values()]

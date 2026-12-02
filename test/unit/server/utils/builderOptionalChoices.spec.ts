@@ -31,6 +31,8 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   blog_posts_grid: { '/surface': 'default', '/colorScheme': null, '/phoneLayout': 'row', '/layout': null, '/icon': null, '/look': null },
   blog_posts_list: { '/surface': 'default', '/colorScheme': null },
   business_hours: { '/surface': 'default' },
+  // An element left to the section around it: its look draws it (a hero's main button solid, in an accent shade of its own).
+  button: { '/color': null, '/variant': null, '/size': null, '/icon': null },
   cta_banner: { '/surface': 'default' },
   divider: { '/variant': 'line' },
   faq: { '/surface': 'default' },

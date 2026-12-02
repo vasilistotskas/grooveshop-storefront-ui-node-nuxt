@@ -47,10 +47,8 @@ const FULL = {
   mobileImage: phone,
   imageLink: '/offers',
   showSearch: true,
-  ctaText: 'Δες το κατάστημα',
-  ctaLink: '/products',
-  secondaryCtaText: 'Διάβασε τα άρθρα',
-  secondaryCtaLink: '/blog',
+  primaryButton: { label: 'Δες το κατάστημα', to: '/products' },
+  secondaryButton: { label: 'Διάβασε τα άρθρα', to: '/blog' },
   product,
 }
 
@@ -278,7 +276,7 @@ describe('PageSection/HeroShowcase', () => {
   it('leads an external link to its own address, and localises a store path', async () => {
     const external = 'https://partner.example/offer?ref=webside#top'
 
-    const wrapper = await mountHero({ ctaLink: external, secondaryCtaLink: '/blog', imageLink: external })
+    const wrapper = await mountHero({ primaryButton: { label: 'Δες το κατάστημα', to: external }, imageLink: external })
 
     expect(wrapper.get('a[href="/blog"]').text()).toBe('Διάβασε τα άρθρα')
     const outbound = wrapper.findAll(`a[href="${external}"]`)
@@ -287,7 +285,7 @@ describe('PageSection/HeroShowcase', () => {
   })
 
   it('leaves out a button that has text but no link', async () => {
-    const wrapper = await mountHero({ ctaLink: undefined })
+    const wrapper = await mountHero({ primaryButton: { label: 'Δες το κατάστημα' } })
 
     expect(wrapper.text()).not.toContain('Δες το κατάστημα')
     expect(wrapper.find('a[href="/blog"]').exists()).toBe(true)
@@ -323,7 +321,7 @@ describe('PageSection/HeroShowcase', () => {
     const wrapper = await mountHero({
       eyebrow: undefined, heading: undefined, headingAccent: undefined, subheading: undefined,
       image: undefined, mobileImage: undefined, showSearch: false,
-      ctaText: undefined, secondaryCtaText: undefined, product: undefined,
+      primaryButton: undefined, secondaryButton: undefined, product: undefined,
     })
 
     expect(wrapper.find('section').exists()).toBe(false)
@@ -369,6 +367,23 @@ describe('PageSection/HeroShowcase in its bold look', () => {
     expect(wrapper.get('a[href="/products"]').classes()).toEqual(expect.arrayContaining(['min-h-12', 'bg-(--ui-secondary-deep)', 'text-(--ui-on-secondary-deep)', 'font-bold']))
     expect(second!.props('trailingIcon')).toBeUndefined()
     expect(wrapper.get('a[href="/blog"]').classes()).toEqual(expect.arrayContaining(['min-h-12', 'text-accent']))
+  })
+
+  // A button is a `button` element: what the merchant set wins, and the look
+  // dresses only a button left to it (its shade and arrow would fight the choice).
+  it('draws a button as the merchant set it, without the look\'s own dress', async () => {
+    const wrapper = await mountHero({
+      look: 'bold',
+      primaryButton: { label: 'Δες το κατάστημα', to: '/products', color: 'neutral', variant: 'soft', size: 'md', icon: 'i-lucide-zap' },
+    })
+
+    const [main] = wrapper.findAllComponents({ name: 'UButton' })
+    expect(main!.props()).toMatchObject({ color: 'neutral', variant: 'soft', size: 'md', icon: 'i-lucide-zap' })
+    expect(main!.props('trailingIcon')).toBeUndefined()
+    expect(wrapper.get('a[href="/products"]').classes()).not.toContain('bg-(--ui-secondary-deep)')
+    // A size the merchant chose is not overridden by the look's own type and padding.
+    expect(wrapper.get('a[href="/products"]').classes()).not.toContain('text-[0.9375rem]')
+    expect(wrapper.get('a[href="/blog"]').classes()).toContain('text-[0.9375rem]')
   })
 
   it('centres the copy against the picture and the product on a desk', async () => {

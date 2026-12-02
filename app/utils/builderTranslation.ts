@@ -59,29 +59,40 @@ export function builderTranslatedSettings(settings: Readonly<Record<string, unkn
 }
 
 /**
- * A node's translations into one language, once its block's upgrades have run.
- * What a language reads is the upgrade of its own settings, so a translation
- * follows whatever an upgrade does to its setting (a rename, a merge, the
- * setting taken out) and no upgrade has to state it. An entry is kept where the
- * language reads something other than the draft's upgraded text, or where it
- * already translated that setting; a new entry that only repeats the draft's
- * text is left out, since the setting falls back to that text anyway. Django
- * does the same when it writes the upgrades into what is stored
+ * A node's translations into one language, once its block's upgrades have run,
+ * by node id: the node's own, and those of the static parts an upgrade made
+ * (a setting it moved into a part takes its translations along). What a
+ * language reads is the upgrade of its own settings, so a translation follows
+ * whatever an upgrade does to its setting (a rename, a merge, a move into a
+ * part, the setting taken out) and no upgrade has to state it. An entry is kept
+ * where the language reads something other than the draft's upgraded text, or
+ * where the node already translated that setting; a new entry that only
+ * repeats the draft's text is left out, since the setting falls back to that
+ * text anyway. A node left with no entry is left out. Django does the same
+ * when it writes the upgrades into what is stored
  * (`src/builder/block_upgrades.py`), held to `upgrade-cases.json`.
  */
 export function upgradeNodeTranslations(
   node: BuilderNode,
+  id: string,
   definition: Pick<BlockDefinition, 'type' | 'version' | 'upgrade' | 'translatable'>,
   translations: Readonly<Record<string, unknown>>,
-): Readonly<Record<string, unknown>> {
-  const upgraded = upgradeNode(node, definition)
-  if (upgraded === node) return translations
-  const translated = upgradeNode({ ...node, settings: builderTranslatedSettings(node.settings, translations) }, definition)
-  return Object.fromEntries(definition.translatable.flatMap((pointer) => {
-    const value = valueAtPointer(translated.settings, pointer)
-    const repeatsDraft = JSON.stringify(value) === JSON.stringify(valueAtPointer(upgraded.settings, pointer))
-    return isEmptyValue(value) || (repeatsDraft && !(pointer in translations)) ? [] : [[pointer, value]]
-  }))
+  blocks: ReadonlyMap<string, Pick<BlockDefinition, 'translatable'>>,
+): Readonly<Record<string, Readonly<Record<string, unknown>>>> {
+  const upgraded = upgradeNode(node, definition, id)
+  if (upgraded === node) return { [id]: translations }
+  const translated = upgradeNode({ ...node, settings: builderTranslatedSettings(node.settings, translations) }, definition, id)
+  const moved = (pointers: readonly SettingsPointer[], read: BuilderNode, draft: BuilderNode | undefined, kept: Readonly<Record<string, unknown>>) =>
+    Object.fromEntries(pointers.flatMap((pointer) => {
+      const value = valueAtPointer(read.settings, pointer)
+      const repeatsDraft = JSON.stringify(value) === JSON.stringify(draft && valueAtPointer(draft.settings, pointer))
+      return isEmptyValue(value) || (repeatsDraft && !(pointer in kept)) ? [] : [[pointer, value]]
+    }))
+  const made = Object.entries(translated.blocks ?? {}).filter(([childId]) => !node.blocks?.[childId])
+  return Object.fromEntries([
+    [id, moved(definition.translatable, translated, upgraded, translations)] as const,
+    ...made.map(([childId, child]) => [childId, moved(blocks.get(builderBlockType(child))?.translatable ?? [], child, upgraded.blocks?.[childId], {})] as const),
+  ].filter(([, entries]) => Object.keys(entries).length > 0))
 }
 
 /**

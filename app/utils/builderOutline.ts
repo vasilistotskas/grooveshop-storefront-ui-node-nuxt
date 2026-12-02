@@ -14,6 +14,8 @@ export interface BuilderOutlineNode {
   title?: string
   /** Hidden from shoppers (`disabled`), but kept in the document. */
   hidden: boolean
+  /** The slot of its parent it fills, for a static part (`BlockConfig.static`): never dragged. */
+  slot?: string
   children: BuilderOutlineNode[]
 }
 
@@ -69,9 +71,11 @@ function outlineNode(
   nodeId: string,
   node: BuilderNode,
   blocks: ReadonlyMap<string, BlockDefinition>,
+  slot?: string,
 ): BuilderOutlineNode {
   const blockType = builderBlockType(node)
   const title = builderNodeTitle(node, blocks)
+  const definition = blocks.get(blockType)
   return {
     ref: builderNodeRef(documentKey, nodeId),
     documentKey,
@@ -79,7 +83,9 @@ function outlineNode(
     blockType,
     ...(title !== undefined && { title }),
     hidden: node.disabled === true,
-    children: (node.blockOrder ?? []).map(childId => outlineNode(documentKey, childId, node.blocks![childId]!, blocks)),
+    ...(slot !== undefined && { slot }),
+    children: (node.blockOrder ?? []).map(childId =>
+      outlineNode(documentKey, childId, node.blocks![childId]!, blocks, definition && staticSlotOf(definition, nodeId, childId))),
   }
 }
 

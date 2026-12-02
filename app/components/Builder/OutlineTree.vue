@@ -9,7 +9,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useStoreI18n('components/Builder/OutlineTree')
-const { blockLabel } = useBuilderLabels()
+const { blockLabel, partLabel } = useBuilderLabels()
 const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
 const { selected, select } = useBuilderEditorView()
@@ -22,6 +22,8 @@ interface OutlineItem {
   icon: string
   /** The block's own name, when the row is named by the node's title instead. */
   blockName?: string
+  /** A static part of its section: it has no drag handle. */
+  part: boolean
   hidden: boolean
   /** Django refused the last save because of this node. */
   problem: boolean
@@ -35,6 +37,8 @@ interface OutlineItem {
 /** A section of the page, and a block inside one. */
 const SECTION_ICON = 'i-lucide-panel-top'
 const BLOCK_ICON = 'i-lucide-square-dot'
+/** A static part: a fixed piece of its section. */
+const PART_ICON = 'i-lucide-pin'
 
 /** The attribute of a row's drag handle, which names the row's node (`builderNodeRef`). */
 const HANDLE = 'data-builder-drag'
@@ -50,9 +54,10 @@ const drag = shallowRef<BuilderOutlineDrag & { ref: string }>()
 function toItem(node: BuilderOutlineNode, problems: ReadonlySet<string>, depth = 0): OutlineItem {
   return {
     id: node.ref,
-    label: node.title ?? blockLabel(node.blockType),
-    icon: depth === 0 ? SECTION_ICON : BLOCK_ICON,
-    ...(node.title !== undefined && { blockName: blockLabel(node.blockType) }),
+    label: node.slot !== undefined ? partLabel(node.slot) : node.title ?? blockLabel(node.blockType),
+    icon: node.slot !== undefined ? PART_ICON : depth === 0 ? SECTION_ICON : BLOCK_ICON,
+    ...(node.slot === undefined && node.title !== undefined && { blockName: blockLabel(node.blockType) }),
+    part: node.slot !== undefined,
     hidden: node.hidden,
     problem: problems.has(node.nodeId),
     assistant: node.nodeId === assistantNode.value,
@@ -161,7 +166,7 @@ watch(reducedMotion, () => option('animation', animation()))
       <!-- The grip shows where a row is held: on hover, and always on a touch screen. -->
       <template #item-leading="{ item }">
         <span
-          v-if="store.canEdit"
+          v-if="store.canEdit && !item.part"
           :[HANDLE]="item.id"
           aria-hidden="true"
           class="

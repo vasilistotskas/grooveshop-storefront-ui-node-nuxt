@@ -42,10 +42,9 @@ const props = withDefaults(defineProps<{
   showSearch?: boolean
   /** The search field's own question, in place of the store search's wording. */
   searchPlaceholder?: string
-  ctaText?: string
-  ctaLink?: string
-  secondaryCtaText?: string
-  secondaryCtaLink?: string
+  /** The `button` parts, read by `useHeroShowcase`. */
+  primaryButton?: ButtonElementProps
+  secondaryButton?: ButtonElementProps
   product?: ResolvedRef<ProductCard>
   showAddToCart?: boolean
   colorScheme?: SectionColorScheme
@@ -203,16 +202,18 @@ const searchField = useSearchFieldPart()
              and the row never outgrows the screen. -->
         <UButton
           v-for="button in buttons"
-          :key="button.variant"
+          :key="button.slot"
+          v-bind="button.mark"
           :to="button.to"
           :variant="button.variant"
-          color="secondary"
-          size="xl"
+          :color="button.color"
+          :size="button.size"
+          :icon="button.icon"
           class="
             min-h-12 min-w-0 flex-1 justify-center
-            max-sm:px-2 max-sm:text-sm
             sm:min-h-0 sm:flex-none
           "
+          :class="button.ownSize ? 'max-sm:px-2 max-sm:text-sm' : undefined"
         >
           <span class="text-center text-balance wrap-break-word">{{ button.label }}</span>
         </UButton>

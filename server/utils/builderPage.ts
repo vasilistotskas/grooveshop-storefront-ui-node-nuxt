@@ -38,7 +38,7 @@ export async function renderBuilderPage(
     ...(document.settings && { settings: document.settings }),
     sections: document.order.map((id) => {
       const node = document.sections[id]!
-      return { id, componentType: parseVersionedType(node.type)!.type, props: sectionProps(node, builderBlocks) }
+      return { id, componentType: parseVersionedType(node.type)!.type, props: sectionProps(node, id, builderBlocks) }
     }),
   }
 }

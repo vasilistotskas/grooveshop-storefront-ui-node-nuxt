@@ -77,6 +77,10 @@ describe('builderTranslatedSettings', () => {
 })
 
 describe('upgradeNodeTranslations', () => {
+  /** The node's own translations after the upgrade (`n` is its id). */
+  const movedTranslations = (n: BuilderNode, definition: BlockDefinition, translations: Record<string, unknown>) =>
+    upgradeNodeTranslations(n, 'n', definition, translations, new Map())['n'] ?? {}
+
   /** A band that had a `title` beside its `heading`, which won when both were set: one `heading` now. */
   const banner = defineBlock({
     type: 'banner',
@@ -93,38 +97,38 @@ describe('upgradeNodeTranslations', () => {
   })
 
   it('moves a translation with the setting the upgrade renames', () => {
-    expect(upgradeNodeTranslations(node('banner@1', { title: 'Νέα' }), banner, { '/title': 'New' })).toEqual({ '/heading': 'New' })
+    expect(movedTranslations(node('banner@1', { title: 'Νέα' }), banner, { '/title': 'New' })).toEqual({ '/heading': 'New' })
   })
 
   it('keeps what the language reads when the upgrade merges two settings', () => {
     const both = node('banner@1', { title: 'Τίτλος', heading: 'Επικεφαλίδα' })
 
     // The heading won, in the draft's text, so the title's translation was never read.
-    expect(upgradeNodeTranslations(both, banner, { '/title': 'Title' })).toEqual({})
-    expect(upgradeNodeTranslations(both, banner, { '/title': 'Title', '/heading': 'Heading' })).toEqual({ '/heading': 'Heading' })
+    expect(movedTranslations(both, banner, { '/title': 'Title' })).toEqual({})
+    expect(movedTranslations(both, banner, { '/title': 'Title', '/heading': 'Heading' })).toEqual({ '/heading': 'Heading' })
   })
 
   it('drops a translation of a setting the upgrade takes out', () => {
-    expect(upgradeNodeTranslations(node('banner@1', { dropped: 'Α', note: 'Β' }), banner, { '/dropped': 'A', '/note': 'B' })).toEqual({ '/note': 'B' })
+    expect(movedTranslations(node('banner@1', { dropped: 'Α', note: 'Β' }), banner, { '/dropped': 'A', '/note': 'B' })).toEqual({ '/note': 'B' })
   })
 
   it('leaves out an entry that only repeats the draft\'s text, and keeps one that was already there', () => {
-    expect(upgradeNodeTranslations(node('banner@1', { title: 'Same' }), banner, { '/title': 'Same' })).toEqual({})
-    expect(upgradeNodeTranslations(node('banner@1', { note: 'Same' }), banner, { '/note': 'Same' })).toEqual({ '/note': 'Same' })
+    expect(movedTranslations(node('banner@1', { title: 'Same' }), banner, { '/title': 'Same' })).toEqual({})
+    expect(movedTranslations(node('banner@1', { note: 'Same' }), banner, { '/note': 'Same' })).toEqual({ '/note': 'Same' })
   })
 
   it('reads a setting inside an object by its whole pointer', () => {
-    expect(upgradeNodeTranslations(node('banner@1', { prompt: { text: 'Δείτε' } }), banner, { '/prompt/text': 'See' })).toEqual({ '/prompt/text': 'See' })
+    expect(movedTranslations(node('banner@1', { prompt: { text: 'Δείτε' } }), banner, { '/prompt/text': 'See' })).toEqual({ '/prompt/text': 'See' })
   })
 
   it('takes out an empty translation, which says nothing', () => {
-    expect(upgradeNodeTranslations(node('banner@1', { note: 'Β' }), banner, { '/note': '' })).toEqual({})
+    expect(movedTranslations(node('banner@1', { note: 'Β' }), banner, { '/note': '' })).toEqual({})
   })
 
   it('returns the translations of a node already current as they are', () => {
     const translations = { '/heading': 'Now', '/stale': 'kept' }
 
-    expect(upgradeNodeTranslations(node('banner@2', { heading: 'Τώρα' }), banner, translations)).toBe(translations)
+    expect(movedTranslations(node('banner@2', { heading: 'Τώρα' }), banner, translations)).toBe(translations)
   })
 })
 

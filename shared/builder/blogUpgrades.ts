@@ -1,4 +1,4 @@
-import type { BlockUpgrade } from '../types/builder'
+import type { BodyUpgrade } from '../types/builder'
 
 /**
  * The upgrades that move the blog's bands onto a data setting
@@ -12,7 +12,7 @@ import type { BlockUpgrade } from '../types/builder'
  * A band that named no size had the component's own, which `defaultLimit`
  * states; a size above what a list may carry is cut to it.
  */
-export function upgradeBlogRail(defaultLimit: number, maxLimit: number): BlockUpgrade {
+export function upgradeBlogRail(defaultLimit: number, maxLimit: number): BodyUpgrade {
   return ({ settings, ...body }) => {
     const { categoryId, count, pageSize, ...kept } = settings
     const size = [pageSize, count].find((value): value is number => typeof value === 'number') ?? defaultLimit
@@ -27,6 +27,6 @@ export function upgradeBlogRail(defaultLimit: number, maxLimit: number): BlockUp
 }
 
 /** Version 1 of the blog's categories band, which drew the first `limit` of them (its component's page size): the same, as a list it can be told the size of. */
-export function upgradeBlogCategories(limit: number): BlockUpgrade {
+export function upgradeBlogCategories(limit: number): BodyUpgrade {
   return ({ settings, ...body }) => ({ ...body, settings: { ...settings, categories: { limit } } })
 }

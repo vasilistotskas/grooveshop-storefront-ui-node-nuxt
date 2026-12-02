@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest'
+import * as z from 'zod'
+import { builderPresetNode } from '~/utils/builderLibrary'
+import { builderOutline } from '~/utils/builderOutline'
+import { upgradeNodeTranslations } from '~/utils/builderTranslation'
+import { builderStaticSlot, canDuplicateNode, duplicateNode, upgradeOverlay } from '~/utils/builderWorkingCopy'
+import { defineBlock } from '~~/shared/builder/defineBlock'
+import { upgradeIntoParts } from '~~/shared/builder/partUpgrades'
+import { BUILDER_DEFAULT_PRESET } from '~~/shared/constants/builderEditor'
+import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
+import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
+
+/** The editor's side of a section's static parts: made with it, copied with it, never moved or removed. */
+const button = defineBlock({
+  type: 'button',
+  version: 1,
+  kinds: ['block'],
+  schema: z.object({ label: z.string().optional() }),
+  translatable: ['/label'],
+  presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {} }],
+})
+const showcase = defineBlock({
+  type: 'showcase',
+  version: 2,
+  kinds: ['section'],
+  schema: z.object({ heading: z.string().optional() }),
+  translatable: ['/heading'],
+  static: { primaryButton: 'button' },
+  upgrade: { 1: upgradeIntoParts({ primaryButton: { type: 'button@1', settings: { label: 'ctaText' } } }) },
+  presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {} }],
+})
+const blocks = new Map<string, BlockDefinition>([button, showcase].map(block => [block.type, block]))
+
+const page = (): BuilderWorkingCopy => ({
+  draft: {
+    sections: {
+      s: { type: 'showcase@2', settings: { heading: 'Νέα' }, blocks: { 's-primaryButton': { type: 'button@1', settings: { label: 'Αγορά' } } }, blockOrder: ['s-primaryButton'] },
+    },
+    order: ['s'],
+  },
+  i18n: { en: { 's': { '/heading': 'New' }, 's-primaryButton': { '/label': 'Shop' } } },
+})
+
+describe('a static part in the editor', () => {
+  it('is told apart from a section and from a block a merchant added', () => {
+    expect(builderStaticSlot(page(), 's-primaryButton', blocks)).toBe('primaryButton')
+    expect(builderStaticSlot(page(), 's', blocks)).toBeUndefined()
+  })
+
+  it('arrives with a new section, under the id derived from the section\'s', () => {
+    const node = builderPresetNode(showcase, BUILDER_DEFAULT_PRESET, blocks, () => undefined, 'n', () => 'fresh')
+
+    expect(node.blockOrder).toEqual(['n-primaryButton'])
+    expect(node.blocks!['n-primaryButton']).toEqual({ type: 'button@1', settings: {} })
+  })
+
+  it('is copied with its section, under the copy\'s derived id, with its translations', () => {
+    const { copy, nodeId } = duplicateNode(page(), 's', () => 'c', blocks)
+
+    expect(nodeId).toBe('c')
+    expect(copy.draft.sections.c!.blockOrder).toEqual(['c-primaryButton'])
+    expect(copy.i18n.en!['c-primaryButton']).toEqual({ '/label': 'Shop' })
+  })
+
+  it('is never copied on its own', () => {
+    expect(canDuplicateNode(page(), 's-primaryButton', blocks)).toBe(false)
+    expect(canDuplicateNode(page(), 's', blocks)).toBe(true)
+  })
+
+  it('is listed in the outline by its slot', () => {
+    const [section] = builderOutline('page:x', page().draft, blocks)
+
+    expect(section!.slot).toBeUndefined()
+    expect(section!.children.map(({ nodeId, slot }) => ({ nodeId, slot }))).toEqual([{ nodeId: 's-primaryButton', slot: 'primaryButton' }])
+  })
+})
+
+describe('translations moved into a part', () => {
+  const stored: BuilderNode = { type: 'showcase@1', settings: { heading: 'Νέα', ctaText: 'Αγορά' } }
+
+  it('follow the setting from the section to its part', () => {
+    expect(upgradeNodeTranslations(stored, 's', showcase, { '/heading': 'New', '/ctaText': 'Shop' }, blocks))
+      .toEqual({ 's': { '/heading': 'New' }, 's-primaryButton': { '/label': 'Shop' } })
+  })
+
+  it('leave out a part whose text only repeats the draft\'s', () => {
+    expect(upgradeNodeTranslations(stored, 's', showcase, { '/ctaText': 'Αγορά' }, blocks)).toEqual({})
+  })
+
+  it('move the same way in a stored overlay', () => {
+    const draft = { sections: { s: stored }, order: ['s'] }
+
+    expect(upgradeOverlay(draft, { en: { s: { '/heading': 'New', '/ctaText': 'Shop' } } }, blocks))
+      .toEqual({ en: { 's': { '/heading': 'New' }, 's-primaryButton': { '/label': 'Shop' } } })
+  })
+})

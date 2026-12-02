@@ -49,10 +49,13 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   function boxOf(node: string | null): BuilderCanvasBox | null {
     const element = node ? sectionOf(node) : null
     if (!node || !element) return null
-    // The mark is `display: contents`: the section is the box of what it holds.
+    // A static part marks its own element, which has a box. A section's mark
+    // is `display: contents`, which has none: the section is the box of what
+    // it holds.
+    const own = element.getBoundingClientRect()
     const range = document.createRange()
     range.selectNodeContents(element)
-    const { x, y, width, height } = range.getBoundingClientRect()
+    const { x, y, width, height } = own.width > 0 || own.height > 0 ? own : range.getBoundingClientRect()
     // What overflows sideways (a row that scrolls) is not in view: the box is
     // what the frame shows, so its outline and insert points stay on screen.
     const left = Math.max(x, 0)
