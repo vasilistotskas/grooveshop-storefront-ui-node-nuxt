@@ -1,6 +1,6 @@
 overrides:
-  # All overrides live here — pnpm 11 silently ignores
-  # `pnpm.overrides` in package.json. Pin via `<vulnerable':
+  # All overrides live here: pnpm does not read the `pnpm` field of
+  # package.json (it warns and ignores it). Pin via `<vulnerable':
   # '>=patched'` so a future native bump is still allowed once
   # all consumers catch up.
 
