@@ -30,9 +30,15 @@ jobs:
           # The $owner, $name and $number in the query are GraphQL variables, not the shell's.
           # shellcheck disable=SC2016
           closer=$(gh api graphql \
-            -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{closer{__typename ... on PullRequest{merged}}}}}}}}' \
+            -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){state stateReason timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{closer{__typename ... on PullRequest{merged}}}}}}}}' \
             -f owner="${REPO%/*}" -f name="${REPO#*/}" -F number="$NUMBER" \
-            --jq '.data.repository.issue.timelineItems.nodes[0].closer | if . == null then "none" elif .__typename == "PullRequest" and .merged then "merged-pull-request" else .__typename end')
+            --jq '.data.repository.issue | if .state != "CLOSED" or .stateReason != "COMPLETED" then "settled" else (.timelineItems.nodes[0].closer | if . == null then "none" elif .__typename == "PullRequest" and .merged then "merged-pull-request" else .__typename end) end')
+          # Read now, not from the event: an issue reopened, or closed again as
+          # not planned or duplicate, since this run was queued is left as it is.
+          if [ "$closer" = "settled" ]; then
+            echo "The issue is no longer closed as completed."
+            exit 0
+          fi
           if [ "$closer" = "merged-pull-request" ]; then
             echo "Closed by its merged pull request."
             exit 0
