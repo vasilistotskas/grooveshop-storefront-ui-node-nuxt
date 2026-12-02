@@ -1,3 +1,10 @@
+# [3.368.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.367.2...v3.368.0) (2026-12-02)
+
+
+### Features
+
+* **builder:** the product and blog bands' "see all" link as a button part ([#573](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/573)) ([e313f57](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/e313f5728b41a8eff08f110b21d60fcb241241b1)), closes [#556](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/556) [#569](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/569) [vasilistotskas/grooveshop-agent-gateway#256](https://github.com/vasilistotskas/grooveshop-agent-gateway/issues/256)
+
 ## [3.367.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.367.1...v3.367.2) (2026-12-02)
 
 
