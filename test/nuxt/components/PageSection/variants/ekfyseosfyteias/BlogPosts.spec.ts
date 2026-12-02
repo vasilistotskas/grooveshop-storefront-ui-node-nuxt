@@ -122,7 +122,9 @@ describe('ekfyseosfyteias blog_posts_grid', () => {
       expect(own.find('section > div > div a').attributes('href')).toBe('/en/blog/category/5/events?page=2#top')
       expect(external.find('section > div > div a').attributes('href')).toBe('https://example.org/stories')
       expect(fallback.find('section > div > div a').attributes('href')).toBe('/en/blog')
-      expect(fallback.findAll('ol a').map(a => a.attributes('href')).every(href => href?.startsWith('/en/blog/post/'))).toBe(true)
+      const postLinks = fallback.findAll('ol a').map(a => a.attributes('href'))
+      expect(postLinks).toHaveLength(POSTS.length)
+      expect(postLinks.every(href => href?.startsWith('/en/blog/post/'))).toBe(true)
     }
     finally {
       await i18n.setLocale('el')
