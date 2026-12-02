@@ -33,8 +33,6 @@ const props = defineProps<{
   loadMore?: boolean
 }>()
 
-const BLOG_PATH = '/blog'
-
 const SEASON_BY_MONTH = [
   'winter',
   'winter',
@@ -52,7 +50,7 @@ const SEASON_BY_MONTH = [
 
 const { t, locale } = useStoreI18n('components/PageSection/variants/ekfyseosfyteias/BlogPosts')
 const { blogPostUrl } = useUrls()
-const linkTo = useLinkTo()
+const localePath = useLocalePath()
 const buttonElement = useButtonElement()
 
 /**
@@ -62,7 +60,7 @@ const buttonElement = useButtonElement()
  */
 const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, { color: 'neutral', variant: 'link', size: 'md' }, {
   label: t('all_posts'),
-  to: linkTo(BLOG_PATH),
+  to: localePath('blog'),
 }))
 
 const { items, hasMore, loading, added, loadMore: loadNext } = useBlogPostsLoadMore({
@@ -80,7 +78,7 @@ const cards = computed(() => items.value.map(post => ({
   season: post.publishedAt
     ? t(`seasons.${SEASON_BY_MONTH[new Date(post.publishedAt).getUTCMonth()]}`)
     : undefined,
-  url: blogPostUrl(post.id, post.slug),
+  url: localePath({ path: blogPostUrl(post.id, post.slug) }),
 })))
 </script>
 

@@ -17,6 +17,7 @@ const PAGE_SIZE = 10
 
 const { t, locale } = useStoreI18n('components/variants/ekfyseosfyteias/Storefront/BlogIndex')
 const { blogPostUrl } = useUrls()
+const localePath = useLocalePath()
 
 useSeoMeta({
   description: t('description'),
@@ -49,7 +50,7 @@ const breadcrumb = computed(() => [
 
 const cards = computed(() => (posts.value?.results ?? []).map(post => ({
   id: post.id,
-  url: blogPostUrl(post.id, post.slug),
+  url: localePath({ path: blogPostUrl(post.id, post.slug) }),
   title: extractTranslated(post, 'title', locale.value) ?? '',
   excerpt: extractTranslated(post, 'subtitle', locale.value) ?? '',
   image: post.mainImagePath,

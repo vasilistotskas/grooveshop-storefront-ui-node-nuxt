@@ -184,7 +184,7 @@ const numeral = (index: number) => index < 12 ? t(`numerals.${index + 1}`) : Str
               class="mt-auto flex"
             >
               <PageSectionVariantsEkfyseosfyteiasLink
-                :to="prompt.ctaLink"
+                :to="linkTo(prompt.ctaLink)"
                 look="apricot"
                 class="w-full justify-center"
               >

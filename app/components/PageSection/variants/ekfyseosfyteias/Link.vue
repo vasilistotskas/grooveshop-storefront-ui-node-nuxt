@@ -8,12 +8,15 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * ink).
  *
  * Shared by the section bands rather than written ten times, so the
- * touch target, the focus ring and the destination handling (a path
- * gets the locale prefix, an `https:` URL is left alone) are decided
- * once. The ink pill is `--fy-text` on `--fy-ground`, which is ink on
- * paper in light mode and paper on ink in dark.
+ * touch target and the focus ring are decided once. The destination is
+ * resolved by its caller, once: a link the store wrote through `useLinkTo`
+ * (a path gets the locale prefix, an `https:` URL is left alone), a page of
+ * the store through `localePath`, a part's button as `useButtonElement` gave
+ * it. The ink pill is `--fy-text` on `--fy-ground`, which is ink on paper in
+ * light mode and paper on ink in dark.
  */
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
+  /** Where it goes, already resolved: in the page's language, or someone else's `https:` URL as it is. */
   to: string
   look?: 'ink' | 'outline' | 'apricot' | 'text' | 'plain'
   arrow?: boolean
@@ -21,10 +24,6 @@ const props = withDefaults(defineProps<{
   look: 'text',
   arrow: false,
 })
-
-const linkTo = useLinkTo()
-
-const target = computed(() => linkTo(props.to))
 
 const LOOKS = {
   ink: `
@@ -58,7 +57,7 @@ const LOOKS = {
 
 <template>
   <NuxtLink
-    :to="target"
+    :to="to"
     class="
       inline-flex items-center gap-2.5
       focus-visible:outline-3 focus-visible:outline-offset-3

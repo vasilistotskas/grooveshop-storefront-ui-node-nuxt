@@ -109,6 +109,26 @@ describe('ekfyseosfyteias blog_posts_grid', () => {
     expect([link.text(), link.attributes('href')]).toEqual([COPY.allPosts, '/blog'])
   })
 
+  // Resolved once, by `useButtonElement`: a second resolution would rely on `localePath` taking its own output back.
+  it('sends the part\'s link to the page in the shopper\'s language once, and someone else\'s https page as it is', async () => {
+    setTenant({ availableLocales: ['el', 'en'] })
+    const i18n = useNuxtApp().$i18n
+    await i18n.setLocale('en')
+    try {
+      const own = await mountPosts({ seeAllButton: { label: 'Events', to: '/blog/category/5/events?page=2#top' } })
+      const external = await mountPosts({ seeAllButton: { label: 'Partner', to: 'https://example.org/stories' } })
+      const fallback = await mountPosts()
+
+      expect(own.find('section > div > div a').attributes('href')).toBe('/en/blog/category/5/events?page=2#top')
+      expect(external.find('section > div > div a').attributes('href')).toBe('https://example.org/stories')
+      expect(fallback.find('section > div > div a').attributes('href')).toBe('/en/blog')
+      expect(fallback.findAll('ol a').map(a => a.attributes('href')).every(href => href?.startsWith('/en/blog/post/'))).toBe(true)
+    }
+    finally {
+      await i18n.setLocale('el')
+    }
+  })
+
   it('draws nothing when nothing is published', async () => {
     const wrapper = await mountPosts({}, [])
 

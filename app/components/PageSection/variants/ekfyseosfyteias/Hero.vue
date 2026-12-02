@@ -49,6 +49,7 @@ const props = defineProps<{
 }>()
 
 const leadsPage = useLeadsPage()
+const linkTo = useLinkTo()
 
 const picture = computed(() => readyImage(props.image))
 
@@ -156,7 +157,7 @@ const secondary = computed(() => !!(props.secondaryCtaText && props.secondaryCta
         >
           <PageSectionVariantsEkfyseosfyteiasLink
             v-if="primary"
-            :to="ctaLink!"
+            :to="linkTo(ctaLink!)"
             look="ink"
             arrow
           >
@@ -164,7 +165,7 @@ const secondary = computed(() => !!(props.secondaryCtaText && props.secondaryCta
           </PageSectionVariantsEkfyseosfyteiasLink>
           <PageSectionVariantsEkfyseosfyteiasLink
             v-if="secondary"
-            :to="secondaryCtaLink!"
+            :to="linkTo(secondaryCtaLink!)"
             look="outline"
           >
             {{ secondaryCtaText }}
@@ -274,7 +275,7 @@ const secondary = computed(() => !!(props.secondaryCtaText && props.secondaryCta
         </p>
         <PageSectionVariantsEkfyseosfyteiasLink
           v-if="primary"
-          :to="ctaLink!"
+          :to="linkTo(ctaLink!)"
           arrow
         >
           {{ ctaText }}
@@ -328,7 +329,7 @@ const secondary = computed(() => !!(props.secondaryCtaText && props.secondaryCta
       >
         <PageSectionVariantsEkfyseosfyteiasLink
           v-if="primary"
-          :to="ctaLink!"
+          :to="linkTo(ctaLink!)"
           look="ink"
           arrow
         >
@@ -336,7 +337,7 @@ const secondary = computed(() => !!(props.secondaryCtaText && props.secondaryCta
         </PageSectionVariantsEkfyseosfyteiasLink>
         <PageSectionVariantsEkfyseosfyteiasLink
           v-if="secondary"
-          :to="secondaryCtaLink!"
+          :to="linkTo(secondaryCtaLink!)"
           look="outline"
         >
           {{ secondaryCtaText }}

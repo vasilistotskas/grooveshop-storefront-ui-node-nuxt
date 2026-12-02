@@ -28,9 +28,8 @@ const props = defineProps<{
   hint?: string
 }>()
 
-const CONTACT_PATH = '/contact'
-
 const { t } = useStoreI18n('components/PageSection/variants/ekfyseosfyteias/ContactPanel')
+const localePath = useLocalePath()
 const { identity } = useMerchantIdentity()
 const { offices } = useStoreOffices()
 const { schedule } = useBusinessHours()
@@ -179,7 +178,7 @@ const hasContent = computed(
         </p>
 
         <PageSectionVariantsEkfyseosfyteiasLink
-          :to="CONTACT_PATH"
+          :to="localePath('contact')"
           look="ink"
           arrow
         >
