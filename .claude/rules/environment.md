@@ -12,9 +12,9 @@ carries a store's data, analytics and pixel ids are each store's own) are in `AG
 "Environment".
 
 Copy `.env.example` to `.env`. Key variables:
-- `NUXT_API_BASE_URL` — Django API URL (default `http://localhost:8000/api/v1`)
-- `NUXT_DJANGO_URL` — Django base URL
-- `NUXT_PUBLIC_BASE_URL` — Platform-neutral storefront URL used only when no tenant is resolved (default `http://localhost:3000`).
+- `NUXT_API_BASE_URL` — Django API URL (`.env.example`: `http://localhost:8000/api/v1`). Required: the server refuses to boot without an absolute http(s) URL (`server/plugins/startup-validation.ts`)
+- `NUXT_DJANGO_URL` — Django base URL. Required, as `NUXT_API_BASE_URL`
+- `NUXT_PUBLIC_BASE_URL` — Platform-neutral storefront URL used only when no tenant is resolved (`.env.example`: `http://localhost:3000`).
 - `NUXT_PUBLIC_DJANGO_HOST_NAME` — Platform Django hostname (production: the public-schema host `platform.grooveshop.space`); the WebSocket host when the tenant has no `apiDomain` (`app/plugins/websocket.client.ts`), and the CSP `connect-src` API host when no tenant is resolved (`server/middleware/3.csp.ts`). It is never an `X-Forwarded-Host`: every Django call names its store with `requestTenantHost(event)`, or the `tenantHost` a cached function passes to `backendFetchFor`. With a tenant resolved, every browser-facing use (WebSocket, social-login redirect, CSP, CMS image allowlist) takes `TenantConfig.apiDomain` instead; the social-login redirect and the CMS image allowlist fall back to `NUXT_PUBLIC_DJANGO_URL`, not this.
 - `NUXT_PUBLIC_MEDIA_STREAM_ORIGIN` / `NUXT_PUBLIC_MEDIA_STREAM_PATH` — Media processing service
 - `NUXT_PUBLIC_STATIC_ORIGIN` — Static file origin (Django)
@@ -23,6 +23,6 @@ Copy `.env.example` to `.env`. Key variables:
 - `NUXT_CACHE_PURGE_TOKEN` — shared secret for the `/api/admin/cache/purge` route (`runtimeConfig.cachePurgeToken`); Django's Cache Management admin sends it to invalidate the Nitro SSR cache
 - `NUXT_CACHE_BASE` — `redis` or `memory`
 - `NUXT_REDIS_HOST` / `NUXT_REDIS_PORT` / `NUXT_REDIS_TTL` / `NUXT_REDIS_PASSWORD` / `NUXT_REDIS_DB` — Redis config
-- `NUXT_APP_SECRET` — Nuxt's root secret (`runtimeConfig.appSecret`, at least 32 characters): the shopper session (nuxt-auth-utils, cookie `nuxt-auth-session`) and the builder's staff session are sealed with keys `nuxt/server` derives from it
+- `NUXT_APP_SECRET` — Nuxt's root secret (`runtimeConfig.appSecret`, at least 32 characters): the shopper session and the cart it carries (nuxt-auth-utils, cookie `nuxt-auth-session`; `server/utils/cartSession.ts`) and the builder's staff session are sealed with keys `nuxt/server` derives from it
 - `NUXT_OAUTH_GOOGLE_*` / `NUXT_OAUTH_FACEBOOK_*` — the two providers the storefront signs in itself (`server/routes/auth/`), read from `process.env` at request time so no build bakes them into `.output`. GitHub and Discord sign-in is Django's alone: the browser is redirected through allauth, which holds their credentials (`src/tenant/allauth_adapter.py`), and the storefront has none
 - `NUXT_SITE_URL` / `NUXT_SITE_NAME` / `NUXT_SITE_DESCRIPTION` / `NUXT_SITE_DEFAULT_LOCALE` — SEO site config

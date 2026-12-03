@@ -23,7 +23,7 @@ one directly when you need it before touching those files.
 |---|---|---|
 | `.claude/rules/server-routes.md` | `server/**`, `shared/**`, `openapi/**`, `scripts/**`, `openapi-ts.config.ts` | The 4-step Django proxy contract, generated OpenAPI code |
 | `.claude/rules/server-runtime.md` | `server/**`, the client logging files | Server middleware, plugins, evlog |
-| `.claude/rules/environment.md` | `.env.example`, `nuxt.config.ts` | Every environment variable, what reads it, its default |
+| `.claude/rules/environment.md` | `.env.example`, `nuxt.config.ts` | The key environment variables and what reads each |
 | `.claude/rules/multi-tenant.md` | `server/**`, `app/stores/**`, `app/composables/**`, `nuxt.config.ts`, `app/plugins/tenant.ts` | Tenant resolution, `event.context.tenant`, `tenantCacheKey`, hydration order |
 | `.claude/rules/auth.md` | the allauth / session / OAuth files | The two-token allauth + Knox model |
 | `.claude/rules/ui-and-pages.md` | `app/components/**`, `app/layouts/**`, `app/pages/**`, `app/middleware/**`, plus the providers, assets, `app.config.ts` and the route and API-error utils it documents, the checkout composables | Component categories, styling, images, routing, SEO and performance, checkout pricing |
@@ -128,7 +128,7 @@ GitHub Actions CI, the Docker publish workflow, semantic-release and the Dockerf
 
 ## Environment
 
-Copy `.env.example` to `.env`. Every variable, what reads it and its default:
+Copy `.env.example` to `.env`. The key variables and what reads each:
 `.claude/rules/environment.md`. These hold for all of them:
 
 - There is deliberately **no env var naming a store.** Which tenant is the platform's own storefront (the one that renders the brand assets bundled under `public/`) is the `TenantConfig.isPlatformStorefront` row flag from `/tenant/resolve`, read through `useTenantStore().isPlatform` / `useIsPlatformTenant()` (app) and `isPlatformTenantConfig(tenant)` (server). The author and site-verification meta are per-store fields on the same payload (`seoAuthor`, `googleSiteVerification`, `pinterestDomainVerify`).
