@@ -66,9 +66,6 @@ function cacheNamespace(buildId: string | undefined): string {
 const BUILD_ID_PATTERN
   = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** How many keys to ask Redis for, and to UNLINK, at a time. */
-const SWEEP_BATCH = 500
-
 /**
  * Wait before sweeping so the previous build's pods can drain.
  *
@@ -138,7 +135,7 @@ export async function sweepSupersededBuildCaches(
   do {
     const page = await client.scan(cursor, {
       MATCH: `${CACHE_MOUNT_POINT}:*`,
-      COUNT: SWEEP_BATCH,
+      COUNT: CACHE_KEY_BATCH,
     })
     cursor = String(page.cursor)
 
@@ -148,7 +145,7 @@ export async function sweepSupersededBuildCaches(
       }
     }
 
-    if (doomed.length >= SWEEP_BATCH) {
+    if (doomed.length >= CACHE_KEY_BATCH) {
       removed += await client.unlink(doomed)
       doomed = []
     }
@@ -357,6 +354,10 @@ function createRedisDriver({ host, port, ttl, base, db, password }: RedisDriverO
     host,
     port,
     ttl,
+    // One SCAN step returns this many keys, not Redis's 10: a purge lists
+    // the cache's keys (`getKeys`), and at 10 a step that took about 150
+    // round trips (storefront #574).
+    scanCount: CACHE_KEY_BATCH,
     ...(db !== undefined && { db }),
     ...(password && { password }),
     lazyConnect: true,
