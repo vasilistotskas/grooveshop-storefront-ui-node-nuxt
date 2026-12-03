@@ -91,7 +91,7 @@ pnpm dev               # http://localhost:3000
 
 `pnpm install` runs `pnpm prepare` (a dependency lockstep check, then
 `nuxt prepare`). The environment variables are explained in `.env.example`
-and in [AGENTS.md](AGENTS.md#environment). Analytics ids, pixel ids, the
+and in [`.claude/rules/environment.md`](.claude/rules/environment.md). Analytics ids, pixel ids, the
 Stripe key and social links are per-store data on the tenant, never
 environment variables.
 

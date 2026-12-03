@@ -23,6 +23,7 @@ one directly when you need it before touching those files.
 |---|---|---|
 | `.claude/rules/server-routes.md` | `server/**`, `shared/**`, `openapi/**`, `scripts/**`, `openapi-ts.config.ts` | The 4-step Django proxy contract, generated OpenAPI code |
 | `.claude/rules/server-runtime.md` | `server/**`, the client logging files | Server middleware, plugins, evlog |
+| `.claude/rules/environment.md` | `.env.example`, `nuxt.config.ts` | Every environment variable, what reads it, its default |
 | `.claude/rules/multi-tenant.md` | `server/**`, `app/stores/**`, `app/composables/**`, `nuxt.config.ts`, `app/plugins/tenant.ts` | Tenant resolution, `event.context.tenant`, `tenantCacheKey`, hydration order |
 | `.claude/rules/auth.md` | the allauth / session / OAuth files | The two-token allauth + Knox model |
 | `.claude/rules/ui-and-pages.md` | `app/components/**`, `app/layouts/**`, `app/pages/**`, `app/middleware/**`, plus the providers, assets, `app.config.ts` and the route and API-error utils it documents | Component categories, styling, images, routing, SEO and performance |
@@ -129,21 +130,12 @@ GitHub Actions CI, the Docker publish workflow, semantic-release and the Dockerf
 
 ## Environment
 
-Copy `.env.example` to `.env`. Key variables:
-- `NUXT_API_BASE_URL` — Django API URL (default `http://localhost:8000/api/v1`)
-- `NUXT_DJANGO_URL` — Django base URL
-- There is deliberately **no env var naming a store.** Which tenant is the platform's own storefront (the one that renders the brand assets bundled under `public/`) is the `TenantConfig.isPlatformStorefront` row flag from `/tenant/resolve`, read through `useTenantStore().isPlatform` / `useIsPlatformTenant()` (app) and `isPlatformTenantConfig(tenant)` (server). The author and site-verification meta are per-store fields on the same payload (`seoAuthor`, `googleSiteVerification`, `pinterestDomainVerify`).
-- `NUXT_PUBLIC_BASE_URL` — Platform-neutral storefront URL used only when no tenant is resolved (default `http://localhost:3000`). Every `NUXT_PUBLIC_*` value is serialized into every tenant's HTML, so none of them may carry a store's own hostname, title or logo — that is what put the first store's data in other tenants' DOM.
-- `NUXT_PUBLIC_DJANGO_HOST_NAME` — Platform Django hostname (production: the public-schema host `platform.grooveshop.space`); the WebSocket host when the tenant has no `apiDomain` (`app/plugins/websocket.client.ts`), and the CSP `connect-src` API host when no tenant is resolved (`server/middleware/3.csp.ts`). It is never an `X-Forwarded-Host`: every Django call names its store with `requestTenantHost(event)`, or the `tenantHost` a cached function passes to `backendFetchFor`. With a tenant resolved, every browser-facing use (WebSocket, social-login redirect, CSP, CMS image allowlist) takes `TenantConfig.apiDomain` instead; the social-login redirect and the CMS image allowlist fall back to `NUXT_PUBLIC_DJANGO_URL`, not this.
-- `NUXT_PUBLIC_MEDIA_STREAM_ORIGIN` / `NUXT_PUBLIC_MEDIA_STREAM_PATH` — Media processing service
-- `NUXT_PUBLIC_STATIC_ORIGIN` — Static file origin (Django)
-- `NUXT_PUBLIC_MAPS_TILE_JSON_URL` — TileJSON of the basemap on the platform maps host (`maps.grooveshop.space`, a regional Protomaps extract served by `pmtiles serve`; `grooveshop-infrastructure/docs/maps.md`). Every map reads it (checkout locker map, store-location section: `app/utils/basemap.ts`, `app/composables/useMapLibre.ts`), and the CSP puts its origin in `connect-src`. Public, keyless, CORS `*`, never per-tenant. Empty means no map renders and an error is logged. The glyphs are same-origin (`public/maps/fonts`).
-- `NUXT_AGENT_GATEWAY_URL` — the agent gateway's in-cluster base URL (`runtimeConfig.agentGatewayUrl`, server only): the page editor's AI assistant route (`server/api/builder/assistant.post.ts`) calls its `POST /builder/assistant` there with the store's own `Host`; the dev proxy for `/chat` reads the same variable. Required: the server refuses to boot without an absolute http(s) URL
-- `NUXT_CACHE_PURGE_TOKEN` — shared secret for the `/api/admin/cache/purge` route (`runtimeConfig.cachePurgeToken`); Django's Cache Management admin sends it to invalidate the Nitro SSR cache
-- `NUXT_CACHE_BASE` — `redis` or `memory`
-- `NUXT_REDIS_HOST` / `NUXT_REDIS_PORT` / `NUXT_REDIS_TTL` / `NUXT_REDIS_PASSWORD` / `NUXT_REDIS_DB` — Redis config
-- `NUXT_APP_SECRET` — Nuxt's root secret (`runtimeConfig.appSecret`, at least 32 characters): the shopper session (nuxt-auth-utils, cookie `nuxt-auth-session`) and the builder's staff session are sealed with keys `nuxt/server` derives from it
-- `NUXT_OAUTH_GOOGLE_*` / `NUXT_OAUTH_FACEBOOK_*` — the two providers the storefront signs in itself (`server/routes/auth/`), read from `process.env` at request time so no build bakes them into `.output`. GitHub and Discord sign-in is Django's alone: the browser is redirected through allauth, which holds their credentials (`src/tenant/allauth_adapter.py`), and the storefront has none
-- `NUXT_SITE_URL` / `NUXT_SITE_NAME` / `NUXT_SITE_DESCRIPTION` / `NUXT_SITE_DEFAULT_LOCALE` — SEO site config
+Copy `.env.example` to `.env`. Every variable, what reads it and its default:
+`.claude/rules/environment.md`. These hold for all of them:
 
-Google Analytics tracking id, Meta/TikTok Pixel ids, social media links and the Stripe publishable key are **tenant-only** (`TenantConfig.gaTrackingId`/`metaPixelId`/`tiktokPixelId`/`socials*`/`stripePublishableKey` via `useTenantStore()`) — no platform/env fallback. Each merchant provisions its own; there is deliberately no `NUXT_PUBLIC_SCRIPTS_GOOGLE_ANALYTICS_ID`/`NUXT_PUBLIC_META_PIXEL_ID`/`NUXT_PUBLIC_TIKTOK_PIXEL_ID`/`NUXT_PUBLIC_SOCIALS_*`/`NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` env var. Stripe-unconfigured tenants never reach the payment UI (pay-way gating hides it); the gift-card purchase's card form (`useGiftCardPurchase`) is the one place the publishable key is read.
+- There is deliberately **no env var naming a store.** Which tenant is the platform's own storefront (the one that renders the brand assets bundled under `public/`) is the `TenantConfig.isPlatformStorefront` row flag from `/tenant/resolve`, read through `useTenantStore().isPlatform` / `useIsPlatformTenant()` (app) and `isPlatformTenantConfig(tenant)` (server). The author and site-verification meta are per-store fields on the same payload (`seoAuthor`, `googleSiteVerification`, `pinterestDomainVerify`).
+- Every `NUXT_PUBLIC_*` value is serialized into every tenant's HTML, so none of them
+  may carry a store's own hostname, title or logo — that is what put the first store's
+  data in other tenants' DOM. `NUXT_PUBLIC_BASE_URL` is the platform-neutral URL used
+  only when no tenant is resolved.
+- Google Analytics tracking id, Meta/TikTok Pixel ids, social media links and the Stripe publishable key are **tenant-only** (`TenantConfig.gaTrackingId`/`metaPixelId`/`tiktokPixelId`/`socials*`/`stripePublishableKey` via `useTenantStore()`) — no platform/env fallback. Each merchant provisions its own; there is deliberately no `NUXT_PUBLIC_SCRIPTS_GOOGLE_ANALYTICS_ID`/`NUXT_PUBLIC_META_PIXEL_ID`/`NUXT_PUBLIC_TIKTOK_PIXEL_ID`/`NUXT_PUBLIC_SOCIALS_*`/`NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` env var. Stripe-unconfigured tenants never reach the payment UI (pay-way gating hides it); the gift-card purchase's card form (`useGiftCardPurchase`) is the one place the publishable key is read.
