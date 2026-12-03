@@ -14,6 +14,7 @@ paths:
   - "app/composables/useApiError*"
   - "app/composables/useCheckout*.ts"
   - "app/composables/useQuotedPayWayOptions.ts"
+  - "app/utils/checkoutOrder.ts"
 ---
 
 # Components, layouts and pages

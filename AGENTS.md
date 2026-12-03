@@ -26,7 +26,7 @@ one directly when you need it before touching those files.
 | `.claude/rules/environment.md` | `.env.example`, `nuxt.config.ts` | The key environment variables and what reads each |
 | `.claude/rules/multi-tenant.md` | `server/**`, `app/stores/**`, `app/composables/**`, `nuxt.config.ts`, `app/plugins/tenant.ts` | Tenant resolution, `event.context.tenant`, `tenantCacheKey`, hydration order |
 | `.claude/rules/auth.md` | the allauth / session / OAuth files | The two-token allauth + Knox model |
-| `.claude/rules/ui-and-pages.md` | `app/components/**`, `app/layouts/**`, `app/pages/**`, `app/middleware/**`, plus the providers, assets, `app.config.ts` and the route and API-error utils it documents, the checkout composables | Component categories, styling, images, routing, SEO and performance, checkout pricing |
+| `.claude/rules/ui-and-pages.md` | `app/components/**`, `app/layouts/**`, `app/pages/**`, `app/middleware/**`, plus the providers, assets, `app.config.ts` and the route and API-error utils it documents, the checkout composables and `app/utils/checkoutOrder.ts` | Component categories, styling, images, routing, SEO and performance, checkout pricing |
 | `.claude/rules/testing.md` | `test/**`, `*.spec.ts`, `vitest.config.mts` | Vitest projects and the Nuxt test-environment traps |
 | `.claude/rules/nuxt-modules.md` | `nuxt.config.ts`, `modules/**`, `app/blocks/**`, `shared/builder/**` | The active module list and the custom local modules |
 | `.claude/rules/ci-and-release.md` | `.github/**`, `docker/**` | CI workflows, the Docker image, semantic-release |
