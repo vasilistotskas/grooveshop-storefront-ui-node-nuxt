@@ -1,3 +1,10 @@
+## [3.368.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.368.0...v3.368.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **cache:** list the cache once per purge phase and remove keys in batches ([#576](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/576)) ([a426937](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a426937543a98ffc43b851b657677e0443ff71b0))
+
 # [3.368.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.367.2...v3.368.0) (2026-12-02)
 
 
