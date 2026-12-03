@@ -26,17 +26,15 @@ one directly when you need it before touching those files.
 | `.claude/rules/environment.md` | `.env.example`, `nuxt.config.ts` | Every environment variable, what reads it, its default |
 | `.claude/rules/multi-tenant.md` | `server/**`, `app/stores/**`, `app/composables/**`, `nuxt.config.ts`, `app/plugins/tenant.ts` | Tenant resolution, `event.context.tenant`, `tenantCacheKey`, hydration order |
 | `.claude/rules/auth.md` | the allauth / session / OAuth files | The two-token allauth + Knox model |
-| `.claude/rules/ui-and-pages.md` | `app/components/**`, `app/layouts/**`, `app/pages/**`, `app/middleware/**`, plus the providers, assets, `app.config.ts` and the route and API-error utils it documents | Component categories, styling, images, routing, SEO and performance |
+| `.claude/rules/ui-and-pages.md` | `app/components/**`, `app/layouts/**`, `app/pages/**`, `app/middleware/**`, plus the providers, assets, `app.config.ts` and the route and API-error utils it documents, the checkout composables | Component categories, styling, images, routing, SEO and performance, checkout pricing |
 | `.claude/rules/testing.md` | `test/**`, `*.spec.ts`, `vitest.config.mts` | Vitest projects and the Nuxt test-environment traps |
 | `.claude/rules/nuxt-modules.md` | `nuxt.config.ts`, `modules/**`, `app/blocks/**`, `shared/builder/**` | The active module list and the custom local modules |
 | `.claude/rules/ci-and-release.md` | `.github/**`, `docker/**` | CI workflows, the Docker image, semantic-release |
 
-**What triggers a rule.** A rule with `paths` loads when Claude uses the Read,
-Write or Edit tool on a matching file, and when it views a matching file through
-a Bash command that counts as a read, such as `cat` or `head` of a single file
-(Claude Code docs, memory > path-specific rules). If you need a rule before
-touching its files, or you work through other shell commands, read the rule file
-directly.
+**What triggers a rule.** Claude Code loads a rule with `paths` when it reads, writes or
+edits a matching file, a single-file `cat` or `head` included (Claude Code docs, memory >
+path-specific rules). Other agents do not load them at all. Read a rule directly before
+touching its files from elsewhere or through other shell commands.
 
 ## Commands
 
@@ -95,7 +93,7 @@ Pinia stores in `app/stores/`:
 - `useMediaStreamImage.ts` — `useMediaStreamBaseUrl`/`useMediaStreamImage`/`useMediaStreamSrc`: tenant-aware Media Stream origin resolution (see Image Handling)
 - `useAllAuthAuthentication.ts` / `useAllAuthAccount.ts` / `useAllAuthSessions.ts` — Auth flows
 - `useCheckout.ts` — Stock reservation and release (payment-status polling, the purchase pixels and the cart cleanup after an order live in `useCheckoutSuccess.ts`; the delivery step's cards and its move-on rule in `useCheckoutShippingStep.ts`)
-- `useCheckoutQuote.ts` — the checkout's one pricing path: Django's quote (`POST /api/cart/quote`) of the order the form would place. The summary, «Pay …», the delivery cards (`shippingOptions`), the pay-way fees (`payWays`, `useQuotedPayWayOptions.ts`) and the points cap (`freeThresholdValue`) print it as it came, nothing is priced in the app, and the order sends its `expectedTotal` and `cartDigest` (as `expectedCartDigest`; the quote carries the pickup point so the two digests cover the same order), so Django creates it only at that total and of that cart (a 409 `total_changed` or `cart_changed`, told by `code`, refreshes the cart and the quote and says what changed; the next click accepts it). The order button waits for a total to accept: no order is placed at a total or a cart the page did not show
+- `useCheckoutQuote.ts` — the checkout's one pricing path: Django's quote (`POST /api/cart/quote`) of the order the form would place; nothing is priced in the app (`.claude/rules/ui-and-pages.md`, "Checkout pricing")
 - `useProductFilters.ts` — Product filtering with URL state
 - `useLoyalty.ts` — Loyalty program data (summary, transactions, tiers, product points); `useLoyaltySettings.ts` — the programme's figures (ratio, points factor, expiry, bonus, XP per level) parsed from the one `useStoreSettings` payload, `null` when unreadable (no request, no default); whether it is on is `useStoreFeature('loyalty')`
 - `useCookieControl.ts` — GDPR cookie consent management
