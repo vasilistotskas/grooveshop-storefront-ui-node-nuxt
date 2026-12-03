@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { useStorage } from 'nitropack/runtime'
-import { defineEventHandler, readValidatedBody } from 'nuxt/server'
+import { normalizeBaseKey } from 'unstorage'
+import { createError, defineEventHandler, readValidatedBody } from 'nuxt/server'
 
 /**
  * Admin cache purge endpoint, called by the Django admin's
@@ -113,6 +114,7 @@ export default defineEventHandler(async (event) => {
   requireInternalToken(event, 'cache-purge')
 
   const body = await readValidatedBody(event, bodySchema)
+  const started = performance.now()
   const storage = useStorage('cache')
   // As the keys name the store (`requestTenantHost`), whatever case the
   // caller sends it in.
@@ -143,23 +145,34 @@ export default defineEventHandler(async (event) => {
   await purgeMatching(builderDocumentMatchers(body.builderDocuments))
 
   async function purgeMatching(matchers: PurgeMatcher[]): Promise<void> {
-    for (const { prefix, accepts } of matchers) {
-      let keys: string[]
-      try {
-        keys = await storage.getKeys(prefix)
-      }
-      catch (error) {
-        log.warn({
-          tag: 'cache-purge',
-          message: 'getKeys failed',
-          prefix,
-          error: error instanceof Error ? error.message : String(error),
-        })
-        continue
-      }
+    if (matchers.length === 0) return
+    // ONE listing of the cache for every matcher of this phase, matched
+    // here: a listing is a full SCAN of the keyspace, and one per matcher
+    // (up to 64 patterns) took the purge past Django's 5 s timeout
+    // (storefront #574). Each phase lists again, so the pages are listed
+    // after the builder epoch moved.
+    // A listing that fails leaves the phase undone, so the purge fails:
+    // Django logs the failure instead of reading a purge that removed
+    // nothing as done.
+    let keys: string[]
+    try {
+      keys = await storage.getKeys()
+    }
+    catch (error) {
+      throw createError({
+        status: 503,
+        statusText: 'The cache could not be listed',
+        cause: error,
+      })
+    }
 
+    const doomed: string[] = []
+    for (const { prefix, accepts } of matchers) {
+      // The base the storage's own `getKeys(prefix)` lists under.
+      const base = normalizeBaseKey(prefix)
       for (const key of keys) {
         if (visited.has(key)) continue
+        if (base && !key.startsWith(base)) continue
         if (accepts && !accepts(key)) continue
         // Only a key this matcher actually claims is "seen": matchers
         // sharing a prefix (`routes:_:*index*`, `routes:_:*about*`) each
@@ -175,21 +188,28 @@ export default defineEventHandler(async (event) => {
           continue
         }
         matched += 1
-        if (!body.dryRun) {
-          try {
-            await storage.removeItem(key)
-            deleted += 1
-          }
-          catch (error) {
-            log.warn({
-              tag: 'cache-purge',
-              message: 'removeItem failed',
-              key,
-              error: error instanceof Error ? error.message : String(error),
-            })
-          }
-        }
+        doomed.push(key)
       }
+    }
+    if (body.dryRun) return
+
+    // Removed a batch at a time, each batch's removals sent together, not
+    // one round trip per key.
+    for (let start = 0; start < doomed.length; start += CACHE_KEY_BATCH) {
+      const batch = doomed.slice(start, start + CACHE_KEY_BATCH)
+      const results = await Promise.allSettled(batch.map(key => storage.removeItem(key)))
+      results.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          deleted += 1
+          return
+        }
+        log.warn({
+          tag: 'cache-purge',
+          message: 'removeItem failed',
+          key: batch[index],
+          error: result.reason instanceof Error ? result.reason.message : String(result.reason),
+        })
+      })
     }
   }
 
@@ -204,6 +224,7 @@ export default defineEventHandler(async (event) => {
     blocked,
     skippedForeignTenant,
     dryRun: body.dryRun,
+    durationMs: Math.round(performance.now() - started),
   })
 
   return { matched, deleted, blocked, dryRun: body.dryRun }

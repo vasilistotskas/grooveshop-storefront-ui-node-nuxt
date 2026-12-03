@@ -305,19 +305,24 @@ describe('POST /api/admin/cache/purge', () => {
     expect(remaining.some(key => key.includes(':index.'))).toBe(true)
   })
 
-  it('skips a pattern whose key listing fails and carries on with the next', async () => {
-    const root = useStorage()
-    const getKeys = root.getKeys.bind(root)
-    vi.spyOn(root, 'getKeys').mockImplementation(async (base, ...rest) => {
-      if (String(base).includes('pageConfig')) throw new Error('redis down')
-      return getKeys(base, ...rest)
-    })
+  it('fails the purge when the cache cannot be listed, removing nothing', async () => {
+    const before = await remainingKeys()
+    vi.spyOn(useStorage(), 'getKeys').mockRejectedValueOnce(new Error('redis down'))
 
     const response = await purge({ patterns: ['cache:nitro:handlers:pageConfig*', 'cache:nitro:routes:_:*about*'] })
 
+    expect(response.status).toBe(503)
+    expect(await remainingKeys()).toEqual(before)
+  })
+
+  it('lists the cache once for all of a phase\'s patterns', async () => {
+    const getKeys = vi.spyOn(useStorage(), 'getKeys')
+
+    const response = await purge({ patterns: [...PAGE_CONFIG_PATTERNS, ...SITEMAP_PATTERNS], host: WEBSIDE })
+
     expect(response.status).toBe(200)
-    expect(response.body).toMatchObject({ matched: 1, deleted: 1 })
-    expect(log.warn).toHaveBeenCalledWith(expect.objectContaining({ message: 'getKeys failed', error: 'redis down' }))
+    expect(response.body).toMatchObject({ matched: webside.length, deleted: webside.length })
+    expect(getKeys).toHaveBeenCalledTimes(1)
   })
 
   it('counts a key it failed to remove as matched but not deleted', async () => {
