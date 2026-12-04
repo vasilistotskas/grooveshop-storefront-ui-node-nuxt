@@ -1,6 +1,6 @@
 overrides:
-  # All overrides live here — pnpm 11 silently ignores
-  # `pnpm.overrides` in package.json. Pin via `<vulnerable':
+  # All overrides live here: pnpm does not read the `pnpm` field of
+  # package.json (it warns and ignores it). Pin via `<vulnerable':
   # '>=patched'` so a future native bump is still allowed once
   # all consumers catch up.
 
@@ -26,7 +26,16 @@ overrides:
   # RSA PKCS#1 v1.5 signature malleability, plus GHSA-5x38/7wch/8hrf/hqq3/
   # jc66/4487/4642/h6cr/525v/5cwg/6wvx): every advisory covers <=1.4.0.
   # listhen (devtools / Nitro dev server) declares ^1.4.0, so in range.
-  node-forge: '>=1.4.1'
+  #
+  # Floor raised to 1.4.4 for GHSA-w73w-hhm4-q25p (fixed in 1.4.4).
+  # Kept unconditional like the earlier floors: node-forge has one
+  # consumer and one branch, so a `@<1.4.4` selector would add nothing.
+  node-forge: '>=1.4.4'
+
+  # GHSA-6jpm-p5cq-9q44 — terser, fixed in 5.51.3. Reaches the graph
+  # through nitropack → @rollup/plugin-terser (declares ^5.49.2, so in
+  # range) and vite's optional terser peer. Same 5.x line, patch bump.
+  'terser@<5.51.3': '>=5.51.3'
 
   # GHSA-c2c7-rcm5-vvqj (extglob ReDoS) +
   # GHSA-3v7f-55p6-f55p (POSIX class injection). Patched in
@@ -99,9 +108,33 @@ overrides:
   # and the pre-existing 8.x copies are untouched.
   'undici@>=7.0.0 <7.28.0': '>=7.28.0 <8'
 
-  # CVE-2026-59873 (CRITICAL) + CVE-2026-59874 — tar 7.x, both
-  # patched by 7.5.19.
-  'tar@>=7.0.0 <7.5.19': '>=7.5.19'
+  # tar: CVE-2026-59873 (CRITICAL) + CVE-2026-59874 (both fixed in 7.5.19,
+  # the floor this entry held before), then the Dec-2026 cluster of 14
+  # advisories (13 high, 1 medium; one of them, GHSA-ph3c-p786-j4rp, is
+  # also fixed in 7.5.24, the rest only in tar 8.0.0 to 8.0.2). Floor
+  # 8.0.2 covers all of them and replaces the 7.5.19 floor.
+  #
+  # This crosses a declared major: the only parent is @mapbox/node-pre-gyp
+  # 2.0.3 (the latest release, under @vercel/nft under nitropack), which
+  # declares `tar ^7.4.0`. tar 8 removed callbacks and Node streams:
+  # `tar.extract()` without `file` returns a Promise instead of a writable
+  # stream, and `tar.create(opts, files, cb)` never calls `cb`. So
+  # node-pre-gyp's `install`, `package` and `testpackage` commands cannot
+  # work with tar 8. Safe here because nothing runs them: @vercel/nft
+  # only requires `lib/node-pre-gyp.js`, `lib/util/versioning.js` and
+  # `lib/util/napi.js` to locate native binaries while tracing, and those
+  # load `lib/install.js` etc. lazily (`require('./' + command)`), so tar
+  # is never loaded (checked 2026-12-02 against require.cache after
+  # loading @vercel/nft); `nuxt build` and the e2e suite pass with it.
+  # No other package in the tree depends on @mapbox/node-pre-gyp, so none
+  # can run its install step.
+  #
+  # Remove this entry when a @mapbox/node-pre-gyp release ports its tar
+  # calls to tar 8 and declares it: the open Dependabot PR
+  # https://github.com/mapbox/node-pre-gyp/pull/1030 only bumps the range
+  # and fails the project's own CI for that reason; related port work:
+  # https://github.com/mapbox/node-pre-gyp/pull/1009.
+  'tar@<8.0.2': '>=8.0.2'
 
   # GHSA-j95f-988m-3j2f — @tiptap/core, quadratic ReDoS in block and
   # inline Markdown attribute parsing, patched in 3.30.5. Reaches the
