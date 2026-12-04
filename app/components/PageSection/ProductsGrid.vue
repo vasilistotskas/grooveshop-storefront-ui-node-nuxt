@@ -18,8 +18,8 @@ const props = withDefaults(defineProps<{
   eyebrow?: string
   heading?: string
   subheading?: string
-  ctaText?: string
-  ctaLink?: string
+  /** The "see all" `button` part (`static`); hidden, none. */
+  seeAllButton?: ButtonElementProps
   showAddToCart?: boolean
   surface?: 'default' | 'muted'
   colorScheme?: SectionColorScheme
@@ -27,6 +27,12 @@ const props = withDefaults(defineProps<{
   phoneLimit?: number
   /** The categories a last tile of the grid lists, on a desk (`PageSection/ProductsCategoryTile`). */
   categoryTile?: ResolvedQuery<ProductCategory, DataDescriptor<'category'>>
+  /** The category tile's small line above its heading; left out, the tile's own. */
+  categoryTileEyebrow?: string
+  /** The category tile's heading; left out, the tile's own. */
+  categoryTileTitle?: string
+  /** The text of the category tile's link to the whole shop; left out, the tile's own. */
+  categoryTileLinkLabel?: string
   /** The band's bold look (`PageSection/BandBold`): on a phone its link is a button under the grid. */
   look?: 'bold'
   /** What the band lists: the products, and the rule or hand-picked list they came from. */
@@ -42,14 +48,28 @@ defineSlots<{
     /** How many products a phone shows: `phoneHidden(phoneLimit, index)` marks the rest. */
     phoneLimit: number | undefined
     categories: readonly ProductCategory[]
+    /** The category tile's texts (`PageSection/ProductsCategoryTile`'s props beside its categories). */
+    tile: CategoryTileTexts
   }): unknown
 }>()
 
 const { t } = useStoreI18n('components/PageSection/ProductsGrid')
 const localePath = useLocalePath()
-const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
 
 const categoryItems = computed(() => props.categoryTile?.items ?? [])
+
+const tile = computed<CategoryTileTexts>(() => ({
+  eyebrow: props.categoryTileEyebrow,
+  title: props.categoryTileTitle,
+  linkLabel: props.categoryTileLinkLabel,
+}))
+
+/** "See all", the `seeAllButton` part: left empty, all products, filtered to what is in stock when the rule hides sold-out ones. */
+const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(props.surface, props.look), {
+  label: t('all_products'),
+  to: localePath({ path: '/products', query: productRailStockQuery(props.products.descriptor) }),
+}))
 
 const label = computed(
   () => props.heading || t(`heading.${productRailKind(props.products.descriptor)}`),
@@ -62,13 +82,12 @@ const label = computed(
     :eyebrow="eyebrow"
     :heading="label"
     :subheading="subheading"
-    :cta-text="ctaText || t('all_products')"
-    :cta-link="ctaLink ? linkTo(ctaLink) : localePath({ path: '/products', query: productRailStockQuery(products.descriptor) })"
+    :button="seeAll"
     :surface="surface"
     :color-scheme="colorScheme"
     :look="look"
     :phone-cta="look === 'bold' ? 'below' : undefined"
-    :phone-cta-text="ctaText ? undefined : t('all_products_phone')"
+    :phone-cta-text="seeAllButton?.label ? undefined : t('all_products_phone')"
   >
     <slot
       name="list"
@@ -76,6 +95,7 @@ const label = computed(
       :show-add-to-cart="showAddToCart"
       :phone-limit="phoneLimit"
       :categories="categoryItems"
+      :tile="tile"
     >
       <!-- The grid closes with the categories' tile when the band lists
            them; otherwise it is the grid as it always was. -->
@@ -94,7 +114,10 @@ const label = computed(
           :show-add-to-cart-button="showAddToCart"
           :data-phone-hidden="phoneHidden(phoneLimit, index)"
         />
-        <PageSectionProductsCategoryTile :categories="categoryItems" />
+        <PageSectionProductsCategoryTile
+          :categories="categoryItems"
+          v-bind="tile"
+        />
       </UPageGrid>
       <UPageGrid
         v-else

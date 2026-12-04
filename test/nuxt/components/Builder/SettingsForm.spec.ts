@@ -80,7 +80,7 @@ describe('BuilderSettingsForm', () => {
  */
 describe('BuilderSettingsForm, a setting the design does not draw that holds a value', () => {
   const formCopy = inlineCopy('app/components/Builder/SettingsForm.vue')
-  const PROBLEM = { path: '/sections/news/settings/ctaLink', code: 'reference_not_found', message: 'Η σελίδα που δείχνει ο σύνδεσμος δεν υπάρχει πια.' }
+  const PROBLEM = { path: '/sections/news/settings/heading', code: 'too_long', message: 'Η επικεφαλίδα είναι πολύ μεγάλη.' }
 
   beforeEach(() => {
     setTenant({ schemaName: 'webside' })
@@ -88,7 +88,7 @@ describe('BuilderSettingsForm, a setting the design does not draw that holds a v
       '/api/builder/documents': [makeBuilderDocumentRow()],
       [`/api/builder/documents/${encodeURIComponent('template:home')}`]: {
         ...HOME,
-        draft: { sections: { news: { type: 'blog_posts_list@2', settings: { posts: { mode: 'filter', ordering: 'newest', limit: 6 }, ctaLink: { href: 'https://example.com/sale' } } } }, order: ['news'] },
+        draft: { sections: { news: { type: 'blog_posts_list@2', settings: { posts: { mode: 'filter', ordering: 'newest', limit: 6 }, heading: 'Νέα' } } }, order: ['news'] },
       },
     })
   })
@@ -102,8 +102,8 @@ describe('BuilderSettingsForm, a setting the design does not draw that holds a v
     expect(group.exists()).toBe(true)
     expect(group.get('summary').text()).toBe(formCopy.undrawn.title)
     expect(group.attributes('open')).toBeUndefined()
-    expect(group.text()).toContain(label('ctaLink'))
-    expect(wrapper.text()).not.toContain(label('heading'))
+    expect(group.text()).toContain(label('heading'))
+    expect(wrapper.text()).not.toContain(label('subheading'))
     expect(wrapper.text()).not.toContain(label('colorScheme'))
   })
 
@@ -112,10 +112,10 @@ describe('BuilderSettingsForm, a setting the design does not draw that holds a v
     useBuilderEditorStore().role = 'admin'
     await flushPromises()
 
-    await undrawnGroup(wrapper).get(`button[aria-label="${formCopy.undrawn.clearNamed.replace('{name}', label('ctaLink'))}"]`).trigger('click')
+    await undrawnGroup(wrapper).get(`button[aria-label="${formCopy.undrawn.clearNamed.replace('{name}', label('heading'))}"]`).trigger('click')
     await flushPromises()
 
-    expect(useBuilderEditorStore().opened['template:home']!.copy.draft.sections.news!.settings).not.toHaveProperty('ctaLink')
+    expect(useBuilderEditorStore().opened['template:home']!.copy.draft.sections.news!.settings).not.toHaveProperty('heading')
     expect(undrawnGroup(wrapper).exists()).toBe(false)
   })
 

@@ -85,7 +85,14 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
  * Refuses a set that contradicts itself: two blocks of one type, a block
  * that names as a child or as a static part a type that is missing or cannot
  * be one, a part that has parts of its own, or more parts than `maxBlocks`
- * holds. Django refuses the same when it reads the catalogue.
+ * holds, or a preset that makes more children than `maxBlocks` holds. Django
+ * refuses the same when it reads the catalogue.
+ *
+ * A node made from a preset holds the preset's blocks and the block's static
+ * parts (`builderPresetNode`), and nothing checks that count before a save in
+ * the editor or the agent gateway, so every preset of every block is held to
+ * it here. A preset's child is made from its own block's default preset, so
+ * checking each block's presets covers the children too.
  */
 export function buildBlockCatalogue(
   definitions: readonly BlockDefinition[],
@@ -116,8 +123,15 @@ export function buildBlockCatalogue(
       }
     }
     const { maxBlocks } = definition.limits
-    if (maxBlocks !== undefined && Object.keys(definition.static).length > maxBlocks) {
+    const parts = Object.keys(definition.static).length
+    if (maxBlocks !== undefined && parts > maxBlocks) {
       throw new Error(`${definition.type} has more static parts than its maxBlocks of ${maxBlocks}`)
+    }
+    for (const preset of definition.presets ?? []) {
+      const made = (preset.blocks?.length ?? 0) + parts
+      if (maxBlocks !== undefined && made > maxBlocks) {
+        throw new Error(`${definition.type}'s preset "${preset.id}" makes ${made} children with its static parts, more than its maxBlocks of ${maxBlocks}`)
+      }
     }
   }
   const blocks = [...byType.values()]

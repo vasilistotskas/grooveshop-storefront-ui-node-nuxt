@@ -258,6 +258,18 @@
       "label": "Category tile",
       "help": "A last tile in the grid listing the shop's categories and how many products each holds, on a computer. Empty: no tile."
     },
+    "categoryTileEyebrow": {
+      "label": "Category tile eyebrow",
+      "help": "The small line above the tile's heading. Empty: “By category”."
+    },
+    "categoryTileTitle": {
+      "label": "Category tile heading",
+      "help": "Empty: “Find what you are after, fast”."
+    },
+    "categoryTileLinkLabel": {
+      "label": "Category tile link text",
+      "help": "The text of the tile's link to the whole shop. Empty: “The whole shop”."
+    },
     "color": {
       "label": "Colour"
     },
@@ -720,6 +732,9 @@
     },
     "secondaryButton": {
       "label": "Second button"
+    },
+    "seeAllButton": {
+      "label": "See all button"
     }
   }
 }

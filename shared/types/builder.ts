@@ -197,9 +197,12 @@ export interface BlockEditorConfig {
    * changes nothing there (`builderSettingsFields`). A design not named here
    * draws every setting, as the platform's component does.
    *
-   * Top-level settings of the schema, every required one among them
-   * (`defineBlock` checks). `test/unit/source-rules/block-design-settings.spec.ts`
-   * holds each list to what its component reads.
+   * Top-level settings of the schema, every required one among them, and the
+   * static parts (`static`) by slot: a part left out is one the design does
+   * not draw, which the editor's outline lists only while it holds a setting,
+   * to be cleared (`builderPartDrawn`). `defineBlock` checks the names;
+   * `test/unit/source-rules/block-design-settings.spec.ts` holds each list to
+   * what its component reads.
    */
   designSettings?: Readonly<Record<string, readonly string[]>>
 }

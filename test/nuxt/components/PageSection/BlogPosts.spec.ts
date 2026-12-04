@@ -41,7 +41,7 @@ const posts = (items: BlogPost[], total = items.length) => ({
 }) as ResolvedQuery<BlogPost, DataDescriptor<'blogPost'>>
 
 const mountPosts = (props: Record<string, unknown> = {}, items: BlogPost[] = [makeBlogPost({ id: 1, category: 1 }), makeBlogPost({ id: 2, category: 2 })], total = items.length) =>
-  mountSuspended(BlogPosts, { route: false, props: { posts: posts(items, total), ...props }, global: { stubs: { BlogRail: RailStub } } })
+  mountSuspended(BlogPosts, { route: false, props: { posts: posts(items, total), seeAllButton: {}, ...props }, global: { stubs: { BlogRail: RailStub } } })
 
 /**
  * The store's writing as a band on another page. A band with nothing to
@@ -74,7 +74,7 @@ describe('PageSection/BlogPosts', () => {
   it('sends "see all" of a one-category band to that category, and to the blog when the category is gone', async () => {
     const ofCategory = (category: number) => ({ ...posts([makeBlogPost({ id: 1, category })]), descriptor: { mode: 'filter' as const, ordering: 'newest' as const, limit: 2, category } })
 
-    const wrapper = await mountPosts({ posts: ofCategory(2), ctaText: 'Όλα τα άρθρα του θέματος' })
+    const wrapper = await mountPosts({ posts: ofCategory(2), seeAllButton: { label: 'Όλα τα άρθρα του θέματος' } })
     const gone = await mountPosts({ posts: ofCategory(99) })
 
     expect(wrapper.get('a').attributes('href')).toBe('/blog/category/2/category-2')
@@ -83,7 +83,7 @@ describe('PageSection/BlogPosts', () => {
   })
 
   it('keeps an operator link over the category', async () => {
-    const wrapper = await mountPosts({ posts: { ...posts([makeBlogPost({ id: 1, category: 2 })]), descriptor: { mode: 'filter' as const, ordering: 'newest' as const, limit: 2, category: 2 } }, ctaLink: '/offers' })
+    const wrapper = await mountPosts({ posts: { ...posts([makeBlogPost({ id: 1, category: 2 })]), descriptor: { mode: 'filter' as const, ordering: 'newest' as const, limit: 2, category: 2 } }, seeAllButton: { to: '/offers' } })
 
     expect(wrapper.get('a').attributes('href')).toBe('/offers')
   })
@@ -103,7 +103,7 @@ describe('PageSection/BlogPosts', () => {
   })
 
   it('uses the operator\'s heading and link over the defaults', async () => {
-    const wrapper = await mountPosts({ title: 'Τίτλος', heading: 'Νέα', ctaText: 'Περισσότερα', ctaLink: '/blog/category/5/news' })
+    const wrapper = await mountPosts({ title: 'Τίτλος', heading: 'Νέα', seeAllButton: { label: 'Περισσότερα', to: '/blog/category/5/news' } })
 
     expect(wrapper.find('h2').text()).toBe('Νέα')
     const link = wrapper.find('a')
@@ -189,7 +189,7 @@ describe('PageSection/BlogPosts as a feature card', () => {
   })
 
   it('draws one card in the section\'s scheme: the copy, the posts, then its button', async () => {
-    const wrapper = await mountPosts({ layout: 'feature', eyebrow: 'Ψηφιακή ασφάλεια', heading: 'Προστάτεψε τους λογαριασμούς σου', icon: 'i-lucide-shield', ctaText: 'Ξεκίνα από την Ασφάλεια', ctaLink: '/blog', colorScheme: 'dark' })
+    const wrapper = await mountPosts({ layout: 'feature', eyebrow: 'Ψηφιακή ασφάλεια', heading: 'Προστάτεψε τους λογαριασμούς σου', icon: 'i-lucide-shield', seeAllButton: { label: 'Ξεκίνα από την Ασφάλεια', to: '/blog' }, colorScheme: 'dark' })
 
     expect(wrapper.find('ol[data-stacked]').exists()).toBe(false)
     const card = wrapper.get('section > div > div')

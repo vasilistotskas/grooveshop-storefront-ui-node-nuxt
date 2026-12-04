@@ -13,8 +13,8 @@ const props = defineProps<{
   eyebrow?: string
   title?: string
   subheading?: string
-  ctaText?: string
-  ctaLink?: string
+  /** The "see all" `button` part (`PageSection/BlogCategoryTiles`). */
+  seeAllButton?: ButtonElementProps
   categories: ResolvedQuery<BlogCategory, DataDescriptor<'blogCategory'>>
   /** Always `bold` here: the setting that chose this look. */
   look?: 'bold'
@@ -25,9 +25,10 @@ const props = defineProps<{
   texts: (key: string, named?: Record<string, unknown>, plural?: number) => string
 }>()
 
-const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
 
-const { tiles, ctaLabel } = useBlogCategoryTiles(props, count => props.texts('posts', { count }, count))
+const { tiles, seeAllPart } = useBlogCategoryTiles(props, count => props.texts('posts', { count }, count))
+const seeAll = computed(() => buttonElement('seeAllButton', seeAllPart.value, bandButtonLook(undefined, 'bold')))
 </script>
 
 <template>
@@ -36,8 +37,7 @@ const { tiles, ctaLabel } = useBlogCategoryTiles(props, count => props.texts('po
     :eyebrow="eyebrow"
     :heading="title"
     :subheading="subheading"
-    :cta-text="ctaLabel"
-    :cta-link="ctaLink ? linkTo(ctaLink) : undefined"
+    :button="seeAll"
     phone-cta="none"
   >
     <ul

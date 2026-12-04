@@ -7,23 +7,27 @@ import * as z from 'zod'
  * the ones the band came with (a rule's `limit` is the size of each page). It
  * is optional and absent means off, so no version moves: a node written
  * before it is valid as it is.
+ *
+ * Its "see all" link is its static part, a `button` element (version 4 moved
+ * its text and link into it). webside's list draws none.
  */
 export default defineBlock({
   type: 'blog_posts_list',
-  version: 3,
+  version: 4,
   kinds: ['section'],
   feature: 'blog',
   schema: z.object({
     ...builderField.blogRail(24),
     loadMore: builderField.boolean().optional(),
   }),
-  translatable: ['/heading', '/subheading', '/ctaText'],
-  upgrade: { 1: upgradeBlogRail(3, 24), 2: upgradeLeavingOutDefaults({ '/surface': 'default' }) },
+  translatable: ['/heading', '/subheading'],
+  static: { seeAllButton: 'button' },
+  upgrade: { 1: upgradeBlogRail(3, 24), 2: upgradeLeavingOutDefaults({ '/surface': 'default' }), 3: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: 'ctaText', to: 'ctaLink' } } }) },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { posts: { mode: 'filter', ordering: 'newest', limit: 6 } } }],
   editor: {
     category: 'blog',
     designSettings: {
-      ekfyseosfyteias: ['heading', 'subheading', 'ctaText', 'ctaLink', 'posts', 'loadMore'],
+      ekfyseosfyteias: ['heading', 'subheading', 'posts', 'loadMore', 'seeAllButton'],
       webside: ['posts', 'loadMore'],
     },
   },

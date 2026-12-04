@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import type { RouteLocationRaw } from 'vue-router'
-
 /**
  * A band of posts drawn as one FEATURE card (`blog_posts_grid` with
  * `layout: 'feature'`): the topic's icon, eyebrow, heading, sub-line and its
@@ -14,6 +12,11 @@ import type { RouteLocationRaw } from 'vue-router'
  * store's in either scheme and in every design.
  *
  * Each post is one link: its title's, stretched over the card.
+ *
+ * The button is the section's `seeAllButton` part, as drawn
+ * (`useButtonElement`); hidden, the card has none. A colour or style the
+ * merchant left to it is the card's own (the scheme's inverted surface, bold,
+ * with its arrow), and so are its type and padding without a chosen size.
  */
 const props = defineProps<{
   eyebrow?: string
@@ -21,8 +24,8 @@ const props = defineProps<{
   subheading?: string
   /** The icon on the copy's tile, `i-<set>:<name>`; none, no tile. */
   icon?: string
-  ctaText: string
-  ctaLink: RouteLocationRaw
+  /** "See all", as drawn. */
+  button?: ButtonElement
   colorScheme?: SectionColorScheme
   posts: readonly BlogPost[]
   /** How many of the posts a phone shows, the first ones; all of them when unset (`phoneHidden`). */
@@ -183,17 +186,24 @@ const items = computed(() => props.posts.map(post => ({
         <!-- The scheme's inverted surface: white on a dark card, ink on a
              light one. Under the posts on a phone, under the copy on a desk. -->
         <UButton
-          :to="ctaLink"
-          :label="ctaText"
-          color="neutral"
-          variant="solid"
-          size="xl"
-          trailing-icon="i-lucide-arrow-right"
-          class="
-            min-h-12 w-full justify-center px-5 text-[0.9375rem] font-bold
-            lg:col-start-1 lg:row-start-2 lg:w-auto lg:self-start
-            lg:justify-self-start
-          "
+          v-if="button"
+          v-bind="button.mark"
+          :to="button.to"
+          :label="button.label"
+          :color="button.color"
+          :variant="button.variant"
+          :size="button.size"
+          :icon="button.icon"
+          :trailing-icon="button.ownLook ? 'i-lucide-arrow-right' : undefined"
+          :class="[
+            'min-h-12 w-full justify-center',
+            button.ownSize && 'px-5 text-[0.9375rem]',
+            button.ownLook && 'font-bold',
+            `
+              lg:col-start-1 lg:row-start-2 lg:w-auto lg:self-start
+              lg:justify-self-start
+            `,
+          ]"
         />
       </div>
     </UContainer>

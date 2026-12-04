@@ -40,6 +40,8 @@ const props = defineProps<{
   surface?: 'default' | 'muted'
 }>()
 
+const linkTo = useLinkTo()
+
 const LONG_HEADING = 60
 
 const longHeading = computed(() => (props.heading?.length ?? 0) > LONG_HEADING)
@@ -207,7 +209,7 @@ const rows = computed(() => (props.bullets ?? []).map(({ text }) => {
 
         <PageSectionVariantsEkfyseosfyteiasLink
           v-if="ctaText && ctaLink"
-          :to="ctaLink"
+          :to="linkTo(ctaLink)"
           look="ink"
           arrow
         >

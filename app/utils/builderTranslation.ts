@@ -77,7 +77,7 @@ export function upgradeNodeTranslations(
   id: string,
   definition: Pick<BlockDefinition, 'type' | 'version' | 'upgrade' | 'translatable'>,
   translations: Readonly<Record<string, unknown>>,
-  blocks: ReadonlyMap<string, Pick<BlockDefinition, 'translatable'>>,
+  blocks: ReadonlyMap<string, Pick<BlockDefinition, 'type' | 'version' | 'upgrade' | 'translatable'>>,
 ): Readonly<Record<string, Readonly<Record<string, unknown>>>> {
   const upgraded = upgradeNode(node, definition, id)
   if (upgraded === node) return { [id]: translations }
@@ -91,7 +91,13 @@ export function upgradeNodeTranslations(
   const made = Object.entries(translated.blocks ?? {}).filter(([childId]) => !node.blocks?.[childId])
   return Object.fromEntries([
     [id, moved(definition.translatable, translated, upgraded, translations)] as const,
-    ...made.map(([childId, child]) => [childId, moved(blocks.get(builderBlockType(child))?.translatable ?? [], child, upgraded.blocks?.[childId], {})] as const),
+    // A part is made at the version its step was written for; its block's
+    // translatable settings are read at the block's current one.
+    ...made.flatMap(([childId, child]) => {
+      const part = blocks.get(builderBlockType(child))
+      const draft = upgraded.blocks?.[childId]
+      return part ? [[childId, moved(part.translatable, upgradeNode(child, part, childId), draft && upgradeNode(draft, part, childId), {})] as const] : []
+    }),
   ].filter(([, entries]) => Object.keys(entries).length > 0))
 }
 

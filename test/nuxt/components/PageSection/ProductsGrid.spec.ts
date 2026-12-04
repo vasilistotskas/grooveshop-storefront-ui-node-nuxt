@@ -28,7 +28,7 @@ const products = (ids: number[], descriptor: DataDescriptor<'product'> = newest)
 const COPY = inlineCopy('app/components/PageSection/ProductsGrid.vue')
 
 const mountGrid = (props: Record<string, unknown> = {}) =>
-  mountSuspended(ProductsGrid, { route: false, props: { products: products([7, 8]), ...props }, global: { stubs: { ProductCard: CardStub } } })
+  mountSuspended(ProductsGrid, { route: false, props: { products: products([7, 8]), seeAllButton: {}, ...props }, global: { stubs: { ProductCard: CardStub } } })
 
 /**
  * `products_grid` (and `featured_products`, which is the same band): the
@@ -78,7 +78,7 @@ describe('PageSection/ProductsGrid', () => {
   })
 
   it('uses the operator\'s heading and link over the defaults', async () => {
-    const wrapper = await mountGrid({ heading: 'Για σένα', ctaText: 'Δες τα', ctaLink: '/offers' })
+    const wrapper = await mountGrid({ heading: 'Για σένα', seeAllButton: { label: 'Δες τα', to: '/offers' } })
 
     expect(wrapper.find('h2').text()).toBe('Για σένα')
     const link = wrapper.find('a')
@@ -86,7 +86,7 @@ describe('PageSection/ProductsGrid', () => {
   })
 
   it('keeps the in-stock listing when the operator words the link without a target', async () => {
-    const wrapper = await mountGrid({ products: products([7, 8], { ...newest, stock: 'inStockOnly' }), ctaText: 'Δες τα' })
+    const wrapper = await mountGrid({ products: products([7, 8], { ...newest, stock: 'inStockOnly' }), seeAllButton: { label: 'Δες τα' } })
 
     const link = wrapper.find('a')
     expect([link.text(), link.attributes('href')]).toEqual(['Δες τα', '/products?inStock=true'])
@@ -126,6 +126,28 @@ describe('PageSection/ProductsGrid: phone limit and category tile', () => {
     const tile = wrapper.get('li.border-dashed')
     expect(tile.classes()).toContain('max-sm:hidden')
     expect(tile.get('a[href*="/products/category/5"]').text()).toContain('2')
+    expect(tile.findAll('p').map(p => p.text())).toEqual(['Ανά κατηγορία', 'Βρες γρήγορα αυτό που ψάχνεις'])
+    expect(tile.get('a[href="/products"]').text()).toBe('Όλο το κατάστημα')
+  })
+
+  it('words the category tile with the store\'s own texts where it wrote them', async () => {
+    const wrapper = await mountGrid({
+      categoryTile: { status: 'ok', descriptor: { mode: 'roots', limit: 4 }, items: [makeProductCategory({ id: 5, slug: 'power-bank', recursiveProductCount: 2 })] },
+      categoryTileEyebrow: 'Κατηγορίες',
+      categoryTileTitle: 'Διάλεξε είδος',
+      categoryTileLinkLabel: 'Όλα',
+    })
+
+    const tile = wrapper.get('li.border-dashed')
+    expect(tile.findAll('p').map(p => p.text())).toEqual(['Κατηγορίες', 'Διάλεξε είδος'])
+    expect(tile.get('a[href="/products"]').text()).toBe('Όλα')
+  })
+
+  it('draws no "see all" while its part is hidden', async () => {
+    const wrapper = await mountGrid({ seeAllButton: undefined })
+
+    expect(wrapper.find('a[href^="/products?"]').exists()).toBe(false)
+    expect(wrapper.find('a[href="/products"]').exists()).toBe(false)
   })
 })
 
@@ -150,7 +172,7 @@ describe('PageSection/ProductsGrid in the bold look, its link', () => {
   })
 
   it('uses the store’s own link text at every width', async () => {
-    const wrapper = await mountGrid({ products: products([1, 2]), look: 'bold', ctaText: 'Στο κατάστημα' })
+    const wrapper = await mountGrid({ products: products([1, 2]), look: 'bold', seeAllButton: { label: 'Στο κατάστημα' } })
 
     expect(wrapper.text()).not.toContain(COPY.all_products_phone)
     expect(wrapper.text()).toContain('Στο κατάστημα')

@@ -45,7 +45,7 @@ describe.each([
   const mountBand = async (props: Record<string, unknown> = {}) => {
     const wrapper = await mountSuspended(Renderer, {
       route: false,
-      props: { section: makeBuilderSection({ componentType, props: { products: products([7, 8]), ...props } }) },
+      props: { section: makeBuilderSection({ componentType, props: { products: products([7, 8]), seeAllButton: {}, ...props } }) },
     })
     return wrapper
   }
@@ -65,7 +65,7 @@ describe.each([
   })
 
   it('hands every setting to the platform\'s band: the heading, and a link of the store\'s own', async () => {
-    const wrapper = await drawn({ heading: 'Για σένα', ctaText: 'Δες τα', ctaLink: '/offers' })
+    const wrapper = await drawn({ heading: 'Για σένα', seeAllButton: { label: 'Δες τα', to: '/offers' } })
 
     expect(wrapper.find('h2').text()).toBe('Για σένα')
     expect(wrapper.findAll('a').find(anchor => anchor.text() === 'Δες τα')?.attributes('href')).toBe('/offers')

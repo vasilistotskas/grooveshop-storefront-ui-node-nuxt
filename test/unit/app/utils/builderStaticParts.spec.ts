@@ -73,6 +73,33 @@ describe('a static part in the editor', () => {
     expect(section!.slot).toBeUndefined()
     expect(section!.children.map(({ nodeId, slot }) => ({ nodeId, slot }))).toEqual([{ nodeId: 's-primaryButton', slot: 'primaryButton' }])
   })
+
+  describe('in a store whose design does not draw it', () => {
+    const drawnElsewhere = defineBlock({ ...showcase, editor: { designSettings: { webside: ['heading'], ekfyseosfyteias: ['heading', 'primaryButton'] } } })
+    const designBlocks = new Map<string, BlockDefinition>([button, drawnElsewhere].map(block => [block.type, block]))
+    const empty = (): BuilderWorkingCopy => {
+      const copy = page()
+      copy.draft.sections.s!.blocks!['s-primaryButton']!.settings = {}
+      return copy
+    }
+
+    it('is left out of the outline while it holds nothing', () => {
+      const [section] = builderOutline('page:x', empty().draft, designBlocks, 'webside')
+
+      expect(section!.children).toEqual([])
+    })
+
+    it('stays while it holds a setting, to be cleared', () => {
+      const [section] = builderOutline('page:x', page().draft, designBlocks, 'webside')
+
+      expect(section!.children.map(({ slot }) => slot)).toEqual(['primaryButton'])
+    })
+
+    it('is listed in a design that draws it, and in a store with no design of its own', () => {
+      expect(builderOutline('page:x', empty().draft, designBlocks, 'ekfyseosfyteias')[0]!.children.map(({ slot }) => slot)).toEqual(['primaryButton'])
+      expect(builderOutline('page:x', empty().draft, designBlocks, null)[0]!.children.map(({ slot }) => slot)).toEqual(['primaryButton'])
+    })
+  })
 })
 
 describe('translations moved into a part', () => {
@@ -85,6 +112,24 @@ describe('translations moved into a part', () => {
 
   it('leave out a part whose text only repeats the draft\'s', () => {
     expect(upgradeNodeTranslations(stored, 's', showcase, { '/ctaText': 'Αγορά' }, blocks)).toEqual({})
+  })
+
+  it('follow the part\'s own upgrade, read at its block\'s current version', () => {
+    const renamed = defineBlock({
+      type: 'button',
+      version: 2,
+      kinds: ['block'],
+      schema: z.object({ text: z.string().optional() }),
+      translatable: ['/text'],
+      upgrade: { 1: body => ({ ...body, settings: { text: body.settings.label } }) },
+      presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {} }],
+    })
+    const current = new Map<string, BlockDefinition>([renamed, showcase].map(block => [block.type, block]))
+
+    expect(upgradeNodeTranslations(stored, 's', showcase, { '/heading': 'New', '/ctaText': 'Shop' }, current))
+      .toEqual({ 's': { '/heading': 'New' }, 's-primaryButton': { '/text': 'Shop' } })
+    // A text that only repeats the draft's is left out, which needs the draft read at /text too.
+    expect(upgradeNodeTranslations(stored, 's', showcase, { '/ctaText': 'Αγορά' }, current)).toEqual({})
   })
 
   it('move the same way in a stored overlay', () => {

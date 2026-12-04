@@ -10,19 +10,25 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * `tone` is the ground it sits on. Bark is never text on sage (4.38:1),
  * so the lead takes the ink role there, and the eyebrow its
  * sage-specific olive.
+ *
+ * The link is a band's "see all" as drawn (`useButtonElement`): the tenant's
+ * bold text link with its arrow while the merchant chooses none of its
+ * colour, style, size and icon; a choice draws it as that button.
  */
 const props = withDefaults(defineProps<{
   eyebrow?: string
   heading?: string
   lead?: string
-  ctaText?: string
-  ctaLink?: string
+  button?: ButtonElement
   tone?: 'paper' | 'sage'
 }>(), {
   tone: 'paper',
 })
 
-const hasAside = computed(() => !!(props.lead || (props.ctaText && props.ctaLink)))
+const hasAside = computed(() => !!(props.lead || props.button))
+
+/** The tenant's own text link: the merchant chose neither colour, style, size nor icon. */
+const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize && !props.button.icon)
 </script>
 
 <template>
@@ -66,12 +72,25 @@ const hasAside = computed(() => !!(props.lead || (props.ctaText && props.ctaLink
         {{ lead }}
       </p>
       <PageSectionVariantsEkfyseosfyteiasLink
-        v-if="ctaText && ctaLink"
-        :to="ctaLink"
+        v-if="button && textLink"
+        v-bind="button.mark"
+        :to="button.to"
         arrow
       >
-        {{ ctaText }}
+        {{ button.label }}
       </PageSectionVariantsEkfyseosfyteiasLink>
+      <UButton
+        v-else-if="button"
+        v-bind="button.mark"
+        :to="button.to"
+        :label="button.label"
+        :color="button.color"
+        :variant="button.variant"
+        :size="button.size"
+        :icon="button.icon"
+        :trailing-icon="button.ownLook ? 'i-lucide:arrow-right' : undefined"
+        class="min-h-11"
+      />
     </div>
   </div>
 </template>

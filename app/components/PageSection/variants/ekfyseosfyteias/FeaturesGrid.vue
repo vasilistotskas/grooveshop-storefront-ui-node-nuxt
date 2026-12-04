@@ -34,6 +34,16 @@ const props = defineProps<{
 }>()
 
 const { t } = useStoreI18n('components/PageSection/variants/ekfyseosfyteias/FeaturesGrid')
+const linkTo = useLinkTo()
+
+/**
+ * TRANSITIONAL (#570, which makes it a part): the header's link from the
+ * section's own `ctaText` and `ctaLink`, the tenant's text link. Not a part,
+ * so nothing on the editor's preview marks it.
+ */
+const button = computed<ButtonElement | undefined>(() => props.ctaText && props.ctaLink
+  ? { slot: 'ctaText', label: props.ctaText, to: linkTo(props.ctaLink), color: 'neutral', variant: 'link', size: 'md', ownLook: true, ownSize: true, mark: {} }
+  : undefined)
 
 const framed = computed(() => props.decor === 'framed')
 const teaser = computed(() => Boolean(props.ctaText && props.ctaLink))
@@ -79,8 +89,7 @@ const numeral = (index: number) => index < 12 ? t(`numerals.${index + 1}`) : Str
       <PageSectionVariantsEkfyseosfyteiasSectionHeader
         :heading="label"
         :lead="body"
-        :cta-text="ctaText"
-        :cta-link="ctaLink"
+        :button="button"
         :tone="framed ? 'paper' : 'sage'"
       />
 
@@ -175,7 +184,7 @@ const numeral = (index: number) => index < 12 ? t(`numerals.${index + 1}`) : Str
               class="mt-auto flex"
             >
               <PageSectionVariantsEkfyseosfyteiasLink
-                :to="prompt.ctaLink"
+                :to="linkTo(prompt.ctaLink)"
                 look="apricot"
                 class="w-full justify-center"
               >

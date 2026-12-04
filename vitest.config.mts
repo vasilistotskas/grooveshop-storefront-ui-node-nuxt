@@ -161,14 +161,16 @@ export default defineConfig({
       reporter: ['text', 'html', 'lcov', 'json', 'json-summary'],
       // A red run is exactly when the report is needed.
       reportOnFailure: true,
-      // A floor, not a target: the unit+nuxt run measured on 2026-10-02,
-      // rounded down. A change that drops coverage below it fails CI;
-      // raise it when coverage rises, never lower it to make a run pass.
+      // A floor, not a target: about 2 points under the unit+nuxt run
+      // measured on 2026-12-02 (statements 90.32, branches 85.25,
+      // functions 88.26, lines 91.10), rounded down. A change that drops
+      // coverage below it fails CI; raise it when coverage rises, never
+      // lower it to make a run pass.
       thresholds: {
-        statements: 70,
-        branches: 68,
-        functions: 62,
-        lines: 70,
+        statements: 88,
+        branches: 83,
+        functions: 86,
+        lines: 89,
       },
       include: ['app/**', 'server/**', 'shared/**'],
       exclude: [

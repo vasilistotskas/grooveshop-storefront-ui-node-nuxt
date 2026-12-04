@@ -7,12 +7,12 @@
  * used to mount the paginated `/blog` list with a "load more" button
  * inside a band, so a carousel section rendered no carousel at all.
  */
-defineProps<{
+const props = defineProps<{
   title?: string
   heading?: string
   subheading?: string
-  ctaText?: string
-  ctaLink?: string
+  /** The "see all" `button` part (`static`); hidden, none. */
+  seeAllButton?: ButtonElementProps
   surface?: 'default' | 'muted'
   colorScheme?: SectionColorScheme
   /** What the band lists: the posts, read by the page route. */
@@ -21,8 +21,14 @@ defineProps<{
 
 const { t } = useStoreI18n('components/PageSection/BlogPostsCarousel')
 const localePath = useLocalePath()
-const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
 const { isMobileOrTablet } = useDevice()
+
+/** "See all", the `seeAllButton` part: left empty, all posts, on the blog. */
+const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(props.surface), {
+  label: t('all_posts'),
+  to: localePath('blog'),
+}))
 
 /**
  * Arrows on the rail's own edges. Above it they would land on the
@@ -60,8 +66,7 @@ const arrowButton = {
     v-if="posts.items.length"
     :heading="heading || title || t('heading')"
     :subheading="subheading"
-    :cta-text="ctaText || t('all_posts')"
-    :cta-link="ctaLink ? linkTo(ctaLink) : localePath('blog')"
+    :button="seeAll"
     :surface="surface"
     :color-scheme="colorScheme"
   >

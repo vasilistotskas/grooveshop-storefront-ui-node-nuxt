@@ -138,6 +138,17 @@ export function builderSettingsFields(definition: BlockDefinition, design?: stri
 }
 
 /**
+ * Whether a store of `design` draws the static part in `slot` of a block:
+ * every part, unless that design's own component declares what it draws
+ * (`editor.designSettings`) and leaves the slot out, as webside's list of blog
+ * posts leaves out "see all".
+ */
+export function builderPartDrawn(definition: BlockDefinition, slot: string, design?: string | null): boolean {
+  const drawn = design ? definition.editor.designSettings?.[design] : undefined
+  return drawn === undefined || drawn.includes(slot)
+}
+
+/**
  * TRANSITIONAL (P15 stage 2, with `legacyImages`): the old settings (the URL
  * or list of URLs, and its alt text) that a change to the setting at `path`
  * replaces. A node that still holds only a URL shows an empty image field,
