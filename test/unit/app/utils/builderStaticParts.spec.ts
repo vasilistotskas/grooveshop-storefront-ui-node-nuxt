@@ -26,7 +26,7 @@ const showcase = defineBlock({
   schema: z.object({ heading: z.string().optional() }),
   translatable: ['/heading'],
   static: { primaryButton: 'button' },
-  upgrade: { 1: upgradeIntoParts({ primaryButton: { type: 'button@1', settings: { label: 'ctaText' } } }) },
+  upgrade: { 1: upgradeIntoParts({ primaryButton: { type: 'button@1', settings: { label: '/ctaText' } } }) },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {} }],
 })
 const blocks = new Map<string, BlockDefinition>([button, showcase].map(block => [block.type, block]))

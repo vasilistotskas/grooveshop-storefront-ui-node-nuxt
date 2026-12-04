@@ -12,6 +12,10 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * after a band of another surface (the cellar's raised gift band) the
  * box would touch that band's edge, so the band opens with its own.
  * Each paper band says so with `data-fy-surface="ground"`.
+ *
+ * The button is the `primaryButton` part (`useButtonElement`): the tenant's
+ * apricot pill with its arrow while the merchant chooses none of its colour,
+ * style, size and icon; a choice draws it as that button.
  */
 // The section row hands over every prop its type admits. The ones this
 // band does not read must not fall through onto it as DOM attributes.
@@ -20,18 +24,20 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   heading?: string
   description?: string
-  buttonText?: string
-  buttonLink?: string
+  primaryButton?: ButtonElementProps
 }>()
 
-const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
 
-const hasLink = computed(() => !!(props.buttonText && props.buttonLink))
+const button = computed(() => buttonElement('primaryButton', props.primaryButton, { color: 'secondary', variant: 'solid', size: 'xl' }))
+
+/** The tenant's own pill: the merchant chose neither colour, style, size nor icon. */
+const pill = computed(() => !!button.value?.ownLook && button.value.ownSize && !button.value.icon)
 </script>
 
 <template>
   <section
-    v-if="heading || description || hasLink"
+    v-if="heading || description || button"
     class="
       bg-(--fy-ground) pt-[clamp(64px,8vw,112px)]
       [[data-fy-surface=ground]+&]:pt-0
@@ -46,7 +52,7 @@ const hasLink = computed(() => !!(props.buttonText && props.buttonLink))
           grid items-center gap-x-14 gap-y-7 rounded-[32px] border-2
           border-dashed border-(--fy-text) p-[clamp(28px,4vw,56px)]
         "
-        :class="hasLink
+        :class="button
           ? 'grid-cols-[repeat(auto-fit,minmax(min(360px,100%),1fr))]'
           : 'grid-cols-1'"
       >
@@ -71,14 +77,26 @@ const hasLink = computed(() => !!(props.buttonText && props.buttonLink))
         </div>
 
         <PageSectionVariantsEkfyseosfyteiasLink
-          v-if="hasLink"
-          :to="linkTo(buttonLink!)"
+          v-if="button && pill"
+          v-bind="button.mark"
+          :to="button.to"
           look="apricot"
           class="justify-self-start"
           arrow
         >
-          {{ buttonText }}
+          {{ button.label }}
         </PageSectionVariantsEkfyseosfyteiasLink>
+        <UButton
+          v-else-if="button"
+          v-bind="button.mark"
+          :to="button.to"
+          :label="button.label"
+          :color="button.color"
+          :variant="button.variant"
+          :size="button.size"
+          :icon="button.icon"
+          class="justify-self-start"
+        />
       </div>
     </div>
   </section>

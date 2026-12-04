@@ -14,10 +14,14 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * `icon` are not read: the grid fills its row by itself and a seal
  * replaces an icon.
  *
- * A band that links to the full list (`ctaText` + `ctaLink`) is a
+ * A band that links to the full list (its `seeAllButton` part) is a
  * TEASER: on a phone its cards run in a row the thumb swipes instead of
  * a column of eight, and from md they are the grid. A band without the
  * link IS the list (the cellar's categories) and stays a grid.
+ *
+ * Both links are parts (`useButtonElement`): the header's is drawn by
+ * `SectionHeader`, the prompt's (`promptButton`) is the apricot pill while
+ * the merchant chooses none of its colour, style, size and icon.
  */
 // The section row hands over every prop its type admits. The ones this
 // band does not read must not fall through onto it as DOM attributes.
@@ -28,25 +32,23 @@ const props = defineProps<{
   body?: string
   items?: Array<{ title: string, text?: string, icon?: string }>
   decor?: 'none' | 'gradient_tiles' | 'framed'
-  ctaText?: string
-  ctaLink?: string
-  prompt?: { title: string, text?: string, ctaText?: string, ctaLink?: string }
+  prompt?: { title: string, text?: string }
+  seeAllButton?: ButtonElementProps
+  promptButton?: ButtonElementProps
 }>()
 
 const { t } = useStoreI18n('components/PageSection/variants/ekfyseosfyteias/FeaturesGrid')
-const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
 
-/**
- * TRANSITIONAL (#570, which makes it a part): the header's link from the
- * section's own `ctaText` and `ctaLink`, the tenant's text link. Not a part,
- * so nothing on the editor's preview marks it.
- */
-const button = computed<ButtonElement | undefined>(() => props.ctaText && props.ctaLink
-  ? { slot: 'ctaText', label: props.ctaText, to: linkTo(props.ctaLink), color: 'neutral', variant: 'link', size: 'md', ownLook: true, ownSize: true, mark: {} }
-  : undefined)
+const button = computed(() => buttonElement('seeAllButton', props.seeAllButton, { color: 'neutral', variant: 'link', size: 'md' }))
+
+const promptAction = computed(() => buttonElement('promptButton', props.promptButton, { color: 'secondary', variant: 'solid', size: 'xl' }))
+
+/** The tenant's own pill: the merchant chose neither colour, style, size nor icon. */
+const promptPill = computed(() => !!promptAction.value?.ownLook && promptAction.value.ownSize && !promptAction.value.icon)
 
 const framed = computed(() => props.decor === 'framed')
-const teaser = computed(() => Boolean(props.ctaText && props.ctaLink))
+const teaser = computed(() => button.value !== undefined)
 const label = computed(() => props.heading)
 
 // Whole class strings, so Tailwind sees every one at build time.
@@ -180,16 +182,29 @@ const numeral = (index: number) => index < 12 ? t(`numerals.${index + 1}`) : Str
               {{ prompt.text }}
             </p>
             <div
-              v-if="prompt.ctaText && prompt.ctaLink"
+              v-if="promptAction"
               class="mt-auto flex"
             >
               <PageSectionVariantsEkfyseosfyteiasLink
-                :to="linkTo(prompt.ctaLink)"
+                v-if="promptPill"
+                v-bind="promptAction.mark"
+                :to="promptAction.to"
                 look="apricot"
                 class="w-full justify-center"
               >
-                {{ prompt.ctaText }}
+                {{ promptAction.label }}
               </PageSectionVariantsEkfyseosfyteiasLink>
+              <UButton
+                v-else
+                v-bind="promptAction.mark"
+                :to="promptAction.to"
+                :label="promptAction.label"
+                :color="promptAction.color"
+                :variant="promptAction.variant"
+                :size="promptAction.size"
+                :icon="promptAction.icon"
+                class="w-full justify-center"
+              />
             </div>
           </li>
         </component>

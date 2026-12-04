@@ -1,15 +1,26 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { defineComponent, h } from 'vue'
 import CtaBanner from '~/components/PageSection/CtaBanner.vue'
 
 const mountBanner = (props: Record<string, unknown>) => mountSuspended(CtaBanner, { route: false, props })
+
+/** The banner as the editor's preview draws it: inside section `s`. */
+const OnCanvas = defineComponent({
+  props: { primaryButton: { type: Object, required: true } },
+  setup(props) {
+    provideCanvasSectionId('s')
+    return () => h(CtaBanner, { heading: 'Τίτλος', primaryButton: props.primaryButton })
+  },
+})
 
 /**
  * One ask, alone on a band. The operator's own colour overrides the
  * surface, and because a hex says nothing about the text on it, the
  * copy takes whichever colour clears AA on it. It is set on the band
  * and inherited, never a mode-dependent class: the page's own text
- * colours flip in dark mode and the operator's hex does not.
+ * colours flip in dark mode and the operator's hex does not. Its button
+ * is its `primaryButton` part.
  */
 describe('PageSection/CtaBanner', () => {
   it('switches the copy to light over a dark operator colour', async () => {
@@ -35,25 +46,52 @@ describe('PageSection/CtaBanner', () => {
     expect(wrapper.find('section').attributes('style')).toContain('color: #000000')
   })
 
-  it('links the button to the operator\'s target', async () => {
-    const wrapper = await mountBanner({ heading: 'Τίτλος', buttonText: 'Αγόρασε', buttonLink: '/products' })
+  it('links its part\'s button to the operator\'s target, in the accent\'s large solid button', async () => {
+    const wrapper = await mountBanner({ heading: 'Τίτλος', primaryButton: { label: 'Αγόρασε', to: '/products' } })
 
     const link = wrapper.find('a')
     expect([link.text(), link.attributes('href')]).toEqual(['Αγόρασε', '/products'])
+    const button = wrapper.findComponent({ name: 'UButton' })
+    expect([button.props('color'), button.props('variant'), button.props('size')]).toEqual(['secondary', 'solid', 'xl'])
+  })
+
+  it('draws the button white on a dark operator colour while the merchant leaves its look alone', async () => {
+    const wrapper = await mountBanner({ heading: 'Τίτλος', backgroundColor: '#1F2937', primaryButton: { label: 'Αγόρασε', to: '/products' } })
+
+    expect(wrapper.find('a').classes()).toContain('bg-white')
+  })
+
+  it('draws the merchant\'s colour, style, size and icon instead, without the white', async () => {
+    const wrapper = await mountBanner({
+      heading: 'Τίτλος',
+      backgroundColor: '#1F2937',
+      primaryButton: { label: 'Αγόρασε', to: '/products', color: 'primary', variant: 'outline', size: 'md', icon: 'i-lucide-tag' },
+    })
+
+    const button = wrapper.findComponent({ name: 'UButton' })
+    expect([button.props('color'), button.props('variant'), button.props('size'), button.props('icon')]).toEqual(['primary', 'outline', 'md', 'i-lucide-tag'])
+    expect(wrapper.find('a').classes()).not.toContain('bg-white')
+  })
+
+  it('marks the button as the section\'s part on the editor\'s preview', async () => {
+    const wrapper = await mountSuspended(OnCanvas, { route: false, props: { primaryButton: { label: 'Αγόρασε', to: '/products' } } })
+
+    expect(wrapper.find('a').attributes(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('s-primaryButton')
   })
 
   it.each([
-    { name: 'button text without a link', props: { heading: 'Τίτλος', buttonText: 'Αγόρασε' } },
-    { name: 'a link without button text', props: { heading: 'Τίτλος', buttonLink: '/products' } },
-  ])('draws no button for $name', async ({ props }) => {
-    const wrapper = await mountBanner(props)
+    { name: 'a label without a link', primaryButton: { label: 'Αγόρασε' } },
+    { name: 'a link without a label', primaryButton: { to: '/products' } },
+    { name: 'a hidden part', primaryButton: undefined },
+  ])('draws no button for $name', async ({ primaryButton }) => {
+    const wrapper = await mountBanner({ heading: 'Τίτλος', primaryButton })
 
     expect(wrapper.find('h2').text()).toBe('Τίτλος')
     expect(wrapper.find('a').exists()).toBe(false)
   })
 
-  it('renders nothing without a heading, a description or a link', async () => {
-    const wrapper = await mountBanner({ buttonText: 'Αγόρασε' })
+  it('renders nothing without a heading, a description or a button', async () => {
+    const wrapper = await mountBanner({ primaryButton: { label: 'Αγόρασε' } })
 
     expect(wrapper.find('section').exists()).toBe(false)
   })

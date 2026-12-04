@@ -23,7 +23,7 @@ export default defineBlock({
   }),
   translatable: ['/eyebrow', '/title', '/subheading'],
   static: { seeAllButton: 'button' },
-  upgrade: { 1: upgradeBlogCategories(10), 2: upgradeLeavingOutDefaults({ '/layout': 'slider' }), 3: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: 'ctaText', to: 'ctaLink' } } }) },
+  upgrade: { 1: upgradeBlogCategories(10), 2: upgradeLeavingOutDefaults({ '/layout': 'slider' }), 3: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } } }) },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { categories: { limit: 10 } } }],
   editor: { title: ['title'], category: 'blog' },
 })

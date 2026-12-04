@@ -51,7 +51,8 @@ const HeroStub = { template: '<div data-test="hero" />' }
 async function mountBand(props: Record<string, unknown> = {}) {
   const wrapper = await mountSuspended(LoyaltyHero, {
     route: false,
-    props: { title: 'Οι πόντοι σου', ...props },
+    // A section always holds its two parts; empty, each is the programme's own button.
+    props: { title: 'Οι πόντοι σου', primaryButton: {}, secondaryButton: {}, ...props },
     global: { stubs: { LoyaltyProgressHero: HeroStub } },
   })
   await flushPromises()
@@ -94,10 +95,8 @@ describe('PageSection/LoyaltyHero', () => {
   it('uses the eyebrow, wording and routes of the operator where they are set', async () => {
     const wrapper = await mountBand({
       eyebrow: 'Λέσχη',
-      ctaText: 'Μπες στη λέσχη',
-      ctaLink: '/account/signup?ref=home',
-      secondaryCtaText: 'Οι όροι',
-      secondaryCtaLink: '/legal/rewards',
+      primaryButton: { label: 'Μπες στη λέσχη', to: '/account/signup?ref=home' },
+      secondaryButton: { label: 'Οι όροι', to: '/legal/rewards' },
     })
 
     expect(wrapper.text()).toContain('Λέσχη')
@@ -107,10 +106,29 @@ describe('PageSection/LoyaltyHero', () => {
   })
 
   it('keeps each default it was not given a replacement for', async () => {
-    const wrapper = await mountBand({ ctaText: 'Μπες στη λέσχη' })
+    const wrapper = await mountBand({ primaryButton: { label: 'Μπες στη λέσχη' }, secondaryButton: { to: '/legal/rewards' } })
 
     const links = wrapper.findAll('a').map(a => [a.text(), a.attributes('href')])
-    expect(links).toEqual([['Μπες στη λέσχη', '/account/signup?next=/'], ['Πώς λειτουργεί', '/loyalty-program']])
+    expect(links).toEqual([['Μπες στη λέσχη', '/account/signup?next=/'], ['Πώς λειτουργεί', '/legal/rewards']])
+  })
+
+  it('draws the volt card\'s ink buttons until the merchant chooses a colour or style', async () => {
+    const wrapper = await mountBand({ secondaryButton: { color: 'primary', variant: 'soft', icon: 'i-lucide-info' } })
+
+    const [join, how] = wrapper.findAll('a')
+    expect(join!.classes()).toContain('bg-on-volt')
+    expect(how!.classes()).not.toContain('text-on-volt')
+    const button = wrapper.findAllComponents({ name: 'UButton' }).find(found => found.props('label') === 'Πώς λειτουργεί')!
+    expect([button.props('color'), button.props('variant'), button.props('icon')]).toEqual(['primary', 'soft', 'i-lucide-info'])
+  })
+
+  it.each([
+    { hidden: 'primaryButton', left: [['Πώς λειτουργεί', '/loyalty-program']] },
+    { hidden: 'secondaryButton', left: [['Γίνε μέλος δωρεάν', '/account/signup?next=/']] },
+  ])('draws no button for a hidden part: $hidden', async ({ hidden, left }) => {
+    const wrapper = await mountBand({ [hidden]: undefined })
+
+    expect(wrapper.findAll('a').map(a => [a.text(), a.attributes('href')])).toEqual(left)
   })
 
   it.each([

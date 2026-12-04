@@ -12,7 +12,7 @@ export default defineBlock({
   schema: z.object(builderField.blogRail(12)),
   translatable: ['/heading', '/subheading'],
   static: { seeAllButton: 'button' },
-  upgrade: { 1: upgradeBlogRail(6, 12), 2: upgradeLeavingOutDefaults({ '/surface': 'default' }), 3: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: 'ctaText', to: 'ctaLink' } } }) },
+  upgrade: { 1: upgradeBlogRail(6, 12), 2: upgradeLeavingOutDefaults({ '/surface': 'default' }), 3: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } } }) },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { posts: { mode: 'filter', ordering: 'newest', limit: 6 } } }],
   editor: { category: 'blog' },
 })

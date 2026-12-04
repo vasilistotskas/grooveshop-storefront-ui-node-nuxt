@@ -19,7 +19,7 @@ export default defineBlock({
   }),
   translatable: ['/eyebrow', '/heading', '/subheading'],
   static: { seeAllButton: 'button' },
-  upgrade: { 1: upgradeOffers(3), 2: upgradeTitleIntoHeading, 3: upgradeLeavingOutDefaults({ '/surface': 'ink' }), 4: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: 'ctaText', to: 'ctaLink' } } }) },
+  upgrade: { 1: upgradeOffers(3), 2: upgradeTitleIntoHeading, 3: upgradeLeavingOutDefaults({ '/surface': 'ink' }), 4: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } } }) },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { offers: { limit: 3 } } }],
   editor: { title: ['heading'], category: 'products' },
 })

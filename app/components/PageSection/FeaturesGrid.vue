@@ -9,7 +9,13 @@
  * - `none` — the plain cell.
  *
  * `prompt` is the cell at the end that answers "what if mine is not one
- * of these?", which is a link rather than a feature.
+ * of these?", which is a link rather than a feature: the whole card goes
+ * where its `promptButton` part goes.
+ *
+ * The link to the full list (`seeAllButton`) and the card's button
+ * (`promptButton`) are its parts (`useButtonElement`): the band's own
+ * button and a text link with an arrow while the merchant chooses neither
+ * colour nor style.
  */
 const props = withDefaults(defineProps<{
   /** The operator's section title; `heading` wins when both are set. */
@@ -20,16 +26,17 @@ const props = withDefaults(defineProps<{
   items?: Array<{ title: string, text?: string, icon?: string }>
   columns?: number
   decor?: 'none' | 'gradient_tiles' | 'framed'
-  ctaText?: string
-  ctaLink?: string
-  prompt?: { title: string, text?: string, ctaText?: string, ctaLink?: string }
+  prompt?: { title: string, text?: string }
   surface?: 'default' | 'muted'
+  seeAllButton?: ButtonElementProps
+  promptButton?: ButtonElementProps
 }>(), {
   columns: 3,
   decor: 'none',
 })
 
 const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
 
 // Static class map so Tailwind sees every variant at build time.
 const COLUMN_CLASSES: Record<number, string> = {
@@ -45,14 +52,12 @@ const columnsClass = computed(
 
 const framed = computed(() => props.decor === 'framed')
 
-/**
- * TRANSITIONAL (#570, which makes it a part): the link at the end of the
- * heading row from the section's own `ctaText` and `ctaLink`, in the band's
- * look. Not a part, so nothing on the editor's preview marks it.
- */
-const button = computed<ButtonElement | undefined>(() => props.ctaText && props.ctaLink
-  ? { slot: 'ctaText', label: props.ctaText, to: linkTo(props.ctaLink), ...bandButtonLook(props.surface), ownLook: true, ownSize: true, mark: {} }
-  : undefined)
+const button = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(props.surface)))
+
+const promptAction = computed(() => buttonElement('promptButton', props.promptButton, { color: 'neutral', variant: 'link', size: 'md' }))
+
+/** Where the card goes: its button's link, also while the button has no label to draw. */
+const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButton.to) : undefined)
 </script>
 
 <template>
@@ -104,7 +109,7 @@ const button = computed<ButtonElement | undefined>(() => props.ctaText && props.
         v-if="prompt"
         :title="prompt.title"
         :description="prompt.text"
-        :to="prompt.ctaLink ? linkTo(prompt.ctaLink) : undefined"
+        :to="promptTo"
         variant="soft"
         :ui="{
           root: framed ? 'rounded-none' : undefined,
@@ -113,16 +118,19 @@ const button = computed<ButtonElement | undefined>(() => props.ctaText && props.
         }"
       >
         <template
-          v-if="prompt.ctaText && prompt.ctaLink"
+          v-if="promptAction"
           #footer
         >
           <UButton
-            :label="prompt.ctaText"
-            :to="linkTo(prompt.ctaLink)"
-            color="neutral"
-            variant="link"
-            trailing-icon="i-heroicons-arrow-right"
-            class="p-0"
+            v-bind="promptAction.mark"
+            :label="promptAction.label"
+            :to="promptAction.to"
+            :color="promptAction.color"
+            :variant="promptAction.variant"
+            :size="promptAction.size"
+            :icon="promptAction.icon"
+            :trailing-icon="promptAction.ownLook ? 'i-heroicons-arrow-right' : undefined"
+            :class="promptAction.ownLook && 'p-0'"
           />
         </template>
       </UPageCard>

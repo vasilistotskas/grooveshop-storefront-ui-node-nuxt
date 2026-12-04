@@ -3,24 +3,36 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import CtaBanner from '~/components/PageSection/variants/ekfyseosfyteias/CtaBanner.vue'
 
 /**
- * One ask: the question, an optional line, and a link. The operator's
- * `backgroundColor` is not a way to leave the store's colour roles.
+ * One ask: the question, an optional line, and its `primaryButton` part.
+ * The operator's `backgroundColor` is not a way to leave the store's
+ * colour roles.
  */
 const PROPS = {
   heading: 'Θέλετε να συνεργαστούμε σε μια δράση ή εκδήλωση;',
   description: 'Γράψτε μας.',
-  buttonText: 'Επικοινωνήστε μαζί μας',
-  buttonLink: '/contact',
+  primaryButton: { label: 'Επικοινωνήστε μαζί μας', to: '/contact' },
 }
 
 describe('ekfyseosfyteias cta_banner', () => {
-  it('asks in an h2 and offers the button as a link', async () => {
+  it('asks in an h2 and offers the button as the tenant\'s apricot pill', async () => {
     const wrapper = await mountSuspended(CtaBanner, { route: false, props: PROPS })
 
     expect(wrapper.find('h2').text()).toBe(PROPS.heading)
     expect(wrapper.text()).toContain(PROPS.description)
     const link = wrapper.find('a')
-    expect([link.text(), link.attributes('href')]).toEqual([PROPS.buttonText, '/contact'])
+    expect([link.text(), link.attributes('href')]).toEqual([PROPS.primaryButton.label, '/contact'])
+    expect(wrapper.findComponent({ name: 'PageSectionVariantsEkfyseosfyteiasLink' }).props('look')).toBe('apricot')
+  })
+
+  it('draws the merchant\'s button once they choose its look', async () => {
+    const wrapper = await mountSuspended(CtaBanner, {
+      route: false,
+      props: { ...PROPS, primaryButton: { ...PROPS.primaryButton, color: 'primary', variant: 'outline' } },
+    })
+
+    expect(wrapper.findComponent({ name: 'PageSectionVariantsEkfyseosfyteiasLink' }).exists()).toBe(false)
+    const button = wrapper.findComponent({ name: 'UButton' })
+    expect([button.props('color'), button.props('variant'), button.props('label')]).toEqual(['primary', 'outline', PROPS.primaryButton.label])
   })
 
   it('opens with its own space above the box, and drops it right after a paper band', async () => {
@@ -46,10 +58,13 @@ describe('ekfyseosfyteias cta_banner', () => {
     expect(wrapper.html()).not.toMatch(/ff0000|rgb\(255, ?0, ?0\)/i)
   })
 
-  it('draws no button without both its text and its link', async () => {
+  it.each([
+    { name: 'without its link', primaryButton: { label: PROPS.primaryButton.label } },
+    { name: 'while it is hidden', primaryButton: undefined },
+  ])('draws no button $name', async ({ primaryButton }) => {
     const wrapper = await mountSuspended(CtaBanner, {
       route: false,
-      props: { ...PROPS, buttonLink: undefined },
+      props: { ...PROPS, primaryButton },
     })
 
     expect(wrapper.find('a').exists()).toBe(false)
