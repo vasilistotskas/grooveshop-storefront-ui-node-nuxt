@@ -8,6 +8,11 @@ name: Issue closes through its pull request
 # a note. An issue that will not ship is closed as "not planned" or
 # "duplicate", which this leaves alone, and so is an epic ("Epic:" title),
 # which closes when its stages do.
+#
+# A merged pull request that links the issue ("Closes #N") is how the close
+# is told apart, the same rule the progress page measures by: GitHub may
+# record a squash merge's close as done by the squash commit, whose message
+# carries "Closes #N", not by the pull request.
 
 on:
   issues:
@@ -38,15 +43,19 @@ jobs:
           # timeline after the webhook: "pending" is read again, never taken
           # for a close by hand. The newest close or reopen event is read, so
           # a reopen there (an earlier close is always followed by one) means
-          # this close's own event has not arrived yet: pending too.
+          # this close's own event has not arrived yet: pending too. A merged
+          # pull request linking the issue settles it as shipped before the
+          # timeline is read, so a close recorded on the squash commit, or
+          # one that has not reached the timeline yet, is never taken for a
+          # close by hand.
           read_closer() {
             local out
             # The $owner, $name and $number in the query are GraphQL variables, not the shell's.
             # shellcheck disable=SC2016
             if ! out=$(gh api graphql \
-              -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){state stateReason timelineItems(itemTypes:[CLOSED_EVENT,REOPENED_EVENT],last:1){nodes{__typename ... on ClosedEvent{closer{__typename ... on PullRequest{merged}}}}}}}}' \
+              -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){state stateReason closedByPullRequestsReferences(first:10,includeClosedPrs:true){nodes{merged}} timelineItems(itemTypes:[CLOSED_EVENT,REOPENED_EVENT],last:1){nodes{__typename ... on ClosedEvent{closer{__typename ... on PullRequest{merged}}}}}}}}' \
               -f owner="${REPO%/*}" -f name="${REPO#*/}" -F number="$NUMBER" \
-              --jq '.data.repository.issue | if . == null or .state != "CLOSED" or .stateReason != "COMPLETED" then "settled" elif (.timelineItems.nodes | length) == 0 or .timelineItems.nodes[0].__typename == "ReopenedEvent" then "pending" else (.timelineItems.nodes[0].closer | if . == null then "hand" elif .__typename == "PullRequest" and .merged then "merged-pull-request" else .__typename end) end' 2>&1); then
+              --jq '.data.repository.issue | if . == null or .state != "CLOSED" or .stateReason != "COMPLETED" then "settled" elif any(.closedByPullRequestsReferences.nodes[]; .merged) then "merged-pull-request" elif (.timelineItems.nodes | length) == 0 or .timelineItems.nodes[0].__typename == "ReopenedEvent" then "pending" else (.timelineItems.nodes[0].closer | if . == null then "hand" elif .__typename == "PullRequest" and .merged then "merged-pull-request" else .__typename end) end' 2>&1); then
               if grep -q "Could not resolve to an Issue" <<<"$out"; then
                 echo settled
                 return
