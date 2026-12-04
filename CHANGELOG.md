@@ -1,3 +1,10 @@
+## [3.368.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.368.1...v3.368.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** bump nuxt 4.7.1, vite 8.4, i18n 10.7, vitest 5.1.2, pnpm 12.25.1 and the other outdated packages ([#562](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/562)) ([d4614db](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d4614dbcdd3792d97f10877904a5ab716831d661)), closes [nuxt/icon#593](https://github.com/nuxt/icon/issues/593) [#id](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/id)
+
 ## [3.368.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.368.0...v3.368.1) (2026-12-03)
 
 
