@@ -1,3 +1,10 @@
+# [3.369.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.368.2...v3.369.0) (2026-12-04)
+
+
+### Features
+
+* **builder:** the content bands' buttons as button parts ([#579](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/579)) ([ee42913](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ee42913ebf64e8ad19bf9b1e49fdc0adc5aac452)), closes [#569](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/569) [#570](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/570)
+
 ## [3.368.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.368.1...v3.368.2) (2026-12-04)
 
 
