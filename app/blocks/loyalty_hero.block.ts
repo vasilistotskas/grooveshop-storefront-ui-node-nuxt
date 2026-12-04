@@ -1,21 +1,29 @@
 import * as z from 'zod'
 
-/** The loyalty programme's guest card: its wording only, the numbers come from the programme's settings. */
+/**
+ * The loyalty programme's guest card: its wording only, the numbers come from
+ * the programme's settings. Its two buttons, the way in and how it works, are
+ * its static parts, `button` elements (version 2 moved their texts and links
+ * into them); one left empty says and goes where the programme's own does.
+ */
 export default defineBlock({
   type: 'loyalty_hero',
-  version: 1,
+  version: 2,
   kinds: ['section'],
   feature: 'loyalty',
   schema: z.object({
     title: builderField.text(200).optional(),
     surface: builderField.groundSurface().optional(),
     eyebrow: builderField.text(100).optional(),
-    ctaText: builderField.text(100).optional(),
-    ctaLink: builderField.link().optional(),
-    secondaryCtaText: builderField.text(100).optional(),
-    secondaryCtaLink: builderField.link().optional(),
   }),
-  translatable: ['/title', '/eyebrow', '/ctaText', '/secondaryCtaText'],
+  translatable: ['/title', '/eyebrow'],
+  static: { primaryButton: 'button', secondaryButton: 'button' },
+  upgrade: {
+    1: upgradeIntoParts({
+      primaryButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
+      secondaryButton: { type: 'button@1', settings: { label: '/secondaryCtaText', to: '/secondaryCtaLink' } },
+    }),
+  },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { title: ['title'], category: 'hero' },
 })

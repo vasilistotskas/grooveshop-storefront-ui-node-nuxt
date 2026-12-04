@@ -85,10 +85,24 @@
         ]
       },
       "00000000-0000-4000-8000-5eed00000007": {
-        "type": "loyalty_hero@1",
+        "type": "loyalty_hero@2",
         "settings": {
           "surface": "default"
-        }
+        },
+        "blocks": {
+          "00000000-0000-4000-8000-5eed00000007-primaryButton": {
+            "type": "button@1",
+            "settings": {}
+          },
+          "00000000-0000-4000-8000-5eed00000007-secondaryButton": {
+            "type": "button@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "00000000-0000-4000-8000-5eed00000007-primaryButton",
+          "00000000-0000-4000-8000-5eed00000007-secondaryButton"
+        ]
       },
       "00000000-0000-4000-8000-5eed00000008": {
         "type": "stats_strip@2",

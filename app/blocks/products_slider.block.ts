@@ -14,7 +14,7 @@ export default defineBlock({
   }),
   translatable: ['/heading', '/subheading'],
   static: { seeAllButton: 'button' },
-  upgrade: { 1: upgradeProductRail({ ordering: 'newest', limit: 8 }, 24), 2: upgradeTitleIntoHeading, 3: upgradeLeavingOutDefaults({ '/surface': 'default', '/products/stock': 'any' }), 4: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: 'ctaText', to: 'ctaLink' } } }) },
+  upgrade: { 1: upgradeProductRail({ ordering: 'newest', limit: 8 }, 24), 2: upgradeTitleIntoHeading, 3: upgradeLeavingOutDefaults({ '/surface': 'default', '/products/stock': 'any' }), 4: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } } }) },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { products: { mode: 'filter', ordering: 'newest', limit: 8 } } }],
   editor: { title: ['heading'], category: 'products' },
 })

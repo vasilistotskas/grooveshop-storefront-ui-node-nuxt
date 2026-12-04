@@ -22,19 +22,19 @@
  * `null`) is left out rather than printed with guessed ones.
  *
  * The guest card's wording and its two routes are the programme's own
- * unless the operator sets them: `eyebrow`, `ctaText`/`ctaLink` (the way
- * in) and `secondaryCtaText`/`secondaryCtaLink` (how it works) each
- * replace their default only where set.
+ * unless the operator sets them: `eyebrow`, and the `primaryButton` (the
+ * way in) and `secondaryButton` (how it works) parts (`useButtonElement`),
+ * whose label and link each replace the programme's only where set. A
+ * hidden part draws no button. The volt card's ink buttons are the look
+ * while the merchant chooses neither colour nor style.
  */
-defineProps<{
+const props = defineProps<{
   /** The operator's section title, from the section row itself. */
   title?: string
   surface?: 'default' | 'muted'
   eyebrow?: string
-  ctaText?: string
-  ctaLink?: string
-  secondaryCtaText?: string
-  secondaryCtaLink?: string
+  primaryButton?: ButtonElementProps
+  secondaryButton?: ButtonElementProps
 }>()
 
 const { t, locale } = useStoreI18n('components/PageSection/LoyaltyHero')
@@ -42,7 +42,7 @@ const { $i18n } = useNuxtApp()
 const localePath = useLocalePath()
 // Links between auth pages keep the destination the shopper came with.
 const { authLink } = useAuthLinks()
-const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
 const tenantStore = useTenantStore()
 const { loggedIn: member } = useSessionAfterHydration()
 const loyalty = useLoyalty()
@@ -52,6 +52,16 @@ const settings = useLoyaltySettings()
 const { data: tiers } = await loyalty.fetchTiers()
 
 const ladder = computed(() => tiers.value ?? [])
+
+const joinButton = computed(() => buttonElement('primaryButton', props.primaryButton, { color: 'neutral', variant: 'solid', size: 'md' }, {
+  label: t('cta_join'),
+  to: localePath(authLink('account-signup')),
+}))
+
+const howButton = computed(() => buttonElement('secondaryButton', props.secondaryButton, { color: 'neutral', variant: 'outline', size: 'md' }, {
+  label: t('cta_how'),
+  to: localePath('loyalty-program'),
+}))
 
 const number = (value: number) => $i18n.n(value, { maximumFractionDigits: 2 })
 
@@ -127,30 +137,42 @@ const tierTerms = (tier: LoyaltyTier) =>
             <p class="text-base text-on-volt/80">
               {{ pitch }}
             </p>
-            <div class="flex flex-wrap gap-2.5">
+            <div
+              v-if="joinButton || howButton"
+              class="flex flex-wrap gap-2.5"
+            >
               <!-- Ink in both colour schemes: the volt card does not
                    change with the mode, so the theme's primary (which
                    turns light in dark mode) would vanish into it. -->
               <UButton
-                :to="ctaLink ? linkTo(ctaLink) : localePath(authLink('account-signup'))"
-                :label="ctaText || t('cta_join')"
-                color="neutral"
-                class="
+                v-if="joinButton"
+                v-bind="joinButton.mark"
+                :to="joinButton.to"
+                :label="joinButton.label"
+                :color="joinButton.color"
+                :variant="joinButton.variant"
+                :size="joinButton.size"
+                :icon="joinButton.icon"
+                :class="joinButton.ownLook && `
                   bg-on-volt text-white
                   hover:bg-on-volt/90
                   active:bg-on-volt/90
-                "
+                `"
               />
               <UButton
-                :to="secondaryCtaLink ? linkTo(secondaryCtaLink) : localePath('loyalty-program')"
-                :label="secondaryCtaText || t('cta_how')"
-                color="neutral"
-                variant="outline"
-                class="
+                v-if="howButton"
+                v-bind="howButton.mark"
+                :to="howButton.to"
+                :label="howButton.label"
+                :color="howButton.color"
+                :variant="howButton.variant"
+                :size="howButton.size"
+                :icon="howButton.icon"
+                :class="howButton.ownLook && `
                   bg-transparent text-on-volt ring-on-volt/25
                   hover:bg-on-volt/5 hover:ring-on-volt/40
                   active:bg-on-volt/5
-                "
+                `"
               />
             </div>
           </div>

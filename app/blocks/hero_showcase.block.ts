@@ -35,8 +35,8 @@ export default defineBlock({
   static: { primaryButton: 'button', secondaryButton: 'button' },
   upgrade: {
     1: upgradeIntoParts({
-      primaryButton: { type: 'button@1', settings: { label: 'ctaText', to: 'ctaLink' } },
-      secondaryButton: { type: 'button@1', settings: { label: 'secondaryCtaText', to: 'secondaryCtaLink' } },
+      primaryButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
+      secondaryButton: { type: 'button@1', settings: { label: '/secondaryCtaText', to: '/secondaryCtaLink' } },
     }),
   },
   // A section's preset holds no starter text (the house pattern: only child

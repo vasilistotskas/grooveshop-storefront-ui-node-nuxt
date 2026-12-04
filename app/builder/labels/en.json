@@ -242,9 +242,6 @@
     "body": {
       "label": "Text"
     },
-    "buttonLink": {
-      "label": "Button link"
-    },
     "buttonText": {
       "label": "Button text"
     },
@@ -422,12 +419,6 @@
       },
       "text": {
         "label": "Text"
-      },
-      "ctaText": {
-        "label": "Button text"
-      },
-      "ctaLink": {
-        "label": "Button link"
       }
     },
     "question": {
@@ -735,6 +726,9 @@
     },
     "seeAllButton": {
       "label": "See all button"
+    },
+    "promptButton": {
+      "label": "Closing card button"
     }
   }
 }

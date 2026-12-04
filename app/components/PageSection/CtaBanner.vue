@@ -15,17 +15,20 @@
  * it, the copy takes whichever colour clears AA on it, in both colour
  * modes. A dark navy with the page's ordinary heading colour on it is
  * unreadable, and so is white on a mid-tone terracotta.
+ *
+ * The button is the `primaryButton` part (`useButtonElement`): the accent's
+ * large solid button, or white on a dark hex, while the merchant chooses
+ * neither its colour nor its style.
  */
 const props = defineProps<{
   heading?: string
   description?: string
-  buttonText?: string
-  buttonLink?: string
+  primaryButton?: ButtonElementProps
   backgroundColor?: string
   surface?: 'default' | 'muted'
 }>()
 
-const linkTo = useLinkTo()
+const buttonElement = useButtonElement()
 
 /**
  * The copy's colour on the operator's `#RRGGBB` (the only shape the
@@ -44,12 +47,16 @@ const isDarkBackground = computed(() =>
   && relativeLuminance(copyColor.value) > relativeLuminance(props.backgroundColor),
 )
 
-const hasLink = computed(() => !!(props.buttonText && props.buttonLink))
+const button = computed(() => buttonElement('primaryButton', props.primaryButton, {
+  color: isDarkBackground.value ? 'neutral' : 'secondary',
+  variant: 'solid',
+  size: 'xl',
+}))
 </script>
 
 <template>
   <PageSectionBand
-    v-if="heading || description || hasLink"
+    v-if="heading || description || button"
     :surface="surface"
     :style="backgroundColor ? { backgroundColor, color: copyColor } : undefined"
   >
@@ -88,16 +95,19 @@ const hasLink = computed(() => !!(props.buttonText && props.buttonLink))
         </div>
 
         <UButton
-          v-if="hasLink"
-          :to="linkTo(buttonLink!)"
-          :label="buttonText"
-          :color="isDarkBackground ? 'neutral' : 'secondary'"
-          size="xl"
+          v-if="button"
+          v-bind="button.mark"
+          :to="button.to"
+          :label="button.label"
+          :color="button.color"
+          :variant="button.variant"
+          :size="button.size"
+          :icon="button.icon"
           class="
             shrink-0 self-start
             md:self-auto
           "
-          :class="isDarkBackground && `
+          :class="isDarkBackground && button.ownLook && `
             bg-white text-neutral-950
             hover:bg-white/90
           `"

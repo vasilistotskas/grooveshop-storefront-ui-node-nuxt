@@ -42,8 +42,7 @@ describe('ekfyseosfyteias features_grid', () => {
       const wrapper = await mountFramed({
         heading: 'Γεύσεις της Φυτειάς, σε βάζο.',
         body: 'Τα βρίσκετε στον πάγκο μας.',
-        ctaText: 'Όλα τα προϊόντα',
-        ctaLink: '/products',
+        seeAllButton: { label: 'Όλα τα προϊόντα', to: '/products' },
       })
 
       expect(wrapper.find('h2').text()).toBe('Γεύσεις της Φυτειάς, σε βάζο.')
@@ -53,7 +52,7 @@ describe('ekfyseosfyteias features_grid', () => {
     })
 
     it('makes a teaser (it links to the full list) a row the keyboard can scroll: a named, focusable region', async () => {
-      const wrapper = await mountFramed({ heading: 'Γεύσεις της Φυτειάς, σε βάζο.', ctaText: 'Όλα τα προϊόντα', ctaLink: '/kelari' })
+      const wrapper = await mountFramed({ heading: 'Γεύσεις της Φυτειάς, σε βάζο.', seeAllButton: { label: 'Όλα τα προϊόντα', to: '/kelari' } })
 
       const row = wrapper.find('[role="region"]')
       expect([row.attributes('aria-label'), row.attributes('tabindex')]).toEqual(['Γεύσεις της Φυτειάς, σε βάζο.', '0'])
@@ -62,8 +61,11 @@ describe('ekfyseosfyteias features_grid', () => {
       expect(row.find('ul').findAll('li')).toHaveLength(ITEMS.length)
     })
 
-    it('keeps a band without the link (the list itself) a plain grid, with no extra tab stop', async () => {
-      const wrapper = await mountFramed({ heading: 'Λικέρ' })
+    it.each([
+      { name: 'an empty part', seeAllButton: {} },
+      { name: 'a hidden part', seeAllButton: undefined },
+    ])('keeps a band without the link (the list itself) a plain grid, with no extra tab stop: $name', async ({ seeAllButton }) => {
+      const wrapper = await mountFramed({ heading: 'Λικέρ', seeAllButton })
 
       expect(wrapper.find('[role="region"]').exists()).toBe(false)
       expect(wrapper.find('[tabindex]').exists()).toBe(false)
@@ -77,14 +79,34 @@ describe('ekfyseosfyteias features_grid', () => {
 
     it('ends the grid with the ink card when there is a prompt', async () => {
       const wrapper = await mountFramed({
-        prompt: { title: 'Παραγγελίες', text: 'Τηλεφωνήστε μας.', ctaText: 'Καλέστε', ctaLink: '/contact' },
+        prompt: { title: 'Παραγγελίες', text: 'Τηλεφωνήστε μας.' },
+        promptButton: { label: 'Καλέστε', to: '/contact' },
       })
 
       const cards = wrapper.findAll('li')
       expect(cards).toHaveLength(ITEMS.length + 1)
       const last = cards.at(-1)!
       expect(last.find('h3').text()).toBe('Παραγγελίες')
-      expect(last.find('a').attributes('href')).toBe('/contact')
+      expect([last.find('a').text(), last.find('a').attributes('href')]).toEqual(['Καλέστε', '/contact'])
+      expect(last.findComponent({ name: 'PageSectionVariantsEkfyseosfyteiasLink' }).props('look')).toBe('apricot')
+    })
+
+    it('draws the merchant\'s button in the prompt once they choose its look', async () => {
+      const wrapper = await mountFramed({
+        prompt: { title: 'Παραγγελίες' },
+        promptButton: { label: 'Καλέστε', to: '/contact', color: 'neutral', variant: 'outline' },
+      })
+
+      const last = wrapper.findAll('li').at(-1)!
+      expect(last.findComponent({ name: 'PageSectionVariantsEkfyseosfyteiasLink' }).exists()).toBe(false)
+      const button = last.findComponent({ name: 'UButton' })
+      expect([button.props('color'), button.props('variant'), button.props('label')]).toEqual(['neutral', 'outline', 'Καλέστε'])
+    })
+
+    it('draws the prompt without a button while its part is hidden', async () => {
+      const wrapper = await mountFramed({ prompt: { title: 'Παραγγελίες' } })
+
+      expect(wrapper.findAll('li').at(-1)!.find('a').exists()).toBe(false)
     })
   })
 

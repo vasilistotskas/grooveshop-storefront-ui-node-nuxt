@@ -25,7 +25,7 @@ const showcase = defineBlock({
   children: { allowed: ['card'] },
   childList: { card: 'cards' },
   static: { primaryButton: 'button' },
-  upgrade: { 1: upgradeIntoParts({ primaryButton: { type: 'button@1', settings: { label: 'ctaText' } } }) },
+  upgrade: { 1: upgradeIntoParts({ primaryButton: { type: 'button@1', settings: { label: '/ctaText' } } }) },
 })
 const registry = new Map<string, BlockDefinition>([button, card, showcase].map(block => [block.type, block]))
 
@@ -89,6 +89,17 @@ describe('a static part', () => {
     const node: BuilderNode = { type: 'showcase@1', settings: { heading: 'Νέα', ctaText: 'Αγορά' } }
 
     expect(upgradeNode(node, showcase, 's')).toEqual(withPart())
+  })
+
+  it('is made from a setting inside an object setting, which keeps its other keys', () => {
+    const step = upgradeIntoParts({ promptButton: { type: 'button@1', settings: { label: '/prompt/ctaText', to: '/prompt/ctaLink' } } })
+    const body = { settings: { heading: 'Νέα', prompt: { title: 'Δεν το βρήκες;', ctaText: 'Γράψε μας', ctaLink: 'https://example.com' } } }
+
+    expect(step(body, { id: 's' })).toEqual({
+      settings: { heading: 'Νέα', prompt: { title: 'Δεν το βρήκες;' } },
+      blocks: { 's-promptButton': { type: 'button@1', settings: { label: 'Γράψε μας', to: 'https://example.com' } } },
+      blockOrder: ['s-promptButton'],
+    })
   })
 })
 
