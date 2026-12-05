@@ -1,4 +1,5 @@
 import type { SettingsPointer } from '../types/builder'
+import { formatPointer, parsePointer } from './pointers'
 
 /** What `mapLinkSettings`' callback returns to take the link out of the settings. */
 export const REMOVE_LINK: unique symbol = Symbol('remove link')
@@ -9,17 +10,17 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 function apply(
   value: unknown,
   segments: readonly string[],
-  at: string,
+  path: readonly (string | number)[],
   map: (link: unknown, pointer: string) => unknown,
 ): unknown {
-  if (segments.length === 0) return map(value, at)
+  if (segments.length === 0) return map(value, formatPointer(path))
   const [head, ...rest] = segments as [string, ...string[]]
   if (head === '*' && Array.isArray(value)) {
-    const items = value.map((item, index) => apply(item, rest, `${at}/${index}`, map))
+    const items = value.map((item, index) => apply(item, rest, [...path, index], map))
     return items.filter(item => item !== REMOVE_LINK)
   }
   if (isObject(value) && head in value) {
-    const next = apply(value[head], rest, `${at}/${head}`, map)
+    const next = apply(value[head], rest, [...path, head], map)
     if (next === value[head]) return value
     return Object.fromEntries(Object.entries(value).flatMap(([key, child]) =>
       key !== head ? [[key, child]] : next === REMOVE_LINK ? [] : [[key, next]]))
@@ -42,7 +43,7 @@ export function mapLinkSettings<Settings>(
 ): Settings {
   let result: unknown = settings
   for (const pointer of pointers) {
-    result = apply(result, pointer.split('/').slice(1), '', map)
+    result = apply(result, parsePointer(pointer), [], map)
   }
   return result as Settings
 }

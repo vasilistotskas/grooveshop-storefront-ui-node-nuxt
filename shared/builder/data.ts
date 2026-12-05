@@ -2,6 +2,7 @@ import { DATA_RECORD_KINDS } from '../constants/builder'
 import type { BlockDefinition, BuilderDocument, BuilderNode, DataDeclaration, DataRecordKind, DataSource } from '../types/builder'
 import type { DataIssue, DataPlan, DataResolution, DataSite, QueryAnswer, QueryDemand, ResolvedQuery, ResolvedRef } from '../types/builderData'
 import { QUERY_RECORD_KIND } from './dataSources'
+import { formatPointer, parsePointer } from './pointers'
 import { parseVersionedType } from './upgrade'
 
 /**
@@ -52,21 +53,19 @@ export function canonicalQuery(source: DataSource, descriptor: unknown): string 
 }
 
 /** `[concrete pointer, value]` for every place `segments` reaches in `value`, a `*` standing for each entry of a list. */
-function* expand(value: unknown, segments: readonly string[], at: string): Generator<[string, unknown]> {
+function* expand(value: unknown, segments: readonly string[], path: readonly (string | number)[]): Generator<[string, unknown]> {
   if (segments.length === 0) {
-    yield [at, value]
+    yield [formatPointer(path), value]
     return
   }
   const [head, ...rest] = segments as [string, ...string[]]
   if (head === '*' && Array.isArray(value)) {
-    for (const [index, item] of value.entries()) yield* expand(item, rest, `${at}/${index}`)
+    for (const [index, item] of value.entries()) yield* expand(item, rest, [...path, index])
   }
   else if (isObject(value) && head in value) {
-    yield* expand(value[head], rest, `${at}/${head}`)
+    yield* expand(value[head], rest, [...path, head])
   }
 }
-
-const segmentsOf = (pointer: string): string[] => pointer.split('/').slice(1)
 
 function definitionOf(node: BuilderNode, registry: ReadonlyMap<string, BlockDefinition>): BlockDefinition | undefined {
   return registry.get(parseVersionedType(node.type)?.type ?? '')
@@ -95,7 +94,7 @@ export function dataSites(document: BuilderDocument, registry: ReadonlyMap<strin
     const definition = definitionOf(node, registry)
     if (!definition) return
     for (const [pointer, declaration] of Object.entries(definition.data)) {
-      for (const [concrete, value] of expand(node.settings, segmentsOf(pointer), '')) {
+      for (const [concrete, value] of expand(node.settings, parsePointer(pointer), [])) {
         sites.push({ nodePath, pointer: concrete, declaration, value })
       }
     }
@@ -117,7 +116,7 @@ export function builderListCount(nodes: Iterable<BuilderNode>, registry: Readonl
     const definition = definitionOf(node, registry)
     for (const [pointer, declaration] of Object.entries(definition?.data ?? {})) {
       if (declaration.field !== 'query') continue
-      for (const [, value] of expand(node.settings, segmentsOf(pointer), '')) {
+      for (const [, value] of expand(node.settings, parsePointer(pointer), [])) {
         if (value !== null && value !== undefined) count += 1
       }
     }
@@ -190,16 +189,16 @@ interface Applying {
 function mapAt(
   value: unknown,
   segments: readonly string[],
-  at: string,
+  path: readonly (string | number)[],
   replace: (current: unknown, pointer: string) => unknown,
 ): unknown {
-  if (segments.length === 0) return replace(value, at)
+  if (segments.length === 0) return replace(value, formatPointer(path))
   const [head, ...rest] = segments as [string, ...string[]]
   if (head === '*' && Array.isArray(value)) {
-    return value.map((item, index) => mapAt(item, rest, `${at}/${index}`, replace)).filter(item => item !== HIDE)
+    return value.map((item, index) => mapAt(item, rest, [...path, index], replace)).filter(item => item !== HIDE)
   }
   if (isObject(value) && head in value) {
-    const next = mapAt(value[head], rest, `${at}/${head}`, replace)
+    const next = mapAt(value[head], rest, [...path, head], replace)
     if (next === HIDE) return HIDE
     return next === value[head] ? value : { ...value, [head]: next }
   }
@@ -211,7 +210,7 @@ function applyNode(node: BuilderNode, path: readonly string[], applying: Applyin
   let settings = node.settings
   if (definition) {
     for (const [pointer, declaration] of Object.entries(definition.data)) {
-      const next = mapAt(settings, segmentsOf(pointer), '', (value, at) => replaceSetting(declaration, value, path, at, applying))
+      const next = mapAt(settings, parsePointer(pointer), [], (value, at) => replaceSetting(declaration, value, path, at, applying))
       if (next === HIDE) return HIDE
       settings = next as Record<string, unknown>
     }

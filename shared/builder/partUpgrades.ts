@@ -1,4 +1,5 @@
 import type { BlockUpgrade, BuilderNode, SettingsPointer } from '../types/builder'
+import { parsePointer } from './pointers'
 import { staticChildId } from './staticParts'
 
 /** A static part an upgrade makes: its block, and which of the node's settings each of its own settings takes. */
@@ -39,8 +40,6 @@ function without(settings: Readonly<Record<string, unknown>>, [key, ...rest]: re
   return kept
 }
 
-const pathOf = (pointer: SettingsPointer) => pointer.slice(1).split('/')
-
 /**
  * The step that gives a node its static parts (`BlockConfig.static`): each
  * part is made under its derived id (`staticChildId`) from the node's settings
@@ -58,19 +57,19 @@ export function upgradeIntoParts(parts: Readonly<Record<string, UpgradePart>>): 
   ])
   return ({ settings, blocks, blockOrder, ...body }, { id }) => {
     const made = Object.entries(parts).map(([slot, part]): [string, BuilderNode] => {
-      const disabled = part.shownBy !== undefined && held(settings, pathOf(part.shownBy))[0] !== true
+      const disabled = part.shownBy !== undefined && held(settings, parsePointer(part.shownBy))[0] !== true
       return [
         staticChildId(id, slot),
         {
           type: part.type,
-          settings: Object.fromEntries(Object.entries(part.settings).flatMap(([to, from]) => held(settings, pathOf(from)).map(value => [to, value]))),
+          settings: Object.fromEntries(Object.entries(part.settings).flatMap(([to, from]) => held(settings, parsePointer(from)).map(value => [to, value]))),
           ...(disabled && { disabled: true }),
         },
       ]
     })
     return {
       ...body,
-      settings: moved.reduce<Record<string, unknown>>((kept, pointer) => without(kept, pathOf(pointer)), settings),
+      settings: moved.reduce<Record<string, unknown>>((kept, pointer) => without(kept, parsePointer(pointer)), settings),
       blocks: { ...blocks, ...Object.fromEntries(made) },
       blockOrder: [...(blockOrder ?? []), ...made.map(([partId]) => partId)],
     }

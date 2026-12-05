@@ -24,7 +24,7 @@ export function builderPageSettingFields(documentKey: string): BuilderPageSettin
   const properties = (blockSettingsJsonSchema(root.schema).properties ?? {}) as Record<string, { type?: string, maxLength?: number }>
   const translatable = new Set(root.translatable)
   return Object.entries(properties)
-    .filter(([key, property]) => property.type === 'string' && translatable.has(`/${key}`))
+    .filter(([key, property]) => property.type === 'string' && translatable.has(formatPointer([key])))
     .filter(([key]) => key !== 'heading' || BUILDER_HEADING_DOCUMENTS.has(documentKey))
     .map(([key, property]) => ({ key, maxLength: property.maxLength }))
 }
@@ -33,7 +33,7 @@ export function builderPageSettingFields(documentKey: string): BuilderPageSettin
 export function builderPageSettingValue(copy: BuilderWorkingCopy, key: string, locale?: string): string {
   const value = locale === undefined
     ? copy.draft.settings?.[key]
-    : builderTranslationAt(copy, locale, BUILDER_DOCUMENT_NODE_ID, `/${key}`)
+    : builderTranslationAt(copy, locale, BUILDER_DOCUMENT_NODE_ID, formatPointer([key]))
   return typeof value === 'string' ? value : ''
 }
 
@@ -44,7 +44,7 @@ export function builderPageSettingValue(copy: BuilderWorkingCopy, key: string, l
  * its `settings`.
  */
 export function setBuilderPageSetting(copy: BuilderWorkingCopy, key: string, value: string, locale?: string): BuilderWorkingCopy {
-  if (locale !== undefined) return setNodeTranslation(copy, locale, BUILDER_DOCUMENT_NODE_ID, `/${key}`, value)
+  if (locale !== undefined) return setNodeTranslation(copy, locale, BUILDER_DOCUMENT_NODE_ID, formatPointer([key]), value)
   const { [key]: _, ...others } = copy.draft.settings ?? {}
   const settings = value === '' ? others : { ...others, [key]: value }
   const { settings: __, ...draft } = copy.draft
@@ -57,7 +57,7 @@ export function setBuilderPageSetting(copy: BuilderWorkingCopy, key: string, val
  * `/i18n/<locale>/@document/<pointer>` in the language being edited.
  */
 export function builderProblemPageSetting(pointer: string, locale?: string): string | undefined {
-  const segments = pointer.split('/').slice(1)
+  const segments = parsePointer(pointer)
   if (segments[0] === 'settings' && locale === undefined) return segments[1]
   return locale === undefined ? undefined : builderProblemSettingPath(pointer, BUILDER_DOCUMENT_NODE_ID, locale)?.split('.')[0]
 }

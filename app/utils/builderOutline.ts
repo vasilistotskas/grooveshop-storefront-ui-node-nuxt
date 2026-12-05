@@ -154,7 +154,7 @@ export function builderOutlineDropIndex(drag: BuilderOutlineDrag, ref: string, o
  * setting can show it.
  */
 export function builderDocumentProblem(path: string): boolean {
-  return builderProblemNodeId(path) === undefined && path.split('/')[1] !== 'settings'
+  return builderProblemNodeId(path) === undefined && parsePointer(path)[0] !== 'settings'
 }
 
 /**
@@ -164,7 +164,7 @@ export function builderDocumentProblem(path: string): boolean {
  * for a problem with the document as a whole (its order, its size).
  */
 export function builderProblemNodeId(path: string): string | undefined {
-  const segments = path.split('/').slice(1)
+  const segments = parsePointer(path)
   if (segments[0] === 'i18n') return segments[2]
   let nodeId: string | undefined
   segments.forEach((segment, index) => {

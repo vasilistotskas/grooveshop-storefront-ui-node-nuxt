@@ -1,4 +1,5 @@
 import type { BodyUpgrade, SettingsPointer } from '../types/builder'
+import { parsePointer } from './pointers'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -25,7 +26,7 @@ export function upgradeLeavingOut(pointers: readonly SettingsPointer[]): BodyUpg
   return ({ settings, ...body }) => ({
     ...body,
     settings: pointers.reduce(
-      (kept, pointer) => without(kept, pointer.slice(1).split('/')),
+      (kept, pointer) => without(kept, parsePointer(pointer)),
       settings,
     ),
   })
@@ -45,7 +46,7 @@ export function upgradeLeavingOutDefaults(defaults: Readonly<Partial<Record<Sett
   return ({ settings, ...body }) => ({
     ...body,
     settings: Object.entries(defaults).reduce(
-      (kept, [pointer, value]) => (value === undefined ? kept : without(kept, pointer.slice(1).split('/'), typeof value === 'string' ? [value] : value)),
+      (kept, [pointer, value]) => (value === undefined ? kept : without(kept, parsePointer(pointer), typeof value === 'string' ? [value] : value)),
       settings,
     ),
   })

@@ -14,7 +14,11 @@ const isEmptyValue = (value: unknown): boolean =>
 
 /** A setting's value in the settings object by its pointer (`/prompt/title`). */
 function valueAtPointer(settings: Readonly<Record<string, unknown>>, pointer: SettingsPointer): unknown {
-  return settingAt(settings, pointer.slice(1).split('/').join('.'))
+  return parsePointer(pointer).reduce<unknown>((value, key) =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)[key]
+      : undefined,
+  settings)
 }
 
 /** A node's translation of the setting at `pointer` in `locale`, when it has one. */
@@ -47,7 +51,7 @@ export function setNodeTranslation(copy: BuilderWorkingCopy, locale: string, nod
 export function builderTranslatedSettings(settings: Readonly<Record<string, unknown>>, translations: Readonly<Record<string, unknown>> | undefined): Record<string, unknown> {
   const merged = structuredClone(settings) as Record<string, unknown>
   for (const [pointer, value] of Object.entries(translations ?? {})) {
-    const keys = pointer.slice(1).split('/')
+    const keys = parsePointer(pointer)
     let target = merged
     for (const key of keys.slice(0, -1)) {
       const child = target[key]

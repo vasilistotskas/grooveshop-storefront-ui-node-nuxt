@@ -60,7 +60,7 @@ function fieldOf(
   required: boolean,
   definition: Pick<BlockDefinition, 'refs' | 'linkRefs' | 'data'>,
 ): BuilderSettingField {
-  const pointer = `/${path.join('/')}` as SettingsPointer
+  const pointer = formatPointer(path) as SettingsPointer
   const base = { path: path.join('.'), pointer, required }
   const data = definition.data[pointer]
   const refKind = data?.field === 'ref' ? data.kind : definition.refs[pointer]
@@ -92,7 +92,7 @@ function fieldOf(
       }
     case 'array': {
       // A list whose entries are media references (the `*` data pointer): a list of images, not of strings.
-      const entries = definition.data[`${pointer}/*` as SettingsPointer]
+      const entries = definition.data[formatPointer([...path, '*'])]
       const kind = entries?.field === 'ref' && entries.kind === 'media' ? 'mediaList' : 'list'
       return { ...base, kind, ...(numberOf(schema.maxItems) !== undefined && { maxItems: numberOf(schema.maxItems) }) }
     }
@@ -172,11 +172,11 @@ export function builderRouteLabelKey(route: string): string {
  * about a setting.
  */
 export function builderProblemSettingPath(pointer: string, nodeId: string, locale?: string): string | undefined {
-  const segments = pointer.split('/').slice(1)
+  const segments = parsePointer(pointer)
   if (segments[0] === 'i18n') {
     if (locale === undefined || segments[1] !== locale || segments[2] !== nodeId) return undefined
     // The overlay's key is itself a pointer: Django names it whole (`/title`, escaped as `~1title`) or by its segments.
-    const setting = segments.slice(3).map(segment => segment.replaceAll('~1', '/').replaceAll('~0', '~')).join('/').split('/').filter(Boolean)
+    const setting = segments.slice(3).flatMap(segment => segment.startsWith('/') ? parsePointer(segment) : [segment])
     return setting.length > 0 ? setting.join('.') : undefined
   }
   const at = segments.findIndex((segment, index) => segment === nodeId && segments[index + 1] === 'settings'
