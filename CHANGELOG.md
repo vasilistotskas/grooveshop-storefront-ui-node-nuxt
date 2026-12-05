@@ -1,3 +1,10 @@
+## [3.369.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.369.0...v3.369.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **builder:** remove the old image settings and upgrade saved copies past them ([#582](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/582)) ([a3935b7](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a3935b7e43d889ca91d0b7b73ee8a5cc3cfe3232))
+
 # [3.369.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.368.2...v3.369.0) (2026-12-04)
 
 
