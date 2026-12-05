@@ -135,10 +135,15 @@ const hasContent = computed(
       class="absolute inset-0 bg-linear-to-b from-primary/10 to-transparent"
     />
 
+    <!-- `pointer-events-none` lets clicks outside the copy pass through to the
+         photograph underneath (so the builder canvas picks the image part),
+         while `*:pointer-events-auto` keeps the copy selectable and the buttons
+         clickable. -->
     <UContainer
       :class="[
         `
-          relative flex flex-col gap-5 py-16
+          pointer-events-none relative flex flex-col gap-5 py-16
+          *:pointer-events-auto
           md:py-24
           lg:py-28
         `,

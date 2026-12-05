@@ -143,7 +143,7 @@
       "label": "Search field",
       "settings": {
         "placeholder": {
-          "help": "The question inside the field. Empty: “Search the shop”."
+          "help": "The question inside the field. Empty: “Search the shop”. Shown only when the store has a product catalogue."
         }
       }
     },

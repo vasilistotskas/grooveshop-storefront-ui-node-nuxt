@@ -337,6 +337,24 @@ describe('PageSectionHeroCarousel', () => {
     expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/products'])
   })
 
+  it('marks a picture-only slide\'s overlay link with its image part nodeId on the canvas only', async () => {
+    const slides = [{
+      image: { nodeId: 'slide1-image', image: makeResolvedImage('media/demo/uploads/hero-charging.avif') },
+      primaryButton: { nodeId: 'slide1-primaryButton', to: '/products' },
+    }]
+    const OnCanvas = defineComponent({
+      setup() {
+        provideBuilderPartMark()
+        return () => h(HeroCarousel, { slides })
+      },
+    })
+    const onCanvas = await mountSuspended(OnCanvas, { route: false })
+    const offCanvas = await mountHero({ slides })
+
+    expect(onCanvas.get('a[href="/products"]').attributes(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('slide1-image')
+    expect(offCanvas.get('a[href="/products"]').attributes(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBeUndefined()
+  })
+
   it('draws the copy column and button for a slide with only a secondary button', async () => {
     const wrapper = await mountHero({
       slides: [{

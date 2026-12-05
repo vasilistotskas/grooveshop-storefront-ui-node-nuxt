@@ -358,6 +358,7 @@ const ON_CARD_CURRENT = 'bg-default text-highlighted hover:bg-default active:bg-
                    `link`) covers the photograph. -->
               <NuxtLink
                 v-if="!item.hasCopy && item.pictureLink"
+                v-bind="item.picture?.mark"
                 :to="linkTo(item.pictureLink)"
                 :aria-label="t('carousel.bannerLink')"
                 class="absolute inset-0"

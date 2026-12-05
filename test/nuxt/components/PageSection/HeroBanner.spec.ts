@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { makeResolvedImage } from '~~/test/fixtures/media'
 import { setTenant } from '~~/test/helpers/tenant'
@@ -82,6 +83,37 @@ describe('PageSection/HeroBanner image', () => {
     const wrapper = await mountBanner({ heading: 'Καλώς ήρθατε', image: { image: makeResolvedImage(ART) } })
 
     expect(wrapper.get('[aria-hidden="true"]').classes()).toContain('pointer-events-none')
+  })
+
+  // The classes are the contract: `<UContainer>` sits in normal flow over the
+  // absolutely placed photograph, so without `pointer-events-none` a click on
+  // the picture inside the container's width lands on the wrapper and picks
+  // the section instead of the image part; `*:pointer-events-auto` keeps the
+  // heading selectable and the buttons clickable.
+  it('lets clicks outside the copy reach the picture part on the canvas while keeping copy and buttons interactive', async () => {
+    const props = {
+      heading: 'Καλώς ήρθατε',
+      image: { nodeId: 'banner-image', image: makeResolvedImage(ART) },
+      primaryButton: { nodeId: 'banner-primary', label: 'Αγορά', to: '/products' },
+      secondaryButton: { nodeId: 'banner-secondary', label: 'Περισσότερα', to: '/about' },
+    }
+    const OnCanvas = defineComponent({
+      setup() {
+        provideBuilderPartMark()
+        return () => h(HeroBanner, props)
+      },
+    })
+    const onCanvas = await mountSuspended(OnCanvas, { route: false })
+    const offCanvas = await mountBanner(props)
+
+    const copyWrapper = onCanvas.get('h1').element.parentElement!
+    expect(copyWrapper.classList.contains('pointer-events-none')).toBe(true)
+    expect(copyWrapper.classList.contains('*:pointer-events-auto')).toBe(true)
+    expect(copyWrapper.closest(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`)).toBeNull()
+    expect(onCanvas.get('img').element.closest(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`)?.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('banner-image')
+    expect(onCanvas.findAll('a').map(link => link.element.closest(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`)?.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)))
+      .toEqual(['banner-primary', 'banner-secondary'])
+    expect(offCanvas.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
   })
 })
 
