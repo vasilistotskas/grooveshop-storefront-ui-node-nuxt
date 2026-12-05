@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { hasProtocol, joinURL } from 'ufo'
+import { joinURL } from 'ufo'
 
 const props = defineProps<{
   title?: string
@@ -25,19 +25,20 @@ const appTitle = computed(() => tenantStore.storeName || (config.public.appTitle
 const mediaStreamBaseUrl = useMediaStreamBaseUrl()
 
 /**
- * What the slot draws for an artwork: its source, the provider that serves it
- * and its description. A library image (`media/<schema>/uploads/...`) is
- * served by the media service, absolutized against the store's own origin
- * (`useMediaStreamBaseUrl`) so the preload names the URL the image uses; an
- * app image (`/img/...`) stays with IPX, as it always was. An artwork that is
- * gone has no source.
+ * What the slot draws for an artwork: its source, the media-service provider
+ * and its description. Every artwork is a library image
+ * (`media/<schema>/uploads/...`), absolutized against the store's own origin
+ * (`useMediaStreamBaseUrl`) so the preload names the URL the image uses. An
+ * artwork that is gone has no source.
  */
-const drawn = (item: ResolvedImage): { src: string, provider?: 'mediaStream', alt: string } => {
+const drawn = (item: ResolvedImage): { src: string, provider: 'mediaStream', alt: string } => {
   const image = readyImage(item)
-  if (!image?.path) return { src: '', alt: '' }
-  const alt = image.alt || appTitle.value
-  if (!isMediaStreamSrc(image.path)) return { src: image.path, alt }
-  return { src: hasProtocol(image.path) ? image.path : joinURL(mediaStreamBaseUrl.value, image.path), provider: 'mediaStream', alt }
+  if (!image?.path) return { src: '', provider: 'mediaStream', alt: '' }
+  return {
+    src: joinURL(mediaStreamBaseUrl.value, image.path),
+    provider: 'mediaStream',
+    alt: image.alt || appTitle.value,
+  }
 }
 
 /**
