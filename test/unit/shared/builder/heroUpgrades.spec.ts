@@ -16,17 +16,17 @@ const upgraded = (settings: Record<string, unknown>) => {
 
 describe('hero_slide, version 1 to 2', () => {
   it('names the product a slide shows as a product, and keeps the rest, which a store may translate', () => {
-    const { node, parsed } = upgraded({ imageUrl: 'https://assets.example.test/a.avif', heading: 'Φόρτιση', productId: 7 })
+    const { node, parsed } = upgraded({ image: 1, heading: 'Φόρτιση', productId: 7 })
 
     expect(node.type).toBe('hero_slide@2')
-    expect(node.settings).toEqual({ imageUrl: 'https://assets.example.test/a.avif', heading: 'Φόρτιση', product: 7 })
+    expect(node.settings).toEqual({ image: 1, heading: 'Φόρτιση', product: 7 })
     expect(parsed.success).toBe(true)
   })
 
   it('leaves a slide that named no product without one', () => {
-    const { node, parsed } = upgraded({ imageUrl: 'https://assets.example.test/a.avif' })
+    const { node, parsed } = upgraded({ image: 1 })
 
-    expect(node.settings).toEqual({ imageUrl: 'https://assets.example.test/a.avif' })
+    expect(node.settings).toEqual({ image: 1 })
     expect(parsed.success).toBe(true)
   })
 })

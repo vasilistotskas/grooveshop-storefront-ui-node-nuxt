@@ -12,7 +12,6 @@ export default defineBlock({
     eyebrow: builderField.text(100).optional(),
     note: builderField.text(200).optional(),
     emphasis: builderField.text(120).optional(),
-    imageUrl: builderField.text(1000).optional(),
     image: builderField.ref('media', { onMissing: 'empty' }).optional(),
     // An explicit choice: an empty description never means decorative.
     imageDecorative: builderField.boolean().optional(),
@@ -23,7 +22,6 @@ export default defineBlock({
   }),
   translatable: ['/heading', '/body', '/eyebrow', '/note', '/emphasis', '/ctaText'],
   upgrade: { 1: upgradeTitleIntoHeading, 2: upgradeLeavingOutDefaults({ '/surface': 'default', '/imagePosition': 'left', '/decor': 'none' }) },
-  legacyImages: [{ from: '/imageUrl', to: '/image' }],
   limits: { maxBlocks: 10 },
   children: { allowed: ['bullet', 'spec_card'], maxDepth: 2 },
   childList: { bullet: 'bullets', spec_card: 'specs' },

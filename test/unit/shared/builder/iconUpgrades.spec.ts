@@ -23,7 +23,7 @@ describe('upgradeIconSetting', () => {
 })
 
 /**
- * A trust badge needs a mark (an image, an image URL or an icon): when the
+ * A trust badge needs a mark (an image or an icon): when the
  * icon left out was its only one, the badge's preset icon takes its place,
  * and the badge still passes its block's rule rather than being left off the
  * page (PR 475 review).
@@ -39,9 +39,9 @@ describe('the trust badge’s icon upgrade', () => {
   })
 
   it('only leaves out an icon off the list when the badge has a logo too', () => {
-    const upgraded = upgrade({ settings: { kind: 'payment', label: 'Visa', imageUrl: 'https://example.test/visa.svg', icon: 'i-lucide-star' } })
+    const upgraded = upgrade({ settings: { kind: 'payment', label: 'Visa', image: 7, icon: 'i-lucide-star' } })
 
-    expect(upgraded.settings).toEqual({ kind: 'payment', label: 'Visa', imageUrl: 'https://example.test/visa.svg' })
+    expect(upgraded.settings).toEqual({ kind: 'payment', label: 'Visa', image: 7 })
   })
 
   it('keeps a listed icon as it is', () => {
