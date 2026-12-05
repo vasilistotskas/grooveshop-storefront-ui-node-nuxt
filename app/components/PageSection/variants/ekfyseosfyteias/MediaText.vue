@@ -31,16 +31,16 @@ const props = defineProps<{
   /** The photograph's caption. */
   note?: string
   bullets?: Array<{ text: string }>
-  image?: ResolvedImage
-  /** The picture is decoration: an explicit choice, so an empty description alone never means it. */
-  imageDecorative?: boolean
+  /** The `image` part (`media_text`'s `static`). */
+  image?: ImageElementProps
   imagePosition?: 'left' | 'right'
-  ctaText?: string
-  ctaLink?: string
+  /** The `button` part (`media_text`'s `static`). */
+  primaryButton?: ButtonElementProps
   surface?: 'default' | 'muted'
 }>()
 
-const linkTo = useLinkTo()
+const imageElement = useImageElement()
+const buttonElement = useButtonElement()
 
 const LONG_HEADING = 60
 
@@ -48,10 +48,16 @@ const longHeading = computed(() => (props.heading?.length ?? 0) > LONG_HEADING)
 
 const imageFirst = computed(() => props.imagePosition !== 'right')
 
-const picture = computed(() => readyImage(props.image))
+const picture = computed(() => imageElement(props.image))
+const shown = computed(() => imagePartShown(picture.value, false))
 
 /** The picture's description, else the caption under it. */
-const alt = computed(() => (props.imageDecorative ? '' : picture.value?.alt || props.note || ''))
+const alt = computed(() => imagePartAlt(picture.value, shown.value, props.note || ''))
+
+const primary = computed(() => buttonElement(props.primaryButton, { color: 'neutral', variant: 'solid', size: 'xl' }))
+
+/** The tenant's own link: the merchant chose neither colour, style, size nor icon. */
+const ownLink = (button: ButtonElement) => button.ownLook && button.ownSize && !button.icon
 
 /**
  * The body as paragraphs, each split around `emphasis` so the phrase
@@ -89,7 +95,7 @@ const rows = computed(() => (props.bullets ?? []).map(({ text }) => {
 
 <template>
   <section
-    v-if="heading || body || picture"
+    v-if="heading || body || shown"
     :class="surface === 'muted' ? 'bg-(--fy-raised)' : 'bg-(--fy-ground)'"
     :data-fy-surface="surface === 'muted' ? undefined : 'ground'"
   >
@@ -98,17 +104,18 @@ const rows = computed(() => (props.bullets ?? []).map(({ text }) => {
         mx-auto grid w-full max-w-[1280px] items-center gap-x-[72px] gap-y-12
         px-6 py-[clamp(64px,8vw,112px)]
       "
-      :class="picture
+      :class="shown
         ? 'grid-cols-[repeat(auto-fit,minmax(min(460px,100%),1fr))]'
         : 'grid-cols-1'"
     >
       <figure
-        v-if="picture"
+        v-if="shown"
         class="flex flex-col gap-3"
         :class="!imageFirst && 'lg:order-2'"
       >
         <ImgWithFallback
-          :src="picture.path"
+          v-bind="picture?.mark"
+          :src="shown.path"
           :alt="alt"
           :width="960"
           :height="720"
@@ -201,20 +208,31 @@ const rows = computed(() => (props.bullets ?? []).map(({ text }) => {
         </ul>
 
         <p
-          v-if="note && !picture"
+          v-if="note && !shown"
           class="text-sm text-(--fy-text-muted)"
         >
           {{ note }}
         </p>
 
         <PageSectionVariantsEkfyseosfyteiasLink
-          v-if="ctaText && ctaLink"
-          :to="linkTo(ctaLink)"
+          v-if="primary && ownLink(primary)"
+          v-bind="primary.mark"
+          :to="primary.to"
           look="ink"
           arrow
         >
-          {{ ctaText }}
+          {{ primary.label }}
         </PageSectionVariantsEkfyseosfyteiasLink>
+        <UButton
+          v-else-if="primary"
+          v-bind="primary.mark"
+          :to="primary.to"
+          :label="primary.label"
+          :color="primary.color"
+          :variant="primary.variant"
+          :size="primary.size"
+          :icon="primary.icon"
+        />
       </div>
     </div>
   </section>

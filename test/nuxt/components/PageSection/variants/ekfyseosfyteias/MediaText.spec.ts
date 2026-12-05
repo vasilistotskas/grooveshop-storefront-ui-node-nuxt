@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
+import { defineComponent, h } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import MediaText from '~/components/PageSection/variants/ekfyseosfyteias/MediaText.vue'
 import { makeResolvedImage } from '~~/test/fixtures/media'
@@ -14,10 +15,9 @@ const PROPS = {
   eyebrow: 'Ποιες είμαστε',
   heading: 'Γυναίκες της Φυτειάς, μαζί.',
   body: 'Η πρώτη παράγραφος, με μαρμελάδες.\n\nΗ δεύτερη παράγραφος, επίσης με μαρμελάδες.',
-  image: makeResolvedImage('media/demo/uploads/team.jpg'),
+  image: { image: makeResolvedImage('media/demo/uploads/team.jpg') },
   note: 'Στον πάγκο μας, στη γιορτή του κάστανου.',
-  ctaText: 'Η ιστορία μας',
-  ctaLink: '/about',
+  primaryButton: { label: 'Η ιστορία μας', to: '/about' },
 }
 
 const mountSplit = (props: Record<string, unknown> = {}) =>
@@ -27,6 +27,7 @@ describe('ekfyseosfyteias media_text', () => {
   beforeEach(() => {
     setTenant()
   })
+
   it('draws the photo with its caption, the h2, and the call to action as a link', async () => {
     const wrapper = await mountSplit()
 
@@ -36,12 +37,44 @@ describe('ekfyseosfyteias media_text', () => {
     expect(wrapper.find('img').attributes('alt')).toBe(PROPS.note)
     expect(wrapper.find('figcaption').attributes('aria-hidden')).toBe('true')
     const link = wrapper.find('a')
-    expect([link.text(), link.attributes('href')]).toEqual([PROPS.ctaText, '/about'])
+    expect([link.text(), link.attributes('href')]).toEqual([PROPS.primaryButton.label, '/about'])
+  })
+
+  it('draws the tenant link when the button has no style overrides, and a UButton when styled', async () => {
+    const plain = await mountSplit()
+    const styled = await mountSplit({
+      primaryButton: { label: 'Η ιστορία μας', to: '/about', variant: 'outline' },
+    })
+
+    // The tenant's own ink link renders its decorative arrow icon; a styled UButton does not.
+    expect(plain.get('a').find('[aria-hidden="true"]').exists()).toBe(true)
+    expect(styled.get('a').find('[aria-hidden="true"]').exists()).toBe(false)
+    expect([styled.get('a').text(), styled.get('a').attributes('href')]).toEqual(['Η ιστορία μας', '/about'])
+  })
+
+  it('marks its picture and button parts on the builder canvas only', async () => {
+    const props = {
+      ...PROPS,
+      image: { ...PROPS.image, nodeId: 'story-image' },
+      primaryButton: { ...PROPS.primaryButton, nodeId: 'story-primaryButton' },
+    }
+    const OnCanvas = defineComponent({
+      setup() {
+        provideBuilderPartMark()
+        return () => h(MediaText, props)
+      },
+    })
+    const onCanvas = await mountSuspended(OnCanvas, { route: false })
+    const offCanvas = await mountSplit(props)
+
+    expect(onCanvas.get('img').element.closest(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`)?.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('story-image')
+    expect(onCanvas.get('a').element.closest(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`)?.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('story-primaryButton')
+    expect(offCanvas.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
   })
 
   it('gives a decorative photograph an empty alt, and names a described one by its asset', async () => {
-    const decorative = await mountSplit({ imageDecorative: true })
-    const described = await mountSplit({ image: makeResolvedImage('media/demo/uploads/team.jpg', 'Η ομάδα') })
+    const decorative = await mountSplit({ image: { ...PROPS.image, decorative: true } })
+    const described = await mountSplit({ image: { image: makeResolvedImage('media/demo/uploads/team.jpg', 'Η ομάδα') } })
 
     expect(decorative.find('img').attributes('alt')).toBe('')
     expect(described.find('img').attributes('alt')).toBe('Η ομάδα')
@@ -49,8 +82,8 @@ describe('ekfyseosfyteias media_text', () => {
 
   it('hides the caption from screen readers only while it is the photograph\'s own description', async () => {
     const same = await mountSplit()
-    const described = await mountSplit({ image: makeResolvedImage('media/demo/uploads/team.jpg', 'Η ομάδα') })
-    const decorative = await mountSplit({ imageDecorative: true })
+    const described = await mountSplit({ image: { image: makeResolvedImage('media/demo/uploads/team.jpg', 'Η ομάδα') } })
+    const decorative = await mountSplit({ image: { ...PROPS.image, decorative: true } })
 
     expect(same.find('figcaption').attributes('aria-hidden')).toBe('true')
     expect(described.find('figcaption').attributes('aria-hidden')).toBeUndefined()

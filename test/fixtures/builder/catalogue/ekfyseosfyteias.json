@@ -1,5 +1,5 @@
 {
-  "hash": "75cf26aff13047c1",
+  "hash": "46851b0ba45ab92d",
   "blocks": [
     {
       "type": "blog_categories",
@@ -2702,9 +2702,9 @@
     },
     {
       "type": "media_text",
-      "version": 4,
+      "version": 5,
       "accepts": [
-        4
+        5
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2736,199 +2736,11 @@
             "type": "string",
             "maxLength": 120
           },
-          "image": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647,
-            "x-builder-data": {
-              "field": "ref",
-              "kind": "media",
-              "onMissing": "empty"
-            }
-          },
-          "imageDecorative": {
-            "type": "boolean"
-          },
           "imagePosition": {
             "type": "string",
             "enum": [
               "right"
             ]
-          },
-          "ctaText": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "ctaLink": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "href": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "pattern": "^https:\\/\\/"
-                  }
-                },
-                "required": [
-                  "href"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "route": {
-                    "type": "string",
-                    "enum": [
-                      "/",
-                      "/products",
-                      "/blog",
-                      "/contact",
-                      "/offers",
-                      "/gift-cards",
-                      "/loyalty-program",
-                      "/feedback",
-                      "/account/login",
-                      "/account/signup"
-                    ]
-                  }
-                },
-                "required": [
-                  "route"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "product"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "category"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogCategory"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogPost"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "page"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "contentPage"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64,
-                            "pattern": "^[-a-zA-Z0-9_]+$"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
-              }
-            ],
-            "x-builder-link": true
           },
           "decor": {
             "type": "string",
@@ -2945,22 +2757,12 @@
         "/body",
         "/eyebrow",
         "/note",
-        "/emphasis",
-        "/ctaText"
+        "/emphasis"
       ],
       "refs": {},
-      "linkRefs": [
-        "/ctaLink"
-      ],
-      "data": {
-        "/image": {
-          "field": "ref",
-          "kind": "media",
-          "onMissing": "empty"
-        }
-      },
+      "linkRefs": [],
       "limits": {
-        "maxBlocks": 10
+        "maxBlocks": 12
       },
       "children": {
         "allowed": [
@@ -2968,6 +2770,10 @@
           "spec_card"
         ],
         "maxDepth": 2
+      },
+      "static": {
+        "image": "image",
+        "primaryButton": "button"
       },
       "kinds": [
         "section"

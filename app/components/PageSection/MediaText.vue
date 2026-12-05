@@ -24,24 +24,27 @@ const props = defineProps<{
     subtitle?: string
     rows?: Array<{ label: string, value: string }>
   }>
-  image?: ResolvedImage
-  /** The picture is decoration: an explicit choice, so an empty description alone never means it. */
-  imageDecorative?: boolean
+  /** The `image` part (`media_text`'s `static`). */
+  image?: ImageElementProps
   imagePosition?: 'left' | 'right'
-  ctaText?: string
-  ctaLink?: string
+  /** The `button` part (`media_text`'s `static`). */
+  primaryButton?: ButtonElementProps
   decor?: 'none' | 'orbs' | 'gradient'
   surface?: 'default' | 'muted'
 }>()
 
-const linkTo = useLinkTo()
+const imageElement = useImageElement()
+const buttonElement = useButtonElement()
 
 const imageFirst = computed(() => props.imagePosition !== 'right')
 
-const picture = computed(() => readyImage(props.image))
+const picture = computed(() => imageElement(props.image))
+const shown = computed(() => imagePartShown(picture.value, false))
 
 /** The picture's description, else the heading. */
-const alt = computed(() => (props.imageDecorative ? '' : picture.value?.alt || props.heading || ''))
+const alt = computed(() => imagePartAlt(picture.value, shown.value, props.heading || ''))
+
+const primary = computed(() => buttonElement(props.primaryButton, { color: 'secondary', variant: 'solid', size: 'lg' }))
 
 /**
  * The body split around `emphasis`, so the phrase can be wrapped in a
@@ -66,7 +69,7 @@ const bodyParts = computed(() => {
 
 <template>
   <PageSectionBand
-    v-if="heading || body || picture"
+    v-if="heading || body || shown"
     :surface="surface"
   >
     <!-- `overflow-hidden` is load-bearing, not tidiness: the decor
@@ -97,8 +100,9 @@ const bodyParts = computed(() => {
       />
 
       <ImgWithFallback
-        v-if="picture"
-        :src="picture.path"
+        v-if="shown"
+        v-bind="picture?.mark"
+        :src="shown.path"
         :alt="alt"
         :width="720"
         :height="540"
@@ -226,11 +230,14 @@ const bodyParts = computed(() => {
         </p>
 
         <UButton
-          v-if="ctaText && ctaLink"
-          :to="linkTo(ctaLink)"
-          :label="ctaText"
-          color="secondary"
-          size="lg"
+          v-if="primary"
+          v-bind="primary.mark"
+          :to="primary.to"
+          :label="primary.label"
+          :color="primary.color"
+          :variant="primary.variant"
+          :size="primary.size"
+          :icon="primary.icon"
           class="mt-1 self-start"
         />
       </div>
