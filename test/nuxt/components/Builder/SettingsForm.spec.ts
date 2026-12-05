@@ -39,10 +39,10 @@ afterEach(() => {
   setTenant()
 })
 
-async function mountForm() {
+async function mountForm(nodeId = 'news') {
   await useBuilderEditorStore().open('template:home')
   const wrapper = await mountSuspended(defineComponent({
-    render: () => h(UApp, null, { default: () => h(BuilderSettingsForm, { documentKey: 'template:home', nodeId: 'news' }) }),
+    render: () => h(UApp, null, { default: () => h(BuilderSettingsForm, { documentKey: 'template:home', nodeId }) }),
   }))
   await flushPromises()
   return wrapper
@@ -126,5 +126,71 @@ describe('BuilderSettingsForm, a setting the design does not draw that holds a v
 
     expect(group.attributes('open')).toBeDefined()
     expect(group.text()).toContain(PROBLEM.message)
+  })
+})
+
+describe('BuilderSettingsForm, a static part whose slot offers only some of its element\'s settings', () => {
+  const formCopy = inlineCopy('app/components/Builder/SettingsForm.vue')
+
+  function routeHero(type: 'hero_banner@5' | 'hero_showcase@3', imageSettings: Record<string, unknown> = {}) {
+    api.routes({
+      '/api/builder/documents': [makeBuilderDocumentRow()],
+      [`/api/builder/documents/${encodeURIComponent('template:home')}`]: {
+        ...HOME,
+        draft: {
+          sections: {
+            hero: {
+              type,
+              settings: {},
+              blocks: { 'hero-image': { type: 'image@1', settings: imageSettings } },
+              blockOrder: ['hero-image'],
+            },
+          },
+          order: ['hero'],
+        },
+      },
+    })
+  }
+
+  it('offers image, mobileImage and decorative on hero_banner\'s picture part, and no link', async () => {
+    setTenant({ schemaName: 'demo' })
+    routeHero('hero_banner@5')
+    const wrapper = await mountForm('hero-image')
+
+    expect(wrapper.text()).toContain(label('image'))
+    expect(wrapper.text()).toContain(label('mobileImage'))
+    expect(wrapper.text()).toContain(label('decorative'))
+    expect(wrapper.text()).not.toContain(label('link'))
+  })
+
+  it('keeps an existing link on hero_banner\'s picture part in the collapsed undrawn group to be cleared', async () => {
+    setTenant({ schemaName: 'demo' })
+    routeHero('hero_banner@5', { link: { route: '/products' } })
+    const wrapper = await mountForm('hero-image')
+    const group = wrapper.find('details')
+
+    expect(group.exists()).toBe(true)
+    expect(group.attributes('open')).toBeUndefined()
+    expect(group.text()).toContain(label('link'))
+    expect(useBuilderEditorStore().opened['template:home']!.copy.draft.sections.hero!.blocks!['hero-image']!.settings)
+      .toEqual({ link: { route: '/products' } })
+
+    useBuilderEditorStore().role = 'admin'
+    await flushPromises()
+    await group.get(`button[aria-label="${formCopy.undrawn.clearNamed.replace('{name}', label('link'))}"]`).trigger('click')
+    await flushPromises()
+
+    expect(useBuilderEditorStore().opened['template:home']!.copy.draft.sections.hero!.blocks!['hero-image']!.settings)
+      .not.toHaveProperty('link')
+    expect(wrapper.find('details').exists()).toBe(false)
+  })
+
+  it('offers the link on hero_showcase\'s picture part', async () => {
+    setTenant({ schemaName: 'demo' })
+    routeHero('hero_showcase@3')
+    const wrapper = await mountForm('hero-image')
+
+    expect(wrapper.text()).toContain(label('link'))
+    expect(wrapper.find('details').exists()).toBe(false)
   })
 })

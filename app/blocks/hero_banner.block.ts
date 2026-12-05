@@ -43,5 +43,8 @@ export default defineBlock({
     designSettings: {
       ekfyseosfyteias: ['heading', 'subheading', 'eyebrow', 'decor', 'theme', 'primaryButton', 'secondaryButton', 'image'],
     },
+    partSettings: {
+      image: ['image', 'mobileImage', 'decorative'],
+    },
   },
 })

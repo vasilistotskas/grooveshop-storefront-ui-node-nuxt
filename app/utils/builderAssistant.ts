@@ -41,10 +41,15 @@ const ASKS: Record<BuilderAssistantCapability, readonly BuilderAssistantAsk[]> =
  * change, which is what the assistant can be asked to change: text where a
  * field is translatable, images where it holds media, links where it holds a
  * link, order where the block has children or a list. A design that draws
- * only some of the settings (`editor.designSettings`) offers only those.
+ * only some of the settings (`editor.designSettings`), or a static part whose
+ * slot offers only some (`editor.partSettings`), offers only those.
  */
-export function builderAssistantCapabilities(definition: BlockDefinition, design?: string | null): BuilderAssistantCapability[] {
-  const fields = flattenSettingsFields(builderSettingsFields(definition, design))
+export function builderAssistantCapabilities(
+  definition: BlockDefinition,
+  design?: string | null,
+  part?: BuilderStaticPartContext,
+): BuilderAssistantCapability[] {
+  const fields = flattenSettingsFields(builderSettingsFields(definition, design, part))
   const translatable = fields.some(field =>
     definition.translatable.some(pointer => pointer === field.pointer || pointer.startsWith(`${field.pointer}/`)))
   const capabilities: Array<[BuilderAssistantCapability, boolean]> = [
@@ -75,8 +80,12 @@ export function builderAssistantPageAsks(multilingual: boolean): BuilderAssistan
 }
 
 /** The asks suggested for a block, in the order the prompt lists them. */
-export function builderAssistantAsks(definition: BlockDefinition, design?: string | null): BuilderAssistantAsk[] {
-  return builderAssistantCapabilities(definition, design).flatMap(capability => ASKS[capability])
+export function builderAssistantAsks(
+  definition: BlockDefinition,
+  design?: string | null,
+  part?: BuilderStaticPartContext,
+): BuilderAssistantAsk[] {
+  return builderAssistantCapabilities(definition, design, part).flatMap(capability => ASKS[capability])
 }
 
 /** A language's translations of one setting: `i18n[locale][node][pointer]` for the pointers under it. */

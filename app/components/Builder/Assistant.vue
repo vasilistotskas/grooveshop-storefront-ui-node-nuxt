@@ -41,7 +41,8 @@ const asks = computed(() => {
   const document = current && editor.opened[current.documentKey]
   const node = current && document ? findBuilderNode(document.copy.draft, current.nodeId) : undefined
   const definition = node && builderEditorBlocks.get(builderBlockType(node))
-  return definition ? builderAssistantAsks(definition, tenantStore.schemaName) : []
+  const part = current && document ? builderStaticPart(document.copy, current.nodeId, builderEditorBlocks) : undefined
+  return definition ? builderAssistantAsks(definition, tenantStore.schemaName, part) : []
 })
 
 const state = computed(() => assistant.state)

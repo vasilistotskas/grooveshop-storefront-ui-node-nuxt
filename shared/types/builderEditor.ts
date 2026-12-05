@@ -1,6 +1,6 @@
 import type { BUILDER_EDITOR_GROUPS, BUILDER_PREVIEW_DEVICES } from '../constants/builderEditor'
 import type { StaffSessionRoleEnum } from '../openapi/types.gen'
-import type { BuilderDocument, BuilderPage } from './builder'
+import type { BlockDefinition, BuilderDocument, BuilderPage } from './builder'
 import type { NavigationItems } from './navigation'
 
 /** A section group the editor shows around every page (`group:<name>`). */
@@ -39,4 +39,10 @@ export interface BuilderPreviewResponse {
 export interface BuilderWorkingCopy {
   draft: BuilderDocument
   i18n: BuilderOverlay
+}
+
+/** Where a static part sits: its parent block definition and the slot it fills (`BlockConfig.static`). */
+export interface BuilderStaticPartContext {
+  parent: BlockDefinition
+  slot: string
 }

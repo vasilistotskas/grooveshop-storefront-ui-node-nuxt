@@ -27,5 +27,10 @@ export default defineBlock({
       image: { type: 'image@1', settings: { image: '/image', mobileImage: '/mobileImage', decorative: '/imageDecorative' } },
     }),
   },
-  editor: { title: ['heading'] },
+  editor: {
+    title: ['heading'],
+    partSettings: {
+      image: ['image', 'mobileImage', 'decorative'],
+    },
+  },
 })

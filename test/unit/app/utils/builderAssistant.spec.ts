@@ -68,6 +68,15 @@ describe('what the assistant can be asked, read off the block', () => {
     expect(builderAssistantCapabilities(banner)).toEqual(['text', 'media'])
     expect(builderAssistantCapabilities(banner, 'pictureOnly')).toEqual(['media'])
   })
+
+  it('leaves out a static part setting its parent slot does not draw (hero_banner picture has no link; hero_showcase picture does)', () => {
+    const image = block('image')
+
+    expect(builderAssistantCapabilities(image, null, { parent: block('hero_banner'), slot: 'image' })).toEqual(['media'])
+    expect(builderAssistantAsks(image, null, { parent: block('hero_banner'), slot: 'image' }).map(ask => ask.key)).toEqual(['chooseImage', 'altText'])
+    expect(builderAssistantCapabilities(image, null, { parent: block('hero_showcase'), slot: 'image' })).toEqual(['media', 'links'])
+    expect(builderAssistantAsks(image, null, { parent: block('hero_showcase'), slot: 'image' }).map(ask => ask.key)).toEqual(['chooseImage', 'altText', 'link'])
+  })
 })
 
 const node = (type: string, settings: Record<string, unknown>, children?: Record<string, BuilderNode>): BuilderNode => ({

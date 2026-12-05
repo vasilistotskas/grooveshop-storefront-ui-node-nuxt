@@ -49,14 +49,23 @@ export function builderNodeSiblings(copy: BuilderWorkingCopy, nodeId: string): r
 }
 
 /**
+ * The parent block and slot of a static part (`BlockConfig.static`), or
+ * `undefined` for a section or a node a merchant added.
+ */
+export function builderStaticPart(copy: BuilderWorkingCopy, nodeId: string, blocks: ReadonlyMap<string, BlockDefinition>): BuilderStaticPartContext | undefined {
+  const place = placeOf(copy.draft, nodeId)
+  const parent = place?.parent && blocks.get(builderBlockType(place.parent))
+  const slot = parent && place?.parentId ? staticSlotOf(parent, place.parentId, nodeId) : undefined
+  return parent && slot !== undefined ? { parent, slot } : undefined
+}
+
+/**
  * The slot of the static part `nodeId` is (`BlockConfig.static`), or
  * `undefined` for a node a merchant added. A part may be hidden, never moved,
  * duplicated or removed: its section draws it in its own place.
  */
 export function builderStaticSlot(copy: BuilderWorkingCopy, nodeId: string, blocks: ReadonlyMap<string, BlockDefinition>): string | undefined {
-  const place = placeOf(copy.draft, nodeId)
-  const parent = place?.parent && blocks.get(builderBlockType(place.parent))
-  return parent && place?.parentId ? staticSlotOf(parent, place.parentId, nodeId) : undefined
+  return builderStaticPart(copy, nodeId, blocks)?.slot
 }
 
 /** Whether a node can move to place `to` among its siblings (0 is the first), a place other than its own. */
