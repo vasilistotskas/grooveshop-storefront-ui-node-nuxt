@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { zDocumentList } from '~~/shared/openapi/zod.gen'
-import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
+import { zBuilderDocumentInvalidError, zDocumentList } from '~~/shared/openapi/zod.gen'
+import { makeBuilderDocumentInvalidError, makeBuilderDocumentRow, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 import { problems } from '~~/test/unit/fixtures/strictSchema'
 
 /** Parsed strictly, so a renamed field fails here rather than in a spec passing against a payload Django cannot send. */
@@ -17,5 +17,11 @@ describe('builder document fixtures', () => {
       expect(problems(zDocumentList, row)).toEqual([])
       expect(row.kind).toBe(key.split(':')[0])
     }
+  })
+
+  it('makeBuilderDocumentInvalidError parses strictly, with its default problem and with none', () => {
+    expect(problems(zBuilderDocumentInvalidError, makeBuilderDocumentInvalidError())).toEqual([])
+    expect(problems(zBuilderDocumentInvalidError, makeBuilderDocumentInvalidError([]))).toEqual([])
+    expect(problems(zBuilderDocumentInvalidError, makeBuilderDocumentInvalidError([makeBuilderProblem({ document: null, params: null })]))).toEqual([])
   })
 })

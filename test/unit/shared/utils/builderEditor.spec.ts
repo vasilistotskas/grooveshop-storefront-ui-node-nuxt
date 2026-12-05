@@ -11,6 +11,8 @@ import {
   isBuilderSharePath,
   parseBuilderDocumentKey,
 } from '~~/shared/utils/builderEditor'
+import type { PublishProblem } from '~~/shared/openapi/types.gen'
+import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 
 describe('isBuilderEditorPath', () => {
   it.each(['/_builder', '/_builder/', '/en/_builder', '/el/_builder?ticket=abc'])('is true for the editor at %j', (path) => {
@@ -114,44 +116,22 @@ describe('builderDocumentAt', () => {
 })
 
 describe('builderLinkingDocuments', () => {
-  const invalidError = (errors: Array<{ document: string | null, path: string, code: string, message: string, params?: Record<string, string> | null }>) => ({
-    data: { detail: 'The document is not valid.', code: 'invalid_document', errors },
-  })
+  /** A refusal with `problems` as the app's `$api` throws it: Django's body in `data`. */
+  const refusalWith = (...problems: Partial<PublishProblem>[]) => ({ data: makeBuilderDocumentInvalidError(problems.map(makeBuilderProblem)) })
 
   it('returns the linking document keys from a page_in_use problem, dropping empty entries', () => {
-    const error = invalidError([
-      { document: 'page:summer-sale', path: '', code: 'page_in_use', message: 'Other pages or menus link to this page.', params: { documents: 'group:header,template:home' } },
-    ])
-
-    expect(builderLinkingDocuments(error)).toEqual(['group:header', 'template:home'])
-
-    const withEmpties = invalidError([
-      { document: 'page:summer-sale', path: '', code: 'page_in_use', message: 'Other pages or menus link to this page.', params: { documents: ',group:header,,template:home,' } },
-    ])
-
-    expect(builderLinkingDocuments(withEmpties)).toEqual(['group:header', 'template:home'])
+    expect(builderLinkingDocuments(refusalWith({}))).toEqual(['group:header', 'template:home'])
+    expect(builderLinkingDocuments(refusalWith({ params: { documents: ',group:header,,template:home,' } }))).toEqual(['group:header', 'template:home'])
   })
 
   it('returns undefined for another problem code', () => {
-    const error = invalidError([
-      { document: 'page:summer-sale', path: '', code: 'too_many_pages', message: 'Too many pages.', params: { documents: 'template:home' } },
-    ])
-
-    expect(builderLinkingDocuments(error)).toBeUndefined()
+    expect(builderLinkingDocuments(refusalWith({ code: 'too_many_pages', message: 'Too many pages.', params: { documents: 'template:home' } }))).toBeUndefined()
   })
 
   it('returns undefined when the page_in_use problem carries no params or no documents', () => {
-    expect(builderLinkingDocuments(invalidError([
-      { document: 'page:summer-sale', path: '', code: 'page_in_use', message: 'Other pages or menus link to this page.', params: null },
-    ]))).toBeUndefined()
-
-    expect(builderLinkingDocuments(invalidError([
-      { document: 'page:summer-sale', path: '', code: 'page_in_use', message: 'Other pages or menus link to this page.' },
-    ]))).toBeUndefined()
-
-    expect(builderLinkingDocuments(invalidError([
-      { document: 'page:summer-sale', path: '', code: 'page_in_use', message: 'Other pages or menus link to this page.', params: { documents: '' } },
-    ]))).toBeUndefined()
+    expect(builderLinkingDocuments(refusalWith({ params: null }))).toBeUndefined()
+    expect(builderLinkingDocuments(refusalWith({ params: undefined }))).toBeUndefined()
+    expect(builderLinkingDocuments(refusalWith({ params: { documents: '' } }))).toBeUndefined()
   })
 
   it.each([

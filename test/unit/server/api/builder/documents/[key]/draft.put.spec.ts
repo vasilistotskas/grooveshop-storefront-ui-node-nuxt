@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/builder/documents/[key]/draft.put'
 import { BUILDER_STAFF_TOKEN, signInBuilderStaff } from '~~/test/helpers/builderStaff'
 import { backend, callRoute, jsonResponse } from '~~/test/helpers/nitro'
+import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 
 const route = '/api/builder/documents/:key/draft'
 
@@ -75,7 +76,7 @@ describe('PUT /api/builder/documents/<key>/draft', () => {
 
   it.each([
     [409, { detail: 'Someone else changed this document since you opened it.', code: 'revision_conflict', currentRevision: 6, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T10:05:00+02:00' }],
-    [400, { detail: 'The document is not valid.', code: 'invalid_document', errors: [{ path: '/sections/hero/settings/heading', code: 'invalid_settings', message: 'Too long.' }] }],
+    [400, makeBuilderDocumentInvalidError([makeBuilderProblem({ document: null, path: '/sections/hero/settings/heading', code: 'invalid_settings', message: 'Too long.', params: null })])],
     [503, { detail: 'The storefront could not be reached.', code: 'storefront_unavailable' }],
   ])('answers Django\'s %i as it is, for the editor to act on', async (status, body) => {
     const cookie = await signInBuilderStaff()

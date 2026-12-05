@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/builder/presence/index.post'
 import { BUILDER_STAFF_TOKEN, signInBuilderStaff } from '~~/test/helpers/builderStaff'
 import { backend, callRoute, jsonResponse } from '~~/test/helpers/nitro'
+import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 
 const route = '/api/builder/presence'
 
@@ -63,7 +64,7 @@ describe('POST /api/builder/presence', () => {
 
   it('answers the refusal of Django for a key that is no document as it is', async () => {
     const cookie = await signInBuilderStaff()
-    const body = { detail: 'Invalid.', code: 'invalid_document', errors: [{ path: '/documents/0', code: 'invalid_key', message: 'nope is not a document key.' }] }
+    const body = makeBuilderDocumentInvalidError([makeBuilderProblem({ document: null, path: '/documents/0', code: 'invalid_key', message: 'nope is not a document key.', params: null })])
     backend.replyOnce(jsonResponse(body, 400))
 
     const response = await beat(cookie, { documents: ['nope'] })

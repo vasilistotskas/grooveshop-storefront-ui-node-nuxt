@@ -5,7 +5,7 @@ import { defineComponent, h } from 'vue'
 import { UApp } from '#components'
 import BuilderPageSettings from '~/components/Builder/PageSettings.vue'
 import pageSettingsSource from '~/components/Builder/PageSettings.vue?raw'
-import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
+import { makeBuilderDocumentInvalidError, makeBuilderDocumentRow, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 import { failWith } from '~~/test/helpers/api'
 import { resetBuilderEditorStores } from '~~/test/helpers/builderEditor'
 import { componentTexts } from '~~/test/helpers/componentTexts'
@@ -78,17 +78,7 @@ afterEach(() => {
 
 describe('BuilderPageSettings', () => {
   it('names the linking documents by their editor labels when a delete is refused with page_in_use', async () => {
-    const refusal = {
-      detail: 'The document is not valid.',
-      code: 'invalid_document',
-      errors: [{
-        document: PAGE_KEY,
-        path: '',
-        code: 'page_in_use',
-        message: 'Other pages or menus link to this page.',
-        params: { documents: 'group:header,template:home' },
-      }],
-    }
+    const refusal = makeBuilderDocumentInvalidError([makeBuilderProblem({ document: PAGE_KEY, params: { documents: 'group:header,template:home' } })])
     api.routes({
       '/api/builder/documents': [makeBuilderDocumentRow({ key: PAGE_KEY })],
       [PAGE_URL]: (_url: string, options?: { method?: string }) => options?.method === 'DELETE' ? failWith(400, refusal)() : PAGE,
@@ -113,17 +103,7 @@ describe('BuilderPageSettings', () => {
 
   it('shows Django\'s message when a delete refusal carries no linking documents', async () => {
     const message = 'Η σελίδα δεν μπορεί να διαγραφεί.'
-    const refusal = {
-      detail: 'The document is not valid.',
-      code: 'invalid_document',
-      errors: [{
-        document: PAGE_KEY,
-        path: '',
-        code: 'page_in_use',
-        message,
-        params: null,
-      }],
-    }
+    const refusal = makeBuilderDocumentInvalidError([makeBuilderProblem({ document: PAGE_KEY, message, params: null })])
     api.routes({
       '/api/builder/documents': [makeBuilderDocumentRow({ key: PAGE_KEY })],
       [PAGE_URL]: (_url: string, options?: { method?: string }) => options?.method === 'DELETE' ? failWith(400, refusal)() : PAGE,
