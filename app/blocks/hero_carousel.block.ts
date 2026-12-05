@@ -19,7 +19,8 @@ export default defineBlock({
   }),
   upgrade: { 1: upgradeLeavingOutDefaults({ '/aspect': 'wide' }), 2: upgradeLeavingOut(['/images', '/mobileImages']) },
   limits: { maxBlocks: 8 },
-  children: { allowed: ['hero_slide'], maxDepth: 1 },
+  // Slides at level 2, each slide's static parts (buttons and picture) at level 3.
+  children: { allowed: ['hero_slide'], maxDepth: 2 },
   childList: { hero_slide: 'slides' },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: {

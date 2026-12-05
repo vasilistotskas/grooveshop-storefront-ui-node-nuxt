@@ -1,26 +1,31 @@
 import * as z from 'zod'
 
-/** One editorial slide of the hero carousel: artwork, its copy and its destination. */
+/**
+ * One editorial slide of the hero carousel: artwork, its copy and its
+ * destination. The two buttons and the picture are its static parts (version 4
+ * moved them into `button` and `image` parts).
+ */
 export default defineBlock({
   type: 'hero_slide',
-  version: 3,
+  version: 4,
   kinds: ['block'],
   schema: z.object({
-    image: builderField.ref('media', { onMissing: 'empty' }),
-    mobileImage: builderField.ref('media', { onMissing: 'empty' }).optional(),
-    // An explicit choice: an empty description never means decorative.
-    imageDecorative: builderField.boolean().optional(),
     eyebrow: builderField.text(100).optional(),
     heading: builderField.text(200).optional(),
     subheading: builderField.text(500).optional(),
-    ctaText: builderField.text(100).optional(),
-    ctaLink: builderField.link().optional(),
-    secondaryCtaText: builderField.text(100).optional(),
-    secondaryCtaLink: builderField.link().optional(),
     // The product its chip shows; a slide whose product is gone is drawn without a chip.
     product: builderField.ref('product', { onMissing: 'empty' }).optional(),
   }),
-  translatable: ['/eyebrow', '/heading', '/subheading', '/ctaText', '/secondaryCtaText'],
-  upgrade: { 1: upgradeHeroSlide, 2: upgradeLeavingOut(['/imageUrl', '/mobileImageUrl', '/alt']) },
+  translatable: ['/eyebrow', '/heading', '/subheading'],
+  static: { primaryButton: 'button', secondaryButton: 'button', image: 'image' },
+  upgrade: {
+    1: upgradeHeroSlide,
+    2: upgradeLeavingOut(['/imageUrl', '/mobileImageUrl', '/alt']),
+    3: upgradeIntoParts({
+      primaryButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
+      secondaryButton: { type: 'button@1', settings: { label: '/secondaryCtaText', to: '/secondaryCtaLink' } },
+      image: { type: 'image@1', settings: { image: '/image', mobileImage: '/mobileImage', decorative: '/imageDecorative' } },
+    }),
+  },
   editor: { title: ['heading'] },
 })

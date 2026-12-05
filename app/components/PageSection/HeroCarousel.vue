@@ -37,17 +37,28 @@
  * high priority and the rest do not.
  */
 interface HeroSlide {
-  image?: ResolvedImage
-  mobileImage?: ResolvedImage
-  /** The picture is decoration: an explicit choice, so an empty description alone never means it. */
-  imageDecorative?: boolean
+  /** The `image` part (`hero_slide`'s `static`). */
+  image?: ImageElementProps
   eyebrow?: string
   heading?: string
   subheading?: string
-  ctaText?: string
-  ctaLink?: string
-  secondaryCtaText?: string
-  secondaryCtaLink?: string
+  /** The `button` parts (`hero_slide`'s `static`). */
+  primaryButton?: ButtonElementProps
+  secondaryButton?: ButtonElementProps
+  product?: ResolvedRef<ProductCard>
+}
+
+interface CarouselItem {
+  picture?: ImageElement
+  shown?: ResolvedAsset
+  eyebrow?: string
+  heading?: string
+  subheading?: string
+  primary?: ButtonElement
+  secondary?: ButtonElement
+  hasCopy: boolean
+  /** Deep-link for the artwork-only form, where a slide carries no buttons. */
+  flatLink?: string
   product?: ResolvedRef<ProductCard>
 }
 
@@ -75,6 +86,8 @@ const localePath = useLocalePath()
 const linkTo = useLinkTo()
 const { productUrl } = useUrls()
 const { formatPrice } = usePriceFormat()
+const imageElement = useImageElement()
+const buttonElement = useButtonElement()
 
 const config = useRuntimeConfig()
 const tenantStore = useTenantStore()
@@ -83,18 +96,48 @@ const appTitle = computed(() => tenantStore.storeName || (config.public.appTitle
 const carousel = useTemplateRef('carousel')
 
 /**
- * One shape downstream. The flat form becomes a slide with artwork and
- * nothing else, so the template never asks which form it was given.
+ * One shape downstream. The flat form becomes a slide with a picture (no
+ * `nodeId`) and nothing else, so the template never asks which form it was
+ * given.
  */
-const items = computed<HeroSlide[]>(() => {
+const items = computed<CarouselItem[]>(() => {
   // A slide keeps its editorial copy without artwork; one with neither has nothing to show.
-  if (props.slides?.length) return props.slides.filter(slide => drawnImage(slide) || hasCopy(slide))
+  if (props.slides?.length) {
+    return props.slides
+      .map((slide): CarouselItem => {
+        const picture = imageElement(slide.image)
+        const shown = imagePartShown(picture, isMobileOrTablet.value)
+        const primary = buttonElement(slide.primaryButton, { color: 'neutral', variant: 'solid', size: 'md' })
+        const secondary = buttonElement(slide.secondaryButton, { color: 'neutral', variant: 'outline', size: 'md' })
+        return {
+          picture,
+          shown,
+          eyebrow: slide.eyebrow,
+          heading: slide.heading,
+          subheading: slide.subheading,
+          primary,
+          secondary,
+          hasCopy: !!(slide.eyebrow || slide.heading?.trim() || slide.subheading || slide.primaryButton?.label),
+          product: slide.product,
+        }
+      })
+      .filter(item => Boolean(item.shown?.path) || item.hasCopy)
+  }
   const flat = props.artworks ?? []
   const mobile = props.mobileArtworks ?? []
   // Paired by position BEFORE any is left out; an artwork with no image to draw is not a slide.
   return flat
-    .map((image, index) => ({ image, mobileImage: mobile[index], ctaLink: props.link }))
-    .filter(slide => drawnImage(slide))
+    .map((image, index): CarouselItem => {
+      const picture = imageElement({ image, mobileImage: mobile[index] })
+      const shown = imagePartShown(picture, isMobileOrTablet.value)
+      return {
+        picture,
+        shown,
+        hasCopy: false,
+        flatLink: props.link,
+      }
+    })
+    .filter(item => Boolean(item.shown?.path))
 })
 
 const several = computed(() => items.value.length > 1)
@@ -113,19 +156,13 @@ const chips = computed(() => items.value.map((slide) => {
   }
 }))
 
-/** The image a slide draws on this device: its phone image on a phone, else its own. */
-const drawnImage = (slide: Pick<HeroSlide, 'image' | 'mobileImage'>) => heroImage(slide, isMobileOrTablet.value)
-
-const artwork = (slide: HeroSlide) => drawnImage(slide)?.path
+const artwork = (item: CarouselItem) => item.shown?.path
 
 /** The description of the image drawn, else the desk image's, else the slide's heading, else the store's name. */
-const altOf = (slide: HeroSlide) => heroImageAlt(slide, drawnImage(slide), slide.heading || appTitle.value)
-
-const hasCopy = (slide: HeroSlide) =>
-  !!(slide.eyebrow || slide.heading?.trim() || slide.subheading || slide.ctaText)
+const altOf = (item: CarouselItem) => imagePartAlt(item.picture, item.shown, item.heading || appTitle.value)
 
 /** Whether any slide carries copy — the card then has a copy column. */
-const editorial = computed(() => items.value.some(hasCopy))
+const editorial = computed(() => items.value.some(item => item.hasCopy))
 
 /**
  * The photograph's box on a phone, and the crop requested to fill it —
@@ -160,9 +197,9 @@ const aspect = computed(() => ASPECTS[props.aspect])
  * `srcset` cannot express. The WIDTH within that crop is the browser's,
  * through `sizes`.
  */
-const crop = (slide: HeroSlide) => {
+const crop = (item: CarouselItem) => {
   if (isMobileOrTablet.value) return aspect.value.phone
-  return hasCopy(slide) ? EDITORIAL_DESK_CROP : aspect.value.deskCrop
+  return item.hasCopy ? EDITORIAL_DESK_CROP : aspect.value.deskCrop
 }
 
 /**
@@ -170,8 +207,8 @@ const crop = (slide: HeroSlide) => {
  * from `lg` the 7/12 column beside the copy — capped at the container's
  * measure, which the card reaches at 1312px.
  */
-const imageSizes = (slide: HeroSlide) =>
-  hasCopy(slide) ? 'xs:100vw lg:56vw xl:710px' : 'xs:100vw xl:1216px'
+const imageSizes = (item: CarouselItem) =>
+  item.hasCopy ? 'xs:100vw lg:56vw xl:710px' : 'xs:100vw xl:1216px'
 
 /**
  * The buttons are a size down below `lg`, and the main one drops its arrow
@@ -230,7 +267,7 @@ const go = (move: 'prev' | 'next' | number) => {
 }
 
 /** What a slide's chip says: its eyebrow, or its place in the run. */
-const chipLabel = (slide: HeroSlide, index: number) =>
+const chipLabel = (slide: CarouselItem, index: number) =>
   slide.eyebrow || String(index + 1)
 
 const headingTag = (index: number) => (index === 0 ? 'h1' : 'h2')
@@ -287,7 +324,7 @@ const ON_CARD_CURRENT = 'bg-default text-highlighted hover:bg-default active:bg-
           <div
             :class="[
               'grid size-full grid-rows-[auto_1fr]',
-              hasCopy(item) && artwork(item) && `
+              item.hasCopy && artwork(item) && `
                 lg:min-h-150 lg:grid-cols-[5fr_7fr] lg:grid-rows-1
               `,
             ]"
@@ -297,10 +334,11 @@ const ON_CARD_CURRENT = 'bg-default text-highlighted hover:bg-default active:bg-
               :class="[
                 'relative overflow-hidden bg-elevated',
                 aspect.class,
-                hasCopy(item) ? 'lg:order-2 lg:aspect-auto' : aspect.desk,
+                item.hasCopy ? 'lg:order-2 lg:aspect-auto' : aspect.desk,
               ]"
             >
               <ImgWithFallback
+                v-bind="item.picture?.mark"
                 :src="artwork(item)"
                 :alt="altOf(item)"
                 :width="crop(item)[0]"
@@ -317,8 +355,8 @@ const ON_CARD_CURRENT = 'bg-default text-highlighted hover:bg-default active:bg-
               <!-- The flat form's single link covers the photograph,
                    because there is no copy to put a button in. -->
               <NuxtLink
-                v-if="!hasCopy(item) && item.ctaLink"
-                :to="linkTo(item.ctaLink)"
+                v-if="!item.hasCopy && item.flatLink"
+                :to="linkTo(item.flatLink)"
                 :aria-label="t('carousel.bannerLink')"
                 class="absolute inset-0"
               />
@@ -362,7 +400,7 @@ const ON_CARD_CURRENT = 'bg-default text-highlighted hover:bg-default active:bg-
             </div>
 
             <div
-              v-if="hasCopy(item)"
+              v-if="item.hasCopy"
               class="
                 flex flex-col px-5.5 pt-6 pb-6.5
                 lg:px-14 lg:py-16
@@ -433,35 +471,40 @@ const ON_CARD_CURRENT = 'bg-default text-highlighted hover:bg-default active:bg-
                 </p>
 
                 <div
-                  v-if="(item.ctaText && item.ctaLink) || (item.secondaryCtaText && item.secondaryCtaLink)"
+                  v-if="item.primary || item.secondary"
                   class="
                     flex flex-wrap items-center gap-2.5
                     lg:gap-3 lg:pt-1.5
                   "
                 >
                   <UButton
-                    v-if="item.ctaText && item.ctaLink"
-                    :to="linkTo(item.ctaLink)"
-                    :label="item.ctaText"
-                    size="md"
-                    color="neutral"
-                    trailing-icon="i-heroicons-arrow-right"
-                    :ui="CTA_UI"
-                    class="
+                    v-if="item.primary"
+                    v-bind="item.primary.mark"
+                    :to="item.primary.to"
+                    :label="item.primary.label"
+                    :size="item.primary.size"
+                    :color="item.primary.color"
+                    :variant="item.primary.variant"
+                    :icon="item.primary.icon"
+                    :trailing-icon="item.primary.ownLook ? 'i-heroicons-arrow-right' : undefined"
+                    :ui="item.primary.ownSize ? CTA_UI : item.primary.ownLook ? { trailingIcon: CTA_UI.trailingIcon } : undefined"
+                    :class="item.primary.ownLook && `
                       bg-volt text-on-volt
                       hover:bg-volt/90
                       active:bg-volt/90
-                    "
+                    `"
                   />
                   <UButton
-                    v-if="item.secondaryCtaText && item.secondaryCtaLink"
-                    :to="linkTo(item.secondaryCtaLink)"
-                    :label="item.secondaryCtaText"
-                    size="md"
-                    color="neutral"
-                    variant="outline"
-                    :ui="CTA_UI"
-                    :class="ON_CARD_OUTLINE"
+                    v-if="item.secondary"
+                    v-bind="item.secondary.mark"
+                    :to="item.secondary.to"
+                    :label="item.secondary.label"
+                    :size="item.secondary.size"
+                    :color="item.secondary.color"
+                    :variant="item.secondary.variant"
+                    :icon="item.secondary.icon"
+                    :ui="item.secondary.ownSize ? CTA_UI : undefined"
+                    :class="item.secondary.ownLook && ON_CARD_OUTLINE"
                   />
                 </div>
               </div>
