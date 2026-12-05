@@ -101,6 +101,48 @@ describe('a static part', () => {
       blockOrder: ['s-promptButton'],
     })
   })
+
+  describe('shownBy', () => {
+    const step = upgradeIntoParts({
+      search: { type: 'search@1', settings: { placeholder: '/searchPlaceholder' }, shownBy: '/showSearch' },
+    })
+
+    it('makes an enabled part and drops the toggle when the setting is true', () => {
+      expect(step({ settings: { heading: 'Νέα', showSearch: true, searchPlaceholder: 'Αναζήτηση' } }, { id: 's' })).toStrictEqual({
+        settings: { heading: 'Νέα' },
+        blocks: { 's-search': { type: 'search@1', settings: { placeholder: 'Αναζήτηση' } } },
+        blockOrder: ['s-search'],
+      })
+    })
+
+    it('makes a disabled part and drops the toggle when the setting is false', () => {
+      expect(step({ settings: { heading: 'Νέα', showSearch: false, searchPlaceholder: 'Αναζήτηση' } }, { id: 's' })).toStrictEqual({
+        settings: { heading: 'Νέα' },
+        blocks: { 's-search': { type: 'search@1', settings: { placeholder: 'Αναζήτηση' }, disabled: true } },
+        blockOrder: ['s-search'],
+      })
+    })
+
+    it('makes a disabled part when the setting is absent', () => {
+      expect(step({ settings: { heading: 'Νέα' } }, { id: 's' })).toStrictEqual({
+        settings: { heading: 'Νέα' },
+        blocks: { 's-search': { type: 'search@1', settings: {}, disabled: true } },
+        blockOrder: ['s-search'],
+      })
+    })
+
+    it('drops a nested shownBy key while keeping its sibling keys', () => {
+      const nested = upgradeIntoParts({
+        search: { type: 'search@1', settings: {}, shownBy: '/bar/show' },
+      })
+
+      expect(nested({ settings: { bar: { show: true, title: 'Αναζήτηση' } } }, { id: 's' })).toStrictEqual({
+        settings: { bar: { title: 'Αναζήτηση' } },
+        blocks: { 's-search': { type: 'search@1', settings: {} } },
+        blockOrder: ['s-search'],
+      })
+    })
+  })
 })
 
 describe('defineBlock\'s static parts', () => {

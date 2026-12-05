@@ -88,6 +88,9 @@
     "hero_slide": {
       "label": "Slide"
     },
+    "image": {
+      "label": "Image"
+    },
     "image_gallery": {
       "label": "Image gallery"
     },
@@ -135,6 +138,14 @@
     },
     "rich_text": {
       "label": "Text"
+    },
+    "search": {
+      "label": "Search field",
+      "settings": {
+        "placeholder": {
+          "help": "The question inside the field. Empty: “Search the shop”."
+        }
+      }
     },
     "search_bar": {
       "label": "Search"
@@ -295,6 +306,10 @@
     "decor": {
       "label": "Decoration"
     },
+    "decorative": {
+      "label": "Decorative image",
+      "help": "Turn on when the image adds nothing a screen reader user needs. Leaving the description empty does not do this: choose it here."
+    },
     "description": {
       "label": "Description"
     },
@@ -337,9 +352,6 @@
     "imageDecorative": {
       "label": "Decorative image",
       "help": "Turn on when the image adds nothing a screen reader user needs. Leaving the description empty does not do this: choose it here."
-    },
-    "imageLink": {
-      "label": "Picture link"
     },
     "imagePosition": {
       "label": "Image position"
@@ -436,10 +448,6 @@
     "route": {
       "label": "Store page"
     },
-    "searchPlaceholder": {
-      "label": "Search field text",
-      "help": "The question inside the field. Empty: “Search the shop”."
-    },
     "secondaryCtaLink": {
       "label": "Second button link"
     },
@@ -448,10 +456,6 @@
     },
     "showAddToCart": {
       "label": "Add to cart button"
-    },
-    "showSearch": {
-      "label": "Search field",
-      "help": "Shown only when the store has a product catalogue."
     },
     "showsMerchantIdentity": {
       "label": "Business details"
@@ -729,6 +733,12 @@
     },
     "promptButton": {
       "label": "Closing card button"
+    },
+    "image": {
+      "label": "Image"
+    },
+    "search": {
+      "label": "Search field"
     }
   }
 }

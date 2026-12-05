@@ -43,14 +43,14 @@ const FULL = {
   heading: 'Μπες στο side',
   headingAccent: 'της Τεχνολογίας',
   subheading: 'Οδηγοί και gadgets.',
-  image: desk(),
-  mobileImage: phone,
-  imageLink: '/offers',
-  showSearch: true,
+  image: { image: desk(), mobileImage: phone, link: '/offers' },
+  search: {},
   primaryButton: { label: 'Δες το κατάστημα', to: '/products' },
   secondaryButton: { label: 'Διάβασε τα άρθρα', to: '/blog' },
   product,
 }
+
+const imagePart = (overrides: Record<string, unknown> = {}) => ({ ...FULL.image, ...overrides })
 
 const mountHero = (props: Record<string, unknown> = {}) =>
   mountSuspended(HeroShowcase, { route: false, props: { ...FULL, ...props }, global: { stubs } })
@@ -91,7 +91,7 @@ describe('PageSection/HeroShowcase', () => {
     })
 
     it('is not a link when the block names none', async () => {
-      const wrapper = await mountHero({ imageLink: undefined })
+      const wrapper = await mountHero({ image: imagePart({ link: undefined }) })
 
       expect(wrapper.get('img').element.closest('a')).toBeNull()
     })
@@ -99,8 +99,8 @@ describe('PageSection/HeroShowcase', () => {
     // A link's name is its content's: a decorative picture (alt="") would leave
     // the link nameless (WCAG 2.4.4, 4.1.2).
     it('names the link of a decorative picture by its description, else the heading', async () => {
-      const described = await mountHero({ imageDecorative: true })
-      const undescribed = await mountHero({ imageDecorative: true, image: desk({ alt: '' }), mobileImage: undefined })
+      const described = await mountHero({ image: imagePart({ decorative: true }) })
+      const undescribed = await mountHero({ image: imagePart({ decorative: true, image: desk({ alt: '' }), mobileImage: undefined }) })
 
       expect(described.get('img').attributes('alt')).toBe('')
       expect(described.get('a[href="/offers"]').attributes('aria-label')).toBe('Black Friday')
@@ -115,7 +115,7 @@ describe('PageSection/HeroShowcase', () => {
     })
 
     it('is no link when nothing could name it: no description and no heading', async () => {
-      const wrapper = await mountHero({ heading: undefined, headingAccent: undefined, image: desk({ alt: '' }), mobileImage: undefined })
+      const wrapper = await mountHero({ heading: undefined, headingAccent: undefined, image: imagePart({ image: desk({ alt: '' }), mobileImage: undefined }) })
 
       expect(wrapper.get('img').element.closest('a')).toBeNull()
     })
@@ -123,7 +123,7 @@ describe('PageSection/HeroShowcase', () => {
     it('shows the phone version on a phone, and the desk picture on a phone that has none', async () => {
       device.mobile.value = true
       const withPhone = await mountHero()
-      const withoutPhone = await mountHero({ mobileImage: { status: 'missing' } })
+      const withoutPhone = await mountHero({ image: imagePart({ mobileImage: { status: 'missing' } }) })
 
       expect(withPhone.get('img').attributes('src')).toContain('phone.jpg')
       expect(withPhone.get('img').attributes('width')).toBe('1650')
@@ -133,8 +133,8 @@ describe('PageSection/HeroShowcase', () => {
     })
 
     it('names the picture by the heading when it has no description, and by nothing when it is decorative', async () => {
-      const named = await mountHero({ image: desk({ alt: '' }) })
-      const decorative = await mountHero({ imageDecorative: true })
+      const named = await mountHero({ image: imagePart({ image: desk({ alt: '' }) }) })
+      const decorative = await mountHero({ image: imagePart({ decorative: true }) })
 
       expect(named.get('img').attributes('alt')).toBe('Μπες στο side της Τεχνολογίας')
       expect(decorative.get('img').attributes('alt')).toBe('')
@@ -157,7 +157,14 @@ describe('PageSection/HeroShowcase', () => {
     })
 
     it.each([{ status: 'missing' }, { status: 'failed' }])('leaves the picture out when it is $status, and keeps the product', async (image) => {
-      const wrapper = await mountHero({ image, mobileImage: undefined })
+      const wrapper = await mountHero({ image: { image } })
+
+      expect(wrapper.find('img').exists()).toBe(false)
+      expect(wrapper.find('[data-test="spotlight"]').exists()).toBe(true)
+    })
+
+    it('leaves the picture out when the image part is hidden', async () => {
+      const wrapper = await mountHero({ image: undefined })
 
       expect(wrapper.find('img').exists()).toBe(false)
       expect(wrapper.find('[data-test="spotlight"]').exists()).toBe(true)
@@ -198,10 +205,27 @@ describe('PageSection/HeroShowcase', () => {
     await vi.waitFor(() => expect(wrapper.get('[data-test="search"]').attributes('data-design')).toBe(design))
   })
 
-  it('offers the search only when the block asks for it', async () => {
-    expect((await mountHero()).find('[data-test="search"]').exists()).toBe(true)
-    expect((await mountHero({ showSearch: false })).find('[data-test="search"]').exists()).toBe(false)
-    expect((await mountHero({ showSearch: undefined })).find('[data-test="search"]').exists()).toBe(false)
+  it('offers the search only while the search part is shown, with its placeholder', async () => {
+    const shown = await mountHero({ search: { placeholder: 'Τι ψάχνεις;' } })
+    const hidden = await mountHero({ search: undefined })
+
+    expect(shown.get('[data-test="search"]').attributes('placeholder')).toBe('Τι ψάχνεις;')
+    expect(hidden.find('[data-test="search"]').exists()).toBe(false)
+  })
+
+  it('marks its image and search parts on the canvas only', async () => {
+    const OnCanvas = defineComponent({
+      setup() {
+        provideCanvasSectionId('hero')
+        return () => h(HeroShowcase, FULL)
+      },
+    })
+    const onCanvas = await mountSuspended(OnCanvas, { route: false, global: { stubs } })
+    const offCanvas = await mountHero()
+
+    expect(onCanvas.get('img').element.closest('a')?.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('hero-image')
+    expect(onCanvas.get('[data-test="search"]').element.parentElement?.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('hero-search')
+    expect(offCanvas.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
   })
 
   it('draws neither search nor product for a store without a catalogue', async () => {
@@ -276,7 +300,7 @@ describe('PageSection/HeroShowcase', () => {
   it('leads an external link to its own address, and localises a store path', async () => {
     const external = 'https://partner.example/offer?ref=webside#top'
 
-    const wrapper = await mountHero({ primaryButton: { label: 'Δες το κατάστημα', to: external }, imageLink: external })
+    const wrapper = await mountHero({ primaryButton: { label: 'Δες το κατάστημα', to: external }, image: imagePart({ link: external }) })
 
     expect(wrapper.get('a[href="/blog"]').text()).toBe('Διάβασε τα άρθρα')
     const outbound = wrapper.findAll(`a[href="${external}"]`)
@@ -294,7 +318,7 @@ describe('PageSection/HeroShowcase', () => {
   // The column classes are the contract here: a hero with nothing for its
   // right column must not hold one open.
   it('is a single column of copy with neither picture nor product', async () => {
-    const wrapper = await mountHero({ image: undefined, mobileImage: undefined, product: undefined })
+    const wrapper = await mountHero({ image: undefined, product: undefined })
 
     expect(wrapper.find('img').exists()).toBe(false)
     expect(wrapper.find('h1').exists()).toBe(true)
@@ -320,7 +344,7 @@ describe('PageSection/HeroShowcase', () => {
   it('draws nothing when it has nothing to show', async () => {
     const wrapper = await mountHero({
       eyebrow: undefined, heading: undefined, headingAccent: undefined, subheading: undefined,
-      image: undefined, mobileImage: undefined, showSearch: false,
+      image: undefined, search: undefined,
       primaryButton: undefined, secondaryButton: undefined, product: undefined,
     })
 
@@ -349,12 +373,27 @@ describe('PageSection/HeroShowcase in its bold look', () => {
   })
 
   it('draws the search white on the dark band, with the block\'s own question and the large field', async () => {
-    const wrapper = await mountHero({ look: 'bold', searchPlaceholder: 'Τι θες να μάθεις ή να βρεις;', colorScheme: 'dark' })
+    const wrapper = await mountHero({ look: 'bold', search: { placeholder: 'Τι θες να μάθεις ή να βρεις;' }, colorScheme: 'dark' })
 
     const search = wrapper.get('[data-test="search"]')
     expect(search.element.parentElement!.classList).toContain('light')
     expect(search.attributes('placeholder')).toBe('Τι θες να μάθεις ή να βρεις;')
     expect(search.attributes('size')).toBe('lg')
+  })
+
+  it('marks its image and search parts on the canvas only', async () => {
+    const OnCanvas = defineComponent({
+      setup() {
+        provideCanvasSectionId('hero')
+        return () => h(HeroShowcase, { ...FULL, look: 'bold' })
+      },
+    })
+    const onCanvas = await mountSuspended(OnCanvas, { route: false, global: { stubs } })
+    const offCanvas = await mountHero({ look: 'bold' })
+
+    expect(onCanvas.get('img').element.closest('a')?.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('hero-image')
+    expect(onCanvas.get('[data-test="search"]').element.parentElement?.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('hero-search')
+    expect(offCanvas.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
   })
 
   it('draws two 48px buttons, the main one in the accent\'s deep shade with an arrow', async () => {
