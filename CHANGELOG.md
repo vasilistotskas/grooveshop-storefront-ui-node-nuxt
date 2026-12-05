@@ -1,3 +1,10 @@
+# [3.370.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.369.2...v3.370.0) (2026-12-05)
+
+
+### Features
+
+* **builder:** the heroes' buttons, pictures and search as parts ([#584](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/584)) ([8027dc0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/8027dc068022baa8b5cf915d3d5be0061e169de3))
+
 ## [3.369.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.369.1...v3.369.2) (2026-12-05)
 
 
