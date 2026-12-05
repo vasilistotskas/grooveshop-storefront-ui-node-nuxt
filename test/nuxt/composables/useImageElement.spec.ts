@@ -34,9 +34,21 @@ describe('useImageElement', () => {
     ['absent', {}],
     ['missing', { image: { status: 'missing' } as ResolvedImage }],
     ['failed', { image: { status: 'failed' } as ResolvedImage }],
-    ['missing even when mobileImage is ready', { image: { status: 'missing' } as ResolvedImage, mobileImage: { status: 'ok', value: PHONE } as ResolvedImage }],
-  ])('returns undefined when the desktop picture is %s', async (_case, part) => {
+    ['both unavailable', { image: { status: 'missing' } as ResolvedImage, mobileImage: { status: 'failed' } as ResolvedImage }],
+  ])('returns undefined when neither picture is ready (%s)', async (_case, part) => {
     expect(await readImage(part)).toBeUndefined()
+  })
+
+  it.each([
+    ['absent', { mobileImage: { status: 'ok', value: PHONE } as ResolvedImage }],
+    ['missing', { image: { status: 'missing' } as ResolvedImage, mobileImage: { status: 'ok', value: PHONE } as ResolvedImage }],
+  ])('keeps a phone-only picture when the desktop picture is %s', async (_case, part) => {
+    expect(await readImage(part)).toStrictEqual({
+      slot: 'image',
+      mobileImage: PHONE,
+      decorative: false,
+      mark: {},
+    })
   })
 
   it('returns the ready picture with defaults off the canvas', async () => {

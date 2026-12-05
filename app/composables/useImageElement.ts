@@ -9,7 +9,7 @@ export interface ImageElementProps {
 /** An image as a section draws it. */
 export interface ImageElement {
   slot: string
-  image: ResolvedImageValue
+  image?: ResolvedImageValue
   mobileImage?: ResolvedImageValue
   decorative: boolean
   link?: string
@@ -19,21 +19,22 @@ export interface ImageElement {
 
 /**
  * Reads a section's `image` elements one way for every section and design:
- * its ready desktop asset (`readyImage`), optional ready phone asset,
- * explicit decorative choice, optional link as an address (`useLinkTo`), and
- * canvas mark (`useBuilderPartMark`). A hidden part (none given) or one
- * without a ready desktop picture draws nothing.
+ * its ready desktop and phone assets (`readyImage`), explicit decorative
+ * choice, optional link as an address (`useLinkTo`), and canvas mark
+ * (`useBuilderPartMark`). A hidden part (none given) or one with neither
+ * picture ready draws nothing.
  */
 export function useImageElement(): (slot: string, part: ImageElementProps | undefined) => ImageElement | undefined {
   const linkTo = useLinkTo()
   const mark = useBuilderPartMark()
   return (slot, part) => {
-    const image = readyImage(part?.image)
-    if (!part || !image) return undefined
+    if (!part) return undefined
+    const image = readyImage(part.image)
     const mobileImage = readyImage(part.mobileImage)
+    if (!image && !mobileImage) return undefined
     return {
       slot,
-      image,
+      ...(image && { image }),
       ...(mobileImage && { mobileImage }),
       decorative: !!part.decorative,
       ...(part.link && { link: linkTo(part.link) }),

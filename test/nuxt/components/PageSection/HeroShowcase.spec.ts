@@ -132,6 +132,24 @@ describe('PageSection/HeroShowcase', () => {
       expect(withoutPhone.get('img').attributes('src')).toContain('desk.jpg')
     })
 
+    it('shows a phone-only picture on a phone and nothing on a desk', async () => {
+      const props = {
+        image: {
+          image: { status: 'missing' },
+          mobileImage: { status: 'ok', value: makeResolvedAsset({ path: PHONE, width: 1650, height: 689, alt: 'Στο κινητό' }) },
+        },
+      }
+
+      device.mobile.value = true
+      const onPhone = await mountHero(props)
+      device.mobile.value = false
+      const onDesk = await mountHero(props)
+
+      expect(onPhone.get('img').attributes('src')).toContain('phone.jpg')
+      expect(onPhone.get('img').attributes('alt')).toBe('Στο κινητό')
+      expect(onDesk.find('img').exists()).toBe(false)
+    })
+
     it('names the picture by the heading when it has no description, and by nothing when it is decorative', async () => {
       const named = await mountHero({ image: imagePart({ image: desk({ alt: '' }) }) })
       const decorative = await mountHero({ image: imagePart({ decorative: true }) })

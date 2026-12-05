@@ -34,18 +34,13 @@ export function useHeroShowcase(props: HeroShowcaseInput) {
 
   /** The picture a hero shows on this device, with the size a media asset carries, so its box is reserved before it loads. */
   const shown = computed(() => {
-    const part = picture.value
-    if (!part) return undefined
-    const asset = (isMobileOrTablet.value && part.mobileImage?.path ? part.mobileImage : undefined) ?? part.image
-    return asset.width && asset.height ? { ...asset, width: asset.width, height: asset.height } : undefined
+    const asset = imagePartShown(picture.value, isMobileOrTablet.value)
+    return asset?.width && asset.height ? { ...asset, width: asset.width, height: asset.height } : undefined
   })
 
   const headingText = computed(() => [props.heading, props.headingAccent].filter(Boolean).join(' '))
 
-  const alt = computed(() => {
-    const part = picture.value
-    return part?.decorative ? '' : shown.value?.alt || part?.image.alt || headingText.value
-  })
+  const alt = computed(() => imagePartAlt(picture.value, shown.value, headingText.value))
 
   /**
    * What the picture's link is called: the picture's description, else the
@@ -54,7 +49,7 @@ export function useHeroShowcase(props: HeroShowcaseInput) {
    * heading the link would have no name (WCAG 2.4.4, 4.1.2), so the picture is
    * then not a link.
    */
-  const linkName = computed(() => shown.value?.alt || picture.value?.image.alt || headingText.value)
+  const linkName = computed(() => shown.value?.alt || picture.value?.image?.alt || headingText.value)
   const pictureLink = computed(() => (picture.value?.link && linkName.value ? picture.value.link : undefined))
 
   const spotlight = computed(() =>

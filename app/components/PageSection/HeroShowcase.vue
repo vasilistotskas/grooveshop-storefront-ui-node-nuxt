@@ -17,7 +17,7 @@
  * It renders the page's h1 (`HEADING_SECTION_TYPES`), both lines in one.
  * The picture is the hero's own, not a backdrop: an inline banner at its
  * own proportions, by the rule every hero follows for the phone version,
- * the description and the loading priority (`heroImage`, `heroImageAlt`,
+ * the description and the loading priority (`imagePartShown`, `imagePartAlt`,
  * `useLeadsPage`).
  *
  * `colorScheme` is the band's: `dark` and `light` hold it in both
