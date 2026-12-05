@@ -20,7 +20,7 @@ export function readyImage(image: ResolvedImage | undefined): ResolvedAsset | un
 export function imagePartShown(
   element: ImageElement | undefined,
   phone: boolean,
-): ResolvedImageValue | undefined {
+): ResolvedAsset | undefined {
   const mobile = phone ? element?.mobileImage : undefined
   return (mobile?.path ? mobile : undefined) ?? element?.image
 }
@@ -33,7 +33,7 @@ export function imagePartShown(
  */
 export function imagePartAlt(
   element: ImageElement | undefined,
-  shown: ResolvedImageValue | undefined,
+  shown: ResolvedAsset | undefined,
   fallback: string,
 ): string {
   return element?.decorative ? '' : shown?.alt || element?.image?.alt || fallback

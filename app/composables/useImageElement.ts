@@ -9,8 +9,8 @@ export interface ImageElementProps {
 /** An image as a section draws it. */
 export interface ImageElement {
   slot: string
-  image?: ResolvedImageValue
-  mobileImage?: ResolvedImageValue
+  image?: ResolvedAsset
+  mobileImage?: ResolvedAsset
   decorative: boolean
   link?: string
   /** Marks the part on the editor's preview (`useBuilderPartMark`). */
