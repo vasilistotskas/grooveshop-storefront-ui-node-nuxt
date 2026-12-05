@@ -293,7 +293,12 @@ export function builderDocumentNodes(draft: BuilderDocument): Array<{ id: string
 
 /** A setting's value by its path (`prompt.title`), or `undefined` when the node does not hold one. */
 export function settingAt(settings: Readonly<Record<string, unknown>>, path: string): unknown {
-  return path.split('.').reduce<unknown>((value, key) =>
+  return settingAtKeys(settings, path.split('.'))
+}
+
+/** A setting's value by its keys (`['prompt', 'title']`, a pointer's segments), or `undefined` when the node does not hold one. */
+export function settingAtKeys(settings: Readonly<Record<string, unknown>>, keys: readonly string[]): unknown {
+  return keys.reduce<unknown>((value, key) =>
     typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>)[key] : undefined, settings)
 }
 

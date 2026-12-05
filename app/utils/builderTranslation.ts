@@ -14,11 +14,7 @@ const isEmptyValue = (value: unknown): boolean =>
 
 /** A setting's value in the settings object by its pointer (`/prompt/title`). */
 function valueAtPointer(settings: Readonly<Record<string, unknown>>, pointer: SettingsPointer): unknown {
-  return parsePointer(pointer).reduce<unknown>((value, key) =>
-    typeof value === 'object' && value !== null && !Array.isArray(value)
-      ? (value as Record<string, unknown>)[key]
-      : undefined,
-  settings)
+  return settingAtKeys(settings, parsePointer(pointer))
 }
 
 /** A node's translation of the setting at `pointer` in `locale`, when it has one. */
