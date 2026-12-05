@@ -109,7 +109,7 @@ const hasContent = computed(
       />
       <div
         aria-hidden="true"
-        class="absolute inset-0 bg-black"
+        class="pointer-events-none absolute inset-0 bg-black"
         :style="{ opacity: overlayOpacity ?? 0.4 }"
       />
     </template>

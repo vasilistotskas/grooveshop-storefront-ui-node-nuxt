@@ -74,6 +74,15 @@ describe('PageSection/HeroBanner image', () => {
     expect(wrapper.find('img').exists()).toBe(false)
     expect(wrapper.get('h1').text()).toBe('Καλώς ήρθατε')
   })
+
+  // The class is the contract: the decorative overlay covers the photograph,
+  // so without `pointer-events-none` a click on the builder canvas lands on
+  // the overlay and picks the section instead of the picture part.
+  it('keeps the decorative overlay out of pointer events so a canvas click picks the picture part', async () => {
+    const wrapper = await mountBanner({ heading: 'Καλώς ήρθατε', image: { image: makeResolvedImage(ART) } })
+
+    expect(wrapper.get('[aria-hidden="true"]').classes()).toContain('pointer-events-none')
+  })
 })
 
 describe('PageSection/HeroBanner buttons', () => {

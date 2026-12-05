@@ -50,7 +50,7 @@ const SLIDES = [
 const mountHero = (props: Record<string, unknown>) => mountSuspended(HeroCarousel, { route: false, props })
 
 /** The column of a slide's grid an element sits in. */
-const column = (el: DOMWrapper<Element>) => el.element.closest('[data-slot="item"] > div > div')
+const column = (el: Pick<DOMWrapper<Element>, 'element'>) => el.element.closest('[data-slot="item"] > div > div')
 
 /** The chips' group (each slide is a `role=group` of its own too). */
 const CHIPS = '[role="group"][aria-label="Επιλογή διαφάνειας"]'
@@ -322,6 +322,33 @@ describe('PageSectionHeroCarousel', () => {
     const button = wrapper.findAllComponents({ name: 'UButton' }).find(btn => btn.props('label') === 'Shop now')!
     expect([button.props('color'), button.props('variant'), button.props('size'), button.props('icon'), button.props('trailingIcon')])
       .toEqual(['primary', 'outline', 'xl', 'i-lucide-tag', undefined])
+  })
+
+  it('draws an image-only editorial slide\'s picture as a link when its primary button holds only to', async () => {
+    const wrapper = await mountHero({
+      slides: [{
+        image: { nodeId: 'slide1-image', image: makeResolvedImage('media/demo/uploads/hero-charging.avif') },
+        primaryButton: { nodeId: 'slide1-primaryButton', to: '/products' },
+      }],
+    })
+
+    expect(wrapper.findAll('img')).toHaveLength(1)
+    expect(wrapper.find('h1, h2').exists()).toBe(false)
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/products'])
+  })
+
+  it('draws the copy column and button for a slide with only a secondary button', async () => {
+    const wrapper = await mountHero({
+      slides: [{
+        image: { nodeId: 'slide1-image', image: makeResolvedImage('media/demo/uploads/hero-charging.avif') },
+        secondaryButton: { nodeId: 'slide1-secondaryButton', label: 'Buying guides', to: '/blog' },
+      }],
+    })
+
+    const link = wrapper.get('a[href="/blog"]')
+    expect(link.text()).toBe('Buying guides')
+    expect(column(link)).not.toBeNull()
+    expect(column(link)).not.toBe(column(wrapper.get('img')))
   })
 })
 

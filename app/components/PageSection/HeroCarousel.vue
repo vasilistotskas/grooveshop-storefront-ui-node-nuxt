@@ -57,8 +57,8 @@ interface CarouselItem {
   primary?: ButtonElement
   secondary?: ButtonElement
   hasCopy: boolean
-  /** Deep-link for the artwork-only form, where a slide carries no buttons. */
-  flatLink?: string
+  /** Deep-link covering the photograph when a slide has no copy (an editorial slide's primary button `to`, or the flat form's `link`). */
+  pictureLink?: string
   product?: ResolvedRef<ProductCard>
 }
 
@@ -117,7 +117,8 @@ const items = computed<CarouselItem[]>(() => {
           subheading: slide.subheading,
           primary,
           secondary,
-          hasCopy: !!(slide.eyebrow || slide.heading?.trim() || slide.subheading || slide.primaryButton?.label),
+          hasCopy: !!(slide.eyebrow || slide.heading?.trim() || slide.subheading || slide.primaryButton?.label || secondary),
+          pictureLink: slide.primaryButton?.to,
           product: slide.product,
         }
       })
@@ -134,7 +135,7 @@ const items = computed<CarouselItem[]>(() => {
         picture,
         shown,
         hasCopy: false,
-        flatLink: props.link,
+        pictureLink: props.link,
       }
     })
     .filter(item => Boolean(item.shown?.path))
@@ -352,11 +353,12 @@ const ON_CARD_CURRENT = 'bg-default text-highlighted hover:bg-default active:bg-
                 :preload="index === 0 && leadsPage"
               />
 
-              <!-- The flat form's single link covers the photograph,
-                   because there is no copy to put a button in. -->
+              <!-- A slide with no copy has no button column, so its link
+                   (an editorial slide's primary button `to`, or the flat form's
+                   `link`) covers the photograph. -->
               <NuxtLink
-                v-if="!item.hasCopy && item.flatLink"
-                :to="linkTo(item.flatLink)"
+                v-if="!item.hasCopy && item.pictureLink"
+                :to="linkTo(item.pictureLink)"
                 :aria-label="t('carousel.bannerLink')"
                 class="absolute inset-0"
               />
