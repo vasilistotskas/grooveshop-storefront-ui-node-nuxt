@@ -3,6 +3,7 @@ import {
   builderDocumentAt,
   builderDocumentKey,
   builderDocumentPath,
+  builderLinkingDocuments,
   builderSharePath,
   builderSurfaceOf,
   hasBuilderCanvasMarker,
@@ -109,5 +110,55 @@ describe('builderDocumentAt', () => {
     ['/cart', undefined],
   ])('opens %j as %j', (path, key) => {
     expect(builderDocumentAt(path, keys)).toBe(key)
+  })
+})
+
+describe('builderLinkingDocuments', () => {
+  const invalidError = (errors: Array<{ document: string | null, path: string, code: string, message: string, params?: Record<string, string> | null }>) => ({
+    data: { detail: 'The document is not valid.', code: 'invalid_document', errors },
+  })
+
+  it('returns the linking document keys from a page_in_use problem, dropping empty entries', () => {
+    const error = invalidError([
+      { document: 'page:summer-sale', path: '', code: 'page_in_use', message: 'Other pages or menus link to this page.', params: { documents: 'group:header,template:home' } },
+    ])
+
+    expect(builderLinkingDocuments(error)).toEqual(['group:header', 'template:home'])
+
+    const withEmpties = invalidError([
+      { document: 'page:summer-sale', path: '', code: 'page_in_use', message: 'Other pages or menus link to this page.', params: { documents: ',group:header,,template:home,' } },
+    ])
+
+    expect(builderLinkingDocuments(withEmpties)).toEqual(['group:header', 'template:home'])
+  })
+
+  it('returns undefined for another problem code', () => {
+    const error = invalidError([
+      { document: 'page:summer-sale', path: '', code: 'too_many_pages', message: 'Too many pages.', params: { documents: 'template:home' } },
+    ])
+
+    expect(builderLinkingDocuments(error)).toBeUndefined()
+  })
+
+  it('returns undefined when the page_in_use problem carries no params or no documents', () => {
+    expect(builderLinkingDocuments(invalidError([
+      { document: 'page:summer-sale', path: '', code: 'page_in_use', message: 'Other pages or menus link to this page.', params: null },
+    ]))).toBeUndefined()
+
+    expect(builderLinkingDocuments(invalidError([
+      { document: 'page:summer-sale', path: '', code: 'page_in_use', message: 'Other pages or menus link to this page.' },
+    ]))).toBeUndefined()
+
+    expect(builderLinkingDocuments(invalidError([
+      { document: 'page:summer-sale', path: '', code: 'page_in_use', message: 'Other pages or menus link to this page.', params: { documents: '' } },
+    ]))).toBeUndefined()
+  })
+
+  it.each([
+    ['an Error instance', new Error('network down')],
+    ['null', null],
+    ['a non-builder API body', { data: { detail: 'Bad request.', code: 'bad_request' } }],
+  ])('returns undefined for a non-API or non-builder error (%s)', (_label, error) => {
+    expect(builderLinkingDocuments(error)).toBeUndefined()
   })
 })

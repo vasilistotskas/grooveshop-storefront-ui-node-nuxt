@@ -11,7 +11,7 @@ import { DEFAULT_LOCALE } from '~~/i18n/locales'
  * it is undone, saved and checked like any other.
  */
 const { t } = useStoreI18n('components/Builder/PageSettings')
-const { documentSettingLabel, documentSettingHelp } = useBuilderLabels()
+const { documentLabel, documentSettingLabel, documentSettingHelp } = useBuilderLabels()
 const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
 const { documentKey, locale, openDocument } = useBuilderEditorView()
@@ -68,7 +68,9 @@ async function remove(): Promise<void> {
       confirming.value = false
       return
     }
-    notify('builder:delete_page', error, { title: t('delete.failed'), reason: builderRefusalOf(error) })
+    const linking = builderLinkingDocuments(error)
+    const reason = linking ? t('delete.inUse', { documents: linking.map(documentLabel).join(', ') }) : builderRefusalOf(error)
+    notify('builder:delete_page', error, { title: t('delete.failed'), reason })
   }
   finally {
     deleting.value = false
@@ -178,6 +180,7 @@ el:
     cancel: Ακύρωση
     confirm: Διαγραφή
     failed: Η σελίδα δεν διαγράφηκε
+    inUse: "Σε αυτή τη σελίδα οδηγούν: {documents}. Αφαιρέστε πρώτα αυτούς τους συνδέσμους."
 en:
   tooLong: It's too long.
   none: This document has no page settings of its own.
@@ -188,4 +191,5 @@ en:
     cancel: Cancel
     confirm: Delete
     failed: The page was not deleted
+    inUse: "These link to this page: {documents}. Remove those links first."
 </i18n>
