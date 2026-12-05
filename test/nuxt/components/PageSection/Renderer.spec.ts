@@ -72,7 +72,7 @@ describe('PageSection/Renderer', () => {
     ['the default design', 'test'],
     ['webside', 'webside'],
   ])('a hero in %s', (_design, schemaName) => {
-    const hero = section('hero_carousel', { artworks: [makeResolvedImage('/img/a.png'), makeResolvedImage('/img/b.png')], link: '/products' })
+    const hero = section('hero_carousel', { artworks: [makeResolvedImage('media/demo/uploads/a.png'), makeResolvedImage('media/demo/uploads/b.png')], link: '/products' })
     const mountAt = (placement?: 'top' | 'below-content') =>
       mountSuspended(Renderer, { route: false, props: { section: hero, ...(placement ? { placement } : {}) } })
     const firstImage = async (wrapper: Awaited<ReturnType<typeof mountAt>>) => {

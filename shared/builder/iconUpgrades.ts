@@ -16,18 +16,20 @@ export const upgradeIconSetting: BodyUpgrade = ({ settings, ...body }) => {
 }
 
 /**
- * `upgradeIconSetting` for a block that needs a mark, an image, an image URL
- * or an icon (`trust_badge`): when the icon the upgrade leaves out was its
- * only mark, `fallback` (the block's own preset icon) takes its place, so the
- * node still passes its block's rule rather than being left off the page.
- * Django's port takes the same argument (`block_upgrades.py`).
+ * `upgrade` for a block that needs a mark, an image or an icon
+ * (`trust_badge`): when a setting the upgrade left out (an icon off the list,
+ * the old picture address) leaves the node with neither, `fallback` (the
+ * block's own preset icon) takes its place, so the node still passes its
+ * block's rule rather than being left off the page. A node that had no mark
+ * before the upgrade is left as it is.
+ * Django's port takes the same arguments (`block_upgrades.py`).
  */
-export function upgradeIconSettingKeepingAMark(fallback: BuilderIcon): BodyUpgrade {
+export function keepingAMark(upgrade: BodyUpgrade, fallback: BuilderIcon): BodyUpgrade {
   return (body) => {
-    const upgraded = upgradeIconSetting(body)
+    const upgraded = upgrade(body)
     const { settings } = upgraded
-    const dropped = typeof body.settings.icon === 'string' && settings.icon === undefined
-    const marked = settings.image !== undefined || Boolean(settings.imageUrl)
-    return dropped && !marked ? { ...upgraded, settings: { ...settings, icon: fallback } } : upgraded
+    const leftOut = Object.keys(body.settings).some(key => !(key in settings))
+    const marked = settings.image !== undefined || Boolean(settings.icon)
+    return leftOut && !marked ? { ...upgraded, settings: { ...settings, icon: fallback } } : upgraded
   }
 }

@@ -43,12 +43,7 @@ export function makeAsset(overrides: Partial<Asset> = {}): Asset {
   }
 }
 
-/**
- * An image a section component receives for a media setting: what the read
- * adapter makes of an old URL (`legacyImageRefs`), and all a component reads of
- * a resolved asset. TRANSITIONAL with `ResolvedImageValue`: stage 4 uses
- * `{ status: 'ok', value: makeResolvedAsset(...) }`.
- */
+/** An image a section component receives for a media setting. */
 export function makeResolvedImage(path: string, alt = ''): ResolvedImage {
-  return { status: 'ok', value: { path, alt } }
+  return { status: 'ok', value: makeResolvedAsset({ path, alt }) }
 }

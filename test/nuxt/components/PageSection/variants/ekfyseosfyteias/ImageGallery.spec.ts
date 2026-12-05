@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { makeResolvedImage } from '~~/test/fixtures/media'
+import { setTenant } from '~~/test/helpers/tenant'
 import ImageGallery from '~/components/PageSection/variants/ekfyseosfyteias/ImageGallery.vue'
 
 /**
@@ -8,11 +9,14 @@ import ImageGallery from '~/components/PageSection/variants/ekfyseosfyteias/Imag
  * list; the caption appears only where one was written.
  */
 const ITEMS = [
-  { image: makeResolvedImage('https://assets.example.test/a.jpg', 'Πίτες στο τηγάνι'), caption: 'Στον πάγκο' },
-  { image: makeResolvedImage('https://assets.example.test/b.jpg', 'Ταψιά με πίτα') },
+  { image: makeResolvedImage('media/demo/uploads/a.jpg', 'Πίτες στο τηγάνι'), caption: 'Στον πάγκο' },
+  { image: makeResolvedImage('media/demo/uploads/b.jpg', 'Ταψιά με πίτα') },
 ]
 
 describe('ekfyseosfyteias image_gallery', () => {
+  beforeEach(() => {
+    setTenant()
+  })
   it('lists every photograph with its own alt text', async () => {
     const wrapper = await mountSuspended(ImageGallery, { route: false, props: { title: 'Στιγμές', items: ITEMS } })
 

@@ -1,13 +1,18 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import MediaText from '~/components/PageSection/MediaText.vue'
 import { makeResolvedImage } from '~~/test/fixtures/media'
+import { setTenant } from '~~/test/helpers/tenant'
 
 describe('PageSection/MediaText', () => {
+  beforeEach(() => {
+    setTenant()
+  })
+
   it('draws its heading and names the picture with it', async () => {
     const wrapper = await mountSuspended(MediaText, {
       route: false,
-      props: { heading: 'Η ιστορία μας', image: makeResolvedImage('/img/story.jpg') },
+      props: { heading: 'Η ιστορία μας', image: makeResolvedImage('media/demo/uploads/story.jpg') },
     })
 
     expect(wrapper.get('h2').text()).toBe('Η ιστορία μας')
@@ -17,7 +22,7 @@ describe('PageSection/MediaText', () => {
   it('names the picture by its own description first', async () => {
     const wrapper = await mountSuspended(MediaText, {
       route: false,
-      props: { heading: 'Η ιστορία μας', image: makeResolvedImage('/img/story.jpg', 'Η ομάδα') },
+      props: { heading: 'Η ιστορία μας', image: makeResolvedImage('media/demo/uploads/story.jpg', 'Η ομάδα') },
     })
 
     expect(wrapper.get('img').attributes('alt')).toBe('Η ομάδα')
@@ -26,7 +31,7 @@ describe('PageSection/MediaText', () => {
   it('gives a decorative picture an empty description', async () => {
     const wrapper = await mountSuspended(MediaText, {
       route: false,
-      props: { heading: 'Η ιστορία μας', image: makeResolvedImage('/img/story.jpg', 'Η ομάδα'), imageDecorative: true },
+      props: { heading: 'Η ιστορία μας', image: makeResolvedImage('media/demo/uploads/story.jpg', 'Η ομάδα'), imageDecorative: true },
     })
 
     expect(wrapper.get('img').attributes('alt')).toBe('')

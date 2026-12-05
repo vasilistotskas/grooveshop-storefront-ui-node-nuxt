@@ -3,15 +3,12 @@ import * as z from 'zod'
 /** The top of a page: one picture, one promise, one ask, with an optional proof row. */
 export default defineBlock({
   type: 'hero_banner',
-  version: 3,
+  version: 4,
   kinds: ['section'],
   schema: z.object({
     heading: builderField.text(200).optional(),
     subheading: builderField.text(500).optional(),
     eyebrow: builderField.text(100).optional(),
-    imageUrl: builderField.text(1000).optional(),
-    mobileImageUrl: builderField.text(1000).optional(),
-    imageAlt: builderField.text(200).optional(),
     image: builderField.ref('media', { onMissing: 'empty' }).optional(),
     mobileImage: builderField.ref('media', { onMissing: 'empty' }).optional(),
     // An explicit choice: an empty description never means decorative.
@@ -25,12 +22,12 @@ export default defineBlock({
     align: z.enum(['left']).optional(),
     theme: z.enum(['light', 'dark']).optional(),
   }),
-  translatable: ['/heading', '/subheading', '/eyebrow', '/imageAlt', '/ctaText', '/secondaryCtaText'],
-  upgrade: { 1: upgradeTitleIntoHeading, 2: upgradeLeavingOutDefaults({ '/decor': 'none', '/align': 'center', '/theme': 'auto' }) },
-  legacyImages: [
-    { from: '/imageUrl', to: '/image', alt: '/imageAlt' },
-    { from: '/mobileImageUrl', to: '/mobileImage' },
-  ],
+  translatable: ['/heading', '/subheading', '/eyebrow', '/ctaText', '/secondaryCtaText'],
+  upgrade: {
+    1: upgradeTitleIntoHeading,
+    2: upgradeLeavingOutDefaults({ '/decor': 'none', '/align': 'center', '/theme': 'auto' }),
+    3: upgradeLeavingOut(['/imageUrl', '/mobileImageUrl', '/imageAlt']),
+  },
   limits: { maxBlocks: 4 },
   children: { allowed: ['stat'], maxDepth: 1 },
   childList: { stat: 'stats' },

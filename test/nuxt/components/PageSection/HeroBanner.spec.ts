@@ -1,21 +1,24 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { makeResolvedImage } from '~~/test/fixtures/media'
+import { setTenant } from '~~/test/helpers/tenant'
 import HeroBanner from '~/components/PageSection/HeroBanner.vue'
 
 const device = vi.hoisted(() => ({ mobile: { value: false } }))
 mockNuxtImport('useDevice', () => () => ({ isMobileOrTablet: device.mobile }))
 
 const mountBanner = (props: Record<string, unknown>) => mountSuspended(HeroBanner, { route: false, props })
-const ART = 'https://assets.example.test/hero.jpg'
+const ART = 'media/demo/uploads/hero.jpg'
+const PHONE = 'media/demo/uploads/phone.jpg'
 
 describe('PageSection/HeroBanner image', () => {
   beforeEach(() => {
+    setTenant()
     device.mobile.value = false
   })
 
   it('draws the phone image on a phone and the desk one elsewhere', async () => {
-    const props = { heading: 'Καλώς ήρθατε', image: makeResolvedImage(ART, 'Desk'), mobileImage: makeResolvedImage('https://assets.example.test/phone.jpg') }
+    const props = { heading: 'Καλώς ήρθατε', image: makeResolvedImage(ART, 'Desk'), mobileImage: makeResolvedImage(PHONE) }
 
     const desk = await mountBanner(props)
     device.mobile.value = true
@@ -28,7 +31,7 @@ describe('PageSection/HeroBanner image', () => {
   })
 
   it('draws the phone image alone on a phone when the desk image is gone, and the typographic band on a desk', async () => {
-    const props = { heading: 'Καλώς ήρθατε', image: { status: 'missing' }, mobileImage: makeResolvedImage('https://assets.example.test/phone.jpg', 'Στο κινητό') }
+    const props = { heading: 'Καλώς ήρθατε', image: { status: 'missing' }, mobileImage: makeResolvedImage(PHONE, 'Στο κινητό') }
 
     device.mobile.value = true
     const phone = await mountBanner(props)
@@ -75,6 +78,7 @@ describe('PageSection/HeroBanner image', () => {
 
 describe('PageSection/HeroBanner text colours', () => {
   beforeEach(() => {
+    setTenant()
     device.mobile.value = false
   })
 

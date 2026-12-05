@@ -5,7 +5,7 @@
  * component then draws what it draws with no image, so a deleted asset never
  * takes a section with it.
  */
-export function readyImage(image: ResolvedImage | undefined): ResolvedImageValue | undefined {
+export function readyImage(image: ResolvedImage | undefined): ResolvedAsset | undefined {
   return image?.status === 'ok' ? image.value : undefined
 }
 
@@ -19,7 +19,7 @@ export function readyImage(image: ResolvedImage | undefined): ResolvedImageValue
 export function heroImage(
   hero: { image?: ResolvedImage, mobileImage?: ResolvedImage },
   phone: boolean,
-): ResolvedImageValue | undefined {
+): ResolvedAsset | undefined {
   const mobile = phone ? readyImage(hero.mobileImage) : undefined
   return (mobile?.path ? mobile : undefined) ?? readyImage(hero.image)
 }
@@ -32,7 +32,7 @@ export function heroImage(
  */
 export function heroImageAlt(
   hero: { image?: ResolvedImage, imageDecorative?: boolean },
-  shown: ResolvedImageValue | undefined,
+  shown: ResolvedAsset | undefined,
   fallback: string,
 ): string {
   return hero.imageDecorative ? '' : shown?.alt || readyImage(hero.image)?.alt || fallback

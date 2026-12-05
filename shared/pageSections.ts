@@ -51,10 +51,10 @@ const trimmedText = (value: unknown): string =>
  * A carousel is not in `HEADING_SECTION_TYPES` because its type alone
  * does not decide: an editorial carousel renders its first slide's
  * heading as the h1 (the later slides' as h2s), while an artwork-only
- * one — the flat `images` form, or slides without copy — renders no
+ * one — the flat `artworks` form, or slides without copy — renders no
  * heading at all, and the page has to keep its own. (The webside
- * carousel reads only the flat form, which is what webside's
- * home hero is seeded with — Django's `BRAND_HOME_HERO_PROPS`.)
+ * carousel reads only the flat `artworks` / `mobileArtworks` / `link`
+ * form.)
  */
 export function heroCarouselHeading(props: unknown): string {
   const slides = (props as { slides?: unknown } | undefined)?.slides
