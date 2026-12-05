@@ -7,7 +7,6 @@ const DESK = makeResolvedAsset({ path: 'media/shop_a/uploads/builder/desk.jpg', 
 const PHONE = makeResolvedAsset({ path: 'media/shop_a/uploads/builder/phone.jpg', alt: 'Phone' })
 
 const element = (overrides: Partial<ImageElement> = {}): ImageElement => ({
-  slot: 'image',
   decorative: false,
   mark: {},
   ...overrides,

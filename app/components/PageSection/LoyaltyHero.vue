@@ -53,12 +53,12 @@ const { data: tiers } = await loyalty.fetchTiers()
 
 const ladder = computed(() => tiers.value ?? [])
 
-const joinButton = computed(() => buttonElement('primaryButton', props.primaryButton, { color: 'neutral', variant: 'solid', size: 'md' }, {
+const joinButton = computed(() => buttonElement(props.primaryButton, { color: 'neutral', variant: 'solid', size: 'md' }, {
   label: t('cta_join'),
   to: localePath(authLink('account-signup')),
 }))
 
-const howButton = computed(() => buttonElement('secondaryButton', props.secondaryButton, { color: 'neutral', variant: 'outline', size: 'md' }, {
+const howButton = computed(() => buttonElement(props.secondaryButton, { color: 'neutral', variant: 'outline', size: 'md' }, {
   label: t('cta_how'),
   to: localePath('loyalty-program'),
 }))

@@ -56,7 +56,7 @@ const seeAll = computed(() => {
   const sort = PRODUCT_LISTING_SORT[kind.value]
   const query = { ...(sort && { sort }), ...productRailStockQuery(props.products.descriptor) }
   const listing = Object.keys(query).length ? localePath({ path: '/products', query }) : localePath('products')
-  return buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(props.surface), {
+  return buttonElement(props.seeAllButton, bandButtonLook(props.surface), {
     label: sort && !props.seeAllButton?.to ? t(`all.${kind.value}`) : t('all_products'),
     to: listing,
   })

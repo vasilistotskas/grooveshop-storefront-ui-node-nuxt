@@ -109,7 +109,7 @@ describe('POST /api/builder/preview', () => {
 
     expect(response.status).toBe(200)
     expect(response.body.pages['template:home'].sections).toEqual([
-      { id: 'hero', componentType: 'hero_banner', props: expect.objectContaining({ heading: 'Καλώς ήρθατε', primaryButton: { label: 'Δείτε', to: '/about' } }) },
+      { id: 'hero', componentType: 'hero_banner', props: expect.objectContaining({ heading: 'Καλώς ήρθατε', primaryButton: { nodeId: 'hero-primaryButton', label: 'Δείτε', to: '/about' } }) },
     ])
     expect(response.headers.get('cache-control')).toBe('private, no-store')
   })

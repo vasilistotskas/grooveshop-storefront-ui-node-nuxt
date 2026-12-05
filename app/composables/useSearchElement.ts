@@ -1,11 +1,12 @@
 /** A `search` element's settings as its section receives them (`sectionProps`). */
 export interface SearchElementProps {
+  /** The part's node id, given by `sectionProps` for canvas marking. */
+  nodeId?: string
   placeholder?: string
 }
 
 /** A search field as a section draws it. */
 export interface SearchElement {
-  slot: string
   placeholder?: string
   /** Marks the part on the editor's preview (`useBuilderPartMark`). */
   mark: Record<string, string>
@@ -16,14 +17,13 @@ export interface SearchElement {
  * its optional custom placeholder and canvas mark (`useBuilderPartMark`). A
  * hidden part (none given) draws nothing.
  */
-export function useSearchElement(): (slot: string, part: SearchElementProps | undefined) => SearchElement | undefined {
+export function useSearchElement(): (part: SearchElementProps | undefined) => SearchElement | undefined {
   const mark = useBuilderPartMark()
-  return (slot, part) => {
+  return (part) => {
     if (!part) return undefined
     return {
-      slot,
       ...(part.placeholder && { placeholder: part.placeholder }),
-      mark: mark(slot),
+      mark: mark(part),
     }
   }
 }

@@ -2,6 +2,8 @@ import type { ButtonProps } from '@nuxt/ui'
 
 /** A `button` element's settings as its section receives them (`sectionProps`), its link already the address it goes to. */
 export interface ButtonElementProps {
+  /** The part's node id, given by `sectionProps` for canvas marking. */
+  nodeId?: string
   label?: string
   to?: string
   color?: ButtonProps['color']
@@ -29,7 +31,6 @@ export interface ButtonElementGiven {
 
 /** A button as a section draws it. */
 export interface ButtonElement {
-  slot: string
   label: string
   to: string
   color: NonNullable<ButtonProps['color']>
@@ -52,15 +53,14 @@ export interface ButtonElement {
  * a button lacking either has nowhere to go and draws nothing, as the hero's
  * buttons always behaved.
  */
-export function useButtonElement(): (slot: string, part: ButtonElementProps | undefined, look: ButtonElementLook, given?: ButtonElementGiven) => ButtonElement | undefined {
+export function useButtonElement(): (part: ButtonElementProps | undefined, look: ButtonElementLook, given?: ButtonElementGiven) => ButtonElement | undefined {
   const linkTo = useLinkTo()
   const mark = useBuilderPartMark()
-  return (slot, part, look, given) => {
+  return (part, look, given) => {
     const label = part?.label || given?.label
     const to = part?.to ? linkTo(part.to) : given?.to
     return part && label && to
       ? {
-          slot,
           label,
           to,
           color: part.color ?? look.color,
@@ -69,7 +69,7 @@ export function useButtonElement(): (slot: string, part: ButtonElementProps | un
           ...(part.icon && { icon: part.icon }),
           ownLook: part.color === undefined && part.variant === undefined,
           ownSize: part.size === undefined,
-          mark: mark(slot),
+          mark: mark(part),
         }
       : undefined
   }

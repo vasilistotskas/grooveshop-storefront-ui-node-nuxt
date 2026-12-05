@@ -30,7 +30,7 @@ export function sectionProps(
     const partId = staticChildId(id, slot)
     const part = node.blocks?.[partId]
     partIds.add(partId)
-    if (part && !part.disabled) parts[slot] = sectionProps(part, partId, registry)
+    if (part && !part.disabled) parts[slot] = { ...sectionProps(part, partId, registry), nodeId: partId }
   }
   for (const childId of node.blockOrder ?? []) {
     if (partIds.has(childId)) continue

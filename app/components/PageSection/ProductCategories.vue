@@ -28,7 +28,7 @@ const localePath = useLocalePath()
 const buttonElement = useButtonElement()
 
 /** "See all", the `seeAllButton` part: left empty, all products. */
-const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(props.surface), {
+const seeAll = computed(() => buttonElement(props.seeAllButton, bandButtonLook(props.surface), {
   label: t('all_products'),
   to: localePath('products'),
 }))

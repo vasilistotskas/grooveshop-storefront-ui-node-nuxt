@@ -4,7 +4,6 @@ import SectionHeader from '~/components/PageSection/variants/ekfyseosfyteias/Sec
 
 /** "See all" as a section hands it over (`useButtonElement`). */
 const seeAll = (chosen: Partial<ButtonElement> = {}): ButtonElement => ({
-  slot: 'seeAllButton',
   label: 'Όλες οι δράσεις',
   to: '/blog',
   color: 'neutral',

@@ -39,7 +39,7 @@ const buttonElement = useButtonElement()
 const leadsPage = useLeadsPage()
 const { isMobileOrTablet } = useDevice()
 
-const picture = computed(() => imageElement('image', props.image))
+const picture = computed(() => imageElement(props.image))
 const shown = computed(() => imagePartShown(picture.value, isMobileOrTablet.value))
 
 const artwork = computed(() => shown.value?.path)
@@ -49,8 +49,8 @@ const hasImage = computed(() => !!artwork.value)
 
 const alt = computed(() => imagePartAlt(picture.value, shown.value, props.heading || ''))
 
-const primary = computed(() => buttonElement('primaryButton', props.primaryButton, { color: 'secondary', variant: 'solid', size: 'xl' }))
-const secondary = computed(() => buttonElement('secondaryButton', props.secondaryButton, { color: 'neutral', variant: 'outline', size: 'xl' }))
+const primary = computed(() => buttonElement(props.primaryButton, { color: 'secondary', variant: 'solid', size: 'xl' }))
+const secondary = computed(() => buttonElement(props.secondaryButton, { color: 'neutral', variant: 'outline', size: 'xl' }))
 
 /**
  * Copy over a photograph is light by default, because the overlay

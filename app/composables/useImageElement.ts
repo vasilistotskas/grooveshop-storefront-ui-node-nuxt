@@ -1,5 +1,7 @@
 /** An `image` element's settings as its section receives them (`sectionProps`), its refs resolved. */
 export interface ImageElementProps {
+  /** The part's node id, given by `sectionProps` for canvas marking. */
+  nodeId?: string
   image?: ResolvedImage
   mobileImage?: ResolvedImage
   decorative?: boolean
@@ -8,7 +10,6 @@ export interface ImageElementProps {
 
 /** An image as a section draws it. */
 export interface ImageElement {
-  slot: string
   image?: ResolvedAsset
   mobileImage?: ResolvedAsset
   decorative: boolean
@@ -24,21 +25,20 @@ export interface ImageElement {
  * (`useBuilderPartMark`). A hidden part (none given) or one with neither
  * picture ready draws nothing.
  */
-export function useImageElement(): (slot: string, part: ImageElementProps | undefined) => ImageElement | undefined {
+export function useImageElement(): (part: ImageElementProps | undefined) => ImageElement | undefined {
   const linkTo = useLinkTo()
   const mark = useBuilderPartMark()
-  return (slot, part) => {
+  return (part) => {
     if (!part) return undefined
     const image = readyImage(part.image)
     const mobileImage = readyImage(part.mobileImage)
     if (!image && !mobileImage) return undefined
     return {
-      slot,
       ...(image && { image }),
       ...(mobileImage && { mobileImage }),
       decorative: !!part.decorative,
       ...(part.link && { link: linkTo(part.link) }),
-      mark: mark(slot),
+      mark: mark(part),
     }
   }
 }

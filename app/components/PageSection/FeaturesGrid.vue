@@ -52,9 +52,9 @@ const columnsClass = computed(
 
 const framed = computed(() => props.decor === 'framed')
 
-const button = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(props.surface)))
+const button = computed(() => buttonElement(props.seeAllButton, bandButtonLook(props.surface)))
 
-const promptAction = computed(() => buttonElement('promptButton', props.promptButton, { color: 'neutral', variant: 'link', size: 'md' }))
+const promptAction = computed(() => buttonElement(props.promptButton, { color: 'neutral', variant: 'link', size: 'md' }))
 
 /** Where the card goes: its button's link, also while the button has no label to draw. */
 const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButton.to) : undefined)

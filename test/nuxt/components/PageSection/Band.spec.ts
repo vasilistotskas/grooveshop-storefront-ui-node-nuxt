@@ -14,7 +14,6 @@ const mountBand = (props: Record<string, unknown> = {}, slots: Record<string, ()
 
 /** "See all" as a section hands it over (`useButtonElement`): the band's own look unless a setting says otherwise. */
 const seeAll = (label: string, to: string, chosen: Partial<ButtonElement> = {}): ButtonElement => ({
-  slot: 'seeAllButton',
   label,
   to,
   ...bandButtonLook(undefined),

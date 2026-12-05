@@ -16,7 +16,7 @@ const mountGrid = (props: Record<string, unknown> = {}) =>
 const OnCanvas = defineComponent({
   props: { seeAllButton: { type: Object, required: true }, promptButton: { type: Object, required: true } },
   setup(props) {
-    provideCanvasSectionId('s')
+    provideBuilderPartMark()
     return () => h(FeaturesGrid, { items: ITEMS, heading: 'Γιατί εμάς', prompt: { title: 'Κάτι άλλο;' }, ...props })
   },
 })
@@ -98,7 +98,10 @@ describe('PageSection/FeaturesGrid', () => {
   it('marks both buttons as the section\'s parts on the editor\'s preview', async () => {
     const wrapper = await mountSuspended(OnCanvas, {
       route: false,
-      props: { seeAllButton: { label: 'Όλες', to: '/services' }, promptButton: { label: 'Επικοινωνία', to: '/contact' } },
+      props: {
+        seeAllButton: { nodeId: 's-seeAllButton', label: 'Όλες', to: '/services' },
+        promptButton: { nodeId: 's-promptButton', label: 'Επικοινωνία', to: '/contact' },
+      },
     })
 
     const marks = wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(marked => marked.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE))

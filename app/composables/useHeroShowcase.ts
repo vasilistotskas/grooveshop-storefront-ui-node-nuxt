@@ -30,7 +30,7 @@ export function useHeroShowcase(props: HeroShowcaseInput) {
   const { isMobileOrTablet } = useDevice()
   const catalogueEnabled = useStoreFeature('catalogue')
 
-  const picture = computed(() => imageElement('image', props.image))
+  const picture = computed(() => imageElement(props.image))
 
   /** The picture a hero shows on this device, with the size a media asset carries, so its box is reserved before it loads. */
   const shown = computed(() => {
@@ -56,13 +56,13 @@ export function useHeroShowcase(props: HeroShowcaseInput) {
     catalogueEnabled.value && props.product?.status === 'ok' ? props.product.value : undefined,
   )
 
-  const search = computed(() => (catalogueEnabled.value ? searchElement('search', props.search) : undefined))
+  const search = computed(() => (catalogueEnabled.value ? searchElement(props.search) : undefined))
 
   /** The main button solid and the second outlined, both in the secondary colour at the largest size, unless the merchant chose otherwise. */
-  const buttons = computed(() => [
-    buttonElement('primaryButton', props.primaryButton, { color: 'secondary', variant: 'solid', size: 'xl' }),
-    buttonElement('secondaryButton', props.secondaryButton, { color: 'secondary', variant: 'outline', size: 'xl' }),
-  ].filter(button => button !== undefined))
+  const buttons = computed(() => ([
+    ['primaryButton', buttonElement(props.primaryButton, { color: 'secondary', variant: 'solid', size: 'xl' })],
+    ['secondaryButton', buttonElement(props.secondaryButton, { color: 'secondary', variant: 'outline', size: 'xl' })],
+  ] as const).flatMap(([slot, button]) => button ? [{ ...button, slot }] : []))
 
   const hasHeading = computed(() => !!(props.heading || props.headingAccent))
   const hasCopy = computed(() => hasHeading.value || !!props.eyebrow || !!props.subheading)

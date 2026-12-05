@@ -6,18 +6,18 @@ import { makeResolvedAsset } from '~~/test/fixtures/media'
 const DESK = makeResolvedAsset({ path: 'media/shop_a/uploads/builder/desk.jpg', width: 1200, height: 600, alt: 'Desktop' })
 const PHONE = makeResolvedAsset({ path: 'media/shop_a/uploads/builder/phone.jpg', width: 600, height: 600, alt: 'Phone' })
 
-async function readImage(part: ImageElementProps | undefined, sectionId?: string): Promise<ImageElement | undefined> {
+async function readImage(part: ImageElementProps | undefined, onCanvas = false): Promise<ImageElement | undefined> {
   let result: ImageElement | undefined
   const Reader = defineComponent({
     setup() {
       const read = useImageElement()
-      result = read('image', part)
+      result = read(part)
       return () => h('div')
     },
   })
   const Host = defineComponent({
     setup() {
-      if (sectionId) provideCanvasSectionId(sectionId)
+      if (onCanvas) provideBuilderPartMark()
       return () => h(Reader)
     },
   })
@@ -44,7 +44,6 @@ describe('useImageElement', () => {
     ['missing', { image: { status: 'missing' } as ResolvedImage, mobileImage: { status: 'ok', value: PHONE } as ResolvedImage }],
   ])('keeps a phone-only picture when the desktop picture is %s', async (_case, part) => {
     expect(await readImage(part)).toStrictEqual({
-      slot: 'image',
       mobileImage: PHONE,
       decorative: false,
       mark: {},
@@ -53,7 +52,6 @@ describe('useImageElement', () => {
 
   it('returns the ready picture with defaults off the canvas', async () => {
     expect(await readImage({ image: { status: 'ok', value: DESK } })).toStrictEqual({
-      slot: 'image',
       image: DESK,
       decorative: false,
       mark: {},
@@ -72,14 +70,12 @@ describe('useImageElement', () => {
     })
 
     expect(withMobile).toStrictEqual({
-      slot: 'image',
       image: DESK,
       mobileImage: PHONE,
       decorative: true,
       mark: {},
     })
     expect(missingMobile).toStrictEqual({
-      slot: 'image',
       image: DESK,
       decorative: false,
       mark: {},
@@ -94,11 +90,13 @@ describe('useImageElement', () => {
     expect(external?.link).toBe('https://partner.example/offer')
   })
 
-  it('attaches the canvas mark only inside a canvas section', async () => {
-    const onCanvas = await readImage({ image: { status: 'ok', value: DESK } }, 'hero')
-    const offCanvas = await readImage({ image: { status: 'ok', value: DESK } })
+  it('attaches the part nodeId mark on the canvas only', async () => {
+    const onCanvas = await readImage({ nodeId: 'slide1-image', image: { status: 'ok', value: DESK } }, true)
+    const withoutId = await readImage({ image: { status: 'ok', value: DESK } }, true)
+    const offCanvas = await readImage({ nodeId: 'slide1-image', image: { status: 'ok', value: DESK } }, false)
 
-    expect(onCanvas?.mark).toStrictEqual({ [BUILDER_CANVAS_NODE_ATTRIBUTE]: 'hero-image' })
+    expect(onCanvas?.mark).toStrictEqual({ [BUILDER_CANVAS_NODE_ATTRIBUTE]: 'slide1-image' })
+    expect(withoutId?.mark).toStrictEqual({})
     expect(offCanvas?.mark).toStrictEqual({})
   })
 })

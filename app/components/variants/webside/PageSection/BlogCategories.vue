@@ -25,7 +25,7 @@ const { isMobileOrTablet } = useDevice()
 const buttonElement = useButtonElement()
 
 /** "See all", the `seeAllButton` part, with both its label and its link. */
-const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(undefined)))
+const seeAll = computed(() => buttonElement(props.seeAllButton, bandButtonLook(undefined)))
 
 /** Whether the band has anything of its own to draw around the slider. */
 const banded = computed(() => !!(props.eyebrow || props.title || props.subheading || seeAll.value))

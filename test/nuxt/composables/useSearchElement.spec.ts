@@ -2,18 +2,18 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 
-async function readSearch(part: SearchElementProps | undefined, sectionId?: string): Promise<SearchElement | undefined> {
+async function readSearch(part: SearchElementProps | undefined, onCanvas = false): Promise<SearchElement | undefined> {
   let result: SearchElement | undefined
   const Reader = defineComponent({
     setup() {
       const read = useSearchElement()
-      result = read('search', part)
+      result = read(part)
       return () => h('div')
     },
   })
   const Host = defineComponent({
     setup() {
-      if (sectionId) provideCanvasSectionId(sectionId)
+      if (onCanvas) provideBuilderPartMark()
       return () => h(Reader)
     },
   })
@@ -26,28 +26,25 @@ describe('useSearchElement', () => {
     expect(await readSearch(undefined)).toBeUndefined()
   })
 
-  it('returns the slot and empty mark for an empty part off the canvas', async () => {
+  it('returns an empty mark for an empty part off the canvas', async () => {
     expect(await readSearch({})).toStrictEqual({
-      slot: 'search',
       mark: {},
     })
   })
 
   it('passes through a custom placeholder and omits an empty one', async () => {
     expect(await readSearch({ placeholder: 'Τι ψάχνεις;' })).toStrictEqual({
-      slot: 'search',
       placeholder: 'Τι ψάχνεις;',
       mark: {},
     })
     expect(await readSearch({ placeholder: '' })).toStrictEqual({
-      slot: 'search',
       mark: {},
     })
   })
 
-  it('attaches the canvas mark only inside a canvas section', async () => {
-    const onCanvas = await readSearch({}, 'hero')
-    const offCanvas = await readSearch({})
+  it('attaches the part nodeId mark on the canvas only', async () => {
+    const onCanvas = await readSearch({ nodeId: 'hero-search' }, true)
+    const offCanvas = await readSearch({ nodeId: 'hero-search' }, false)
 
     expect(onCanvas?.mark).toStrictEqual({ [BUILDER_CANVAS_NODE_ATTRIBUTE]: 'hero-search' })
     expect(offCanvas?.mark).toStrictEqual({})

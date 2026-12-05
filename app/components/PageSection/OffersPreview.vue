@@ -34,7 +34,7 @@ const toast = useToast()
 const bandSurface = computed(() => props.surface === 'ink' ? 'inverted' : props.surface)
 
 /** "See all", the `seeAllButton` part: left empty, how many offers there are, on the offers page. */
-const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(bandSurface.value), {
+const seeAll = computed(() => buttonElement(props.seeAllButton, bandButtonLook(bandSurface.value), {
   label: t('all_offers', { count: props.offers.total }, props.offers.total),
   to: localePath('offers'),
 }))

@@ -40,9 +40,9 @@ const props = defineProps<{
 const { t } = useStoreI18n('components/PageSection/variants/ekfyseosfyteias/FeaturesGrid')
 const buttonElement = useButtonElement()
 
-const button = computed(() => buttonElement('seeAllButton', props.seeAllButton, { color: 'neutral', variant: 'link', size: 'md' }))
+const button = computed(() => buttonElement(props.seeAllButton, { color: 'neutral', variant: 'link', size: 'md' }))
 
-const promptAction = computed(() => buttonElement('promptButton', props.promptButton, { color: 'secondary', variant: 'solid', size: 'xl' }))
+const promptAction = computed(() => buttonElement(props.promptButton, { color: 'secondary', variant: 'solid', size: 'xl' }))
 
 /** The tenant's own pill: the merchant chose neither colour, style, size nor icon. */
 const promptPill = computed(() => !!promptAction.value?.ownLook && promptAction.value.ownSize && !promptAction.value.icon)

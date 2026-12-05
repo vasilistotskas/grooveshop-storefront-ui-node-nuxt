@@ -51,7 +51,7 @@ const { isMobileOrTablet } = useDevice()
 const imageElement = useImageElement()
 const buttonElement = useButtonElement()
 
-const picture = computed(() => imageElement('image', props.image))
+const picture = computed(() => imageElement(props.image))
 const shown = computed(() => imagePartShown(picture.value, isMobileOrTablet.value))
 
 /** The picture's description, else the heading. */
@@ -67,13 +67,12 @@ const hasContent = computed(
 )
 
 const primary = computed(() => buttonElement(
-  'primaryButton',
   props.primaryButton,
   presentation.value === 'overlap'
     ? { color: 'neutral', variant: 'link', size: 'md' }
     : { color: 'neutral', variant: 'solid', size: 'xl' },
 ))
-const secondary = computed(() => buttonElement('secondaryButton', props.secondaryButton, { color: 'neutral', variant: 'outline', size: 'xl' }))
+const secondary = computed(() => buttonElement(props.secondaryButton, { color: 'neutral', variant: 'outline', size: 'xl' }))
 
 /** The tenant's own link: the merchant chose neither colour, style, size nor icon. */
 const ownLink = (button: ButtonElement) => button.ownLook && button.ownSize && !button.icon
