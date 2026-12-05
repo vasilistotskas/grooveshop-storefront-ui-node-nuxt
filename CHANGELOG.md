@@ -1,3 +1,10 @@
+# [3.371.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.370.0...v3.371.0) (2026-12-05)
+
+
+### Features
+
+* **builder:** media_text's picture and button as parts ([#585](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/585)) ([2525acf](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/2525acff4ff73c87cf7bb82751fabd0898fd717f)), closes [#580](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/580) [#572](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/572)
+
 # [3.370.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.369.2...v3.370.0) (2026-12-05)
 
 
