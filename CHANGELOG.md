@@ -1,3 +1,10 @@
+## [3.369.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.369.1...v3.369.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **builder:** the editor names the pages that link to a page it cannot delete ([#583](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/583)) ([e8b8125](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/e8b812583bb605905683e4c8e1d2756478837157))
+
 ## [3.369.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.369.0...v3.369.1) (2026-12-05)
 
 
