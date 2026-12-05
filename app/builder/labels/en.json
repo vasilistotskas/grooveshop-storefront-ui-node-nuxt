@@ -294,12 +294,6 @@
     "contentPage": {
       "label": "Content page"
     },
-    "ctaLink": {
-      "label": "Button link"
-    },
-    "ctaText": {
-      "label": "Button text"
-    },
     "date": {
       "label": "Date"
     },

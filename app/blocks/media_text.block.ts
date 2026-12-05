@@ -1,9 +1,16 @@
 import * as z from 'zod'
 
-/** A picture beside a text, with bullets and spec cards under it. `emphasis` is a substring of `body` set in the emphasis weight, not markup: an HTML setting would be an injection surface for one bold phrase. */
+/**
+ * A picture beside a text, with bullets and spec cards under it. `emphasis` is
+ * a substring of `body` set in the emphasis weight, not markup: an HTML setting
+ * would be an injection surface for one bold phrase.
+ *
+ * The picture and the button are its static parts, elements a merchant can hide
+ * but not remove (version 5 moved them into `image` and `button` parts).
+ */
 export default defineBlock({
   type: 'media_text',
-  version: 4,
+  version: 5,
   kinds: ['section'],
   schema: z.object({
     surface: builderField.surface().optional(),
@@ -12,21 +19,22 @@ export default defineBlock({
     eyebrow: builderField.text(100).optional(),
     note: builderField.text(200).optional(),
     emphasis: builderField.text(120).optional(),
-    image: builderField.ref('media', { onMissing: 'empty' }).optional(),
-    // An explicit choice: an empty description never means decorative.
-    imageDecorative: builderField.boolean().optional(),
     imagePosition: z.enum(['right']).optional(),
-    ctaText: builderField.text(100).optional(),
-    ctaLink: builderField.link().optional(),
     decor: z.enum(['orbs', 'gradient']).optional(),
   }),
-  translatable: ['/heading', '/body', '/eyebrow', '/note', '/emphasis', '/ctaText'],
+  translatable: ['/heading', '/body', '/eyebrow', '/note', '/emphasis'],
+  static: { image: 'image', primaryButton: 'button' },
   upgrade: {
     1: upgradeTitleIntoHeading,
     2: upgradeLeavingOutDefaults({ '/surface': 'default', '/imagePosition': 'left', '/decor': 'none' }),
     3: upgradeLeavingOut(['/imageUrl']),
+    4: upgradeIntoParts({
+      image: { type: 'image@1', settings: { image: '/image', decorative: '/imageDecorative' } },
+      primaryButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
+    }),
   },
-  limits: { maxBlocks: 10 },
+  // Ten bullets and specs, and the two parts, which count among its blocks.
+  limits: { maxBlocks: 12 },
   children: { allowed: ['bullet', 'spec_card'], maxDepth: 2 },
   childList: { bullet: 'bullets', spec_card: 'specs' },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
@@ -34,7 +42,10 @@ export default defineBlock({
     title: ['heading'],
     category: 'content',
     designSettings: {
-      ekfyseosfyteias: ['surface', 'heading', 'body', 'eyebrow', 'note', 'emphasis', 'image', 'imageDecorative', 'imagePosition', 'ctaText', 'ctaLink'],
+      ekfyseosfyteias: ['surface', 'heading', 'body', 'eyebrow', 'note', 'emphasis', 'imagePosition', 'image', 'primaryButton'],
+    },
+    partSettings: {
+      image: ['image', 'decorative'],
     },
   },
 })

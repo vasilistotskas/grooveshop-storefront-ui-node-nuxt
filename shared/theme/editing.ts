@@ -1,4 +1,5 @@
 import { contrastSideColor, contrastSidePointer } from '../builder/contrastRules'
+import { parsePointer } from '../builder/pointers'
 import type { ContrastRule } from '../types/builder'
 import { contrastRatio, relativeLuminance } from '../utils/contrast'
 import { gamutMapToSrgb, hexFromSrgb, srgbFromHex, srgbToOklch } from '../utils/oklch'
@@ -27,11 +28,15 @@ export function withLightAsDark(settings: ThemeSettings): ThemeSettings {
   return { ...settings, colors: { ...settings.colors, dark: structuredClone(settings.colors.light) } }
 }
 
+/** `settings` with `value` at `path`, every object on the way copied. */
+function setAtPath<T>(settings: T, [head, ...rest]: readonly string[], value: string): T {
+  const node = settings as Record<string, unknown>
+  return { ...node, [head!]: rest.length === 0 ? value : setAtPath(node[head!], rest, value) } as T
+}
+
 /** `settings` with `value` at the RFC 6901 `pointer`, every object on the way copied. */
 function setAt<T>(settings: T, pointer: string, value: string): T {
-  const [head, ...rest] = pointer.slice(1).split('/').map(token => token.replaceAll('~1', '/').replaceAll('~0', '~'))
-  const node = settings as Record<string, unknown>
-  return { ...node, [head!]: rest.length === 0 ? value : setAt(node[head!], `/${rest.join('/')}`, value) } as T
+  return setAtPath(settings, parsePointer(pointer), value)
 }
 
 /** The ratio a fix aims a little above, so the colour still passes once it is rounded to 8 bits. */

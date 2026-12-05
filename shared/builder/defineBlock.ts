@@ -11,6 +11,7 @@ import {
 import type { BlockConfig, BlockDefinition, SettingsPointer } from '../types/builder'
 import { dataPointers } from './dataPointers'
 import { linkPointers } from './linkPointers'
+import { parsePointer } from './pointers'
 
 /**
  * Declares a section or block of the page builder: its settings schema and
@@ -59,7 +60,7 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
   const settings = new Set(Object.keys(config.schema.shape))
   const pointers = [...(config.translatable ?? []), ...Object.keys(config.refs ?? {})]
   for (const pointer of pointers) {
-    const first = pointer.split('/')[1]
+    const [first] = parsePointer(pointer)
     if (!first || !settings.has(first)) {
       fail(`${pointer} names no setting of the schema`)
     }

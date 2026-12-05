@@ -2,6 +2,7 @@ import type { ContrastColour, ContrastRule, ContrastSide } from '../types/builde
 import { HEX_COLOR_RE } from '../theme/constants'
 import { contrastRatio } from '../utils/contrast'
 import { mixOklab } from '../utils/oklch'
+import { parsePointer } from './pointers'
 
 /** How a contrast rule came out on a document's root settings. */
 export interface ContrastOutcome {
@@ -16,9 +17,8 @@ export interface ContrastOutcome {
  * `~`), or `undefined` where nothing is.
  */
 function valueAt(settings: unknown, pointer: string): unknown {
-  return pointer.slice(1).split('/').reduce<unknown>((value, token) => {
+  return parsePointer(pointer).reduce<unknown>((value, key) => {
     if (typeof value !== 'object' || value === null) return undefined
-    const key = token.replaceAll('~1', '/').replaceAll('~0', '~')
     return Object.hasOwn(value, key) ? (value as Record<string, unknown>)[key] : undefined
   }, settings)
 }

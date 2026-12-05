@@ -31,8 +31,11 @@ const block = (type: string) => {
 
 describe('what the assistant can be asked, read off the block', () => {
   it('offers text, image, link and order asks as the block\'s settings allow', () => {
-    expect(builderAssistantCapabilities(block('media_text'))).toEqual(expect.arrayContaining(['text', 'media', 'links']))
-    expect(builderAssistantAsks(block('media_text')).map(ask => ask.key)).toEqual(expect.arrayContaining(['shorter', 'warmer', 'ideas', 'chooseImage', 'altText', 'link']))
+    expect(builderAssistantCapabilities(block('media_text'))).toEqual(['text', 'order'])
+    expect(builderAssistantAsks(block('media_text')).map(ask => ask.key)).toEqual(['shorter', 'warmer', 'ideas', 'reorder'])
+    expect(builderAssistantCapabilities(block('image'))).toEqual(['media', 'links'])
+    expect(builderAssistantAsks(block('image')).map(ask => ask.key)).toEqual(['chooseImage', 'altText', 'link'])
+    expect(builderAssistantCapabilities(block('image'), undefined, { parent: block('media_text'), slot: 'image' })).toEqual(['media'])
   })
 
   it('asks for ideas in the mode of ideas, and for the rest in the mode of change', () => {

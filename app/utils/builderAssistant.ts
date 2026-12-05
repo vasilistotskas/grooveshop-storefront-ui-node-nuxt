@@ -132,7 +132,7 @@ function settingsOf(copy: BuilderWorkingCopy, nodeId: string): Record<string, un
   return nodeId === BUILDER_DOCUMENT_NODE_ID ? copy.draft.settings ?? {} : findBuilderNode(copy.draft, nodeId)?.settings ?? {}
 }
 
-const underSetting = (name: string) => (pointer: string) => pointer === `/${name}` || pointer.startsWith(`/${name}/`)
+const underSetting = (name: string) => (pointer: string) => parsePointer(pointer)[0] === name
 
 /** What a language's overlay holds for one setting of a node. */
 function sliceOf(copy: BuilderWorkingCopy, locale: string, nodeId: string, name: string): BuilderAssistantSlice {
@@ -178,7 +178,7 @@ export function builderAssistantChanges(
     const pointers = translatablePointers(nodeId)
     const was = settingsOf(current, nodeId)
     const now = settingsOf(proposed, nodeId)
-    const overlaid = [current, proposed].flatMap(copy => locales.flatMap(locale => Object.keys(copy.i18n[locale]?.[nodeId] ?? {}).map(pointer => pointer.split('/')[1]!)))
+    const overlaid = [current, proposed].flatMap(copy => locales.flatMap(locale => Object.keys(copy.i18n[locale]?.[nodeId] ?? {}).flatMap(pointer => parsePointer(pointer).slice(0, 1))))
     return [...new Set([...Object.keys(was), ...Object.keys(now), ...overlaid])].flatMap((name) => {
       const translatable = pointers.some(underSetting(name))
       const translations = (translatable ? locales : [])
