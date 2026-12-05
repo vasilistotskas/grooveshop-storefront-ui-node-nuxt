@@ -9,7 +9,7 @@ const mountBanner = (props: Record<string, unknown>) => mountSuspended(CtaBanner
 const OnCanvas = defineComponent({
   props: { primaryButton: { type: Object, required: true } },
   setup(props) {
-    provideCanvasSectionId('s')
+    provideBuilderPartMark()
     return () => h(CtaBanner, { heading: 'Τίτλος', primaryButton: props.primaryButton })
   },
 })
@@ -74,7 +74,7 @@ describe('PageSection/CtaBanner', () => {
   })
 
   it('marks the button as the section\'s part on the editor\'s preview', async () => {
-    const wrapper = await mountSuspended(OnCanvas, { route: false, props: { primaryButton: { label: 'Αγόρασε', to: '/products' } } })
+    const wrapper = await mountSuspended(OnCanvas, { route: false, props: { primaryButton: { nodeId: 's-primaryButton', label: 'Αγόρασε', to: '/products' } } })
 
     expect(wrapper.find('a').attributes(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('s-primaryButton')
   })

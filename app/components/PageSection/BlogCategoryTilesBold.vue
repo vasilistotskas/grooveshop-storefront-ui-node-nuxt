@@ -28,7 +28,7 @@ const props = defineProps<{
 const buttonElement = useButtonElement()
 
 const { tiles, seeAllPart } = useBlogCategoryTiles(props, count => props.texts('posts', { count }, count))
-const seeAll = computed(() => buttonElement('seeAllButton', seeAllPart.value, bandButtonLook(undefined, 'bold')))
+const seeAll = computed(() => buttonElement(seeAllPart.value, bandButtonLook(undefined, 'bold')))
 </script>
 
 <template>

@@ -46,4 +46,46 @@ describe('sectionProps', () => {
 
     expect(sectionProps(node, 'node', new Map([row, card, list].map(block => [block.type, block])))).toEqual({ cards: [{ rows: [{ text: 'x' }] }] })
   })
+
+  it('gives every static part its own nodeId at both section and child depth, and leaves a hidden part out', () => {
+    const button = defineBlock({ type: 'button', version: 1, kinds: ['block'], schema: z.object({ label: z.string().optional() }) })
+    const slide = defineBlock({
+      type: 'slide',
+      version: 1,
+      kinds: ['block'],
+      schema: z.object({ heading: z.string().optional() }),
+      static: { primaryButton: 'button', secondaryButton: 'button' },
+    })
+    const carousel = defineBlock({
+      type: 'carousel',
+      version: 1,
+      kinds: ['section'],
+      schema: z.object({}),
+      children: { allowed: ['slide'] },
+      childList: { slide: 'slides' },
+      static: { seeAllButton: 'button' },
+    })
+    const node: BuilderNode = {
+      type: 'carousel@1',
+      settings: {},
+      blocks: {
+        'c-seeAllButton': { type: 'button@1', settings: { label: 'All' } },
+        'sl1': {
+          type: 'slide@1',
+          settings: { heading: 'First' },
+          blocks: {
+            'sl1-primaryButton': { type: 'button@1', settings: { label: 'Shop' } },
+            'sl1-secondaryButton': { type: 'button@1', settings: { label: 'Hidden' }, disabled: true },
+          },
+          blockOrder: ['sl1-primaryButton', 'sl1-secondaryButton'],
+        },
+      },
+      blockOrder: ['c-seeAllButton', 'sl1'],
+    }
+
+    expect(sectionProps(node, 'c', new Map([button, slide, carousel].map(block => [block.type, block])))).toEqual({
+      seeAllButton: { label: 'All', nodeId: 'c-seeAllButton' },
+      slides: [{ heading: 'First', primaryButton: { label: 'Shop', nodeId: 'sl1-primaryButton' } }],
+    })
+  })
 })

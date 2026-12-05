@@ -58,7 +58,7 @@ const buttonElement = useButtonElement()
  * header draws it as the tenant's text link; a colour, style or size the
  * merchant chose draws a button, neutral and as a link where one is left out.
  */
-const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, { color: 'neutral', variant: 'link', size: 'md' }, {
+const seeAll = computed(() => buttonElement(props.seeAllButton, { color: 'neutral', variant: 'link', size: 'md' }, {
   label: t('all_posts'),
   to: localePath('blog'),
 }))

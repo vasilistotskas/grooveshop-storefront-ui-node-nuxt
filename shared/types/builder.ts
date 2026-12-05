@@ -182,6 +182,17 @@ export interface BlockEditorConfig {
    * what its component reads.
    */
   designSettings?: Readonly<Record<string, readonly string[]>>
+  /**
+   * The settings a static part's form offers in every design, by static slot
+   * (`static`): when a section holds a reusable element (such as `image`) but
+   * does not draw every setting of that element (such as its `link`), naming
+   * the drawn settings here keeps the unused ones out of that slot's form and
+   * assistant asks (`builderSettingsFields`). A slot not listed offers every
+   * setting of its element. `defineBlock` checks the slots and list shape;
+   * `buildEditorBlocks` checks the names against the element's schema and
+   * ensures no required setting is left out.
+   */
+  partSettings?: Readonly<Record<string, readonly string[]>>
 }
 
 /** What `defineBlock` returns: `BlockConfig` with every default filled in. */

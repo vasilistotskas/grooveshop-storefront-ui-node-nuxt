@@ -29,7 +29,7 @@ const props = defineProps<{
 
 const buttonElement = useButtonElement()
 
-const button = computed(() => buttonElement('primaryButton', props.primaryButton, { color: 'secondary', variant: 'solid', size: 'xl' }))
+const button = computed(() => buttonElement(props.primaryButton, { color: 'secondary', variant: 'solid', size: 'xl' }))
 
 /** The tenant's own pill: the merchant chose neither colour, style, size nor icon. */
 const pill = computed(() => !!button.value?.ownLook && button.value.ownSize && !button.value.icon)

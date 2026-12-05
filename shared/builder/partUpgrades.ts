@@ -7,6 +7,14 @@ export interface UpgradePart {
   type: string
   /** By the part's setting, the node's setting it takes, by pointer: `/ctaText`, or `/prompt/ctaText` inside an object setting. */
   settings: Readonly<Record<string, SettingsPointer>>
+  /**
+   * Optional pointer to a boolean setting on the node that controlled whether
+   * this part was shown (e.g. `/showSearch`). The part is made with
+   * `disabled: true` unless the node's setting at that pointer held `true`,
+   * and that setting leaves the node like the moved ones. Django's port
+   * (`block_upgrades.py`) takes the same field.
+   */
+  shownBy?: SettingsPointer
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -37,19 +45,29 @@ const pathOf = (pointer: SettingsPointer) => pointer.slice(1).split('/')
  * The step that gives a node its static parts (`BlockConfig.static`): each
  * part is made under its derived id (`staticChildId`) from the node's settings
  * it names, which leave the node. A setting the node does not hold is left out
- * of the part. A language's translations follow the settings they translate
- * (`upgradeNodeTranslations`). Django's port: `block_upgrades.py`.
+ * of the part. When a part names `shownBy`, it is made with `disabled: true`
+ * unless the node's setting at that pointer held `true`, and that setting
+ * leaves the node like the moved ones. A language's translations follow the
+ * settings they translate (`upgradeNodeTranslations`). Django's port:
+ * `block_upgrades.py` (takes the same `shownBy` field).
  */
 export function upgradeIntoParts(parts: Readonly<Record<string, UpgradePart>>): BlockUpgrade {
-  const moved = Object.values(parts).flatMap(part => Object.values(part.settings))
+  const moved = Object.values(parts).flatMap(part => [
+    ...Object.values(part.settings),
+    ...(part.shownBy ? [part.shownBy] : []),
+  ])
   return ({ settings, blocks, blockOrder, ...body }, { id }) => {
-    const made = Object.entries(parts).map(([slot, part]): [string, BuilderNode] => [
-      staticChildId(id, slot),
-      {
-        type: part.type,
-        settings: Object.fromEntries(Object.entries(part.settings).flatMap(([to, from]) => held(settings, pathOf(from)).map(value => [to, value]))),
-      },
-    ])
+    const made = Object.entries(parts).map(([slot, part]): [string, BuilderNode] => {
+      const disabled = part.shownBy !== undefined && held(settings, pathOf(part.shownBy))[0] !== true
+      return [
+        staticChildId(id, slot),
+        {
+          type: part.type,
+          settings: Object.fromEntries(Object.entries(part.settings).flatMap(([to, from]) => held(settings, pathOf(from)).map(value => [to, value]))),
+          ...(disabled && { disabled: true }),
+        },
+      ]
+    })
     return {
       ...body,
       settings: moved.reduce<Record<string, unknown>>((kept, pointer) => without(kept, pathOf(pointer)), settings),

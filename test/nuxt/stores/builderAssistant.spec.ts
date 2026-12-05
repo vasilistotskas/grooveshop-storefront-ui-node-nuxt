@@ -23,7 +23,16 @@ const RESETS_AT = '2026-12-01T00:00:00+02:00'
 
 const draft = {
   sections: {
-    hero: { type: 'hero_banner@2', settings: { heading: 'Μεγάλος τίτλος' } },
+    hero: {
+      type: 'hero_banner@5',
+      settings: { heading: 'Μεγάλος τίτλος' },
+      blocks: {
+        'hero-primaryButton': { type: 'button@1', settings: {} },
+        'hero-secondaryButton': { type: 'button@1', settings: {} },
+        'hero-image': { type: 'image@1', settings: {} },
+      },
+      blockOrder: ['hero-primaryButton', 'hero-secondaryButton', 'hero-image'],
+    },
     note: { type: 'rich_text@1', settings: { body: 'Σημείωση' } },
   },
   order: ['hero', 'note'],
@@ -381,7 +390,17 @@ describe('what Keep may write', () => {
     const idea = (id: string) => ({
       title: id,
       summary: id,
-      draft: { ...draft, sections: { ...draft.sections, hero: { ...draft.sections.hero, blocks: { [id]: { type: 'stat@1', settings: { label: id } } }, blockOrder: [id] } } },
+      draft: {
+        ...draft,
+        sections: {
+          ...draft.sections,
+          hero: {
+            ...draft.sections.hero,
+            blocks: { ...draft.sections.hero.blocks, [id]: { type: 'stat@1', settings: { label: id } } },
+            blockOrder: [...draft.sections.hero.blockOrder, id],
+          },
+        },
+      },
       i18n: {},
     })
     fetchMock.mockResolvedValueOnce(stream(sse([['ideas', { options: [idea('first'), idea('second')] }], ['done', {}]])))
@@ -393,7 +412,7 @@ describe('what Keep may write', () => {
     await keeping
 
     expect(assistant.chosen).toBe(0)
-    expect(editor.opened[HOME]!.copy.draft.sections.hero!.blockOrder).toEqual(['first'])
+    expect(editor.opened[HOME]!.copy.draft.sections.hero!.blockOrder).toEqual(['hero-primaryButton', 'hero-secondaryButton', 'hero-image', 'first'])
     expect(editor.opened[HOME]!.copy.draft.sections.note!.settings.body).toBe('Δική μου')
   })
 })

@@ -19,14 +19,10 @@ const props = withDefaults(defineProps<{
   /** The heading's second line, in the accent. */
   headingAccent?: string
   subheading?: string
-  image?: ResolvedImage
-  mobileImage?: ResolvedImage
-  /** The picture is decoration: an explicit choice, so an empty description alone never means it. */
-  imageDecorative?: boolean
-  imageLink?: string
-  showSearch?: boolean
-  /** The search field's own question. */
-  searchPlaceholder?: string
+  /** The `image` part, read by `useHeroShowcase`. */
+  image?: ImageElementProps
+  /** The `search` part, read by `useHeroShowcase`. */
+  search?: SearchElementProps
   /** The `button` parts, read by `useHeroShowcase`. */
   primaryButton?: ButtonElementProps
   secondaryButton?: ButtonElementProps
@@ -36,14 +32,12 @@ const props = withDefaults(defineProps<{
   /** Always `bold` here: the setting that chose this look. */
   look?: 'bold'
 }>(), {
-  showSearch: false,
   showAddToCart: true,
 })
 
-const linkTo = useLinkTo()
 const leadsPage = useLeadsPage()
 
-const { shown, alt, linkName, pictureLink, spotlight, search, buttons, hasCopy, hasHeading, twoColumns, hasContent }
+const { picture, shown, alt, linkName, pictureLink, spotlight, search, buttons, hasCopy, hasHeading, twoColumns, hasContent }
   = useHeroShowcase(props)
 
 /**
@@ -124,7 +118,8 @@ const searchField = useSearchFieldPart()
       <component
         :is="pictureFrame"
         v-if="shown"
-        :to="pictureLink ? linkTo(pictureLink) : undefined"
+        v-bind="picture?.mark"
+        :to="pictureLink"
         :aria-label="pictureLink && !alt ? linkName : undefined"
         class="
           block overflow-hidden rounded-lg border border-default
@@ -149,6 +144,7 @@ const searchField = useSearchFieldPart()
       <!-- White on a dark band as on a light one (`light`). -->
       <div
         v-if="search"
+        v-bind="search.mark"
         class="
           w-full max-w-140
           lg:col-start-1 lg:row-start-3 lg:mt-6
@@ -157,7 +153,7 @@ const searchField = useSearchFieldPart()
       >
         <component
           :is="searchField.component"
-          v-bind="searchField.props({ placeholder: searchPlaceholder, size: 'lg' })"
+          v-bind="searchField.props({ placeholder: search.placeholder, size: 'lg' })"
         />
       </div>
 

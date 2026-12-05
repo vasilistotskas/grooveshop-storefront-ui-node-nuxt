@@ -169,6 +169,21 @@ describe('defineBlock', () => {
     })
   })
 
+  describe('editor.partSettings', () => {
+    it('keeps the settings a static slot offers', () => {
+      expect(define({ static: { image: 'image' }, editor: { partSettings: { image: ['image', 'decorative'] } } }).editor.partSettings)
+        .toEqual({ image: ['image', 'decorative'] })
+    })
+
+    it.each([
+      ['a slot that is not a static part', { missing: ['image'] }, /editor.partSettings names "missing", which is not a static slot/],
+      ['an empty setting list', { image: [] }, /editor.partSettings.image must be a non-empty list of distinct settings/],
+      ['a repeated setting name', { image: ['image', 'image'] }, /editor.partSettings.image must be a non-empty list of distinct settings/],
+    ])('refuses %s', (_case, partSettings, message) => {
+      expect(() => define({ static: { image: 'image' }, editor: { partSettings } })).toThrow(message)
+    })
+  })
+
   it('refuses an editor title that names no setting', () => {
     expect(() => define({ editor: { title: ['title', 'heading'] } })).toThrow(/editor.title names "heading"/)
   })

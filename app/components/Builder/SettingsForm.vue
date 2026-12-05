@@ -18,10 +18,15 @@ const node = computed(() => {
   return document ? findBuilderNode(document.copy.draft, props.nodeId) : undefined
 })
 const definition = computed(() => node.value ? builderEditorBlocks.get(builderBlockType(node.value)) : undefined)
-/** Every setting of the block, whichever the store's design draws. */
+/** The parent block and slot when the node is a static part (`BlockConfig.static`). */
+const part = computed(() => {
+  const document = store.opened[props.documentKey]
+  return document ? builderStaticPart(document.copy, props.nodeId, builderEditorBlocks) : undefined
+})
+/** Every setting of the block, whichever the store's design or parent slot draws. */
 const allFields = computed(() => definition.value ? builderSettingsFields(definition.value) : [])
-/** The settings the store's design draws: a control that changes nothing on its pages is not offered. */
-const fields = computed(() => definition.value ? builderSettingsFields(definition.value, tenantStore.schemaName) : [])
+/** The settings the store's design and static slot draw: a control that changes nothing on its pages is not offered. */
+const fields = computed(() => definition.value ? builderSettingsFields(definition.value, tenantStore.schemaName, part.value) : [])
 
 /** The node's translations into the language being edited, when it is not the draft's. */
 const translations = computed(() => {

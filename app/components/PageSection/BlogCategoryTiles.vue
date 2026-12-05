@@ -26,7 +26,7 @@ const { t } = useStoreI18n('components/PageSection/BlogCategoryTiles')
 const buttonElement = useButtonElement()
 
 const { tiles, seeAllPart } = useBlogCategoryTiles(props, count => t('posts', { count }, count))
-const seeAll = computed(() => buttonElement('seeAllButton', seeAllPart.value, bandButtonLook(undefined)))
+const seeAll = computed(() => buttonElement(seeAllPart.value, bandButtonLook(undefined)))
 /** This component's texts, for its bold look (`PageSection/BlogCategoryTilesBold`). */
 const texts = (key: string, named: Record<string, unknown> = {}, plural?: number) =>
   plural === undefined ? t(key, named) : t(key, named, plural)

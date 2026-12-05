@@ -66,7 +66,7 @@ const tile = computed<CategoryTileTexts>(() => ({
 }))
 
 /** "See all", the `seeAllButton` part: left empty, all products, filtered to what is in stock when the rule hides sold-out ones. */
-const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(props.surface, props.look), {
+const seeAll = computed(() => buttonElement(props.seeAllButton, bandButtonLook(props.surface, props.look), {
   label: t('all_products'),
   to: localePath({ path: '/products', query: productRailStockQuery(props.products.descriptor) }),
 }))

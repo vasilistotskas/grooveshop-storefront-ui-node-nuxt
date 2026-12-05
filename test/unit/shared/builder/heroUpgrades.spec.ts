@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { parseDocument } from '~~/shared/builder/document'
+import { sectionProps } from '~~/shared/builder/props'
 import { upgradeNode } from '~~/shared/builder/upgrade'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
@@ -15,18 +17,51 @@ const upgraded = (settings: Record<string, unknown>) => {
 }
 
 describe('hero_slide, from version 1 to the current one', () => {
-  it('names the product a slide shows as a product, and keeps the rest, which a store may translate', () => {
+  it('names the product a slide shows as a product, moves its picture into its image part, and keeps the rest, which a store may translate', () => {
     const { node, parsed } = upgraded({ image: 1, heading: 'Φόρτιση', productId: 7 })
 
-    expect(node.type).toBe('hero_slide@3')
-    expect(node.settings).toEqual({ image: 1, heading: 'Φόρτιση', product: 7 })
+    expect(node.type).toBe('hero_slide@4')
+    expect(node.settings).toEqual({ heading: 'Φόρτιση', product: 7 })
+    expect(node.blocks?.['node-image']).toEqual({ type: 'image@1', settings: { image: 1 } })
     expect(parsed.success).toBe(true)
   })
 
   it('leaves a slide that named no product without one', () => {
     const { node, parsed } = upgraded({ image: 1 })
 
-    expect(node.settings).toEqual({ image: 1 })
+    expect(node.settings).toEqual({})
+    expect(node.blocks?.['node-image']).toEqual({ type: 'image@1', settings: { image: 1 } })
     expect(parsed.success).toBe(true)
+  })
+
+  it('upgrades a slide inside a hero_carousel with the slide\'s own id and keeps its depth-3 parts', () => {
+    const registry = new Map(realBlocks.map(block => [block.type, block]))
+    const skipped: string[] = []
+    const doc = parseDocument({
+      sections: {
+        hero: {
+          type: 'hero_carousel@3',
+          settings: {},
+          blocks: {
+            s1: {
+              type: 'hero_slide@3',
+              settings: { heading: 'Φόρτιση', image: 1, ctaText: 'Αγορά', ctaLink: { route: '/products' } },
+            },
+          },
+          blockOrder: ['s1'],
+        },
+      },
+      order: ['hero'],
+    }, 'page', registry, { featureOn: () => true, onSkip: s => skipped.push(`${s.path} ${s.reason}`) })
+
+    expect(skipped).toEqual([])
+    expect(sectionProps(doc.sections.hero!, 'hero', registry)).toEqual({
+      slides: [{
+        heading: 'Φόρτιση',
+        primaryButton: { nodeId: 's1-primaryButton', label: 'Αγορά', to: { route: '/products' } },
+        secondaryButton: { nodeId: 's1-secondaryButton' },
+        image: { nodeId: 's1-image', image: 1 },
+      }],
+    })
   })
 })

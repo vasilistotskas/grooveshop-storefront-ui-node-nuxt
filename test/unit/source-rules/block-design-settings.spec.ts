@@ -26,7 +26,7 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  *   local `props`): a declared prop nobody reads is a control that does
  *   nothing all the same.
  * `toRef(props, 'x')` reads `x`. A component that hands its props on whole
- * (`heroImage(props)`, `v-bind="props"`, `toRefs(props)`) is taken to read
+ * (`useHeroShowcase(props)`, `v-bind="props"`, `toRefs(props)`) is taken to read
  * every prop it declares: where they go from there is the receiver's
  * business, and a prop that receiver ignores passes here unseen. A render test could not do better
  * without a valid value of every kind of setting per block, live data for each

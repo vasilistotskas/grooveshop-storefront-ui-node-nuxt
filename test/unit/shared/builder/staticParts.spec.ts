@@ -63,7 +63,7 @@ describe('a static part', () => {
   it('reaches its section as the prop of its slot, never in a list', () => {
     const node = withPart({}, { c1: { type: 'card@1', settings: { text: 'x' } } })
 
-    expect(sectionProps(node, 's', registry)).toEqual({ heading: 'Νέα', cards: [{ text: 'x' }], primaryButton: { label: 'Αγορά' } })
+    expect(sectionProps(node, 's', registry)).toEqual({ heading: 'Νέα', cards: [{ text: 'x' }], primaryButton: { label: 'Αγορά', nodeId: 's-primaryButton' } })
   })
 
   it('is left out of the props while it is hidden', () => {
@@ -101,6 +101,48 @@ describe('a static part', () => {
       blockOrder: ['s-promptButton'],
     })
   })
+
+  describe('shownBy', () => {
+    const step = upgradeIntoParts({
+      search: { type: 'search@1', settings: { placeholder: '/searchPlaceholder' }, shownBy: '/showSearch' },
+    })
+
+    it('makes an enabled part and drops the toggle when the setting is true', () => {
+      expect(step({ settings: { heading: 'Νέα', showSearch: true, searchPlaceholder: 'Αναζήτηση' } }, { id: 's' })).toStrictEqual({
+        settings: { heading: 'Νέα' },
+        blocks: { 's-search': { type: 'search@1', settings: { placeholder: 'Αναζήτηση' } } },
+        blockOrder: ['s-search'],
+      })
+    })
+
+    it('makes a disabled part and drops the toggle when the setting is false', () => {
+      expect(step({ settings: { heading: 'Νέα', showSearch: false, searchPlaceholder: 'Αναζήτηση' } }, { id: 's' })).toStrictEqual({
+        settings: { heading: 'Νέα' },
+        blocks: { 's-search': { type: 'search@1', settings: { placeholder: 'Αναζήτηση' }, disabled: true } },
+        blockOrder: ['s-search'],
+      })
+    })
+
+    it('makes a disabled part when the setting is absent', () => {
+      expect(step({ settings: { heading: 'Νέα' } }, { id: 's' })).toStrictEqual({
+        settings: { heading: 'Νέα' },
+        blocks: { 's-search': { type: 'search@1', settings: {}, disabled: true } },
+        blockOrder: ['s-search'],
+      })
+    })
+
+    it('drops a nested shownBy key while keeping its sibling keys', () => {
+      const nested = upgradeIntoParts({
+        search: { type: 'search@1', settings: {}, shownBy: '/bar/show' },
+      })
+
+      expect(nested({ settings: { bar: { show: true, title: 'Αναζήτηση' } } }, { id: 's' })).toStrictEqual({
+        settings: { bar: { title: 'Αναζήτηση' } },
+        blocks: { 's-search': { type: 'search@1', settings: {} } },
+        blockOrder: ['s-search'],
+      })
+    })
+  })
 })
 
 describe('defineBlock\'s static parts', () => {
@@ -131,6 +173,12 @@ describe('the catalogue\'s static parts', () => {
     const panel = defineBlock({ type: 'button', version: 1, kinds: ['block'], schema: z.object({}), static: { inner: 'card' } })
 
     expect(() => buildBlockCatalogue([panel, card, showcase])).toThrow(/has static parts of its own/)
+  })
+
+  it('refuses a part whose schema declares a nodeId setting, which sectionProps reserves', () => {
+    const colliding = defineBlock({ type: 'button', version: 1, kinds: ['block'], schema: z.object({ nodeId: z.string().optional() }) })
+
+    expect(() => buildBlockCatalogue([colliding, card, showcase])).toThrow(/has a "nodeId" setting/)
   })
 
   it('refuses more parts than the block holds', () => {

@@ -121,6 +121,10 @@ export function buildBlockCatalogue(
       if (Object.keys(byType.get(part)!.static).length > 0) {
         throw new Error(`${definition.type}'s static part "${slot}" is "${part}", which has static parts of its own`)
       }
+      // `sectionProps` adds `nodeId` to every static part's props for canvas marking.
+      if ('nodeId' in byType.get(part)!.schema.shape) {
+        throw new Error(`${definition.type}'s static part "${slot}" is "${part}", which has a "nodeId" setting (reserved for sectionProps)`)
+      }
     }
     const { maxBlocks } = definition.limits
     const parts = Object.keys(definition.static).length

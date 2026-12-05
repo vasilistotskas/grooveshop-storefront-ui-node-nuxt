@@ -47,8 +47,8 @@ describe('the real blocks', () => {
     expect(richText.schema).toMatchObject({ properties: { content: { contentMediaType: 'text/html' } } })
   })
 
-  it.each(['gallery_image', 'hero_slide'])('require an image on %s in the catalogue', (type) => {
-    const block = buildBlockCatalogue(definitions).blocks.find(candidate => candidate.type === type)!
+  it('require an image on gallery_image in the catalogue', () => {
+    const block = buildBlockCatalogue(definitions).blocks.find(candidate => candidate.type === 'gallery_image')!
 
     expect(block.schema.required).toContain('image')
   })

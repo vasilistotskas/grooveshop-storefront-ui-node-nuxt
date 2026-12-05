@@ -1,24 +1,25 @@
 import type { InjectionKey } from 'vue'
 
-const CANVAS_SECTION_ID: InjectionKey<string> = Symbol('canvas-section-id')
+const ON_CANVAS: InjectionKey<boolean> = Symbol('builder-canvas-part-mark')
 
-/** Hands a section's node id to its component, on the editor's preview only (`PageSection/Renderer`). */
-export function provideCanvasSectionId(id: string): void {
-  provide(CANVAS_SECTION_ID, id)
+/** Enables static-part node marks inside a section on the editor's preview (`PageSection/Renderer`). */
+export function provideBuilderPartMark(): void {
+  provide(ON_CANVAS, true)
 }
 
 /**
- * The attributes that mark a static part of the section on the editor's
- * preview, by its slot: the part's node id (`staticChildId`), which a click
- * picks and the editor outlines (`app/builder/canvas/bridge.ts` picks the
- * innermost mark, so a part before its section). Nothing off the canvas, so a
- * shopper's markup and the design-render snapshots stay as they are.
+ * The attributes that mark a static part on the editor's preview from the
+ * `nodeId` `sectionProps` gave it (at any depth: a section's part or a child
+ * block's part), which a click picks and the editor outlines
+ * (`app/builder/canvas/bridge.ts` picks the innermost mark, so a part before
+ * its section). Nothing off the canvas or without a `nodeId`, so a shopper's
+ * markup and the design-render snapshots stay as they are.
  */
-export function useBuilderPartMark(): (slot: string) => Record<string, string> {
-  const sectionId = inject(CANVAS_SECTION_ID, undefined)
-  return (slot) => {
+export function useBuilderPartMark(): (part: { nodeId?: string } | undefined) => Record<string, string> {
+  const onCanvas = inject(ON_CANVAS, false)
+  return (part) => {
     const mark: Record<string, string> = {}
-    if (sectionId !== undefined) mark[BUILDER_CANVAS_NODE_ATTRIBUTE] = staticChildId(sectionId, slot)
+    if (onCanvas && part?.nodeId) mark[BUILDER_CANVAS_NODE_ATTRIBUTE] = part.nodeId
     return mark
   }
 }

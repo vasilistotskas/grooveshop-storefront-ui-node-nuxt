@@ -12,6 +12,7 @@ import {
   fieldForSettingPath,
   flattenSettingsFields,
 } from '~/utils/builderSettingsFields'
+import { builderEditorBlocks } from '~/utils/builderEditorBlocks'
 
 const block = defineBlock({
   type: 'sample',
@@ -191,5 +192,24 @@ describe('builderSettingsFields in a store whose design draws the block its own 
     expect(builderSettingsFields(band, 'other').map(field => field.path)).toEqual(every)
     expect(builderSettingsFields(band, null).map(field => field.path)).toEqual(every)
     expect(builderSettingsFields(band).map(field => field.path)).toEqual(every)
+  })
+})
+
+describe('builderSettingsFields for a static part', () => {
+  const image = builderEditorBlocks.get('image')!
+  const heroBanner = builderEditorBlocks.get('hero_banner')!
+  const heroSlide = builderEditorBlocks.get('hero_slide')!
+  const heroShowcase = builderEditorBlocks.get('hero_showcase')!
+
+  it('offers only the settings hero_banner and hero_slide draw on their picture part, with no link', () => {
+    expect(builderSettingsFields(image, null, { parent: heroBanner, slot: 'image' }).map(field => field.path))
+      .toEqual(['image', 'mobileImage', 'decorative'])
+    expect(builderSettingsFields(image, null, { parent: heroSlide, slot: 'image' }).map(field => field.path))
+      .toEqual(['image', 'mobileImage', 'decorative'])
+  })
+
+  it('offers every setting of the picture part on hero_showcase, the link included', () => {
+    expect(builderSettingsFields(image, null, { parent: heroShowcase, slot: 'image' }).map(field => field.path))
+      .toEqual(['image', 'mobileImage', 'decorative', 'link'])
   })
 })

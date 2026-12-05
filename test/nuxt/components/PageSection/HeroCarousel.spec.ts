@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import type { DOMWrapper } from '@vue/test-utils'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import HeroCarousel from '~/components/PageSection/HeroCarousel.vue'
@@ -33,27 +33,24 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
  */
 const SLIDES = [
   {
-    image: makeResolvedImage('media/demo/uploads/hero-charging.avif', 'A charger and a power bank on a desk'),
+    image: { nodeId: 'slide1-image', image: makeResolvedImage('media/demo/uploads/hero-charging.avif', 'A charger and a power bank on a desk') },
     eyebrow: 'Charging',
     heading: 'Charge fast, once a day',
     subheading: 'Power banks, GaN chargers and cables that last.',
-    ctaText: 'Shop charging',
-    ctaLink: '/products',
-    secondaryCtaText: 'Buying guides',
-    secondaryCtaLink: '/blog',
+    primaryButton: { nodeId: 'slide1-primaryButton', label: 'Shop charging', to: '/products' },
+    secondaryButton: { nodeId: 'slide1-secondaryButton', label: 'Buying guides', to: '/blog' },
   },
   {
-    image: makeResolvedImage('media/demo/uploads/hero-audio.avif'),
+    image: { nodeId: 'slide2-image', image: makeResolvedImage('media/demo/uploads/hero-audio.avif') },
     heading: 'Earbuds that actually fit',
-    ctaText: 'Shop audio',
-    ctaLink: '/products',
+    primaryButton: { nodeId: 'slide2-primaryButton', label: 'Shop audio', to: '/products' },
   },
 ]
 
 const mountHero = (props: Record<string, unknown>) => mountSuspended(HeroCarousel, { route: false, props })
 
 /** The column of a slide's grid an element sits in. */
-const column = (el: DOMWrapper<Element>) => el.element.closest('[data-slot="item"] > div > div')
+const column = (el: Pick<DOMWrapper<Element>, 'element'>) => el.element.closest('[data-slot="item"] > div > div')
 
 /** The chips' group (each slide is a `role=group` of its own too). */
 const CHIPS = '[role="group"][aria-label="Επιλογή διαφάνειας"]'
@@ -286,6 +283,91 @@ describe('PageSectionHeroCarousel', () => {
 
     expect(wrapper.findComponent({ name: 'UCarousel' }).props('autoplay')).toEqual(autoplay)
   })
+
+  it('marks each slide\'s picture and buttons with their part nodeIds on the canvas only', async () => {
+    const OnCanvas = defineComponent({
+      setup() {
+        provideBuilderPartMark()
+        return () => h(HeroCarousel, { slides: SLIDES })
+      },
+    })
+    const onCanvas = await mountSuspended(OnCanvas, { route: false })
+    const offCanvas = await mountHero({ slides: SLIDES })
+
+    expect(onCanvas.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(el => el.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE)))
+      .toEqual(['slide1-image', 'slide1-primaryButton', 'slide1-secondaryButton', 'slide2-image', 'slide2-primaryButton'])
+    expect(offCanvas.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
+  })
+
+  it('carries no part marks on the canvas for the flat artworks form', async () => {
+    const OnCanvas = defineComponent({
+      setup() {
+        provideBuilderPartMark()
+        return () => h(HeroCarousel, { artworks: [makeResolvedImage('media/demo/uploads/hero-charging.avif')], link: '/products' })
+      },
+    })
+    const onCanvas = await mountSuspended(OnCanvas, { route: false })
+
+    expect(onCanvas.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
+  })
+
+  it('counts a primary button with a label as copy even without a link, and respects button overrides', async () => {
+    const wrapper = await mountHero({
+      slides: [{
+        image: { image: makeResolvedImage('media/demo/uploads/hero-charging.avif') },
+        primaryButton: { label: 'Shop now', to: '/products', color: 'primary', variant: 'outline', size: 'xl', icon: 'i-lucide-tag' },
+      }],
+    })
+
+    const button = wrapper.findAllComponents({ name: 'UButton' }).find(btn => btn.props('label') === 'Shop now')!
+    expect([button.props('color'), button.props('variant'), button.props('size'), button.props('icon'), button.props('trailingIcon')])
+      .toEqual(['primary', 'outline', 'xl', 'i-lucide-tag', undefined])
+  })
+
+  it('draws an image-only editorial slide\'s picture as a link when its primary button holds only to', async () => {
+    const wrapper = await mountHero({
+      slides: [{
+        image: { nodeId: 'slide1-image', image: makeResolvedImage('media/demo/uploads/hero-charging.avif') },
+        primaryButton: { nodeId: 'slide1-primaryButton', to: '/products' },
+      }],
+    })
+
+    expect(wrapper.findAll('img')).toHaveLength(1)
+    expect(wrapper.find('h1, h2').exists()).toBe(false)
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/products'])
+  })
+
+  it('marks a picture-only slide\'s overlay link with its image part nodeId on the canvas only', async () => {
+    const slides = [{
+      image: { nodeId: 'slide1-image', image: makeResolvedImage('media/demo/uploads/hero-charging.avif') },
+      primaryButton: { nodeId: 'slide1-primaryButton', to: '/products' },
+    }]
+    const OnCanvas = defineComponent({
+      setup() {
+        provideBuilderPartMark()
+        return () => h(HeroCarousel, { slides })
+      },
+    })
+    const onCanvas = await mountSuspended(OnCanvas, { route: false })
+    const offCanvas = await mountHero({ slides })
+
+    expect(onCanvas.get('a[href="/products"]').attributes(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('slide1-image')
+    expect(offCanvas.get('a[href="/products"]').attributes(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBeUndefined()
+  })
+
+  it('draws the copy column and button for a slide with only a secondary button', async () => {
+    const wrapper = await mountHero({
+      slides: [{
+        image: { nodeId: 'slide1-image', image: makeResolvedImage('media/demo/uploads/hero-charging.avif') },
+        secondaryButton: { nodeId: 'slide1-secondaryButton', label: 'Buying guides', to: '/blog' },
+      }],
+    })
+
+    const link = wrapper.get('a[href="/blog"]')
+    expect(link.text()).toBe('Buying guides')
+    expect(column(link)).not.toBeNull()
+    expect(column(link)).not.toBe(column(wrapper.get('img')))
+  })
 })
 
 describe('PageSectionHeroCarousel images', () => {
@@ -300,9 +382,9 @@ describe('PageSectionHeroCarousel images', () => {
   it('describes a slide by its image, else its heading, and a decorative one by nothing', async () => {
     const wrapper = await mountHero({
       slides: [
-        { image: makeResolvedImage(DESK, 'Ένας φορτιστής'), heading: 'Γρήγορη φόρτιση' },
-        { image: makeResolvedImage(DESK), heading: 'Ακουστικά' },
-        { image: makeResolvedImage(DESK, 'Ένας φορτιστής'), heading: 'Διακοσμητικό', imageDecorative: true },
+        { image: { image: makeResolvedImage(DESK, 'Ένας φορτιστής') }, heading: 'Γρήγορη φόρτιση' },
+        { image: { image: makeResolvedImage(DESK) }, heading: 'Ακουστικά' },
+        { image: { image: makeResolvedImage(DESK, 'Ένας φορτιστής'), decorative: true }, heading: 'Διακοσμητικό' },
       ],
     })
 
@@ -310,7 +392,7 @@ describe('PageSectionHeroCarousel images', () => {
   })
 
   it('keeps the copy of a slide whose image is gone, with no picture and no placeholder', async () => {
-    const wrapper = await mountHero({ slides: [{ image: { status: 'missing' }, heading: 'Γρήγορη φόρτιση', ctaText: 'Αγορά', ctaLink: '/products' }] })
+    const wrapper = await mountHero({ slides: [{ image: { image: { status: 'missing' } }, heading: 'Γρήγορη φόρτιση', primaryButton: { label: 'Αγορά', to: '/products' } }] })
 
     expect(wrapper.get('h1').text()).toBe('Γρήγορη φόρτιση')
     expect(wrapper.find('img').exists()).toBe(false)
@@ -320,8 +402,8 @@ describe('PageSectionHeroCarousel images', () => {
   })
 
   it('leaves out a slide with neither an image nor copy, and the band with it when none is left', async () => {
-    const mixed = await mountHero({ slides: [{ image: { status: 'failed' } }, { image: makeResolvedImage(DESK), heading: 'Ακουστικά' }] })
-    const none = await mountHero({ slides: [{ image: { status: 'missing' } }] })
+    const mixed = await mountHero({ slides: [{ image: { image: { status: 'failed' } } }, { image: { image: makeResolvedImage(DESK) }, heading: 'Ακουστικά' }] })
+    const none = await mountHero({ slides: [{ image: { image: { status: 'missing' } } }] })
 
     expect(mixed.findAll('[data-slot="item"]')).toHaveLength(1)
     expect(mixed.findAll('img')).toHaveLength(1)
@@ -332,13 +414,13 @@ describe('PageSectionHeroCarousel images', () => {
 
   it('describes a slide by the image drawn on a phone, not the desk one', async () => {
     device.mobile.value = true
-    const wrapper = await mountHero({ slides: [{ image: makeResolvedImage(DESK, 'Στο γραφείο'), mobileImage: makeResolvedImage(PHONE, 'Στο κινητό'), heading: 'Φόρτιση' }] })
+    const wrapper = await mountHero({ slides: [{ image: { image: makeResolvedImage(DESK, 'Στο γραφείο'), mobileImage: makeResolvedImage(PHONE, 'Στο κινητό') }, heading: 'Φόρτιση' }] })
 
     expect(wrapper.get('img').attributes('alt')).toBe('Στο κινητό')
   })
 
   it('draws the phone image of a slide on a phone, else the desk one', async () => {
-    const slides = [{ image: makeResolvedImage(DESK), mobileImage: makeResolvedImage(PHONE) }]
+    const slides = [{ image: { image: makeResolvedImage(DESK), mobileImage: makeResolvedImage(PHONE) } }]
 
     const desk = await mountHero({ slides })
     device.mobile.value = true

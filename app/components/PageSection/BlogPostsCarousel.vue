@@ -25,7 +25,7 @@ const buttonElement = useButtonElement()
 const { isMobileOrTablet } = useDevice()
 
 /** "See all", the `seeAllButton` part: left empty, all posts, on the blog. */
-const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(props.surface), {
+const seeAll = computed(() => buttonElement(props.seeAllButton, bandButtonLook(props.surface), {
   label: t('all_posts'),
   to: localePath('blog'),
 }))

@@ -17,7 +17,7 @@
  * It renders the page's h1 (`HEADING_SECTION_TYPES`), both lines in one.
  * The picture is the hero's own, not a backdrop: an inline banner at its
  * own proportions, by the rule every hero follows for the phone version,
- * the description and the loading priority (`heroImage`, `heroImageAlt`,
+ * the description and the loading priority (`imagePartShown`, `imagePartAlt`,
  * `useLeadsPage`).
  *
  * `colorScheme` is the band's: `dark` and `light` hold it in both
@@ -34,14 +34,10 @@ const props = withDefaults(defineProps<{
   /** The heading's second line, in the accent. */
   headingAccent?: string
   subheading?: string
-  image?: ResolvedImage
-  mobileImage?: ResolvedImage
-  /** The picture is decoration: an explicit choice, so an empty description alone never means it. */
-  imageDecorative?: boolean
-  imageLink?: string
-  showSearch?: boolean
-  /** The search field's own question, in place of the store search's wording. */
-  searchPlaceholder?: string
+  /** The `image` part, read by `useHeroShowcase`. */
+  image?: ImageElementProps
+  /** The `search` part, read by `useHeroShowcase`. */
+  search?: SearchElementProps
   /** The `button` parts, read by `useHeroShowcase`. */
   primaryButton?: ButtonElementProps
   secondaryButton?: ButtonElementProps
@@ -51,14 +47,12 @@ const props = withDefaults(defineProps<{
   /** `bold`: the heavier, centred look (`PageSection/HeroShowcaseBold`). */
   look?: 'bold'
 }>(), {
-  showSearch: false,
   showAddToCart: true,
 })
 
-const linkTo = useLinkTo()
 const leadsPage = useLeadsPage()
 
-const { shown, alt, linkName, pictureLink, spotlight, search, buttons, hasHeading, hasCopy, twoColumns, hasContent }
+const { picture, shown, alt, linkName, pictureLink, spotlight, search, buttons, hasHeading, hasCopy, twoColumns, hasContent }
   = useHeroShowcase(props)
 
 /**
@@ -148,7 +142,8 @@ const searchField = useSearchFieldPart()
       <component
         :is="pictureFrame"
         v-if="shown"
-        :to="pictureLink ? linkTo(pictureLink) : undefined"
+        v-bind="picture?.mark"
+        :to="pictureLink"
         :aria-label="pictureLink && !alt ? linkName : undefined"
         class="
           block overflow-hidden rounded-lg border border-default
@@ -172,6 +167,7 @@ const searchField = useSearchFieldPart()
       <!-- Measured like the search band's field. -->
       <div
         v-if="search"
+        v-bind="search.mark"
         class="
           w-full max-w-2xl
           lg:col-start-1 lg:row-start-2 lg:mt-7
@@ -179,7 +175,7 @@ const searchField = useSearchFieldPart()
       >
         <component
           :is="searchField.component"
-          v-bind="searchField.props({ placeholder: searchPlaceholder })"
+          v-bind="searchField.props({ placeholder: search.placeholder })"
         />
       </div>
 

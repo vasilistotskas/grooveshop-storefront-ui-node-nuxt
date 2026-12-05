@@ -1,14 +1,13 @@
-/** What a `hero_showcase` section is given: its settings, resolved. */
+/** What a `hero_showcase` section is given: its settings and static parts, resolved. */
 export interface HeroShowcaseInput {
   eyebrow?: string
   heading?: string
   headingAccent?: string
   subheading?: string
-  image?: ResolvedImage
-  mobileImage?: ResolvedImage
-  imageDecorative?: boolean
-  imageLink?: string
-  showSearch?: boolean
+  /** The `image` part (`hero_showcase`'s `static`). */
+  image?: ImageElementProps
+  /** The `search` part (`hero_showcase`'s `static`). */
+  search?: SearchElementProps
   /** The `button` parts (`hero_showcase`'s `static`). */
   primaryButton?: ButtonElementProps
   secondaryButton?: ButtonElementProps
@@ -25,19 +24,23 @@ export interface HeroShowcaseInput {
  * A store without a catalogue gets no search and no product.
  */
 export function useHeroShowcase(props: HeroShowcaseInput) {
+  const imageElement = useImageElement()
+  const searchElement = useSearchElement()
   const buttonElement = useButtonElement()
   const { isMobileOrTablet } = useDevice()
   const catalogueEnabled = useStoreFeature('catalogue')
 
+  const picture = computed(() => imageElement(props.image))
+
   /** The picture a hero shows on this device, with the size a media asset carries, so its box is reserved before it loads. */
   const shown = computed(() => {
-    const image = heroImage(props, isMobileOrTablet.value)
-    return image?.width && image.height ? { ...image, width: image.width, height: image.height } : undefined
+    const asset = imagePartShown(picture.value, isMobileOrTablet.value)
+    return asset?.width && asset.height ? { ...asset, width: asset.width, height: asset.height } : undefined
   })
 
   const headingText = computed(() => [props.heading, props.headingAccent].filter(Boolean).join(' '))
 
-  const alt = computed(() => heroImageAlt(props, shown.value, headingText.value))
+  const alt = computed(() => imagePartAlt(picture.value, shown.value, headingText.value))
 
   /**
    * What the picture's link is called: the picture's description, else the
@@ -46,20 +49,20 @@ export function useHeroShowcase(props: HeroShowcaseInput) {
    * heading the link would have no name (WCAG 2.4.4, 4.1.2), so the picture is
    * then not a link.
    */
-  const linkName = computed(() => heroImageAlt({ ...props, imageDecorative: false }, shown.value, headingText.value))
-  const pictureLink = computed(() => (props.imageLink && linkName.value ? props.imageLink : undefined))
+  const linkName = computed(() => shown.value?.alt || picture.value?.image?.alt || headingText.value)
+  const pictureLink = computed(() => (picture.value?.link && linkName.value ? picture.value.link : undefined))
 
   const spotlight = computed(() =>
     catalogueEnabled.value && props.product?.status === 'ok' ? props.product.value : undefined,
   )
 
-  const search = computed(() => !!props.showSearch && catalogueEnabled.value)
+  const search = computed(() => (catalogueEnabled.value ? searchElement(props.search) : undefined))
 
   /** The main button solid and the second outlined, both in the secondary colour at the largest size, unless the merchant chose otherwise. */
-  const buttons = computed(() => [
-    buttonElement('primaryButton', props.primaryButton, { color: 'secondary', variant: 'solid', size: 'xl' }),
-    buttonElement('secondaryButton', props.secondaryButton, { color: 'secondary', variant: 'outline', size: 'xl' }),
-  ].filter(button => button !== undefined))
+  const buttons = computed(() => ([
+    ['primaryButton', buttonElement(props.primaryButton, { color: 'secondary', variant: 'solid', size: 'xl' })],
+    ['secondaryButton', buttonElement(props.secondaryButton, { color: 'secondary', variant: 'outline', size: 'xl' })],
+  ] as const).flatMap(([slot, button]) => button ? [{ ...button, slot }] : []))
 
   const hasHeading = computed(() => !!(props.heading || props.headingAccent))
   const hasCopy = computed(() => hasHeading.value || !!props.eyebrow || !!props.subheading)
@@ -68,7 +71,7 @@ export function useHeroShowcase(props: HeroShowcaseInput) {
   const twoColumns = computed(() => !!shown.value || !!spotlight.value)
 
   /** A hero with nothing to show is not a band. */
-  const hasContent = computed(() => hasCopy.value || twoColumns.value || search.value || buttons.value.length > 0)
+  const hasContent = computed(() => hasCopy.value || twoColumns.value || !!search.value || buttons.value.length > 0)
 
-  return { shown, alt, linkName, pictureLink, spotlight, search, buttons, hasHeading, hasCopy, twoColumns, hasContent }
+  return { picture, shown, alt, linkName, pictureLink, spotlight, search, buttons, hasHeading, hasCopy, twoColumns, hasContent }
 }

@@ -67,7 +67,7 @@ const allPostsLink = computed(() => {
  * `allPostsLink` goes. The feature card draws it as its own button, neutral and
  * solid at the largest size; the band in its heading row.
  */
-const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, props.layout === 'feature'
+const seeAll = computed(() => buttonElement(props.seeAllButton, props.layout === 'feature'
   ? { color: 'neutral', variant: 'solid', size: 'xl' }
   : bandButtonLook(props.surface, props.look), { label: t('all_posts'), to: allPostsLink.value }))
 

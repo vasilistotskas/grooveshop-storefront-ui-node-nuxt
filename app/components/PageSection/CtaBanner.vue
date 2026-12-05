@@ -47,7 +47,7 @@ const isDarkBackground = computed(() =>
   && relativeLuminance(copyColor.value) > relativeLuminance(props.backgroundColor),
 )
 
-const button = computed(() => buttonElement('primaryButton', props.primaryButton, {
+const button = computed(() => buttonElement(props.primaryButton, {
   color: isDarkBackground.value ? 'neutral' : 'secondary',
   variant: 'solid',
   size: 'xl',

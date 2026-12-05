@@ -27,7 +27,7 @@ const props = withDefaults(defineProps<{
 const buttonElement = useButtonElement()
 
 /** "See all", the `seeAllButton` part: the band gives it no wording or link of its own. */
-const seeAll = computed(() => buttonElement('seeAllButton', props.seeAllButton, bandButtonLook(undefined)))
+const seeAll = computed(() => buttonElement(props.seeAllButton, bandButtonLook(undefined)))
 </script>
 
 <template>

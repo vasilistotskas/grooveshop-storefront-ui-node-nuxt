@@ -130,6 +130,15 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
     }
   }
 
+  for (const [slot, drawn] of Object.entries(config.editor?.partSettings ?? {})) {
+    if (!slots.has(slot)) {
+      fail(`editor.partSettings names "${slot}", which is not a static slot`)
+    }
+    if (drawn.length === 0 || new Set(drawn).size !== drawn.length) {
+      fail(`editor.partSettings.${slot} must be a non-empty list of distinct settings`)
+    }
+  }
+
   return {
     ...config,
     translatable: config.translatable ?? [],

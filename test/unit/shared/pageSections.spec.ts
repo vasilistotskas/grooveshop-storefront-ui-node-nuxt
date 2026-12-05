@@ -47,7 +47,7 @@ describe('pageSections', () => {
 
   it('takes the title from the first hero that draws a heading', () => {
     expect(sectionsHeadingText([
-      { componentType: 'hero_showcase', props: { showSearch: 'true' } },
+      { componentType: 'hero_showcase', props: { search: {} } },
       { componentType: 'hero_banner', props: { heading: 'Charge fast' } },
     ])).toBe('Charge fast')
   })

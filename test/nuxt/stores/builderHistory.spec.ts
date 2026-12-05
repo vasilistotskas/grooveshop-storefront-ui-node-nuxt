@@ -17,7 +17,21 @@ mockNuxtImport('$api', () => api)
 
 const HOME = 'template:home'
 const url = `/api/builder/documents/${encodeURIComponent(HOME)}`
-const DRAFT = { sections: { a: { type: 'hero_banner@4', settings: {} } }, order: ['a'] }
+const DRAFT = {
+  sections: {
+    a: {
+      type: 'hero_banner@5',
+      settings: {},
+      blocks: {
+        'a-primaryButton': { type: 'button@1', settings: {} },
+        'a-secondaryButton': { type: 'button@1', settings: {} },
+        'a-image': { type: 'image@1', settings: {} },
+      },
+      blockOrder: ['a-primaryButton', 'a-secondaryButton', 'a-image'],
+    },
+  },
+  order: ['a'],
+}
 const OLD_DRAFT = { sections: { b: { type: 'products_grid@5', settings: { products: { mode: 'filter', ordering: 'newest', limit: 8 } }, blocks: { 'b-seeAllButton': { type: 'button@1', settings: {} } }, blockOrder: ['b-seeAllButton'] } }, order: ['b'] }
 
 const envelope = (draftRevision: number, draft: unknown, hasUnpublishedChanges: boolean): DocumentDetail => ({
