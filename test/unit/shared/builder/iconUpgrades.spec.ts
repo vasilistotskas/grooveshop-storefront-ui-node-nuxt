@@ -23,8 +23,8 @@ describe('upgradeIconSetting', () => {
 })
 
 /**
- * A trust badge needs a mark (an image or an icon): when the
- * icon left out was its only one, the badge's preset icon takes its place,
+ * A trust badge needs a mark (an image or an icon): when an upgrade leaves it
+ * with neither, the badge's preset icon takes its place,
  * and the badge still passes its block's rule rather than being left off the
  * page (PR 475 review).
  */
@@ -46,5 +46,12 @@ describe('the trust badge’s icon upgrade', () => {
 
   it('keeps a listed icon as it is', () => {
     expect(upgrade({ settings: { kind: 'shipping', label: 'ACS', icon: 'i-heroicons-truck' } }).settings).toEqual({ kind: 'shipping', label: 'ACS', icon: 'i-heroicons-truck' })
+  })
+
+  it('gives a badge whose only mark was its old picture address its preset icon when the address leaves (storefront 582 review)', () => {
+    const upgraded = upgradeNode({ type: 'trust_badge@2', settings: { kind: 'payment', label: 'Visa', imageUrl: 'https://example.com/visa.png' } }, trustBadge, 'node')
+
+    expect(upgraded.settings).toEqual({ kind: 'payment', label: 'Visa', icon: 'i-lucide-shield-check' })
+    expect(trustBadge.schema.safeParse(upgraded.settings).success).toBe(true)
   })
 })

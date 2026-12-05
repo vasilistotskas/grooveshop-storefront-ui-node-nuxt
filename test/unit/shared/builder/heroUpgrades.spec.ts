@@ -14,7 +14,7 @@ const upgraded = (settings: Record<string, unknown>) => {
   return { node, parsed: slide.schema.safeParse(node.settings) }
 }
 
-describe('hero_slide, version 1 to 2', () => {
+describe('hero_slide, from version 1 to the current one', () => {
   it('names the product a slide shows as a product, and keeps the rest, which a store may translate', () => {
     const { node, parsed } = upgraded({ image: 1, heading: 'Φόρτιση', productId: 7 })
 

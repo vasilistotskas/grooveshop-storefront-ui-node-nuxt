@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-/** The badge's own icon: its preset's, and the mark its upgrade gives a badge whose only one was an icon off the list. */
+/** The badge's own icon: its preset's, and the mark its upgrades give a badge left with neither a picture nor an icon. */
 const TRUST_BADGE_ICON: BuilderIcon = 'i-lucide-shield-check'
 
 /** One mark of a trust row: how you pay, who delivers, or that the store answers agents. */
@@ -19,7 +19,7 @@ export default defineBlock({
     // The rule is stated in the catalogue too, so Django refuses it on save.
     .refine(badge => badge.image !== undefined || Boolean(badge.icon), { message: 'needs image or icon' })
     .meta({ anyOf: [{ required: ['image'] }, { required: ['icon'] }] }),
-  upgrade: { 1: upgradeIconSettingKeepingAMark(TRUST_BADGE_ICON), 2: upgradeLeavingOut(['/imageUrl']) },
+  upgrade: { 1: keepingAMark(upgradeIconSetting, TRUST_BADGE_ICON), 2: keepingAMark(upgradeLeavingOut(['/imageUrl']), TRUST_BADGE_ICON) },
   translatable: ['/label'],
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { kind: 'custom', icon: TRUST_BADGE_ICON } }],
   editor: { title: ['label'] },
