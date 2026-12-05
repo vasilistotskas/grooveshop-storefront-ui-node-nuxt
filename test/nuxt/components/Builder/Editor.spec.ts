@@ -26,6 +26,8 @@ import assistantSource from '~/components/Builder/Assistant.vue?raw'
 import newPageSource from '~/components/Builder/NewPage.vue?raw'
 import pageSettingsSource from '~/components/Builder/PageSettings.vue?raw'
 import { useBuilderAssistantStore } from '~/stores/builderAssistant'
+import type { PublishProblem } from '~~/shared/openapi/types.gen'
+import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 
 /**
  * The page editor around a signed-in staff member: it opens the page the
@@ -303,11 +305,11 @@ describe('the preview', () => {
 
   describe('when the store refuses a save for the page as a whole', () => {
     const DRAFT = `${documentUrl('template:home')}/draft`
-    const TOO_MANY_LISTS = { path: '', code: 'too_many_queries', message: 'The document asks for too many lists.', document: null, params: null }
+    const TOO_MANY_LISTS = makeBuilderProblem({ path: '', code: 'too_many_queries', message: 'The document asks for too many lists.', document: null, params: null })
 
     /** Moves the hero, so the page is saved and the store refuses it with `errors`. */
-    async function refuse(wrapper: Awaited<ReturnType<typeof openWithCanvas>>, errors: readonly Record<string, unknown>[]) {
-      api.routes({ [DRAFT]: failWith(400, { code: 'invalid_document', detail: 'x', errors }) })
+    async function refuse(wrapper: Awaited<ReturnType<typeof openWithCanvas>>, errors: PublishProblem[]) {
+      api.routes({ [DRAFT]: failWith(400, makeBuilderDocumentInvalidError(errors)) })
       await wrapper.get('button[aria-label="Μετακίνηση κάτω"]').trigger('click')
       useBuilderAutosaveStore().flush()
       await flushPromises()
@@ -329,8 +331,8 @@ describe('the preview', () => {
       const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
 
       await refuse(wrapper, [
-        { path: '', code: 'document_too_large', message: 'Το έγγραφο είναι πολύ μεγάλο.', document: null, params: null },
-        { path: '/sections/hero/settings/heading', code: 'invalid_settings', message: 'Πολύ μεγάλο.', document: null, params: null },
+        makeBuilderProblem({ path: '', code: 'document_too_large', message: 'Το έγγραφο είναι πολύ μεγάλο.', document: null, params: null }),
+        makeBuilderProblem({ path: '/sections/hero/settings/heading', code: 'invalid_settings', message: 'Πολύ μεγάλο.', document: null, params: null }),
       ])
 
       const texts = componentTexts(canvasSource, 'Canvas.vue')
@@ -882,11 +884,9 @@ describe('editing the structure of a page', () => {
         [CHECK_URL]: CHECK_OK,
         '/api/builder/presence': NOBODY_ELSE,
         [SCHEDULES_URL]: NO_SCHEDULES,
-        [PUBLISH_URL]: failWith(400, {
-          code: 'invalid_document',
-          detail: 'x',
-          errors: [{ document: 'template:home', path: '/sections/grid/settings/ctaLink', code: 'reference_not_found', message: 'Το προϊόν 12 δεν υπάρχει σε αυτό το κατάστημα.' }],
-        }),
+        [PUBLISH_URL]: failWith(400, makeBuilderDocumentInvalidError([
+          makeBuilderProblem({ document: 'template:home', path: '/sections/grid/settings/ctaLink', code: 'reference_not_found', message: 'Το προϊόν 12 δεν υπάρχει σε αυτό το κατάστημα.', params: null }),
+        ])),
       })
       const wrapper = await open()
 
@@ -907,7 +907,7 @@ describe('editing the structure of a page', () => {
         [CHECK_URL]: CHECK_OK,
         '/api/builder/presence': NOBODY_ELSE,
         [SCHEDULES_URL]: NO_SCHEDULES,
-        [DRAFT_URL]: failWith(400, { code: 'invalid_document', detail: 'x', errors: [{ document: null, path: '/sections/hero', code: 'invalid', message: 'Όχι.' }] }),
+        [DRAFT_URL]: failWith(400, makeBuilderDocumentInvalidError([makeBuilderProblem({ document: null, path: '/sections/hero', code: 'invalid', message: 'Όχι.', params: null })])),
         [PUBLISH_URL]: RELEASE,
       })
       const wrapper = await open(HERO)
@@ -1393,11 +1393,9 @@ describe('editing the structure of a page', () => {
         [documentUrl('template:home')]: HOME,
         [documentUrl('group:header')]: HEADER,
         [documentUrl('group:footer')]: FOOTER,
-        [DRAFT_URL]: failWith(400, {
-          code: 'invalid_document',
-          detail: 'x',
-          errors: [{ document: null, path: '/sections/hero/settings/heading', code: 'invalid_settings', message: 'Δεν επιτρέπεται εδώ.' }],
-        }),
+        [DRAFT_URL]: failWith(400, makeBuilderDocumentInvalidError([
+          makeBuilderProblem({ document: null, path: '/sections/hero/settings/heading', code: 'invalid_settings', message: 'Δεν επιτρέπεται εδώ.', params: null }),
+        ])),
       })
       const wrapper = await open(HERO)
 
@@ -2104,7 +2102,7 @@ describe('the store\'s own pages', () => {
   })
 
   it('says in the store\'s words why it made no page, past the store\'s limit', async () => {
-    const refusal = { detail: 'The document has problems that must be fixed first.', code: 'invalid_document', errors: [{ document: null, path: '', code: 'too_many_pages', message: 'Ένα κατάστημα έχει έως 100 σελίδες.', params: null }] }
+    const refusal = makeBuilderDocumentInvalidError([makeBuilderProblem({ document: null, code: 'too_many_pages', message: 'Ένα κατάστημα έχει έως 100 σελίδες.', params: null })])
     serve({ [`${documentUrl('page:one-more')}/draft`]: failWith(400, refusal) })
     const wrapper = await open()
 
@@ -2136,7 +2134,7 @@ describe('the store\'s own pages', () => {
   })
 
   it('says why the store kept a page another links to, and keeps it open', async () => {
-    const refusal = { detail: 'The document is not valid.', code: 'invalid_document', errors: [{ document: null, path: '', code: 'page_in_use', message: 'Αυτή τη σελίδα τη συνδέει η Αρχική σελίδα.', params: null }] }
+    const refusal = makeBuilderDocumentInvalidError([makeBuilderProblem({ document: null, message: 'Αυτή τη σελίδα τη συνδέει η Αρχική σελίδα.', params: null })])
     serve({ [documentUrl('page:summer-sale')]: (_url: string, options?: { method?: string }) => options?.method === 'DELETE' ? failWith(400, refusal)() : ABOUT })
     const wrapper = await open('/_builder?doc=page:summer-sale&panel=page')
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/builder/documents/[key]/index.delete'
 import { BUILDER_STAFF_TOKEN, signInBuilderStaff } from '~~/test/helpers/builderStaff'
 import { backend, callRoute, jsonResponse } from '~~/test/helpers/nitro'
+import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 
 const route = '/api/builder/documents/:key'
 
@@ -52,7 +53,7 @@ describe('DELETE /api/builder/documents/<key>', () => {
   })
 
   it.each([
-    [400, { detail: 'The document is not valid.', code: 'invalid_document', errors: [{ document: null, path: '', code: 'page_in_use', message: 'This page is linked from template:home.', params: null }] }],
+    [400, makeBuilderDocumentInvalidError([makeBuilderProblem({ document: null, message: 'This page is linked from template:home.', params: null })])],
     [409, { detail: 'Someone else changed this document since you opened it.', code: 'revision_conflict', currentRevision: 4, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T10:05:00+02:00' }],
   ])('answers Django\'s %i as it is, for the editor to say why', async (status, body) => {
     const cookie = await signInBuilderStaff()

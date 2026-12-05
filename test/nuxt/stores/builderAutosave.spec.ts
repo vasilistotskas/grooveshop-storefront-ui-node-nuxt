@@ -6,7 +6,7 @@ import { useBuilderEditorStore } from '~/stores/builderEditor'
 import { setNodeHidden } from '~/utils/builderWorkingCopy'
 import { readBuilderRecovery } from '~/utils/builderRecovery'
 import { failWith } from '~~/test/helpers/api'
-import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
+import { makeBuilderDocumentInvalidError, makeBuilderDocumentRow, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 
 /**
  * The editor's autosave: a change waits out the autosave delay, then the
@@ -131,8 +131,8 @@ describe('the autosave', () => {
   it('says which problems Django found when it refuses the document', async () => {
     const editor = await openHome()
     const autosave = useBuilderAutosaveStore()
-    const errors = [{ path: '/sections/hero/settings/heading', code: 'invalid_settings', message: 'Too long.', document: null, params: null }]
-    api.routes({ [DRAFT]: failWith(400, { code: 'invalid_document', detail: 'x', errors }) })
+    const errors = [makeBuilderProblem({ path: '/sections/hero/settings/heading', code: 'invalid_settings', message: 'Too long.', document: null, params: null })]
+    api.routes({ [DRAFT]: failWith(400, makeBuilderDocumentInvalidError(errors)) })
 
     changeOnce(editor)
     await vi.advanceTimersByTimeAsync(BUILDER_AUTOSAVE_DELAY_MS)
@@ -146,7 +146,7 @@ describe('the autosave', () => {
 
     it.each([
       ['someone else saved first', 'conflict', () => failWith(409, conflict)],
-      ['Django refuses the document', 'invalid', () => failWith(400, { code: 'invalid_document', detail: 'x', errors: [] })],
+      ['Django refuses the document', 'invalid', () => failWith(400, makeBuilderDocumentInvalidError([]))],
     ])('keeps it in this browser when %s', async (_name, state, answer) => {
       const editor = await openHome()
       api.routes({ [DRAFT]: answer() })
@@ -396,7 +396,7 @@ describe('the autosave', () => {
     })
 
     it('answers that a document is not saved when Django refuses it', async () => {
-      api.routes({ [LIST]: [row], [DETAIL]: envelope(3), [DRAFT]: failWith(400, { code: 'invalid_document', detail: 'x', errors: [{ document: null, path: '/sections/hero', code: 'invalid', message: 'Bad.' }] }) })
+      api.routes({ [LIST]: [row], [DETAIL]: envelope(3), [DRAFT]: failWith(400, makeBuilderDocumentInvalidError([makeBuilderProblem({ document: null, path: '/sections/hero', code: 'invalid', message: 'Bad.', params: null })])) })
       const editor = await openHome()
       const autosave = useBuilderAutosaveStore()
       changeOnce(editor)

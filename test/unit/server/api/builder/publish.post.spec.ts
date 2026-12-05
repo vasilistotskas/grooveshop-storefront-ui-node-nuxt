@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/builder/publish.post'
 import { BUILDER_STAFF_TOKEN, signInBuilderStaff } from '~~/test/helpers/builderStaff'
 import { backend, callRoute, jsonResponse } from '~~/test/helpers/nitro'
+import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 
 const route = '/api/builder/publish'
 
@@ -73,11 +74,9 @@ describe('POST /api/builder/publish', () => {
 
   it('returns Django\'s refusal as it is, every problem with its document', async () => {
     const cookie = await signInBuilderStaff()
-    const refusal = {
-      code: 'invalid_document',
-      detail: 'The document has problems that must be fixed first.',
-      errors: [{ document: 'template:home', path: '/sections/hero/settings/ctaLink', code: 'reference_not_found', message: 'Product 12 does not exist in this store.' }],
-    }
+    const refusal = makeBuilderDocumentInvalidError([
+      makeBuilderProblem({ document: 'template:home', path: '/sections/hero/settings/ctaLink', code: 'reference_not_found', message: 'Product 12 does not exist in this store.', params: null }),
+    ])
     backend.replyOnce(jsonResponse(refusal, 400))
 
     const response = await publish({ documents: ['template:home'], revisions: { 'template:home': 5 } }, cookie)

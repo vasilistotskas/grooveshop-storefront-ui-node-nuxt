@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/builder/preview-links/index.post'
 import { BUILDER_STAFF_TOKEN, signInBuilderStaff } from '~~/test/helpers/builderStaff'
 import { backend, callRoute, jsonResponse } from '~~/test/helpers/nitro'
+import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 
 const route = '/api/builder/preview-links'
 
@@ -71,7 +72,7 @@ describe('POST /api/builder/preview-links', () => {
 
   it('answers the refusal of Django for an invalid draft as it is', async () => {
     const cookie = await signInBuilderStaff()
-    const body = { detail: 'The document is not valid.', code: 'invalid_document', errors: [{ path: '/sections/hero', code: 'invalid_settings', message: 'Too long.', document: 'template:home' }] }
+    const body = makeBuilderDocumentInvalidError([makeBuilderProblem({ document: 'template:home', path: '/sections/hero', code: 'invalid_settings', message: 'Too long.', params: null })])
     backend.replyOnce(jsonResponse(body, 400))
 
     const response = await make(cookie, { documents: ['template:home'], revisions: { 'template:home': 5 } })

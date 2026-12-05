@@ -3,6 +3,7 @@ import {
   builderDocumentAt,
   builderDocumentKey,
   builderDocumentPath,
+  builderLinkingDocuments,
   builderSharePath,
   builderSurfaceOf,
   hasBuilderCanvasMarker,
@@ -10,6 +11,8 @@ import {
   isBuilderSharePath,
   parseBuilderDocumentKey,
 } from '~~/shared/utils/builderEditor'
+import type { PublishProblem } from '~~/shared/openapi/types.gen'
+import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 
 describe('isBuilderEditorPath', () => {
   it.each(['/_builder', '/_builder/', '/en/_builder', '/el/_builder?ticket=abc'])('is true for the editor at %j', (path) => {
@@ -109,5 +112,33 @@ describe('builderDocumentAt', () => {
     ['/cart', undefined],
   ])('opens %j as %j', (path, key) => {
     expect(builderDocumentAt(path, keys)).toBe(key)
+  })
+})
+
+describe('builderLinkingDocuments', () => {
+  /** A refusal with `problems` as the app's `$api` throws it: Django's body in `data`. */
+  const refusalWith = (...problems: Partial<PublishProblem>[]) => ({ data: makeBuilderDocumentInvalidError(problems.map(makeBuilderProblem)) })
+
+  it('returns the linking document keys from a page_in_use problem, dropping empty entries', () => {
+    expect(builderLinkingDocuments(refusalWith({}))).toEqual(['group:header', 'template:home'])
+    expect(builderLinkingDocuments(refusalWith({ params: { documents: ',group:header,,template:home,' } }))).toEqual(['group:header', 'template:home'])
+  })
+
+  it('returns undefined for another problem code', () => {
+    expect(builderLinkingDocuments(refusalWith({ code: 'too_many_pages', message: 'Too many pages.', params: { documents: 'template:home' } }))).toBeUndefined()
+  })
+
+  it('returns undefined when the page_in_use problem carries no params or no documents', () => {
+    expect(builderLinkingDocuments(refusalWith({ params: null }))).toBeUndefined()
+    expect(builderLinkingDocuments(refusalWith({ params: undefined }))).toBeUndefined()
+    expect(builderLinkingDocuments(refusalWith({ params: { documents: '' } }))).toBeUndefined()
+  })
+
+  it.each([
+    ['an Error instance', new Error('network down')],
+    ['null', null],
+    ['a non-builder API body', { data: { detail: 'Bad request.', code: 'bad_request' } }],
+  ])('returns undefined for a non-API or non-builder error (%s)', (_label, error) => {
+    expect(builderLinkingDocuments(error)).toBeUndefined()
   })
 })

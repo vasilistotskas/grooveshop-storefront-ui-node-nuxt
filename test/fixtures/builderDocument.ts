@@ -1,4 +1,4 @@
-import type { DocumentList } from '~~/shared/openapi/types.gen'
+import type { BuilderDocumentInvalidError, DocumentList, PublishProblem } from '~~/shared/openapi/types.gen'
 import { parseBuilderDocumentKey } from '~~/shared/utils/builderEditor'
 
 /**
@@ -22,4 +22,32 @@ export function makeBuilderDocumentRow(overrides: Partial<DocumentList> = {}): D
     hasUnpublishedChanges: false,
     ...overrides,
   }
+}
+
+/**
+ * One problem of a refused builder document (`PublishProblem`), valid against
+ * the generated `zPublishProblem`.
+ *
+ * Defaults: Django keeping `page:summer-sale` because the header group and the
+ * home template link to it (`page_in_use`, the linking keys in
+ * `params.documents`). An override replaces a field.
+ */
+export function makeBuilderProblem(overrides: Partial<PublishProblem> = {}): PublishProblem {
+  return {
+    document: 'page:summer-sale',
+    path: '',
+    code: 'page_in_use',
+    message: 'Other pages or menus link to this page.',
+    params: { documents: 'group:header,template:home' },
+    ...overrides,
+  }
+}
+
+/**
+ * Django's refusal of a builder document (`400`, `BuilderDocumentInvalidError`),
+ * valid against the generated `zBuilderDocumentInvalidError`, holding
+ * `errors` (by default the one `makeBuilderProblem()`).
+ */
+export function makeBuilderDocumentInvalidError(errors: PublishProblem[] = [makeBuilderProblem()]): BuilderDocumentInvalidError {
+  return { detail: 'The document is not valid.', code: 'invalid_document', errors }
 }

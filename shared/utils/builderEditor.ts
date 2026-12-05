@@ -100,3 +100,17 @@ export function builderRefusalOf(error: unknown): string | undefined {
   const body = zBuilderDocumentInvalidError.safeParse((error as { data?: unknown } | null)?.data)
   return body.success ? body.data.errors[0]?.message : undefined
 }
+
+/**
+ * The document keys Django named on a `page_in_use` refusal (a delete
+ * blocked because other pages or menus link to the page), from the first
+ * such problem's `params.documents`. Undefined for any other error or when
+ * no linking documents were named.
+ */
+export function builderLinkingDocuments(error: unknown): string[] | undefined {
+  const body = zBuilderDocumentInvalidError.safeParse((error as { data?: unknown } | null)?.data)
+  if (!body.success) return undefined
+  const raw = body.data.errors.find(problem => problem.code === 'page_in_use')?.params?.documents
+  const keys = raw ? raw.split(',').filter(Boolean) : []
+  return keys.length ? keys : undefined
+}
