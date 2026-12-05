@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import MediaText from '~/components/PageSection/variants/ekfyseosfyteias/MediaText.vue'
 import { makeResolvedImage } from '~~/test/fixtures/media'
+import { setTenant } from '~~/test/helpers/tenant'
 
 /**
  * The split band. The body is plain text: blank lines make paragraphs
@@ -13,7 +14,7 @@ const PROPS = {
   eyebrow: 'Ποιες είμαστε',
   heading: 'Γυναίκες της Φυτειάς, μαζί.',
   body: 'Η πρώτη παράγραφος, με μαρμελάδες.\n\nΗ δεύτερη παράγραφος, επίσης με μαρμελάδες.',
-  image: makeResolvedImage('https://assets.example.test/team.jpg'),
+  image: makeResolvedImage('media/demo/uploads/team.jpg'),
   note: 'Στον πάγκο μας, στη γιορτή του κάστανου.',
   ctaText: 'Η ιστορία μας',
   ctaLink: '/about',
@@ -23,6 +24,9 @@ const mountSplit = (props: Record<string, unknown> = {}) =>
   mountSuspended(MediaText, { route: false, props: { ...PROPS, ...props } })
 
 describe('ekfyseosfyteias media_text', () => {
+  beforeEach(() => {
+    setTenant()
+  })
   it('draws the photo with its caption, the h2, and the call to action as a link', async () => {
     const wrapper = await mountSplit()
 
@@ -37,7 +41,7 @@ describe('ekfyseosfyteias media_text', () => {
 
   it('gives a decorative photograph an empty alt, and names a described one by its asset', async () => {
     const decorative = await mountSplit({ imageDecorative: true })
-    const described = await mountSplit({ image: makeResolvedImage('https://assets.example.test/team.jpg', 'Η ομάδα') })
+    const described = await mountSplit({ image: makeResolvedImage('media/demo/uploads/team.jpg', 'Η ομάδα') })
 
     expect(decorative.find('img').attributes('alt')).toBe('')
     expect(described.find('img').attributes('alt')).toBe('Η ομάδα')
@@ -45,7 +49,7 @@ describe('ekfyseosfyteias media_text', () => {
 
   it('hides the caption from screen readers only while it is the photograph\'s own description', async () => {
     const same = await mountSplit()
-    const described = await mountSplit({ image: makeResolvedImage('https://assets.example.test/team.jpg', 'Η ομάδα') })
+    const described = await mountSplit({ image: makeResolvedImage('media/demo/uploads/team.jpg', 'Η ομάδα') })
     const decorative = await mountSplit({ imageDecorative: true })
 
     expect(same.find('figcaption').attributes('aria-hidden')).toBe('true')

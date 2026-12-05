@@ -54,7 +54,7 @@ describe('pageSections', () => {
 
   it('counts a hero carousel only when its first slide has a heading', () => {
     const carousel = (props: unknown) => [{ componentType: 'hero_carousel', props }]
-    const image = makeResolvedImage('/a.jpg')
+    const image = makeResolvedImage('media/demo/uploads/a.jpg')
 
     expect(sectionsProvideHeading(carousel({ slides: [{ image, heading: 'Charge fast' }] })))
       .toBe(true)
@@ -64,14 +64,14 @@ describe('pageSections', () => {
     expect(sectionsProvideHeading(carousel({ slides: [{ image }] }))).toBe(false)
     expect(sectionsProvideHeading(carousel({ slides: [{ image, heading: '  ' }] }))).toBe(false)
     expect(sectionsProvideHeading(carousel({
-      slides: [{ image }, { image: makeResolvedImage('/b.jpg'), heading: 'Second' }],
+      slides: [{ image }, { image: makeResolvedImage('media/demo/uploads/b.jpg'), heading: 'Second' }],
     }))).toBe(false)
   })
 
   it('takes the page title from a hero carousel\'s first slide', () => {
     expect(sectionsHeadingText([
       { componentType: 'trust_badges', props: { heading: 'Not this one' } },
-      { componentType: 'hero_carousel', props: { slides: [{ image: makeResolvedImage('/a.jpg'), heading: ' Charge fast ' }] } },
+      { componentType: 'hero_carousel', props: { slides: [{ image: makeResolvedImage('media/demo/uploads/a.jpg'), heading: ' Charge fast ' }] } },
     ])).toBe('Charge fast')
   })
 

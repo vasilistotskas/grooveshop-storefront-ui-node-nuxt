@@ -30,16 +30,10 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
  * photograph's 16/9 box, a 390px viewport clipped the eyebrow and both
  * CTAs (219px of box for more than 219px of copy, measured on the demo
  * store). The panel has no fixed height, so nothing can be cut off.
- *
- * Artwork is given as an absolute URL rather than the tenant-relative
- * `media/<schema>/...` a real section carries: the mediaStream provider
- * throws without `NUXT_PUBLIC_MEDIA_STREAM_PATH`, which the test
- * environment does not set. What is under test is the slide contract,
- * not URL resolution.
  */
 const SLIDES = [
   {
-    image: makeResolvedImage('https://assets.example.test/hero-charging.avif', 'A charger and a power bank on a desk'),
+    image: makeResolvedImage('media/demo/uploads/hero-charging.avif', 'A charger and a power bank on a desk'),
     eyebrow: 'Charging',
     heading: 'Charge fast, once a day',
     subheading: 'Power banks, GaN chargers and cables that last.',
@@ -49,7 +43,7 @@ const SLIDES = [
     secondaryCtaLink: '/blog',
   },
   {
-    image: makeResolvedImage('https://assets.example.test/hero-audio.avif'),
+    image: makeResolvedImage('media/demo/uploads/hero-audio.avif'),
     heading: 'Earbuds that actually fit',
     ctaText: 'Shop audio',
     ctaLink: '/products',
@@ -255,7 +249,7 @@ describe('PageSectionHeroCarousel', () => {
     // their wording into the artwork: no panel, one link over the
     // picture.
     const wrapper = await mountHero({
-      artworks: [makeResolvedImage('https://assets.example.test/hero-charging.avif')],
+      artworks: [makeResolvedImage('media/demo/uploads/hero-charging.avif')],
       link: '/products',
     })
 
@@ -295,10 +289,11 @@ describe('PageSectionHeroCarousel', () => {
 })
 
 describe('PageSectionHeroCarousel images', () => {
-  const DESK = 'https://assets.example.test/desk.avif'
-  const PHONE = 'https://assets.example.test/phone.avif'
+  const DESK = 'media/demo/uploads/desk.avif'
+  const PHONE = 'media/demo/uploads/phone.avif'
 
   beforeEach(() => {
+    setTenant()
     device.mobile.value = false
   })
 

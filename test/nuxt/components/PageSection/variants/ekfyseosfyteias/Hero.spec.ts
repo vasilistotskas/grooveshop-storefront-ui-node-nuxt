@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import Hero from '~/components/PageSection/variants/ekfyseosfyteias/Hero.vue'
 import { makeResolvedImage } from '~~/test/fixtures/media'
+import { setTenant } from '~~/test/helpers/tenant'
 
 /**
  * One section type, three presentations, chosen by the props the section
@@ -17,7 +18,7 @@ const PROPS = {
   eyebrow: 'Κοινωνική Συνεταιριστική Επιχείρηση Γυναικών',
   heading: 'Ό,τι απλόχερα μας χαρίζει η φύση.',
   subheading: 'Έντεκα γυναίκες στη Φυτειά Ημαθίας.',
-  image: makeResolvedImage('https://assets.example.test/jars.jpg', 'Βάζα με μαρμελάδες'),
+  image: makeResolvedImage('media/demo/uploads/jars.jpg', 'Βάζα με μαρμελάδες'),
   ctaText: 'Δείτε το κελάρι μας',
   ctaLink: '/products',
   secondaryCtaText: 'Ποιες είμαστε',
@@ -28,6 +29,9 @@ const mountHero = (props: Record<string, unknown> = {}) =>
   mountSuspended(Hero, { route: false, props: { ...PROPS, ...props } })
 
 describe('ekfyseosfyteias hero_banner', () => {
+  beforeEach(() => {
+    setTenant()
+  })
   describe('with artwork and a light theme (the seal hero)', () => {
     it('is the page\'s h1, with the photo\'s own alt text', async () => {
       const wrapper = await mountHero()
@@ -83,7 +87,7 @@ describe('ekfyseosfyteias hero_banner', () => {
     })
 
     it('falls back to the heading as the photo\'s alt when none is given', async () => {
-      const wrapper = await mountHero({ image: makeResolvedImage('https://assets.example.test/jars.jpg') })
+      const wrapper = await mountHero({ image: makeResolvedImage('media/demo/uploads/jars.jpg') })
 
       expect(wrapper.find('img').attributes('alt')).toBe(PROPS.heading)
     })
