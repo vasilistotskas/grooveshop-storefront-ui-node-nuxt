@@ -3,7 +3,7 @@ import * as z from 'zod'
 /** The top of a page: one picture, one promise, one ask, with an optional proof row. */
 export default defineBlock({
   type: 'hero_banner',
-  version: 3,
+  version: 4,
   kinds: ['section'],
   schema: z.object({
     heading: builderField.text(200).optional(),
@@ -23,7 +23,11 @@ export default defineBlock({
     theme: z.enum(['light', 'dark']).optional(),
   }),
   translatable: ['/heading', '/subheading', '/eyebrow', '/ctaText', '/secondaryCtaText'],
-  upgrade: { 1: upgradeTitleIntoHeading, 2: upgradeLeavingOutDefaults({ '/decor': 'none', '/align': 'center', '/theme': 'auto' }) },
+  upgrade: {
+    1: upgradeTitleIntoHeading,
+    2: upgradeLeavingOutDefaults({ '/decor': 'none', '/align': 'center', '/theme': 'auto' }),
+    3: upgradeLeavingOut(['/imageUrl', '/mobileImageUrl', '/imageAlt']),
+  },
   limits: { maxBlocks: 4 },
   children: { allowed: ['stat'], maxDepth: 1 },
   childList: { stat: 'stats' },

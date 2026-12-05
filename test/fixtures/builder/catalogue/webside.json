@@ -1,5 +1,5 @@
 {
-  "hash": "4258b48b1ea78845",
+  "hash": "2ca9a8053be09a76",
   "blocks": [
     {
       "type": "about_content",
@@ -1691,9 +1691,9 @@
     },
     {
       "type": "gallery_image",
-      "version": 1,
+      "version": 2,
       "accepts": [
-        1
+        2
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1789,9 +1789,9 @@
     },
     {
       "type": "hero_banner",
-      "version": 3,
+      "version": 4,
       "accepts": [
-        3
+        4
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2254,9 +2254,9 @@
     },
     {
       "type": "hero_carousel",
-      "version": 2,
+      "version": 3,
       "accepts": [
-        2
+        3
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2825,9 +2825,9 @@
     },
     {
       "type": "hero_slide",
-      "version": 2,
+      "version": 3,
       "accepts": [
-        2
+        3
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3427,9 +3427,9 @@
     },
     {
       "type": "media_text",
-      "version": 3,
+      "version": 4,
       "accepts": [
-        3
+        4
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -5051,9 +5051,9 @@
     },
     {
       "type": "testimonial",
-      "version": 1,
+      "version": 2,
       "accepts": [
-        1
+        2
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -5268,9 +5268,9 @@
     },
     {
       "type": "trust_badge",
-      "version": 2,
+      "version": 3,
       "accepts": [
-        2
+        3
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",

@@ -3,7 +3,7 @@ import * as z from 'zod'
 /** One picture of a gallery, with the text a screen reader and a caption need. */
 export default defineBlock({
   type: 'gallery_image',
-  version: 1,
+  version: 2,
   kinds: ['block'],
   schema: z.object({
     image: builderField.ref('media', { onMissing: 'empty' }),
@@ -12,5 +12,6 @@ export default defineBlock({
     caption: builderField.text(200).optional(),
   }),
   translatable: ['/caption'],
+  upgrade: { 1: upgradeLeavingOut(['/src', '/alt']) },
   editor: { title: ['caption'] },
 })

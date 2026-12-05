@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { upgradeLeavingOutDefaults } from '~~/shared/builder/defaultUpgrades'
+import { upgradeLeavingOut, upgradeLeavingOutDefaults } from '~~/shared/builder/defaultUpgrades'
 
 /**
  * A choice that lost the value its section draws when it is left out: a
@@ -43,5 +43,43 @@ describe('upgradeLeavingOutDefaults', () => {
     expect(several({ settings: { layout: 'tiles' } })).toEqual({ settings: {} })
     expect(several({ settings: { layout: 'grid' } })).toEqual({ settings: {} })
     expect(several({ settings: { layout: 'slider' } })).toEqual({ settings: { layout: 'slider' } })
+  })
+})
+
+describe('upgradeLeavingOut', () => {
+  const drop = upgradeLeavingOut(['/imageUrl', '/images', '/alt'])
+
+  it('leaves out every named setting whatever its value, and keeps the rest', () => {
+    const body = {
+      settings: {
+        imageUrl: 'https://example.com/a.jpg',
+        images: ['https://example.com/1.jpg'],
+        alt: '',
+        image: 7,
+        heading: 'Νέα',
+      },
+    }
+
+    expect(drop(body)).toEqual({ settings: { image: 7, heading: 'Νέα' } })
+  })
+
+  it('leaves a node without any of the named settings unchanged', () => {
+    const body = { settings: { image: 7, heading: 'Νέα' } }
+
+    expect(drop(body)).toEqual(body)
+  })
+
+  it('keeps the rest of the node and touches nothing it was given', () => {
+    const body = {
+      settings: { imageUrl: 'https://example.com/a.jpg', image: 7 },
+      blocks: { a: { type: 'stat@1', settings: {} } },
+      blockOrder: ['a'],
+    }
+    const before = structuredClone(body)
+
+    const after = drop(body)
+
+    expect(after).toEqual({ settings: { image: 7 }, blocks: body.blocks, blockOrder: ['a'] })
+    expect(body).toEqual(before)
   })
 })

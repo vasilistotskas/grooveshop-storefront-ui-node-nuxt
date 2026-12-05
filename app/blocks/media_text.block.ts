@@ -3,7 +3,7 @@ import * as z from 'zod'
 /** A picture beside a text, with bullets and spec cards under it. `emphasis` is a substring of `body` set in the emphasis weight, not markup: an HTML setting would be an injection surface for one bold phrase. */
 export default defineBlock({
   type: 'media_text',
-  version: 3,
+  version: 4,
   kinds: ['section'],
   schema: z.object({
     surface: builderField.surface().optional(),
@@ -21,7 +21,11 @@ export default defineBlock({
     decor: z.enum(['orbs', 'gradient']).optional(),
   }),
   translatable: ['/heading', '/body', '/eyebrow', '/note', '/emphasis', '/ctaText'],
-  upgrade: { 1: upgradeTitleIntoHeading, 2: upgradeLeavingOutDefaults({ '/surface': 'default', '/imagePosition': 'left', '/decor': 'none' }) },
+  upgrade: {
+    1: upgradeTitleIntoHeading,
+    2: upgradeLeavingOutDefaults({ '/surface': 'default', '/imagePosition': 'left', '/decor': 'none' }),
+    3: upgradeLeavingOut(['/imageUrl']),
+  },
   limits: { maxBlocks: 10 },
   children: { allowed: ['bullet', 'spec_card'], maxDepth: 2 },
   childList: { bullet: 'bullets', spec_card: 'specs' },

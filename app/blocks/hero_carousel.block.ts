@@ -8,7 +8,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'hero_carousel',
-  version: 2,
+  version: 3,
   kinds: ['section'],
   schema: z.object({
     autoplayMs: z.union([z.literal(0), builderField.integer(3000, 15000)]).optional(),
@@ -17,7 +17,7 @@ export default defineBlock({
     mobileArtworks: z.array(builderField.ref('media', { onMissing: 'empty' })).max(10).optional(),
     link: builderField.link().optional(),
   }),
-  upgrade: { 1: upgradeLeavingOutDefaults({ '/aspect': 'wide' }) },
+  upgrade: { 1: upgradeLeavingOutDefaults({ '/aspect': 'wide' }), 2: upgradeLeavingOut(['/images', '/mobileImages']) },
   limits: { maxBlocks: 8 },
   children: { allowed: ['hero_slide'], maxDepth: 1 },
   childList: { hero_slide: 'slides' },

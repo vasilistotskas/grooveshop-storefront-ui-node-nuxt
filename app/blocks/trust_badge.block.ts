@@ -6,7 +6,7 @@ const TRUST_BADGE_ICON: BuilderIcon = 'i-lucide-shield-check'
 /** One mark of a trust row: how you pay, who delivers, or that the store answers agents. */
 export default defineBlock({
   type: 'trust_badge',
-  version: 2,
+  version: 3,
   kinds: ['block'],
   schema: z.object({
     kind: z.enum(['payment', 'shipping', 'ai', 'custom']),
@@ -19,7 +19,7 @@ export default defineBlock({
     // The rule is stated in the catalogue too, so Django refuses it on save.
     .refine(badge => badge.image !== undefined || Boolean(badge.icon), { message: 'needs image or icon' })
     .meta({ anyOf: [{ required: ['image'] }, { required: ['icon'] }] }),
-  upgrade: { 1: upgradeIconSettingKeepingAMark(TRUST_BADGE_ICON) },
+  upgrade: { 1: upgradeIconSettingKeepingAMark(TRUST_BADGE_ICON), 2: upgradeLeavingOut(['/imageUrl']) },
   translatable: ['/label'],
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { kind: 'custom', icon: TRUST_BADGE_ICON } }],
   editor: { title: ['label'] },

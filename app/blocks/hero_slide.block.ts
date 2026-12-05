@@ -3,7 +3,7 @@ import * as z from 'zod'
 /** One editorial slide of the hero carousel: artwork, its copy and its destination. */
 export default defineBlock({
   type: 'hero_slide',
-  version: 2,
+  version: 3,
   kinds: ['block'],
   schema: z.object({
     image: builderField.ref('media', { onMissing: 'empty' }),
@@ -21,6 +21,6 @@ export default defineBlock({
     product: builderField.ref('product', { onMissing: 'empty' }).optional(),
   }),
   translatable: ['/eyebrow', '/heading', '/subheading', '/ctaText', '/secondaryCtaText'],
-  upgrade: { 1: upgradeHeroSlide },
+  upgrade: { 1: upgradeHeroSlide, 2: upgradeLeavingOut(['/imageUrl', '/mobileImageUrl', '/alt']) },
   editor: { title: ['heading'] },
 })
