@@ -41,10 +41,9 @@ export function imagePartAlt(
 
 /**
  * The picture a hero shows on this device, by the rule every hero follows
- * (`hero_banner`, `hero_showcase`, each slide of `hero_carousel`): a phone or
- * tablet shows `mobileImage` when it is ready, since a phone frames a hero
- * differently from a desk; anything else, and a phone with no phone version,
- * shows `image`.
+ * (each slide of `hero_carousel`): a phone or tablet shows `mobileImage` when
+ * it is ready, since a phone frames a hero differently from a desk; anything
+ * else, and a phone with no phone version, shows `image`.
  */
 export function heroImage(
   hero: { image?: ResolvedImage, mobileImage?: ResolvedImage },

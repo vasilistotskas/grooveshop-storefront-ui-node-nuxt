@@ -18,14 +18,11 @@ const props = withDefaults(defineProps<{
   heading?: string
   subheading?: string
   eyebrow?: string
-  image?: ResolvedImage
-  mobileImage?: ResolvedImage
-  /** The picture is decoration: an explicit choice, so an empty description alone never means it. */
-  imageDecorative?: boolean
-  ctaText?: string
-  ctaLink?: string
-  secondaryCtaText?: string
-  secondaryCtaLink?: string
+  /** The `image` part (`hero_banner`'s `static`). */
+  image?: ImageElementProps
+  /** The `button` parts (`hero_banner`'s `static`). */
+  primaryButton?: ButtonElementProps
+  secondaryButton?: ButtonElementProps
   /** Proof under the copy — "500+ orders", "24h delivery". */
   stats?: Array<{ value: string, label: string }>
   overlayOpacity?: number
@@ -37,18 +34,23 @@ const props = withDefaults(defineProps<{
   theme: 'auto',
 })
 
-const linkTo = useLinkTo()
+const imageElement = useImageElement()
+const buttonElement = useButtonElement()
 const leadsPage = useLeadsPage()
 const { isMobileOrTablet } = useDevice()
 
-const shown = computed(() => heroImage(props, isMobileOrTablet.value))
+const picture = computed(() => imageElement('image', props.image))
+const shown = computed(() => imagePartShown(picture.value, isMobileOrTablet.value))
 
 const artwork = computed(() => shown.value?.path)
 
 /** Whether there is an image to draw: the one selected for this device, so a phone with only its own image still has one. */
 const hasImage = computed(() => !!artwork.value)
 
-const alt = computed(() => heroImageAlt(props, shown.value, props.heading || ''))
+const alt = computed(() => imagePartAlt(picture.value, shown.value, props.heading || ''))
+
+const primary = computed(() => buttonElement('primaryButton', props.primaryButton, { color: 'secondary', variant: 'solid', size: 'xl' }))
+const secondary = computed(() => buttonElement('secondaryButton', props.secondaryButton, { color: 'neutral', variant: 'outline', size: 'xl' }))
 
 /**
  * Copy over a photograph is light by default, because the overlay
@@ -92,6 +94,7 @@ const hasContent = computed(
   >
     <template v-if="hasImage">
       <ImgWithFallback
+        v-bind="picture?.mark"
         :src="artwork"
         :alt="alt"
         :width="isMobileOrTablet ? 768 : 1536"
@@ -183,25 +186,30 @@ const hasContent = computed(
       </p>
 
       <div
-        v-if="(ctaText && ctaLink) || (secondaryCtaText && secondaryCtaLink)"
+        v-if="primary || secondary"
         class="mt-2 flex flex-wrap gap-3"
         :class="centred && 'justify-center'"
       >
         <UButton
-          v-if="ctaText && ctaLink"
-          :to="linkTo(ctaLink)"
-          :label="ctaText"
-          color="secondary"
-          size="xl"
+          v-if="primary"
+          v-bind="primary.mark"
+          :to="primary.to"
+          :label="primary.label"
+          :color="primary.color"
+          :variant="primary.variant"
+          :size="primary.size"
+          :icon="primary.icon"
         />
         <UButton
-          v-if="secondaryCtaText && secondaryCtaLink"
-          :to="linkTo(secondaryCtaLink)"
-          :label="secondaryCtaText"
-          color="neutral"
-          variant="outline"
-          size="xl"
-          :class="inverted && `
+          v-if="secondary"
+          v-bind="secondary.mark"
+          :to="secondary.to"
+          :label="secondary.label"
+          :color="secondary.color"
+          :variant="secondary.variant"
+          :size="secondary.size"
+          :icon="secondary.icon"
+          :class="inverted && secondary.ownLook && `
             bg-transparent text-white ring-white/40
             hover:bg-white/10
           `"

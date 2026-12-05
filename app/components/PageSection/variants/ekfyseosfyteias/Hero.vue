@@ -36,37 +36,47 @@ const props = defineProps<{
   heading?: string
   subheading?: string
   eyebrow?: string
-  image?: ResolvedImage
-  /** The picture is decoration: an explicit choice, so an empty description alone never means it. */
-  imageDecorative?: boolean
-  ctaText?: string
-  ctaLink?: string
-  secondaryCtaText?: string
-  secondaryCtaLink?: string
+  /** The `image` part (`hero_banner`'s `static`). */
+  image?: ImageElementProps
+  /** The `button` parts (`hero_banner`'s `static`). */
+  primaryButton?: ButtonElementProps
+  secondaryButton?: ButtonElementProps
   stats?: Array<{ value: string, label: string }>
   decor?: 'none' | 'orbs' | 'gradient'
   theme?: 'light' | 'dark' | 'auto'
 }>()
 
 const leadsPage = useLeadsPage()
-const linkTo = useLinkTo()
+const { isMobileOrTablet } = useDevice()
+const imageElement = useImageElement()
+const buttonElement = useButtonElement()
 
-const picture = computed(() => readyImage(props.image))
+const picture = computed(() => imageElement('image', props.image))
+const shown = computed(() => imagePartShown(picture.value, isMobileOrTablet.value))
 
 /** The picture's description, else the heading. */
-const alt = computed(() => (props.imageDecorative ? '' : picture.value?.alt || props.heading || ''))
+const alt = computed(() => imagePartAlt(picture.value, shown.value, props.heading || ''))
 
 const presentation = computed(() => {
-  if (!picture.value) return 'page'
+  if (!shown.value) return 'page'
   return props.theme === 'dark' ? 'overlap' : 'seal'
 })
 
 const hasContent = computed(
-  () => !!picture.value || !!props.heading || !!props.subheading,
+  () => !!shown.value || !!props.heading || !!props.subheading,
 )
 
-const primary = computed(() => !!(props.ctaText && props.ctaLink))
-const secondary = computed(() => !!(props.secondaryCtaText && props.secondaryCtaLink))
+const primary = computed(() => buttonElement(
+  'primaryButton',
+  props.primaryButton,
+  presentation.value === 'overlap'
+    ? { color: 'neutral', variant: 'link', size: 'md' }
+    : { color: 'neutral', variant: 'solid', size: 'xl' },
+))
+const secondary = computed(() => buttonElement('secondaryButton', props.secondaryButton, { color: 'neutral', variant: 'outline', size: 'xl' }))
+
+/** The tenant's own link: the merchant chose neither colour, style, size nor icon. */
+const ownLink = (button: ButtonElement) => button.ownLook && button.ownSize && !button.icon
 </script>
 
 <template>
@@ -156,20 +166,42 @@ const secondary = computed(() => !!(props.secondaryCtaText && props.secondaryCta
           class="flex flex-wrap gap-3"
         >
           <PageSectionVariantsEkfyseosfyteiasLink
-            v-if="primary"
-            :to="linkTo(ctaLink!)"
+            v-if="primary && ownLink(primary)"
+            v-bind="primary.mark"
+            :to="primary.to"
             look="ink"
             arrow
           >
-            {{ ctaText }}
+            {{ primary.label }}
           </PageSectionVariantsEkfyseosfyteiasLink>
+          <UButton
+            v-else-if="primary"
+            v-bind="primary.mark"
+            :to="primary.to"
+            :label="primary.label"
+            :color="primary.color"
+            :variant="primary.variant"
+            :size="primary.size"
+            :icon="primary.icon"
+          />
           <PageSectionVariantsEkfyseosfyteiasLink
-            v-if="secondary"
-            :to="linkTo(secondaryCtaLink!)"
+            v-if="secondary && ownLink(secondary)"
+            v-bind="secondary.mark"
+            :to="secondary.to"
             look="outline"
           >
-            {{ secondaryCtaText }}
+            {{ secondary.label }}
           </PageSectionVariantsEkfyseosfyteiasLink>
+          <UButton
+            v-else-if="secondary"
+            v-bind="secondary.mark"
+            :to="secondary.to"
+            :label="secondary.label"
+            :color="secondary.color"
+            :variant="secondary.variant"
+            :size="secondary.size"
+            :icon="secondary.icon"
+          />
         </div>
       </div>
 
@@ -181,7 +213,8 @@ const secondary = computed(() => !!(props.secondaryCtaText && props.secondaryCta
           "
         >
           <ImgWithFallback
-            :src="picture?.path"
+            v-bind="picture?.mark"
+            :src="shown?.path"
             :alt="alt"
             :width="1080"
             :height="1080"
@@ -232,7 +265,8 @@ const secondary = computed(() => !!(props.secondaryCtaText && props.secondaryCta
          width the photograph is DRAWN at: on a phone the 360px-tall band
          covers ~800px of it, from a tablet on the full viewport. -->
     <ImgWithFallback
-      :src="picture?.path"
+      v-bind="picture?.mark"
+      :src="shown?.path"
       :alt="alt"
       sizes="xs:800px md:100vw lg:100vw xl:100vw xxl:100vw"
       class="block h-[clamp(360px,42vw,600px)] w-full object-cover"
@@ -274,12 +308,23 @@ const secondary = computed(() => !!(props.secondaryCtaText && props.secondaryCta
           {{ subheading }}
         </p>
         <PageSectionVariantsEkfyseosfyteiasLink
-          v-if="primary"
-          :to="linkTo(ctaLink!)"
+          v-if="primary && ownLink(primary)"
+          v-bind="primary.mark"
+          :to="primary.to"
           arrow
         >
-          {{ ctaText }}
+          {{ primary.label }}
         </PageSectionVariantsEkfyseosfyteiasLink>
+        <UButton
+          v-else-if="primary"
+          v-bind="primary.mark"
+          :to="primary.to"
+          :label="primary.label"
+          :color="primary.color"
+          :variant="primary.variant"
+          :size="primary.size"
+          :icon="primary.icon"
+        />
       </div>
     </div>
   </section>
@@ -328,20 +373,42 @@ const secondary = computed(() => !!(props.secondaryCtaText && props.secondaryCta
         class="flex flex-wrap gap-3"
       >
         <PageSectionVariantsEkfyseosfyteiasLink
-          v-if="primary"
-          :to="linkTo(ctaLink!)"
+          v-if="primary && ownLink(primary)"
+          v-bind="primary.mark"
+          :to="primary.to"
           look="ink"
           arrow
         >
-          {{ ctaText }}
+          {{ primary.label }}
         </PageSectionVariantsEkfyseosfyteiasLink>
+        <UButton
+          v-else-if="primary"
+          v-bind="primary.mark"
+          :to="primary.to"
+          :label="primary.label"
+          :color="primary.color"
+          :variant="primary.variant"
+          :size="primary.size"
+          :icon="primary.icon"
+        />
         <PageSectionVariantsEkfyseosfyteiasLink
-          v-if="secondary"
-          :to="linkTo(secondaryCtaLink!)"
+          v-if="secondary && ownLink(secondary)"
+          v-bind="secondary.mark"
+          :to="secondary.to"
           look="outline"
         >
-          {{ secondaryCtaText }}
+          {{ secondary.label }}
         </PageSectionVariantsEkfyseosfyteiasLink>
+        <UButton
+          v-else-if="secondary"
+          v-bind="secondary.mark"
+          :to="secondary.to"
+          :label="secondary.label"
+          :color="secondary.color"
+          :variant="secondary.variant"
+          :size="secondary.size"
+          :icon="secondary.icon"
+        />
       </div>
     </div>
   </section>

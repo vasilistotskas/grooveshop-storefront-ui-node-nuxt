@@ -55,10 +55,15 @@ const detail = <Draft>(key: string, kind: string, draft: Draft) => ({ ...row(key
 const HOME = detail('template:home', 'template', {
   sections: {
     hero: {
-      type: 'hero_banner@2',
+      type: 'hero_banner@5',
       settings: { heading: 'Ενέργεια για όλη τη μέρα' },
-      blocks: { s1: { type: 'stat@1', settings: { label: 'παραγγελίες', value: '2.500+' } } },
-      blockOrder: ['s1'],
+      blocks: {
+        's1': { type: 'stat@1', settings: { label: 'παραγγελίες', value: '2.500+' } },
+        'hero-primaryButton': { type: 'button@1', settings: {} },
+        'hero-secondaryButton': { type: 'button@1', settings: {} },
+        'hero-image': { type: 'image@1', settings: {} },
+      },
+      blockOrder: ['s1', 'hero-primaryButton', 'hero-secondaryButton', 'hero-image'],
     },
     grid: {
       type: 'products_grid@5',
@@ -655,7 +660,7 @@ describe('editing the structure of a page', () => {
       expect(cardNames()).toEqual(['Αριθμός'])
       card('Αριθμός').click()
       await flushPromises()
-      expect(useBuilderEditorStore().opened['template:home']!.copy.draft.sections.hero!.blockOrder).toHaveLength(2)
+      expect(useBuilderEditorStore().opened['template:home']!.copy.draft.sections.hero!.blockOrder).toHaveLength(5)
     })
 
     it('adds a section right below the selected one', async () => {
@@ -783,7 +788,9 @@ describe('editing the structure of a page', () => {
     it('lets a row be dropped beside its own siblings only, folding away the blocks while it is dragged', async () => {
       const wrapper = await open('/_builder?node=template:home/s1')
       const tree = pageTree(wrapper)
-      const [hero, stat, grid] = tree.rows()
+      const rows = tree.rows()
+      const [hero, stat] = rows
+      const grid = rows.find(row => row.textContent?.includes('Πλέγμα προϊόντων'))!
 
       tree.options.onStart!({ item: grid } as SortableEvent)
       await flushPromises()
@@ -1320,7 +1327,7 @@ describe('editing the structure of a page', () => {
 
       expect(wrapper.get('#builder-inspector-title').text()).toBe('Ενέργεια για όλη τη μέρα')
       expect((control(wrapper, 'Επικεφαλίδα').element as HTMLInputElement).value).toBe('Ενέργεια για όλη τη μέρα')
-      expect(wrapper.text()).toContain('Σύνδεσμος κουμπιού')
+      expect(wrapper.text()).toContain('Σκίαση εικόνας')
     })
 
     it('changes a setting as it is typed, and saves it', async () => {
@@ -2305,7 +2312,7 @@ describe('the assistant', () => {
     await flushPromises()
 
     const asks = wrapper.findAll('button').map(item => item.text()).filter(text => text !== '')
-    expect(asks).toEqual(expect.arrayContaining([assistantTexts.t('asks.shorter.label'), assistantTexts.t('asks.warmer.label'), assistantTexts.t('asks.ideas.label'), assistantTexts.t('asks.altText.label')]))
+    expect(asks).toEqual(expect.arrayContaining([assistantTexts.t('asks.shorter.label'), assistantTexts.t('asks.warmer.label'), assistantTexts.t('asks.ideas.label'), assistantTexts.t('asks.reorder.label')]))
     expect(wrapper.text()).toContain('Κεντρικό banner')
   })
 
@@ -2520,12 +2527,12 @@ describe('the assistant', () => {
   })
 
   it('shows a move into a new section with its Keep off and the name of what it needs, until the section is kept', async () => {
-    const { s1 } = HOME.draft.sections.hero.blocks
+    const { s1, ...heroParts } = HOME.draft.sections.hero.blocks
     const draft = {
       ...HOME.draft,
       sections: {
         ...HOME.draft.sections,
-        hero: { ...HOME.draft.sections.hero, blocks: undefined, blockOrder: undefined },
+        hero: { ...HOME.draft.sections.hero, blocks: heroParts, blockOrder: Object.keys(heroParts) },
         extra: { type: 'newsletter_signup@1', settings: {}, blocks: { s1 }, blockOrder: ['s1'] },
       },
       order: [...HOME.draft.order, 'extra'],

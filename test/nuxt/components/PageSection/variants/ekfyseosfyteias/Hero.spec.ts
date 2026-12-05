@@ -18,11 +18,9 @@ const PROPS = {
   eyebrow: 'Κοινωνική Συνεταιριστική Επιχείρηση Γυναικών',
   heading: 'Ό,τι απλόχερα μας χαρίζει η φύση.',
   subheading: 'Έντεκα γυναίκες στη Φυτειά Ημαθίας.',
-  image: makeResolvedImage('media/demo/uploads/jars.jpg', 'Βάζα με μαρμελάδες'),
-  ctaText: 'Δείτε το κελάρι μας',
-  ctaLink: '/products',
-  secondaryCtaText: 'Ποιες είμαστε',
-  secondaryCtaLink: '/about',
+  image: { image: makeResolvedImage('media/demo/uploads/jars.jpg', 'Βάζα με μαρμελάδες') },
+  primaryButton: { label: 'Δείτε το κελάρι μας', to: '/products' },
+  secondaryButton: { label: 'Ποιες είμαστε', to: '/about' },
 }
 
 const mountHero = (props: Record<string, unknown> = {}) =>
@@ -45,8 +43,8 @@ describe('ekfyseosfyteias hero_banner', () => {
 
       const links = wrapper.findAll('a').map(a => [a.text(), a.attributes('href')])
       expect(links).toEqual([
-        [PROPS.ctaText, '/products'],
-        [PROPS.secondaryCtaText, '/about'],
+        [PROPS.primaryButton.label, '/products'],
+        [PROPS.secondaryButton.label, '/about'],
       ])
     })
 
@@ -87,7 +85,7 @@ describe('ekfyseosfyteias hero_banner', () => {
     })
 
     it('falls back to the heading as the photo\'s alt when none is given', async () => {
-      const wrapper = await mountHero({ image: makeResolvedImage('media/demo/uploads/jars.jpg') })
+      const wrapper = await mountHero({ image: { image: makeResolvedImage('media/demo/uploads/jars.jpg') } })
 
       expect(wrapper.find('img').attributes('alt')).toBe(PROPS.heading)
     })
@@ -95,7 +93,7 @@ describe('ekfyseosfyteias hero_banner', () => {
 
   describe('with a decorative image', () => {
     it('gives the photo an empty alt, whatever the asset says', async () => {
-      const wrapper = await mountHero({ imageDecorative: true })
+      const wrapper = await mountHero({ image: { ...PROPS.image, decorative: true } })
 
       expect(wrapper.find('img').attributes('alt')).toBe('')
     })
@@ -103,7 +101,7 @@ describe('ekfyseosfyteias hero_banner', () => {
 
   describe('with artwork and theme dark (the photo with an overlapping card)', () => {
     it('keeps the text off the photo and in a mid-page h2, not a second h1', async () => {
-      const wrapper = await mountHero({ theme: 'dark', secondaryCtaText: undefined, secondaryCtaLink: undefined })
+      const wrapper = await mountHero({ theme: 'dark', secondaryButton: undefined })
 
       expect(wrapper.find('h1').exists()).toBe(false)
       expect(wrapper.findAll('h2').map(h => h.text())).toEqual([PROPS.heading])
@@ -137,7 +135,7 @@ describe('ekfyseosfyteias hero_banner', () => {
       const wrapper = await mountHero({ theme: 'dark' })
 
       const links = wrapper.findAll('a')
-      expect(links.map(a => [a.text(), a.attributes('href')])).toEqual([[PROPS.ctaText, '/products']])
+      expect(links.map(a => [a.text(), a.attributes('href')])).toEqual([[PROPS.primaryButton.label, '/products']])
     })
   })
 
@@ -148,6 +146,15 @@ describe('ekfyseosfyteias hero_banner', () => {
       expect(wrapper.findAll('h1').map(h => h.text())).toEqual([PROPS.heading])
       expect(wrapper.find('img').exists()).toBe(false)
       expect(wrapper.text()).toContain(PROPS.subheading)
+    })
+
+    it('links both calls to action', async () => {
+      const wrapper = await mountHero({ image: undefined })
+
+      expect(wrapper.findAll('a').map(a => [a.text(), a.attributes('href')])).toEqual([
+        [PROPS.primaryButton.label, '/products'],
+        [PROPS.secondaryButton.label, '/about'],
+      ])
     })
   })
 

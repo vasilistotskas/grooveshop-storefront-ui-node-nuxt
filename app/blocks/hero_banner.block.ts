@@ -1,34 +1,39 @@
 import * as z from 'zod'
 
-/** The top of a page: one picture, one promise, one ask, with an optional proof row. */
+/**
+ * The top of a page: one picture, one promise, one ask, with an optional proof row.
+ *
+ * The two buttons and the picture are its static parts, elements a merchant can
+ * hide but not remove (version 5 moved the buttons into `button` parts and the
+ * picture into an `image` part).
+ */
 export default defineBlock({
   type: 'hero_banner',
-  version: 4,
+  version: 5,
   kinds: ['section'],
   schema: z.object({
     heading: builderField.text(200).optional(),
     subheading: builderField.text(500).optional(),
     eyebrow: builderField.text(100).optional(),
-    image: builderField.ref('media', { onMissing: 'empty' }).optional(),
-    mobileImage: builderField.ref('media', { onMissing: 'empty' }).optional(),
-    // An explicit choice: an empty description never means decorative.
-    imageDecorative: builderField.boolean().optional(),
-    ctaText: builderField.text(100).optional(),
-    ctaLink: builderField.link().optional(),
-    secondaryCtaText: builderField.text(100).optional(),
-    secondaryCtaLink: builderField.link().optional(),
     overlayOpacity: builderField.number(0, 1).optional(),
     decor: z.enum(['orbs', 'gradient']).optional(),
     align: z.enum(['left']).optional(),
     theme: z.enum(['light', 'dark']).optional(),
   }),
-  translatable: ['/heading', '/subheading', '/eyebrow', '/ctaText', '/secondaryCtaText'],
+  translatable: ['/heading', '/subheading', '/eyebrow'],
+  static: { primaryButton: 'button', secondaryButton: 'button', image: 'image' },
   upgrade: {
     1: upgradeTitleIntoHeading,
     2: upgradeLeavingOutDefaults({ '/decor': 'none', '/align': 'center', '/theme': 'auto' }),
     3: upgradeLeavingOut(['/imageUrl', '/mobileImageUrl', '/imageAlt']),
+    4: upgradeIntoParts({
+      primaryButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
+      secondaryButton: { type: 'button@1', settings: { label: '/secondaryCtaText', to: '/secondaryCtaLink' } },
+      image: { type: 'image@1', settings: { image: '/image', mobileImage: '/mobileImage', decorative: '/imageDecorative' } },
+    }),
   },
-  limits: { maxBlocks: 4 },
+  // Four stats and the three parts, which count among its blocks.
+  limits: { maxBlocks: 7 },
   children: { allowed: ['stat'], maxDepth: 1 },
   childList: { stat: 'stats' },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
@@ -36,7 +41,7 @@ export default defineBlock({
     title: ['heading'],
     category: 'hero',
     designSettings: {
-      ekfyseosfyteias: ['heading', 'subheading', 'eyebrow', 'image', 'imageDecorative', 'ctaText', 'ctaLink', 'secondaryCtaText', 'secondaryCtaLink', 'decor', 'theme'],
+      ekfyseosfyteias: ['heading', 'subheading', 'eyebrow', 'decor', 'theme', 'primaryButton', 'secondaryButton', 'image'],
     },
   },
 })

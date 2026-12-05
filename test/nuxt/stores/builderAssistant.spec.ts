@@ -23,7 +23,16 @@ const RESETS_AT = '2026-12-01T00:00:00+02:00'
 
 const draft = {
   sections: {
-    hero: { type: 'hero_banner@2', settings: { heading: 'Μεγάλος τίτλος' } },
+    hero: {
+      type: 'hero_banner@5',
+      settings: { heading: 'Μεγάλος τίτλος' },
+      blocks: {
+        'hero-primaryButton': { type: 'button@1', settings: {} },
+        'hero-secondaryButton': { type: 'button@1', settings: {} },
+        'hero-image': { type: 'image@1', settings: {} },
+      },
+      blockOrder: ['hero-primaryButton', 'hero-secondaryButton', 'hero-image'],
+    },
     note: { type: 'rich_text@1', settings: { body: 'Σημείωση' } },
   },
   order: ['hero', 'note'],

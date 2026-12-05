@@ -20,9 +20,18 @@ function memoryStorage(): Storage {
   }
 }
 
+const heroParts = (imageSettings: Record<string, unknown> = {}) => ({
+  blocks: {
+    'hero-primaryButton': { type: 'button@1', settings: {} },
+    'hero-secondaryButton': { type: 'button@1', settings: {} },
+    'hero-image': { type: 'image@1', settings: imageSettings },
+  },
+  blockOrder: ['hero-primaryButton', 'hero-secondaryButton', 'hero-image'],
+})
+
 const recovery = {
   revision: 4,
-  copy: { draft: { sections: { hero: { type: 'hero_banner@4', settings: { heading: 'Γεια' } } }, order: ['hero'] }, i18n: {} },
+  copy: { draft: { sections: { hero: { type: 'hero_banner@5', settings: { heading: 'Γεια' }, ...heroParts() } }, order: ['hero'] }, i18n: {} },
   keptAt: '2026-11-02T15:00:00.000Z',
 }
 
@@ -49,7 +58,7 @@ describe('the recovery copy', () => {
     })
 
     expect(readBuilderRecovery('shop.test', 'template:home')?.copy).toEqual({
-      draft: { sections: { hero: { type: 'hero_banner@4', settings: { heading: 'Γεια' } } }, order: ['hero'] },
+      draft: { sections: { hero: { type: 'hero_banner@5', settings: { heading: 'Γεια' }, ...heroParts() } }, order: ['hero'] },
       i18n: { en: { hero: { '/heading': 'Hello' } } },
     })
   })
@@ -78,7 +87,7 @@ describe('the recovery copy', () => {
     })
 
     expect(readBuilderRecovery('shop.test', 'template:home')?.copy).toEqual({
-      draft: { sections: { hero: { type: 'hero_banner@4', settings: { heading: 'Γεια', image: 12 } } }, order: ['hero'] },
+      draft: { sections: { hero: { type: 'hero_banner@5', settings: { heading: 'Γεια' }, ...heroParts({ image: 12 }) } }, order: ['hero'] },
       i18n: { en: { hero: { '/heading': 'Hello' } } },
     })
   })

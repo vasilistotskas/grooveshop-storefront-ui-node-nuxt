@@ -31,8 +31,8 @@ const block = (type: string) => {
 
 describe('what the assistant can be asked, read off the block', () => {
   it('offers text, image, link and order asks as the block\'s settings allow', () => {
-    expect(builderAssistantCapabilities(block('hero_banner'))).toEqual(expect.arrayContaining(['text', 'media', 'links']))
-    expect(builderAssistantAsks(block('hero_banner')).map(ask => ask.key)).toEqual(expect.arrayContaining(['shorter', 'warmer', 'ideas', 'chooseImage', 'altText', 'link']))
+    expect(builderAssistantCapabilities(block('media_text'))).toEqual(expect.arrayContaining(['text', 'media', 'links']))
+    expect(builderAssistantAsks(block('media_text')).map(ask => ask.key)).toEqual(expect.arrayContaining(['shorter', 'warmer', 'ideas', 'chooseImage', 'altText', 'link']))
   })
 
   it('asks for ideas in the mode of ideas, and for the rest in the mode of change', () => {
@@ -81,7 +81,7 @@ const page = (): BuilderWorkingCopy => ({
   draft: {
     settings: { seoTitle: 'Αρχική' },
     sections: {
-      hero: node('hero_banner@2', { heading: 'Μεγάλος τίτλος', ctaText: 'Δείτε' }),
+      hero: node('hero_banner@5', { heading: 'Μεγάλος τίτλος', subheading: 'Δείτε' }),
       list: node('faq@1', { heading: 'Ερωτήσεις' }, {
         q1: node('faq_item@1', { question: 'Α;' }),
         q2: node('faq_item@1', { question: 'Β;' }),
@@ -92,7 +92,7 @@ const page = (): BuilderWorkingCopy => ({
   },
   i18n: {
     en: {
-      hero: { '/heading': 'Big title', '/ctaText': 'See' },
+      hero: { '/heading': 'Big title', '/subheading': 'See' },
       [BUILDER_DOCUMENT_NODE_ID]: { '/seoTitle': 'Home' },
     },
   },
@@ -102,7 +102,7 @@ describe('the changes between the person\'s copy and the assistant\'s', () => {
   it('is nothing for the same copy, however its keys are ordered', () => {
     const current = page()
     const proposed = structuredClone(current)
-    proposed.draft.sections.hero!.settings = { ctaText: 'Δείτε', heading: 'Μεγάλος τίτλος' }
+    proposed.draft.sections.hero!.settings = { subheading: 'Δείτε', heading: 'Μεγάλος τίτλος' }
 
     expect(builderAssistantChanges(current, proposed)).toEqual([])
   })
@@ -147,22 +147,22 @@ describe('the changes between the person\'s copy and the assistant\'s', () => {
   it('names a translation the draft text does not change, and a setting the document itself holds', () => {
     const current = page()
     const proposed = structuredClone(current)
-    proposed.i18n.en!.hero!['/ctaText'] = 'Look'
+    proposed.i18n.en!.hero!['/subheading'] = 'Look'
     proposed.draft.settings = { seoTitle: 'Νέα' }
 
     const changes = builderAssistantChanges(current, proposed, { documentTranslatable: ['/seoTitle'] })
 
-    expect(changes.map(change => change.id)).toEqual(['setting:@document:seoTitle', 'setting:hero:ctaText'])
-    expect(changes[1]).toMatchObject({ before: 'Δείτε', after: 'Δείτε', translations: [{ locale: 'en', after: { '/ctaText': 'Look' } }] })
+    expect(changes.map(change => change.id)).toEqual(['setting:@document:seoTitle', 'setting:hero:subheading'])
+    expect(changes[1]).toMatchObject({ before: 'Δείτε', after: 'Δείτε', translations: [{ locale: 'en', after: { '/subheading': 'Look' } }] })
   })
 
   it('counts a setting the assistant emptied as removed, and an empty one as the same as none', () => {
     const current = page()
     const proposed = structuredClone(current)
-    delete proposed.draft.sections.hero!.settings.ctaText
+    delete proposed.draft.sections.hero!.settings.subheading
     proposed.draft.sections.note!.settings.title = ''
 
-    expect(builderAssistantChanges(current, proposed).map(change => change.id)).toEqual(['setting:hero:ctaText'])
+    expect(builderAssistantChanges(current, proposed).map(change => change.id)).toEqual(['setting:hero:subheading'])
   })
 
   it('names the nodes added, removed, hidden, and the order of the ones both copies list', () => {
@@ -244,7 +244,7 @@ describe('keeping what the assistant changed', () => {
     const base = page()
     const proposed = structuredClone(base)
     proposed.draft.settings = { seoTitle: 'Νέα' }
-    delete proposed.i18n.en!.hero!['/ctaText']
+    delete proposed.i18n.en!.hero!['/subheading']
 
     const kept = applyBuilderAssistantChanges(base, proposed, builderAssistantChanges(base, proposed))
 
