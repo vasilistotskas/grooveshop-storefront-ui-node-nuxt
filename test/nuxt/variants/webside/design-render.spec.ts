@@ -512,7 +512,7 @@ describe('webside design render', () => {
 
   it('section hero_carousel', async () => {
     await expectSnapshot(HeroCarousel, {
-      props: { artworks: [makeResolvedImage('/img/main-banner.png')], mobileArtworks: [makeResolvedImage('/img/main-banner-mobile.png')], link: '/products/2/mini-power-bank-5000mah' },
+      props: { artworks: [makeResolvedImage('media/webside/uploads/builder/main-banner.png')], mobileArtworks: [makeResolvedImage('media/webside/uploads/builder/main-banner-mobile.png')], link: '/products/2/mini-power-bank-5000mah' },
     })
   })
 

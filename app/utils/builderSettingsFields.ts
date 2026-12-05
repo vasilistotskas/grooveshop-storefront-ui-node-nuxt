@@ -126,15 +126,11 @@ function fieldOf(
  * In a store of `design` (its tenant schema), only the settings that design's
  * own component draws, when it declares them (`editor.designSettings`); with
  * no design, or one that declares none, every setting.
- * TRANSITIONAL (P15 stage 2): the old image settings a block still accepts
- * (`legacyImages`: the URL and its alt text) are not in the form, since their
- * media-reference successors are.
  */
 export function builderSettingsFields(definition: BlockDefinition, design?: string | null): BuilderSettingField[] {
   const root = fieldOf(blockSettingsJsonSchema(definition.schema), [], true, definition)
-  const legacy = new Set((definition.legacyImages ?? []).flatMap(({ from, alt }) => [from, alt].flatMap(pointer => pointer === undefined ? [] : [`/${pointer.split('/')[1]}`])))
   const drawn = design ? definition.editor.designSettings?.[design] : undefined
-  return root.kind === 'group' ? root.fields.filter(field => !legacy.has(field.pointer) && (drawn === undefined || drawn.includes(field.path))) : []
+  return root.kind === 'group' ? root.fields.filter(field => drawn === undefined || drawn.includes(field.path)) : []
 }
 
 /**
@@ -146,20 +142,6 @@ export function builderSettingsFields(definition: BlockDefinition, design?: stri
 export function builderPartDrawn(definition: BlockDefinition, slot: string, design?: string | null): boolean {
   const drawn = design ? definition.editor.designSettings?.[design] : undefined
   return drawn === undefined || drawn.includes(slot)
-}
-
-/**
- * TRANSITIONAL (P15 stage 2, with `legacyImages`): the old settings (the URL
- * or list of URLs, and its alt text) that a change to the setting at `path`
- * replaces. A node that still holds only a URL shows an empty image field,
- * and a URL left behind would come back the moment the image is cleared, so
- * choosing, changing or clearing an image takes the old settings out with it.
- */
-export function builderLegacySettingsReplacedBy(definition: Pick<BlockDefinition, 'legacyImages'>, path: string): string[] {
-  const name = path.split('.')[0]
-  return (definition.legacyImages ?? [])
-    .filter(({ to }) => to.split('/')[1] === name)
-    .flatMap(({ from, alt }) => [from, alt].flatMap(pointer => pointer === undefined ? [] : [pointer.split('/')[1]!]))
 }
 
 /** Every field of a form, the fields of its groups included, depth first. */

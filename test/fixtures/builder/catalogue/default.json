@@ -1,5 +1,5 @@
 {
-  "hash": "32e4dc23a7957d62",
+  "hash": "008b30972d913def",
   "blocks": [
     {
       "type": "blog_categories",
@@ -1660,22 +1660,14 @@
     },
     {
       "type": "gallery_image",
-      "version": 1,
+      "version": 2,
       "accepts": [
-        1
+        2
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
-          "src": {
-            "type": "string",
-            "maxLength": 1000
-          },
-          "alt": {
-            "type": "string",
-            "maxLength": 200
-          },
           "image": {
             "type": "integer",
             "minimum": 1,
@@ -1694,27 +1686,12 @@
             "maxLength": 200
           }
         },
-        "anyOf": [
-          {
-            "required": [
-              "image"
-            ]
-          },
-          {
-            "required": [
-              "src"
-            ],
-            "properties": {
-              "src": {
-                "minLength": 1
-              }
-            }
-          }
+        "required": [
+          "image"
         ],
         "additionalProperties": false
       },
       "translatable": [
-        "/alt",
         "/caption"
       ],
       "refs": {},
@@ -1781,9 +1758,9 @@
     },
     {
       "type": "hero_banner",
-      "version": 3,
+      "version": 4,
       "accepts": [
-        3
+        4
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1800,18 +1777,6 @@
           "eyebrow": {
             "type": "string",
             "maxLength": 100
-          },
-          "imageUrl": {
-            "type": "string",
-            "maxLength": 1000
-          },
-          "mobileImageUrl": {
-            "type": "string",
-            "maxLength": 1000
-          },
-          "imageAlt": {
-            "type": "string",
-            "maxLength": 200
           },
           "image": {
             "type": "integer",
@@ -2218,7 +2183,6 @@
         "/heading",
         "/subheading",
         "/eyebrow",
-        "/imageAlt",
         "/ctaText",
         "/secondaryCtaText"
       ],
@@ -2259,9 +2223,9 @@
     },
     {
       "type": "hero_carousel",
-      "version": 2,
+      "version": 3,
       "accepts": [
-        2
+        3
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2286,22 +2250,6 @@
               "banner",
               "square"
             ]
-          },
-          "images": {
-            "maxItems": 10,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 1000
-            }
-          },
-          "mobileImages": {
-            "maxItems": 10,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 1000
-            }
           },
           "artworks": {
             "maxItems": 10,
@@ -2846,26 +2794,14 @@
     },
     {
       "type": "hero_slide",
-      "version": 2,
+      "version": 3,
       "accepts": [
-        2
+        3
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
-          "imageUrl": {
-            "type": "string",
-            "maxLength": 1000
-          },
-          "mobileImageUrl": {
-            "type": "string",
-            "maxLength": 1000
-          },
-          "alt": {
-            "type": "string",
-            "maxLength": 200
-          },
           "image": {
             "type": "integer",
             "minimum": 1,
@@ -3262,27 +3198,12 @@
             }
           }
         },
-        "anyOf": [
-          {
-            "required": [
-              "image"
-            ]
-          },
-          {
-            "required": [
-              "imageUrl"
-            ],
-            "properties": {
-              "imageUrl": {
-                "minLength": 1
-              }
-            }
-          }
+        "required": [
+          "image"
         ],
         "additionalProperties": false
       },
       "translatable": [
-        "/alt",
         "/eyebrow",
         "/heading",
         "/subheading",
@@ -3475,9 +3396,9 @@
     },
     {
       "type": "media_text",
-      "version": 3,
+      "version": 4,
       "accepts": [
-        3
+        4
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3508,10 +3429,6 @@
           "emphasis": {
             "type": "string",
             "maxLength": 120
-          },
-          "imageUrl": {
-            "type": "string",
-            "maxLength": 1000
           },
           "image": {
             "type": "integer",
@@ -5103,9 +5020,9 @@
     },
     {
       "type": "testimonial",
-      "version": 1,
+      "version": 2,
       "accepts": [
-        1
+        2
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -5116,10 +5033,6 @@
             "maxLength": 100
           },
           "text": {
-            "type": "string",
-            "maxLength": 1000
-          },
-          "avatar": {
             "type": "string",
             "maxLength": 1000
           },
@@ -5324,9 +5237,9 @@
     },
     {
       "type": "trust_badge",
-      "version": 2,
+      "version": 3,
       "accepts": [
-        2
+        3
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -5345,10 +5258,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60
-          },
-          "imageUrl": {
-            "type": "string",
-            "maxLength": 1000
           },
           "image": {
             "type": "integer",
@@ -5585,16 +5494,6 @@
             "required": [
               "image"
             ]
-          },
-          {
-            "required": [
-              "imageUrl"
-            ],
-            "properties": {
-              "imageUrl": {
-                "minLength": 1
-              }
-            }
           },
           {
             "required": [

@@ -38,10 +38,12 @@ const img = useMediaStreamImage()
  */
 const cards = computed(() => (props.items ?? []).map((item) => {
   const photo = readyImage(item.avatarImage)
-  const src = photo && isMediaStreamSrc(photo.path)
-    ? img(photo.path, { width: 80, height: 80, fit: 'cover' }, { provider: 'mediaStream' })
-    : photo?.path
-  return { ...item, avatar: photo ? { src, alt: photo.alt || item.name } : undefined }
+  return {
+    ...item,
+    avatar: photo
+      ? { src: img(photo.path, { width: 80, height: 80, fit: 'cover' }, { provider: 'mediaStream' }), alt: photo.alt || item.name }
+      : undefined,
+  }
 }))
 </script>
 

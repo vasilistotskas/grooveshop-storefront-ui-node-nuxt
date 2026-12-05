@@ -32,15 +32,8 @@ export interface DataItems extends DataRecords {
  */
 export type ResolvedRef<T> = { status: 'ok', value: T } | { status: 'missing' | 'failed' }
 
-/**
- * The image a section component draws, from a `media` ref: what it reads of a
- * `ResolvedAsset`. TRANSITIONAL (P15 stage 2): `width` and `height` are
- * optional because the read adapter (`legacyImageRefs`) builds the value of a
- * block that still stores a URL and knows neither; stage 4 deletes the
- * adapter and makes this exactly `ResolvedAsset`.
- */
-export type ResolvedImageValue = Pick<ResolvedAsset, 'path' | 'alt'> & Partial<Pick<ResolvedAsset, 'width' | 'height'>>
-export type ResolvedImage = ResolvedRef<ResolvedImageValue>
+/** The image a section component draws, from a `media` ref. */
+export type ResolvedImage = ResolvedRef<ResolvedAsset>
 
 /**
  * What a section component receives for a `query` setting: what the descriptor
