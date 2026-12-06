@@ -197,6 +197,7 @@ describe('BuilderBrandVoicePanel', () => {
     })
 
     const wrapper = await mountPanel('admin')
+    await wrapper.findAll('textarea')[1]!.setValue('Το δικό μου ύφος.')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
@@ -235,10 +236,49 @@ describe('BuilderBrandVoicePanel', () => {
     })
 
     const wrapper = await mountPanel('admin')
+    await wrapper.findAll('textarea')[1]!.setValue('')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
     expect(wrapper.text()).toContain('Το ύφος είναι υποχρεωτικό.')
+    expect(document.body.textContent).not.toContain(texts.t('saveFailed'))
+  })
+
+  it('toasts a field error the form has no field for', async () => {
+    api.routes({
+      [GUIDE_URL]: (_url: string, options?: { method?: string }) => {
+        if (options?.method === 'PUT') {
+          return failWith(400, {
+            code: 'unsupported_language',
+            fields: { languages: { de: [{ message: 'Unsupported language.', code: 'unsupported_language' }] } },
+          })()
+        }
+        return LOADED_GUIDE
+      },
+      [HISTORY_URL]: HISTORY_LIST,
+    })
+
+    const wrapper = await mountPanel('admin')
+    await wrapper.findAll('textarea')[1]!.setValue('Νέο ύφος.')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(document.body.textContent).toContain(texts.t('saveFailed'))
+  })
+
+  it('offers Save only once the form differs from the saved guide', async () => {
+    const wrapper = await mountPanel('admin')
+
+    expect(findButtonByText(wrapper, texts.t('save'))?.attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).not.toContain(texts.t('unsaved'))
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(api.callsTo(GUIDE_URL).filter(call => call.options?.method === 'PUT')).toHaveLength(0)
+
+    await wrapper.findAll('textarea')[1]!.setValue('Νέο ύφος.')
+
+    expect(findButtonByText(wrapper, texts.t('save'))?.attributes('disabled')).toBeUndefined()
+    expect(wrapper.text()).toContain(texts.t('unsaved'))
   })
 
   it('disables all controls and explains why in read-only mode (staff role)', async () => {

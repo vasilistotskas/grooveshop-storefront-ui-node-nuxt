@@ -7,14 +7,16 @@ export type BuilderBrandGuideWriteResult
     | { ok: false, kind: 'validation', fieldErrors: DescribedFieldError[], error: unknown }
     | { ok: false, kind: 'error', error: unknown }
 
-/** Whether a loaded brand guide has any saved content the AI assistant uses. */
+/**
+ * Whether a loaded brand guide holds anything the AI tools write with: the
+ * gateway leaves the guide out of the prompt when none is saved or nothing in
+ * it is filled in (`brandGuideBlock`), whatever its revision.
+ */
 export function brandGuideHasContent(guide: BrandGuide | undefined): boolean {
-  if (!guide || typeof guide.revision !== 'number') return false
-  if (guide.revision > 0) return true
-  if (Array.isArray(guide.neverTranslate) && guide.neverTranslate.length > 0) return true
-  if (!guide.languages || typeof guide.languages !== 'object') return false
+  if (!guide || guide.revision === 0) return false
+  if (guide.neverTranslate.length > 0) return true
   return Object.values(guide.languages).some(entry =>
-    Boolean(entry?.about?.trim() || entry?.tone?.trim() || entry?.avoid?.trim() || entry?.examples?.some(example => example.trim())),
+    Boolean(entry.about?.trim() || entry.tone?.trim() || entry.avoid?.trim() || entry.examples?.some(example => example.trim())),
   )
 }
 

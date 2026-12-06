@@ -112,7 +112,32 @@ function clearFieldError(name: string): void {
   fieldErrors.value = next
 }
 
-function applyFieldErrors(errors: readonly DescribedFieldError[]): void {
+/** The field names the form draws an error under; Django's errors on any other name go to a toast. */
+const shownFieldNames = computed(() => new Set([
+  'formOfAddress',
+  'neverTranslate',
+  ...servedLanguages.value.flatMap(code => ['about', 'tone', 'avoid', 'examples'].map(field => `languages.${code}.${field}`)),
+]))
+
+/** Whether the form differs from the guide as loaded: what Save would change. */
+const dirty = computed(() => {
+  const source = guide.value
+  if (!source) return false
+  if (form.formOfAddress !== source.formOfAddress) return true
+  if (form.neverTranslate.join('\n') !== source.neverTranslate.join('\n')) return true
+  return Object.entries(form.languages).some(([code, entry]) => {
+    const saved = source.languages[code]
+    return entry.about !== (saved?.about ?? '')
+      || entry.tone !== (saved?.tone ?? '')
+      || entry.avoid !== (saved?.avoid ?? '')
+      || entry.examples.filter(example => example.trim() !== '').join('\n') !== (saved?.examples ?? []).join('\n')
+  })
+})
+
+function applyFieldErrors(errors: readonly DescribedFieldError[], error: unknown): void {
+  if (errors.some(entry => !shownFieldNames.value.has(entry.name))) {
+    notify('builder:brand-guide-save', error, { title: t('saveFailed') })
+  }
   const map: Record<string, string> = {}
   for (const entry of errors) {
     map[entry.name] = map[entry.name] ? `${map[entry.name]} ${entry.message}` : entry.message
@@ -130,7 +155,7 @@ function applyFieldErrors(errors: readonly DescribedFieldError[]): void {
 }
 
 async function save(): Promise<void> {
-  if (disabled.value || !guide.value) return
+  if (disabled.value || !guide.value || !dirty.value) return
   fieldErrors.value = {}
   const languagesPayload: Record<string, BrandGuideLanguageRequest> = {}
   for (const [code, entry] of Object.entries(form.languages)) {
@@ -152,7 +177,7 @@ async function save(): Promise<void> {
   }
   if (result.kind === 'conflict') return
   if (result.kind === 'validation') {
-    applyFieldErrors(result.fieldErrors)
+    applyFieldErrors(result.fieldErrors, result.error)
     return
   }
   notify('builder:brand-guide-save', result.error, { title: t('saveFailed') })
@@ -419,12 +444,18 @@ async function confirmRestore(): Promise<void> {
         </section>
 
         <div class="flex items-center justify-end gap-2">
+          <p
+            v-if="dirty && !disabled"
+            class="text-xs text-muted"
+          >
+            {{ t('unsaved') }}
+          </p>
           <UButton
             type="submit"
             icon="i-lucide-save"
             :label="t('save')"
             :loading="brandGuide.saving"
-            :disabled="disabled"
+            :disabled="disabled || !dirty"
           />
         </div>
       </form>
@@ -687,18 +718,18 @@ async function confirmRestore(): Promise<void> {
 
 <i18n lang="yaml">
 el:
-  loading: Φόρτωση της φωνής του brand…
+  loading: Φόρτωση της φωνής της επωνυμίας…
   error:
-    title: Η φωνή του brand δεν φορτώθηκε
+    title: Η φωνή της επωνυμίας δεν φορτώθηκε
     description: Δεν ήταν δυνατή η σύνδεση με το κατάστημα.
     retry: Δοκιμάστε ξανά
   readOnly:
     title: Μόνο για ανάγνωση
-    description: Μόνο οι διαχειριστές και ο ιδιοκτήτης του καταστήματος μπορούν να αλλάξουν τη φωνή του brand.
+    description: Μόνο οι διαχειριστές και ο ιδιοκτήτης του καταστήματος μπορούν να αλλάξουν τη φωνή της επωνυμίας.
   count: "{count}/{max}"
   formOfAddress:
     label: Προσφώνηση
-    description: Καθορίζει πώς απευθύνεται ο βοηθός στους επισκέπτες στα ελληνικά κείμενα.
+    description: Πώς απευθύνονται στους πελάτες τα ελληνικά κείμενα που γράφει η τεχνητή νοημοσύνη.
     formal:
       label: Πληθυντικός (εσείς)
       description: Ευγενικός και επαγγελματικός τόνος.
@@ -707,7 +738,7 @@ el:
       description: Πιο άμεσος και φιλικός τόνος.
   neverTranslate:
     label: Όροι που δεν μεταφράζονται
-    description: Ονόματα brand, σειρές προϊόντων ή εκφράσεις που μένουν αυτούσιες σε κάθε γλώσσα.
+    description: Επωνυμίες, σειρές προϊόντων ή εκφράσεις που μένουν αυτούσιες σε κάθε γλώσσα.
     placeholder: Προσθέστε έναν όρο και πατήστε Enter…
   languages: Οδηγίες ανά γλώσσα
   fields:
@@ -727,14 +758,15 @@ el:
       remove: "Αφαίρεση παραδείγματος {index}"
       add: Προσθήκη παραδείγματος
   save: Αποθήκευση
-  saved: Η φωνή του brand αποθηκεύτηκε
+  unsaved: Μη αποθηκευμένες αλλαγές
+  saved: Η φωνή της επωνυμίας αποθηκεύτηκε
   saveFailed: Η αποθήκευση απέτυχε
   cancel: Άκυρο
   close: Κλείσιμο
   conflict:
     someone: Κάποιος άλλος
     title: "Αποθηκεύτηκε στο μεταξύ από: {name}"
-    description: Οι αλλαγές σας δεν αποθηκεύτηκαν επειδή η φωνή του brand άλλαξε όσο την επεξεργαζόσασταν.
+    description: Οι αλλαγές σας δεν αποθηκεύτηκαν επειδή η φωνή της επωνυμίας άλλαξε όσο την επεξεργαζόσασταν.
     savedAt: "Αποθηκεύτηκε:"
     loadTheirs: Φόρτωσε την αποθηκευμένη
   history:
@@ -769,7 +801,7 @@ en:
   count: "{count}/{max}"
   formOfAddress:
     label: Form of address
-    description: Governs how the assistant addresses visitors in Greek copy.
+    description: How the Greek copy the AI writes addresses your customers.
     formal:
       label: Formal (εσείς)
       description: Polite and professional tone.
@@ -798,6 +830,7 @@ en:
       remove: "Remove example {index}"
       add: Add example
   save: Save
+  unsaved: Unsaved changes
   saved: Brand voice saved
   saveFailed: Saving failed
   cancel: Cancel

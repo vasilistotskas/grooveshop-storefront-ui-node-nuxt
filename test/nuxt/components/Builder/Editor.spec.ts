@@ -28,6 +28,7 @@ import pageSettingsSource from '~/components/Builder/PageSettings.vue?raw'
 import { useBuilderAssistantStore } from '~/stores/builderAssistant'
 import type { PublishProblem } from '~~/shared/openapi/types.gen'
 import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
+import { makeEmptyBrandGuide } from '~~/test/fixtures/brandGuide'
 
 /**
  * The page editor around a signed-in staff member: it opens the page the
@@ -86,12 +87,16 @@ const NOBODY_ELSE = { documents: {} }
 
 const LIST = [row('group:footer', 'group'), row('group:header', 'group'), row('page:summer-sale', 'page'), row('template:home', 'template')]
 
+/** The assistant tab reads the store's brand guide; this store has saved none. */
+const BRAND_GUIDE_ROUTE = { '/api/builder/brand-guide': makeEmptyBrandGuide() }
+
 const documentUrl = (key: string) => `/api/builder/documents/${encodeURIComponent(key)}`
 
 beforeEach(() => {
   resetBuilderEditorStores()
   setTenant()
   api.routes({
+    ...BRAND_GUIDE_ROUTE,
     '/api/builder/documents': LIST,
     '/api/builder/presence': NOBODY_ELSE,
     [documentUrl('template:home')]: HOME,
@@ -169,6 +174,7 @@ describe('the page editor', () => {
 
   it('does not open a working copy this build cannot read, and says so', async () => {
     api.routes({
+      ...BRAND_GUIDE_ROUTE,
       '/api/builder/documents': LIST,
       '/api/builder/presence': NOBODY_ELSE,
       [documentUrl('template:home')]: detail('template:home', 'template', { sections: { a: { type: 'x@1', settings: {} } }, order: [] }),
@@ -183,11 +189,12 @@ describe('the page editor', () => {
   })
 
   it('says the store could not be reached, and tries again on request', async () => {
-    api.routes({ '/api/builder/documents': failWith(502), '/api/builder/presence': NOBODY_ELSE })
+    api.routes({ ...BRAND_GUIDE_ROUTE, '/api/builder/documents': failWith(502), '/api/builder/presence': NOBODY_ELSE })
     const wrapper = await open()
     expect(wrapper.text()).toContain('Η σελίδα δεν φορτώθηκε')
 
     api.routes({
+      ...BRAND_GUIDE_ROUTE,
       '/api/builder/documents': LIST,
       '/api/builder/presence': NOBODY_ELSE,
       [documentUrl('template:home')]: HOME,
@@ -314,7 +321,7 @@ describe('the preview', () => {
 
     /** Moves the hero, so the page is saved and the store refuses it with `errors`. */
     async function refuse(wrapper: Awaited<ReturnType<typeof openWithCanvas>>, errors: PublishProblem[]) {
-      api.routes({ [DRAFT]: failWith(400, makeBuilderDocumentInvalidError(errors)) })
+      api.routes({ ...BRAND_GUIDE_ROUTE, [DRAFT]: failWith(400, makeBuilderDocumentInvalidError(errors)) })
       await wrapper.get('button[aria-label="Μετακίνηση κάτω"]').trigger('click')
       useBuilderAutosaveStore().flush()
       await flushPromises()
@@ -524,6 +531,7 @@ describe('editing the structure of a page', () => {
 
   beforeEach(() => {
     api.routes({
+      ...BRAND_GUIDE_ROUTE,
       '/api/builder/documents': LIST,
       '/api/builder/presence': NOBODY_ELSE,
       [documentUrl('template:home')]: HOME,
@@ -689,6 +697,7 @@ describe('editing the structure of a page', () => {
       setTenantFeatures({ newsletter: false })
       clearNuxtData()
       api.routes({
+        ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': LIST,
         '/api/builder/presence': NOBODY_ELSE,
         [documentUrl('template:home')]: HOME,
@@ -719,6 +728,7 @@ describe('editing the structure of a page', () => {
 
     it('offers no way to turn it on when the store answers none (the plan keeps it off, or the role may not)', async () => {
       api.routes({
+        ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': LIST,
         '/api/builder/presence': NOBODY_ELSE,
         [documentUrl('template:home')]: HOME,
@@ -832,6 +842,7 @@ describe('editing the structure of a page', () => {
 
     it('saves the page first, then publishes what has changes, and says which release went live', async () => {
       api.routes({
+        ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': LIST,
         [documentUrl('template:home')]: HOME,
         [documentUrl('group:header')]: HEADER,
@@ -861,6 +872,7 @@ describe('editing the structure of a page', () => {
 
     it('says before publishing what Django’s check finds, by document, each with a way to its node, and holds the publish', async () => {
       api.routes({
+        ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': LIST,
         [documentUrl('template:home')]: { ...HOME, hasUnpublishedChanges: true },
         [documentUrl('group:header')]: HEADER,
@@ -884,6 +896,7 @@ describe('editing the structure of a page', () => {
 
     it('lists every problem Django found by document when it refuses the publish itself', async () => {
       api.routes({
+        ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': LIST,
         [documentUrl('template:home')]: { ...HOME, hasUnpublishedChanges: true },
         [documentUrl('group:header')]: HEADER,
@@ -907,6 +920,7 @@ describe('editing the structure of a page', () => {
 
     it('publishes nothing while a change cannot be saved, and says which', async () => {
       api.routes({
+        ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': LIST,
         [documentUrl('template:home')]: HOME,
         [documentUrl('group:header')]: HEADER,
@@ -930,6 +944,7 @@ describe('editing the structure of a page', () => {
     it('hands a draft that moved since it was reviewed to the conflict dialog, and releases nothing', async () => {
       let theirs = false
       api.routes({
+        ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': LIST,
         [documentUrl('template:home')]: () => theirs ? { ...HOME, draftRevision: 6, hasUnpublishedChanges: true } : { ...HOME, hasUnpublishedChanges: true },
         [documentUrl('group:header')]: HEADER,
@@ -955,6 +970,7 @@ describe('editing the structure of a page', () => {
 
     it('schedules the page for a time ahead, saved and checked now, and says when', async () => {
       api.routes({
+        ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': LIST,
         [documentUrl('template:home')]: { ...HOME, hasUnpublishedChanges: true },
         [documentUrl('group:header')]: HEADER,
@@ -990,6 +1006,7 @@ describe('editing the structure of a page', () => {
       const FAILED = { ...PENDING, id: 4, status: 'failed', note: '', scheduledFor: '2026-11-01T08:00:00Z', failure: [{ document: 'template:home', path: '/sections/grid/settings/ctaLink', code: 'reference_not_found', message: 'Το προϊόν 12 δεν υπάρχει σε αυτό το κατάστημα.' }] }
       const SEEN = { ...FAILED, id: 5, acknowledgedAt: '2026-11-01T09:00:00Z', failure: [{ document: null, path: '/order', code: 'x', message: 'Ήδη ειδωμένο.' }] }
       api.routes({
+        ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': LIST,
         [documentUrl('template:home')]: { ...HOME, hasUnpublishedChanges: true },
         [documentUrl('group:header')]: HEADER,
@@ -1035,6 +1052,7 @@ describe('editing the structure of a page', () => {
 
       function routes(settings: ThemeSettings, extra: Record<string, unknown> = {}) {
         api.routes({
+          ...BRAND_GUIDE_ROUTE,
           '/api/builder/documents': [...LIST, row(BUILDER_THEME_DOCUMENT, 'theme')],
           [documentUrl('template:home')]: HOME,
           [documentUrl('group:header')]: HEADER,
@@ -1395,6 +1413,7 @@ describe('editing the structure of a page', () => {
 
     it('shows the store\'s refusal of a save on the setting it names', async () => {
       api.routes({
+        ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': LIST,
         '/api/builder/presence': NOBODY_ELSE,
         [documentUrl('template:home')]: HOME,
@@ -1427,6 +1446,7 @@ describe('editing the structure of a page', () => {
     async function conflicted() {
       const wrapper = await open(HERO)
       api.routes({
+        ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': LIST,
         '/api/builder/presence': NOBODY_ELSE,
         [documentUrl('template:home')]: THEIRS,
@@ -1449,7 +1469,7 @@ describe('editing the structure of a page', () => {
 
     it('keeps mine by saving it over theirs', async () => {
       await conflicted()
-      api.routes({ [DRAFT_URL]: () => ({ ...HOME, draftRevision: 7 }) })
+      api.routes({ ...BRAND_GUIDE_ROUTE, [DRAFT_URL]: () => ({ ...HOME, draftRevision: 7 }) })
 
       clickInDocument('Κράτησε τη δική μου')
       await flushPromises()
@@ -1515,6 +1535,7 @@ describe('editing the structure of a page', () => {
 
     function routes(settings: ThemeSettings, extra: Record<string, unknown> = {}) {
       api.routes({
+        ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': [...LIST, row(BUILDER_THEME_DOCUMENT, 'theme')],
         '/api/builder/presence': NOBODY_ELSE,
         [documentUrl('template:home')]: HOME,
@@ -1649,6 +1670,7 @@ describe('editing the structure of a page', () => {
       const theirs = themeDefaultsFor(null)
       theirs.colors.light.primary = { source: '#7c3aed', scale: themeScaleFrom('#7c3aed') }
       api.routes({
+        ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': [...LIST, row(BUILDER_THEME_DOCUMENT, 'theme')],
         '/api/builder/presence': NOBODY_ELSE,
         [THEME_URL]: { ...themeDocument(theirs), draftRevision: 6 },
@@ -1963,6 +1985,7 @@ describe('the page\'s own settings', () => {
   beforeEach(() => {
     saved = undefined
     api.routes({
+      ...BRAND_GUIDE_ROUTE,
       '/api/builder/documents': LIST,
       '/api/builder/presence': NOBODY_ELSE,
       [documentUrl('template:home')]: () => saved ? { ...HOME, draftRevision: 3, ...saved } : HOME,
@@ -2053,6 +2076,7 @@ describe('the store\'s own pages', () => {
   const dialogButton = (text: string) => [...dialog().querySelectorAll<HTMLButtonElement>('button')].find(item => item.textContent?.trim() === text)!
   /** The store's documents, as every test of the editor has them, with `extra` answered as well. */
   const serve = (extra: Record<string, unknown>, documents = LIST) => api.routes({
+    ...BRAND_GUIDE_ROUTE,
     '/api/builder/documents': documents,
     '/api/builder/presence': NOBODY_ELSE,
     [documentUrl('template:home')]: HOME,
@@ -2201,6 +2225,7 @@ describe('sharing a preview', () => {
 
   /** The store's documents, listed as `documents`, with no share link made yet. */
   const store = (documents: typeof LIST) => api.routes({
+    ...BRAND_GUIDE_ROUTE,
     '/api/builder/documents': documents,
     '/api/builder/presence': NOBODY_ELSE,
     '/api/builder/preview-links': [],
@@ -2264,6 +2289,7 @@ describe('the assistant', () => {
 
   /** The store's answers, and what the assistant's state is in this test. */
   const serve = (state: Record<string, unknown> = READY) => api.routes({
+    ...BRAND_GUIDE_ROUTE,
     '/api/builder/documents': LIST,
     '/api/builder/presence': NOBODY_ELSE,
     '/api/builder/assistant': state,

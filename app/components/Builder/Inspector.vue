@@ -192,7 +192,7 @@ el:
   page: Αυτή η σελίδα
   pageSettings: Ρυθμίσεις σελίδας
   theme: Θέμα του καταστήματος
-  brandVoice: Φωνή του brand
+  brandVoice: Φωνή της επωνυμίας
   translating: "Μετάφραση: {language}"
   assistantWorking:
     title: Ο βοηθός δουλεύει σε αυτή την ενότητα

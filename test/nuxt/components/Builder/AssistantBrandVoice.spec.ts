@@ -77,6 +77,18 @@ describe('BuilderAssistant brand voice indicator', () => {
     await vi.waitFor(() => expect(useRoute().query.panel).toBe('brand-voice'))
   })
 
+  it('shows nothing when a saved guide was emptied', async () => {
+    api.routes({
+      '/api/builder/documents': [makeBuilderDocumentRow()],
+      [DOC_URL]: HOME,
+      [GUIDE_URL]: makeEmptyBrandGuide({ revision: 3, languages: { el: { about: ' ', tone: '', avoid: '', examples: [] } } }),
+    })
+
+    const wrapper = await mountAssistant()
+
+    expect(wrapper.text()).not.toContain(texts.t('brandVoice.uses'))
+  })
+
   it('shows nothing when the brand guide has no content', async () => {
     api.routes({
       '/api/builder/documents': [makeBuilderDocumentRow()],
