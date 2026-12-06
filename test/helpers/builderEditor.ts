@@ -1,6 +1,7 @@
 import { getActivePinia } from 'pinia'
 import { useBuilderAssistantStore } from '~/stores/builderAssistant'
 import { useBuilderAutosaveStore } from '~/stores/builderAutosave'
+import { useBuilderBrandGuideStore } from '~/stores/builderBrandGuide'
 import { useBuilderEditorStore } from '~/stores/builderEditor'
 import { useBuilderHistoryStore } from '~/stores/builderHistory'
 import { useBuilderLibraryStore } from '~/stores/builderLibrary'
@@ -13,7 +14,14 @@ import { useBuilderLibraryStore } from '~/stores/builderLibrary'
  */
 export function resetBuilderEditorStores(): void {
   const pinia = getActivePinia()
-  for (const store of [useBuilderAssistantStore(), useBuilderAutosaveStore(), useBuilderEditorStore(), useBuilderHistoryStore(), useBuilderLibraryStore()]) {
+  for (const store of [
+    useBuilderAssistantStore(),
+    useBuilderAutosaveStore(),
+    useBuilderBrandGuideStore(),
+    useBuilderEditorStore(),
+    useBuilderHistoryStore(),
+    useBuilderLibraryStore(),
+  ]) {
     store.$dispose()
     if (pinia) Reflect.deleteProperty(pinia.state.value, store.$id)
   }

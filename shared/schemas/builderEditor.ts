@@ -139,3 +139,8 @@ export const ZodBuilderVersionParams = ZodBuilderDocumentParams.extend({
 export const ZodBuilderVersionsQuery = z.object({
   page: z.string().regex(/^\d{1,6}$/).optional(),
 })
+
+/** `/api/builder/brand-guide/history/<id>`: a brand-guide history snapshot, by the id Django gave it. */
+export const ZodBuilderBrandGuideHistoryParams = z.object({
+  id: z.string().regex(/^\d{1,10}$/),
+})
