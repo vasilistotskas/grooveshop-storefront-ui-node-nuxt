@@ -568,7 +568,7 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
         />
       </UChatPrompt>
       <p
-        v-if="!blocked && brandGuide.hasContent"
+        v-if="!blocked && brandGuide.inUse"
         class="mt-2 flex items-center gap-1.5 text-xs text-muted"
       >
         <span>{{ t('brandVoice.uses') }}</span>

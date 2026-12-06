@@ -21,27 +21,6 @@ export interface BrandGuideFormState {
 }
 
 /**
- * Whether a loaded brand guide holds anything the AI tools write with: the
- * gateway leaves the guide out of the prompt when none is saved or nothing in
- * `neverTranslate` or a served language is filled in (`brandGuideBlock`),
- * whatever its revision.
- */
-export function brandGuideHasContent(guide: BrandGuide | undefined): boolean {
-  if (!guide || guide.revision === 0) return false
-  if (guide.neverTranslate.length > 0) return true
-  return guide.servedLanguages.some((code) => {
-    const entry = guide.languages[code]
-    if (!entry) return false
-    return Boolean(
-      entry.about.trim()
-      || entry.tone.trim()
-      || entry.avoid.trim()
-      || entry.examples.some(example => example.trim()),
-    )
-  })
-}
-
-/**
  * The store's brand guide, its revision history, and save / restore actions
  * for the page editor's Brand voice panel and AI assistant.
  *
@@ -105,7 +84,13 @@ export const useBuilderBrandGuideStore = defineStore('builderBrandGuide', () => 
   const historyLoadingMore = ref(false)
   const historyHasMore = computed(() => historyPage.value < historyPages.value)
 
-  const hasContent = computed(() => brandGuideHasContent(guide.value))
+  /**
+   * Whether the AI tools write with the brand guide: the gateway puts every
+   * saved guide (revision above 0) in the prompt, its form of address at
+   * least (`brandGuideBlock`). Django refuses a guide without a tone for
+   * each served language, so a saved guide has always held guidance.
+   */
+  const inUse = computed(() => (guide.value?.revision ?? 0) > 0)
 
   /** Reads the store's brand guide (or empty revision 0 defaults). */
   async function load(options: { replaceForm?: boolean } = {}): Promise<void> {
@@ -254,7 +239,7 @@ export const useBuilderBrandGuideStore = defineStore('builderBrandGuide', () => 
     status,
     saving,
     conflict,
-    hasContent,
+    inUse,
     historyEntries,
     historyStatus,
     historyHasMore,

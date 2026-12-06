@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { createPinia, setActivePinia } from 'pinia'
-import { brandGuideHasContent, useBuilderBrandGuideStore } from '~/stores/builderBrandGuide'
+import { useBuilderBrandGuideStore } from '~/stores/builderBrandGuide'
 import { makeBrandGuide, makeBrandGuideHistoryEntry, makeBrandGuideHistoryList, makeEmptyBrandGuide } from '~~/test/fixtures/brandGuide'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
@@ -115,37 +115,24 @@ describe('useBuilderBrandGuideStore', () => {
   })
 })
 
-describe('brandGuideHasContent', () => {
-  it('is false when only an unserved language has text', () => {
-    const guide = makeEmptyBrandGuide({
-      revision: 2,
-      servedLanguages: ['el'],
-      languages: {
-        el: { about: '', tone: '   ', avoid: '', examples: [] },
-        en: { about: 'English copy', tone: 'Warm', avoid: '', examples: ['Hello'] },
-      },
-    })
-    expect(brandGuideHasContent(guide)).toBe(false)
+describe('inUse', () => {
+  it('is false until a guide is saved', async () => {
+    api.routes({ '/api/builder/brand-guide': makeEmptyBrandGuide() })
+    const store = useBuilderBrandGuideStore()
+    await store.load()
+    expect(store.inUse).toBe(false)
   })
 
-  it('is true when a served language has a non-blank tone', () => {
-    const guide = makeEmptyBrandGuide({
-      revision: 2,
-      servedLanguages: ['el'],
-      languages: {
-        el: { about: '', tone: 'Φιλικό ύφος.', avoid: '', examples: [] },
-      },
+  it('is true for a saved guide whose served languages hold nothing, whose form of address still reaches the prompt', async () => {
+    api.routes({
+      '/api/builder/brand-guide': makeEmptyBrandGuide({
+        revision: 2,
+        servedLanguages: ['el'],
+        languages: { en: { about: 'English copy', tone: 'Warm', avoid: '', examples: [] } },
+      }),
     })
-    expect(brandGuideHasContent(guide)).toBe(true)
-  })
-
-  it('is true when only neverTranslate is non-empty', () => {
-    const guide = makeEmptyBrandGuide({
-      revision: 2,
-      servedLanguages: ['el'],
-      neverTranslate: ['GrooveShop'],
-      languages: {},
-    })
-    expect(brandGuideHasContent(guide)).toBe(true)
+    const store = useBuilderBrandGuideStore()
+    await store.load()
+    expect(store.inUse).toBe(true)
   })
 })
