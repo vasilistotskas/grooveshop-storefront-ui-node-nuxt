@@ -42,7 +42,6 @@ export function validTenantConfig(
     productFeedsEnabled: true,
     giftCardsEnabled: false,
     b2bEnabled: false,
-    agentStripeDelegatedEnabled: false,
     stripePublishableKey: '',
     allowedCspSources: [],
     metaPixelId: '',
