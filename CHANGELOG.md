@@ -1,3 +1,10 @@
+## [3.372.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.372.0...v3.372.1) (2026-12-06)
+
+
+### Performance Improvements
+
+* **build:** import the locale list with its extension in the i18n config ([#587](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/587)) ([d43dc5f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d43dc5f0279e1d5d65bc8bdda3494bcaeb3c8922))
+
 # [3.372.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.371.0...v3.372.0) (2026-12-06)
 
 
