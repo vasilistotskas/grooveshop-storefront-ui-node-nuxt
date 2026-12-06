@@ -167,7 +167,7 @@ export type AcsShipmentDetail = {
   /**
      * Τελευταία ανάκτηση
      *
-     * Χρησιμοποιείται από το poll_acs_tracking_batch για κατανομή φορτίου και παράλειψη αποστολών που ελέγχθηκαν τα τελευταία 15 λεπτά.
+     * Πότε ρωτήθηκε τελευταία φορά η ACS για αυτή την αποστολή.
      */
   readonly lastPolledAt: string | null
   /**
@@ -2220,6 +2220,58 @@ export type Brand = {
   readonly name: string
 }
 
+export type BrandGuide = {
+  revision: number
+  formOfAddress: FormOfAddressEnum
+  neverTranslate: Array<string>
+  languages: {
+    [key: string]: BrandGuideLanguage
+  }
+  servedLanguages: Array<string>
+  limits: BrandGuideLimits
+  updatedAt: string | null
+  updatedBy: Staff | null
+}
+
+export type BrandGuideHistoryEntry = {
+  id: number
+  revision: number
+  updatedAt: string
+  updatedBy: Staff | null
+}
+
+export type BrandGuideLanguage = {
+  about?: string
+  tone?: string
+  avoid?: string
+  examples?: Array<string>
+}
+
+export type BrandGuideLanguageRequest = {
+  about?: string
+  tone?: string
+  avoid?: string
+  examples?: Array<string>
+}
+
+export type BrandGuideLimits = {
+  maxAboutLength: number
+  maxToneLength: number
+  maxAvoidLength: number
+  maxExamples: number
+  maxExampleLength: number
+  maxNeverTranslate: number
+  maxNeverTranslateLength: number
+}
+
+export type BrandGuideWriteRequest = {
+  formOfAddress: FormOfAddressEnum
+  neverTranslate?: Array<string>
+  languages: {
+    [key: string]: BrandGuideLanguageRequest
+  }
+}
+
 /**
  * ``GET catalogue``: what a document of this store is validated
  * against.
@@ -2954,6 +3006,10 @@ export type CatalogueLanguages = {
      * The languages a draft's `i18n` overlay may hold.
      */
   overlays: Array<string>
+  /**
+     * The languages the store serves. A text is written in `base` and in each overlay language listed here; an overlay language the store does not serve may stay empty.
+     */
+  served: Array<string>
 }
 
 export type CatalogueLimits = {
@@ -3828,6 +3884,12 @@ export type FeedbackWriteRequest = {
  * * `SIXTH_FLOOR_PLUS` - 6ος όροφος +
  */
 export type FloorEnum = 'BASEMENT' | 'GROUND_FLOOR' | 'FIRST_FLOOR' | 'SECOND_FLOOR' | 'THIRD_FLOOR' | 'FOURTH_FLOOR' | 'FIFTH_FLOOR' | 'SIXTH_FLOOR_PLUS'
+
+/**
+ * * `formal` - Επίσημος (εσείς)
+ * * `informal` - Φιλικός (εσύ)
+ */
+export type FormOfAddressEnum = 'formal' | 'informal'
 
 /**
  * Response payload for the free-shipping-info endpoint.
@@ -5593,6 +5655,17 @@ export type OrderItemRestockResponse = {
   item: OrderItem
 }
 
+export type OrderLookupRequest = {
+  /**
+     * Ο αριθμός παραγγελίας που δόθηκε στον αγοραστή.
+     */
+  orderId: number
+  /**
+     * Το email με το οποίο έγινε η παραγγελία. Απαιτείται, εκτός αν το αίτημα φέρει το X-Cart-Token του συνδεδεμένου αγοραστή.
+     */
+  email?: string
+}
+
 /**
  * * `direct` - Απευθείας
  * * `campaign` - Καμπάνια
@@ -5615,6 +5688,87 @@ export type OrderSourceType = 'direct' | 'campaign' | 'paid' | 'social' | 'searc
  * * `REFUNDED` - Επιστράφηκαν τα χρήματα
  */
 export type OrderStatus = 'PENDING' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED' | 'CANCELED' | 'RETURNED' | 'REFUNDED'
+
+/**
+ * An order as ``POST /order/lookup`` answers it: where the order
+ * stands, what it holds and its tracking.
+ *
+ * Nothing that reads or acts on the customer: no address, phone or
+ * name, and no uuid, which opens the guest's pay and cancel routes.
+ */
+export type OrderTracking = {
+  readonly id: number
+  /**
+     * Κατάσταση
+     */
+  status: OrderStatus
+  /**
+     * Label for ``status``, rendered by the frontend instead of the raw enum value. In the request's language: ``X-Language``, then ``X-Locale``, then ``Accept-Language``, falling back to the default language (``core.middleware.locale.RequestLanguageMiddleware``).
+     */
+  readonly statusDisplay: string
+  /**
+     * Κατάσταση πληρωμής
+     */
+  paymentStatus: PaymentStatusEnum
+  /**
+     * Label for ``payment_status`` (mirrors ``status_display``), rendered by the frontend instead of the raw enum value. In the request's language: ``X-Language``, then ``X-Locale``, then ``Accept-Language``, falling back to the default language (``core.middleware.locale.RequestLanguageMiddleware``).
+     */
+  readonly paymentStatusDisplay: string
+  readonly isPaid: boolean
+  /**
+     * Δημιουργήθηκε στις
+     */
+  readonly createdAt: string
+  readonly items: Array<OrderTrackingItem>
+  /**
+     * Detailed pricing breakdown
+     */
+  readonly pricingBreakdown: {
+    itemsSubtotal?: number
+    shippingCost?: number
+    paymentMethodFee?: number
+    extrasTotal?: number
+    discount?: number
+    loyaltyDiscount?: number
+    giftCardAmount?: number
+    grandTotal?: number
+    currency?: string
+    amountDue?: number
+    remainingAmount?: number
+  }
+  /**
+     * Tracking and shipping details
+     */
+  readonly trackingDetails: {
+    trackingNumber?: string | null
+    shippingCarrier?: string | null
+    hasTracking?: boolean
+    estimatedDelivery?: string | null
+    trackingUrl?: string | null
+  } | null
+}
+
+/**
+ * An order line as an order lookup shows it: what was sold, under the
+ * name and SKU it was sold under, and its total.
+ */
+export type OrderTrackingItem = {
+  /**
+     * Όνομα προϊόντος
+     *
+     * Το όνομα του προϊόντος όταν δημιουργήθηκε η γραμμή, στη γλώσσα της παραγγελίας. Τα παραστατικά και τα email χρησιμοποιούν αυτό, ποτέ το τρέχον όνομα του προϊόντος.
+     */
+  readonly productName: string
+  /**
+     * Ο κωδικός SKU του προϊόντος όταν δημιουργήθηκε η γραμμή. Τα παραστατικά χρησιμοποιούν αυτόν, ποτέ τον τρέχοντα SKU του προϊόντος.
+     */
+  readonly sku: string
+  /**
+     * Ποσότητα
+     */
+  readonly quantity: number
+  readonly totalPrice: number
+}
 
 export type OrderWriteRequest = {
   /**
@@ -5797,6 +5951,19 @@ export type PaginatedBoxNowLockerList = {
   pageTotalResults?: number
   page?: number
   results: Array<BoxNowLocker>
+}
+
+export type PaginatedBrandGuideHistoryEntryList = {
+  links?: {
+    next?: string | null
+    previous?: string | null
+  }
+  count: number
+  totalPages?: number
+  pageSize?: number
+  pageTotalResults?: number
+  page?: number
+  results: Array<BrandGuideHistoryEntry>
 }
 
 export type PaginatedBrandList = {
@@ -12090,6 +12257,12 @@ export type BlogTagDetailWritable = {
   active?: boolean
 }
 
+export type BrandGuideHistoryEntryWritable = {
+  id: number
+  revision: number
+  updatedAt: string
+}
+
 export type BuilderFeaturesWritable = {
   features: StoreFeatureStatesWritable
 }
@@ -13037,6 +13210,17 @@ export type OrderItemRestockResponseWritable = {
   item: OrderItemWritable
 }
 
+/**
+ * An order as ``POST /order/lookup`` answers it: where the order
+ * stands, what it holds and its tracking.
+ *
+ * Nothing that reads or acts on the customer: no address, phone or
+ * name, and no uuid, which opens the guest's pay and cancel routes.
+ */
+export type OrderTrackingWritable = {
+  [key: string]: unknown
+}
+
 export type PaginatedAcsStationListWritable = {
   links?: {
     next?: string | null
@@ -13165,6 +13349,19 @@ export type PaginatedBoxNowLockerListWritable = {
   pageTotalResults?: number
   page?: number
   results: Array<unknown>
+}
+
+export type PaginatedBrandGuideHistoryEntryListWritable = {
+  links?: {
+    next?: string | null
+    previous?: string | null
+  }
+  count: number
+  totalPages?: number
+  pageSize?: number
+  pageTotalResults?: number
+  page?: number
+  results: Array<BrandGuideHistoryEntryWritable>
 }
 
 export type PaginatedBrandListWritable = {
@@ -18777,6 +18974,125 @@ export type ApiV1BuilderAssistantRetrieveResponses = {
 
 export type ApiV1BuilderAssistantRetrieveResponse = ApiV1BuilderAssistantRetrieveResponses[keyof ApiV1BuilderAssistantRetrieveResponses]
 
+export type ApiV1BuilderBrandGuideRetrieveData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/builder/brand-guide'
+}
+
+export type ApiV1BuilderBrandGuideRetrieveResponses = {
+  200: BrandGuide
+}
+
+export type ApiV1BuilderBrandGuideRetrieveResponse = ApiV1BuilderBrandGuideRetrieveResponses[keyof ApiV1BuilderBrandGuideRetrieveResponses]
+
+export type ApiV1BuilderBrandGuideUpdateData = {
+  body: BrandGuideWriteRequest
+  headers: {
+    /**
+         * The draft revision this change is made against, as read from the document (`draftRevision`, or the ETag). `0` creates a document that does not exist. A stale revision answers 409 `revision_conflict` with the current one and who saved it.
+         */
+    'If-Match': string
+  }
+  path?: never
+  query?: never
+  url: '/api/v1/builder/brand-guide'
+}
+
+export type ApiV1BuilderBrandGuideUpdateErrors = {
+  400: ApiValidationError | ApiError
+  403: ErrorResponse
+  409: BuilderRevisionConflict
+  428: ErrorResponse
+}
+
+export type ApiV1BuilderBrandGuideUpdateError = ApiV1BuilderBrandGuideUpdateErrors[keyof ApiV1BuilderBrandGuideUpdateErrors]
+
+export type ApiV1BuilderBrandGuideUpdateResponses = {
+  200: BrandGuide
+}
+
+export type ApiV1BuilderBrandGuideUpdateResponse = ApiV1BuilderBrandGuideUpdateResponses[keyof ApiV1BuilderBrandGuideUpdateResponses]
+
+export type ApiV1BuilderBrandGuideHistoryListData = {
+  body?: never
+  path?: never
+  query?: {
+    /**
+         * A page number within the paginated result set.
+         */
+    page?: string | number
+    /**
+         * Number of results to return per page.
+         */
+    pageSize?: string | number
+    /**
+         * A search term.
+         */
+    search?: string
+  }
+  url: '/api/v1/builder/brand-guide/history'
+}
+
+export type ApiV1BuilderBrandGuideHistoryListResponses = {
+  200: PaginatedBrandGuideHistoryEntryList
+}
+
+export type ApiV1BuilderBrandGuideHistoryListResponse = ApiV1BuilderBrandGuideHistoryListResponses[keyof ApiV1BuilderBrandGuideHistoryListResponses]
+
+export type ApiV1BuilderBrandGuideHistoryRetrieveData = {
+  body?: never
+  path: {
+    history_id: string | number
+  }
+  query?: never
+  url: '/api/v1/builder/brand-guide/history/{history_id}'
+}
+
+export type ApiV1BuilderBrandGuideHistoryRetrieveErrors = {
+  404: ErrorResponse
+}
+
+export type ApiV1BuilderBrandGuideHistoryRetrieveError = ApiV1BuilderBrandGuideHistoryRetrieveErrors[keyof ApiV1BuilderBrandGuideHistoryRetrieveErrors]
+
+export type ApiV1BuilderBrandGuideHistoryRetrieveResponses = {
+  200: BrandGuide
+}
+
+export type ApiV1BuilderBrandGuideHistoryRetrieveResponse = ApiV1BuilderBrandGuideHistoryRetrieveResponses[keyof ApiV1BuilderBrandGuideHistoryRetrieveResponses]
+
+export type ApiV1BuilderBrandGuideHistoryRestoreCreateData = {
+  body?: never
+  headers: {
+    /**
+         * The draft revision this change is made against, as read from the document (`draftRevision`, or the ETag). `0` creates a document that does not exist. A stale revision answers 409 `revision_conflict` with the current one and who saved it.
+         */
+    'If-Match': string
+  }
+  path: {
+    history_id: string | number
+  }
+  query?: never
+  url: '/api/v1/builder/brand-guide/history/{history_id}/restore'
+}
+
+export type ApiV1BuilderBrandGuideHistoryRestoreCreateErrors = {
+  400: ApiValidationError | ApiError
+  403: ErrorResponse
+  404: ErrorResponse
+  409: BuilderRevisionConflict
+  428: ErrorResponse
+}
+
+export type ApiV1BuilderBrandGuideHistoryRestoreCreateError = ApiV1BuilderBrandGuideHistoryRestoreCreateErrors[keyof ApiV1BuilderBrandGuideHistoryRestoreCreateErrors]
+
+export type ApiV1BuilderBrandGuideHistoryRestoreCreateResponses = {
+  200: BrandGuide
+}
+
+export type ApiV1BuilderBrandGuideHistoryRestoreCreateResponse = ApiV1BuilderBrandGuideHistoryRestoreCreateResponses[keyof ApiV1BuilderBrandGuideHistoryRestoreCreateResponses]
+
 export type ApiV1BuilderCatalogueRetrieveData = {
   body?: never
   path?: never
@@ -23700,6 +24016,35 @@ export type UpdateOrderStatusResponses = {
 }
 
 export type UpdateOrderStatusResponse = UpdateOrderStatusResponses[keyof UpdateOrderStatusResponses]
+
+export type LookupOrderData = {
+  body: OrderLookupRequest
+  headers?: {
+    /**
+         * Cart token from ``POST /api/v1/cart/agent-token``: acts on the signed-in shopper's own cart, for the shopping assistant. When sent, ``X-Cart-Id`` is ignored. An unknown, expired or revoked token is refused with 401, never answered with another cart; an endpoint that does not accept it refuses it with 403.
+         */
+    'X-Cart-Token'?: string
+  }
+  path?: never
+  query?: never
+  url: '/api/v1/order/lookup'
+}
+
+export type LookupOrderErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type LookupOrderError = LookupOrderErrors[keyof LookupOrderErrors]
+
+export type LookupOrderResponses = {
+  200: OrderTracking
+}
+
+export type LookupOrderResponse = LookupOrderResponses[keyof LookupOrderResponses]
 
 export type ListMyOrdersData = {
   body?: never
