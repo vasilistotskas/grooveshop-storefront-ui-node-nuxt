@@ -770,6 +770,42 @@ export const zBoxNowWebhookEnvelopeRequest = z.object({
   data: zBoxNowWebhookDataRequest,
 })
 
+/**
+ * * `product` - Προϊόν
+ * * `blogPost` - Άρθρο ιστολογίου
+ * * `page` - Σελίδα
+ * * `contentPage` - Σελίδα περιεχομένου
+ */
+export const zBrainKindEnum = z.enum([
+  'product',
+  'blogPost',
+  'page',
+  'contentPage',
+])
+
+export const zBrainRef = z.object({
+  kind: zBrainKindEnum,
+  id: z.union([
+    z.int(),
+    z.string(),
+  ]),
+})
+
+export const zBrainReviewExcerpt = z.object({
+  rating: z.number(),
+  text: z.string(),
+  locale: z.string(),
+  month: z.string(),
+  product: zBrainRef,
+})
+
+export const zBrainReviewSummary = z.object({
+  count: z.int(),
+  average: z.number().nullable(),
+  distribution: z.record(z.string(), z.int()),
+  excerpts: z.array(zBrainReviewExcerpt),
+})
+
 export const zBrand = z.object({
   id: z.int().readonly(),
   name: z.string().readonly(),
@@ -839,6 +875,20 @@ export const zBuilderMediaInUse = z.object({
  * * `template` - Πρότυπο
  */
 export const zBuilderPageKindEnum = z.enum(['page', 'template'])
+
+export const zBrainHit = z.object({
+  kind: zBrainKindEnum,
+  ref: zBrainRef,
+  title: z.string(),
+  snippet: z.string(),
+  locale: z.string(),
+  source: zBuilderPageKindEnum.optional(),
+})
+
+export const zBrainSearchResponse = z.object({
+  kinds: z.array(zBrainKindEnum),
+  results: z.array(zBrainHit),
+})
 
 /**
  * * `revision_conflict` - revision_conflict
@@ -1033,18 +1083,6 @@ export const zCompartmentSizeEnum = z.union([
   z.literal(2),
   z.literal(3),
 ])
-
-export const zConfirmAgentPaymentRequestRequest = z.object({
-  sharedPaymentToken: z.string().min(1).max(255),
-})
-
-export const zConfirmAgentPaymentResponse = z.object({
-  paymentId: z.string(),
-  status: z.string(),
-  amount: z.string(),
-  currency: z.string(),
-  provider: z.string(),
-})
 
 export const zConfirmResponse = z.object({
   status: z.string(),
@@ -4873,11 +4911,8 @@ export const zFreeShippingInfo = z.object({
  * 1. ``online``: the balance left after deductions (gift cards,
  * promotions, loyalty points) is paid afterwards. In storefront
  * checkout the shopper pays it on the provider's hosted page (Viva
- * Wallet, Stripe); an agent order with delegated Stripe payments is
- * charged it through ``POST /api/v1/order/{id}/confirm_agent_payment``
- * (``confirmAgentPaymentForOrder``). Either way, deductions that
- * cover the whole total settle the order at once, with no provider
- * charge.
+ * Wallet, Stripe). Deductions that cover the whole total settle the
+ * order at once, with no provider charge.
  * 2. Any other settlement (courier cash, carrier terminal, offline
  * transfer): money is collected later.
  *
@@ -5962,7 +5997,6 @@ export const zTenantConfig = z.object({
   b2bEnabled: z.boolean().readonly(),
   recommendationsEnabled: z.boolean().optional(),
   codeResendCooldownSeconds: z.int().optional(),
-  agentStripeDelegatedEnabled: z.boolean().readonly(),
   agentCommerceEnabled: z.boolean().readonly(),
   productFeedsEnabled: z.boolean().readonly(),
   agentHostedPaymentEnabled: z.boolean().readonly(),
@@ -7921,11 +7955,8 @@ export const zNotificationUserDetailWritable = z.object({
  * 1. ``online``: the balance left after deductions (gift cards,
  * promotions, loyalty points) is paid afterwards. In storefront
  * checkout the shopper pays it on the provider's hosted page (Viva
- * Wallet, Stripe); an agent order with delegated Stripe payments is
- * charged it through ``POST /api/v1/order/{id}/confirm_agent_payment``
- * (``confirmAgentPaymentForOrder``). Either way, deductions that
- * cover the whole total settle the order at once, with no provider
- * charge.
+ * Wallet, Stripe). Deductions that cover the whole total settle the
+ * order at once, with no provider charge.
  * 2. Any other settlement (courier cash, carrier terminal, offline
  * transfer): money is collected later.
  *
@@ -12215,6 +12246,29 @@ export const zUpdateBlogTagResponse = zBlogTagDetail
 
 export const zApiV1BuilderAssistantRetrieveResponse = zAssistantState
 
+export const zApiV1BuilderBrainReviewsRetrieveQuery = z.object({
+  locale: z.string().optional(),
+  product: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]).optional(),
+  q: z.string().optional(),
+})
+
+export const zApiV1BuilderBrainReviewsRetrieveResponse = zBrainReviewSummary
+
+export const zApiV1BuilderBrainSearchRetrieveQuery = z.object({
+  kinds: z.string().optional(),
+  limit: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]).optional(),
+  locale: z.string().optional(),
+  q: z.string(),
+})
+
+export const zApiV1BuilderBrainSearchRetrieveResponse = zBrainSearchResponse
+
 export const zApiV1BuilderBrandGuideRetrieveResponse = zBrandGuide
 
 export const zApiV1BuilderBrandGuideUpdateBody = zBrandGuideWriteRequest
@@ -14517,21 +14571,6 @@ export const zCancelOrderQuery = z.object({
 })
 
 export const zCancelOrderResponse = zOrderDetail
-
-export const zConfirmAgentPaymentForOrderBody = zConfirmAgentPaymentRequestRequest
-
-export const zConfirmAgentPaymentForOrderPath = z.object({
-  id: z.union([
-    z.string().regex(/^-?\d+$/),
-    z.int(),
-  ]),
-})
-
-export const zConfirmAgentPaymentForOrderQuery = z.object({
-  uuid: z.uuid().optional(),
-})
-
-export const zConfirmAgentPaymentForOrderResponse = zConfirmAgentPaymentResponse
 
 export const zCreateOrderCheckoutSessionBody = zCreateCheckoutSessionRequestRequest
 
