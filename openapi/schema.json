@@ -67374,7 +67374,8 @@
                         "type": "object",
                         "additionalProperties": {
                             "$ref": "#/components/schemas/BrandGuideLanguageRequest"
-                        }
+                        },
+                        "description": "Guidance by language code. Every language in `servedLanguages` needs a non-blank `tone` (400 `tone_required`); for any other supported language it is optional."
                     }
                 },
                 "required": [

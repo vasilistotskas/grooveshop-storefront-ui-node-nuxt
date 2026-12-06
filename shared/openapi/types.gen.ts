@@ -2270,6 +2270,9 @@ export type BrandGuideLimits = {
 export type BrandGuideWriteRequest = {
   formOfAddress: FormOfAddressEnum
   neverTranslate?: Array<string>
+  /**
+     * Guidance by language code. Every language in `servedLanguages` needs a non-blank `tone` (400 `tone_required`); for any other supported language it is optional.
+     */
   languages: {
     [key: string]: BrandGuideLanguageRequest
   }
