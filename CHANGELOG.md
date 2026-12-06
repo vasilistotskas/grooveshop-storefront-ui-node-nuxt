@@ -1,3 +1,10 @@
+## [3.372.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.372.1...v3.372.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **openapi:** regenerate the schema without the removed agent delegated payment ([#602](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/602)) ([ee48876](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ee48876d88d9fe0646525c856e75968ef7dd38d4)), closes [vasilistotskas/grooveshop-django-api#927](https://github.com/vasilistotskas/grooveshop-django-api/issues/927)
+
 ## [3.372.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.372.0...v3.372.1) (2026-12-06)
 
 
