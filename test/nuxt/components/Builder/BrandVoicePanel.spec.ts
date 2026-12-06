@@ -77,6 +77,7 @@ function findButtonByText(root: { findAll: (selector: string) => Array<{ text: (
 
 beforeEach(() => {
   resetBuilderEditorStores()
+  useToast().toasts.value = []
   clearNuxtData()
   setTenant()
   api.routes({
@@ -341,5 +342,116 @@ describe('BuilderBrandVoicePanel', () => {
     expect(restoreCalls[0]!.options?.method).toBe('POST')
     expect(restoreCalls[0]!.options?.headers).toEqual({ 'If-Match': '4' })
     expect(useBuilderBrandGuideStore().guide?.revision).toBe(5)
+  })
+
+  it('keeps unsaved edits when unmounted and mounted again', async () => {
+    const wrapper = await mountPanel('admin')
+    await wrapper.findAll('textarea')[1]!.setValue('Επεξεργασία που δεν αποθηκεύτηκε.')
+    expect(findButtonByText(wrapper, texts.t('save'))?.attributes('disabled')).toBeUndefined()
+
+    wrapper.unmount()
+
+    const remounted = await mountPanel('admin')
+    expect((remounted.findAll('textarea')[1]!.element as HTMLTextAreaElement).value).toBe('Επεξεργασία που δεν αποθηκεύτηκε.')
+    expect(findButtonByText(remounted, texts.t('save'))?.attributes('disabled')).toBeUndefined()
+    expect(remounted.text()).toContain(texts.t('unsaved'))
+  })
+
+  it('keeps text typed while a save is pending and leaves the form dirty against the saved guide', async () => {
+    const saved = makeBrandGuide({
+      revision: 5,
+      limits: CUSTOM_LIMITS,
+      languages: {
+        ...LOADED_GUIDE.languages,
+        el: { ...LOADED_GUIDE.languages.el!, tone: 'Πρώτη αλλαγή.' },
+      },
+    })
+    let resolvePut!: (value: typeof saved) => void
+    api.routes({
+      [GUIDE_URL]: (_url: string, options?: { method?: string }) => {
+        if (options?.method === 'PUT') {
+          return new Promise<typeof saved>((resolve) => {
+            resolvePut = resolve
+          })
+        }
+        return LOADED_GUIDE
+      },
+      [HISTORY_URL]: HISTORY_LIST,
+    })
+
+    const wrapper = await mountPanel('admin')
+    await wrapper.findAll('textarea')[1]!.setValue('Πρώτη αλλαγή.')
+    await wrapper.find('form').trigger('submit')
+
+    // Type more while the PUT is still in flight.
+    await wrapper.findAll('textarea')[1]!.setValue('Πρώτη αλλαγή και συνέχεια.')
+
+    resolvePut(saved)
+    await flushPromises()
+
+    expect(useBuilderBrandGuideStore().guide?.revision).toBe(5)
+    expect((wrapper.findAll('textarea')[1]!.element as HTMLTextAreaElement).value).toBe('Πρώτη αλλαγή και συνέχεια.')
+    expect(wrapper.text()).toContain(texts.t('unsaved'))
+    expect(findButtonByText(wrapper, texts.t('save'))?.attributes('disabled')).toBeUndefined()
+  })
+
+  it('leaves the form clean after a save with no edits during it', async () => {
+    const saved = makeBrandGuide({
+      revision: 5,
+      limits: CUSTOM_LIMITS,
+      languages: {
+        ...LOADED_GUIDE.languages,
+        el: { ...LOADED_GUIDE.languages.el!, tone: 'Νέο καθαρό ύφος.' },
+      },
+    })
+    api.routes({
+      [GUIDE_URL]: (_url: string, options?: { method?: string }) => options?.method === 'PUT' ? saved : LOADED_GUIDE,
+      [HISTORY_URL]: HISTORY_LIST,
+    })
+
+    const wrapper = await mountPanel('admin')
+    await wrapper.findAll('textarea')[1]!.setValue('Νέο καθαρό ύφος.')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(useBuilderBrandGuideStore().guide?.revision).toBe(5)
+    expect(wrapper.text()).not.toContain(texts.t('unsaved'))
+    expect(findButtonByText(wrapper, texts.t('save'))?.attributes('disabled')).toBeDefined()
+  })
+
+  it('toasts unplaced field messages even when a shown field error comes first', async () => {
+    api.routes({
+      [GUIDE_URL]: (_url: string, options?: { method?: string }) => {
+        if (options?.method === 'PUT') {
+          return failWith(400, {
+            code: 'validation_error',
+            fields: {
+              languages: {
+                el: {
+                  tone: [{ message: 'Το ύφος είναι υποχρεωτικό.', code: 'tone_required' }],
+                },
+                de: [{ message: 'Unsupported language de.', code: 'unsupported_language' }],
+              },
+            },
+          })()
+        }
+        return LOADED_GUIDE
+      },
+      [HISTORY_URL]: HISTORY_LIST,
+    })
+
+    const wrapper = await mountPanel('admin')
+    await wrapper.findAll('textarea')[1]!.setValue('')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Το ύφος είναι υποχρεωτικό.')
+    expect(useToast().toasts.value).toEqual([
+      expect.objectContaining({
+        id: 'builder:brand-guide-save',
+        title: texts.t('saveFailed'),
+        description: 'Unsupported language de.',
+      }),
+    ])
   })
 })

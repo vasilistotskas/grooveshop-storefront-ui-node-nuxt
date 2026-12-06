@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { LanguageFormState } from '~/stores/builderBrandGuide'
+
 /**
  * The store's brand voice panel in the page editor: form of address (governs
  * Greek copy), never-translate terms, per-language writing rules (about, tone,
@@ -12,29 +14,10 @@ const { notify } = useApiError()
 const editor = useBuilderEditorStore()
 const brandGuide = useBuilderBrandGuideStore()
 
-interface LanguageFormState {
-  about: string
-  tone: string
-  avoid: string
-  examples: string[]
-}
-
-interface BrandGuideFormState {
-  formOfAddress: FormOfAddressEnum
-  neverTranslate: string[]
-  languages: Record<string, LanguageFormState>
-}
-
 const disabled = computed(() => !editor.canEdit)
 const guide = computed(() => brandGuide.guide)
 const limits = computed(() => guide.value?.limits)
 const servedLanguages = computed(() => guide.value?.servedLanguages ?? [])
-
-const form = reactive<BrandGuideFormState>({
-  formOfAddress: 'formal',
-  neverTranslate: [],
-  languages: {},
-})
 
 const activeLang = ref<string>('')
 const fieldErrors = ref<Record<string, string>>({})
@@ -43,29 +26,10 @@ function languageName(code: string): string {
   return toUiLocales([code])[0]?.name ?? code.toUpperCase()
 }
 
-function hydrateForm(source: BrandGuide): void {
-  form.formOfAddress = source.formOfAddress
-  form.neverTranslate = [...source.neverTranslate]
-  const nextLanguages: Record<string, LanguageFormState> = {}
-  const codes = new Set([...source.servedLanguages, ...Object.keys(source.languages)])
-  for (const code of codes) {
-    const entry = source.languages[code]
-    nextLanguages[code] = {
-      about: entry?.about ?? '',
-      tone: entry?.tone ?? '',
-      avoid: entry?.avoid ?? '',
-      examples: entry?.examples ? [...entry.examples] : [],
-    }
+watch(servedLanguages, (langs) => {
+  if (!langs.includes(activeLang.value)) {
+    activeLang.value = langs[0] ?? Object.keys(brandGuide.form.languages)[0] ?? ''
   }
-  form.languages = nextLanguages
-  if (!source.servedLanguages.includes(activeLang.value)) {
-    activeLang.value = source.servedLanguages[0] ?? Object.keys(nextLanguages)[0] ?? ''
-  }
-  fieldErrors.value = {}
-}
-
-watch(guide, (next) => {
-  if (next) hydrateForm(next)
 }, { immediate: true })
 
 onMounted(() => {
@@ -91,16 +55,16 @@ const languageTabs = computed(() => servedLanguages.value.map(code => ({
   value: code,
 })))
 
-const currentLanguage = computed<LanguageFormState | undefined>(() => form.languages[activeLang.value])
+const currentLanguage = computed<LanguageFormState | undefined>(() => brandGuide.form.languages[activeLang.value])
 
 function addExample(lang: string): void {
-  const entry = form.languages[lang]
+  const entry = brandGuide.form.languages[lang]
   if (!entry || !limits.value || entry.examples.length >= limits.value.maxExamples) return
   entry.examples.push('')
 }
 
 function removeExample(lang: string, index: number): void {
-  const entry = form.languages[lang]
+  const entry = brandGuide.form.languages[lang]
   if (!entry) return
   entry.examples.splice(index, 1)
 }
@@ -119,24 +83,13 @@ const shownFieldNames = computed(() => new Set([
   ...servedLanguages.value.flatMap(code => ['about', 'tone', 'avoid', 'examples'].map(field => `languages.${code}.${field}`)),
 ]))
 
-/** Whether the form differs from the guide as loaded: what Save would change. */
-const dirty = computed(() => {
-  const source = guide.value
-  if (!source) return false
-  if (form.formOfAddress !== source.formOfAddress) return true
-  if (form.neverTranslate.join('\n') !== source.neverTranslate.join('\n')) return true
-  return Object.entries(form.languages).some(([code, entry]) => {
-    const saved = source.languages[code]
-    return entry.about !== (saved?.about ?? '')
-      || entry.tone !== (saved?.tone ?? '')
-      || entry.avoid !== (saved?.avoid ?? '')
-      || entry.examples.filter(example => example.trim() !== '').join('\n') !== (saved?.examples ?? []).join('\n')
-  })
-})
-
 function applyFieldErrors(errors: readonly DescribedFieldError[], error: unknown): void {
-  if (errors.some(entry => !shownFieldNames.value.has(entry.name))) {
-    notify('builder:brand-guide-save', error, { title: t('saveFailed') })
+  const unplaced = errors.filter(entry => !shownFieldNames.value.has(entry.name))
+  if (unplaced.length > 0) {
+    notify('builder:brand-guide-save', error, {
+      title: t('saveFailed'),
+      reason: unplaced.map(entry => entry.message).join(' '),
+    })
   }
   const map: Record<string, string> = {}
   for (const entry of errors) {
@@ -155,10 +108,10 @@ function applyFieldErrors(errors: readonly DescribedFieldError[], error: unknown
 }
 
 async function save(): Promise<void> {
-  if (disabled.value || !guide.value || !dirty.value) return
+  if (disabled.value || !guide.value || !brandGuide.dirty) return
   fieldErrors.value = {}
   const languagesPayload: Record<string, BrandGuideLanguageRequest> = {}
-  for (const [code, entry] of Object.entries(form.languages)) {
+  for (const [code, entry] of Object.entries(brandGuide.form.languages)) {
     languagesPayload[code] = {
       about: entry.about,
       tone: entry.tone,
@@ -167,8 +120,8 @@ async function save(): Promise<void> {
     }
   }
   const result = await brandGuide.save({
-    formOfAddress: form.formOfAddress,
-    neverTranslate: form.neverTranslate,
+    formOfAddress: brandGuide.form.formOfAddress,
+    neverTranslate: brandGuide.form.neverTranslate,
     languages: languagesPayload,
   })
   if (result.ok) {
@@ -191,7 +144,8 @@ const reloadingConflict = ref(false)
 async function loadTheirs(): Promise<void> {
   reloadingConflict.value = true
   try {
-    await brandGuide.load()
+    await brandGuide.load({ replaceForm: true })
+    fieldErrors.value = {}
   }
   finally {
     reloadingConflict.value = false
@@ -240,6 +194,7 @@ async function confirmRestore(): Promise<void> {
   if (!entry) return
   const result = await brandGuide.restore(entry.id)
   if (result.ok) {
+    fieldErrors.value = {}
     toast.add({ title: t('history.restored', { revision: entry.revision }), icon: 'i-lucide-undo-2', color: 'success' })
     restoringEntry.value = undefined
     previewSnapshot.value = undefined
@@ -270,7 +225,7 @@ async function confirmRestore(): Promise<void> {
       variant="naked"
       :title="t('error.title')"
       :description="t('error.description')"
-      :actions="[{ label: t('error.retry'), color: 'neutral', variant: 'outline', onClick: brandGuide.load }]"
+      :actions="[{ label: t('error.retry'), color: 'neutral', variant: 'outline', onClick: () => brandGuide.load() }]"
     />
     <template v-else-if="guide && limits">
       <UAlert
@@ -293,7 +248,7 @@ async function confirmRestore(): Promise<void> {
           :error="fieldErrors.formOfAddress"
         >
           <URadioGroup
-            v-model="form.formOfAddress"
+            v-model="brandGuide.form.formOfAddress"
             :items="formOfAddressItems"
             variant="list"
             :disabled="disabled"
@@ -305,11 +260,11 @@ async function confirmRestore(): Promise<void> {
           name="neverTranslate"
           :label="t('neverTranslate.label')"
           :description="t('neverTranslate.description')"
-          :hint="t('count', { count: form.neverTranslate.length, max: limits.maxNeverTranslate })"
+          :hint="t('count', { count: brandGuide.form.neverTranslate.length, max: limits.maxNeverTranslate })"
           :error="fieldErrors.neverTranslate"
         >
           <UInputTags
-            v-model="form.neverTranslate"
+            v-model="brandGuide.form.neverTranslate"
             :max="limits.maxNeverTranslate"
             :max-length="limits.maxNeverTranslateLength"
             add-on-paste
@@ -445,7 +400,7 @@ async function confirmRestore(): Promise<void> {
 
         <div class="flex items-center justify-end gap-2">
           <p
-            v-if="dirty && !disabled"
+            v-if="brandGuide.dirty && !disabled"
             class="text-xs text-muted"
           >
             {{ t('unsaved') }}
@@ -455,7 +410,7 @@ async function confirmRestore(): Promise<void> {
             icon="i-lucide-save"
             :label="t('save')"
             :loading="brandGuide.saving"
-            :disabled="disabled || !dirty"
+            :disabled="disabled || !brandGuide.dirty"
           />
         </div>
       </form>

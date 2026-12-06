@@ -7,17 +7,38 @@ export type BuilderBrandGuideWriteResult
     | { ok: false, kind: 'validation', fieldErrors: DescribedFieldError[], error: unknown }
     | { ok: false, kind: 'error', error: unknown }
 
+export interface LanguageFormState {
+  about: string
+  tone: string
+  avoid: string
+  examples: string[]
+}
+
+export interface BrandGuideFormState {
+  formOfAddress: FormOfAddressEnum
+  neverTranslate: string[]
+  languages: Record<string, LanguageFormState>
+}
+
 /**
  * Whether a loaded brand guide holds anything the AI tools write with: the
  * gateway leaves the guide out of the prompt when none is saved or nothing in
- * it is filled in (`brandGuideBlock`), whatever its revision.
+ * `neverTranslate` or a served language is filled in (`brandGuideBlock`),
+ * whatever its revision.
  */
 export function brandGuideHasContent(guide: BrandGuide | undefined): boolean {
   if (!guide || guide.revision === 0) return false
   if (guide.neverTranslate.length > 0) return true
-  return Object.values(guide.languages).some(entry =>
-    Boolean(entry.about.trim() || entry.tone.trim() || entry.avoid.trim() || entry.examples.some(example => example.trim())),
-  )
+  return guide.servedLanguages.some((code) => {
+    const entry = guide.languages[code]
+    if (!entry) return false
+    return Boolean(
+      entry.about.trim()
+      || entry.tone.trim()
+      || entry.avoid.trim()
+      || entry.examples.some(example => example.trim()),
+    )
+  })
 }
 
 /**
@@ -32,6 +53,51 @@ export const useBuilderBrandGuideStore = defineStore('builderBrandGuide', () => 
   const saving = ref(false)
   const conflict = shallowRef<BuilderRevisionConflict>()
 
+  const form = reactive<BrandGuideFormState>({
+    formOfAddress: 'formal',
+    neverTranslate: [],
+    languages: {},
+  })
+
+  function hydrateForm(source: BrandGuide): void {
+    form.formOfAddress = source.formOfAddress
+    form.neverTranslate = [...source.neverTranslate]
+    const nextLanguages: Record<string, LanguageFormState> = {}
+    const codes = new Set([...source.servedLanguages, ...Object.keys(source.languages)])
+    for (const code of codes) {
+      const entry = source.languages[code]
+      nextLanguages[code] = {
+        about: entry?.about ?? '',
+        tone: entry?.tone ?? '',
+        avoid: entry?.avoid ?? '',
+        examples: entry?.examples ? [...entry.examples] : [],
+      }
+    }
+    form.languages = nextLanguages
+  }
+
+  /** Whether the form differs from the guide as loaded: what Save would change. */
+  const dirty = computed(() => {
+    const source = guide.value
+    if (!source) return false
+    if (form.formOfAddress !== source.formOfAddress) return true
+    if (form.neverTranslate.join('\n') !== source.neverTranslate.join('\n')) return true
+    return Object.entries(form.languages).some(([code, entry]) => {
+      const saved = source.languages[code]
+      return entry.about !== (saved?.about ?? '')
+        || entry.tone !== (saved?.tone ?? '')
+        || entry.avoid !== (saved?.avoid ?? '')
+        || entry.examples.filter(example => example.trim() !== '').join('\n') !== (saved?.examples ?? []).join('\n')
+    })
+  })
+
+  function adopt(next: BrandGuide, options: { replaceForm?: boolean } = {}): void {
+    const keep = guide.value !== undefined && dirty.value
+    guide.value = next
+    if (!keep || options.replaceForm) hydrateForm(next)
+  }
+
+  let historyGeneration = 0
   const historyEntries = shallowRef<readonly BrandGuideHistoryEntry[]>([])
   const historyStatus = ref<BuilderBrandGuideStatus>('idle')
   const historyPage = ref(0)
@@ -42,10 +108,12 @@ export const useBuilderBrandGuideStore = defineStore('builderBrandGuide', () => 
   const hasContent = computed(() => brandGuideHasContent(guide.value))
 
   /** Reads the store's brand guide (or empty revision 0 defaults). */
-  async function load(): Promise<void> {
+  async function load(options: { replaceForm?: boolean } = {}): Promise<void> {
     if (!guide.value) status.value = 'loading'
     try {
-      guide.value = await $api<BrandGuide>('/api/builder/brand-guide')
+      const fetched = await $api<BrandGuide>('/api/builder/brand-guide')
+      if (guide.value && fetched.revision < guide.value.revision) return
+      adopt(fetched, options)
       conflict.value = undefined
       status.value = 'ready'
     }
@@ -62,15 +130,19 @@ export const useBuilderBrandGuideStore = defineStore('builderBrandGuide', () => 
 
   /** Reads the first page of the brand guide's history, newest first. */
   async function loadHistory(): Promise<void> {
+    const generation = ++historyGeneration
+    historyLoadingMore.value = false
     if (!historyEntries.value.length) historyStatus.value = 'loading'
     try {
       const first = await $api<PaginatedBrandGuideHistoryEntryList>('/api/builder/brand-guide/history')
+      if (generation !== historyGeneration) return
       historyEntries.value = first.results
       historyPage.value = 1
       historyPages.value = first.totalPages ?? 1
       historyStatus.value = 'ready'
     }
     catch (error) {
+      if (generation !== historyGeneration) return
       log.error({ action: 'builder:brand_guide_history_load', error })
       historyStatus.value = 'error'
     }
@@ -79,20 +151,23 @@ export const useBuilderBrandGuideStore = defineStore('builderBrandGuide', () => 
   /** Reads the next page of older history entries. */
   async function moreHistory(): Promise<void> {
     if (!historyHasMore.value || historyLoadingMore.value) return
+    const generation = historyGeneration
     historyLoadingMore.value = true
     try {
       const next = await $api<PaginatedBrandGuideHistoryEntryList>('/api/builder/brand-guide/history', {
         query: { page: historyPage.value + 1 },
       })
+      if (generation !== historyGeneration) return
       historyEntries.value = [...historyEntries.value, ...next.results]
       historyPage.value += 1
     }
     catch (error) {
+      if (generation !== historyGeneration) return
       log.error({ action: 'builder:brand_guide_history_more', error })
       historyStatus.value = 'error'
     }
     finally {
-      historyLoadingMore.value = false
+      if (generation === historyGeneration) historyLoadingMore.value = false
     }
   }
 
@@ -128,7 +203,7 @@ export const useBuilderBrandGuideStore = defineStore('builderBrandGuide', () => 
         headers: { 'If-Match': String(current.revision) },
         body: payload,
       })
-      guide.value = saved
+      adopt(saved)
       conflict.value = undefined
       if (historyStatus.value !== 'idle') void loadHistory()
       return { ok: true, guide: saved }
@@ -153,7 +228,7 @@ export const useBuilderBrandGuideStore = defineStore('builderBrandGuide', () => 
         method: 'POST',
         headers: { 'If-Match': String(current.revision) },
       })
-      guide.value = restored
+      adopt(restored, { replaceForm: true })
       conflict.value = undefined
       await loadHistory()
       return { ok: true, guide: restored }
@@ -174,6 +249,8 @@ export const useBuilderBrandGuideStore = defineStore('builderBrandGuide', () => 
 
   return {
     guide,
+    form,
+    dirty,
     status,
     saving,
     conflict,
