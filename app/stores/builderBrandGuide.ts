@@ -16,7 +16,7 @@ export function brandGuideHasContent(guide: BrandGuide | undefined): boolean {
   if (!guide || guide.revision === 0) return false
   if (guide.neverTranslate.length > 0) return true
   return Object.values(guide.languages).some(entry =>
-    Boolean(entry.about?.trim() || entry.tone?.trim() || entry.avoid?.trim() || entry.examples?.some(example => example.trim())),
+    Boolean(entry.about.trim() || entry.tone.trim() || entry.avoid.trim() || entry.examples.some(example => example.trim())),
   )
 }
 

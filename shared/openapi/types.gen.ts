@@ -2225,7 +2225,7 @@ export type BrandGuide = {
   formOfAddress: FormOfAddressEnum
   neverTranslate: Array<string>
   languages: {
-    [key: string]: BrandGuideLanguage
+    [key: string]: BrandGuideLanguageEntry
   }
   servedLanguages: Array<string>
   limits: BrandGuideLimits
@@ -2240,11 +2240,14 @@ export type BrandGuideHistoryEntry = {
   updatedBy: Staff | null
 }
 
-export type BrandGuideLanguage = {
-  about?: string
-  tone?: string
-  avoid?: string
-  examples?: Array<string>
+/**
+ * One language of a saved guide, every key always present.
+ */
+export type BrandGuideLanguageEntry = {
+  about: string
+  tone: string
+  avoid: string
+  examples: Array<string>
 }
 
 export type BrandGuideLanguageRequest = {
@@ -18991,7 +18994,7 @@ export type ApiV1BuilderBrandGuideUpdateData = {
   body: BrandGuideWriteRequest
   headers: {
     /**
-         * The draft revision this change is made against, as read from the document (`draftRevision`, or the ETag). `0` creates a document that does not exist. A stale revision answers 409 `revision_conflict` with the current one and who saved it.
+         * The guide's revision this change is made against, as read from the guide (`revision`, or the ETag): `0` before the first save. A stale revision answers 409 `revision_conflict` with the current one and who saved it.
          */
     'If-Match': string
   }
@@ -19066,7 +19069,7 @@ export type ApiV1BuilderBrandGuideHistoryRestoreCreateData = {
   body?: never
   headers: {
     /**
-         * The draft revision this change is made against, as read from the document (`draftRevision`, or the ETag). `0` creates a document that does not exist. A stale revision answers 409 `revision_conflict` with the current one and who saved it.
+         * The guide's revision this change is made against, as read from the guide (`revision`, or the ETag): `0` before the first save. A stale revision answers 409 `revision_conflict` with the current one and who saved it.
          */
     'If-Match': string
   }

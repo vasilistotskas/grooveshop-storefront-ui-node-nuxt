@@ -16273,7 +16273,7 @@
                         "schema": {
                             "type": "string"
                         },
-                        "description": "The draft revision this change is made against, as read from the document (`draftRevision`, or the ETag). `0` creates a document that does not exist. A stale revision answers 409 `revision_conflict` with the current one and who saved it.",
+                        "description": "The guide's revision this change is made against, as read from the guide (`revision`, or the ETag): `0` before the first save. A stale revision answers 409 `revision_conflict` with the current one and who saved it.",
                         "required": true
                     }
                 ],
@@ -16519,7 +16519,7 @@
                         "schema": {
                             "type": "string"
                         },
-                        "description": "The draft revision this change is made against, as read from the document (`draftRevision`, or the ETag). `0` creates a document that does not exist. A stale revision answers 409 `revision_conflict` with the current one and who saved it.",
+                        "description": "The guide's revision this change is made against, as read from the guide (`revision`, or the ETag): `0` before the first save. A stale revision answers 409 `revision_conflict` with the current one and who saved it.",
                         "required": true
                     },
                     {
@@ -67205,7 +67205,7 @@
                     "languages": {
                         "type": "object",
                         "additionalProperties": {
-                            "$ref": "#/components/schemas/BrandGuideLanguage"
+                            "$ref": "#/components/schemas/BrandGuideLanguageEntry"
                         }
                     },
                     "servedLanguages": {
@@ -67272,20 +67272,18 @@
                     "updatedBy"
                 ]
             },
-            "BrandGuideLanguage": {
+            "BrandGuideLanguageEntry": {
                 "type": "object",
+                "description": "One language of a saved guide, every key always present.",
                 "properties": {
                     "about": {
-                        "type": "string",
-                        "default": ""
+                        "type": "string"
                     },
                     "tone": {
-                        "type": "string",
-                        "default": ""
+                        "type": "string"
                     },
                     "avoid": {
-                        "type": "string",
-                        "default": ""
+                        "type": "string"
                     },
                     "examples": {
                         "type": "array",
@@ -67293,7 +67291,13 @@
                             "type": "string"
                         }
                     }
-                }
+                },
+                "required": [
+                    "about",
+                    "avoid",
+                    "examples",
+                    "tone"
+                ]
             },
             "BrandGuideLanguageRequest": {
                 "type": "object",

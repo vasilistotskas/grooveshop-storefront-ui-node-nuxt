@@ -775,11 +775,14 @@ export const zBrand = z.object({
   name: z.string().readonly(),
 })
 
-export const zBrandGuideLanguage = z.object({
-  about: z.string().optional().default(''),
-  tone: z.string().optional().default(''),
-  avoid: z.string().optional().default(''),
-  examples: z.array(z.string()).optional(),
+/**
+ * One language of a saved guide, every key always present.
+ */
+export const zBrandGuideLanguageEntry = z.object({
+  about: z.string(),
+  tone: z.string(),
+  avoid: z.string(),
+  examples: z.array(z.string()),
 })
 
 export const zBrandGuideLanguageRequest = z.object({
@@ -5253,7 +5256,7 @@ export const zBrandGuide = z.object({
   revision: z.int(),
   formOfAddress: zFormOfAddressEnum,
   neverTranslate: z.array(z.string()),
-  languages: z.record(z.string(), zBrandGuideLanguage),
+  languages: z.record(z.string(), zBrandGuideLanguageEntry),
   servedLanguages: z.array(z.string()),
   limits: zBrandGuideLimits,
   updatedAt: z.iso.datetime({ offset: true }).nullable(),

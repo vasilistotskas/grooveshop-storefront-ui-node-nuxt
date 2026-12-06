@@ -9196,7 +9196,7 @@ paths:
           name: If-Match
           schema:
             type: string
-          description: The draft revision this change is made against, as read from the document (`draftRevision`, or the ETag). `0` creates a document that does not exist. A stale revision answers 409 `revision_conflict` with the current one and who saved it.
+          description: 'The guide''s revision this change is made against, as read from the guide (`revision`, or the ETag): `0` before the first save. A stale revision answers 409 `revision_conflict` with the current one and who saved it.'
           required: true
       tags:
         - Builder
@@ -9329,7 +9329,7 @@ paths:
           name: If-Match
           schema:
             type: string
-          description: The draft revision this change is made against, as read from the document (`draftRevision`, or the ETag). `0` creates a document that does not exist. A stale revision answers 409 `revision_conflict` with the current one and who saved it.
+          description: 'The guide''s revision this change is made against, as read from the guide (`revision`, or the ETag): `0` before the first save. A stale revision answers 409 `revision_conflict` with the current one and who saved it.'
           required: true
         - in: path
           name: history_id
@@ -39393,7 +39393,7 @@ components:
         languages:
           type: object
           additionalProperties:
-            $ref: '#/components/schemas/BrandGuideLanguage'
+            $ref: '#/components/schemas/BrandGuideLanguageEntry'
         servedLanguages:
           type: array
           items:
@@ -39437,22 +39437,25 @@ components:
         - revision
         - updatedAt
         - updatedBy
-    BrandGuideLanguage:
+    BrandGuideLanguageEntry:
       type: object
+      description: One language of a saved guide, every key always present.
       properties:
         about:
           type: string
-          default: ''
         tone:
           type: string
-          default: ''
         avoid:
           type: string
-          default: ''
         examples:
           type: array
           items:
             type: string
+      required:
+        - about
+        - avoid
+        - examples
+        - tone
     BrandGuideLanguageRequest:
       type: object
       properties:

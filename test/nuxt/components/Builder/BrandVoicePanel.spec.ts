@@ -128,7 +128,7 @@ describe('BuilderBrandVoicePanel', () => {
       languages: {
         ...LOADED_GUIDE.languages,
         el: {
-          ...LOADED_GUIDE.languages.el,
+          ...LOADED_GUIDE.languages.el!,
           tone: 'Νέο φιλικό ύφος.',
         },
       },
@@ -176,7 +176,7 @@ describe('BuilderBrandVoicePanel', () => {
       limits: CUSTOM_LIMITS,
       languages: {
         ...LOADED_GUIDE.languages,
-        el: { ...LOADED_GUIDE.languages.el, tone: 'Η νέα αποθηκευμένη εκδοχή.' },
+        el: { ...LOADED_GUIDE.languages.el!, tone: 'Η νέα αποθηκευμένη εκδοχή.' },
       },
     })
     api.routes({
