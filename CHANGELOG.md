@@ -1,3 +1,10 @@
+# [3.372.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.371.0...v3.372.0) (2026-12-06)
+
+
+### Features
+
+* **builder:** a Brand voice panel in the page editor, and the assistant says when it uses it ([#586](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/586)) ([8564e8f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/8564e8fcc2d16d2846b752dbcb935378d393670e)), closes [#915](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/915)
+
 # [3.371.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.370.0...v3.371.0) (2026-12-05)
 
 
