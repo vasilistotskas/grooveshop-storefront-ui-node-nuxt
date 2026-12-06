@@ -776,6 +776,33 @@ export const zBrand = z.object({
 })
 
 /**
+ * One language of a saved guide, every key always present.
+ */
+export const zBrandGuideLanguageEntry = z.object({
+  about: z.string(),
+  tone: z.string(),
+  avoid: z.string(),
+  examples: z.array(z.string()),
+})
+
+export const zBrandGuideLanguageRequest = z.object({
+  about: z.string().optional().default(''),
+  tone: z.string().optional().default(''),
+  avoid: z.string().optional().default(''),
+  examples: z.array(z.string()).optional(),
+})
+
+export const zBrandGuideLimits = z.object({
+  maxAboutLength: z.int(),
+  maxToneLength: z.int(),
+  maxAvoidLength: z.int(),
+  maxExamples: z.int(),
+  maxExampleLength: z.int(),
+  maxNeverTranslate: z.int(),
+  maxNeverTranslateLength: z.int(),
+})
+
+/**
  * * `invalid_document` - invalid_document
  */
 export const zBuilderDocumentInvalidCodeEnum = z.enum(['invalid_document'])
@@ -896,6 +923,7 @@ export const zCartItemUpdateRequest = z.object({
 export const zCatalogueLanguages = z.object({
   base: z.string(),
   overlays: z.array(z.string()),
+  served: z.array(z.string()),
 })
 
 export const zCatalogueLimits = z.object({
@@ -1362,6 +1390,18 @@ export const zFloorEnum = z.enum([
   'FIFTH_FLOOR',
   'SIXTH_FLOOR_PLUS',
 ])
+
+/**
+ * * `formal` - Επίσημος (εσείς)
+ * * `informal` - Φιλικός (εσύ)
+ */
+export const zFormOfAddressEnum = z.enum(['formal', 'informal'])
+
+export const zBrandGuideWriteRequest = z.object({
+  formOfAddress: zFormOfAddressEnum,
+  neverTranslate: z.array(z.string().min(1)).optional(),
+  languages: z.record(z.string(), zBrandGuideLanguageRequest),
+})
 
 /**
  * What a locale may replace: the artwork (the official strip exists
@@ -1933,6 +1973,11 @@ export const zOrderItemRestockResponse = z.object({
   item: zOrderItem,
 })
 
+export const zOrderLookupRequest = z.object({
+  orderId: z.int().gte(1),
+  email: z.email().min(1).max(255).optional(),
+})
+
 /**
  * * `direct` - Απευθείας
  * * `campaign` - Καμπάνια
@@ -1982,6 +2027,17 @@ export const zOrderStatus = z.enum([
   'RETURNED',
   'REFUNDED',
 ])
+
+/**
+ * An order line as an order lookup shows it: what was sold, under the
+ * name and SKU it was sold under, and its total.
+ */
+export const zOrderTrackingItem = z.object({
+  productName: z.string().readonly(),
+  sku: z.string().readonly(),
+  quantity: z.int().readonly(),
+  totalPrice: z.number().gt(-1000000000).lt(1000000000).readonly(),
+})
 
 export const zOrderWriteRequest = z.object({
   country: z.string().min(1).nullish(),
@@ -2656,6 +2712,44 @@ export const zPaymentStatusEnum = z.enum([
   'PARTIALLY_REFUNDED',
   'CANCELED',
 ])
+
+/**
+ * An order as ``POST /order/lookup`` answers it: where the order
+ * stands, what it holds and its tracking.
+ *
+ * Nothing that reads or acts on the customer: no address, phone or
+ * name, and no uuid, which opens the guest's pay and cancel routes.
+ */
+export const zOrderTracking = z.object({
+  id: z.int().readonly(),
+  status: zOrderStatus,
+  statusDisplay: z.string().readonly(),
+  paymentStatus: zPaymentStatusEnum,
+  paymentStatusDisplay: z.string().readonly(),
+  isPaid: z.boolean().readonly(),
+  createdAt: z.iso.datetime({ offset: true }).readonly(),
+  items: z.array(zOrderTrackingItem).readonly(),
+  pricingBreakdown: z.object({
+    itemsSubtotal: z.number().optional(),
+    shippingCost: z.number().optional(),
+    paymentMethodFee: z.number().optional(),
+    extrasTotal: z.number().optional(),
+    discount: z.number().optional(),
+    loyaltyDiscount: z.number().optional(),
+    giftCardAmount: z.number().optional(),
+    grandTotal: z.number().optional(),
+    currency: z.string().optional(),
+    amountDue: z.number().optional(),
+    remainingAmount: z.number().optional(),
+  }).readonly(),
+  trackingDetails: z.object({
+    trackingNumber: z.string().nullish(),
+    shippingCarrier: z.string().nullish(),
+    hasTracking: z.boolean().optional(),
+    estimatedDelivery: z.iso.date().nullish(),
+    trackingUrl: z.string().nullish(),
+  }).readonly().nullable(),
+})
 
 export const zPaymentStatusResponse = z.object({
   paymentId: z.string(),
@@ -5158,6 +5252,24 @@ export const zAssetStored = z.object({
   duplicate: z.boolean().readonly(),
 })
 
+export const zBrandGuide = z.object({
+  revision: z.int(),
+  formOfAddress: zFormOfAddressEnum,
+  neverTranslate: z.array(z.string()),
+  languages: z.record(z.string(), zBrandGuideLanguageEntry),
+  servedLanguages: z.array(z.string()),
+  limits: zBrandGuideLimits,
+  updatedAt: z.iso.datetime({ offset: true }).nullable(),
+  updatedBy: zStaff.nullable(),
+})
+
+export const zBrandGuideHistoryEntry = z.object({
+  id: z.int(),
+  revision: z.int(),
+  updatedAt: z.iso.datetime({ offset: true }),
+  updatedBy: zStaff.nullable(),
+})
+
 /**
  * The 409 of a change made against a revision that is no longer the
  * current one: the revision to reload and who moved it.
@@ -5204,6 +5316,19 @@ export const zPaginatedAssetList = z.object({
   pageTotalResults: z.int().optional(),
   page: z.int().optional(),
   results: z.array(zAsset),
+})
+
+export const zPaginatedBrandGuideHistoryEntryList = z.object({
+  links: z.object({
+    next: z.url().nullish(),
+    previous: z.url().nullish(),
+  }).optional(),
+  count: z.int(),
+  totalPages: z.int().optional(),
+  pageSize: z.int().optional(),
+  pageTotalResults: z.int().optional(),
+  page: z.int().optional(),
+  results: z.array(zBrandGuideHistoryEntry),
 })
 
 export const zPaginatedDocumentListList = z.object({
@@ -7577,6 +7702,12 @@ export const zBlogTagDetailWritable = z.object({
   active: z.boolean().optional(),
 })
 
+export const zBrandGuideHistoryEntryWritable = z.object({
+  id: z.int(),
+  revision: z.int(),
+  updatedAt: z.iso.datetime({ offset: true }),
+})
+
 export const zCartWritable = z.object({
   user: z.int().nullish(),
 })
@@ -7939,6 +8070,15 @@ export const zOrderItemRestockResponseWritable = z.object({
   item: zOrderItemWritable,
 })
 
+/**
+ * An order as ``POST /order/lookup`` answers it: where the order
+ * stands, what it holds and its tracking.
+ *
+ * Nothing that reads or acts on the customer: no address, phone or
+ * name, and no uuid, which opens the guest's pay and cancel routes.
+ */
+export const zOrderTrackingWritable = z.record(z.string(), z.unknown())
+
 export const zPaginatedAcsStationListWritable = z.object({
   links: z.object({
     next: z.url().nullish(),
@@ -8067,6 +8207,19 @@ export const zPaginatedBoxNowLockerListWritable = z.object({
   pageTotalResults: z.int().optional(),
   page: z.int().optional(),
   results: z.array(z.unknown()),
+})
+
+export const zPaginatedBrandGuideHistoryEntryListWritable = z.object({
+  links: z.object({
+    next: z.url().nullish(),
+    previous: z.url().nullish(),
+  }).optional(),
+  count: z.int(),
+  totalPages: z.int().optional(),
+  pageSize: z.int().optional(),
+  pageTotalResults: z.int().optional(),
+  page: z.int().optional(),
+  results: z.array(zBrandGuideHistoryEntryWritable),
 })
 
 export const zPaginatedBrandListWritable = z.object({
@@ -12062,6 +12215,52 @@ export const zUpdateBlogTagResponse = zBlogTagDetail
 
 export const zApiV1BuilderAssistantRetrieveResponse = zAssistantState
 
+export const zApiV1BuilderBrandGuideRetrieveResponse = zBrandGuide
+
+export const zApiV1BuilderBrandGuideUpdateBody = zBrandGuideWriteRequest
+
+export const zApiV1BuilderBrandGuideUpdateHeaders = z.object({
+  'If-Match': z.string(),
+})
+
+export const zApiV1BuilderBrandGuideUpdateResponse = zBrandGuide
+
+export const zApiV1BuilderBrandGuideHistoryListQuery = z.object({
+  page: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]).optional(),
+  pageSize: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]).optional(),
+  search: z.string().optional(),
+})
+
+export const zApiV1BuilderBrandGuideHistoryListResponse = zPaginatedBrandGuideHistoryEntryList
+
+export const zApiV1BuilderBrandGuideHistoryRetrievePath = z.object({
+  history_id: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]),
+})
+
+export const zApiV1BuilderBrandGuideHistoryRetrieveResponse = zBrandGuide
+
+export const zApiV1BuilderBrandGuideHistoryRestoreCreateHeaders = z.object({
+  'If-Match': z.string(),
+})
+
+export const zApiV1BuilderBrandGuideHistoryRestoreCreatePath = z.object({
+  history_id: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]),
+})
+
+export const zApiV1BuilderBrandGuideHistoryRestoreCreateResponse = zBrandGuide
+
 export const zApiV1BuilderCatalogueRetrieveResponse = zBuilderCatalogue
 
 export const zApiV1BuilderDocumentsListQuery = z.object({
@@ -14438,6 +14637,14 @@ export const zUpdateOrderStatusPath = z.object({
 })
 
 export const zUpdateOrderStatusResponse = zOrderDetail
+
+export const zLookupOrderBody = zOrderLookupRequest
+
+export const zLookupOrderHeaders = z.object({
+  'X-Cart-Token': z.string().optional(),
+})
+
+export const zLookupOrderResponse = zOrderTracking
 
 export const zListMyOrdersQuery = z.object({
   activeOrders: z.union([

@@ -10,11 +10,21 @@ import { DEFAULT_LOCALE } from '~~/i18n/locales'
  */
 const { t, locale } = useStoreI18n('components/Builder/Assistant')
 const assistant = useBuilderAssistantStore()
+const brandGuide = useBuilderBrandGuideStore()
 const editor = useBuilderEditorStore()
 const tenantStore = useTenantStore()
 const { selection } = useBuilderSelection()
-const { documentKey, openDocument } = useBuilderEditorView()
+const { documentKey, openDocument, openPanel } = useBuilderEditorView()
 const { documentLabel, nodeLabel, settingLabel, documentSettingLabel } = useBuilderLabels()
+
+onMounted(() => {
+  void brandGuide.ensureLoaded()
+})
+
+function openBrandVoice(): void {
+  assistant.open = false
+  void openPanel('brand-voice')
+}
 
 const root = useTemplateRef<HTMLElement>('root')
 const input = ref('')
@@ -558,6 +568,20 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
         />
       </UChatPrompt>
       <p
+        v-if="!blocked && brandGuide.inUse"
+        class="mt-2 flex items-center gap-1.5 text-xs text-muted"
+      >
+        <span>{{ t('brandVoice.uses') }}</span>
+        <UButton
+          variant="link"
+          size="xs"
+          color="neutral"
+          class="p-0"
+          :label="t('brandVoice.open')"
+          @click="openBrandVoice"
+        />
+      </p>
+      <p
         v-if="!blocked"
         class="
           mt-2 flex items-center gap-1.5 text-xs text-muted
@@ -579,6 +603,9 @@ el:
   placeholder: Ρωτήστε ή ζητήστε μια αλλαγή…
   blocked: Ο βοηθός δεν είναι διαθέσιμος
   shortcut: για να ρωτήσετε από παντού
+  brandVoice:
+    uses: Χρησιμοποιεί τη φωνή της επωνυμίας σας
+    open: Επεξεργασία
   working: Ο βοηθός δουλεύει…
   unreachable:
     title: Ο βοηθός δεν φορτώθηκε
@@ -700,6 +727,9 @@ en:
   placeholder: Ask or request a change…
   blocked: The assistant isn't available
   shortcut: to ask from anywhere
+  brandVoice:
+    uses: Uses your brand voice
+    open: Edit
   working: The assistant is working…
   unreachable:
     title: The assistant didn't load

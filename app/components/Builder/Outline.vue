@@ -82,6 +82,15 @@ function addSection(key: string): void {
       class="justify-start"
       @click="() => openPanel(panel === 'theme' ? undefined : 'theme')"
     />
+    <UButton
+      icon="i-lucide-megaphone"
+      color="neutral"
+      :variant="panel === 'brand-voice' ? 'soft' : 'ghost'"
+      :aria-pressed="panel === 'brand-voice'"
+      :label="t('brandVoice')"
+      class="justify-start"
+      @click="() => openPanel(panel === 'brand-voice' ? undefined : 'brand-voice')"
+    />
   </nav>
 </template>
 
@@ -92,10 +101,12 @@ el:
   add: "Προσθήκη ενότητας: {name}"
   pageSettings: "Ρυθμίσεις σελίδας: τίτλος και περιγραφή στην αναζήτηση"
   theme: "Θέμα: χρώματα, γωνίες, γραμματοσειρές"
+  brandVoice: "Φωνή της επωνυμίας: ύφος και κανόνες γραφής"
 en:
   label: Page outline
   page: This page
   add: "Add a section to {name}"
   pageSettings: "Page settings: title and description in search"
   theme: "Theme: colours, corners, fonts"
+  brandVoice: "Brand voice: tone and writing rules"
 </i18n>

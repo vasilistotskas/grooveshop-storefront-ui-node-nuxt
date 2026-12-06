@@ -83,6 +83,22 @@ const translating = computed(() => locale.value === DEFAULT_LOCALE ? undefined :
     <BuilderThemePanel />
   </section>
   <section
+    v-else-if="panel === 'brand-voice'"
+    class="flex flex-col gap-4"
+    aria-labelledby="builder-inspector-title"
+  >
+    <header>
+      <h2
+        id="builder-inspector-title"
+        tabindex="-1"
+        class="truncate text-base font-semibold"
+      >
+        {{ t('brandVoice') }}
+      </h2>
+    </header>
+    <BuilderBrandVoicePanel />
+  </section>
+  <section
     v-else-if="panel === 'page'"
     class="flex flex-col gap-4"
     aria-labelledby="builder-inspector-title"
@@ -176,6 +192,7 @@ el:
   page: Αυτή η σελίδα
   pageSettings: Ρυθμίσεις σελίδας
   theme: Θέμα του καταστήματος
+  brandVoice: Φωνή της επωνυμίας
   translating: "Μετάφραση: {language}"
   assistantWorking:
     title: Ο βοηθός δουλεύει σε αυτή την ενότητα
@@ -194,6 +211,7 @@ en:
   page: This page
   pageSettings: Page settings
   theme: Store theme
+  brandVoice: Brand voice
   translating: "Translating: {language}"
   assistantWorking:
     title: The assistant is working on this section
