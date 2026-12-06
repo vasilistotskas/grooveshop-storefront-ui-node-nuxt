@@ -38,6 +38,15 @@ export const useBuilderBrandGuideStore = defineStore('builderBrandGuide', () => 
     languages: {},
   })
 
+  /**
+   * The guide the form was filled from: what its edits are made against, and
+   * the revision Save names in `If-Match`. It moves only when the form is
+   * refilled or the person's own save lands, never with a refresh while the
+   * form holds unsaved edits, so saving them after someone else's save is a
+   * 409 conflict, never a silent overwrite.
+   */
+  const base = shallowRef<BrandGuide>()
+
   function hydrateForm(source: BrandGuide): void {
     form.formOfAddress = source.formOfAddress
     form.neverTranslate = [...source.neverTranslate]
@@ -53,27 +62,36 @@ export const useBuilderBrandGuideStore = defineStore('builderBrandGuide', () => 
       }
     }
     form.languages = nextLanguages
+    base.value = source
   }
 
-  /** Whether the form differs from the guide as loaded: what Save would change. */
-  const dirty = computed(() => {
-    const source = guide.value
-    if (!source) return false
+  function sameList(left: readonly string[], right: readonly string[]): boolean {
+    return left.length === right.length && left.every((item, index) => item === right[index])
+  }
+
+  /** Whether the form differs from `source`: what Save would change. */
+  function formDiffersFrom(source: BrandGuide): boolean {
     if (form.formOfAddress !== source.formOfAddress) return true
-    if (form.neverTranslate.join('\n') !== source.neverTranslate.join('\n')) return true
+    if (!sameList(form.neverTranslate, source.neverTranslate)) return true
     return Object.entries(form.languages).some(([code, entry]) => {
       const saved = source.languages[code]
       return entry.about !== (saved?.about ?? '')
         || entry.tone !== (saved?.tone ?? '')
         || entry.avoid !== (saved?.avoid ?? '')
-        || entry.examples.filter(example => example.trim() !== '').join('\n') !== (saved?.examples ?? []).join('\n')
+        || !sameList(entry.examples.filter(example => example.trim() !== ''), saved?.examples ?? [])
     })
-  })
+  }
 
+  const dirty = computed(() => base.value !== undefined && formDiffersFrom(base.value))
+
+  /**
+   * Takes a guide the server answered. A form with unsaved edits keeps them,
+   * and the revision they were made against (`base`); a clean form, or
+   * `replaceForm` (the person chose the saved guide), refills from it.
+   */
   function adopt(next: BrandGuide, options: { replaceForm?: boolean } = {}): void {
-    const keep = guide.value !== undefined && dirty.value
     guide.value = next
-    if (!keep || options.replaceForm) hydrateForm(next)
+    if (!dirty.value || options.replaceForm) hydrateForm(next)
   }
 
   let historyGeneration = 0
@@ -177,18 +195,22 @@ export const useBuilderBrandGuideStore = defineStore('builderBrandGuide', () => 
     return { ok: false, kind: 'error', error }
   }
 
-  /** Saves the brand guide against the loaded revision (`If-Match`). */
+  /** Saves the brand guide against the revision the form was filled from (`If-Match`). */
   async function save(payload: BrandGuideWriteRequest): Promise<BuilderBrandGuideWriteResult> {
-    const current = guide.value
-    if (!current) return { ok: false, kind: 'error', error: new Error('Brand guide not loaded') }
+    const editedFrom = base.value
+    if (!editedFrom) return { ok: false, kind: 'error', error: new Error('Brand guide not loaded') }
     saving.value = true
     try {
       const saved = await $api<BrandGuide>('/api/builder/brand-guide', {
         method: 'PUT',
-        headers: { 'If-Match': String(current.revision) },
+        headers: { 'If-Match': String(editedFrom.revision) },
         body: payload,
       })
-      adopt(saved)
+      // The person's own save: the form's edits are now made against it.
+      // Text typed while it was on its way stays, and reads unsaved.
+      guide.value = saved
+      base.value = saved
+      if (!formDiffersFrom(saved)) hydrateForm(saved)
       conflict.value = undefined
       if (historyStatus.value !== 'idle') void loadHistory()
       return { ok: true, guide: saved }

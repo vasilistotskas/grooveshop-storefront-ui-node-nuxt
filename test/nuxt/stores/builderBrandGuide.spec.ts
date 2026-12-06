@@ -115,6 +115,45 @@ describe('useBuilderBrandGuideStore', () => {
   })
 })
 
+describe('the working copy', () => {
+  it('keeps the revision unsaved edits were made against when a refresh brings a newer one, so the save is a conflict', async () => {
+    const mine = makeBrandGuide({ revision: 4 })
+    const theirs = makeBrandGuide({
+      revision: 5,
+      languages: { ...mine.languages, el: { ...mine.languages.el!, avoid: 'Their change.' } },
+    })
+    let current = mine
+    api.routes({
+      [GUIDE_URL]: () => current,
+    })
+    const store = useBuilderBrandGuideStore()
+    await store.load()
+    store.form.languages.el!.tone = 'My edit.'
+
+    current = theirs
+    await store.load()
+
+    expect(store.form.languages.el!.tone).toBe('My edit.')
+    expect(store.dirty).toBe(true)
+    await store.save({ formOfAddress: store.form.formOfAddress, neverTranslate: store.form.neverTranslate, languages: {} })
+    expect(api.callsTo(GUIDE_URL).find(call => call.options?.method === 'PUT')?.options).toEqual(
+      expect.objectContaining({ headers: { 'If-Match': '4' } }),
+    )
+  })
+
+  it('tells an edited list of examples from a saved example holding a line break', async () => {
+    const saved = makeBrandGuide({ revision: 2 })
+    api.routes({
+      [GUIDE_URL]: makeBrandGuide({ revision: 2, languages: { ...saved.languages, el: { ...saved.languages.el!, examples: ['A\nB'] } } }),
+    })
+    const store = useBuilderBrandGuideStore()
+    await store.load()
+    store.form.languages.el!.examples = ['A', 'B']
+
+    expect(store.dirty).toBe(true)
+  })
+})
+
 describe('inUse', () => {
   it('is false until a guide is saved', async () => {
     api.routes({ '/api/builder/brand-guide': makeEmptyBrandGuide() })
