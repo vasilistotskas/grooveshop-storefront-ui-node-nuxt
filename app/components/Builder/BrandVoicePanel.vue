@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import type { LanguageFormState } from '~/stores/builderBrandGuide'
-
 /**
  * The store's brand voice panel in the page editor: form of address (governs
  * Greek copy), never-translate terms, per-language writing rules (about, tone,
@@ -55,7 +53,7 @@ const languageTabs = computed(() => servedLanguages.value.map(code => ({
   value: code,
 })))
 
-const currentLanguage = computed<LanguageFormState | undefined>(() => brandGuide.form.languages[activeLang.value])
+const currentLanguage = computed(() => brandGuide.form.languages[activeLang.value])
 
 function addExample(lang: string): void {
   const entry = brandGuide.form.languages[lang]
