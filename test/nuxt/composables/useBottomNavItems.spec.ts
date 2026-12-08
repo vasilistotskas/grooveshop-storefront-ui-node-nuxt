@@ -63,6 +63,8 @@ describe('useBottomNavItems', () => {
     Object.assign(route, { name: 'index___el', path: '/', fullPath: '/', query: {} })
     await useCartStore().cleanCartState()
     useCartStore().cart = makeCart({ totalItems: 0 })
+    useCartDrawer().close()
+    useCartDrawer().ready.value = false
   })
 
   afterEach(async () => {
@@ -139,6 +141,24 @@ describe('useBottomNavItems', () => {
     Object.assign(route, { name: 'account-orders___el', path: '/account/orders', fullPath: '/account/orders' })
 
     expect(active(items())).toEqual([t('account')])
+  })
+
+  it('links the cart to the cart page until the cart drawer can open', () => {
+    const cart = items().find(item => item.label === t('cart.title'))!
+
+    expect(cart.to).toBe('/cart')
+    expect(cart.onSelect).toBeUndefined()
+  })
+
+  it('opens the cart drawer from the cart once it can, as the header\'s cart does', () => {
+    useCartDrawer().ready.value = true
+    const cart = items().find(item => item.label === t('cart.title'))!
+
+    expect(cart.to).toBeUndefined()
+    cart.onSelect!(new Event('select'))
+
+    expect(useCartDrawer().open.value).toBe(true)
+    expect(useCartDrawer().added.value).toBeNull()
   })
 
   it('counts the cart only while it holds something', () => {

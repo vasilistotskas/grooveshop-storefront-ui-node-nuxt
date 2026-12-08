@@ -9,7 +9,7 @@ import Drawer from '~/components/Cart/Drawer.vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
 import { makeProduct } from '~~/test/fixtures/product'
-import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { setTenant, setTenantFeatures, setTenantPreferences } from '~~/test/helpers/tenant'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 
 /**
@@ -175,6 +175,15 @@ describe('Cart/Drawer', () => {
     // The plan flag stays on: only the feature decides.
     setTenant({ recommendationsEnabled: true })
     setTenantFeatures({ productSuggestions: false })
+
+    await mountDrawer()
+
+    expect(text()).not.toContain(messages.finishing_touch)
+    expect(api.callsTo('/api/recommendations')).toHaveLength(0)
+  })
+
+  it('suggests nothing, and asks nothing, when the store keeps its drawer to the cart\'s own lines', async () => {
+    setTenantPreferences({ cartDrawerSuggestions: false })
 
     await mountDrawer()
 

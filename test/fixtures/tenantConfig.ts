@@ -94,6 +94,7 @@ export function validTenantConfig(
     preferences: {
       mobileBottomNav: true,
       stickyAddToCart: true,
+      cartDrawerSuggestions: true,
       recentlyViewed: true,
       productAssurances: true,
       demoAccount: false,

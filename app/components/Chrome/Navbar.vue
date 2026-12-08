@@ -42,13 +42,6 @@ const { blogCategories, hasBlogCategories } = useBlogCategoryMenu()
 
 // Not a store feature yet (`shared/utils/storePreference.ts`).
 const cartEnabled = useStoreFeature('cart')
-
-// The cart drawer is loaded the first time it is opened, then kept.
-const { open: cartDrawerOpen } = useCartDrawer()
-const cartDrawerRequested = ref(cartDrawerOpen.value)
-watch(cartDrawerOpen, (isOpen) => {
-  if (isOpen) cartDrawerRequested.value = true
-})
 // Every link here is shown while the page it opens is serving, as the
 // one table of gated routes says (`shared/utils/gatedRoutes.ts`).
 const savedServing = useGatedRoute('/account/favourites/products')
@@ -406,9 +399,6 @@ const appTitle = computed(() => tenantStore.storeName || '')
           </ClientOnly>
 
           <CartButton v-if="cartEnabled" />
-          <!-- The drawer loads the first time something opens it (the
-               cart button, an add to cart) and stays mounted after. -->
-          <LazyCartDrawer v-if="cartEnabled && cartDrawerRequested" />
 
           <ChromeAccountMenu
             v-if="accountServing"

@@ -49,7 +49,6 @@ const cartStore = useCartStore()
 const { getCartItemByProductId } = cartStore
 const { product, quantity, text } = toRefs(props)
 const { t, locale } = useStoreI18n('components/variants/webside/Button/Product/AddToCart')
-const toast = useToast()
 
 const productName = computed(() => {
   if ('name' in product.value && typeof product.value.name === 'string') {
@@ -97,18 +96,16 @@ const visibleLabel = computed(() => (disabled.value ? t('unavailable') : props.l
 const buttonColor = computed<ButtonProps['color']>(() => (disabled.value ? 'neutral' : 'secondary'))
 const buttonVariant = computed<ButtonProps['variant']>(() => (disabled.value ? 'subtle' : 'solid'))
 
+// What every design does once the line is in: the drawer on a desktop,
+// the toast with "View" on a phone.
+const { announce } = useCartAddedAnnouncement({ t, product, name: productName })
+
 const { addToCart } = useAddToCart({
   t,
   productId,
   quantity,
   name: productName,
-  // One toast, updated in place, however many times the shopper adds.
-  onAdded: () => showOrUpdateToast(toast, CART_ADD_TOAST_ID, {
-    title: t('toast.added_title'),
-    description: t('toast.added_description', { name: productName.value }),
-    color: 'success',
-    icon: 'i-heroicons-shopping-cart',
-  }),
+  onAdded: announce,
 })
 </script>
 
@@ -155,7 +152,8 @@ el:
   toast:
     adding_title: Προσθήκη στο καλάθι…
     added_title: Προστέθηκε στο καλάθι
-    added_description: Το προϊόν "{name}" προστέθηκε στο καλάθι.
+    added_many: Προστέθηκαν {count} προϊόντα στο καλάθι
+    view: Προβολή
     failed_title: Δεν προστέθηκε στο καλάθι
     failed_description: Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγο.
 en:
@@ -163,7 +161,8 @@ en:
   toast:
     adding_title: Adding to your basket…
     added_title: Added to your basket
-    added_description: '"{name}" was added to your basket.'
+    added_many: '{count} items added to your basket'
+    view: View
     failed_title: Not added to your basket
     failed_description: Something went wrong. Try again in a moment.
 </i18n>
