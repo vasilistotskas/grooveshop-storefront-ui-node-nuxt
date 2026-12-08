@@ -1,3 +1,10 @@
+# [3.373.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.372.2...v3.373.0) (2026-12-08)
+
+
+### Features
+
+* **cart:** the cart drawer in every design, and a store preference for its suggestions ([#606](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/606)) ([a45073c](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a45073c45fa802423c3252c34667533de4f144b7))
+
 ## [3.372.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.372.1...v3.372.2) (2026-12-06)
 
 
