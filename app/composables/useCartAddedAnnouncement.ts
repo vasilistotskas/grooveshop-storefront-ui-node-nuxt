@@ -2,8 +2,11 @@
  * How every design announces a line just added to the cart, as the boards
  * draw it: on a desktop the cart drawer opens with it; on a phone a toast
  * shows the product's photograph and "View", which opens the drawer
- * (`useCartDrawer`). Each design's add-to-cart button calls `announce` as
- * `useAddToCart`'s `onAdded`, so the two never disagree on what an add does.
+ * (`useCartDrawer`). Where no drawer can open (`ready` is false: a layout
+ * without one, such as checkout, reached while the add was in flight) the
+ * toast shows on a desktop too, and its "View" leads to the cart page.
+ * Each design's add-to-cart button calls `announce` as `useAddToCart`'s
+ * `onAdded`, so the two never disagree on what an add does.
  *
  * One toast, updated in place: a new toast per tap stacked up to five over
  * half a phone screen (owner review, 2026-10-16). Updating it restarts its
@@ -23,13 +26,14 @@ export function useCartAddedAnnouncement(options: {
   const toast = useToast()
   const drawer = useCartDrawer()
   const img = useMediaStreamImage()
+  const localePath = useLocalePath()
 
   // Adds since the toast last opened, across every add-to-cart button.
   const addedWhileOpen = useState('cart-added-toast-count', () => 0)
 
   function announce() {
     const added = name.value ?? ''
-    if (drawer.desktop.value) {
+    if (drawer.desktop.value && drawer.ready.value) {
       // The drawer is the confirmation: the "Adding…" toast has done its part.
       toast.remove(CART_ADD_TOAST_ID)
       drawer.show(added)
@@ -51,7 +55,9 @@ export function useCartAddedAnnouncement(options: {
         label: t('toast.view'),
         color: 'neutral' as const,
         variant: 'solid' as const,
-        onClick: () => drawer.show(added),
+        ...(drawer.ready.value
+          ? { onClick: () => drawer.show(added) }
+          : { to: localePath('cart') }),
       }],
       'onUpdate:open': (open: boolean) => {
         if (!open) addedWhileOpen.value = 0

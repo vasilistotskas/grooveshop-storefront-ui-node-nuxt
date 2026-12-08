@@ -63,6 +63,8 @@ describe.each(trees(ButtonProductAddToCart, WebsideButtonProductAddToCart))('$tr
     cartHolds()
     viewport.desktop = true
     useCartDrawer().close()
+    // A page under the default layout, whose drawer host is mounted.
+    useCartDrawer().ready.value = true
     toast.toasts.value = []
     useState('cart-added-toast-count').value = 0
     window.sessionStorage.clear()
@@ -299,6 +301,21 @@ describe.each(trees(ButtonProductAddToCart, WebsideButtonProductAddToCart))('$tr
 
     expect(toast.add).toHaveBeenCalledTimes(2)
     expect(addToast()).toMatchObject({ title: 'Προστέθηκε στο καλάθι' })
+  })
+
+  it('toasts the add on a desktop too where no drawer can open, and "View" leads to the cart page', async () => {
+    useCartDrawer().ready.value = false
+    const wrapper = await mount({ product: makeProduct({ id: 4 }) })
+
+    await click(wrapper)
+
+    expect(useCartDrawer().open.value).toBe(false)
+    expect(addToast()).toMatchObject({
+      title: 'Προστέθηκε στο καλάθι',
+      description: 'Προϊόν 4',
+      actions: [expect.objectContaining({ label: 'Προβολή', to: '/cart' })],
+    })
+    expect((addToast()!.actions as Array<Record<string, unknown>>)[0]).not.toHaveProperty('onClick')
   })
 
   it('toasts a product without a photograph with a check instead', async () => {
