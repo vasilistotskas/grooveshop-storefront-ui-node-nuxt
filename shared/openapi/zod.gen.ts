@@ -2720,10 +2720,11 @@ export const zGiftCardPurchaseRequestRequest = z.object({
 })
 
 /**
- * The 400 body of an order action when the payment provider fails.
+ * The 400 body of creating a checkout session when the payment
+ * provider fails.
  *
  * ``error`` is the provider call's own result (its keys vary by
- * provider). The same actions also refuse with a plain error and a
+ * provider). The same action also refuses with a plain error and a
  * field-error map; the schema hook adds both variants.
  */
 export const zPaymentProviderError = z.object({
@@ -4818,6 +4819,10 @@ export const zPayWayWriteRequest = z.object({
   settlement: zSettlementEnum.optional(),
 })
 
+export const zShipmentCancelRequestRequest = z.object({
+  reason: z.string().max(500).optional().default(''),
+})
+
 /**
  * * `pending_creation` - Εκκρεμής δημιουργία
  * * `new` - Νέο
@@ -5743,6 +5748,7 @@ export const zStoreOffice = z.object({
 export const zStorePreferences = z.object({
   mobileBottomNav: z.boolean().readonly(),
   stickyAddToCart: z.boolean().readonly(),
+  cartDrawerSuggestions: z.boolean().readonly(),
   recentlyViewed: z.boolean().readonly(),
   productAssurances: z.boolean().readonly(),
   demoAccount: z.boolean().readonly(),
@@ -14634,6 +14640,8 @@ export const zReorderOrderPath = z.object({
 })
 
 export const zReorderOrderResponse = zReorderResponse
+
+export const zCancelShipmentForOrderBody = zShipmentCancelRequestRequest
 
 export const zCancelShipmentForOrderPath = z.object({
   id: z.union([

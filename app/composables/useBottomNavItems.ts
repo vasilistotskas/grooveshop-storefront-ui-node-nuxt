@@ -41,7 +41,9 @@ interface BottomNavOptions {
  * table says (Search and Shop need the catalogue, Saved the favourites,
  * Blog the blog, Cart the cart, Account the store's customer accounts). Saved is
  * the shopper's favourite PRODUCTS, the same place the header's heart
- * leads. The cart carries its item count. Signed out, Saved and Account
+ * leads. The cart carries its item count and opens the cart drawer once it
+ * can (`useCartDrawer().ready`), a link to the cart page until then, as
+ * every design's header cart does. Signed out, Saved and Account
  * lead to the sign-in page with a way back to this one; signed in,
  * Account opens the account sheet when the bar is given one (`onAccount`).
  *
@@ -63,6 +65,7 @@ export function useBottomNavItems(options: BottomNavOptions = {}) {
   const cartStore = useCartStore()
   const { getCartTotalItems, pending: cartPending } = storeToRefs(cartStore)
   const img = useMediaStreamImage()
+  const { ready: drawerReady, show: showDrawer } = useCartDrawer()
 
   // Each tab is there while the page it opens is serving, as the one
   // table of gated routes says (`shared/utils/gatedRoutes.ts`).
@@ -117,8 +120,9 @@ export function useBottomNavItems(options: BottomNavOptions = {}) {
         return {
           label: t('cart.title'),
           icon: icon(tab),
-          to: localePath('cart'),
-          exact: true,
+          ...(drawerReady.value
+            ? { onSelect: () => showDrawer() }
+            : { to: localePath('cart'), exact: true }),
           active: isActive('cart'),
           chip: !cartPending.value && cartCount.value > 0
             ? {

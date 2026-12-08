@@ -2,10 +2,17 @@
 import type { PropType } from 'vue'
 import type { ButtonProps } from '#ui/types'
 
+/**
+ * Webside's header cart: its cart icon with the item count, as webside's
+ * board draws it. It opens the cart drawer every design shares once the
+ * drawer can open (`useCartDrawer().ready`); until then (the server
+ * render, a page still hydrating) it is a link to the cart page.
+ */
 const cartStore = useCartStore()
 const { getCartTotalItems, hasStockIssues, pending } = storeToRefs(cartStore)
 const { t } = useStoreI18n('components/variants/webside/Cart/CartButton')
 const localePath = useLocalePath()
+const { ready: drawerReady, show: showDrawer } = useCartDrawer()
 
 defineProps({
   size: {
@@ -52,14 +59,16 @@ const displayCount = computed<string | number>(() => {
       color="neutral"
       variant="ghost"
       :aria-label="t('cart')"
+      :aria-haspopup="drawerReady ? 'dialog' : undefined"
       :title="t('cart')"
-      :to="localePath('cart')"
+      :to="drawerReady ? undefined : localePath('cart')"
       :ui="{
         base: `
           cursor-pointer
           hover:bg-transparent
         `,
       }"
+      @click="() => { if (drawerReady) showDrawer() }"
     />
   </UChip>
 </template>

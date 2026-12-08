@@ -13,7 +13,8 @@ import { setTenant } from '~~/test/helpers/tenant'
  *
  * The default (Groove Volt) and the webside button now differ:
  * the default hides the count on an empty cart, colours it with the
- * accent, and names the item count; webside keeps today's behaviour.
+ * accent, and names the item count; webside keeps its own look. Both open
+ * the cart drawer every design shares once it can open.
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 
@@ -32,6 +33,8 @@ beforeEach(async () => {
   // Also drops any request an earlier test left in flight.
   await useCartStore().cleanCartState()
   useCartStore().cart = makeCart()
+  useCartDrawer().close()
+  useCartDrawer().ready.value = false
 })
 
 describe('default Cart/CartButton', () => {
@@ -133,6 +136,20 @@ describe('webside Cart/CartButton', () => {
 
     expect(link.attributes('href')).toBe('/cart')
     expect(link.attributes('aria-label')).toBe('Καλάθι')
+  })
+
+  it('opens the cart drawer once it can, as the trigger of a dialog', async () => {
+    useCartDrawer().ready.value = true
+    const wrapper = await mountSuspended(WebsideCartButton, { route: false })
+    const button = wrapper.get('button')
+
+    expect(wrapper.find('a').exists()).toBe(false)
+    expect(button.attributes('aria-haspopup')).toBe('dialog')
+
+    await button.trigger('click')
+
+    expect(useCartDrawer().open.value).toBe(true)
+    expect(useCartDrawer().added.value).toBeNull()
   })
 
   // The class is the contract, the browser the real check (44x44 at 390,

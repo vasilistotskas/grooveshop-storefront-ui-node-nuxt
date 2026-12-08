@@ -6,12 +6,18 @@
  *
  * The cart button opens it plain; an add-to-cart opens it with the line
  * on a desktop, and on a phone shows a toast whose "View" does
- * (`Button/Product/AddToCart.vue`). `desktop` is that split — the drawer
+ * (`useCartAddedAnnouncement`). `desktop` is that split — the drawer
  * itself is a slideover there and a bottom sheet below it.
+ *
+ * `ready` is whether a drawer can open here: true while the layout's
+ * `Cart/DrawerHost` is mounted, so never in the server render, while the
+ * page hydrates, or under a layout without one (checkout). Until then a cart
+ * control is a link to the cart page.
  */
 export function useCartDrawer() {
   const open = useState<boolean>('cart-drawer:open', () => false)
   const added = useState<string | null>('cart-drawer:added', () => null)
+  const ready = useState<boolean>('cart-drawer:ready', () => false)
   const desktop = useMediaQuery('(min-width: 1024px)')
 
   function show(addedName: string | null = null) {
@@ -23,5 +29,5 @@ export function useCartDrawer() {
     open.value = false
   }
 
-  return { open, added, desktop, show, close }
+  return { open, added, ready, desktop, show, close }
 }

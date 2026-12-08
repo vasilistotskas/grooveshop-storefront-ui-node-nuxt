@@ -34261,6 +34261,25 @@
                 "tags": [
                     "Orders"
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ShipmentCancelRequestRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ShipmentCancelRequestRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ShipmentCancelRequestRequest"
+                            }
+                        }
+                    }
+                },
                 "security": [
                     {
                         "tokenAuth": []
@@ -72503,7 +72522,7 @@
                         "type": "string",
                         "readOnly": true,
                         "title": "Χώρα τιμολόγησης",
-                        "description": "Κωδικός χώρας ISO 3166-1 alpha-2 του αγοραστή για φορολογικούς σκοπούς. Συνδυάζεται με το ``billing_vat_id``· καθορίζει ποιος τύπος τιμολογίου ΑΑΔΕ (1.1 εσωτερικού, 1.2 ενδοκοινοτικό, 1.3 τρίτης χώρας) εφαρμόζεται."
+                        "description": "Κωδικός χώρας ISO 3166-1 alpha-2 για τη φορολογική ταυτότητα του αγοραστή. Κενή τιμή σημαίνει ότι ο αγοραστής δεν δήλωσε κάποια (πληροφοριακό, για το προσωπικό που εκδίδει το τιμολόγιο)."
                     },
                     "billingCompanyName": {
                         "type": "string",
@@ -73065,7 +73084,7 @@
                     },
                     "billingCountry": {
                         "type": "string",
-                        "description": "Κωδικός χώρας ISO 3166-1 alpha-2 για τη φορολογική ταυτότητα του αγοραστή. Προεπιλογή η χώρα της παραγγελίας όταν είναι κενό.",
+                        "description": "Κωδικός χώρας ISO 3166-1 alpha-2 για τη φορολογική ταυτότητα του αγοραστή. Κενή τιμή σημαίνει ότι ο αγοραστής δεν δήλωσε κάποια (πληροφοριακό, για το προσωπικό που εκδίδει το τιμολόγιο).",
                         "maxLength": 2
                     },
                     "documentType": {
@@ -73404,7 +73423,7 @@
                         "type": "string",
                         "readOnly": true,
                         "title": "Χώρα τιμολόγησης",
-                        "description": "Κωδικός χώρας ISO 3166-1 alpha-2 του αγοραστή για φορολογικούς σκοπούς. Συνδυάζεται με το ``billing_vat_id``· καθορίζει ποιος τύπος τιμολογίου ΑΑΔΕ (1.1 εσωτερικού, 1.2 ενδοκοινοτικό, 1.3 τρίτης χώρας) εφαρμόζεται."
+                        "description": "Κωδικός χώρας ISO 3166-1 alpha-2 για τη φορολογική ταυτότητα του αγοραστή. Κενή τιμή σημαίνει ότι ο αγοραστής δεν δήλωσε κάποια (πληροφοριακό, για το προσωπικό που εκδίδει το τιμολόγιο)."
                     },
                     "billingCompanyName": {
                         "type": "string",
@@ -78463,14 +78482,14 @@
             },
             "PaymentProviderError": {
                 "type": "object",
-                "description": "The 400 body of an order action when the payment provider fails.\n\n``error`` is the provider call's own result (its keys vary by\nprovider). The same actions also refuse with a plain error and a\nfield-error map; the schema hook adds both variants.",
+                "description": "The 400 body of creating a checkout session when the payment\nprovider fails.\n\n``error`` is the provider call's own result (its keys vary by\nprovider). The same action also refuses with a plain error and a\nfield-error map; the schema hook adds both variants.",
                 "properties": {
                     "detail": {
                         "type": "string"
                     },
                     "code": {
                         "type": "string",
-                        "description": "Σταθερός κωδικός σφάλματος: ``checkout_session_failed`` ή ``delegated_charge_failed``."
+                        "description": "Σταθερός κωδικός σφάλματος: ``checkout_session_failed``."
                     },
                     "error": {
                         "type": "object",
@@ -85126,6 +85145,17 @@
                 "type": "string",
                 "description": "* `online` - Πληρωμή online κατά την ολοκλήρωση αγοράς\n* `courier_cash` - Μετρητά ή κάρτα στον κούριερ κατά την παράδοση\n* `carrier_terminal` - Πληρωμή στον μεταφορέα πριν από την παραλαβή\n* `offline_transfer` - Διακανονισμός εκτός πλατφόρμας (π.χ. τραπεζική μεταφορά)"
             },
+            "ShipmentCancelRequestRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "default": "",
+                        "description": "Προαιρετικός λόγος ακύρωσης της αποστολής.",
+                        "maxLength": 500
+                    }
+                }
+            },
             "ShipmentStateEnum": {
                 "enum": [
                     "pending_creation",
@@ -86676,6 +86706,10 @@
                         "type": "boolean",
                         "readOnly": true
                     },
+                    "cartDrawerSuggestions": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
                     "recentlyViewed": {
                         "type": "boolean",
                         "readOnly": true
@@ -86694,6 +86728,7 @@
                     }
                 },
                 "required": [
+                    "cartDrawerSuggestions",
                     "demoAccount",
                     "externalLinksNewTab",
                     "mobileBottomNav",

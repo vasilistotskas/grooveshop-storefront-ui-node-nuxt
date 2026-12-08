@@ -142,6 +142,8 @@ const footerClass = computed(() =>
       v-if="mobileBottomNavEnabled"
       :include-cart="tabBarCart"
     />
+    <!-- Every design's cart controls open the one cart drawer. -->
+    <CartDrawerHost />
     <ClientOnly>
       <component :is="assistant" />
     </ClientOnly>

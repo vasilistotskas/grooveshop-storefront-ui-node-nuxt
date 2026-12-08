@@ -4729,7 +4729,7 @@ export type Order = {
   /**
      * Χώρα τιμολόγησης
      *
-     * Κωδικός χώρας ISO 3166-1 alpha-2 του αγοραστή για φορολογικούς σκοπούς. Συνδυάζεται με το ``billing_vat_id``· καθορίζει ποιος τύπος τιμολογίου ΑΑΔΕ (1.1 εσωτερικού, 1.2 ενδοκοινοτικό, 1.3 τρίτης χώρας) εφαρμόζεται.
+     * Κωδικός χώρας ISO 3166-1 alpha-2 για τη φορολογική ταυτότητα του αγοραστή. Κενή τιμή σημαίνει ότι ο αγοραστής δεν δήλωσε κάποια (πληροφοριακό, για το προσωπικό που εκδίδει το τιμολόγιο).
      */
   readonly billingCountry: string
   /**
@@ -5136,7 +5136,7 @@ export type OrderCreateFromCartRequest = {
      */
   billingVatId?: string
   /**
-     * Κωδικός χώρας ISO 3166-1 alpha-2 για τη φορολογική ταυτότητα του αγοραστή. Προεπιλογή η χώρα της παραγγελίας όταν είναι κενό.
+     * Κωδικός χώρας ISO 3166-1 alpha-2 για τη φορολογική ταυτότητα του αγοραστή. Κενή τιμή σημαίνει ότι ο αγοραστής δεν δήλωσε κάποια (πληροφοριακό, για το προσωπικό που εκδίδει το τιμολόγιο).
      */
   billingCountry?: string
   /**
@@ -5289,7 +5289,7 @@ export type OrderDetail = {
   /**
      * Χώρα τιμολόγησης
      *
-     * Κωδικός χώρας ISO 3166-1 alpha-2 του αγοραστή για φορολογικούς σκοπούς. Συνδυάζεται με το ``billing_vat_id``· καθορίζει ποιος τύπος τιμολογίου ΑΑΔΕ (1.1 εσωτερικού, 1.2 ενδοκοινοτικό, 1.3 τρίτης χώρας) εφαρμόζεται.
+     * Κωδικός χώρας ISO 3166-1 alpha-2 για τη φορολογική ταυτότητα του αγοραστή. Κενή τιμή σημαίνει ότι ο αγοραστής δεν δήλωσε κάποια (πληροφοριακό, για το προσωπικό που εκδίδει το τιμολόγιο).
      */
   readonly billingCountry: string
   /**
@@ -7346,16 +7346,17 @@ export type PaymentModeEnum = 'prepaid' | 'cod'
 export type PaymentProviderEnum = 'stripe' | 'viva_wallet'
 
 /**
- * The 400 body of an order action when the payment provider fails.
+ * The 400 body of creating a checkout session when the payment
+ * provider fails.
  *
  * ``error`` is the provider call's own result (its keys vary by
- * provider). The same actions also refuse with a plain error and a
+ * provider). The same action also refuses with a plain error and a
  * field-error map; the schema hook adds both variants.
  */
 export type PaymentProviderError = {
   detail: string
   /**
-     * Σταθερός κωδικός σφάλματος: ``checkout_session_failed`` ή ``delegated_charge_failed``.
+     * Σταθερός κωδικός σφάλματος: ``checkout_session_failed``.
      */
   code: string
   /**
@@ -10125,6 +10126,13 @@ export type SettingDetail = {
  */
 export type SettlementEnum = 'online' | 'courier_cash' | 'carrier_terminal' | 'offline_transfer'
 
+export type ShipmentCancelRequestRequest = {
+  /**
+     * Προαιρετικός λόγος ακύρωσης της αποστολής.
+     */
+  reason?: string
+}
+
 /**
  * * `pending_creation` - Εκκρεμής δημιουργία
  * * `new` - Νέο
@@ -10642,6 +10650,7 @@ export type StoreOfficeOverride = {
 export type StorePreferences = {
   readonly mobileBottomNav: boolean
   readonly stickyAddToCart: boolean
+  readonly cartDrawerSuggestions: boolean
   readonly recentlyViewed: boolean
   readonly productAssurances: boolean
   readonly demoAccount: boolean
@@ -13024,7 +13033,7 @@ export type OrderCreateFromCartRequestWritable = {
      */
   billingVatId?: string
   /**
-     * Κωδικός χώρας ISO 3166-1 alpha-2 για τη φορολογική ταυτότητα του αγοραστή. Προεπιλογή η χώρα της παραγγελίας όταν είναι κενό.
+     * Κωδικός χώρας ISO 3166-1 alpha-2 για τη φορολογική ταυτότητα του αγοραστή. Κενή τιμή σημαίνει ότι ο αγοραστής δεν δήλωσε κάποια (πληροφοριακό, για το προσωπικό που εκδίδει το τιμολόγιο).
      */
   billingCountry?: string
   /**
@@ -23965,7 +23974,7 @@ export type ReorderOrderResponses = {
 export type ReorderOrderResponse = ReorderOrderResponses[keyof ReorderOrderResponses]
 
 export type CancelShipmentForOrderData = {
-  body?: never
+  body?: ShipmentCancelRequestRequest
   path: {
     id: string | number
   }

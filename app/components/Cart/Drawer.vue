@@ -7,17 +7,21 @@
  * basket, and the subtotal after offers with "View cart" and
  * "Checkout".
  *
- * Mounted by the redesign's header once it is first opened, so a page
- * nobody opens a cart on never loads it. The suggestions follow the cart
- * page's rule, the `productSuggestions` store feature, and are asked for
- * only while the drawer is open.
+ * Every design's cart: mounted by the layout (`Cart/DrawerHost`) once it is
+ * first opened, so a page nobody opens a cart on never loads it. The
+ * suggestions need the `productSuggestions` store feature, like the cart
+ * page's, and the store's `cartDrawerSuggestions` preference (webside keeps
+ * its drawer to the cart's own lines); they are asked for only while the
+ * drawer is open.
  */
 const { t, n, locale } = useStoreI18n('components/Cart/Drawer')
 const localePath = useLocalePath()
 const { open, added, desktop, close } = useCartDrawer()
 const cartStore = useCartStore()
 const { cart, loaded, hasStockIssues, getCartProductIds } = storeToRefs(cartStore)
-const suggestionsEnabled = useStoreFeature('productSuggestions')
+const suggestionsFeature = useStoreFeature('productSuggestions')
+const suggestionsInDrawer = useStorePreference('cartDrawerSuggestions')
+const suggestionsEnabled = computed(() => suggestionsFeature.value && suggestionsInDrawer.value)
 
 const items = computed(() => cart.value?.items ?? [])
 const count = computed(() => Number(cart.value?.totalItems ?? 0))
