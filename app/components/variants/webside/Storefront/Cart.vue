@@ -15,8 +15,8 @@ const { hasStockIssue, getStockStatusMessage } = cartStore
 
 /** Reward products shown per near-miss teaser; the teaser is a nudge, not a listing. */
 const NEAR_MISS_REWARD_CHIPS = 3
-// "Μεταφορικά από X" while the cart does not ship free.
-const { from: shippingFrom } = useCartShippingFrom()
+// The delivery row: "Δωρεάν" once delivery costs nothing, "από X" until then.
+const { from: shippingFrom, free: shippingFree } = useCartShippingFrom()
 // Cross-sell strip. It asks the engine, seeded with every basket line, when
 // it scrolls into view (the cart payload carries no suggestions). An empty
 // cart has no line to seed from: its strip fetches the store-wide
@@ -411,11 +411,12 @@ useSeoMeta({
               :gift="gift"
             />
             <div
-              v-if="shippingFrom"
+              v-if="shippingFree || shippingFrom"
               class="flex justify-between"
             >
               <span>{{ t('shipping') }}</span>
-              <span>{{ t('shipping_from', { price: $i18n.n(shippingFrom.price, { key: 'currency', currency: shippingFrom.currency }) }) }}</span>
+              <span v-if="shippingFree">{{ t('shipping_free') }}</span>
+              <span v-else-if="shippingFrom">{{ t('shipping_from', { price: $i18n.n(shippingFrom.price, { key: 'currency', currency: shippingFrom.currency }) }) }}</span>
             </div>
             <USeparator />
             <div class="flex justify-between text-lg font-semibold">
@@ -550,6 +551,7 @@ el:
   subtotal: Κόστος Προϊόντος | Κόστος Προϊόντων
   shipping: Μεταφορικά
   shipping_from: από {price}
+  shipping_free: Δωρεάν
   vat: ΦΠΑ
   discount: Έκπτωση προϊόντων (ήδη στις τιμές)
   promotion_discount: Έκπτωση προσφοράς

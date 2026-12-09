@@ -6,6 +6,7 @@ import { reactive } from 'vue'
 import { resolve } from 'node:path'
 import YAML from 'yaml'
 import Drawer from '~/components/Cart/Drawer.vue'
+import Summary from '~/components/Cart/Summary.vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
 import { makeProduct } from '~~/test/fixtures/product'
@@ -35,6 +36,8 @@ mockNuxtImport('useRoute', () => () => route.value)
 mockComponent('CartItemCard', { props: { cartItem: Object, compact: Boolean }, template: '<div data-row :data-compact="compact">{{ cartItem.id }}</div>' })
 mockComponent('ButtonProductAddToCart', { props: ['product', 'text'], template: '<button data-add>{{ text }}</button>' })
 mockComponent('ShippingFreeShippingNotice', { template: '<p data-meter />' })
+mockComponent('CheckoutCouponInput', { template: '<div data-stub="coupon" />' })
+mockComponent('CheckoutPointsEarned', { template: '<div data-stub="points" />' })
 
 const messages = YAML.parse(
   parseSfc(resolve(REPO, 'app/components/Cart/Drawer.vue')).customBlocks.find(block => block.type === 'i18n')!.content,
@@ -83,6 +86,46 @@ describe('Cart/Drawer', () => {
     await mountDrawer()
 
     expect(text()).toContain(messages.shipping_from.replace('{price}', money(2.99)))
+  })
+
+  it('shows the new cart\'s delivery price when an add opens it after it was closed', async () => {
+    const prices = [2.99, 3.99]
+    api.routes({
+      '/api/recommendations': () => suggestions([]),
+      '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: prices.shift() ?? 0, currency: 'EUR', free: false } }),
+    })
+    await mountDrawer()
+    expect(text()).toContain(messages.shipping_from.replace('{price}', money(2.99)))
+
+    useCartDrawer().close()
+    await flushPromises()
+    const store = useCartStore()
+    store.cart = makeCart({ items: [...store.cart!.items, { id: 3, quantity: 1, product: { id: 3, price: 5, vatPercent: 0 } }] })
+    useCartDrawer().show()
+    await flushPromises()
+
+    expect(api.callsTo('/api/shipping/cart')).toHaveLength(2)
+    expect(text()).toContain(messages.shipping_from.replace('{price}', money(3.99)))
+  })
+
+  it('keeps the cart page\'s delivery price current while the drawer, closed, reads the same price', async () => {
+    // Django's answer for the cart as it is when asked: heavier, dearer.
+    const store = useCartStore()
+    api.routes({
+      '/api/recommendations': () => suggestions([]),
+      '/api/pay-way': () => ({ results: [] }),
+      '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: store.cart!.totalWeightGrams > 4000 ? 3.99 : 2.99, currency: 'EUR', free: false } }),
+    })
+    await mountDrawer()
+    useCartDrawer().close()
+    const summary = await mountSuspended(Summary, { route: false })
+    await flushPromises()
+    expect(summary.text()).toContain(money(2.99))
+
+    store.cart = makeCart({ items: store.cart!.items, totalWeightGrams: 4200 })
+    await flushPromises()
+
+    expect(summary.text()).toContain(money(3.99))
   })
 
   it('slides in from the side on a desktop and from the bottom on a phone', async () => {

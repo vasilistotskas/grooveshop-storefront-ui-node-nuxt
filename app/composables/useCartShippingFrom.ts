@@ -6,9 +6,13 @@
  * Django prices it as checkout would (`GET /api/shipping/cart`): to the
  * store's first shipping country, after the cart's free-shipping threshold
  * and its own promotions, leaving out every delivery that cannot carry it.
- * It is asked again whenever the cart's lines, total or codes change, and
- * not at all while the cart already ships free (`freeShippingProgress`),
- * is empty, or `enabled` is false (the drawer while it is closed).
+ * It is asked again whenever the cart's lines, total, weight or codes
+ * change, and not at all while the cart already ships free
+ * (`freeShippingProgress`) or is empty. Every reader shares the one key and
+ * the same gate, which depends on the cart alone: Nuxt keeps the options of
+ * the reader that made a key's entry and fetches nothing for a key that
+ * changed while that entry was disabled, so a reader-specific gate would
+ * leave the others on the old cart's price.
  *
  * `free` is true when delivery costs nothing: the cart ships free
  * (`freeShippingProgress`), or Django prices its cheapest delivery at
@@ -16,7 +20,7 @@
  * the price to show, in its currency, or `null`: free, unknown, or not
  * asked.
  */
-export function useCartShippingFrom(options: { enabled?: MaybeRefOrGetter<boolean> } = {}) {
+export function useCartShippingFrom() {
   const { cart } = storeToRefs(useCartStore())
   const cartOn = useStoreFeature('cart')
 
@@ -38,12 +42,7 @@ export function useCartShippingFrom(options: { enabled?: MaybeRefOrGetter<boolea
   const { data } = useApi('/api/shipping/cart', {
     key: () => `shipping:cart:${signature.value}`,
     headers: useRequestHeaders(),
-    enabled: computed(() =>
-      cartOn.value
-      && (toValue(options.enabled) ?? true)
-      && signature.value !== ''
-      && !shipsFree.value,
-    ),
+    enabled: computed(() => cartOn.value && signature.value !== '' && !shipsFree.value),
   })
 
   const free = computed(() => shipsFree.value || data.value?.estimate?.free === true)

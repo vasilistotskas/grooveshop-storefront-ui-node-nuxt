@@ -26,11 +26,11 @@ mockNuxtImport('useApi', () => (_url: string, options: { key: () => string, enab
 const cartWith = (overrides: Parameters<typeof makeCart>[0] = {}) =>
   makeCart({ items: [{ id: 1, quantity: 2 }], totalPrice: 20, ...overrides })
 
-async function shippingFrom(options: { enabled?: boolean } = {}) {
+async function shippingFrom() {
   let result!: ReturnType<typeof useCartShippingFrom>
   await mountSuspended(defineComponent({
     setup() {
-      result = useCartShippingFrom(options)
+      result = useCartShippingFrom()
       return () => h('div')
     },
   }), { route: false })
@@ -88,13 +88,12 @@ describe('useCartShippingFrom', () => {
   })
 
   it.each([
-    { case: 'an empty cart', setup: () => { useCartStore().cart = makeCart({ items: [] }) }, options: {} },
-    { case: 'a store without a cart', setup: () => setTenantFeatures({ cart: false }), options: {} },
-    { case: 'a caller not showing it', setup: () => {}, options: { enabled: false } },
-  ])('asks nothing for $case', async ({ setup, options }) => {
+    { case: 'an empty cart', setup: () => { useCartStore().cart = makeCart({ items: [] }) } },
+    { case: 'a store without a cart', setup: () => setTenantFeatures({ cart: false }) },
+  ])('asks nothing for $case', async ({ setup }) => {
     setup()
 
-    await shippingFrom(options)
+    await shippingFrom()
 
     expect(call.enabled()).toBe(false)
   })
