@@ -277,6 +277,22 @@ describe('createClientErrorReporter', () => {
     expect(send).toHaveBeenCalledTimes(MAX_CLIENT_ERROR_REPORTS)
   })
 
+  it('still sends the report when naming its page fails', () => {
+    const send = sender()
+    const report = createClientErrorReporter(send, {
+      page: () => {
+        throw new TypeError('route is null')
+      },
+    })
+
+    report('app-error', new Error('the error to report'))
+
+    expect(send).toHaveBeenCalledExactlyOnceWith('error', {
+      action: 'client:app-error',
+      error: expect.objectContaining({ message: 'the error to report' }),
+    })
+  })
+
   it('names the page the error surfaced on, read when it is reported', () => {
     const send = sender()
     let page = { route: '/products/:id()/:slug()' }

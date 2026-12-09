@@ -225,6 +225,20 @@ function signatureOf(error: SerializedClientError): string {
 }
 
 /**
+ * The page a report names, or none when naming it failed: the report runs
+ * inside the hooks that catch errors, so a failure here would lose the
+ * error it was about to report.
+ */
+function pageOf(page: (() => ClientErrorPage) | undefined): ClientErrorPage {
+  try {
+    return page?.() ?? {}
+  }
+  catch {
+    return {}
+  }
+}
+
+/**
  * A reporter that hands each DISTINCT browser error to `send` once per
  * page load, up to `MAX_CLIENT_ERROR_REPORTS`. One error can reach more
  * than one hook (a mount failure is both a Vue error and an app error),
@@ -244,7 +258,7 @@ export function createClientErrorReporter(
     const signature = signatureOf(serialized)
     if (seen.has(signature)) return
     seen.add(signature)
-    const report: ClientErrorReport = { action: `client:${source}`, error: serialized, ...(info ? { info } : {}), ...options.page?.() }
+    const report: ClientErrorReport = { action: `client:${source}`, error: serialized, ...(info ? { info } : {}), ...pageOf(options.page) }
     if (options.unsupportedBrowser) send('warn', { ...report, unsupportedBrowser: true })
     else send(levelOf(source, serialized), report)
   }
