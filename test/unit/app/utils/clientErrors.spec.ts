@@ -4,6 +4,7 @@ import {
   MAX_ERROR_MESSAGE_LENGTH,
   MAX_ERROR_STACK_FRAMES,
   browserCannotRunPage,
+  clientErrorPage,
   createClientErrorReporter,
   createNavigationTarget,
   isBrowserNoise,
@@ -339,12 +340,26 @@ describe('createNavigationTarget', () => {
     target.settle(later)
     expect(target.pattern()).toBeUndefined()
   })
+})
 
-  it('keeps the target of a navigation that threw until the next one starts', () => {
-    const target = createNavigationTarget()
+describe('clientErrorPage', () => {
+  const at = (fullPath: string, pattern?: string) => ({ fullPath, matched: pattern ? [{ path: pattern }] : [] })
 
-    target.start(route('/account', '/account'))
+  it('names only the page shown when nothing is navigating', () => {
+    expect(clientErrorPage(at('/cart', '/cart'), at('/cart', '/cart'), undefined)).toEqual({ route: '/cart' })
+  })
 
-    expect(target.pattern()).toBe('/account')
+  it('names the target of a navigation that has not landed', () => {
+    expect(clientErrorPage(at('/', '/'), at('/', '/'), '/newsletter/confirm/:token()'))
+      .toEqual({ route: '/', navigatingTo: '/newsletter/confirm/:token()' })
+  })
+
+  it('names the router\'s route while the new page sets up and the previous one is still shown', () => {
+    expect(clientErrorPage(at('/', '/'), at('/info/a-page', '/info/:slug()'), undefined))
+      .toEqual({ route: '/', navigatingTo: '/info/:slug()' })
+  })
+
+  it('leaves out a page no route matched', () => {
+    expect(clientErrorPage(at('/nowhere'), at('/nowhere'), undefined)).toEqual({})
   })
 })

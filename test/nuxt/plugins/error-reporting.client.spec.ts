@@ -106,7 +106,7 @@ describe('error-reporting plugin', () => {
   })
 
   it('names the page a route middleware fails on, by pattern, never by path', async () => {
-    // These two run last: they move the test app off '/'.
+    // Runs last: it moves the test app off '/'.
     let armed = true
     let reported: unknown
     addRouteMiddleware('report-in-middleware', async () => {
@@ -120,18 +120,5 @@ describe('error-reporting plugin', () => {
 
     expect(reported).toMatchObject({ route: '/', navigatingTo: '/newsletter/confirm/:token()' })
     expect(JSON.stringify(reported)).not.toContain('secret-token')
-  })
-
-  it('names the page being set up while the previous page is still shown', async () => {
-    const router = useRouter()
-    await router.push('/info/some-page')
-    const shown = useRoute()
-
-    await useNuxtApp().callHook('vue:error', new Error('page setup threw'), null, 'setup function')
-
-    const [entry] = mockLog.error.mock.calls[0]!
-    expect(entry).toMatchObject({ route: routePatternOf(shown) })
-    expect([entry.route, entry.navigatingTo]).toContain('/info/:slug()')
-    expect(JSON.stringify(entry)).not.toContain('some-page')
   })
 })

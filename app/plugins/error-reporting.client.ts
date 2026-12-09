@@ -10,7 +10,7 @@
  * (`browserCannotRunPage`: no import maps) reports at `warn`. Each report
  * names its page by route pattern (`ClientErrorPage`): the page shown, as
  * Nuxt's `useRoute()` holds it until the new page renders, and the page the
- * latest navigation is heading for, recorded before any other route
+ * latest navigation is heading for, recorded before the app's other route
  * middleware runs (`0.navigation-target.global.ts`) or, once the router has
  * moved on, the router's own route while the new page sets up.
  */
@@ -18,7 +18,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   const router = useRouter()
   const shown = useRoute()
   const navigation = navigationTargetOf(nuxtApp)
-  // The first navigation landed before this plugin ran.
+  // A navigation an earlier plugin started has landed by now.
   navigation.settle(router.currentRoute.value)
   router.afterEach((to) => {
     navigation.settle(to)
@@ -28,13 +28,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     (level, entry) => log[level](entry),
     {
       unsupportedBrowser: browserCannotRunPage(document, window.HTMLScriptElement),
-      page: () => {
-        const route = routePatternOf(shown)
-        const routed = router.currentRoute.value
-        const navigatingTo = navigation.pattern()
-          ?? (routed.fullPath === shown.fullPath ? undefined : routePatternOf(routed))
-        return { ...(route ? { route } : {}), ...(navigatingTo ? { navigatingTo } : {}) }
-      },
+      page: () => clientErrorPage(shown, router.currentRoute.value, navigation.pattern()),
     },
   )
 

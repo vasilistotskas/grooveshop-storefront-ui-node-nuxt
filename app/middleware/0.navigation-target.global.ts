@@ -1,6 +1,7 @@
 /**
- * Record the page a navigation is heading for before any other route
- * middleware runs (global middleware run in file-name order), so a browser
+ * Record the page a navigation is heading for before the app's other route
+ * middleware runs (Nuxt sorts global middleware by file name; only its own
+ * synchronous `validate` runs earlier), so a browser
  * error raised by a middleware or by the new page's setup names that page
  * (`app/plugins/error-reporting.client.ts`).
  */
