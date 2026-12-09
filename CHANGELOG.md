@@ -1,3 +1,10 @@
+# [3.374.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.373.0...v3.374.0) (2026-12-09)
+
+
+### Features
+
+* **cart:** drawer on every add, shipping from X, a stepper that waits, no zoom on fields, 3-per-row cards ([#608](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/608)) ([b2cc3e8](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/b2cc3e88e61d49ec425bb109a32a78f4ae806ac1)), closes [#607](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/607)
+
 # [3.373.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.372.2...v3.373.0) (2026-12-08)
 
 
