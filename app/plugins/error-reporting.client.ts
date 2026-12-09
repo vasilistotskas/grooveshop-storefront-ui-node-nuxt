@@ -7,12 +7,29 @@
  * in seven days. Each distinct error goes through `log.error` once per
  * page load (`createClientErrorReporter`); the ingest route is
  * rate-limited on the server. A browser that cannot run the page
- * (`browserCannotRunPage`: no import maps) reports at `warn`.
+ * (`browserCannotRunPage`: no import maps) reports at `warn`. Each report
+ * names its page by route pattern (`ClientErrorPage`): the page shown, as
+ * Nuxt's `useRoute()` holds it until the new page renders, and the page the
+ * latest navigation is heading for, recorded before the app's other route
+ * middleware runs (`0.navigation-target.global.ts`) or, once the router has
+ * moved on, the router's own route while the new page sets up.
  */
 export default defineNuxtPlugin((nuxtApp) => {
+  const router = useRouter()
+  const shown = useRoute()
+  const navigation = navigationTargetOf(nuxtApp)
+  // A navigation an earlier plugin started has landed by now.
+  navigation.settle(router.currentRoute.value)
+  router.afterEach((to) => {
+    navigation.settle(to)
+  })
+
   const report = createClientErrorReporter(
     (level, entry) => log[level](entry),
-    { unsupportedBrowser: browserCannotRunPage(document, window.HTMLScriptElement) },
+    {
+      unsupportedBrowser: browserCannotRunPage(document, window.HTMLScriptElement),
+      page: () => clientErrorPage(shown, router.currentRoute.value, navigation.pattern()),
+    },
   )
 
   nuxtApp.hook('vue:error', (error, _instance, info) => {

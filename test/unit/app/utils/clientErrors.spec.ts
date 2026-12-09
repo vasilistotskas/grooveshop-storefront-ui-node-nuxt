@@ -4,10 +4,13 @@ import {
   MAX_ERROR_MESSAGE_LENGTH,
   MAX_ERROR_STACK_FRAMES,
   browserCannotRunPage,
+  clientErrorPage,
   createClientErrorReporter,
+  createNavigationTarget,
   isBrowserNoise,
   isChunkLoadError,
   isNoResponseError,
+  routePatternOf,
   serializeClientError,
 } from '~/utils/clientErrors'
 import type { ClientErrorLevel, ClientErrorReport } from '~/utils/clientErrors'
@@ -272,5 +275,107 @@ describe('createClientErrorReporter', () => {
     }
 
     expect(send).toHaveBeenCalledTimes(MAX_CLIENT_ERROR_REPORTS)
+  })
+
+  it('still sends the report when naming its page fails', () => {
+    const send = sender()
+    const report = createClientErrorReporter(send, {
+      page: () => {
+        throw new TypeError('route is null')
+      },
+    })
+
+    report('app-error', new Error('the error to report'))
+
+    expect(send).toHaveBeenCalledExactlyOnceWith('error', {
+      action: 'client:app-error',
+      error: expect.objectContaining({ message: 'the error to report' }),
+    })
+  })
+
+  it('names the page the error surfaced on, read when it is reported', () => {
+    const send = sender()
+    let page = { route: '/products/:id()/:slug()' }
+    const report = createClientErrorReporter(send, { page: () => page })
+
+    report('vue-error', new Error('first'))
+    page = { route: '/cart' }
+    report('vue-error', new Error('second'))
+
+    expect(send.mock.calls.map(([, entry]) => entry.route)).toEqual(['/products/:id()/:slug()', '/cart'])
+  })
+})
+
+describe('routePatternOf', () => {
+  it('is the deepest matched record\'s path, never the concrete path that may carry a token', () => {
+    expect(routePatternOf({ matched: [{ path: '/account' }, { path: '/account/password/reset/key/:key()' }] }))
+      .toBe('/account/password/reset/key/:key()')
+  })
+
+  it('is undefined when no route matched', () => {
+    expect(routePatternOf({ matched: [] })).toBeUndefined()
+  })
+})
+
+describe('createNavigationTarget', () => {
+  const route = (fullPath: string, pattern: string) => ({ fullPath, matched: [{ path: pattern }] })
+
+  it('holds the target from the start of a navigation until it lands', () => {
+    const target = createNavigationTarget()
+    const to = route('/cart/recover/abc', '/cart/recover/:uuid()')
+
+    target.start(to)
+    expect(target.pattern()).toBe('/cart/recover/:uuid()')
+
+    target.settle(to)
+    expect(target.pattern()).toBeUndefined()
+  })
+
+  it('is not cleared by an earlier navigation that settles after a later one started', () => {
+    const target = createNavigationTarget()
+    const earlier = route('/blog', '/blog')
+    const later = route('/cart', '/cart')
+
+    target.start(earlier)
+    target.start(later)
+    target.settle(earlier)
+
+    expect(target.pattern()).toBe('/cart')
+  })
+
+  it('tells two navigations to the same URL apart', () => {
+    const target = createNavigationTarget()
+    const earlier = route('/cart', '/cart')
+    const later = route('/cart', '/cart')
+
+    target.start(earlier)
+    target.start(later)
+    target.settle(earlier)
+    expect(target.pattern()).toBe('/cart')
+
+    target.settle(later)
+    expect(target.pattern()).toBeUndefined()
+  })
+})
+
+describe('clientErrorPage', () => {
+  const at = (fullPath: string, pattern?: string) => ({ fullPath, matched: pattern ? [{ path: pattern }] : [] })
+
+  it('names only the page shown when nothing is navigating', () => {
+    expect(clientErrorPage(at('/cart', '/cart'), at('/cart', '/cart'), undefined)).toEqual({ route: '/cart' })
+  })
+
+  it('names the target of a navigation that has not landed', () => {
+    expect(clientErrorPage(at('/', '/'), at('/', '/'), '/newsletter/confirm/:token()'))
+      .toEqual({ route: '/', navigatingTo: '/newsletter/confirm/:token()' })
+  })
+
+  it('names the router\'s route while the new page sets up and the previous one is still shown', () => {
+    expect(clientErrorPage(at('/', '/'), at('/info/a-page', '/info/:slug()'), undefined))
+      .toEqual({ route: '/', navigatingTo: '/info/:slug()' })
+  })
+
+  it('leaves out a page no route matched', () => {
+    expect(clientErrorPage(at('/nowhere'), at('/nowhere'), undefined)).toEqual({})
   })
 })

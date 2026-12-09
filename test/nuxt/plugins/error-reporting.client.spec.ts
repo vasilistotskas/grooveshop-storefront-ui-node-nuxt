@@ -26,6 +26,7 @@ describe('error-reporting plugin', () => {
 
     expect(mockLog.error).toHaveBeenCalledExactlyOnceWith({
       action: 'client:vue-error',
+      route: '/',
       error: expect.objectContaining({ name: 'Error', message: 'render blew up' }),
       info: 'render function',
     })
@@ -39,6 +40,7 @@ describe('error-reporting plugin', () => {
 
     expect(mockLog.error).toHaveBeenCalledExactlyOnceWith({
       action: 'client:app-error',
+      route: '/',
       error: expect.objectContaining({ message: 'plugin failed' }),
     })
   })
@@ -50,6 +52,7 @@ describe('error-reporting plugin', () => {
 
     expect(mockLog.error).toHaveBeenCalledExactlyOnceWith({
       action: 'client:window-error',
+      route: '/',
       error: expect.objectContaining({ message: 'click handler threw' }),
     })
   })
@@ -70,6 +73,7 @@ describe('error-reporting plugin', () => {
 
     expect(mockLog.error).toHaveBeenCalledExactlyOnceWith({
       action: 'client:unhandled-rejection',
+      route: '/',
       error: expect.objectContaining({ message: 'fetch rejected' }),
     })
   })
@@ -82,6 +86,7 @@ describe('error-reporting plugin', () => {
     expect(mockLog.error).not.toHaveBeenCalled()
     expect(mockLog.warn).toHaveBeenCalledExactlyOnceWith({
       action: 'client:vue-error',
+      route: '/',
       error: expect.objectContaining({ message: error.message }),
       info: 'https://vuejs.org/error-reference/#runtime-13',
     })
@@ -95,7 +100,25 @@ describe('error-reporting plugin', () => {
     expect(mockLog.error).not.toHaveBeenCalled()
     expect(mockLog.warn).toHaveBeenCalledExactlyOnceWith({
       action: 'client:chunk-error',
+      route: '/',
       error: expect.objectContaining({ message: error.message }),
     })
+  })
+
+  it('names the page a route middleware fails on, by pattern, never by path', async () => {
+    // Runs last: it moves the test app off '/'.
+    let armed = true
+    let reported: unknown
+    addRouteMiddleware('report-in-middleware', async () => {
+      if (!armed) return
+      armed = false
+      await useNuxtApp().callHook('app:error', new Error('middleware threw'))
+      reported = mockLog.error.mock.calls[0]?.[0]
+    }, { global: true })
+
+    await useRouter().push('/newsletter/confirm/secret-token')
+
+    expect(reported).toMatchObject({ route: '/', navigatingTo: '/newsletter/confirm/:token()' })
+    expect(JSON.stringify(reported)).not.toContain('secret-token')
   })
 })

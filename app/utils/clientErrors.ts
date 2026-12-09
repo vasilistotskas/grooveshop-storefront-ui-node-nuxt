@@ -31,6 +31,79 @@ export type ClientErrorReport = {
   info?: string
   /** The browser cannot run this page at all (`browserCannotRunPage`). */
   unsupportedBrowser?: true
+} & ClientErrorPage
+
+/**
+ * The page an error surfaced on, as route patterns (`/products/:id()/:slug()`),
+ * never concrete paths: a path can carry a token (a password-reset key, a
+ * newsletter or unsubscribe token). `route` is the page shown; `navigatingTo`
+ * the page the latest navigation is heading for, until that page is shown or,
+ * when the navigation failed, until the next navigation starts: a route
+ * middleware or a page's setup fails before its page is shown, and the
+ * reports that failure causes come after it.
+ */
+export type ClientErrorPage = {
+  route?: string
+  navigatingTo?: string
+}
+
+/** A route's pattern: the path of its deepest matched record; none when nothing matched. */
+export function routePatternOf(route: { matched: ReadonlyArray<{ path: string }> }): string | undefined {
+  return route.matched.at(-1)?.path
+}
+
+type RouteLike = { matched: ReadonlyArray<{ path: string }> }
+
+/**
+ * The page a report names: `shown` is the page on screen (Nuxt's deferred
+ * `useRoute()`), `routed` the router's route, `target` the pattern of a
+ * navigation that has not landed. Once the router has landed and the new
+ * page is still setting up, the router's route is the page heading in.
+ */
+export function clientErrorPage(
+  shown: RouteLike & { fullPath: string },
+  routed: RouteLike & { fullPath: string },
+  target: string | undefined,
+): ClientErrorPage {
+  const route = routePatternOf(shown)
+  const navigatingTo = target ?? (routed.fullPath === shown.fullPath ? undefined : routePatternOf(routed))
+  return { ...(route ? { route } : {}), ...(navigatingTo ? { navigatingTo } : {}) }
+}
+
+/**
+ * The target of the latest navigation, from its start until it lands. Only
+ * the navigation that set it clears it: a cancelled or redirected earlier
+ * navigation settles after a later one has started. Navigations are told
+ * apart by their location object, which Vue Router resolves once per
+ * attempt and passes to every guard and `afterEach` (two attempts at one
+ * URL share a path, not an object). A navigation that throws never lands
+ * (Vue Router calls no `afterEach` for it), so its target stays until the
+ * next one starts, and the reports its error causes name it.
+ */
+export function createNavigationTarget() {
+  let pending: { to: RouteLike, pattern?: string } | undefined
+  return {
+    start(to: RouteLike) {
+      pending = { to, pattern: routePatternOf(to) }
+    },
+    settle(to: RouteLike) {
+      if (pending?.to === to) pending = undefined
+    },
+    pattern: () => pending?.pattern,
+  }
+}
+
+const navigationTargets = new WeakMap<object, ReturnType<typeof createNavigationTarget>>()
+
+/**
+ * The navigation target of one Nuxt app, shared by the route middleware that
+ * sets it (`0.navigation-target.global.ts`) and the error-reporting plugin
+ * that reads and settles it. Keyed by the app, so no state outlives it.
+ */
+export function navigationTargetOf(nuxtApp: object): ReturnType<typeof createNavigationTarget> {
+  let target = navigationTargets.get(nuxtApp)
+  if (!target) navigationTargets.set(nuxtApp, target = createNavigationTarget())
+  return target
 }
 
 /**
@@ -152,15 +225,30 @@ function signatureOf(error: SerializedClientError): string {
 }
 
 /**
+ * The page a report names, or none when naming it failed: the report runs
+ * inside the hooks that catch errors, so a failure here would lose the
+ * error it was about to report.
+ */
+function pageOf(page: (() => ClientErrorPage) | undefined): ClientErrorPage {
+  try {
+    return page?.() ?? {}
+  }
+  catch {
+    return {}
+  }
+}
+
+/**
  * A reporter that hands each DISTINCT browser error to `send` once per
  * page load, up to `MAX_CLIENT_ERROR_REPORTS`. One error can reach more
  * than one hook (a mount failure is both a Vue error and an app error),
  * and a failing render repeats. Browser noise is not handed over, and on
  * a browser that cannot run the page every report is a flagged `warn`.
+ * `page`, read when an error is reported, names the page it surfaced on.
  */
 export function createClientErrorReporter(
   send: (level: ClientErrorLevel, report: ClientErrorReport) => void,
-  options: { unsupportedBrowser?: boolean } = {},
+  options: { unsupportedBrowser?: boolean, page?: () => ClientErrorPage } = {},
 ) {
   const seen = new Set<string>()
   return (source: ClientErrorSource, error: unknown, info?: string) => {
@@ -170,7 +258,7 @@ export function createClientErrorReporter(
     const signature = signatureOf(serialized)
     if (seen.has(signature)) return
     seen.add(signature)
-    const report: ClientErrorReport = { action: `client:${source}`, error: serialized, ...(info ? { info } : {}) }
+    const report: ClientErrorReport = { action: `client:${source}`, error: serialized, ...(info ? { info } : {}), ...pageOf(options.page) }
     if (options.unsupportedBrowser) send('warn', { ...report, unsupportedBrowser: true })
     else send(levelOf(source, serialized), report)
   }
