@@ -8,6 +8,7 @@ import {
   isBrowserNoise,
   isChunkLoadError,
   isNoResponseError,
+  routePatternOf,
   serializeClientError,
 } from '~/utils/clientErrors'
 import type { ClientErrorLevel, ClientErrorReport } from '~/utils/clientErrors'
@@ -272,5 +273,28 @@ describe('createClientErrorReporter', () => {
     }
 
     expect(send).toHaveBeenCalledTimes(MAX_CLIENT_ERROR_REPORTS)
+  })
+
+  it('names the page the error surfaced on, read when it is reported', () => {
+    const send = sender()
+    let page = { route: '/products/:id()/:slug()' }
+    const report = createClientErrorReporter(send, { page: () => page })
+
+    report('vue-error', new Error('first'))
+    page = { route: '/cart' }
+    report('vue-error', new Error('second'))
+
+    expect(send.mock.calls.map(([, entry]) => entry.route)).toEqual(['/products/:id()/:slug()', '/cart'])
+  })
+})
+
+describe('routePatternOf', () => {
+  it('is the deepest matched record\'s path, never the concrete path that may carry a token', () => {
+    expect(routePatternOf({ matched: [{ path: '/account' }, { path: '/account/password/reset/key/:key()' }] }))
+      .toBe('/account/password/reset/key/:key()')
+  })
+
+  it('is undefined when no route matched', () => {
+    expect(routePatternOf({ matched: [] })).toBeUndefined()
   })
 })

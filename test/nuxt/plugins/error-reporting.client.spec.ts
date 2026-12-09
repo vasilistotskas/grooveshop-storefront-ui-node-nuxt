@@ -26,6 +26,7 @@ describe('error-reporting plugin', () => {
 
     expect(mockLog.error).toHaveBeenCalledExactlyOnceWith({
       action: 'client:vue-error',
+      route: '/',
       error: expect.objectContaining({ name: 'Error', message: 'render blew up' }),
       info: 'render function',
     })
@@ -39,6 +40,7 @@ describe('error-reporting plugin', () => {
 
     expect(mockLog.error).toHaveBeenCalledExactlyOnceWith({
       action: 'client:app-error',
+      route: '/',
       error: expect.objectContaining({ message: 'plugin failed' }),
     })
   })
@@ -50,6 +52,7 @@ describe('error-reporting plugin', () => {
 
     expect(mockLog.error).toHaveBeenCalledExactlyOnceWith({
       action: 'client:window-error',
+      route: '/',
       error: expect.objectContaining({ message: 'click handler threw' }),
     })
   })
@@ -70,6 +73,7 @@ describe('error-reporting plugin', () => {
 
     expect(mockLog.error).toHaveBeenCalledExactlyOnceWith({
       action: 'client:unhandled-rejection',
+      route: '/',
       error: expect.objectContaining({ message: 'fetch rejected' }),
     })
   })
@@ -82,6 +86,7 @@ describe('error-reporting plugin', () => {
     expect(mockLog.error).not.toHaveBeenCalled()
     expect(mockLog.warn).toHaveBeenCalledExactlyOnceWith({
       action: 'client:vue-error',
+      route: '/',
       error: expect.objectContaining({ message: error.message }),
       info: 'https://vuejs.org/error-reference/#runtime-13',
     })
@@ -95,7 +100,38 @@ describe('error-reporting plugin', () => {
     expect(mockLog.error).not.toHaveBeenCalled()
     expect(mockLog.warn).toHaveBeenCalledExactlyOnceWith({
       action: 'client:chunk-error',
+      route: '/',
       error: expect.objectContaining({ message: error.message }),
     })
+  })
+
+  it('names the page shown by its route pattern, not its path', async () => {
+    // The page shown is the test app's for the rest of this file: these two run last.
+    const router = useRouter()
+    await router.push('/info/some-page')
+    const error = new Error('product page threw')
+
+    await useNuxtApp().callHook('vue:error', error, null, 'render function')
+
+    const [entry] = mockLog.error.mock.calls[0]!
+    expect(entry.route).toBe(routePatternOf(router.currentRoute.value))
+    expect(entry.route).not.toContain('some-page')
+    expect(entry.navigatingTo).toBeUndefined()
+  })
+
+  it('names the page a navigation in progress is heading for', async () => {
+    const router = useRouter()
+    const error = new Error('middleware threw')
+    let reported: unknown
+    const removeGuard = router.beforeEach(async () => {
+      await useNuxtApp().callHook('app:error', error)
+      reported = mockLog.error.mock.calls[0]?.[0]
+    })
+
+    await router.push('/newsletter/confirm/secret-token')
+    removeGuard()
+
+    expect(reported).toMatchObject({ navigatingTo: expect.stringContaining(':token') })
+    expect(JSON.stringify(reported)).not.toContain('secret-token')
   })
 })

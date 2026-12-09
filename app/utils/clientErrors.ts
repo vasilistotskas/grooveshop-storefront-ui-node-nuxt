@@ -31,6 +31,23 @@ export type ClientErrorReport = {
   info?: string
   /** The browser cannot run this page at all (`browserCannotRunPage`). */
   unsupportedBrowser?: true
+} & ClientErrorPage
+
+/**
+ * The page an error surfaced on, as route patterns (`/products/:id()/:slug()`),
+ * never concrete paths: a path can carry a token (a password-reset key, a
+ * newsletter or unsubscribe token). `route` is the page shown; `navigatingTo`
+ * the page a navigation in progress is heading for, since a route middleware
+ * or a page's setup fails before that page becomes the current one.
+ */
+export type ClientErrorPage = {
+  route?: string
+  navigatingTo?: string
+}
+
+/** A route's pattern: the path of its deepest matched record; none when nothing matched. */
+export function routePatternOf(route: { matched: ReadonlyArray<{ path: string }> }): string | undefined {
+  return route.matched.at(-1)?.path
 }
 
 /**
@@ -157,10 +174,11 @@ function signatureOf(error: SerializedClientError): string {
  * than one hook (a mount failure is both a Vue error and an app error),
  * and a failing render repeats. Browser noise is not handed over, and on
  * a browser that cannot run the page every report is a flagged `warn`.
+ * `page`, read when an error is reported, names the page it surfaced on.
  */
 export function createClientErrorReporter(
   send: (level: ClientErrorLevel, report: ClientErrorReport) => void,
-  options: { unsupportedBrowser?: boolean } = {},
+  options: { unsupportedBrowser?: boolean, page?: () => ClientErrorPage } = {},
 ) {
   const seen = new Set<string>()
   return (source: ClientErrorSource, error: unknown, info?: string) => {
@@ -170,7 +188,7 @@ export function createClientErrorReporter(
     const signature = signatureOf(serialized)
     if (seen.has(signature)) return
     seen.add(signature)
-    const report: ClientErrorReport = { action: `client:${source}`, error: serialized, ...(info ? { info } : {}) }
+    const report: ClientErrorReport = { action: `client:${source}`, error: serialized, ...(info ? { info } : {}), ...options.page?.() }
     if (options.unsupportedBrowser) send('warn', { ...report, unsupportedBrowser: true })
     else send(levelOf(source, serialized), report)
   }
