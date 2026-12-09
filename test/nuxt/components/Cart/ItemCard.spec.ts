@@ -286,6 +286,19 @@ describe('Cart/ItemCard (webside)', () => {
     expect(removeToast()).toMatchObject({ title: 'Αφαιρέθηκε από το καλάθι', duration: 8000 })
   })
 
+  it('asks Django once for a double tap on remove', async () => {
+    const held = holdDelete()
+    const wrapper = await mount()
+
+    await removeButton(wrapper).trigger('click')
+    await removeButton(wrapper).trigger('click')
+    held.land()
+    await flushPromises()
+
+    expect(api.callsTo('/api/cart/items/7')).toHaveLength(1)
+    expect(removeToast()).toMatchObject({ title: 'Αφαιρέθηκε από το καλάθι' })
+  })
+
   it('puts the same product and quantity back on Undo', async () => {
     const wrapper = await mount()
     await removeButton(wrapper).trigger('click')

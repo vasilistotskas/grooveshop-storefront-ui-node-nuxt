@@ -29859,7 +29859,7 @@ paths:
   /api/v1/shipping/acs/pickup-lists/issue:
     post:
       operationId: issueAcsPickupList
-      description: Admin override for the daily Celery beat task. Calls AcsService.issue_daily_pickup_list. Returns the new pickup list, or 204 when no candidate vouchers exist.
+      description: Admin override for the daily Celery beat task. Calls AcsPickupLists.issue_daily_pickup_list. Returns the new pickup list, or 204 when no candidate vouchers exist.
       summary: Issue today's ACS pickup list
       tags:
         - ACS pickup lists
@@ -30434,6 +30434,43 @@ paths:
           description: No response body
         '404':
           description: No response body
+  /api/v1/shipping/cart:
+    get:
+      operationId: getCartShipping
+      description: 'The cheapest delivery checkout would charge the cart as it is, to the store''s first shipping country, before the shopper has given an address: after the free-shipping threshold and the cart''s free-shipping promotions, leaving out every delivery that cannot carry it (weight cap, parcel size). ``estimate`` is null when the request names no cart, the cart is empty, the store ships nowhere or no delivery can take the cart.'
+      summary: What shipping the cart costs
+      parameters:
+        - in: header
+          name: X-Cart-Id
+          schema:
+            type: string
+            format: uuid
+          description: Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+        - in: header
+          name: X-Cart-Token
+          schema:
+            type: string
+          description: 'Cart token from ``POST /api/v1/cart/agent-token``: acts on the signed-in shopper''s own cart, for the shopping assistant. When sent, ``X-Cart-Id`` is ignored. An unknown, expired or revoked token is refused with 401, never answered with another cart; an endpoint that does not accept it refuses it with 403.'
+      tags:
+        - Shipping
+      security:
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+        - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartShipping'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/shipping/free-shipping-info:
     get:
       operationId: getFreeShippingInfo
@@ -40980,6 +41017,45 @@ components:
           minimum: 0
           nullable: true
           description: Πόντοι πιστότητας που θα εξαργυρώσει ο αγοραστής κατά τη δημιουργία της παραγγελίας· από το οφειλόμενο ποσό αφαιρείται η έκπτωση που προκύπτει. Στείλτε την ίδια τιμή στο σώμα της δημιουργίας παραγγελίας. Απαιτεί πιστοποιημένο αίτημα.
+    CartShipping:
+      type: object
+      description: Response payload of the cart shipping endpoint.
+      properties:
+        estimate:
+          allOf:
+            - $ref: '#/components/schemas/CartShippingEstimate'
+          nullable: true
+          description: Null when the request names no cart, the cart is empty, the store ships nowhere, or no delivery it offers can take the cart.
+      required:
+        - estimate
+    CartShippingEstimate:
+      type: object
+      description: The cheapest delivery of the cart as it is.
+      properties:
+        countryCode:
+          type: string
+          description: 'Η χώρα για την οποία υπολογίστηκε η τιμή: η πρώτη χώρα αποστολής του καταστήματος, αυτή που προεπιλέγει η ολοκλήρωση αγοράς.'
+          maxLength: 2
+        price:
+          type: number
+          format: double
+          maximum: 1000000000
+          minimum: -1000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          description: The cheapest delivery checkout would charge this cart, after its free-shipping threshold and free-shipping promotions.
+        currency:
+          type: string
+          description: Currency of ``price``.
+          maxLength: 3
+        free:
+          type: boolean
+          description: 'The cart ships free as it is: ``price`` is 0.'
+      required:
+        - countryCode
+        - currency
+        - free
+        - price
     CatalogueLanguages:
       type: object
       properties:

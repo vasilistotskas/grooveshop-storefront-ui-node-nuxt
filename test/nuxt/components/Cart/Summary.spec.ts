@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import YAML from 'yaml'
 import Summary from '~/components/Cart/Summary.vue'
 import { useCartStore } from '~/stores/cart'
-import { makeCart } from '~~/test/fixtures/cart'
+import { makeCart, makeFreeShippingProgress } from '~~/test/fixtures/cart'
 import { makePayWay } from '~~/test/fixtures/payWay'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
@@ -35,6 +35,7 @@ beforeEach(() => {
   setTenant()
   setTenantFeatures({ giftCards: false })
   clearNuxtData('footer-pay-ways')
+  clearNuxtData(key => key.startsWith('shipping:cart:'))
   api.routes({
     '/api/pay-way': () => ({
       results: [makePayWay({ key: 'PAY_ON_DELIVERY' })],
@@ -59,6 +60,29 @@ describe('Cart/Summary', () => {
     expect(text).toContain(words(`${messages.subtotal} ${euro(useCartStore().cart!.totalPrice)}`))
     expect(text).toContain(words(`${messages.delivery} ${messages.delivery_next}`))
     expect(text).toContain(words(`${messages.total} ${euro(useCartStore().cart!.totalPrice)}`))
+  })
+
+  it('says what delivery costs from while the cart does not ship free, as Django prices the cart', async () => {
+    api.routes({
+      '/api/pay-way': () => ({ results: [makePayWay({ key: 'PAY_ON_DELIVERY' })] }),
+      '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false } }),
+    })
+
+    const text = words((await mountSummary()).text())
+
+    expect(text).toContain(words(`${messages.delivery} ${messages.delivery_from.replace('{price}', euro(1.99))}`))
+  })
+
+  it('says delivery is free, asking nothing, once the cart ships free', async () => {
+    useCartStore().cart = makeCart({
+      items: [{ id: 1, quantity: 2, product: { price: 50, finalPrice: 50, vatPercent: 24 } }],
+      freeShippingProgress: makeFreeShippingProgress({ free: true }),
+    })
+
+    const text = words((await mountSummary()).text())
+
+    expect(text).toContain(words(`${messages.delivery} ${messages.free}`))
+    expect(api.callsTo('/api/shipping/cart')).toHaveLength(0)
   })
 
   it('takes the offers off the total, each as its own line with its own amount and code', async () => {

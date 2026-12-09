@@ -4,7 +4,8 @@
  * bottom sheet on a phone (`useCartDrawer().desktop`). "Cart {n}", the
  * line just added when an add opened it, the free-delivery meter, the
  * lines as compact rows, a "finishing touch" the engine suggests for the
- * basket, and the subtotal after offers with "View cart" and
+ * basket, and the subtotal after offers, what delivery costs from while the
+ * cart does not ship free (`useCartShippingFrom`), with "View cart" and
  * "Checkout".
  *
  * Every design's cart: mounted by the layout (`Cart/DrawerHost`) once it is
@@ -28,6 +29,9 @@ const count = computed(() => Number(cart.value?.totalItems ?? 0))
 
 /** The subtotal after the cart's offers, as checkout starts from it. */
 const subtotal = computed(() => Math.max(0, (cart.value?.totalPrice ?? 0) - (cart.value?.promotionDiscount ?? 0)))
+
+// "Μεταφορικά από X" while the cart does not ship free, asked only while open.
+const { from: shippingFrom } = useCartShippingFrom({ enabled: open })
 
 const appliedNote = computed(() => {
   const codes = cart.value?.appliedCouponCodes ?? []
@@ -227,6 +231,12 @@ const UDrawer = resolveComponent('UDrawer')
       >
         {{ appliedNote }}
       </p>
+      <p
+        v-if="shippingFrom"
+        class="-mt-2 text-xs text-toned"
+      >
+        {{ t('shipping_from', { price: n(shippingFrom.price, { key: 'currency', currency: shippingFrom.currency }) }) }}
+      </p>
       <!-- Decided by the footer's own width, not the viewport's. The primary button
            needs its label «Ολοκλήρωση» (128px) + icon (20) + gap (8) + both paddings
            (24) = 180px, and gets 1.4/2.4 of the row less the 8px gap: that is 180px
@@ -285,6 +295,7 @@ el:
   finishing_touch: Η τελευταία πινελιά
   add_named: Προσθήκη του «{name}» στο καλάθι
   subtotal: Υποσύνολο
+  shipping_from: Μεταφορικά από {price}
   view_cart: Καλάθι
   checkout: Ολοκλήρωση
   fix_stock_issues_first: Διόρθωσε τα προβλήματα
@@ -304,6 +315,7 @@ en:
   finishing_touch: Add the finishing touch
   add_named: Add “{name}” to the cart
   subtotal: Subtotal
+  shipping_from: Delivery from {price}
   view_cart: View cart
   checkout: Checkout
   fix_stock_issues_first: Fix the problems first

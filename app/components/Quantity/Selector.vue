@@ -1,12 +1,19 @@
 <script lang="ts" setup>
 /**
- * Cart quantity stepper.
+ * Cart quantity stepper, for every design.
  *
- * Previously fired `updateCartItem` on every `+/-` click, one API
- * roundtrip per increment. Now the UI mirrors clicks instantly via an
- * optimistic local ref, and a single debounced write (400ms after the
- * last change) persists to the server. On 4xx, revert to the store's
- * canonical value.
+ * Each change is written at once, and the +/- buttons wait for it: while a
+ * write is in flight they are disabled, so a burst of taps cannot run the
+ * line ahead of the cart (owner, 2026-12-09: "I should not be able to spam
+ * the increase/decrease quantity"). The subtotal and the free-delivery meter
+ * therefore move with every step. The field itself stays editable, so a
+ * keyboard user keeps their focus: a value typed or stepped with the arrow
+ * keys during a write is sent once that write lands, the newest one only.
+ * A refused write goes back to the cart's own quantity and says why.
+ *
+ * `increment-disabled` / `decrement-disabled` reach reka's own buttons, so
+ * a press held down stops repeating too; reka still adds its own limits
+ * ("+" off at the stock, "-" off at one).
  */
 
 const props = defineProps({
@@ -25,76 +32,67 @@ const serverQuantity = computed(() => {
   return item?.quantity ?? 0
 })
 
-// Optimistic local mirror; updated immediately on click, reconciles
-// with the server's value when the server echo differs (e.g., another
-// tab edited the same cart).
-const optimisticQuantity = ref(serverQuantity.value)
-watch(serverQuantity, (v) => {
-  if (!isUpdating.value) optimisticQuantity.value = v
+const quantity = ref(serverQuantity.value)
+const saving = ref(false)
+// The newest value asked for while a write was in flight.
+let pending: number | null = null
+
+// Another tab, a sign-in merge or the server's own correction moves the
+// line: follow it, unless this stepper is mid-write.
+watch(serverQuantity, (value) => {
+  if (!saving.value) quantity.value = value
 })
 
-const isUpdating = ref(false)
-// Latest target queued while a write is in flight; flushed when the
-// running commit finishes so writes stay strictly serialized.
-let pendingValue: number | null = null
-
-async function commit(value: number) {
-  if (value < 1 || value > props.max) return
+async function save(value: number) {
+  if (saving.value) {
+    pending = value
+    return
+  }
   if (value === serverQuantity.value) return
-
-  // Serialize writes: the 400ms debounce only coalesces clicks WITHIN
-  // its window, not commits that outlive it (maxWait forces one every
-  // 2s). Two concurrent updateCartItem+refreshCart pairs race, and
-  // whichever refresh resolves LAST wins — so a slow round-trip could
-  // leave the stepper disagreeing with the cart total. If a write is
-  // already in flight, stash the newest target and let it flush below.
-  if (isUpdating.value) {
-    pendingValue = value
+  if (value < 1 || value > props.max) {
+    quantity.value = serverQuantity.value
     return
   }
 
-  isUpdating.value = true
+  saving.value = true
   try {
     await updateCartItem(props.cartItemId, { quantity: value })
   }
   catch (err) {
     log.error({ action: 'cart:updateQuantity', error: err })
-    // Revert to the server value on failure, and say why.
-    optimisticQuantity.value = serverQuantity.value
     notify('cart:quantity', err, { title: t('error.default') })
   }
   finally {
-    isUpdating.value = false
+    saving.value = false
   }
 
-  // Flush the newest value the shopper set while this write was in
-  // flight (if it still differs from what the server now holds).
-  if (pendingValue !== null) {
-    const next = pendingValue
-    pendingValue = null
-    if (next !== serverQuantity.value) await commit(next)
+  const next = pending
+  pending = null
+  if (next !== null && next !== serverQuantity.value) {
+    quantity.value = next
+    await save(next)
+    return
   }
+  quantity.value = serverQuantity.value
 }
 
-// Debounce commit so rapid +/- presses coalesce into a single request.
-watchDebounced(
-  optimisticQuantity,
-  v => commit(v),
-  { debounce: 400, maxWait: 2000 },
-)
+watch(quantity, value => save(value))
 </script>
 
 <template>
   <UInputNumber
-    v-model="optimisticQuantity"
+    v-model="quantity"
     :min="1"
     :max="max"
     :step="1"
     color="neutral"
     size="sm"
     variant="outline"
+    :aria-busy="saving"
     :increment="{ class: 'max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center' }"
     :decrement="{ class: 'max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center' }"
+    :increment-disabled="saving"
+    :decrement-disabled="saving"
     :ui="{ base: 'max-sm:min-h-11' }"
   />
 </template>

@@ -74,6 +74,17 @@ const text = () => panel().textContent ?? ''
 const link = (label: string) => [...panel().querySelectorAll('a')].find(anchor => anchor.textContent?.trim() === label)
 
 describe('Cart/Drawer', () => {
+  it('says what delivery costs from, as Django prices the cart, while it does not ship free', async () => {
+    api.routes({
+      '/api/recommendations': () => suggestions([]),
+      '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 2.99, currency: 'EUR', free: false } }),
+    })
+
+    await mountDrawer()
+
+    expect(text()).toContain(messages.shipping_from.replace('{price}', money(2.99)))
+  })
+
   it('slides in from the side on a desktop and from the bottom on a phone', async () => {
     const desktop: VueWrapper = await mountDrawer()
     expect(desktop.findComponent({ name: 'USlideover' }).exists()).toBe(true)

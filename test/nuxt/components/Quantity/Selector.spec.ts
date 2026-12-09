@@ -1,18 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import QuantitySelector from '~/components/Quantity/Selector.vue'
-import WebsideQuantitySelector from '~/components/variants/webside/Quantity/Selector.vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
-import { trees } from '~~/test/helpers/trees'
 import { setTenant } from '~~/test/helpers/tenant'
 
 /**
- * The cart stepper mirrors clicks at once and persists them in ONE
- * debounced write (400 ms after the last change), strictly serialised,
- * reverting to the cart's own value when the write fails. The two trees
- * share the file byte for byte.
+ * The cart stepper of every design (webside's cart line mounts it too):
+ * each change is written at once, and its +/- buttons are disabled until
+ * that write lands, so a burst of taps cannot run the line ahead of the
+ * cart. A value typed during a write is sent after it, the newest only. A
+ * refused write goes back to the cart's own quantity and says why.
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 const toast = vi.hoisted(() => ({ add: vi.fn(), remove: vi.fn(), update: vi.fn(), clear: vi.fn() }))
@@ -20,9 +19,7 @@ const toast = vi.hoisted(() => ({ add: vi.fn(), remove: vi.fn(), update: vi.fn()
 mockNuxtImport('$api', () => api)
 mockNuxtImport('useToast', () => () => toast)
 
-const DEBOUNCE_MS = 400
-
-/** What Django holds: a PUT moves it, `/api/cart` reports it. */
+/** What Django holds: a PUT moves it and answers with the cart. */
 let serverQuantity = 2
 
 const cartWith = (quantity: number) =>
@@ -30,30 +27,47 @@ const cartWith = (quantity: number) =>
 
 const putsTo = () => api.callsTo('/api/cart/items/1').filter(call => call.options?.method === 'PUT')
 
-describe.each(trees(QuantitySelector, WebsideQuantitySelector))('$tree Quantity/Selector', ({ C }) => {
+/** A PUT that lands only when the test says so. */
+function slowWrites() {
+  const landings: Array<() => void> = []
+  api.routes({
+    '/api/cart': () => cartWith(serverQuantity),
+    '/api/cart/items/1': (_url: string, options: any) => new Promise((resolve) => {
+      landings.push(() => {
+        serverQuantity = options.body.quantity
+        resolve(cartWith(serverQuantity))
+      })
+    }),
+  })
+  return { land: () => landings.shift()?.() }
+}
+
+describe('Quantity/Selector', () => {
   beforeEach(() => {
     setTenant()
+    toast.add.mockClear()
     serverQuantity = 2
     useCartStore().cart = cartWith(serverQuantity)
     api.routes({
       '/api/cart': () => cartWith(serverQuantity),
       '/api/cart/items/1': (_url: string, options: any) => {
         serverQuantity = options.body.quantity
-        return {}
+        return cartWith(serverQuantity)
       },
     })
   })
 
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
   async function mountStepper() {
-    const wrapper = await mountSuspended(C, { route: false, props: { max: 5, cartItemId: 1 } })
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const wrapper = await mountSuspended(QuantitySelector, { route: false, props: { max: 5, cartItemId: 1 } })
     const input = wrapper.findComponent({ name: 'UInputNumber' })
     const spinbutton = () => wrapper.find('[role="spinbutton"]')
-    return { wrapper, input, spinbutton }
+    // reka steps on a pointer press, not a click.
+    const tap = async (el: ReturnType<typeof button>) => {
+      await el.trigger('pointerdown', { button: 0, pointerId: 1, pointerType: 'mouse' })
+      window.dispatchEvent(new PointerEvent('pointerup', { button: 0, pointerId: 1, pointerType: 'mouse' }))
+    }
+    const button = (label: 'Αύξηση' | 'Μείωση') => wrapper.find(`button[aria-label="${label}"]`)
+    return { wrapper, input, spinbutton, button, tap }
   }
 
   it('shows the line quantity and caps the stepper at the stock it was given', async () => {
@@ -63,31 +77,10 @@ describe.each(trees(QuantitySelector, WebsideQuantitySelector))('$tree Quantity/
     expect(spinbutton().attributes('aria-valuemax')).toBe('5')
   })
 
-  it('coalesces rapid changes into one write of the last value', async () => {
+  it('writes a change at once', async () => {
     const { input } = await mountStepper()
 
     await input.setValue(3)
-    await input.setValue(4)
-    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS - 1)
-    expect(putsTo()).toHaveLength(0)
-
-    await vi.advanceTimersByTimeAsync(1)
-    await flushPromises()
-
-    expect(putsTo()).toEqual([
-      { url: '/api/cart/items/1', options: expect.objectContaining({ method: 'PUT', body: { quantity: 4 } }) },
-    ])
-  })
-
-  it('still writes while the shopper keeps changing it, at most 2 s after the first change', async () => {
-    // Changes 300 ms apart never leave the 400 ms debounce quiet, so only
-    // `maxWait` forces a write — at 2000 ms, with the value held then.
-    const { input } = await mountStepper()
-
-    for (let i = 0; i < 7; i++) {
-      await input.setValue(i % 2 === 0 ? 3 : 4)
-      await vi.advanceTimersByTimeAsync(300)
-    }
     await flushPromises()
 
     expect(putsTo()).toEqual([
@@ -95,15 +88,58 @@ describe.each(trees(QuantitySelector, WebsideQuantitySelector))('$tree Quantity/
     ])
   })
 
-  it.each([
-    { case: 'changed and set back to what the cart holds', values: [3, 2] },
-    { case: 'above the stock', values: [6] },
-    { case: 'below one', values: [0] },
-  ])('writes nothing for a value $case', async ({ values }) => {
+  it('holds its buttons until the write lands, so a burst of taps sends nothing more', async () => {
+    const { land } = slowWrites()
+    const { button, spinbutton, tap } = await mountStepper()
+
+    await tap(button('Αύξηση'))
+    await flushPromises()
+
+    expect(putsTo().map(call => call.options.body)).toEqual([{ quantity: 3 }])
+    expect(button('Αύξηση').attributes('disabled')).toBeDefined()
+    expect(button('Μείωση').attributes('disabled')).toBeDefined()
+
+    for (let i = 0; i < 5; i++) await tap(button('Αύξηση'))
+    await flushPromises()
+    expect(putsTo()).toHaveLength(1)
+
+    land()
+    await flushPromises()
+
+    expect(putsTo()).toHaveLength(1)
+    expect(spinbutton().attributes('aria-valuenow')).toBe('3')
+    expect(button('Αύξηση').attributes('disabled')).toBeUndefined()
+  })
+
+  it('sends a value typed during a write once it lands, the newest only', async () => {
+    const { land } = slowWrites()
     const { input } = await mountStepper()
 
-    for (const value of values) await input.setValue(value)
-    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    await input.setValue(3)
+    await flushPromises()
+    await input.setValue(4)
+    await input.setValue(5)
+    await flushPromises()
+
+    expect(putsTo().map(call => call.options.body)).toEqual([{ quantity: 3 }])
+
+    land()
+    await flushPromises()
+
+    expect(putsTo().map(call => call.options.body)).toEqual([{ quantity: 3 }, { quantity: 5 }])
+
+    // Let the second write land too: the store outlives this test.
+    land()
+    await flushPromises()
+  })
+
+  it.each([
+    { case: 'above the stock', value: 6 },
+    { case: 'below one', value: 0 },
+  ])('writes nothing for a value $case', async ({ value }) => {
+    const { input } = await mountStepper()
+
+    await input.setValue(value)
     await flushPromises()
 
     expect(putsTo()).toHaveLength(0)
@@ -122,43 +158,10 @@ describe.each(trees(QuantitySelector, WebsideQuantitySelector))('$tree Quantity/
     const { input, spinbutton } = await mountStepper()
 
     await input.setValue(4)
-    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
     await flushPromises()
 
     expect(spinbutton().attributes('aria-valuenow')).toBe('2')
     expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ description: 'Διαθέσιμα μόνο 3 τεμάχια', color: 'error' }))
-  })
-
-  it('never has two writes in flight, and sends the newest value once the first lands', async () => {
-    let land: () => void = () => {}
-    api.routes({
-      '/api/cart': () => cartWith(serverQuantity),
-      '/api/cart/items/1': (_url: string, options: any) => new Promise((resolve) => {
-        land = () => {
-          serverQuantity = options.body.quantity
-          resolve({})
-        }
-      }),
-    })
-    const { input } = await mountStepper()
-
-    await input.setValue(3)
-    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
-    await input.setValue(5)
-    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
-    await flushPromises()
-
-    expect(putsTo().map(call => call.options.body)).toEqual([{ quantity: 3 }])
-
-    land()
-    await flushPromises()
-
-    expect(putsTo().map(call => call.options.body)).toEqual([{ quantity: 3 }, { quantity: 5 }])
-
-    // Let the second write land too: the cart store queues every change
-    // behind the one before it, and the store outlives this test.
-    land()
-    await flushPromises()
   })
 
   it('follows the cart when another tab changes the line', async () => {

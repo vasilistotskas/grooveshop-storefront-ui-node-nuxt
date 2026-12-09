@@ -15,6 +15,8 @@ const { hasStockIssue, getStockStatusMessage } = cartStore
 
 /** Reward products shown per near-miss teaser; the teaser is a nudge, not a listing. */
 const NEAR_MISS_REWARD_CHIPS = 3
+// "Μεταφορικά από X" while the cart does not ship free.
+const { from: shippingFrom } = useCartShippingFrom()
 // Cross-sell strip. It asks the engine, seeded with every basket line, when
 // it scrolls into view (the cart payload carries no suggestions). An empty
 // cart has no line to seed from: its strip fetches the store-wide
@@ -408,6 +410,13 @@ useSeoMeta({
               :key="`gift-${gift.promotionId}-${gift.productId}`"
               :gift="gift"
             />
+            <div
+              v-if="shippingFrom"
+              class="flex justify-between"
+            >
+              <span>{{ t('shipping') }}</span>
+              <span>{{ t('shipping_from', { price: $i18n.n(shippingFrom.price, { key: 'currency', currency: shippingFrom.currency }) }) }}</span>
+            </div>
             <USeparator />
             <div class="flex justify-between text-lg font-semibold">
               <span>{{ t('total') }}</span>
@@ -539,6 +548,8 @@ el:
   b2b_pricing_applied_generic: Τιμές χονδρικής
   b2b_below_minimum: Η ελάχιστη αξία παραγγελίας χονδρικής είναι {minimum}. Πρόσθεσε προϊόντα για να ολοκληρώσεις την παραγγελία.
   subtotal: Κόστος Προϊόντος | Κόστος Προϊόντων
+  shipping: Μεταφορικά
+  shipping_from: από {price}
   vat: ΦΠΑ
   discount: Έκπτωση προϊόντων (ήδη στις τιμές)
   promotion_discount: Έκπτωση προσφοράς

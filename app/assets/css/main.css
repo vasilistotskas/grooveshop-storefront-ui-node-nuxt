@@ -552,6 +552,22 @@ button, a, [role="button"] {
   touch-action: manipulation;
 }
 
+/* No zoom on focus. iOS Safari zooms the page into any focused field
+   whose text is under 16px, and Nuxt UI's fields are 14px (`text-sm`),
+   so tapping a search box, a quantity or a checkout field zoomed every
+   phone in and left it there. On a touch screen every field is at least
+   1rem; `max(1rem, 1em)` still lets a field in larger text grow. Outside
+   any `@layer`, so it outranks the size utilities. Pinch zoom stays:
+   the viewport never sets `maximum-scale` or `user-scalable`. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  textarea,
+  select,
+  [contenteditable="true"] {
+    font-size: max(1rem, 1em);
+  }
+}
+
 /* Tap feedback.
 
    A phone has no hover, and Tailwind's preflight sets

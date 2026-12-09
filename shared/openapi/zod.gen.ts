@@ -970,6 +970,23 @@ export const zCartItemUpdateRequest = z.object({
   recommendationImpressionId: z.uuid().nullish(),
 })
 
+/**
+ * The cheapest delivery of the cart as it is.
+ */
+export const zCartShippingEstimate = z.object({
+  countryCode: z.string().max(2),
+  price: z.number().gt(-1000000000).lt(1000000000),
+  currency: z.string().max(3),
+  free: z.boolean(),
+})
+
+/**
+ * Response payload of the cart shipping endpoint.
+ */
+export const zCartShipping = z.object({
+  estimate: zCartShippingEstimate.nullable(),
+})
+
 export const zCatalogueLanguages = z.object({
   base: z.string(),
   overlays: z.array(z.string()),
@@ -17426,6 +17443,13 @@ export const zGetBoxNowLabelPath = z.object({
 })
 
 export const zGetBoxNowLabelResponse = z.string()
+
+export const zGetCartShippingHeaders = z.object({
+  'X-Cart-Id': z.uuid().optional(),
+  'X-Cart-Token': z.string().optional(),
+})
+
+export const zGetCartShippingResponse = zCartShipping
 
 export const zGetFreeShippingInfoQuery = z.object({
   countryCode: z.string().optional(),
