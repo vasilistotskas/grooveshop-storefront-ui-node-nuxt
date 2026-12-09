@@ -1,3 +1,10 @@
+# [3.375.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.374.0...v3.375.0) (2026-12-09)
+
+
+### Features
+
+* **logging:** name the page on every browser error report ([#610](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/610)) ([4cf78ce](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/4cf78ce945e1b094b043c8d2a72ccaf07f346ad1)), closes [#609](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/609) [#609](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/609)
+
 # [3.374.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.373.0...v3.374.0) (2026-12-09)
 
 
