@@ -73,6 +73,17 @@ describe('Cart/Summary', () => {
     expect(text).toContain(words(`${messages.delivery} ${messages.delivery_from.replace('{price}', euro(1.99))}`))
   })
 
+  it('says delivery is free when Django prices the cheapest delivery at nothing', async () => {
+    api.routes({
+      '/api/pay-way': () => ({ results: [makePayWay({ key: 'PAY_ON_DELIVERY' })] }),
+      '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 0, currency: 'EUR', free: true } }),
+    })
+
+    const text = words((await mountSummary()).text())
+
+    expect(text).toContain(words(`${messages.delivery} ${messages.free}`))
+  })
+
   it('says delivery is free, asking nothing, once the cart ships free', async () => {
     useCartStore().cart = makeCart({
       items: [{ id: 1, quantity: 2, product: { price: 50, finalPrice: 50, vatPercent: 24 } }],

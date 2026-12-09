@@ -52,7 +52,7 @@ describe('useCartShippingFrom', () => {
     expect(from.value).toEqual({ price: 1.99, currency: 'EUR' })
   })
 
-  it('asks again when a line, the total or a code changes', async () => {
+  it('asks again when a line, the total, the weight or a code changes', async () => {
     await shippingFrom()
     const first = call.key()
 
@@ -62,23 +62,28 @@ describe('useCartShippingFrom', () => {
     const second = call.key()
     useCartStore().cart = cartWith({ items: [{ id: 1, quantity: 3 }], totalPrice: 30, appliedCouponCodes: ['SAVE'] })
     expect(call.key()).not.toBe(second)
+
+    const third = call.key()
+    useCartStore().cart = cartWith({ items: [{ id: 1, quantity: 3 }], totalPrice: 30, appliedCouponCodes: ['SAVE'], totalWeightGrams: 4200 })
+    expect(call.key()).not.toBe(third)
   })
 
   it('says nothing and asks nothing while the cart ships free', async () => {
     useCartStore().cart = cartWith({ freeShippingProgress: makeFreeShippingProgress({ free: true }) })
 
-    const { from, shipsFree } = await shippingFrom()
+    const { from, free } = await shippingFrom()
 
     expect(call.enabled()).toBe(false)
-    expect(shipsFree.value).toBe(true)
+    expect(free.value).toBe(true)
     expect(from.value).toBeNull()
   })
 
-  it('says nothing when Django prices the cart at nothing', async () => {
+  it('says free when Django prices the cart at nothing without a threshold', async () => {
     call.estimate = { countryCode: 'GR', price: 0, currency: 'EUR', free: true }
 
-    const { from } = await shippingFrom()
+    const { from, free } = await shippingFrom()
 
+    expect(free.value).toBe(true)
     expect(from.value).toBeNull()
   })
 

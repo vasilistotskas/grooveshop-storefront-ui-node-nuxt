@@ -30,9 +30,9 @@ const paymentMarks = computed(() => [...new Set([
 ])])
 
 // The delivery row: free, from what it costs at the cheapest, or the next step's.
-const { from: shippingFrom, shipsFree } = useCartShippingFrom()
+const { from: shippingFrom, free: deliveryFree } = useCartShippingFrom()
 const deliveryText = computed(() => {
-  if (shipsFree.value) return t('free')
+  if (deliveryFree.value) return t('free')
   if (shippingFrom.value) {
     return t('delivery_from', {
       price: n(shippingFrom.value.price, { key: 'currency', currency: shippingFrom.value.currency }),

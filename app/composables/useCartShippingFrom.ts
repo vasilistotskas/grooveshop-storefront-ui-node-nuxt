@@ -10,8 +10,11 @@
  * not at all while the cart already ships free (`freeShippingProgress`),
  * is empty, or `enabled` is false (the drawer while it is closed).
  *
- * `from` is the price to show, in its currency, or `null`: free, unknown,
- * or not asked.
+ * `free` is true when delivery costs nothing: the cart ships free
+ * (`freeShippingProgress`), or Django prices its cheapest delivery at
+ * nothing (a carrier the store gives away without a threshold). `from` is
+ * the price to show, in its currency, or `null`: free, unknown, or not
+ * asked.
  */
 export function useCartShippingFrom(options: { enabled?: MaybeRefOrGetter<boolean> } = {}) {
   const { cart } = storeToRefs(useCartStore())
@@ -19,13 +22,15 @@ export function useCartShippingFrom(options: { enabled?: MaybeRefOrGetter<boolea
 
   const shipsFree = computed(() => cart.value?.freeShippingProgress?.free === true)
 
-  /** What moves the price: the lines, the total and the codes applied. */
+  /** What moves the price: the lines, the total, the weight (a carrier's
+   * cap) and the codes applied. */
   const signature = computed(() => {
     const items = cart.value?.items ?? []
     if (!items.length) return ''
     return [
       items.map(item => `${item.id}x${item.quantity}`).join(','),
       cart.value?.totalPrice ?? 0,
+      cart.value?.totalWeightGrams ?? 0,
       (cart.value?.appliedCouponCodes ?? []).join(','),
     ].join('|')
   })
@@ -41,11 +46,13 @@ export function useCartShippingFrom(options: { enabled?: MaybeRefOrGetter<boolea
     ),
   })
 
+  const free = computed(() => shipsFree.value || data.value?.estimate?.free === true)
+
   const from = computed(() => {
     const estimate = data.value?.estimate
-    if (shipsFree.value || !estimate || estimate.free) return null
+    if (free.value || !estimate) return null
     return { price: estimate.price, currency: estimate.currency }
   })
 
-  return { from, shipsFree }
+  return { from, free }
 }
