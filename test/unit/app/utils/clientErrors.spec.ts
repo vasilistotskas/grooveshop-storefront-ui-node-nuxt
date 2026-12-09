@@ -326,6 +326,20 @@ describe('createNavigationTarget', () => {
     expect(target.pattern()).toBe('/cart')
   })
 
+  it('tells two navigations to the same URL apart', () => {
+    const target = createNavigationTarget()
+    const earlier = route('/cart', '/cart')
+    const later = route('/cart', '/cart')
+
+    target.start(earlier)
+    target.start(later)
+    target.settle(earlier)
+    expect(target.pattern()).toBe('/cart')
+
+    target.settle(later)
+    expect(target.pattern()).toBeUndefined()
+  })
+
   it('keeps the target of a navigation that threw until the next one starts', () => {
     const target = createNavigationTarget()
 

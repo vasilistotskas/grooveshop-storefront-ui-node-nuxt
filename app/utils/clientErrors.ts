@@ -50,23 +50,26 @@ export function routePatternOf(route: { matched: ReadonlyArray<{ path: string }>
   return route.matched.at(-1)?.path
 }
 
-type RouteLike = { fullPath: string, matched: ReadonlyArray<{ path: string }> }
+type RouteLike = { matched: ReadonlyArray<{ path: string }> }
 
 /**
  * The target of the latest navigation, from its start until it lands. Only
  * the navigation that set it clears it: a cancelled or redirected earlier
- * navigation settles after a later one has started. A navigation that
- * throws never lands (Vue Router calls no `afterEach` for it), so its target
- * stays until the next one starts, and the reports its error causes name it.
+ * navigation settles after a later one has started. Navigations are told
+ * apart by their location object, which Vue Router resolves once per
+ * attempt and passes to every guard and `afterEach` (two attempts at one
+ * URL share a path, not an object). A navigation that throws never lands
+ * (Vue Router calls no `afterEach` for it), so its target stays until the
+ * next one starts, and the reports its error causes name it.
  */
 export function createNavigationTarget() {
-  let pending: { fullPath: string, pattern?: string } | undefined
+  let pending: { to: RouteLike, pattern?: string } | undefined
   return {
     start(to: RouteLike) {
-      pending = { fullPath: to.fullPath, pattern: routePatternOf(to) }
+      pending = { to, pattern: routePatternOf(to) }
     },
-    settle(to: Pick<RouteLike, 'fullPath'>) {
-      if (pending?.fullPath === to.fullPath) pending = undefined
+    settle(to: RouteLike) {
+      if (pending?.to === to) pending = undefined
     },
     pattern: () => pending?.pattern,
   }
