@@ -8,20 +8,20 @@
  * page load (`createClientErrorReporter`); the ingest route is
  * rate-limited on the server. A browser that cannot run the page
  * (`browserCannotRunPage`: no import maps) reports at `warn`. Each report
- * names its page by route pattern: the page shown, and the one a
- * navigation in progress is heading for (`ClientErrorPage`).
+ * names its page by route pattern (`ClientErrorPage`): the page shown, as
+ * Nuxt's `useRoute()` holds it until the new page renders, and the page the
+ * latest navigation is heading for, recorded before any other route
+ * middleware runs (`0.navigation-target.global.ts`) or, once the router has
+ * moved on, the router's own route while the new page sets up.
  */
 export default defineNuxtPlugin((nuxtApp) => {
   const router = useRouter()
-  let navigatingTo: string | undefined
-  router.beforeEach((to) => {
-    navigatingTo = routePatternOf(to)
-  })
-  router.afterEach(() => {
-    navigatingTo = undefined
-  })
-  router.onError(() => {
-    navigatingTo = undefined
+  const shown = useRoute()
+  const navigation = navigationTargetOf(nuxtApp)
+  // The first navigation landed before this plugin ran.
+  navigation.settle(router.currentRoute.value)
+  router.afterEach((to) => {
+    navigation.settle(to)
   })
 
   const report = createClientErrorReporter(
@@ -29,7 +29,10 @@ export default defineNuxtPlugin((nuxtApp) => {
     {
       unsupportedBrowser: browserCannotRunPage(document, window.HTMLScriptElement),
       page: () => {
-        const route = routePatternOf(router.currentRoute.value)
+        const route = routePatternOf(shown)
+        const routed = router.currentRoute.value
+        const navigatingTo = navigation.pattern()
+          ?? (routed.fullPath === shown.fullPath ? undefined : routePatternOf(routed))
         return { ...(route ? { route } : {}), ...(navigatingTo ? { navigatingTo } : {}) }
       },
     },

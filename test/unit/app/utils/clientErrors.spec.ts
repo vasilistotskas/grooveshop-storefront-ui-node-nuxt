@@ -5,6 +5,7 @@ import {
   MAX_ERROR_STACK_FRAMES,
   browserCannotRunPage,
   createClientErrorReporter,
+  createNavigationTarget,
   isBrowserNoise,
   isChunkLoadError,
   isNoResponseError,
@@ -296,5 +297,40 @@ describe('routePatternOf', () => {
 
   it('is undefined when no route matched', () => {
     expect(routePatternOf({ matched: [] })).toBeUndefined()
+  })
+})
+
+describe('createNavigationTarget', () => {
+  const route = (fullPath: string, pattern: string) => ({ fullPath, matched: [{ path: pattern }] })
+
+  it('holds the target from the start of a navigation until it lands', () => {
+    const target = createNavigationTarget()
+    const to = route('/cart/recover/abc', '/cart/recover/:uuid()')
+
+    target.start(to)
+    expect(target.pattern()).toBe('/cart/recover/:uuid()')
+
+    target.settle(to)
+    expect(target.pattern()).toBeUndefined()
+  })
+
+  it('is not cleared by an earlier navigation that settles after a later one started', () => {
+    const target = createNavigationTarget()
+    const earlier = route('/blog', '/blog')
+    const later = route('/cart', '/cart')
+
+    target.start(earlier)
+    target.start(later)
+    target.settle(earlier)
+
+    expect(target.pattern()).toBe('/cart')
+  })
+
+  it('keeps the target of a navigation that threw until the next one starts', () => {
+    const target = createNavigationTarget()
+
+    target.start(route('/account', '/account'))
+
+    expect(target.pattern()).toBe('/account')
   })
 })

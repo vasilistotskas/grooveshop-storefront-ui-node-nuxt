@@ -37,8 +37,8 @@ export type ClientErrorReport = {
  * The page an error surfaced on, as route patterns (`/products/:id()/:slug()`),
  * never concrete paths: a path can carry a token (a password-reset key, a
  * newsletter or unsubscribe token). `route` is the page shown; `navigatingTo`
- * the page a navigation in progress is heading for, since a route middleware
- * or a page's setup fails before that page becomes the current one.
+ * the page the latest navigation is heading for until that page is shown,
+ * since a route middleware or a page's setup fails before its page is shown.
  */
 export type ClientErrorPage = {
   route?: string
@@ -48,6 +48,42 @@ export type ClientErrorPage = {
 /** A route's pattern: the path of its deepest matched record; none when nothing matched. */
 export function routePatternOf(route: { matched: ReadonlyArray<{ path: string }> }): string | undefined {
   return route.matched.at(-1)?.path
+}
+
+type RouteLike = { fullPath: string, matched: ReadonlyArray<{ path: string }> }
+
+/**
+ * The target of the latest navigation, from its start until it lands. Only
+ * the navigation that set it clears it: a cancelled or redirected earlier
+ * navigation settles after a later one has started. A navigation that
+ * throws never lands (Vue Router calls no `afterEach` for it), so its target
+ * stays until the next one starts, and the reports its error causes name it.
+ */
+export function createNavigationTarget() {
+  let pending: { fullPath: string, pattern?: string } | undefined
+  return {
+    start(to: RouteLike) {
+      pending = { fullPath: to.fullPath, pattern: routePatternOf(to) }
+    },
+    settle(to: Pick<RouteLike, 'fullPath'>) {
+      if (pending?.fullPath === to.fullPath) pending = undefined
+    },
+    pattern: () => pending?.pattern,
+  }
+}
+
+const navigationTargets = new WeakMap<object, ReturnType<typeof createNavigationTarget>>()
+
+/**
+ * The navigation target of one Nuxt app. Set by the first global route
+ * middleware (`0.navigation-target.global.ts`), which also runs on the first
+ * navigation, before the error-reporting plugin exists; read and settled by
+ * that plugin. Keyed by the app, so no state outlives it.
+ */
+export function navigationTargetOf(nuxtApp: object): ReturnType<typeof createNavigationTarget> {
+  let target = navigationTargets.get(nuxtApp)
+  if (!target) navigationTargets.set(nuxtApp, target = createNavigationTarget())
+  return target
 }
 
 /**

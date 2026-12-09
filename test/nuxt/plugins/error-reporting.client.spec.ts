@@ -105,33 +105,33 @@ describe('error-reporting plugin', () => {
     })
   })
 
-  it('names the page shown by its route pattern, not its path', async () => {
-    // The page shown is the test app's for the rest of this file: these two run last.
-    const router = useRouter()
-    await router.push('/info/some-page')
-    const error = new Error('product page threw')
+  it('names the page a route middleware fails on, by pattern, never by path', async () => {
+    // These two run last: they move the test app off '/'.
+    let armed = true
+    let reported: unknown
+    addRouteMiddleware('report-in-middleware', async () => {
+      if (!armed) return
+      armed = false
+      await useNuxtApp().callHook('app:error', new Error('middleware threw'))
+      reported = mockLog.error.mock.calls[0]?.[0]
+    }, { global: true })
 
-    await useNuxtApp().callHook('vue:error', error, null, 'render function')
+    await useRouter().push('/newsletter/confirm/secret-token')
 
-    const [entry] = mockLog.error.mock.calls[0]!
-    expect(entry.route).toBe(routePatternOf(router.currentRoute.value))
-    expect(entry.route).not.toContain('some-page')
-    expect(entry.navigatingTo).toBeUndefined()
+    expect(reported).toMatchObject({ route: '/', navigatingTo: '/newsletter/confirm/:token()' })
+    expect(JSON.stringify(reported)).not.toContain('secret-token')
   })
 
-  it('names the page a navigation in progress is heading for', async () => {
+  it('names the page being set up while the previous page is still shown', async () => {
     const router = useRouter()
-    const error = new Error('middleware threw')
-    let reported: unknown
-    const removeGuard = router.beforeEach(async () => {
-      await useNuxtApp().callHook('app:error', error)
-      reported = mockLog.error.mock.calls[0]?.[0]
-    })
+    await router.push('/info/some-page')
+    const shown = useRoute()
 
-    await router.push('/newsletter/confirm/secret-token')
-    removeGuard()
+    await useNuxtApp().callHook('vue:error', new Error('page setup threw'), null, 'setup function')
 
-    expect(reported).toMatchObject({ navigatingTo: expect.stringContaining(':token') })
-    expect(JSON.stringify(reported)).not.toContain('secret-token')
+    const [entry] = mockLog.error.mock.calls[0]!
+    expect(entry).toMatchObject({ route: routePatternOf(shown) })
+    expect([entry.route, entry.navigatingTo]).toContain('/info/:slug()')
+    expect(JSON.stringify(entry)).not.toContain('some-page')
   })
 })
