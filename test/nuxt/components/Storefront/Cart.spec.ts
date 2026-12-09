@@ -398,6 +398,19 @@ describe('Storefront/Cart (webside)', () => {
     return wrapper
   }
 
+  it.each([
+    { name: 'from what its cheapest delivery costs', estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false }, says: () => websideMessages.shipping_from.replace('{price}', euro(1.99)) },
+    { name: 'free when its cheapest delivery costs nothing', estimate: { countryCode: 'GR', price: 0, currency: 'EUR', free: true }, says: () => websideMessages.shipping_free },
+  ])('says what delivery costs, $name', async ({ estimate, says }) => {
+    clearNuxtData(key => key.startsWith('shipping:cart:'))
+    api.routes({ '/api/shipping/cart': () => ({ estimate }) })
+    useCartStore().cart = makeCart({ items: [{ id: 1, quantity: 1, product: { price: 5, finalPrice: 5 } }] })
+
+    const wrapper = await mountWebside()
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain(`${websideMessages.shipping}${says()}`))
+  })
+
   it('fills an empty cart with the store-wide empty_cart strip', async () => {
     showSuggestions(true)
     useCartStore().cart = makeCart({ items: [] })

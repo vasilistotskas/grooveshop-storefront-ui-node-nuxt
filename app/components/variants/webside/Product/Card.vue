@@ -164,14 +164,15 @@ const onFavouriteDelete = () => emit('favourite-delete')
         </NuxtLink>
 
         <!-- The pills sit at the photograph's top corner, and at its foot
-             in a phone's narrow card, where the heart takes the top. A pill
-             that does not fit wraps rather than being cut. -->
+             in a phone's narrow card, where the heart takes the top. They
+             stop short of the heart (`right-12`), so a pill that does not
+             fit wraps rather than running under it. -->
         <div
           class="
-            pointer-events-none absolute top-2 left-2 flex flex-col items-start
-            gap-1.5
-            @max-3xs/card:top-auto @max-3xs/card:bottom-1.5
-            @max-3xs/card:left-1.5 @max-3xs/card:gap-1
+            pointer-events-none absolute top-2 right-12 left-2 flex flex-col
+            items-start gap-1.5
+            @max-3xs/card:inset-x-1.5 @max-3xs/card:top-auto
+            @max-3xs/card:bottom-1.5 @max-3xs/card:gap-1
           "
         >
           <UBadge
@@ -209,8 +210,8 @@ const onFavouriteDelete = () => emit('favourite-delete')
           </span>
         </div>
 
-        <!-- A round 44px button, and in a phone's narrow card a 32px one
-             with a 44px hit area (WCAG 2.5.8): the ::after pads the
+        <!-- A round 36px button, 32px in a phone's narrow card, each with
+             a hit area of at least 44px (WCAG 2.5.8): the ::after pads the
              target, not the glyph. -->
         <LazyWebsideButtonProductAddToFavourite
           v-if="showAddToFavouriteButton"
@@ -218,13 +219,13 @@ const onFavouriteDelete = () => emit('favourite-delete')
           :product-name="productName ?? ''"
           :user-id="user?.id"
           :favourite-id="favouriteId"
-          size="lg"
+          size="md"
           class="
-            absolute top-1.5 right-1.5 size-11 justify-center rounded-full
+            absolute top-2 right-2 size-9 justify-center rounded-full
             bg-white/90 text-neutral-900
             after:absolute after:-inset-1.5
             hover:bg-white
-            @max-3xs/card:top-2 @max-3xs/card:right-2 @max-3xs/card:size-8
+            @max-3xs/card:size-8
           "
           @favourite-delete="onFavouriteDelete"
         />

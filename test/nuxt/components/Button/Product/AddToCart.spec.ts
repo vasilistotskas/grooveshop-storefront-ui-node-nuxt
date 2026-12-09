@@ -25,9 +25,9 @@ import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
  * change. And it answers at once: the "Adding…" toast opens on the click,
  * before the request, and the answer replaces it in place. Everything is
  * one body over both trees, the announcement of a successful add included
- * (`useCartAddedAnnouncement`): the cart drawer opens with the line on a
- * desktop and, on a phone, a toast shows the product with "View" (which
- * opens the drawer).
+ * (`useCartAddedAnnouncement`): the cart drawer opens with the line, on a
+ * desktop and a phone alike, and only where no drawer can open does a
+ * toast show the product with "View" (which leads to the cart page).
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 // The open toasts, as `useToast().toasts` holds them: the component
@@ -213,7 +213,7 @@ describe.each(trees(ButtonProductAddToCart, WebsideButtonProductAddToCart))('$tr
   })
 
   it('says "Adding…" at once, before the request answers, and replaces it with the answer', async () => {
-    viewport.desktop = false
+    useCartDrawer().ready.value = false
     let land: (value: unknown) => void = () => {}
     api.routes({
       '/api/cart/items': () => new Promise((resolve) => {
@@ -241,7 +241,11 @@ describe.each(trees(ButtonProductAddToCart, WebsideButtonProductAddToCart))('$tr
     expect(addToast()).toMatchObject({ progress: true, ui: undefined })
   })
 
-  it('opens the cart drawer with the added line on a desktop, without a toast', async () => {
+  it.each([
+    { size: 'a desktop', desktop: true },
+    { size: 'a phone', desktop: false },
+  ])('opens the cart drawer with the added line on $size, without a toast', async ({ desktop }) => {
+    viewport.desktop = desktop
     const wrapper = await mount({ product: makeProduct({ id: 4 }) })
 
     await click(wrapper)
@@ -254,77 +258,59 @@ describe.each(trees(ButtonProductAddToCart, WebsideButtonProductAddToCart))('$tr
     expect(addToast()).toBeUndefined()
   })
 
-  it('toasts the added product with its photograph on a phone, and "View" opens the drawer', async () => {
-    viewport.desktop = false
-    const wrapper = await mount({ product: makeProduct({ id: 4, mainImagePath: 'media/uploads/products/cable.jpg' }) })
-
-    await click(wrapper)
-
-    const drawer = useCartDrawer()
-    expect(drawer.open.value).toBe(false)
-    expect(addToast()).toMatchObject({
-      title: 'Προστέθηκε στο καλάθι',
-      description: 'Προϊόν 4',
-      avatar: { alt: 'Προϊόν 4', src: 'https://media.test/media/uploads/products/cable.jpg' },
-      icon: undefined,
-      actions: [expect.objectContaining({ label: 'Προβολή' })],
+  describe('where no drawer can open', () => {
+    beforeEach(() => {
+      useCartDrawer().ready.value = false
     })
 
-    ;(addToast()!.actions as Array<{ onClick: () => void }>)[0]!.onClick()
+    it('toasts the added product with its photograph, and "View" leads to the cart page', async () => {
+      const wrapper = await mount({ product: makeProduct({ id: 4, mainImagePath: 'media/uploads/products/cable.jpg' }) })
 
-    expect(drawer.open.value).toBe(true)
-    expect(drawer.added.value).toBe('Προϊόν 4')
-  })
+      await click(wrapper)
 
-  it('keeps one toast for quick adds, counting them, and starts over once it closes', async () => {
-    viewport.desktop = false
-    const wrapper = await mount({ product: makeProduct({ id: 4, mainImagePath: '' }) })
-
-    await click(wrapper)
-    await click(wrapper)
-    await click(wrapper)
-
-    expect(toast.add).toHaveBeenCalledOnce()
-    // Each click: "Adding…", then the count of the adds while it is open.
-    expect(toast.update.mock.calls.map(([, content]) => content.title)).toEqual([
-      'Προστέθηκε στο καλάθι',
-      'Προσθήκη στο καλάθι…',
-      'Προστέθηκαν 2 προϊόντα στο καλάθι',
-      'Προσθήκη στο καλάθι…',
-      'Προστέθηκαν 3 προϊόντα στο καλάθι',
-    ])
-
-    // Closed (timer or dismiss): the toast leaves the list and the count resets.
-    ;(addToast()!['onUpdate:open'] as (open: boolean) => void)(false)
-    toast.toasts.value = []
-    await click(wrapper)
-
-    expect(toast.add).toHaveBeenCalledTimes(2)
-    expect(addToast()).toMatchObject({ title: 'Προστέθηκε στο καλάθι' })
-  })
-
-  it('toasts the add on a desktop too where no drawer can open, and "View" leads to the cart page', async () => {
-    useCartDrawer().ready.value = false
-    const wrapper = await mount({ product: makeProduct({ id: 4 }) })
-
-    await click(wrapper)
-
-    expect(useCartDrawer().open.value).toBe(false)
-    expect(addToast()).toMatchObject({
-      title: 'Προστέθηκε στο καλάθι',
-      description: 'Προϊόν 4',
-      actions: [expect.objectContaining({ label: 'Προβολή', to: '/cart' })],
+      expect(useCartDrawer().open.value).toBe(false)
+      expect(addToast()).toMatchObject({
+        title: 'Προστέθηκε στο καλάθι',
+        description: 'Προϊόν 4',
+        avatar: { alt: 'Προϊόν 4', src: 'https://media.test/media/uploads/products/cable.jpg' },
+        icon: undefined,
+        actions: [expect.objectContaining({ label: 'Προβολή', to: '/cart' })],
+      })
     })
-    expect((addToast()!.actions as Array<Record<string, unknown>>)[0]).not.toHaveProperty('onClick')
-  })
 
-  it('toasts a product without a photograph with a check instead', async () => {
-    viewport.desktop = false
-    const wrapper = await mount({ product: makeProduct({ id: 4, mainImagePath: '' }) })
+    it('keeps one toast for quick adds, counting them, and starts over once it closes', async () => {
+      const wrapper = await mount({ product: makeProduct({ id: 4, mainImagePath: '' }) })
 
-    await click(wrapper)
+      await click(wrapper)
+      await click(wrapper)
+      await click(wrapper)
 
-    expect(addToast()).toMatchObject({ avatar: undefined, icon: 'i-lucide-circle-check' })
+      expect(toast.add).toHaveBeenCalledOnce()
+      // Each click: "Adding…", then the count of the adds while it is open.
+      expect(toast.update.mock.calls.map(([, content]) => content.title)).toEqual([
+        'Προστέθηκε στο καλάθι',
+        'Προσθήκη στο καλάθι…',
+        'Προστέθηκαν 2 προϊόντα στο καλάθι',
+        'Προσθήκη στο καλάθι…',
+        'Προστέθηκαν 3 προϊόντα στο καλάθι',
+      ])
+
+      // Closed (timer or dismiss): the toast leaves the list and the count resets.
+      ;(addToast()!['onUpdate:open'] as (open: boolean) => void)(false)
+      toast.toasts.value = []
+      await click(wrapper)
+
+      expect(toast.add).toHaveBeenCalledTimes(2)
+      expect(addToast()).toMatchObject({ title: 'Προστέθηκε στο καλάθι' })
+    })
+
+    it('toasts a product without a photograph with a check instead', async () => {
+      const wrapper = await mount({ product: makeProduct({ id: 4, mainImagePath: '' }) })
+
+      await click(wrapper)
+
+      expect(addToast()).toMatchObject({ avatar: undefined, icon: 'i-lucide-circle-check' })
+    })
   })
 
   it('tops up the line already in the cart instead of adding a second one', async () => {

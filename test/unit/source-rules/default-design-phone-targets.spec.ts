@@ -43,8 +43,8 @@ const TARGETS: Target[] = [
   { file: 'Cart/Drawer.vue', tag: 'UButton', has: 'i-lucide-x', where: 'class', kind: 'size' },
   { file: 'Cart/Drawer.vue', tag: 'ButtonProductAddToCart', has: 'icon-only', where: 'class', kind: 'size' },
   { file: 'Cart/ItemCard.vue', tag: 'UButton', has: 'trash-2', where: 'class', kind: 'size' },
-  { file: 'Quantity/Selector.vue', tag: 'UInputNumber', has: 'optimisticQuantity', where: 'increment', kind: 'size' },
-  { file: 'Quantity/Selector.vue', tag: 'UInputNumber', has: 'optimisticQuantity', where: 'decrement', kind: 'size' },
+  { file: 'Quantity/Selector.vue', tag: 'UInputNumber', has: 'v-model="quantity"', where: 'increment', kind: 'size' },
+  { file: 'Quantity/Selector.vue', tag: 'UInputNumber', has: 'v-model="quantity"', where: 'decrement', kind: 'size' },
   { file: 'Products/CategoryChips.vue', tag: 'UButton', has: 'back_to', where: 'class', kind: 'height' },
   { file: 'Products/Toolbar.vue', tag: 'UButton', has: 'open_filters', where: 'class', kind: 'height' },
   { file: 'Products/Toolbar.vue', tag: 'UButton', has: 'clear_filters', where: 'class', kind: 'height' },
@@ -56,8 +56,6 @@ const TARGETS: Target[] = [
   { file: 'Chrome/Footer.vue', tag: 'UColorModeSelect', has: 'neutral', where: 'ui', kind: 'height' },
   { file: 'Chrome/FooterSocials.vue', tag: 'UButton', has: 'social.icon', where: 'class', kind: 'size' },
   { file: 'variants/webside/Cart/ItemCard.vue', tag: 'UButton', has: 'i-fa6-solid-trash', where: 'class', kind: 'size' },
-  { file: 'variants/webside/Quantity/Selector.vue', tag: 'UInputNumber', has: 'optimisticQuantity', where: 'increment', kind: 'size' },
-  { file: 'variants/webside/Quantity/Selector.vue', tag: 'UInputNumber', has: 'optimisticQuantity', where: 'decrement', kind: 'size' },
   { file: 'variants/webside/Chrome/CheckoutHeader.vue', tag: 'UButton', has: 'back_to_cart', where: 'class', kind: 'size' },
 ]
 

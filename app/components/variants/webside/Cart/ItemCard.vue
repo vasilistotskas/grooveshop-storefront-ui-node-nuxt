@@ -22,6 +22,11 @@ const alt = computed(() => {
   return extractTranslated(cartItem?.value?.product, 'name', locale.value)
 })
 
+// While the line is being removed its button waits (`:loading`): a second
+// tap would ask Django to delete a line that is already gone, and say it
+// failed.
+const removing = ref(false)
+
 const deleteCartItemEvent = async ({ cartItemId }: { cartItemId: number }) => {
   // Snapshot the product + quantity before deletion so the toast's
   // Undo action can re-create the same line. Once the backend deletes
@@ -37,6 +42,7 @@ const deleteCartItemEvent = async ({ cartItemId }: { cartItemId: number }) => {
     title: t('toast.removing_title'),
     description: snapshot.name,
   }))
+  removing.value = true
   try {
     await deleteCartItem(cartItemId)
   }
@@ -44,6 +50,9 @@ const deleteCartItemEvent = async ({ cartItemId }: { cartItemId: number }) => {
     log.error({ action: 'cart:deleteItem', error: err })
     notify(CART_REMOVE_TOAST_ID, err, { title: t('toast.delete_failed') })
     return
+  }
+  finally {
+    removing.value = false
   }
 
   if (!snapshot.productId) {
@@ -177,7 +186,7 @@ const formattedTotal = computed(() => {
             max-sm:w-32
           "
         >
-          <WebsideQuantitySelector
+          <QuantitySelector
             :max="cartItem.product.stock"
             :cart-item-id="cartItem.id"
           />
@@ -192,6 +201,7 @@ const formattedTotal = computed(() => {
             variant="link"
             icon="i-fa6-solid-trash"
             size="sm"
+            :loading="removing"
             :title="t('remove_from_cart', { name: alt })"
             :aria-label="t('remove_from_cart', { name: alt })"
             class="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center"

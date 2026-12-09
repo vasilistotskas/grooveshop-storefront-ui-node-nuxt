@@ -191,10 +191,11 @@ describe('webside Product/Card in a narrow container', () => {
     expect(wrapper.text()).not.toContain('Τελική Τιμή')
   })
 
-  // WCAG 2.5.8 and the phone's 44px rule: the heart is a round 44px
-  // button, and a 32px one in a phone's narrow card with a 44px hit area
-  // from a 6px ::after on every side.
-  it('draws the heart as a round 44px button, its hit area 44px when compact', async () => {
+  // WCAG 2.5.8 and the phone's 44px rule: the heart is a round 36px button
+  // (the owner found 44px too big on a desktop card, 2026-12-09), 32px in a
+  // phone's narrow card, each with a hit area of at least 44px from a 6px
+  // ::after on every side.
+  it('draws the heart as a round 36px button, its hit area at least 44px', async () => {
     const wrapper = await mountCard()
     const favourite = await vi.waitFor(() => {
       // The heart is the card's one toggle button: its name is the product's
@@ -204,6 +205,6 @@ describe('webside Product/Card in a narrow container', () => {
       return found!
     })
 
-    expect(favourite.classes()).toEqual(expect.arrayContaining(['size-11', 'rounded-full', '@max-3xs/card:size-8', 'after:absolute', 'after:-inset-1.5']))
+    expect(favourite.classes()).toEqual(expect.arrayContaining(['size-9', 'rounded-full', '@max-3xs/card:size-8', 'after:absolute', 'after:-inset-1.5']))
   })
 })

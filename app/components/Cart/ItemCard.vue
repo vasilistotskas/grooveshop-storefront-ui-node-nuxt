@@ -7,7 +7,7 @@
  *
  * `compact` is the cart drawer's row: no brand, and an icon-only remove
  * beside the stepper. The quantity control is the shared
- * `QuantitySelector` (optimistic mirror, debounce, serialised writes,
+ * `QuantitySelector` (one write at a time, its buttons waiting for it,
  * revert on a refusal). Removing a line offers "Undo" in a toast, which
  * adds the same product and quantity back.
  *

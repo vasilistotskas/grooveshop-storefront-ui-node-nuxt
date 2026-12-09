@@ -5,9 +5,8 @@
  * the cart itself, not how one page shows it.
  *
  * The cart button opens it plain; an add-to-cart opens it with the line
- * on a desktop, and on a phone shows a toast whose "View" does
- * (`useCartAddedAnnouncement`). `desktop` is that split — the drawer
- * itself is a slideover there and a bottom sheet below it.
+ * (`useCartAddedAnnouncement`). `desktop` is what it draws: a slideover
+ * from 1024px, a bottom sheet below.
  *
  * `ready` is whether a drawer can open here: true while the layout's
  * `Cart/DrawerHost` is mounted, so never in the server render, while the

@@ -3053,6 +3053,38 @@ export type CartQuoteRequestRequest = {
   loyaltyPointsToRedeem?: number | null
 }
 
+/**
+ * Response payload of the cart shipping endpoint.
+ */
+export type CartShipping = {
+  /**
+     * Null when the request names no cart, the cart is empty, the store ships nowhere, or no delivery it offers can take the cart.
+     */
+  estimate: CartShippingEstimate | null
+}
+
+/**
+ * The cheapest delivery of the cart as it is.
+ */
+export type CartShippingEstimate = {
+  /**
+     * Η χώρα για την οποία υπολογίστηκε η τιμή: η πρώτη χώρα αποστολής του καταστήματος, αυτή που προεπιλέγει η ολοκλήρωση αγοράς.
+     */
+  countryCode: string
+  /**
+     * The cheapest delivery checkout would charge this cart, after its free-shipping threshold and free-shipping promotions.
+     */
+  price: number
+  /**
+     * Currency of ``price``.
+     */
+  currency: string
+  /**
+     * The cart ships free as it is: ``price`` is 0.
+     */
+  free: boolean
+}
+
 export type CatalogueLanguages = {
   /**
      * The language a draft's settings are written in.
@@ -29143,6 +29175,35 @@ export type GetBoxNowLabelResponses = {
 }
 
 export type GetBoxNowLabelResponse = GetBoxNowLabelResponses[keyof GetBoxNowLabelResponses]
+
+export type GetCartShippingData = {
+  body?: never
+  headers?: {
+    /**
+         * Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+         */
+    'X-Cart-Id'?: string
+    /**
+         * Cart token from ``POST /api/v1/cart/agent-token``: acts on the signed-in shopper's own cart, for the shopping assistant. When sent, ``X-Cart-Id`` is ignored. An unknown, expired or revoked token is refused with 401, never answered with another cart; an endpoint that does not accept it refuses it with 403.
+         */
+    'X-Cart-Token'?: string
+  }
+  path?: never
+  query?: never
+  url: '/api/v1/shipping/cart'
+}
+
+export type GetCartShippingErrors = {
+  401: ErrorResponse
+}
+
+export type GetCartShippingError = GetCartShippingErrors[keyof GetCartShippingErrors]
+
+export type GetCartShippingResponses = {
+  200: CartShipping
+}
+
+export type GetCartShippingResponse = GetCartShippingResponses[keyof GetCartShippingResponses]
 
 export type GetFreeShippingInfoData = {
   body?: never

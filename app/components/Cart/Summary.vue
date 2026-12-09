@@ -2,14 +2,15 @@
 /**
  * The cart page's order summary, as the board draws it: the coupon
  * field, then what the order comes to line by line — subtotal, each
- * offer that took money off, each free gift, delivery still to be
- * worked out — the total with the VAT it already holds, the points it
- * earns, the checkout button and the ways the store takes payment.
+ * offer that took money off, each free gift, delivery — the total with
+ * the VAT it already holds, the points it earns, the checkout button and
+ * the ways the store takes payment.
  *
  * The cart's figures are the server's: the subtotal is the gross
  * `totalPrice`, the offers' amounts come off it, and nothing here
- * recomputes a price. Delivery is not quoted — the shopper picks the
- * carrier in checkout.
+ * recomputes a price. Delivery says "free" when the cart ships free, else
+ * "from X", Django's cheapest delivery of the cart (`useCartShippingFrom`);
+ * the shopper picks the carrier in checkout, so it stays out of the total.
  */
 const { t, n } = useStoreI18n('components/Cart/Summary')
 const localePath = useLocalePath()
@@ -27,6 +28,18 @@ const paymentMarks = computed(() => [...new Set([
     .flatMap(payWay => payWay.key ? [getPaymentMethodName(payWay.key)] : []),
   ...(giftCardsEnabled.value ? [t('gift_card')] : []),
 ])])
+
+// The delivery row: free, from what it costs at the cheapest, or the next step's.
+const { from: shippingFrom, free: deliveryFree } = useCartShippingFrom()
+const deliveryText = computed(() => {
+  if (deliveryFree.value) return t('free')
+  if (shippingFrom.value) {
+    return t('delivery_from', {
+      price: n(shippingFrom.value.price, { key: 'currency', currency: shippingFrom.value.currency }),
+    })
+  }
+  return t('delivery_next')
+})
 
 const total = computed(() =>
   Math.max(0, (cart.value?.totalPrice ?? 0) - (cart.value?.promotionDiscount ?? 0)),
@@ -135,7 +148,7 @@ const vatRate = computed(() => {
 
       <div class="flex justify-between gap-3">
         <span class="text-toned">{{ t('delivery') }}</span>
-        <span class="font-mono tabular-nums">{{ t('delivery_next') }}</span>
+        <span class="font-mono tabular-nums">{{ deliveryText }}</span>
       </div>
 
       <div
@@ -187,6 +200,7 @@ el:
   free: Δωρεάν
   delivery: Μεταφορικά
   delivery_next: Στο επόμενο βήμα
+  delivery_from: από {price}
   total: Σύνολο
   vat_included: Περιλαμβάνεται ΦΠΑ
   vat_included_rate: "Περιλαμβάνεται ΦΠΑ ({rate}%)"
@@ -206,6 +220,7 @@ en:
   free: Free
   delivery: Delivery
   delivery_next: Calculated next
+  delivery_from: from {price}
   total: Total
   vat_included: VAT included
   vat_included_rate: "VAT included ({rate}%)"
