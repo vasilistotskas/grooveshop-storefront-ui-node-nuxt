@@ -1,3 +1,10 @@
+## [3.375.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.375.1...v3.375.2) (2026-12-10)
+
+
+### Performance Improvements
+
+* **server:** copy only the written runtime-config branch per request; view counts answer 204 ([#615](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/615)) ([1570724](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/1570724d74f22717ce5d814ed655bce6623e46cb)), closes [#1004](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1004)
+
 ## [3.375.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.375.0...v3.375.1) (2026-12-10)
 
 
