@@ -1,3 +1,10 @@
+## [3.375.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.375.0...v3.375.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deps:** bump comark 0.10, @nuxtjs/i18n 10.8, Vue 3.5.47, Node 26.15 and pnpm 12.28 ([#611](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/611)) ([eb60990](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/eb60990672208126849be441c8dde3a84aab22eb))
+
 # [3.375.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.374.0...v3.375.0) (2026-12-09)
 
 
