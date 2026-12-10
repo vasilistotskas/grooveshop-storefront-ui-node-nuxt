@@ -1,4 +1,5 @@
 [![CI](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/actions/workflows/ci.yml/badge.svg)](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/actions/workflows/ci.yml)
+[![Coverage](https://raw.githubusercontent.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/badges/coverage.svg)](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/actions/workflows/ci.yml)
 
 # GrooveShop Storefront (Nuxt)
 

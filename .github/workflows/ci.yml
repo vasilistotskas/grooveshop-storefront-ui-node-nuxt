@@ -45,6 +45,7 @@ jobs:
       actions: read
     outputs:
       tested: ${{ steps.check.outputs.tested }}
+      run-id: ${{ steps.check.outputs.run-id }}
       fonts-cached: ${{ steps.fonts.outputs.cache-hit }}
     steps:
       - name: Checkout
@@ -221,6 +222,61 @@ jobs:
           name: coverage-report
           path: coverage/
           retention-days: 7
+
+      # The figures the README badge shows, kept with the run: a push to
+      # main that skips its tests (tested-in-pr) reads them from the pull
+      # request run that tested the same tree.
+      - name: Coverage figures
+        run: |
+          jq '.total | {lines: .lines.pct, branches: .branches.pct}' \
+            coverage/coverage-summary.json > coverage-figures.json
+          cat coverage-figures.json
+
+      - name: Upload coverage figures
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-figures
+          path: coverage-figures.json
+          if-no-files-found: error
+          retention-days: 30
+
+  coverage-figures:
+    name: Coverage figures
+    # On a push to main: this run's figures, or, when main skipped its
+    # tests, those of the pull request run that tested the same tree.
+    needs: [tested-in-pr, test]
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && (needs.test.result == 'success' || needs.tested-in-pr.outputs.tested == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      lines: ${{ steps.read.outputs.lines }}
+      branches: ${{ steps.read.outputs.branches }}
+    steps:
+      - name: Download coverage figures
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-figures
+          run-id: ${{ needs.test.result == 'success' && github.run_id || needs.tested-in-pr.outputs.run-id }}
+          github-token: ${{ github.token }}
+
+      - name: Read them
+        id: read
+        run: jq -r '"lines=\(.lines)", "branches=\(.branches)"' coverage-figures.json >> "$GITHUB_OUTPUT"
+
+  coverage-badge:
+    needs: coverage-figures
+    permissions:
+      contents: write
+    # The one badge drawer every GrooveShop repository calls (its header
+    # says how the badge is drawn and where it is kept).
+    uses: vasilistotskas/grooveshop-django-api/.github/workflows/coverage-badge.yml@main
+    with:
+      lines: ${{ needs.coverage-figures.outputs.lines }}
+      branches: ${{ needs.coverage-figures.outputs.branches }}
 
   e2e:
     name: E2E Regression Tests
