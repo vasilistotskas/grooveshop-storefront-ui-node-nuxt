@@ -1,3 +1,10 @@
+## [3.375.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.375.2...v3.375.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* **api:** regenerate the API types for the view counts' empty 204 ([#616](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/616)) ([a9a3f75](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a9a3f7505830d8368cffbbf0849ef02f139620c2)), closes [#1004](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1004)
+
 ## [3.375.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.375.1...v3.375.2) (2026-12-10)
 
 
