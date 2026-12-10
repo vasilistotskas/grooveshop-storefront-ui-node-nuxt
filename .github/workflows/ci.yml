@@ -238,7 +238,7 @@ jobs:
           name: coverage-figures
           path: coverage-figures.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
 
   coverage-figures:
     name: Coverage figures
@@ -269,6 +269,9 @@ jobs:
 
   coverage-badge:
     needs: coverage-figures
+    # A skipped test job (tested in its PR) would skip every job after
+    # it in the chain, this one too, without a status function.
+    if: always() && needs.coverage-figures.result == 'success'
     permissions:
       contents: write
     # The one badge drawer every GrooveShop repository calls (its header
