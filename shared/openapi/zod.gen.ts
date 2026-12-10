@@ -11720,7 +11720,10 @@ export const zIncrementBlogPostViewsPath = z.object({
   ]),
 })
 
-export const zIncrementBlogPostViewsResponse = zBlogPostDetail
+/**
+ * No response body
+ */
+export const zIncrementBlogPostViewsResponse = z.void()
 
 export const zListFeaturedBlogPostsQuery = z.object({
   author: z.union([
@@ -15526,7 +15529,10 @@ export const zIncrementProductViewsPath = z.object({
   ]),
 })
 
-export const zIncrementProductViewsResponse = zProductDetail
+/**
+ * No response body
+ */
+export const zIncrementProductViewsResponse = z.void()
 
 export const zListProductVariantsPath = z.object({
   id: z.union([

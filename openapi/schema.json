@@ -12883,15 +12883,8 @@
                         },
                         "description": ""
                     },
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/BlogPostDetail"
-                                }
-                            }
-                        },
-                        "description": ""
+                    "204": {
+                        "description": "No response body"
                     }
                 }
             }
@@ -39678,15 +39671,8 @@
                         },
                         "description": ""
                     },
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProductDetail"
-                                }
-                            }
-                        },
-                        "description": ""
+                    "204": {
+                        "description": "No response body"
                     }
                 }
             }
@@ -69309,7 +69295,7 @@
                             }
                         ],
                         "nullable": true,
-                        "description": "Null when the request names no cart, the cart is empty, the store ships nowhere, or no delivery it offers can take the cart."
+                        "description": "Null όταν το αίτημα δεν ορίζει καλάθι, το καλάθι είναι άδειο, το κατάστημα δεν αποστέλλει πουθενά ή καμία αποστολή που προσφέρει δεν μπορεί να πάρει το καλάθι."
                     }
                 },
                 "required": [
@@ -69332,16 +69318,16 @@
                         "minimum": -1000000000,
                         "exclusiveMaximum": true,
                         "exclusiveMinimum": true,
-                        "description": "The cheapest delivery checkout would charge this cart, after its free-shipping threshold and free-shipping promotions."
+                        "description": "Η φθηνότερη αποστολή που θα χρέωνε η ολοκλήρωση αγοράς σε αυτό το καλάθι, μετά το όριο δωρεάν αποστολής του και τις προσφορές δωρεάν αποστολής."
                     },
                     "currency": {
                         "type": "string",
-                        "description": "Currency of ``price``.",
+                        "description": "Νόμισμα του ``price``.",
                         "maxLength": 3
                     },
                     "free": {
                         "type": "boolean",
-                        "description": "The cart ships free as it is: ``price`` is 0."
+                        "description": "Το καλάθι αποστέλλεται δωρεάν όπως είναι: το ``price`` είναι 0."
                     }
                 },
                 "required": [

@@ -3058,7 +3058,7 @@ export type CartQuoteRequestRequest = {
  */
 export type CartShipping = {
   /**
-     * Null when the request names no cart, the cart is empty, the store ships nowhere, or no delivery it offers can take the cart.
+     * Null όταν το αίτημα δεν ορίζει καλάθι, το καλάθι είναι άδειο, το κατάστημα δεν αποστέλλει πουθενά ή καμία αποστολή που προσφέρει δεν μπορεί να πάρει το καλάθι.
      */
   estimate: CartShippingEstimate | null
 }
@@ -3072,15 +3072,15 @@ export type CartShippingEstimate = {
      */
   countryCode: string
   /**
-     * The cheapest delivery checkout would charge this cart, after its free-shipping threshold and free-shipping promotions.
+     * Η φθηνότερη αποστολή που θα χρέωνε η ολοκλήρωση αγοράς σε αυτό το καλάθι, μετά το όριο δωρεάν αποστολής του και τις προσφορές δωρεάν αποστολής.
      */
   price: number
   /**
-     * Currency of ``price``.
+     * Νόμισμα του ``price``.
      */
   currency: string
   /**
-     * The cart ships free as it is: ``price`` is 0.
+     * Το καλάθι αποστέλλεται δωρεάν όπως είναι: το ``price`` είναι 0.
      */
   free: boolean
 }
@@ -18199,7 +18199,10 @@ export type IncrementBlogPostViewsErrors = {
 export type IncrementBlogPostViewsError = IncrementBlogPostViewsErrors[keyof IncrementBlogPostViewsErrors]
 
 export type IncrementBlogPostViewsResponses = {
-  200: BlogPostDetail
+  /**
+     * No response body
+     */
+  204: void
 }
 
 export type IncrementBlogPostViewsResponse = IncrementBlogPostViewsResponses[keyof IncrementBlogPostViewsResponses]
@@ -25416,7 +25419,10 @@ export type IncrementProductViewsErrors = {
 export type IncrementProductViewsError = IncrementProductViewsErrors[keyof IncrementProductViewsErrors]
 
 export type IncrementProductViewsResponses = {
-  200: ProductDetail
+  /**
+     * No response body
+     */
+  204: void
 }
 
 export type IncrementProductViewsResponse = IncrementProductViewsResponses[keyof IncrementProductViewsResponses]
