@@ -2,9 +2,10 @@ import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/se
 
 /**
  * Counts a blog post view, once per session for a reader who has one. The
- * caller (`useViewCount`) fires and forgets, so the answer is 204 with no
- * body, whatever Django sends back: nothing reads it, and Django stops
- * sending the post (django #1004).
+ * caller (`useViewCount`) fires and forgets, so a counted view answers 204
+ * with no body, whatever body Django's success carries: nothing reads it,
+ * and Django stops sending the post (django #1004). A refusal (the
+ * throttle's 429) passes through `handleError` with Django's status and body.
  */
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
