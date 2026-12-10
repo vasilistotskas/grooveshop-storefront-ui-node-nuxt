@@ -48,9 +48,13 @@ tree() { gh api "repos/$GITHUB_REPOSITORY/commits/$1" --jq .commit.tree.sha; }
 [[ $(tree "$sha") == $(tree "$head") ]] \
   || untested "the merged tree differs from PR head $head"
 
-run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$head&event=pull_request&status=success" \
-  --jq "[.workflow_runs[] | select((.path | split(\"@\")[0]) == \"$workflow_path\")][0].html_url // empty")
-[[ -n $run ]] || untested "no successful $workflow_path run for PR head $head"
+found=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$head&event=pull_request&status=success" \
+  --jq "[.workflow_runs[] | select((.path | split(\"@\")[0]) == \"$workflow_path\")][0] // empty | \"\\(.id) \\(.html_url)\"")
+[[ -n $found ]] || untested "no successful $workflow_path run for PR head $head"
+run_id=${found%% *}
+run=${found#* }
 
 echo "tested in $run (PR head $head, same tree)" >&2
+# The run whose results stand for this push (its coverage feeds the badge).
+echo "run-id=$run_id"
 echo "tested=true"
