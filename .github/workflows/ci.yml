@@ -242,6 +242,8 @@ jobs:
 
   coverage-figures:
     name: Coverage figures
+    # Like the badge it feeds, never a reason for main to be red.
+    continue-on-error: true
     # On a push to main: this run's figures, or, when main skipped its
     # tests, those of the pull request run that tested the same tree.
     needs: [tested-in-pr, test]
