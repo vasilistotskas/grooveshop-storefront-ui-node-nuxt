@@ -13,9 +13,16 @@ import { defineNitroPlugin, useRuntimeConfig } from 'nitropack/runtime'
  * request and ~19% of a page render.
  *
  * process.env does not change after boot, so re-applying it yields exactly
- * the config Nitro already resolved. The request still gets its OWN copy
- * (the resolved one is deep-frozen, and request code may write to its
- * copy); only the env walk is dropped. Upstream: nitrojs/nitro#2569.
+ * the config Nitro already resolved. Upstream: nitrojs/nitro#2569.
+ *
+ * Request code writes ONE key: the `tenant` app plugin sets
+ * `public.i18n.baseUrl` to the store's origin (the i18n NOTE in
+ * nuxt.config.ts says why). So a request gets its own copy of the objects
+ * on that path (the root, `public` and `public.i18n`) and shares every
+ * other branch of the resolved config, which Nitro deep-freezes: a new
+ * per-request write anywhere else throws instead of reaching the next
+ * request. A deep copy of the whole config was 6.6% of the server's CPU
+ * (storefront #613).
  *
  * Registered through `nitro.plugins` in nuxt.config, NOT server/plugins/:
  * scanned plugins run after module plugins, whose `request` hooks would
@@ -25,6 +32,9 @@ export default defineNitroPlugin((nitroApp) => {
   const resolved = useRuntimeConfig()
 
   nitroApp.hooks.hook('request', (event) => {
-    event.context.nitro.runtimeConfig ??= structuredClone(resolved)
+    event.context.nitro.runtimeConfig ??= {
+      ...resolved,
+      public: { ...resolved.public, i18n: { ...resolved.public.i18n } },
+    }
   })
 })

@@ -10,11 +10,14 @@ export default defineNuxtPlugin({
       // i18n's baseUrl is platform-static in the built config (see the
       // NOTE in nuxt.config.ts), which made every non-platform tenant
       // log nuxt-site-config's "I18n baseUrl doesn't match your site
-      // url" error on each request. Nitro clones runtimeConfig PER
-      // EVENT (event.context.nitro.runtimeConfig) and hands that clone
-      // to the Nuxt app AND to the serialized window.__NUXT__.config,
-      // so rewriting the clone here — before @nuxtjs/i18n's plugin
-      // reads it — is race-free and fixes SSR and client in one place.
+      // url" error on each request. Each request's runtime config
+      // (event.context.nitro.runtimeConfig) has its OWN `public.i18n`
+      // (server/early-plugins/runtime-config.ts; every other branch is
+      // shared and frozen), and Nitro hands that config to the Nuxt app
+      // AND to the serialized window.__NUXT__.config, so rewriting it
+      // here — before @nuxtjs/i18n's plugin reads it — is race-free and
+      // fixes SSR and client in one place. This is the one per-request
+      // write to the runtime config; a new one needs its path copied there.
       // Same ``https://`` derivation as server/plugins/tenant-site-config.ts: the
       // two values must compare EQUAL host-for-host.
       const primaryDomain = tenant.value?.primaryDomain

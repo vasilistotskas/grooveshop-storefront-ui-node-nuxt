@@ -75,6 +75,9 @@ export function defaultRuntimeConfig() {
       djangoHostName: 'platform.test',
       djangoUrl: 'https://platform.test',
       googleGsiEnable: false,
+      // What @nuxtjs/i18n puts in the public config; the `tenant` app plugin
+      // writes `baseUrl` per request (server/early-plugins/runtime-config.ts).
+      i18n: { baseUrl: 'https://platform.test' },
       mapsTileJsonUrl: 'https://maps.platform.test/basemap.json',
       mediaStreamOrigin: 'https://assets.platform.test',
       mediaStreamPath: '/media_stream-image',
