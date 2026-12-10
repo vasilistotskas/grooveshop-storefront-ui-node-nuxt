@@ -1,6 +1,6 @@
-ARG NODE_VERSION=26.13.0
+ARG NODE_VERSION=26.15.0
 # Keep in step with "packageManager" in package.json.
-ARG PNPM_VERSION=12.25.1
+ARG PNPM_VERSION=12.28.0
 
 FROM ghcr.io/pnpm/pnpm:${PNPM_VERSION}-alpine AS pnpm
 
