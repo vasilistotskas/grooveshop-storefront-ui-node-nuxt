@@ -1,77 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/blog/posts/[id]/update-view-count.post'
-import { zBlogPostDetail } from '~~/shared/openapi/zod.gen'
 import { getCartSession } from '~~/server/utils/cartSession'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 import { backend, callRoute, createRequestEvent, jsonResponse, testSession, useStorage } from '~~/test/helpers/nitro'
 
 /**
  * POST /api/blog/posts/[id]/update-view-count: counts a post view once
- * per session, for a reader who has one; how often one visitor may count
- * is Django's to say.
+ * per session, for a reader who has one, and answers 204 with no body
+ * (nobody reads it); how often one visitor may count is Django's to say.
  */
 
 const route = '/api/blog/posts/:id/update-view-count'
-const TIMESTAMP = '2026-01-01T00:00:00Z'
 
-const postDetail = {
-  id: 3,
-  uuid: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
-  slug: 'summer-news',
-  likes: [],
-  translations: {},
-  author: {
-    translations: {},
-    id: 1,
-    uuid: '1b4e28ba-2fa1-41d2-883f-0016d3cca427',
-    user: { id: 1, username: null, firstName: '', lastName: '', mainImagePath: '', mainImageWidth: null, mainImageHeight: null },
-    website: null,
-    sameAs: [],
-    createdAt: TIMESTAMP,
-    updatedAt: TIMESTAMP,
-    numberOfPosts: 1,
-    totalLikesReceived: 0,
-    recentPosts: [],
-    topPosts: [],
-  },
-  category: {
-    id: 1,
-    translations: {},
-    slug: 'news',
-    level: 0,
-    sortOrder: null,
-    postCount: 1,
-    hasChildren: false,
-    mainImagePath: '',
-    mainImageWidth: null,
-    mainImageHeight: null,
-    icon: '',
-    createdAt: TIMESTAMP,
-    updatedAt: TIMESTAMP,
-    children: [],
-    ancestors: [],
-    siblingsCount: 0,
-    descendantsCount: 0,
-    recursivePostCount: 1,
-    categoryPath: 'news',
-    treeId: 1,
-    uuid: '6a2f41a3-c54c-4fce-8e63-4a7a3b1c5a4e',
-  },
-  tags: [],
-  viewCount: 8,
-  likesCount: 0,
-  commentsCount: 0,
-  tagsCount: 0,
-  publishedAt: null,
-  createdAt: TIMESTAMP,
-  updatedAt: TIMESTAMP,
-  mainImagePath: '',
-  mainImageWidth: null,
-  mainImageHeight: null,
-  readingTime: 1,
-  contentPreview: '',
-  userHasLiked: false,
-}
+/** Django's answer once it stops sending the post (django #1004). */
+const counted = () => jsonResponse(undefined, 204)
 
 const view = (id = '3', ip = '203.0.113.9') => callRoute(handler, {
   route,
@@ -81,18 +23,14 @@ const view = (id = '3', ip = '203.0.113.9') => callRoute(handler, {
 })
 
 describe('POST /api/blog/posts/[id]/update-view-count', () => {
-  it('uses a response fixture the generated schema accepts', () => {
-    expect(zBlogPostDetail.safeParse(postDetail).success).toBe(true)
-  })
-
   it('counts the view at Django and remembers it in the reader\'s session', async () => {
     testSession.set({ cartId: '11111111-1111-4111-8111-111111111111' })
-    backend.reply(postDetail)
+    backend.reply(counted())
 
     const response = await view()
 
-    expect(response.status).toBe(200)
-    expect(response.body).toMatchObject({ id: 3, viewCount: 8 })
+    expect(response.status).toBe(204)
+    expect(response.body).toBeUndefined()
     expect(backend.lastRequest.method).toBe('POST')
     expect(backend.lastRequest.path).toBe('http://backend.test/api/v1/blog/post/3/update_view_count')
     expect(testSession.data.viewedPosts).toEqual(['3'])
@@ -109,7 +47,7 @@ describe('POST /api/blog/posts/[id]/update-view-count', () => {
     const tenant = validTenantConfig('shop.test')
     const accountsOff = { tenant: { ...tenant, features: { ...tenant.features, customerAccounts: false } } }
     testSession.set({ user: { id: 7 }, secure: { sessionToken: 'st', accessToken: 'at' }, cartId: CART_A })
-    backend.reply(postDetail)
+    backend.reply(counted())
 
     await callRoute(handler, {
       route,
@@ -125,12 +63,23 @@ describe('POST /api/blog/posts/[id]/update-view-count', () => {
     expect((await getCartSession(next)).cartId).toBe(CART_B)
   })
 
-  it('counts a reader without a session and gives them none', async () => {
-    backend.reply(postDetail)
+  it('answers 204 with no body while Django still sends the post, without reading it', async () => {
+    // Today's Django answers with the post; the route must not validate a
+    // body nobody reads (a post short of the schema fails nothing).
+    backend.reply({ id: 3, viewCount: 8 })
 
     const response = await view()
 
-    expect(response.status).toBe(200)
+    expect(response.status).toBe(204)
+    expect(response.body).toBeUndefined()
+  })
+
+  it('counts a reader without a session and gives them none', async () => {
+    backend.reply(counted())
+
+    const response = await view()
+
+    expect(response.status).toBe(204)
     expect(testSession.minted).toBe(0)
     expect(testSession.data).toEqual({})
   })
@@ -138,7 +87,7 @@ describe('POST /api/blog/posts/[id]/update-view-count', () => {
   it('counts the view at Django as the visitor, not as this pod', async () => {
     // Django throttles view counting per caller: a bare $fetch reaches it
     // as this pod and puts every anonymous reader in one bucket.
-    backend.reply(postDetail)
+    backend.reply(counted())
 
     await view('3', '198.51.100.4')
 
@@ -150,6 +99,7 @@ describe('POST /api/blog/posts/[id]/update-view-count', () => {
 
     const response = await view()
 
+    expect(response.status).toBe(204)
     expect(response.body).toBeUndefined()
     expect(backend.requests).toEqual([])
   })

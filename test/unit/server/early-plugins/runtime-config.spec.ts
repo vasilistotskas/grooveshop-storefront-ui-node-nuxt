@@ -1,11 +1,22 @@
 /**
- * Every request must get its own copy of the boot-resolved runtime config,
- * so Nitro never re-applies the environment to a fresh clone per request
- * (63% of a trivial request's CPU, profiled 2026-09-25).
+ * Every request is seeded from the boot-resolved runtime config, so Nitro
+ * never re-applies the environment per request (63% of a trivial request's
+ * CPU, profiled 2026-09-25), and gets its own copy only of the path request
+ * code writes, `public.i18n` (a whole-config deep copy was 6.6% of the
+ * server's CPU, storefront #613).
  */
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import plugin from '~~/server/early-plugins/runtime-config'
 import { createTestEvent, runNitroPlugin, useRuntimeConfig } from '~~/test/helpers/nitro'
+
+/** Freezes the config the way Nitro's `useRuntimeConfig()` returns it at boot. */
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object') {
+    for (const key of Object.keys(value)) deepFreeze((value as Record<string, unknown>)[key])
+    Object.freeze(value)
+  }
+  return value
+}
 
 async function requestConfig(nitro: Record<string, unknown> = {}) {
   const event = createTestEvent({ context: { nitro: { errors: [], ...nitro } } })
@@ -16,26 +27,36 @@ async function requestConfig(nitro: Record<string, unknown> = {}) {
 let nitroApp: Awaited<ReturnType<typeof runNitroPlugin>>
 
 describe('server/early-plugins/runtime-config', () => {
-  it('seeds the request with the config resolved at boot', async () => {
+  beforeEach(async () => {
+    deepFreeze(useRuntimeConfig())
     nitroApp = await runNitroPlugin(plugin)
+  })
 
+  it('seeds the request with the config resolved at boot', async () => {
     expect(await requestConfig()).toEqual(useRuntimeConfig())
   })
 
-  it('gives each request its own writable copy', async () => {
-    nitroApp = await runNitroPlugin(plugin)
+  it('gives each request its own public.i18n, so one store\'s baseUrl never reaches the next request', async () => {
     const first = await requestConfig()
     const second = await requestConfig()
 
-    first.public.djangoHostName = 'changed.test'
+    first.public.i18n.baseUrl = 'https://store-a.test'
 
-    expect(first).not.toBe(useRuntimeConfig())
-    expect(second.public.djangoHostName).toBe('platform.test')
-    expect(useRuntimeConfig().public.djangoHostName).toBe('platform.test')
+    expect(second.public.i18n.baseUrl).toBe('https://platform.test')
+    expect(useRuntimeConfig().public.i18n.baseUrl).toBe('https://platform.test')
+  })
+
+  it('shares every other branch frozen, so a write outside public.i18n throws', async () => {
+    const config = await requestConfig()
+
+    expect(config.app).toBe(useRuntimeConfig().app)
+    expect(config.public.static).toBe(useRuntimeConfig().public.static)
+    expect(() => {
+      config.app.cdnURL = 'https://cdn.test'
+    }).toThrow(TypeError)
   })
 
   it('never replaces a copy other code already holds', async () => {
-    nitroApp = await runNitroPlugin(plugin)
     const existing = { already: true }
 
     expect(await requestConfig({ runtimeConfig: existing })).toBe(existing)

@@ -443,7 +443,7 @@ export default defineNuxtConfig({
     // gateway for `pnpm dev`.
     devProxy: {
       '/chat': {
-        target: `${process.env.NUXT_AGENT_GATEWAY_URL || 'http://localhost:8090'}/chat`,
+        target: `${process.env.NUXT_AGENT_GATEWAY_URL}/chat`,
       },
     },
     imports: {
@@ -967,8 +967,9 @@ export default defineNuxtConfig({
     // options.baseUrl is defu'd into runtimeConfig.public.i18n), and
     // an empty value degrades useLocaleHead to relative links plus a
     // per-request warning. The ``tenant`` plugin therefore rewrites
-    // ``public.i18n.baseUrl`` per request on Nitro's per-event
-    // runtimeConfig clone (see app/plugins/tenant.ts) so SSR, the
+    // ``public.i18n.baseUrl`` per request on the request's own copy of
+    // ``public.i18n`` (server/early-plugins/runtime-config.ts; see
+    // app/plugins/tenant.ts) so SSR, the
     // serialized client payload, and nuxt-site-config's baseUrl/site
     // url comparison all see the tenant origin. The localeHead
     // rebasing in ``setupPageHeader`` (app/utils/seoHead.ts) stays as

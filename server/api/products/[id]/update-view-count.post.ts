@@ -1,5 +1,12 @@
-import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
+import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/server'
 
+/**
+ * Counts a product view. The caller (`useViewCount`) fires and forgets, so
+ * a counted view answers 204 with no body, whatever body Django's success
+ * carries: nothing reads it, and Django stops sending the product (django
+ * #1004). A refusal (the throttle's 429) passes through `handleError` with
+ * Django's status and body.
+ */
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   try {
@@ -10,13 +17,14 @@ export default defineEventHandler(async (event) => {
     // useBackendFetch relays the visitor's identity: Django throttles
     // view counting per visitor, and a bare $fetch reaches it as this
     // pod, putting every anonymous visitor in one shared bucket.
-    const response = await useBackendFetch(event)(
+    await useBackendFetch(event)(
       `${config.apiBaseUrl}/product/${params.id}/update_view_count`,
       {
         method: 'POST',
       },
     )
-    return await parseDataAs(response, zIncrementProductViewsResponse)
+    setResponseStatus(event, 204)
+    return null
   }
   catch (error) {
     return handleError(event, error)

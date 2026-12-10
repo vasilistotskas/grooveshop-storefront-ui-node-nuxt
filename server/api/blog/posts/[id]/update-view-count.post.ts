@@ -1,5 +1,12 @@
-import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
+import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/server'
 
+/**
+ * Counts a blog post view, once per session for a reader who has one. The
+ * caller (`useViewCount`) fires and forgets, so a counted view answers 204
+ * with no body, whatever body Django's success carries: nothing reads it,
+ * and Django stops sending the post (django #1004). A refusal (the
+ * throttle's 429) passes through `handleError` with Django's status and body.
+ */
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
 
@@ -18,8 +25,8 @@ export default defineEventHandler(async (event) => {
   const postId = String(params.id)
 
   if (viewedPosts.includes(postId)) {
-    // Already viewed in this session — return a no-op success response
-    // without hitting Django again.
+    // Already viewed in this session: counted, without asking Django again.
+    setResponseStatus(event, 204)
     return null
   }
 
@@ -39,13 +46,14 @@ export default defineEventHandler(async (event) => {
     // useBackendFetch relays the visitor's identity: Django throttles
     // view counting per visitor, and a bare $fetch reaches it as this
     // pod, putting every anonymous reader in one shared bucket.
-    const response = await useBackendFetch(event)(
+    await useBackendFetch(event)(
       `${config.apiBaseUrl}/blog/post/${params.id}/update_view_count`,
       {
         method: 'POST',
       },
     )
-    return await parseDataAs(response, zIncrementBlogPostViewsResponse)
+    setResponseStatus(event, 204)
+    return null
   }
   catch (error) {
     return handleError(event, error)
