@@ -267,7 +267,14 @@ async function expectSnapshot(
   options: Record<string, unknown> = {},
   ready?: (html: string) => void,
 ) {
-  const wrapper = await mountSuspended(component as never, options as never)
+  // The app's own RouterLink renders every link as production does, with
+  // the real router's active classes and aria-current. Without one,
+  // @nuxt/test-utils mounts its RouterLink stub, which marks no link active.
+  const RouterLink = useNuxtApp().vueApp.component('RouterLink')
+  const wrapper = await mountSuspended(component as never, {
+    ...options,
+    global: { components: { RouterLink } },
+  } as never)
   // The bound, not a delay: `waitFor` returns as soon as `ready` holds.
   // The first `LazyUCarousel` in a file is a cold Vite transform, which
   // took over the 1s default under a loaded parallel run.

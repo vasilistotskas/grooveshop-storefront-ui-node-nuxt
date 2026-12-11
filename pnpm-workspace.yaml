@@ -200,3 +200,29 @@ permissions:
 # `${NODE_OPTIONS:- }` keeps what the environment already sets, such as
 # the network-family timeout CI's Build and the Dockerfile give.
 nodeOptions: '${NODE_OPTIONS:- } --max-old-space-size=8192'
+minimumReleaseAgeExclude:
+  - '@intlify/core-base@11.4.29'
+  - '@intlify/core@11.4.29'
+  - '@intlify/devtools-types@11.4.29'
+  - '@intlify/message-compiler@11.4.29'
+  - '@intlify/shared@11.4.29'
+  - '@nuxt/test-utils@4.5.0'
+  - '@nuxt/ui@4.13.2'
+  - '@nuxtjs/robots@7.2.1'
+  - '@nuxtjs/seo@6.2.0'
+  - '@nuxtjs/sitemap@9.4.0'
+  - '@types/node@26.6.12'
+  - evlog@2.40.1
+  - maplibre-gl@6.22.0
+  - nuxt-ai-ready@3.7.0
+  - nuxt-link-checker@6.1.0
+  - nuxt-og-image@7.4.0
+  - nuxt-schema-org@7.2.0
+  - nuxt-seo-utils@9.2.0
+  - nuxt-site-config-kit@5.2.0
+  - nuxt-site-config@5.2.0
+  - nuxt-skew-protection@2.1.0
+  - nuxtseo-shared@6.0.7
+  - site-config-stack@5.2.0
+  - vue-i18n@11.4.29
+  - vue-router@5.7.0

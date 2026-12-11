@@ -93,7 +93,7 @@ exports[`webside design render > auth frame > is what the default layout draws a
                           <!--v-if-->
                         </button><span data-slot="base" class="rounded-full ring ring-bg flex items-center justify-center font-medium whitespace-nowrap h-[16px] min-w-[16px] text-[14px] bg-secondary top-0 right-0 absolute -translate-y-1/2 translate-x-1/2 transform text-(--ui-on-secondary)">0</span></div>
                     </li>
-                    <li class="relative grid items-center justify-center justify-items-center"><a href="/account/login" class="w-full flex size-[30px] items-center self-center text-[1.5rem] text-primary-700 hover:text-primary-900 dark:text-primary-200 hover:dark:text-primary-50" aria-label="Σύνδεση" title="Σύνδεση"><span class="iconify i-fa6-solid:circle-user" aria-hidden="true"></span><span class="sr-only">Σύνδεση</span></a></li>
+                    <li class="relative grid items-center justify-center justify-items-center"><a aria-current="page" href="/account/login" class="router-link-active router-link-exact-active w-full flex size-[30px] items-center self-center text-[1.5rem] text-primary-700 hover:text-primary-900 dark:text-primary-200 hover:dark:text-primary-50" aria-label="Σύνδεση" title="Σύνδεση"><span class="iconify i-fa6-solid:circle-user" aria-hidden="true"></span><span class="sr-only">Σύνδεση</span></a></li>
                   </ul>
                 </div>
                 <!--v-if-->
@@ -251,7 +251,7 @@ exports[`webside design render > default layout with the webside schema 1`] = `
             <div class="flex gap-2 py-1.5 md:flex md:py-3.5">
               <div class="relative flex w-full items-center gap-4 lg:gap-6">
                 <!--v-if-->
-                <div class="grid justify-items-start max-lg:flex-1"><a href="/" class="w-full flex items-center gap-2 overflow-hidden text-base font-bold md:w-auto" aria-label="Webside"><img width="145" height="44" data-nuxt-img="" srcset="/_ipx/q_90&amp;fit_inside&amp;s_145x44/img/logo-navbar.png 1x, /_ipx/q_90&amp;fit_inside&amp;s_290x88/img/logo-navbar.png 2x" style="object-fit: contain; width: 145px; height: 44px;" class="object-left" alt="" fetch-priority="high" src="/_ipx/q_90&amp;fit_inside&amp;s_145x44/img/logo-navbar.png">
+                <div class="grid justify-items-start max-lg:flex-1"><a aria-current="page" href="/" class="router-link-active router-link-exact-active w-full flex items-center gap-2 overflow-hidden text-base font-bold md:w-auto" aria-label="Webside"><img width="145" height="44" data-nuxt-img="" srcset="/_ipx/q_90&amp;fit_inside&amp;s_145x44/img/logo-navbar.png 1x, /_ipx/q_90&amp;fit_inside&amp;s_290x88/img/logo-navbar.png 2x" style="object-fit: contain; width: 145px; height: 44px;" class="object-left" alt="" fetch-priority="high" src="/_ipx/q_90&amp;fit_inside&amp;s_145x44/img/logo-navbar.png">
                     <!--v-if--><span class="sr-only">Webside</span>
                   </a></div>
                 <div class="hidden items-center lg:flex">
@@ -808,7 +808,7 @@ exports[`webside design render > navbar 1`] = `
     <div class="flex gap-2 py-1.5 md:flex md:py-3.5">
       <div class="relative flex w-full items-center gap-4 lg:gap-6">
         <!--v-if-->
-        <div class="grid justify-items-start max-lg:flex-1"><a href="/" class="w-full flex items-center gap-2 overflow-hidden text-base font-bold md:w-auto" aria-label="Webside"><img width="145" height="44" data-nuxt-img="" srcset="/_ipx/q_90&amp;fit_inside&amp;s_145x44/img/logo-navbar.png 1x, /_ipx/q_90&amp;fit_inside&amp;s_290x88/img/logo-navbar.png 2x" style="object-fit: contain; width: 145px; height: 44px;" class="object-left" alt="" fetch-priority="high" src="/_ipx/q_90&amp;fit_inside&amp;s_145x44/img/logo-navbar.png">
+        <div class="grid justify-items-start max-lg:flex-1"><a aria-current="page" href="/" class="router-link-active router-link-exact-active w-full flex items-center gap-2 overflow-hidden text-base font-bold md:w-auto" aria-label="Webside"><img width="145" height="44" data-nuxt-img="" srcset="/_ipx/q_90&amp;fit_inside&amp;s_145x44/img/logo-navbar.png 1x, /_ipx/q_90&amp;fit_inside&amp;s_290x88/img/logo-navbar.png 2x" style="object-fit: contain; width: 145px; height: 44px;" class="object-left" alt="" fetch-priority="high" src="/_ipx/q_90&amp;fit_inside&amp;s_145x44/img/logo-navbar.png">
             <!--v-if--><span class="sr-only">Webside</span>
           </a></div>
         <div class="hidden items-center lg:flex">
@@ -1576,7 +1576,7 @@ exports[`webside design render > signed in > account favourite products 1`] = `
   </div>
   <nav class="static z-10 w-auto border-b border-primary-500 bg-transparent px-0 shadow-none">
     <ul role="tablist" class="flex snap-x gap-4 overflow-x-auto">
-      <li role="tab" class="shrink-0"><a href="/account/favourites/products" class="w-full block py-4 text-sm whitespace-nowrap text-primary-600 outline-none" aria-label="Αγαπημένα Προϊόντα" title="Αγαπημένα Προϊόντα"><span class="text-primary-950 dark:text-primary-50">Αγαπημένα Προϊόντα</span></a></li>
+      <li role="tab" class="shrink-0"><a aria-current="page" href="/account/favourites/products" class="router-link-active router-link-exact-active w-full block py-4 text-sm whitespace-nowrap text-primary-600 outline-none" aria-label="Αγαπημένα Προϊόντα" title="Αγαπημένα Προϊόντα"><span class="text-primary-950 dark:text-primary-50">Αγαπημένα Προϊόντα</span></a></li>
       <li role="tab" class="shrink-0"><a href="/account/favourites/posts" class="w-full block py-4 text-sm whitespace-nowrap text-primary-600 outline-none" aria-label="Αγαπημένες Δημοσιεύσεις" title="Αγαπημένες Δημοσιεύσεις"><span class="text-primary-950 dark:text-primary-50">Αγαπημένες Δημοσιεύσεις</span></a></li>
     </ul>
   </nav>
