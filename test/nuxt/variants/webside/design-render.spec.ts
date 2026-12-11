@@ -264,7 +264,7 @@ const RECENTLY_VIEWED = [{
  */
 async function expectSnapshot(
   component: unknown,
-  options: Record<string, unknown> = {},
+  options: Record<string, unknown> & { global?: { components?: Record<string, unknown> } } = {},
   ready?: (html: string) => void,
 ) {
   // The app's own RouterLink renders every link as production does, with
@@ -273,7 +273,7 @@ async function expectSnapshot(
   const RouterLink = useNuxtApp().vueApp.component('RouterLink')
   const wrapper = await mountSuspended(component as never, {
     ...options,
-    global: { components: { RouterLink } },
+    global: { ...options.global, components: { ...options.global?.components, RouterLink } },
   } as never)
   // The bound, not a delay: `waitFor` returns as soon as `ready` holds.
   // The first `LazyUCarousel` in a file is a cold Vite transform, which
