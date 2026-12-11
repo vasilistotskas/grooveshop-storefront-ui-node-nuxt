@@ -3,6 +3,7 @@ import * as z from 'zod'
 /** What customers say, on a band. */
 export default defineBlock({
   type: 'testimonials',
+  purpose: 'What customers say, as a band of quote cards under a heading. Use it on a home or product page to build trust.',
   version: 3,
   kinds: ['section'],
   schema: z.object({

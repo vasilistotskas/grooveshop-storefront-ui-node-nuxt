@@ -13,6 +13,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'blog_posts_list',
+  purpose: 'Blog posts as a vertical list of rows, optionally with a load-more button that reads the next posts. Use it for a blog index or any long, scannable run of posts.',
   version: 4,
   kinds: ['section'],
   feature: 'blog',

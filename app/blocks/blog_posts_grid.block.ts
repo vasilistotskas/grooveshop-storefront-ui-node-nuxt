@@ -6,6 +6,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'blog_posts_grid',
+  purpose: 'The latest blog posts as a grid of cards, with an optional eyebrow, icon and see-all button, and a choice of how many show on a phone. Use it to feature the blog on a home or landing page.',
   version: 5,
   kinds: ['section'],
   feature: 'blog',

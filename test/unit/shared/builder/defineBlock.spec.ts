@@ -7,6 +7,7 @@ const schema = z.object({ title: z.string(), items: z.array(z.string()).optional
 
 const define = (overrides: Partial<BlockConfig> = {}) => defineBlock({
   type: 'banner',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['section'],
   schema,
@@ -14,11 +15,16 @@ const define = (overrides: Partial<BlockConfig> = {}) => defineBlock({
 })
 
 describe('defineBlock', () => {
+  it('refuses a block that says nothing of what it looks like and when to use it', () => {
+    expect(() => define({ purpose: '  ' })).toThrow(/purpose/)
+  })
+
   it('fills in the defaults of everything a block may leave out', () => {
     const block = define()
 
     expect(block).toMatchObject({
       type: 'banner',
+      purpose: 'A block for a test.',
       version: 1,
       translatable: [],
       refs: {},
@@ -69,7 +75,7 @@ describe('defineBlock', () => {
   })
 
   describe('designs', () => {
-    const base = { type: 'only', version: 1, kinds: ['section'] as ['section'], schema: z.object({}) }
+    const base = { type: 'only', purpose: 'A block for a test.', version: 1, kinds: ['section'] as ['section'], schema: z.object({}) }
 
     it('keeps the designs a block exists for, and none when it names none', () => {
       expect(defineBlock({ ...base, designs: ['webside'] }).designs).toEqual(['webside'])

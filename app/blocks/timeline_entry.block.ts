@@ -3,6 +3,7 @@ import * as z from 'zod'
 /** One moment of a story: a title, when it was, what happened. */
 export default defineBlock({
   type: 'timeline_entry',
+  purpose: 'One moment of a story timeline: an icon, a date, a title and what happened. Add one per moment.',
   version: 2,
   kinds: ['block'],
   schema: z.object({

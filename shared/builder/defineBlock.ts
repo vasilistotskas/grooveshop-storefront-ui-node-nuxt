@@ -26,7 +26,8 @@ import { parsePointer } from './pointers'
  * A definition holds data only, never a component: the server reads every
  * definition to serve the catalogue and to parse documents, and must not
  * bundle the components. The renderer maps `type` to its component on the
- * client (`app/utils/componentRegistry.ts`). What only the editor reads
+ * client (`app/utils/componentRegistry.ts`). `purpose` travels in the
+ * catalogue, so an agent that chooses blocks by type reads it. What only the editor reads
  * (`editor`) never reaches the catalogue.
  */
 export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema>): BlockDefinition<Schema> {
@@ -37,6 +38,9 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
 
   if (!BLOCK_TYPE_PATTERN.test(config.type)) {
     fail('the type must be lower snake case, starting with a letter')
+  }
+  if (config.purpose.trim() === '') {
+    fail('the purpose must say what the block looks like and when to use it')
   }
   if (!Number.isInteger(config.version) || config.version < 1) {
     fail('the version must be an integer of 1 or more')

@@ -8,6 +8,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'blog_categories',
+  purpose: `The blog's categories as a swipeable rail of cards, or as image tiles with each category's post count, under an optional eyebrow, title and subheading. Use it on a blog or home page to send readers into a topic.`,
   version: 4,
   kinds: ['section'],
   feature: 'blog',

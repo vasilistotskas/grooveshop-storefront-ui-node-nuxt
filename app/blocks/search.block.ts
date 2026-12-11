@@ -6,6 +6,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'search',
+  purpose: `The store's search field, with an optional placeholder question, the part sections use where they offer a search.`,
   version: 1,
   kinds: ['block'],
   schema: z.object({

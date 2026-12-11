@@ -27,6 +27,7 @@ mockNuxtImport('$fetch', () => api)
 
 const photoBand = defineBlock({
   type: 'photo_band',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['section'],
   schema: z.object({ image: builderField.ref('media', { onMissing: 'empty' }).optional() }),
@@ -41,6 +42,7 @@ const fieldLabels = inlineCopy('app/components/Builder/SettingField.vue')
 
 const iconTile = defineBlock({
   type: 'icon_tile',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['section'],
   schema: z.object({ icon: builderField.icon().optional() }),

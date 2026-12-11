@@ -6,6 +6,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'blog_posts_carousel',
+  purpose: 'The latest blog posts as a swipeable carousel of cards, with a see-all button. Use it where a page should tease the blog in a compact row.',
   version: 4,
   kinds: ['section'],
   feature: 'blog',

@@ -12,6 +12,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'hero_showcase',
+  purpose: 'The top of a page that sells and searches at once: a heading with an accent second line, a sub-line, the store search, two buttons, a picture and one product to buy on the spot. Use it as the first section of a home page that leads with a hero product.',
   version: 3,
   kinds: ['section'],
   schema: z.object({

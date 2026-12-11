@@ -10,6 +10,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'media_text',
+  purpose: 'A picture beside a text with an eyebrow, a heading, a body, a button, bullet points and comparison cards underneath, the picture on either side. Use it to explain a product, a service or a story with a picture.',
   version: 5,
   kinds: ['section'],
   schema: z.object({

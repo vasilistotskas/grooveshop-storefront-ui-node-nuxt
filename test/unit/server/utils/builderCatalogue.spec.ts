@@ -17,6 +17,7 @@ describe('buildBlockCatalogue', () => {
   it('states each block the way the contract with Django does', () => {
     expect(blockOf('promo_banner')).toEqual({
       type: 'promo_banner',
+      purpose: 'A block for a test.',
       version: 2,
       accepts: [2],
       schema: expect.objectContaining({ type: 'object' }),
@@ -34,6 +35,7 @@ describe('buildBlockCatalogue', () => {
   it('leaves out what a block does not set (groups, templates, feature, deprecated, maxDepth) and what only the editor reads', () => {
     expect(blockOf('promo_item')).toEqual({
       type: 'promo_item',
+      purpose: 'A block for a test.',
       version: 1,
       accepts: [1],
       schema: expect.any(Object),
@@ -49,6 +51,7 @@ describe('buildBlockCatalogue', () => {
   it('lists the link settings of a block, whatever their depth, as `linkRefs`', () => {
     const linked = defineBlock({
       type: 'linked',
+      purpose: 'A block for a test.',
       version: 1,
       kinds: ['section'],
       schema: z.object({
@@ -65,7 +68,7 @@ describe('buildBlockCatalogue', () => {
   })
 
   it('marks a deprecated block and carries its feature gate', () => {
-    const old = defineBlock({ type: 'old', version: 1, kinds: ['section'], schema: z.object({}), deprecated: true, feature: 'loyalty' })
+    const old = defineBlock({ type: 'old', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), deprecated: true, feature: 'loyalty' })
 
     expect(buildBlockCatalogue([old]).blocks[0]).toMatchObject({ deprecated: true, feature: 'loyalty' })
   })
@@ -106,7 +109,7 @@ describe('buildBlockCatalogue', () => {
     })
 
     it('leaves a free-form map as it is', () => {
-      const free = defineBlock({ type: 'free', version: 1, kinds: ['section'], schema: z.object({ extra: z.record(z.string(), z.string()) }) })
+      const free = defineBlock({ type: 'free', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({ extra: z.record(z.string(), z.string()) }) })
 
       expect(buildBlockCatalogue([free]).blocks[0]!.schema).toMatchObject({
         properties: { extra: { type: 'object', additionalProperties: { type: 'string' } } },
@@ -114,7 +117,7 @@ describe('buildBlockCatalogue', () => {
     })
 
     it('refuses a setting JSON Schema cannot state, instead of publishing a gap', () => {
-      const bad = defineBlock({ type: 'bad', version: 1, kinds: ['section'], schema: z.object({ when: z.date() }) })
+      const bad = defineBlock({ type: 'bad', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({ when: z.date() }) })
 
       expect(() => buildBlockCatalogue([bad])).toThrow(/date/i)
     })

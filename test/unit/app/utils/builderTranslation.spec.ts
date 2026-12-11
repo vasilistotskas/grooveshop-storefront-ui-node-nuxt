@@ -11,9 +11,10 @@ import {
 import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
 import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
 
-const item = defineBlock({ type: 'item', version: 1, kinds: ['block'], schema: z.object({ label: z.string().optional(), icon: z.string().optional() }), translatable: ['/label'] })
+const item = defineBlock({ type: 'item', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({ label: z.string().optional(), icon: z.string().optional() }), translatable: ['/label'] })
 const band = defineBlock({
   type: 'band',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['section'],
   schema: z.object({ title: z.string().optional(), prompt: z.object({ text: z.string().optional() }).optional(), surface: z.enum(['default', 'muted']).optional() }),
@@ -84,6 +85,7 @@ describe('upgradeNodeTranslations', () => {
   /** A band that had a `title` beside its `heading`, which won when both were set: one `heading` now. */
   const banner = defineBlock({
     type: 'banner',
+    purpose: 'A block for a test.',
     version: 2,
     kinds: ['section'],
     schema: z.object({ heading: z.string().optional(), note: z.string().optional(), prompt: z.object({ text: z.string().optional() }).optional() }),

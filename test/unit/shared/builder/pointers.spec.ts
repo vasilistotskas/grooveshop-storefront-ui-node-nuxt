@@ -54,6 +54,7 @@ describe('RFC 6901 builder pointers', () => {
   it('reads and applies a data setting whose key contains / or ~', () => {
     const block = defineBlock({
       type: 'featured',
+      purpose: 'A block for a test.',
       version: 1,
       kinds: ['section'],
       schema: z.object({

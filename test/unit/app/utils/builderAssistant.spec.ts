@@ -61,6 +61,7 @@ describe('what the assistant can be asked, read off the block', () => {
   it('leaves out what a design does not draw, whatever the design is called', () => {
     const banner = defineBlock({
       type: 'banner',
+      purpose: 'A block for a test.',
       version: 1,
       kinds: ['section'],
       schema: z.object({ title: builderField.text(80).optional(), picture: builderField.ref('media', { onMissing: 'empty' }).optional() }),
@@ -494,9 +495,9 @@ describe('what the review prints', () => {
  */
 describe('keeping any subset of the changes', () => {
   const textSchema = z.object({ t: z.string().optional() })
-  const sec = defineBlock({ type: 'sec', version: 1, kinds: ['section'], schema: textSchema, translatable: ['/t'], children: { allowed: ['group', 'item'], maxDepth: 2 } })
-  const group = defineBlock({ type: 'group', version: 1, kinds: ['block'], schema: textSchema, translatable: ['/t'], children: { allowed: ['group', 'item'] } })
-  const item = defineBlock({ type: 'item', version: 1, kinds: ['block'], schema: textSchema, translatable: ['/t'] })
+  const sec = defineBlock({ type: 'sec', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: textSchema, translatable: ['/t'], children: { allowed: ['group', 'item'], maxDepth: 2 } })
+  const group = defineBlock({ type: 'group', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: textSchema, translatable: ['/t'], children: { allowed: ['group', 'item'] } })
+  const item = defineBlock({ type: 'item', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: textSchema, translatable: ['/t'] })
   const registry = new Map<string, BlockDefinition>([sec, group, item].map(block => [block.type, block]))
 
   const n = (type: 'sec' | 'group' | 'item', t: string, children?: Record<string, BuilderNode>, extra: Partial<BuilderNode> = {}): BuilderNode => ({

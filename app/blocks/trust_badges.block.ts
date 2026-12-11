@@ -3,6 +3,7 @@ import * as z from 'zod'
 /** How you pay, who delivers and, for a store that answers agents, that it is agent-readable. */
 export default defineBlock({
   type: 'trust_badges',
+  purpose: 'A row of marks that show how you pay, who delivers and, for a store that answers agents, that it is agent-readable, under an optional heading, optionally scrolling as a marquee. Use it near the checkout or the foot of a page.',
   version: 3,
   kinds: ['section'],
   schema: z.object({

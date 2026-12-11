@@ -7,6 +7,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'featured_products',
+  purpose: `A rail of products, by default those looked at most, with a see-all button. Use it on a home page to put the store's best sellers up front.`,
   version: 5,
   kinds: ['section'],
   feature: 'catalogue',

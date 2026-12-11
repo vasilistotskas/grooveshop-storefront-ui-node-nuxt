@@ -3,6 +3,7 @@ import * as z from 'zod'
 /** One picture of a gallery, with the text a screen reader and a caption need. */
 export default defineBlock({
   type: 'gallery_image',
+  purpose: 'One picture of a gallery, with its caption and the choice to mark it as decorative. Add one per picture.',
   version: 2,
   kinds: ['block'],
   schema: z.object({

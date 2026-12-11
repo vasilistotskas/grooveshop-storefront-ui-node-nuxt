@@ -34,9 +34,9 @@ describe('sectionProps', () => {
   })
 
   it('reads the children of children, each by its own block\'s list', () => {
-    const row = defineBlock({ type: 'row', version: 1, kinds: ['block'], schema: z.object({ text: z.string() }) })
-    const card = defineBlock({ type: 'card', version: 1, kinds: ['block'], schema: z.object({}), children: { allowed: ['row'] }, childList: { row: 'rows' } })
-    const list = defineBlock({ type: 'list', version: 1, kinds: ['section'], schema: z.object({}), children: { allowed: ['card'] }, childList: { card: 'cards' } })
+    const row = defineBlock({ type: 'row', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({ text: z.string() }) })
+    const card = defineBlock({ type: 'card', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({}), children: { allowed: ['row'] }, childList: { row: 'rows' } })
+    const list = defineBlock({ type: 'list', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), children: { allowed: ['card'] }, childList: { card: 'cards' } })
     const node: BuilderNode = {
       type: 'list@1',
       settings: {},
@@ -48,9 +48,10 @@ describe('sectionProps', () => {
   })
 
   it('gives every static part its own nodeId at both section and child depth, and leaves a hidden part out', () => {
-    const button = defineBlock({ type: 'button', version: 1, kinds: ['block'], schema: z.object({ label: z.string().optional() }) })
+    const button = defineBlock({ type: 'button', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({ label: z.string().optional() }) })
     const slide = defineBlock({
       type: 'slide',
+      purpose: 'A block for a test.',
       version: 1,
       kinds: ['block'],
       schema: z.object({ heading: z.string().optional() }),
@@ -58,6 +59,7 @@ describe('sectionProps', () => {
     })
     const carousel = defineBlock({
       type: 'carousel',
+      purpose: 'A block for a test.',
       version: 1,
       kinds: ['section'],
       schema: z.object({}),

@@ -7,6 +7,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'store_assurances',
+  purpose: `The store's shopping promises, delivery, free shipping, returns and ways to pay, as a row of icon cards read from the store's own data, never typed in. Use it near a hero or the cart to reassure; a browse-only store has no delivery to promise, so it draws nothing there.`,
   version: 2,
   kinds: ['section'],
   feature: 'cart',

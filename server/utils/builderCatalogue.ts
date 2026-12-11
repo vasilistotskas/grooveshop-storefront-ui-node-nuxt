@@ -47,6 +47,7 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
   return {
     type: definition.type,
     version: definition.version,
+    purpose: definition.purpose,
     accepts: [definition.version],
     schema,
     translatable: [...definition.translatable],

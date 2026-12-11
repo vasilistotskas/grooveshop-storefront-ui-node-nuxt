@@ -51,6 +51,7 @@ process.stdout.write(`import * as z from 'zod'
  */
 export default defineBlock({
   type: '${type}',
+  purpose: '',
   version: 1,
   kinds: ['block'],
   schema: z.object({

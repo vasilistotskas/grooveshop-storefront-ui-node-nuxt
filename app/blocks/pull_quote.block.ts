@@ -3,6 +3,7 @@ import * as z from 'zod'
 /** A stated principle with the reason under it: not a testimonial. */
 export default defineBlock({
   type: 'pull_quote',
+  purpose: `A stated principle in large type with the reason under it and an attribution, in the ekfyseosfyteias design only; it is not a customer testimonial. Use it to put the store's belief or mission in front of the reader.`,
   version: 1,
   kinds: ['section'],
   designs: ['ekfyseosfyteias'],

@@ -110,6 +110,7 @@ describe('dataPointers', () => {
 describe('defineBlock with data settings', () => {
   const define = (overrides: Record<string, unknown> = {}) => defineBlock({
     type: 'rail',
+    purpose: 'A block for a test.',
     version: 1,
     kinds: ['section'],
     schema: z.object({ heading: builderField.text(40).optional(), products }),
@@ -118,7 +119,7 @@ describe('defineBlock with data settings', () => {
 
   it('derives `data` from the schema', () => {
     expect(define().data).toEqual({ '/products': expect.objectContaining({ field: 'query', source: 'product' }) })
-    expect(defineBlock({ type: 'plain', version: 1, kinds: ['section'], schema: z.object({}) }).data).toEqual({})
+    expect(defineBlock({ type: 'plain', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}) }).data).toEqual({})
   })
 
   it('refuses a setting that is both data and in refs', () => {
@@ -133,11 +134,12 @@ describe('defineBlock with data settings', () => {
 describe('the catalogue', () => {
   const rail = defineBlock({
     type: 'rail',
+    purpose: 'A block for a test.',
     version: 1,
     kinds: ['section'],
     schema: z.object({ heading: builderField.text(40).optional(), products }),
   })
-  const plain = defineBlock({ type: 'plain', version: 1, kinds: ['section'], schema: z.object({ title: z.string() }) })
+  const plain = defineBlock({ type: 'plain', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({ title: z.string() }) })
 
   it('states `data` for a block that has data settings', () => {
     const block = buildBlockCatalogue([rail], {}, []).blocks[0]!

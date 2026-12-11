@@ -25,6 +25,7 @@ const MAX = 3
 
 const gallery = defineBlock({
   type: 'photo_strip',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['section'],
   schema: z.object({ artworks: z.array(builderField.ref('media', { onMissing: 'empty' })).max(MAX).optional() }),
