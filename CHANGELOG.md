@@ -1,3 +1,10 @@
+## [3.375.4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.375.3...v3.375.4) (2026-12-11)
+
+
+### Bug Fixes
+
+* **deps:** bump Nuxt UI 4.13.2, vue-router 5.7, @nuxtjs/seo 6.2, @nuxt/test-utils 4.5 and pnpm 12.29 ([#617](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/617)) ([598bdb1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/598bdb139266667d290abcfa46d51249ceb4feab))
+
 ## [3.375.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.375.2...v3.375.3) (2026-12-10)
 
 
