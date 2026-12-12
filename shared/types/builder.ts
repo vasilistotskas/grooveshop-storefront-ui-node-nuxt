@@ -284,6 +284,20 @@ export interface BlockCatalogue {
    */
   templates: string[]
   /**
+   * The first path segments no custom page can take (`RESERVED_SEGMENTS`): the
+   * storefront's routes, its locales, the gateway's paths and every page type
+   * a static route renders. A `page:<slug>` whose slug is neither one of the
+   * `templates` nor a plain lowercase-kebab segment outside this list has no
+   * address.
+   */
+  reservedSegments: string[]
+  /**
+   * The source of the regular expression a custom page's slug must match
+   * whole (`CUSTOM_PAGE_SLUG_PATTERN`): it uses only syntax JavaScript and
+   * Python share.
+   */
+  pageSlugPattern: string
+  /**
    * Every icon the builder offers (`BUILDER_ICONS`), as the stores save
    * them, with the name the editor gives it in each language: what a Django
    * field holding one icon outside a block (a blog category's) is validated
