@@ -15,8 +15,9 @@
 export type ElementPropKind
   = | { kind: 'text', max: number } // `builderField.text`, translatable
     | { kind: 'link' } // `builderField.link`: a page, a record or an https URL, checked by Django
-    | { kind: 'theme' } // one of the theme's values (`color`, `variant`, `size`), as the type lists them
+    | { kind: 'choice' } // one of the values the prop's type lists (`color`, `variant`, `size`, `orientation`): the theme's, as this build types them
     | { kind: 'icon' } // one of the builder's icons (`builderField.icon`)
+    | { kind: 'media' } // a picture of the store's media library (`builderField.ref('media')`), resolved when the page is read
     | { kind: 'boolean' }
 
 export interface BuilderElement {
@@ -32,10 +33,54 @@ export const BUILDER_ELEMENTS: Readonly<Record<string, BuilderElement>> = {
     props: {
       label: { kind: 'text', max: 100 },
       to: { kind: 'link' },
-      color: { kind: 'theme' },
-      variant: { kind: 'theme' },
-      size: { kind: 'theme' },
+      color: { kind: 'choice' },
+      variant: { kind: 'choice' },
+      size: { kind: 'choice' },
       icon: { kind: 'icon' },
+    },
+  },
+  badge: {
+    component: 'Badge',
+    props: {
+      label: { kind: 'text', max: 100 },
+      color: { kind: 'choice' },
+      variant: { kind: 'choice' },
+      size: { kind: 'choice' },
+      icon: { kind: 'icon' },
+      trailing: { kind: 'boolean' },
+    },
+  },
+  separator: {
+    component: 'Separator',
+    props: {
+      label: { kind: 'text', max: 100 },
+      icon: { kind: 'icon' },
+      color: { kind: 'choice' },
+      size: { kind: 'choice' },
+      type: { kind: 'choice' },
+      orientation: { kind: 'choice' },
+      position: { kind: 'choice' },
+    },
+  },
+  alert: {
+    component: 'Alert',
+    props: {
+      title: { kind: 'text', max: 100 },
+      description: { kind: 'text', max: 500 },
+      icon: { kind: 'icon' },
+      color: { kind: 'choice' },
+      variant: { kind: 'choice' },
+    },
+  },
+  avatar: {
+    component: 'Avatar',
+    props: {
+      src: { kind: 'media' },
+      alt: { kind: 'text', max: 100 },
+      icon: { kind: 'icon' },
+      text: { kind: 'text', max: 10 },
+      color: { kind: 'choice' },
+      size: { kind: 'choice' },
     },
   },
 }

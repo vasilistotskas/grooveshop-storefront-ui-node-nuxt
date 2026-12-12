@@ -891,6 +891,16 @@ export const zBrainSearchResponse = z.object({
 })
 
 /**
+ * The 400 of a query parameter the builder refuses: the plain error and
+ * the ``param`` that names the parameter (``BuilderError`` extras).
+ */
+export const zBuilderParamError = z.object({
+  detail: z.string(),
+  code: z.string().optional(),
+  param: z.string().optional(),
+})
+
+/**
  * * `revision_conflict` - revision_conflict
  */
 export const zBuilderRevisionConflictCodeEnum = z.enum(['revision_conflict'])
@@ -14233,6 +14243,10 @@ export const zListOrderQuery = z.object({
 export const zListOrderResponse = zPaginatedOrderList
 
 export const zCreateOrderBody = zOrderCreateFromCartRequestWritable
+
+export const zCreateOrderHeaders = z.object({
+  'X-Cart-Id': z.uuid().optional(),
+})
 
 export const zCreateOrderQuery = z.object({
   languageCode: z.enum(['el', 'en']).optional().default('el'),
