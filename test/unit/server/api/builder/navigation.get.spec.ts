@@ -112,8 +112,8 @@ describe('GET /api/builder/navigation', () => {
       const { body } = await get()
 
       expect(body.header).toEqual([
-        { label: 'Powerbank', to: '/products/2/mini-powerbank' },
-        { label: 'Κατηγορία', to: '/products/category/3/powerbank' },
+        { nodeId: 'product', label: 'Powerbank', to: '/products/2/mini-powerbank' },
+        { nodeId: 'category', label: 'Κατηγορία', to: '/products/category/3/powerbank' },
       ])
     })
 
@@ -162,7 +162,7 @@ describe('GET /api/builder/navigation', () => {
 
     const { body } = await get('el', validTenantConfig('shop.test', { features: { ...STORE.features, blog: false } }))
 
-    expect(body.header).toEqual([{ label: 'Επικοινωνία', to: '/contact' }])
+    expect(body.header).toEqual([{ nodeId: 'contact', label: 'Επικοινωνία', to: '/contact' }])
     expect(body.footer).toEqual([])
   })
 

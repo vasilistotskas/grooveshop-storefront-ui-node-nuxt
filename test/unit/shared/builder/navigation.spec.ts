@@ -145,30 +145,30 @@ describe('a link to a record or a page of the store', () => {
     const links = [to('Powerbank', { ref: { kind: 'product', id: 2 } }), to('Κατηγορία', { ref: { kind: 'category', id: 3 } })]
 
     expect(menus(header(...links), everything).header).toEqual([
-      { label: 'Powerbank', to: '/products/2/mini-powerbank' },
-      { label: 'Κατηγορία', to: '/products/category/3/powerbank' },
+      { nodeId: 'l0', label: 'Powerbank', to: '/products/2/mini-powerbank' },
+      { nodeId: 'l1', label: 'Κατηγορία', to: '/products/category/3/powerbank' },
     ])
     expect(menus(menu(node('footer_menu', {}, { shop: node('footer_column', { label: 'Κατάστημα' }, { a: links[0]! }) })), everything).footer)
-      .toEqual([{ label: 'Κατάστημα', children: [{ label: 'Powerbank', to: '/products/2/mini-powerbank' }] }])
+      .toEqual([{ nodeId: 'shop', label: 'Κατάστημα', children: [{ nodeId: 'a', label: 'Powerbank', to: '/products/2/mini-powerbank' }] }])
   })
 
   it('hides a link to a product the store no longer has, and keeps the rest', () => {
     const document = header(to('Gone', { ref: { kind: 'product', id: 99 } }), to('Επικοινωνία', { route: '/contact' }))
 
-    expect(menus(document, everything).header).toEqual([{ label: 'Επικοινωνία', to: '/contact' }])
+    expect(menus(document, everything).header).toEqual([{ nodeId: 'l1', label: 'Επικοινωνία', to: '/contact' }])
   })
 
   it('hides a link to a page a switched-off feature takes away', () => {
     const document = header(to('Blog', { route: '/blog' }), to('Προϊόντα', { route: '/products' }))
     const blogOff: LinkTargets = { ...everything, blocked: blockedFeaturePaths({ features: { ...store.features, blog: false, catalogue: true } }) }
 
-    expect(menus(document, blogOff).header).toEqual([{ label: 'Προϊόντα', to: '/products' }])
+    expect(menus(document, blogOff).header).toEqual([{ nodeId: 'l1', label: 'Προϊόντα', to: '/products' }])
   })
 
   it('gives an external address as `href`, with its icon', () => {
     const document = header({ type: 'nav_link@3', settings: { label: 'Shop', icon: 'i-heroicons-information-circle', to: { href: 'https://example.com/shop' } } })
 
-    expect(menus(document, everything).header).toEqual([{ label: 'Shop', href: 'https://example.com/shop', icon: 'i-heroicons-information-circle' }])
+    expect(menus(document, everything).header).toEqual([{ nodeId: 'l0', label: 'Shop', href: 'https://example.com/shop', icon: 'i-heroicons-information-circle' }])
   })
 })
 
