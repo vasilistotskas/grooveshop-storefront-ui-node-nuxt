@@ -7,8 +7,8 @@ import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 /**
  * webside's phone footer: one solid accent bar per column, as the design
  * board draws it, the label at the left and the chevron at the right, with
- * no leading icon. The columns are the code-level ones (`useFooterLinks`),
- * which carry an icon each: the bars must not draw it.
+ * no leading icon: a bar draws its label alone, and a link's own icon is drawn
+ * inside the panel, beside the link's label.
  */
 mockNuxtImport('useNavigation', () => () => ({
   headerItems: computed(() => null),
