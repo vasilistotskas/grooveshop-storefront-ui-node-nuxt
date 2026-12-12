@@ -50,6 +50,15 @@ describe.each([
     expect(wrapper.get('img').attributes('alt')).toBe('Άννα')
   })
 
+  it('leaves out an element that draws nothing yet, and draws nothing when every one is such', async () => {
+    const unfinished: ElementItem[] = [{ type: 'badge', part: { nodeId: 'e1' } }, { type: 'image', part: { nodeId: 'e2' } }]
+    const mixed = await mountSuspended(ElementGroup, { route: false, props: { group: { nodeId: 'hero-extras', elements: [...unfinished, { type: 'badge', part: { nodeId: 'e3', label: 'Νέο' } }] } } })
+    await vi.waitFor(() => expect(mixed.text()).toBe('Νέο'))
+
+    const none = await mountSuspended(ElementGroup, { route: false, props: { group: { nodeId: 'hero-extras', elements: unfinished } } })
+    expect(none.find('div').exists()).toBe(false)
+  })
+
   it.each([[undefined], [{ nodeId: 'hero-extras' }], [{ nodeId: 'hero-extras', elements: [] }]])('draws nothing for %j', async (value) => {
     const wrapper = await mountSuspended(ElementGroup, { route: false, props: { group: value } })
 

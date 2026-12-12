@@ -76,6 +76,12 @@ describe('ekfyseosfyteias cta_banner', () => {
     expect(wrapper.find('section').exists()).toBe(false)
   })
 
+  it('is no box while its slot holds only an element that draws nothing yet', async () => {
+    const wrapper = await mountSuspended(CtaBanner, { route: false, props: { extras: { nodeId: 'ask-extras', elements: [{ type: 'alert', part: { nodeId: 'e1' } }] } } })
+
+    expect(wrapper.find('section').exists()).toBe(false)
+  })
+
   it('draws the elements of its open slot in the box, under the question', async () => {
     const extras: ElementGroupProps = { nodeId: 'ask-extras', elements: [{ type: 'badge', part: { nodeId: 'e1', label: 'Νέο' } }] }
     const wrapper = await mountSuspended(CtaBanner, { route: false, props: { ...PROPS, extras } })

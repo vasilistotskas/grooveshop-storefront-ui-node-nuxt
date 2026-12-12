@@ -123,8 +123,11 @@ describe('PageSection/CtaBanner', () => {
     expect([onPage.contains('dark'), onPage.contains('light')]).toEqual([false, false])
   })
 
-  it('is no band while its slot holds nothing and it has no copy or button', async () => {
-    const wrapper = await mountBanner({ extras: { nodeId: 'ask-extras' } })
+  it.each([
+    ['holds nothing', { nodeId: 'ask-extras' }],
+    ['holds elements that draw nothing yet', { nodeId: 'ask-extras', elements: [{ type: 'badge', part: { nodeId: 'e1' } }, { type: 'button', part: { nodeId: 'e2', label: 'Αγορές' } }] }],
+  ] satisfies Array<[string, ElementGroupProps]>)('is no band while its slot %s and it has no copy or button', async (_state, extras) => {
+    const wrapper = await mountBanner({ extras })
 
     expect(wrapper.find('section').exists()).toBe(false)
   })

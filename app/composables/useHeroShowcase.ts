@@ -26,6 +26,7 @@ export interface HeroShowcaseInput {
  * A store without a catalogue gets no search and no product.
  */
 export function useHeroShowcase(props: HeroShowcaseInput) {
+  const groupElements = useElementGroup()
   const imageElement = useImageElement()
   const searchElement = useSearchElement()
   const buttonElement = useButtonElement()
@@ -69,8 +70,8 @@ export function useHeroShowcase(props: HeroShowcaseInput) {
   const hasHeading = computed(() => !!(props.heading || props.headingAccent))
   const hasCopy = computed(() => hasHeading.value || !!props.eyebrow || !!props.subheading)
 
-  /** Whether the merchant added an element to the slot. */
-  const hasExtras = computed(() => !!props.extras?.elements?.length)
+  /** Whether the slot holds an element that draws something. */
+  const hasExtras = computed(() => groupElements(props.extras).length > 0)
 
   /** The right-hand column exists only when it holds something. */
   const twoColumns = computed(() => !!shown.value || !!spotlight.value)

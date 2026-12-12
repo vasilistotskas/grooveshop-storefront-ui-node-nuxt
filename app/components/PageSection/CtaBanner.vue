@@ -31,6 +31,10 @@ const props = defineProps<{
 }>()
 
 const buttonElement = useButtonElement()
+const groupElements = useElementGroup()
+
+/** Whether the slot holds an element that draws something: the band is for it alone otherwise. */
+const hasExtras = computed(() => groupElements(props.extras).length > 0)
 
 /**
  * The copy's colour on the operator's `#RRGGBB` (the only shape the
@@ -64,7 +68,7 @@ const button = computed(() => buttonElement(props.primaryButton, {
 
 <template>
   <PageSectionBand
-    v-if="heading || description || button || extras?.elements?.length"
+    v-if="heading || description || button || hasExtras"
     :surface="surface"
     :style="backgroundColor ? { backgroundColor, color: copyColor } : undefined"
   >

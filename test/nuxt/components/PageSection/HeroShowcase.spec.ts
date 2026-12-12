@@ -383,6 +383,9 @@ describe('PageSection/HeroShowcase', () => {
     const alone = await mountSuspended(HeroShowcase, { route: false, props: { extras: EXTRAS }, global: { stubs } })
     await vi.waitFor(() => expect(slotBadge(alone)).toBeDefined())
     expect(alone.find('section').exists()).toBe(true)
+
+    const unfinished = await mountSuspended(HeroShowcase, { route: false, props: { extras: { nodeId: 'hero-extras', elements: [{ type: 'badge', part: { nodeId: 'e1' } }] } }, global: { stubs } })
+    expect(unfinished.find('section').exists()).toBe(false)
   })
 })
 
