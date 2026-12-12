@@ -1,3 +1,10 @@
+## [3.376.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.376.1...v3.376.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **openapi:** regenerate from django v3.294.8 (builder error param, guest createOrder) ([#625](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/625)) ([16bc4de](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/16bc4dea390ee4cbce22b83388b414521a0a217f))
+
 ## [3.376.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.376.0...v3.376.1) (2026-12-12)
 
 
