@@ -3,6 +3,7 @@ import * as z from 'zod'
 /** The partners and brands a store works with, in a row. */
 export default defineBlock({
   type: 'partner_strip',
+  purpose: 'The partners and brands a store works with, as names in a row on a dark band with a small label, in the ekfyseosfyteias design only. Use it under a hero or before the footer to show who the store works with.',
   version: 1,
   kinds: ['section'],
   designs: ['ekfyseosfyteias'],

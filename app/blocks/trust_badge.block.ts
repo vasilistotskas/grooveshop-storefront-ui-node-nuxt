@@ -6,6 +6,7 @@ const TRUST_BADGE_ICON: BuilderIcon = 'i-lucide-shield-check'
 /** One mark of a trust row: how you pay, who delivers, or that the store answers agents. */
 export default defineBlock({
   type: 'trust_badge',
+  purpose: 'One mark of a trust row: a payment method, a carrier, an agent-readiness note or a custom mark, shown as a picture or icon with a label and an optional link. Add one per mark.',
   version: 3,
   kinds: ['block'],
   schema: z.object({

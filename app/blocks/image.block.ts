@@ -7,6 +7,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'image',
+  purpose: 'A picture with a phone version, a decorative choice and an optional link, the part sections use for their pictures. Its description lives on the media asset.',
   version: 1,
   kinds: ['block'],
   schema: z.object({

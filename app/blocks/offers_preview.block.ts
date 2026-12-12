@@ -7,6 +7,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'offers_preview',
+  purpose: `A band of the store's live promotions with an eyebrow, a heading and a see-all button, drawing nothing between campaigns. Use it on a page other than the offers page to tease current deals.`,
   version: 5,
   kinds: ['section'],
   feature: 'promotions',

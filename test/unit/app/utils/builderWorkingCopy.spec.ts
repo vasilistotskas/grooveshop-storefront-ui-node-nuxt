@@ -25,9 +25,10 @@ import {
 import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
 import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
 
-const item = defineBlock({ type: 'item', version: 1, kinds: ['block'], schema: z.object({ label: z.string() }) })
+const item = defineBlock({ type: 'item', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({ label: z.string() }) })
 const list = defineBlock({
   type: 'list',
+  purpose: 'A block for a test.',
   version: 2,
   kinds: ['section'],
   schema: z.object({ title: z.string().optional() }),
@@ -36,7 +37,7 @@ const list = defineBlock({
   children: { allowed: ['item'] },
   upgrade: { 1: body => ({ ...body, settings: { title: String(body.settings.heading ?? '') } }) },
 })
-const hero = defineBlock({ type: 'hero', version: 1, kinds: ['section'], schema: z.object({}), limits: { maxPerTemplate: 1 } })
+const hero = defineBlock({ type: 'hero', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), limits: { maxPerTemplate: 1 } })
 const blocks = new Map<string, BlockDefinition>([item, list, hero].map(block => [block.type, block]))
 
 const node = (type: string, settings: Record<string, unknown> = {}, children?: Record<string, BuilderNode>): BuilderNode => ({
@@ -147,7 +148,7 @@ describe('duplicating a node', () => {
   })
 
   it('refuses a copy whose lists would take the document past the lists it may read', () => {
-    const rail = defineBlock({ type: 'rail', version: 1, kinds: ['section'], schema: z.object({ products: builderField.query('product', { onEmpty: 'hide' }).optional() }) })
+    const rail = defineBlock({ type: 'rail', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({ products: builderField.query('product', { onEmpty: 'hide' }).optional() }) })
     const railBlocks = new Map<string, BlockDefinition>([[rail.type, rail]])
     const rails = (count: number): BuilderWorkingCopy => ({
       draft: { sections: Object.fromEntries(Array.from({ length: count }, (_, index) => [`r${index}`, node('rail@1', { products: { mode: 'filter', ordering: 'newest', limit: 4 } })])), order: Array.from({ length: count }, (_, index) => `r${index}`) },
@@ -308,17 +309,17 @@ describe('inserting a node', () => {
 describe('what the library offers', () => {
   const preset = [{ id: 'default' }]
   const library = new Map<string, BlockDefinition>([
-    defineBlock({ type: 'banner', version: 1, kinds: ['section'], schema: z.object({}), presets: preset }),
-    defineBlock({ type: 'once', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, limits: { maxPerTemplate: 1 } }),
-    defineBlock({ type: 'loyal', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, feature: 'loyalty' }),
-    defineBlock({ type: 'menu', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, groups: ['header'] }),
-    defineBlock({ type: 'old', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, deprecated: true }),
-    defineBlock({ type: 'bare', version: 1, kinds: ['section'], schema: z.object({}) }),
-    defineBlock({ type: 'ours', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, designs: ['webside'] }),
-    defineBlock({ type: 'box', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, limits: { maxBlocks: 2 }, children: { allowed: ['tile'] } }),
-    defineBlock({ type: 'shallow', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, children: { allowed: ['tile'], maxDepth: 1 } }),
-    defineBlock({ type: 'tile', version: 1, kinds: ['block'], schema: z.object({}), presets: preset, children: { allowed: ['tile'] } }),
-    defineBlock({ type: 'rail', version: 1, kinds: ['section'], schema: z.object({ products: builderField.query('product', { onEmpty: 'hide' }).optional() }), presets: [{ id: 'default', settings: { products: { mode: 'filter', ordering: 'newest', limit: 4 } } }] }),
+    defineBlock({ type: 'banner', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset }),
+    defineBlock({ type: 'once', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, limits: { maxPerTemplate: 1 } }),
+    defineBlock({ type: 'loyal', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, feature: 'loyalty' }),
+    defineBlock({ type: 'menu', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, groups: ['header'] }),
+    defineBlock({ type: 'old', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, deprecated: true }),
+    defineBlock({ type: 'bare', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}) }),
+    defineBlock({ type: 'ours', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, designs: ['webside'] }),
+    defineBlock({ type: 'box', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, limits: { maxBlocks: 2 }, children: { allowed: ['tile'] } }),
+    defineBlock({ type: 'shallow', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, children: { allowed: ['tile'], maxDepth: 1 } }),
+    defineBlock({ type: 'tile', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({}), presets: preset, children: { allowed: ['tile'] } }),
+    defineBlock({ type: 'rail', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({ products: builderField.query('product', { onEmpty: 'hide' }).optional() }), presets: [{ id: 'default', settings: { products: { mode: 'filter', ordering: 'newest', limit: 4 } } }] }),
   ].map(block => [block.type, block]))
   const copyOf = (sections: Record<string, BuilderNode>): BuilderWorkingCopy => ({ draft: { sections, order: Object.keys(sections) }, i18n: {} })
   const offers = (copy: BuilderWorkingCopy, parentId?: string, documentKey = 'template:home', off: readonly string[] = [], design = 'webside') =>
@@ -356,8 +357,8 @@ describe('what the library offers', () => {
     const listSettings = { products: { mode: 'filter', ordering: 'newest', limit: 4 } }
     const withPair = new Map<string, BlockDefinition>([
       ...library,
-      defineBlock({ type: 'list_tile', version: 1, kinds: ['block'], schema: z.object({ products: builderField.query('product', { onEmpty: 'hide' }).optional() }), presets: [{ id: 'default', settings: listSettings }] }),
-      defineBlock({ type: 'pair', version: 1, kinds: ['section'], schema: z.object({}), presets: [{ id: 'default', blocks: [{ type: 'list_tile' }, { type: 'list_tile' }] }], children: { allowed: ['list_tile'] } }),
+      defineBlock({ type: 'list_tile', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({ products: builderField.query('product', { onEmpty: 'hide' }).optional() }), presets: [{ id: 'default', settings: listSettings }] }),
+      defineBlock({ type: 'pair', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: [{ id: 'default', blocks: [{ type: 'list_tile' }, { type: 'list_tile' }] }], children: { allowed: ['list_tile'] } }),
     ].map(block => Array.isArray(block) ? block : [block.type, block]))
     const nearlyFull = copyOf(Object.fromEntries(Array.from({ length: DATA_LIMITS.maxQueriesPerDocument - 1 }, (_, index) => [`r${index}`, node('rail@1', listSettings)])))
 

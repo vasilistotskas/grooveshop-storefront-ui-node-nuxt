@@ -3,6 +3,7 @@ import * as z from 'zod'
 /** The store's story as a timeline. */
 export default defineBlock({
   type: 'story_timeline',
+  purpose: `The store's story as a vertical timeline of dated entries under a heading and subheading. Use it on an about page.`,
   version: 3,
   kinds: ['section'],
   schema: z.object({

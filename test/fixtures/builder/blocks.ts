@@ -9,6 +9,7 @@ import { builderField } from '~~/shared/builder/fields'
  */
 export const promoItem = defineBlock({
   type: 'promo_item',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['block'],
   schema: z.object({
@@ -22,6 +23,7 @@ export const promoItem = defineBlock({
 
 export const promoBanner = defineBlock({
   type: 'promo_banner',
+  purpose: 'A block for a test.',
   version: 2,
   kinds: ['section'],
   schema: z.object({
@@ -49,6 +51,7 @@ export const promoBanner = defineBlock({
  */
 export const promoRail = defineBlock({
   type: 'promo_rail',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['section'],
   schema: z.object({
@@ -62,6 +65,7 @@ export const promoRail = defineBlock({
 /** A picture referencing an asset of the media library. */
 export const promoPicture = defineBlock({
   type: 'promo_picture',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['section'],
   schema: z.object({

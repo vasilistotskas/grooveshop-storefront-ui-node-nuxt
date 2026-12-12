@@ -8,6 +8,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'product_categories',
+  purpose: `The store's categories as a rail or a grid of image tiles, either the main ones or the children of one category, with a heading and a see-all button. Use it on a home page to help shoppers browse.`,
   version: 4,
   kinds: ['section'],
   feature: 'catalogue',

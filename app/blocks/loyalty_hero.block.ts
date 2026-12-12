@@ -8,6 +8,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'loyalty_hero',
+  purpose: `The loyalty programme's welcome card for a visitor who is not signed in: eyebrow, title and programme wording with two buttons, one to join and one to learn how it works, the numbers coming from the programme's settings. Use it on the loyalty page.`,
   version: 2,
   kinds: ['section'],
   feature: 'loyalty',

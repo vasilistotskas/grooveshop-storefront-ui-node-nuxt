@@ -16,6 +16,7 @@ vi.mock('#builder-blocks', async () => {
   const { builderField: field } = await import('~~/shared/builder/fields')
   const photoBand = define({
     type: 'photo_band',
+    purpose: 'A block for a test.',
     version: 1,
     kinds: ['section'],
     schema: z.object({ image: field.ref('media', { onMissing: 'empty' }) }),

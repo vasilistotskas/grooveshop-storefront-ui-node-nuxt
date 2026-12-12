@@ -16,6 +16,7 @@ import { builderEditorBlocks } from '~/utils/builderEditorBlocks'
 
 const block = defineBlock({
   type: 'sample',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['section'],
   schema: z.object({
@@ -80,7 +81,7 @@ describe('builderSettingsFields', () => {
   })
 
   it('a text one character short of the textarea limit stays on one line', () => {
-    const narrow = defineBlock({ type: 'narrow', version: 1, kinds: ['section'], schema: z.object({ line: builderField.text(BUILDER_TEXTAREA_MIN_LENGTH - 1) }) })
+    const narrow = defineBlock({ type: 'narrow', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({ line: builderField.text(BUILDER_TEXTAREA_MIN_LENGTH - 1) }) })
 
     expect(builderSettingsFields(narrow)[0]).toMatchObject({ kind: 'text' })
   })
@@ -140,6 +141,7 @@ describe('builderRouteLabelKey', () => {
 describe('builderSettingsFields, data settings', () => {
   const rail = defineBlock({
     type: 'data_rail',
+    purpose: 'A block for a test.',
     version: 1,
     kinds: ['section'],
     schema: z.object({
@@ -170,6 +172,7 @@ describe('builderSettingsFields, data settings', () => {
 describe('builderSettingsFields in a store whose design draws the block its own way', () => {
   const band = defineBlock({
     type: 'band',
+    purpose: 'A block for a test.',
     version: 1,
     kinds: ['section'],
     schema: z.object({

@@ -24,6 +24,7 @@ describe('GET /api/builder/catalogue', () => {
     expect(response.body.blocks.map((block: { type: string }) => block.type)).toEqual(['promo_banner', 'promo_item', 'promo_picture', 'promo_rail'])
     expect(response.body.blocks[0]).toMatchObject({
       type: 'promo_banner',
+      purpose: 'A block for a test.',
       version: 2,
       accepts: [2],
       translatable: ['/title', '/note/text'],
@@ -73,7 +74,7 @@ describe('GET /api/builder/catalogue', () => {
       vi.resetModules()
       const { defineBlock } = await import('~~/shared/builder/defineBlock')
       const { promoBanner, promoItem } = await import('~~/test/fixtures/builder/blocks')
-      const only = (type: string, design: string) => defineBlock({ type, version: 1, kinds: ['section'], designs: [design], schema: z.object({}) })
+      const only = (type: string, design: string) => defineBlock({ type, purpose: 'A block for a test.', version: 1, kinds: ['section'], designs: [design], schema: z.object({}) })
       vi.doMock('#builder-blocks', () => ({ default: [promoBanner, promoItem, only('about_content', 'webside'), only('partner_strip', 'fyteia')] }))
       const { default: designHandler } = await import('~~/server/api/builder/catalogue.get')
       const types = (response: { body: { blocks: Array<{ type: string }> } }) => response.body.blocks.map(block => block.type)

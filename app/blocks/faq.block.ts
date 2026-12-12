@@ -3,6 +3,7 @@ import * as z from 'zod'
 /** Questions and answers, as an accordion. */
 export default defineBlock({
   type: 'faq',
+  purpose: 'Questions and answers as an accordion where one or several answers can be open, with the heading and subheading beside it on a desk and above it on a phone (a default heading shows when none is set). Use it for common questions on a product, shipping or home page.',
   version: 2,
   kinds: ['section'],
   schema: z.object({

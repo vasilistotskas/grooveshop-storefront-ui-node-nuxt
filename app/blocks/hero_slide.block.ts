@@ -7,6 +7,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'hero_slide',
+  purpose: 'One slide of the hero carousel: a picture, an eyebrow, a heading, a subheading, up to two buttons and an optional product, with a destination. Add one per slide.',
   version: 4,
   kinds: ['block'],
   schema: z.object({

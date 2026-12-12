@@ -13,6 +13,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'blog_posts_list',
+  purpose: 'Blog posts as cards: a row to swipe on smaller screens and a grid on wide ones, or a grid at every width in webside and while a load-more button reads the next posts. Use it for a blog index or any long run of posts.',
   version: 4,
   kinds: ['section'],
   feature: 'blog',

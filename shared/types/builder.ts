@@ -109,6 +109,12 @@ export interface BlockConfig<Schema extends ZodObject = ZodObject> {
   type: string
   /** The version the schema describes; bumped by a breaking change. */
   version: number
+  /**
+   * What the block looks like and when to use it, in one or two English
+   * sentences, written from its real template in every design. It travels in
+   * the catalogue, so an agent that picks blocks by type reads it.
+   */
+  purpose: string
   /** Where it may sit: as a section of a page, or as a block inside another. */
   kinds: readonly [BlockKind, ...BlockKind[]]
   /** The settings: a closed object, converted to JSON Schema for the catalogue. */
@@ -216,6 +222,8 @@ export interface BlockDefinition<Schema extends ZodObject = ZodObject> extends B
 export interface CatalogueBlock {
   type: string
   version: number
+  /** What the block looks like and when to use it (`BlockConfig.purpose`). */
+  purpose: string
   /** The versions Django accepts in a save. */
   accepts: number[]
   /** JSON Schema (draft 2020-12) of the settings object; closed. */

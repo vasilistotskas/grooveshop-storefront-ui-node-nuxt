@@ -27,6 +27,12 @@ describe('the real blocks', () => {
     expect(blocks.map(block => block.type)).toEqual(definitions.map(block => block.type).sort())
   })
 
+  it('carry each block purpose into the catalogue', () => {
+    const { blocks } = buildBlockCatalogue(definitions)
+
+    expect(blocks.map(block => [block.type, block.purpose])).toEqual(definitions.map(block => [block.type, block.purpose]).sort(([a], [b]) => (a! < b! ? -1 : 1)))
+  })
+
   it('never let a link be translated: no link setting is, or sits under, a translatable pointer', () => {
     const found = definitions.flatMap(block => block.linkRefs.flatMap(link =>
       block.translatable.filter(pointer => overlaps(link, pointer)).map(pointer => `${block.type}: ${link} under ${pointer}`)))

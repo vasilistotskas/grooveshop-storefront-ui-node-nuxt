@@ -7,6 +7,7 @@ import { buildEditorBlocks, builderEditorBlocks } from '~/utils/builderEditorBlo
 
 const part = defineBlock({
   type: 'picture',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['block'],
   schema: z.object({
@@ -18,6 +19,7 @@ const part = defineBlock({
 
 const host = (partSettings: Record<string, readonly string[]>) => defineBlock({
   type: 'hero',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['section'],
   schema: z.object({}),

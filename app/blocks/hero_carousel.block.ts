@@ -8,6 +8,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'hero_carousel',
+  purpose: `The lead of a page as a carousel of full-width slides, each with its own picture, copy, buttons and destination, with optional autoplay in a banner or square shape; webside instead draws a plain carousel of banner pictures (a phone's own crops) with one shared link and no copy, buttons or autoplay. Use it where a page opens with several promotions or editorial pictures.`,
   version: 3,
   kinds: ['section'],
   schema: z.object({

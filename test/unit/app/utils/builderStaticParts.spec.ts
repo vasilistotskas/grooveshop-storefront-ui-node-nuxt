@@ -13,6 +13,7 @@ import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
 /** The editor's side of a section's static parts: made with it, copied with it, never moved or removed. */
 const button = defineBlock({
   type: 'button',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['block'],
   schema: z.object({ label: z.string().optional() }),
@@ -21,6 +22,7 @@ const button = defineBlock({
 })
 const showcase = defineBlock({
   type: 'showcase',
+  purpose: 'A block for a test.',
   version: 2,
   kinds: ['section'],
   schema: z.object({ heading: z.string().optional() }),
@@ -117,6 +119,7 @@ describe('translations moved into a part', () => {
   it('follow the part\'s own upgrade, read at its block\'s current version', () => {
     const renamed = defineBlock({
       type: 'button',
+      purpose: 'A block for a test.',
       version: 2,
       kinds: ['block'],
       schema: z.object({ text: z.string().optional() }),

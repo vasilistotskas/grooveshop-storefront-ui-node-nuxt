@@ -15,10 +15,11 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * under the id derived from the section's, that a merchant may hide but not
  * remove, and that the section's component receives by slot.
  */
-const button = defineBlock({ type: 'button', version: 1, kinds: ['block'], schema: z.object({ label: z.string().optional() }), translatable: ['/label'] })
-const card = defineBlock({ type: 'card', version: 1, kinds: ['block'], schema: z.object({ text: z.string() }) })
+const button = defineBlock({ type: 'button', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({ label: z.string().optional() }), translatable: ['/label'] })
+const card = defineBlock({ type: 'card', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({ text: z.string() }) })
 const showcase = defineBlock({
   type: 'showcase',
+  purpose: 'A block for a test.',
   version: 2,
   kinds: ['section'],
   schema: z.object({ heading: z.string().optional() }),
@@ -146,7 +147,7 @@ describe('a static part', () => {
 })
 
 describe('defineBlock\'s static parts', () => {
-  const declare = (slot: string) => () => defineBlock({ type: 'x', version: 1, kinds: ['section'], schema: z.object({ heading: z.string() }), childList: {}, static: { [slot]: 'button' } })
+  const declare = (slot: string) => () => defineBlock({ type: 'x', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({ heading: z.string() }), childList: {}, static: { [slot]: 'button' } })
 
   it.each(['Primary', 'primary-button', 'a'.repeat(28)])('refuse a slot no id can be derived from: %s', (slot) => {
     expect(declare(slot)).toThrow(/static slot/)
@@ -170,19 +171,19 @@ describe('the catalogue\'s static parts', () => {
   })
 
   it('refuses a part with parts of its own, which could nest without end', () => {
-    const panel = defineBlock({ type: 'button', version: 1, kinds: ['block'], schema: z.object({}), static: { inner: 'card' } })
+    const panel = defineBlock({ type: 'button', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({}), static: { inner: 'card' } })
 
     expect(() => buildBlockCatalogue([panel, card, showcase])).toThrow(/has static parts of its own/)
   })
 
   it('refuses a part whose schema declares a nodeId setting, which sectionProps reserves', () => {
-    const colliding = defineBlock({ type: 'button', version: 1, kinds: ['block'], schema: z.object({ nodeId: z.string().optional() }) })
+    const colliding = defineBlock({ type: 'button', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({ nodeId: z.string().optional() }) })
 
     expect(() => buildBlockCatalogue([colliding, card, showcase])).toThrow(/has a "nodeId" setting/)
   })
 
   it('refuses more parts than the block holds', () => {
-    const crowded = defineBlock({ type: 'crowded', version: 1, kinds: ['section'], schema: z.object({}), limits: { maxBlocks: 1 }, static: { a: 'button', b: 'button' } })
+    const crowded = defineBlock({ type: 'crowded', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), limits: { maxBlocks: 1 }, static: { a: 'button', b: 'button' } })
 
     expect(() => buildBlockCatalogue([button, crowded])).toThrow(/more static parts than its maxBlocks/)
   })
@@ -191,6 +192,7 @@ describe('the catalogue\'s static parts', () => {
   describe('a preset', () => {
     const section = (maxBlocks: number) => defineBlock({
       type: 'section',
+      purpose: 'A block for a test.',
       version: 1,
       kinds: ['section'],
       schema: z.object({}),
@@ -211,6 +213,7 @@ describe('the catalogue\'s static parts', () => {
     it('is held to its own block\'s limit for a child it makes, whose own preset makes its children', () => {
       const crowdedCard = defineBlock({
         type: 'card',
+        purpose: 'A block for a test.',
         version: 1,
         kinds: ['block'],
         schema: z.object({}),

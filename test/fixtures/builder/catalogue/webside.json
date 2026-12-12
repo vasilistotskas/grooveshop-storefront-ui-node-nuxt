@@ -1,9 +1,10 @@
 {
-  "hash": "428cb4834658fa4b",
+  "hash": "332e73f48455d021",
   "blocks": [
     {
       "type": "about_content",
       "version": 1,
+      "purpose": "The about page of webside's own design: a two-column hero with a headline, the store name and the store's logo or a fixed illustration, and links, in the design's fixed copy. Use it only as the body of webside's about page.",
       "accepts": [
         1
       ],
@@ -35,6 +36,7 @@
     {
       "type": "blog_categories",
       "version": 4,
+      "purpose": "The blog's categories as a swipeable rail of cards, or as image tiles with each category's post count, under an optional eyebrow, title and subheading. Use it on a blog or home page to send readers into a topic.",
       "accepts": [
         4
       ],
@@ -132,6 +134,7 @@
     {
       "type": "blog_posts_carousel",
       "version": 4,
+      "purpose": "The latest blog posts as a swipeable carousel of cards, with a see-all button. Use it where a page should tease the blog in a compact row.",
       "accepts": [
         4
       ],
@@ -276,6 +279,7 @@
     {
       "type": "blog_posts_grid",
       "version": 5,
+      "purpose": "The latest blog posts as a grid of cards with a see-all button; the default and webside designs also take an eyebrow, an icon and a choice of how many show on a phone, which ekfyseosfyteias (season cards) does not. Use it to feature the blog on a home or landing page.",
       "accepts": [
         5
       ],
@@ -492,6 +496,7 @@
     {
       "type": "blog_posts_list",
       "version": 4,
+      "purpose": "Blog posts as cards: a row to swipe on smaller screens and a grid on wide ones, or a grid at every width in webside and while a load-more button reads the next posts. Use it for a blog index or any long run of posts.",
       "accepts": [
         4
       ],
@@ -639,6 +644,7 @@
     {
       "type": "bullet",
       "version": 1,
+      "purpose": "One bullet point, a short line of text, inside a media-and-text section: with a check mark in the default and webside designs, as a plain row between dashed rules in ekfyseosfyteias. Add one per point the section should list.",
       "accepts": [
         1
       ],
@@ -678,6 +684,7 @@
     {
       "type": "business_hours",
       "version": 2,
+      "purpose": "The store's opening hours as a table, with an open-now or closed-now badge, read from the store's own settings. Use it on a contact or location page; it draws nothing when the store has no hours.",
       "accepts": [
         2
       ],
@@ -719,6 +726,7 @@
     {
       "type": "button",
       "version": 1,
+      "purpose": "A button or link button with a label, a destination, an icon and a colour, size and variant. It is the part sections use for their calls to action, one for each button a section has, such as a hero banner's primary and secondary button.",
       "accepts": [
         1
       ],
@@ -1005,6 +1013,7 @@
     {
       "type": "cta_banner",
       "version": 4,
+      "purpose": "One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour; ekfyseosfyteias draws them in a dashed box on its fixed paper ground instead. Use it near the end of a page to ask for a single action.",
       "accepts": [
         4
       ],
@@ -1058,6 +1067,7 @@
     {
       "type": "divider",
       "version": 2,
+      "purpose": "A thin horizontal rule between two bands, optionally the woven thread strip drawn from the store's own colours. Use it to separate sections that share a background.",
       "accepts": [
         2
       ],
@@ -1093,6 +1103,7 @@
     {
       "type": "faq",
       "version": 2,
+      "purpose": "Questions and answers as an accordion where one or several answers can be open, with the heading and subheading beside it on a desk and above it on a phone (a default heading shows when none is set). Use it for common questions on a product, shipping or home page.",
       "accepts": [
         2
       ],
@@ -1158,6 +1169,7 @@
     {
       "type": "faq_item",
       "version": 1,
+      "purpose": "One question and its answer inside an FAQ section. Add one per question.",
       "accepts": [
         1
       ],
@@ -1204,6 +1216,7 @@
     {
       "type": "feature_item",
       "version": 2,
+      "purpose": "One cell of a features grid: a title and a short line of text, with an icon in the default and webside designs (ekfyseosfyteias draws a numbered or lettered seal instead). Add one per thing the store offers.",
       "accepts": [
         2
       ],
@@ -1292,6 +1305,7 @@
     {
       "type": "featured_products",
       "version": 5,
+      "purpose": "A rail of products, by default those looked at most, with a see-all button. Use it on a home page to put what shoppers look at most up front.",
       "accepts": [
         5
       ],
@@ -1453,6 +1467,7 @@
     {
       "type": "features_grid",
       "version": 3,
+      "purpose": "A grid of cells that say what the store offers (an icon in each, a seal in ekfyseosfyteias), with an optional heading and text, a link to the full list and an optional closing card with its own button for the shopper who did not find theirs. Use it to list services or benefits on a home or landing page.",
       "accepts": [
         3
       ],
@@ -1551,6 +1566,7 @@
     {
       "type": "footer_column",
       "version": 2,
+      "purpose": "One column of the footer: a heading and a list of links, and optionally the store's legal details under the links. Add one per group of links.",
       "accepts": [
         2
       ],
@@ -1651,6 +1667,7 @@
     {
       "type": "footer_menu",
       "version": 1,
+      "purpose": "The footer menu, a set of columns each with its own links. It belongs to the footer group and appears at the foot of the store's pages, except checkout and sign-in, which do not use it.",
       "accepts": [
         1
       ],
@@ -1692,6 +1709,7 @@
     {
       "type": "gallery_image",
       "version": 2,
+      "purpose": "One picture of a gallery, with its caption and the choice to mark it as decorative. Add one per picture.",
       "accepts": [
         2
       ],
@@ -1745,6 +1763,7 @@
     {
       "type": "header_menu",
       "version": 1,
+      "purpose": "The header menu, a flat row of links across the top of the store's pages, except checkout and sign-in, which have their own header. It belongs to the header group.",
       "accepts": [
         1
       ],
@@ -1790,6 +1809,7 @@
     {
       "type": "hero_banner",
       "version": 5,
+      "purpose": "The top of a page: a large picture with an eyebrow, a heading, a subheading, up to two buttons and an optional proof row of figures, left or centre aligned on a light or dark theme (in ekfyseosfyteias the dark theme lays the text on a card over the picture's lower edge, and the proof row shows only in its standard layout). Use it as the first section of a home or landing page.",
       "accepts": [
         5
       ],
@@ -1870,6 +1890,7 @@
     {
       "type": "hero_carousel",
       "version": 3,
+      "purpose": "The lead of a page as a carousel of full-width slides, each with its own picture, copy, buttons and destination, with optional autoplay in a banner or square shape; webside instead draws a plain carousel of banner pictures (a phone's own crops) with one shared link and no copy, buttons or autoplay. Use it where a page opens with several promotions or editorial pictures.",
       "accepts": [
         3
       ],
@@ -2137,6 +2158,7 @@
     {
       "type": "hero_showcase",
       "version": 3,
+      "purpose": "The top of a page that sells and searches at once: a heading with an accent second line, a sub-line, the store search, two buttons, a picture and one product to buy on the spot. Use it as the first section of a home page that leads with a hero product.",
       "accepts": [
         3
       ],
@@ -2227,6 +2249,7 @@
     {
       "type": "hero_slide",
       "version": 4,
+      "purpose": "One slide of the hero carousel: a picture, an eyebrow, a heading, a subheading, up to two buttons and an optional product, with a destination. Add one per slide.",
       "accepts": [
         4
       ],
@@ -2289,6 +2312,7 @@
     {
       "type": "image",
       "version": 1,
+      "purpose": "A picture with a phone version, a decorative choice and an optional link, the part sections use for their pictures. Its description lives on the media asset.",
       "accepts": [
         1
       ],
@@ -2527,6 +2551,7 @@
     {
       "type": "image_gallery",
       "version": 2,
+      "purpose": "A gallery of pictures in two to four columns with an optional title (in ekfyseosfyteias the setting is a tile width, so the number of columns follows the screen). Use it to show a store, a project or a product range in photographs.",
       "accepts": [
         2
       ],
@@ -2578,6 +2603,7 @@
     {
       "type": "location_map",
       "version": 2,
+      "purpose": "The store's location: an address and a map, embedded when the store gives an https embed address whose origin its settings allow (otherwise the browser blocks it), else the platform map at the store's own location, under an optional title. Use it on a contact or about page.",
       "accepts": [
         2
       ],
@@ -2629,6 +2655,7 @@
     {
       "type": "loyalty_hero",
       "version": 2,
+      "purpose": "The loyalty programme's welcome card for a visitor who is not signed in: eyebrow, title and programme wording with two buttons, one to join and one to learn how it works, the numbers coming from the programme's settings. Use it on the loyalty page.",
       "accepts": [
         2
       ],
@@ -2681,6 +2708,7 @@
     {
       "type": "media_text",
       "version": 5,
+      "purpose": "A picture beside a text with an eyebrow, a heading, a body, a button and bullet points, the picture on either side, and in the default and webside designs comparison cards under the text (ekfyseosfyteias draws none). Use it to explain a product, a service or a story with a picture.",
       "accepts": [
         5
       ],
@@ -2765,6 +2793,7 @@
     {
       "type": "mobile_menu",
       "version": 1,
+      "purpose": "The mobile menu, a flat list of links shown on a phone. A store without one shows its header menu there. It belongs to the mobile group.",
       "accepts": [
         1
       ],
@@ -2810,6 +2839,7 @@
     {
       "type": "nav_link",
       "version": 2,
+      "purpose": "One entry of a menu or footer column: a label, pointing at a page of the store, a content page, a built-in route or an external https address, with an optional icon that only the default design's header menu draws. A link to an unpublished page is hidden.",
       "accepts": [
         2
       ],
@@ -2950,6 +2980,7 @@
     {
       "type": "newsletter_signup",
       "version": 3,
+      "purpose": "The newsletter sign-up as a band: a heading, a line of text and an email field with a button, on a muted surface by default or the plain page surface, in a plain or bold look. Use it near the foot of a page.",
       "accepts": [
         3
       ],
@@ -3019,6 +3050,7 @@
     {
       "type": "offers_preview",
       "version": 5,
+      "purpose": "A band of the store's live promotions with an eyebrow, a heading and a see-all button, drawing nothing between campaigns. Use it on a page other than the offers page to tease current deals.",
       "accepts": [
         5
       ],
@@ -3111,6 +3143,7 @@
     {
       "type": "product_categories",
       "version": 4,
+      "purpose": "The store's categories as a rail or a grid of image tiles, either the main ones or the children of one category, with a heading and a see-all button. Use it on a home page to help shoppers browse.",
       "accepts": [
         4
       ],
@@ -3233,6 +3266,7 @@
     {
       "type": "products_grid",
       "version": 5,
+      "purpose": "A grid of products, hand-picked in the merchant's order or chosen by a rule such as newest, most viewed or top rated, with an optional eyebrow, a category tile, a see-all button and a phone limit. Use it to show a set of products on a home or landing page.",
       "accepts": [
         5
       ],
@@ -3485,6 +3519,7 @@
     {
       "type": "products_slider",
       "version": 5,
+      "purpose": "A swipeable rail of products, hand-picked in the merchant's order or chosen by a rule, with a see-all button. Use it for a compact row of products on a home or landing page.",
       "accepts": [
         5
       ],
@@ -3646,6 +3681,7 @@
     {
       "type": "recently_viewed",
       "version": 2,
+      "purpose": "The products the visitor looked at last, as a rail with an optional heading (webside draws its own fixed title instead); it draws nothing until they have looked at one. Use it on a home or product page to help them return.",
       "accepts": [
         2
       ],
@@ -3682,6 +3718,7 @@
     {
       "type": "rich_text",
       "version": 1,
+      "purpose": "Prose on a band of its own, with an optional title: headings, paragraphs, lists and links, sanitised on save. Use it for any body of text that the other sections do not cover, such as a policy or a story.",
       "accepts": [
         1
       ],
@@ -3723,6 +3760,7 @@
     {
       "type": "search",
       "version": 1,
+      "purpose": "The store's search field, with an optional placeholder question, the part sections use where they offer a search.",
       "accepts": [
         1
       ],
@@ -3759,6 +3797,7 @@
     {
       "type": "search_bar",
       "version": 1,
+      "purpose": "The store's search field on a band of its own, with an optional title. Use it on a page that should invite a search; a store without a catalogue is not offered it.",
       "accepts": [
         1
       ],
@@ -3795,6 +3834,7 @@
     {
       "type": "spacer",
       "version": 2,
+      "purpose": "Empty vertical space between two bands, in a small, medium (the default), large or extra large height. Use it to give a section room that its own padding does not.",
       "accepts": [
         2
       ],
@@ -3832,6 +3872,7 @@
     {
       "type": "spec_card",
       "version": 1,
+      "purpose": "A comparison card for one product tier: a label, a name, a model line and a short table of rows, shown under a media-and-text section in the default and webside designs (ekfyseosfyteias does not draw it). Add one per tier.",
       "accepts": [
         1
       ],
@@ -3894,6 +3935,7 @@
     {
       "type": "spec_row",
       "version": 1,
+      "purpose": "One label and value line of a spec card. Add one per specification.",
       "accepts": [
         1
       ],
@@ -3940,6 +3982,7 @@
     {
       "type": "stat",
       "version": 1,
+      "purpose": "One figure of a proof row, a large value over a short label such as 2.500+ over orders. Add one per figure to a hero banner or a stats strip.",
       "accepts": [
         1
       ],
@@ -3986,6 +4029,7 @@
     {
       "type": "stats_strip",
       "version": 2,
+      "purpose": "The proof row as a band of its own: up to four figures, each a large value over a label, on a muted surface. Use it under a hero that is a photo or a carousel.",
       "accepts": [
         2
       ],
@@ -4037,6 +4081,7 @@
     {
       "type": "store_assurances",
       "version": 2,
+      "purpose": "The store's shopping promises, delivery, free shipping, returns and ways to pay, read from the store's own data, never typed in, as a band or, with the card layout, one raised card over the band above it. Use it near a hero or the cart to reassure; a browse-only store has no delivery to promise, so it draws nothing there.",
       "accepts": [
         2
       ],
@@ -4085,6 +4130,7 @@
     {
       "type": "story_timeline",
       "version": 3,
+      "purpose": "The store's story as a vertical timeline of dated entries under a heading and subheading. Use it on an about page.",
       "accepts": [
         3
       ],
@@ -4147,6 +4193,7 @@
     {
       "type": "testimonial",
       "version": 2,
+      "purpose": "One customer quote: the name, role and avatar of who said it, the text and a five-star rating. Add one per quote.",
       "accepts": [
         2
       ],
@@ -4214,6 +4261,7 @@
     {
       "type": "testimonials",
       "version": 3,
+      "purpose": "What customers say, as a band of quote cards under a heading. Use it on a home or product page to build trust.",
       "accepts": [
         3
       ],
@@ -4271,6 +4319,7 @@
     {
       "type": "timeline_entry",
       "version": 2,
+      "purpose": "One moment of a story timeline: a date, a title and what happened, with an icon in the default and webside designs (ekfyseosfyteias draws none). Add one per moment.",
       "accepts": [
         2
       ],
@@ -4364,6 +4413,7 @@
     {
       "type": "trust_badge",
       "version": 3,
+      "purpose": "One mark of a trust row: a payment method, a carrier, an agent-readiness note or a custom mark, shown as a picture or icon with a label and an optional link. Add one per mark.",
       "accepts": [
         3
       ],
@@ -4663,6 +4713,7 @@
     {
       "type": "trust_badges",
       "version": 3,
+      "purpose": "A row of marks that show how you pay, who delivers and, for a store that answers agents, that it is agent-readable, under an optional heading, optionally scrolling as a marquee. Use it near the checkout or the foot of a page.",
       "accepts": [
         3
       ],
@@ -4723,6 +4774,7 @@
     {
       "type": "vision_content",
       "version": 1,
+      "purpose": "The vision page of webside's own design: a two-column hero with the store's mission in the design's fixed Greek copy. Use it only as the body of webside's vision page.",
       "accepts": [
         1
       ],
@@ -4754,6 +4806,7 @@
     {
       "type": "what_is_microlearning",
       "version": 1,
+      "purpose": "A hero of webside's own design that explains what microlearning is, in the design's fixed copy with links. Use it only on webside's microlearning page.",
       "accepts": [
         1
       ],
@@ -4785,6 +4838,7 @@
     {
       "type": "why_microlearning",
       "version": 1,
+      "purpose": "A hero of webside's own design that explains why microlearning works, in the design's fixed copy with links, mirrored from the what-is section. Use it only on webside's microlearning page.",
       "accepts": [
         1
       ],

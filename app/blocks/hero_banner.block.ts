@@ -9,6 +9,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'hero_banner',
+  purpose: `The top of a page: a large picture with an eyebrow, a heading, a subheading, up to two buttons and an optional proof row of figures, left or centre aligned on a light or dark theme (in ekfyseosfyteias the dark theme lays the text on a card over the picture's lower edge, and the proof row shows only in its standard layout). Use it as the first section of a home or landing page.`,
   version: 5,
   kinds: ['section'],
   schema: z.object({

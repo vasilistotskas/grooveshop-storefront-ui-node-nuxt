@@ -8,6 +8,7 @@ import type { DataResolution } from '~~/shared/types/builderData'
 
 const slide = defineBlock({
   type: 'slide',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['block'],
   schema: z.object({
@@ -19,6 +20,7 @@ const slide = defineBlock({
 
 const rail = defineBlock({
   type: 'rail',
+  purpose: 'A block for a test.',
   version: 1,
   kinds: ['section'],
   schema: z.object({
@@ -112,8 +114,8 @@ describe('builderListCount', () => {
   })
 
   it('counts the lists of the blocks inside a node', () => {
-    const inner = defineBlock({ type: 'inner', version: 1, kinds: ['block'], schema: z.object({ products: builderField.query('product', { onEmpty: 'hide' }) }) })
-    const outer = defineBlock({ type: 'outer', version: 1, kinds: ['section'], schema: z.object({}), children: { allowed: ['inner'] } })
+    const inner = defineBlock({ type: 'inner', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({ products: builderField.query('product', { onEmpty: 'hide' }) }) })
+    const outer = defineBlock({ type: 'outer', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), children: { allowed: ['inner'] } })
     const nested = new Map([inner, outer].map(block => [block.type, block]))
 
     expect(builderListCount([node('outer@1', {}, { blocks: { x: node('inner@1', { products: newest }), y: node('inner@1', { products: newest }) }, blockOrder: ['x', 'y'] })], nested)).toBe(2)
@@ -209,11 +211,12 @@ describe('applyData', () => {
   it('takes a hidden child out of its parent and its block order', () => {
     const hidingSlide = defineBlock({
       type: 'tile',
+      purpose: 'A block for a test.',
       version: 1,
       kinds: ['block'],
       schema: z.object({ product: builderField.ref('product', { onMissing: 'hide' }) }),
     })
-    const parent = defineBlock({ type: 'row', version: 1, kinds: ['section'], schema: z.object({}), children: { allowed: ['tile'] } })
+    const parent = defineBlock({ type: 'row', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), children: { allowed: ['tile'] } })
     const document = documentOf({
       home: node('row@1', {}, { blocks: { one: node('tile@1', { product: 1 }), two: node('tile@1', { product: 2 }) }, blockOrder: ['one', 'two'] }),
     })
@@ -234,7 +237,7 @@ describe('applyData', () => {
   })
 
   it('does not touch a block without data settings', () => {
-    const plain = defineBlock({ type: 'plain', version: 1, kinds: ['section'], schema: z.object({ title: z.string() }) })
+    const plain = defineBlock({ type: 'plain', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({ title: z.string() }) })
     const document = documentOf({ home: node('plain@1', { title: 'x' }) })
 
     const { document: out } = applyData(document, new Map([[plain.type, plain]]), resolution())

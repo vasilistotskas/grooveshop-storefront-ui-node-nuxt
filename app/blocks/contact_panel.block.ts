@@ -6,6 +6,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'contact_panel',
+  purpose: `The contact band of the ekfyseosfyteias design on a sage background: an eyebrow, a heading and an intro text, the store's phone as a large headline with its email, the address and the opening hours beside them, and a hint line. The details come from the store's own settings. Use it as the body of that design's contact page.`,
   version: 2,
   kinds: ['section'],
   designs: ['ekfyseosfyteias'],

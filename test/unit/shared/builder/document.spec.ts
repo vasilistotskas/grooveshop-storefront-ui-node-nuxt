@@ -136,6 +136,7 @@ describe('parseDocument', () => {
     it('is left out when an upgrade cannot run, whether it is missing or throws', () => {
       const throwing = defineBlock({
         type: 'fragile',
+        purpose: 'A block for a test.',
         version: 2,
         kinds: ['section'],
         schema: z.object({}),
@@ -174,7 +175,7 @@ describe('parseDocument', () => {
     })
 
     it('refuses a block the parent does not allow', () => {
-      const lone = defineBlock({ type: 'lone', version: 1, kinds: ['block'], schema: z.object({}) })
+      const lone = defineBlock({ type: 'lone', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({}) })
       const document = parseDocument({
         sections: { a: banner({ blocks: { x: { type: 'lone@1', settings: {} } }, blockOrder: ['x'] }) },
         order: ['a'],
@@ -185,7 +186,7 @@ describe('parseDocument', () => {
     })
 
     it('stops nesting at three levels, and at the depth a block allows', () => {
-      const group = defineBlock({ type: 'group', version: 1, kinds: ['section', 'block'], schema: z.object({}), children: { allowed: ['group'] } })
+      const group = defineBlock({ type: 'group', purpose: 'A block for a test.', version: 1, kinds: ['section', 'block'], schema: z.object({}), children: { allowed: ['group'] } })
       const levels = (depth: number): BuilderNode => ({
         type: 'group@1',
         settings: {},
@@ -200,7 +201,7 @@ describe('parseDocument', () => {
 
     it('honours children.maxDepth of the section', () => {
       // promo_banner allows one level of children, so a block inside its block is cut.
-      const nesting = defineBlock({ type: 'nesting', version: 1, kinds: ['block'], schema: z.object({}), children: { allowed: ['nesting'] } })
+      const nesting = defineBlock({ type: 'nesting', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({}), children: { allowed: ['nesting'] } })
       const flat = defineBlock({ ...promoBanner, children: { allowed: ['nesting'], maxDepth: 1 }, childList: { nesting: 'items' } })
       const document = parseDocument({
         sections: {
@@ -220,7 +221,7 @@ describe('parseDocument', () => {
   })
 
   describe('a block whose store feature is off', () => {
-    const loyal = defineBlock({ type: 'loyal', version: 1, kinds: ['section'], schema: z.object({}), feature: 'loyalty' })
+    const loyal = defineBlock({ type: 'loyal', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), feature: 'loyalty' })
     const blocks = new Map<string, BlockDefinition>([loyal, promoBanner, promoItem].map(block => [block.type, block]))
     const page = { sections: { a: { type: 'loyal@1', settings: {} }, b: banner() }, order: ['a', 'b'] }
 

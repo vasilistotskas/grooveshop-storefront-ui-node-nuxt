@@ -3,6 +3,7 @@ import * as z from 'zod'
 /** One quote: who said it, what, and a five-point rating shown as stars. */
 export default defineBlock({
   type: 'testimonial',
+  purpose: 'One customer quote: the name, role and avatar of who said it, the text and a five-star rating. Add one per quote.',
   version: 2,
   kinds: ['block'],
   schema: z.object({
