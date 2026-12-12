@@ -3,7 +3,7 @@ import * as z from 'zod'
 /** The newsletter sign-up form on a band. */
 export default defineBlock({
   type: 'newsletter_signup',
-  purpose: 'The newsletter sign-up as a band: a heading, a line of text and an email field with a button, on a muted surface in a plain or bold look. Use it near the foot of a page.',
+  purpose: 'The newsletter sign-up as a band: a heading, a line of text and an email field with a button, on a muted surface by default or the plain page surface, in a plain or bold look. Use it near the foot of a page.',
   version: 3,
   kinds: ['section'],
   feature: 'newsletter',

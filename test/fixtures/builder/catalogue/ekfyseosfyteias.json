@@ -1,5 +1,5 @@
 {
-  "hash": "5e2a82106b273176",
+  "hash": "f8fe573eae0cb397",
   "blocks": [
     {
       "type": "blog_categories",
@@ -247,7 +247,7 @@
     {
       "type": "blog_posts_grid",
       "version": 5,
-      "purpose": "The latest blog posts as a grid of cards, with an optional eyebrow, icon and see-all button, and a choice of how many show on a phone. Use it to feature the blog on a home or landing page.",
+      "purpose": "The latest blog posts as a grid of cards with a see-all button; the default and webside designs also take an eyebrow, an icon and a choice of how many show on a phone, which ekfyseosfyteias (season cards) does not. Use it to feature the blog on a home or landing page.",
       "accepts": [
         5
       ],
@@ -464,7 +464,7 @@
     {
       "type": "blog_posts_list",
       "version": 4,
-      "purpose": "Blog posts as a vertical list of rows, optionally with a load-more button that reads the next posts. Use it for a blog index or any long, scannable run of posts.",
+      "purpose": "Blog posts as cards: a row to swipe on smaller screens and a grid on wide ones, or a grid at every width in webside and while a load-more button reads the next posts. Use it for a blog index or any long run of posts.",
       "accepts": [
         4
       ],
@@ -612,7 +612,7 @@
     {
       "type": "bullet",
       "version": 1,
-      "purpose": "One bullet point, a short line of text with a check mark, inside a media-and-text section. Add one per point the section should list.",
+      "purpose": "One bullet point, a short line of text, inside a media-and-text section: with a check mark in the default and webside designs, as a plain row between dashed rules in ekfyseosfyteias. Add one per point the section should list.",
       "accepts": [
         1
       ],
@@ -694,7 +694,7 @@
     {
       "type": "button",
       "version": 1,
-      "purpose": "A button or link button with a label, a destination, an icon and a colour, size and variant. It is the part sections use for their calls to action, set once per section.",
+      "purpose": "A button or link button with a label, a destination, an icon and a colour, size and variant. It is the part sections use for their calls to action, one for each button a section has, such as a hero banner's primary and secondary button.",
       "accepts": [
         1
       ],
@@ -1035,7 +1035,7 @@
     {
       "type": "cta_banner",
       "version": 4,
-      "purpose": "One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour. Use it near the end of a page to ask for a single action.",
+      "purpose": "One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour; ekfyseosfyteias draws them in a dashed box on its fixed paper ground instead. Use it near the end of a page to ask for a single action.",
       "accepts": [
         4
       ],
@@ -1125,7 +1125,7 @@
     {
       "type": "faq",
       "version": 2,
-      "purpose": "Questions and answers as an accordion under an optional heading and subheading, where one or several answers can be open. Use it for common questions on a product, shipping or home page.",
+      "purpose": "Questions and answers as an accordion where one or several answers can be open, with the heading and subheading beside it on a desk and above it on a phone (a default heading shows when none is set). Use it for common questions on a product, shipping or home page.",
       "accepts": [
         2
       ],
@@ -1238,7 +1238,7 @@
     {
       "type": "feature_item",
       "version": 2,
-      "purpose": "One cell of a features grid: an icon, a title and a short line of text. Add one per thing the store offers.",
+      "purpose": "One cell of a features grid: a title and a short line of text, with an icon in the default and webside designs (ekfyseosfyteias draws a numbered or lettered seal instead). Add one per thing the store offers.",
       "accepts": [
         2
       ],
@@ -1327,7 +1327,7 @@
     {
       "type": "featured_products",
       "version": 5,
-      "purpose": "A rail of products, by default those looked at most, with a see-all button. Use it on a home page to put the store's best sellers up front.",
+      "purpose": "A rail of products, by default those looked at most, with a see-all button. Use it on a home page to put what shoppers look at most up front.",
       "accepts": [
         5
       ],
@@ -1489,7 +1489,7 @@
     {
       "type": "features_grid",
       "version": 3,
-      "purpose": "A grid of icon cells that say what the store offers, with an optional heading and text, a link to the full list and a closing card with its own button for the shopper who did not find theirs. Use it to list services or benefits on a home or landing page.",
+      "purpose": "A grid of cells that say what the store offers (an icon in each, a seal in ekfyseosfyteias), with an optional heading and text, a link to the full list and an optional closing card with its own button for the shopper who did not find theirs. Use it to list services or benefits on a home or landing page.",
       "accepts": [
         3
       ],
@@ -1588,7 +1588,7 @@
     {
       "type": "footer_column",
       "version": 2,
-      "purpose": "One column of the footer: a heading with an icon and a list of links, and optionally the store's legal details under the links. Add one per group of links.",
+      "purpose": "One column of the footer: a heading and a list of links, and optionally the store's legal details under the links. Add one per group of links.",
       "accepts": [
         2
       ],
@@ -1689,7 +1689,7 @@
     {
       "type": "footer_menu",
       "version": 1,
-      "purpose": "The footer menu, a set of columns each with its own links. It belongs to the footer group and appears on every page of the store.",
+      "purpose": "The footer menu, a set of columns each with its own links. It belongs to the footer group and appears at the foot of the store's pages, except checkout and sign-in, which do not use it.",
       "accepts": [
         1
       ],
@@ -1785,7 +1785,7 @@
     {
       "type": "header_menu",
       "version": 1,
-      "purpose": "The header menu, a flat row of links across the top of every page. It belongs to the header group.",
+      "purpose": "The header menu, a flat row of links across the top of the store's pages, except checkout and sign-in, which have their own header. It belongs to the header group.",
       "accepts": [
         1
       ],
@@ -1831,7 +1831,7 @@
     {
       "type": "hero_banner",
       "version": 5,
-      "purpose": "The top of a page: a large picture with an eyebrow, a heading, a subheading, up to two buttons and an optional proof row of figures, left or centre aligned on a light or dark theme. Use it as the first section of a home or landing page.",
+      "purpose": "The top of a page: a large picture with an eyebrow, a heading, a subheading, up to two buttons and an optional proof row of figures, left or centre aligned on a light or dark theme (in ekfyseosfyteias the dark theme lays the text on a card over the picture's lower edge, and the proof row shows only in its standard layout). Use it as the first section of a home or landing page.",
       "accepts": [
         5
       ],
@@ -1912,7 +1912,7 @@
     {
       "type": "hero_carousel",
       "version": 3,
-      "purpose": "The lead of a page as a carousel of full-width slides, each with its own picture, copy, buttons and destination, with optional autoplay in a banner or square shape. Use it where a page opens with several promotions or editorial pictures.",
+      "purpose": "The lead of a page as a carousel of full-width slides, each with its own picture, copy, buttons and destination, with optional autoplay in a banner or square shape; webside instead draws a plain carousel of banner pictures (a phone's own crops) with one shared link and no copy, buttons or autoplay. Use it where a page opens with several promotions or editorial pictures.",
       "accepts": [
         3
       ],
@@ -2573,7 +2573,7 @@
     {
       "type": "image_gallery",
       "version": 2,
-      "purpose": "A gallery of pictures in two to four columns with an optional title. Use it to show a store, a project or a product range in photographs.",
+      "purpose": "A gallery of pictures in two to four columns with an optional title (in ekfyseosfyteias the setting is a tile width, so the number of columns follows the screen). Use it to show a store, a project or a product range in photographs.",
       "accepts": [
         2
       ],
@@ -2625,7 +2625,7 @@
     {
       "type": "location_map",
       "version": 2,
-      "purpose": "The store's location: an address and a pin, and an embedded map when the store gives an https embed address, under an optional title. Use it on a contact or about page.",
+      "purpose": "The store's location: an address and a map, embedded when the store gives an https embed address whose origin its settings allow (otherwise the browser blocks it), else the platform map at the store's own location, under an optional title. Use it on a contact or about page.",
       "accepts": [
         2
       ],
@@ -2730,7 +2730,7 @@
     {
       "type": "media_text",
       "version": 5,
-      "purpose": "A picture beside a text with an eyebrow, a heading, a body, a button, bullet points and comparison cards underneath, the picture on either side. Use it to explain a product, a service or a story with a picture.",
+      "purpose": "A picture beside a text with an eyebrow, a heading, a body, a button and bullet points, the picture on either side, and in the default and webside designs comparison cards under the text (ekfyseosfyteias draws none). Use it to explain a product, a service or a story with a picture.",
       "accepts": [
         5
       ],
@@ -2861,7 +2861,7 @@
     {
       "type": "nav_link",
       "version": 2,
-      "purpose": "One entry of a menu or footer column: a label and an optional icon, pointing at a page of the store, a content page, a built-in route or an external https address. A link to an unpublished page is hidden.",
+      "purpose": "One entry of a menu or footer column: a label, pointing at a page of the store, a content page, a built-in route or an external https address, with an optional icon that only the default design's header menu draws. A link to an unpublished page is hidden.",
       "accepts": [
         2
       ],
@@ -3002,7 +3002,7 @@
     {
       "type": "newsletter_signup",
       "version": 3,
-      "purpose": "The newsletter sign-up as a band: a heading, a line of text and an email field with a button, on a muted surface in a plain or bold look. Use it near the foot of a page.",
+      "purpose": "The newsletter sign-up as a band: a heading, a line of text and an email field with a button, on a muted surface by default or the plain page surface, in a plain or bold look. Use it near the foot of a page.",
       "accepts": [
         3
       ],
@@ -3564,7 +3564,7 @@
     {
       "type": "products_grid",
       "version": 5,
-      "purpose": "A grid of products chosen by a rule such as newest or best selling, with an optional eyebrow, a category tile, a see-all button and a phone limit. Use it to show a set of products on a home or landing page.",
+      "purpose": "A grid of products, hand-picked in the merchant's order or chosen by a rule such as newest, most viewed or top rated, with an optional eyebrow, a category tile, a see-all button and a phone limit. Use it to show a set of products on a home or landing page.",
       "accepts": [
         5
       ],
@@ -3817,7 +3817,7 @@
     {
       "type": "products_slider",
       "version": 5,
-      "purpose": "A swipeable rail of products chosen by a rule, with a see-all button. Use it for a compact row of products on a home or landing page.",
+      "purpose": "A swipeable rail of products, hand-picked in the merchant's order or chosen by a rule, with a see-all button. Use it for a compact row of products on a home or landing page.",
       "accepts": [
         5
       ],
@@ -3979,7 +3979,7 @@
     {
       "type": "pull_quote",
       "version": 1,
-      "purpose": "A stated principle in large type with the reason under it and an attribution, in the ekfyseosfyteias design only; it is not a customer testimonial. Use it to put the store's belief or mission in front of the reader.",
+      "purpose": "A stated principle in large type with the reason above it and an attribution, in the ekfyseosfyteias design only; it is not a customer testimonial. Use it to put the store's belief or mission in front of the reader.",
       "accepts": [
         1
       ],
@@ -4028,7 +4028,7 @@
     {
       "type": "recently_viewed",
       "version": 2,
-      "purpose": "The products the visitor looked at last, as a rail with an optional heading; it draws nothing until they have looked at one. Use it on a home or product page to help them return.",
+      "purpose": "The products the visitor looked at last, as a rail with an optional heading (webside draws its own fixed title instead); it draws nothing until they have looked at one. Use it on a home or product page to help them return.",
       "accepts": [
         2
       ],
@@ -4181,7 +4181,7 @@
     {
       "type": "spacer",
       "version": 2,
-      "purpose": "Empty vertical space between two bands, in a small, large or extra large height. Use it to give a section room that its own padding does not.",
+      "purpose": "Empty vertical space between two bands, in a small, medium (the default), large or extra large height. Use it to give a section room that its own padding does not.",
       "accepts": [
         2
       ],
@@ -4219,7 +4219,7 @@
     {
       "type": "spec_card",
       "version": 1,
-      "purpose": "A comparison card for one product tier: a label, a name, a model line and a short table of rows, shown under a media-and-text section. Add one per tier.",
+      "purpose": "A comparison card for one product tier: a label, a name, a model line and a short table of rows, shown under a media-and-text section in the default and webside designs (ekfyseosfyteias does not draw it). Add one per tier.",
       "accepts": [
         1
       ],
@@ -4428,7 +4428,7 @@
     {
       "type": "store_assurances",
       "version": 2,
-      "purpose": "The store's shopping promises, delivery, free shipping, returns and ways to pay, as a row of icon cards read from the store's own data, never typed in. Use it near a hero or the cart to reassure; a browse-only store has no delivery to promise, so it draws nothing there.",
+      "purpose": "The store's shopping promises, delivery, free shipping, returns and ways to pay, read from the store's own data, never typed in, as a band or, with the card layout, one raised card over the band above it. Use it near a hero or the cart to reassure; a browse-only store has no delivery to promise, so it draws nothing there.",
       "accepts": [
         2
       ],
@@ -4666,7 +4666,7 @@
     {
       "type": "timeline_entry",
       "version": 2,
-      "purpose": "One moment of a story timeline: an icon, a date, a title and what happened. Add one per moment.",
+      "purpose": "One moment of a story timeline: a date, a title and what happened, with an icon in the default and webside designs (ekfyseosfyteias draws none). Add one per moment.",
       "accepts": [
         2
       ],

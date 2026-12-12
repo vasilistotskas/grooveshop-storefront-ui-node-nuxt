@@ -6,7 +6,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'products_slider',
-  purpose: 'A swipeable rail of products chosen by a rule, with a see-all button. Use it for a compact row of products on a home or landing page.',
+  purpose: `A swipeable rail of products, hand-picked in the merchant's order or chosen by a rule, with a see-all button. Use it for a compact row of products on a home or landing page.`,
   version: 5,
   kinds: ['section'],
   feature: 'catalogue',

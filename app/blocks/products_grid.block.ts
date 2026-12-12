@@ -6,7 +6,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'products_grid',
-  purpose: 'A grid of products chosen by a rule such as newest or best selling, with an optional eyebrow, a category tile, a see-all button and a phone limit. Use it to show a set of products on a home or landing page.',
+  purpose: `A grid of products, hand-picked in the merchant's order or chosen by a rule such as newest, most viewed or top rated, with an optional eyebrow, a category tile, a see-all button and a phone limit. Use it to show a set of products on a home or landing page.`,
   version: 5,
   kinds: ['section'],
   feature: 'catalogue',

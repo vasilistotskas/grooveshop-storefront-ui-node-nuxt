@@ -8,7 +8,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'button',
-  purpose: 'A button or link button with a label, a destination, an icon and a colour, size and variant. It is the part sections use for their calls to action, set once per section.',
+  purpose: `A button or link button with a label, a destination, an icon and a colour, size and variant. It is the part sections use for their calls to action, one for each button a section has, such as a hero banner's primary and secondary button.`,
   version: 1,
   kinds: ['block'],
   schema: z.object({

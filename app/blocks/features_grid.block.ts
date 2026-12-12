@@ -8,7 +8,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'features_grid',
-  purpose: 'A grid of icon cells that say what the store offers, with an optional heading and text, a link to the full list and a closing card with its own button for the shopper who did not find theirs. Use it to list services or benefits on a home or landing page.',
+  purpose: 'A grid of cells that say what the store offers (an icon in each, a seal in ekfyseosfyteias), with an optional heading and text, a link to the full list and an optional closing card with its own button for the shopper who did not find theirs. Use it to list services or benefits on a home or landing page.',
   version: 3,
   kinds: ['section'],
   schema: z.object({

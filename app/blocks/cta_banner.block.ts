@@ -7,7 +7,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'cta_banner',
-  purpose: `One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour. Use it near the end of a page to ask for a single action.`,
+  purpose: `One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour; ekfyseosfyteias draws them in a dashed box on its fixed paper ground instead. Use it near the end of a page to ask for a single action.`,
   version: 4,
   kinds: ['section'],
   schema: z.object({

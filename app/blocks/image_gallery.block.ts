@@ -3,7 +3,7 @@ import * as z from 'zod'
 /** A gallery of pictures in two to four columns. */
 export default defineBlock({
   type: 'image_gallery',
-  purpose: 'A gallery of pictures in two to four columns with an optional title. Use it to show a store, a project or a product range in photographs.',
+  purpose: 'A gallery of pictures in two to four columns with an optional title (in ekfyseosfyteias the setting is a tile width, so the number of columns follows the screen). Use it to show a store, a project or a product range in photographs.',
   version: 2,
   kinds: ['section'],
   schema: z.object({
