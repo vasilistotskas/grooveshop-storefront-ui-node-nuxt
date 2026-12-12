@@ -18,7 +18,7 @@ import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
  * visitor and a crawler follow — the previous source-text check passed
  * `localePath("vision")` and `{ name: 'vision' }` alike.
  */
-interface NavColumn { label: string, icon?: string, showsMerchantIdentity?: boolean, children: Array<{ label: string, to?: string, href?: string }> }
+interface NavColumn { label: string, showsMerchantIdentity?: boolean, children: Array<{ label: string, to?: string, href?: string, icon?: string }> }
 
 let configuredColumns: NavColumn[] | null = null
 let contentPages: Array<{ slug: string, translations: Record<string, { title: string }> }> = []
@@ -111,9 +111,8 @@ describe('useFooterLinks', () => {
   it('renders an operator-configured footer instead, resolving each link', async () => {
     configuredColumns = [{
       label: 'Εξυπηρέτηση',
-      icon: 'i-heroicons-lifebuoy',
       children: [
-        { label: 'Όροι', to: '/terms-of-use' },
+        { label: 'Όροι', to: '/terms-of-use', icon: 'i-heroicons-lock-closed' },
         { label: 'Blog', href: 'https://blog.shop.test' },
         { label: 'Κενό' },
       ],
@@ -123,9 +122,8 @@ describe('useFooterLinks', () => {
 
     expect(columns.value).toEqual([{
       label: 'Εξυπηρέτηση',
-      icon: 'i-heroicons-lifebuoy',
       children: [
-        { label: 'Όροι', to: '/terms-of-use' },
+        { label: 'Όροι', to: '/terms-of-use', icon: 'i-heroicons-lock-closed' },
         { label: 'Blog', to: 'https://blog.shop.test' },
         { label: 'Κενό', to: '/' },
       ],
@@ -142,7 +140,6 @@ describe('useFooterLinks', () => {
     expect(columns.value).toHaveLength(2)
     expect(columns.value[1]).toEqual({
       label: useNuxtApp().$i18n.t('footer.pages'),
-      icon: 'i-heroicons-document-text',
       children: [
         { label: 'Συχνές ερωτήσεις', to: '/info/faq' },
         // /info/return-policy 301s to /return-policy; link the target.

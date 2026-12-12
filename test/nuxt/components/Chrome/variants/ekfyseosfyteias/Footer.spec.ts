@@ -22,8 +22,8 @@ const state = vi.hoisted(() => ({
   identity: null as { phone: string, email: string } | null,
   offices: [] as { label: string, addressLine: string }[],
   schedule: null as Record<string, { opens: string, closes: string } | null> | null,
-  primary: [] as { label: string, children: { label: string, to: string }[] }[],
-  secondary: [] as { label: string, to: string }[],
+  primary: [] as { label: string, children: { label: string, to: string, icon?: string }[] }[],
+  secondary: [] as { label: string, to: string, icon?: string }[],
   logo: '/media/seal.png',
   cookieModal: { value: false },
 }))
@@ -107,6 +107,18 @@ describe('Chrome/variants/ekfyseosfyteias/Footer', () => {
     const rows = [...column(wrapper, 'Ωράριο')!.querySelectorAll('li')]
       .map(li => [...li.querySelectorAll('span')].map(span => span.textContent))
     expect(rows).toEqual([['Δευτέρα – Παρασκευή', '10:00 – 19:00'], ['Σάββατο – Κυριακή', COPY.closed]])
+  })
+
+  it('draws the icon a link was given, in the site column and among the legal links', async () => {
+    state.primary = [{ label: 'Σελίδες', children: [{ label: 'Επικοινωνία', to: '/contact', icon: 'i-heroicons-chat-bubble-left-right' }, { label: 'Δράσεις', to: '/blog' }] }]
+    state.secondary = [{ label: 'Πολιτική απορρήτου', to: '/privacy-policy', icon: 'i-heroicons-lock-closed' }]
+
+    const wrapper = await mountFooter()
+
+    const site = column(wrapper, 'Ο ιστότοπος')!
+    expect(site.querySelector('a[href="/contact"] .iconify')?.classList).toContain('i-heroicons:chat-bubble-left-right')
+    expect(site.querySelector('a[href="/blog"] .iconify')).toBeNull()
+    expect(wrapper.get('a[href="/privacy-policy"] .iconify').classes()).toContain('i-heroicons:lock-closed')
   })
 
   it('leaves out a column it has nothing for', async () => {

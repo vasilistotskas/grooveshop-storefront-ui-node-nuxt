@@ -79,6 +79,20 @@ describe('useFooterNavigation', () => {
     expect(paths(secondary)).toEqual(['/about', '/terms-of-use', 'https://example.test'])
   })
 
+  it('carries the icon a link was given, in the primary and the secondary links', () => {
+    state.footer = [
+      { label: 'Κατάστημα', children: [{ label: 'Όλα', to: '/products', icon: 'i-heroicons-shopping-bag' }] },
+      { label: 'Εξυπηρέτηση', children: [{ label: 'Επικοινωνία', to: '/contact' }] },
+      { label: 'Όροι', children: [{ label: 'Όροι χρήσης', to: '/terms-of-use', icon: 'i-heroicons-lock-closed' }] },
+    ]
+
+    const { primary, secondary } = navigation()
+
+    expect(primary[0]!.children[0]!.icon).toBe('i-heroicons-shopping-bag')
+    expect(primary[1]!.children[0]!.icon).toBeUndefined()
+    expect(secondary.map(link => link.icon)).toEqual(['i-heroicons-lock-closed'])
+  })
+
   it('builds Shop and Help from the pages a store has', () => {
     const { primary } = navigation()
 

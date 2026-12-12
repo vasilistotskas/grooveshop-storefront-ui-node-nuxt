@@ -17,7 +17,6 @@ export function useFooterLinks() {
     if (contentPageLinks.value.length === 0) return null
     return {
       label: t('footer.pages'),
-      icon: 'i-heroicons-document-text',
       children: contentPageLinks.value,
     }
   })
@@ -44,7 +43,6 @@ export function useFooterLinks() {
   const defaultColumns = computed<FooterLinkColumn[]>(() => [
     {
       label: t('footer.terms_conditions'),
-      icon: 'i-heroicons-rectangle-group',
       children: [
         { label: t('footer.term_of_use'), to: localePath('terms-of-use') },
         { label: t('footer.privacy_policy'), to: localePath('privacy-policy') },
@@ -53,7 +51,6 @@ export function useFooterLinks() {
     },
     {
       label: t('footer.help_center'),
-      icon: 'i-heroicons-chat-bubble-left-right',
       children: [
         { label: t('footer.contact.us'), to: localePath('contact') },
         ...(feedbackEnabled.value
@@ -72,11 +69,11 @@ export function useFooterLinks() {
       ? defaultColumns.value
       : configured.map(column => ({
           label: column.label,
-          icon: column.icon,
           showsMerchantIdentity: column.showsMerchantIdentity,
           children: column.children.map(child => ({
             label: child.label,
             to: child.to ?? child.href ?? '/',
+            icon: child.icon,
           })),
         }))
 

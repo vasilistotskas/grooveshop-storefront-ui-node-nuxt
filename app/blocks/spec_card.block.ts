@@ -3,7 +3,7 @@ import * as z from 'zod'
 /** A product tier's comparison card: a name, a model line and a short table of rows. */
 export default defineBlock({
   type: 'spec_card',
-  purpose: 'A comparison card for one product tier: a label, a name, a model line and a short table of rows, shown under a media-and-text section in the default and webside designs (ekfyseosfyteias does not draw it). Add one per tier.',
+  purpose: 'A comparison card for one product tier: a label, a name, a model line and a short table of rows, shown under a media-and-text section. Add one per tier.',
   version: 1,
   kinds: ['block'],
   schema: z.object({

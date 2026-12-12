@@ -52,9 +52,9 @@ const header = () => menu(node('header_menu', {}, {
 }))
 
 const footer = () => menu(node('footer_menu', {}, {
-  company: node('footer_column', { label: 'Εταιρεία', icon: 'i-heroicons-building-storefront' }, {
+  company: node('footer_column', { label: 'Εταιρεία' }, {
     about: link({ label: 'Σχετικά', page: 'about' }),
-    privacy: link({ label: 'Απόρρητο', contentPage: 'privacy' }),
+    privacy: link({ label: 'Απόρρητο', contentPage: 'privacy', icon: 'i-heroicons-lock-closed' }),
   }),
   details: node('footer_column', { label: 'Στοιχεία', showsMerchantIdentity: true }, {
     contact: link({ label: 'Επικοινωνία', route: '/contact' }),
@@ -103,7 +103,7 @@ describe('navigationItems', () => {
   it('gives the footer its columns with their links', () => {
     expect(menus(footer(), everything)).toEqual({
       footer: [
-        { label: 'Εταιρεία', icon: 'i-heroicons-building-storefront', children: [{ label: 'Σχετικά', to: '/about' }, { label: 'Απόρρητο', to: '/privacy-policy' }] },
+        { label: 'Εταιρεία', children: [{ label: 'Σχετικά', to: '/about' }, { label: 'Απόρρητο', to: '/privacy-policy', icon: 'i-heroicons-lock-closed' }] },
         { label: 'Στοιχεία', showsMerchantIdentity: true, children: [{ label: 'Επικοινωνία', to: '/contact' }] },
       ],
     })

@@ -30,8 +30,8 @@ const { state } = vi.hoisted(() => ({
 }))
 
 mockNuxtImport('useFooterNavigation', () => () => ({
-  primary: computed(() => [{ label: 'Κατάστημα', children: [{ label: 'Όλα', to: '/products' }] }]),
-  secondary: computed(() => [{ label: 'Όροι χρήσης', to: '/terms-of-use' }]),
+  primary: computed(() => [{ label: 'Κατάστημα', children: [{ label: 'Όλα', to: '/products', icon: 'i-heroicons-shopping-bag' }, { label: 'Προσφορές', to: '/offers' }] }]),
+  secondary: computed(() => [{ label: 'Όροι χρήσης', to: '/terms-of-use', icon: 'i-heroicons-lock-closed' }, { label: 'Απόρρητο', to: '/privacy-policy' }]),
 }))
 mockNuxtImport('useMerchantIdentity', () => () => ({
   identity: computed(() => state.identity),
@@ -89,6 +89,19 @@ describe('Chrome/Footer', () => {
     finally {
       await i18n.setLocale('el')
     }
+  })
+
+  it('draws the icon a link was given, in the shop column and in both rows of legal links', async () => {
+    const wrapper = await mountFooter()
+    // The legal links are drawn twice: the desk row and the phone's collapsible, closed until opened.
+    await wrapper.findAll('button').find(candidate => candidate.text() === 'Εταιρεία & όροι')!.trigger('click')
+    await nextTick()
+
+    const iconOf = (href: string) => wrapper.findAll(`a[href="${href}"]`).map(link => link.find('.iconify').exists())
+    expect(iconOf('/products')).toEqual([true])
+    expect(iconOf('/offers')).toEqual([false])
+    expect(iconOf('/terms-of-use')).toEqual([true, true])
+    expect(iconOf('/privacy-policy')).toEqual([false, false])
   })
 
   it('makes the seller reachable by phone and email', async () => {
