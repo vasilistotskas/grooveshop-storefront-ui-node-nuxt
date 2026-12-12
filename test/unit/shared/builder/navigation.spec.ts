@@ -184,6 +184,7 @@ describe('the nav_link block', () => {
     ['a route that is not built in', { label: 'x', to: { route: '/cart' } }],
     ['an http URL', { label: 'x', to: { href: 'http://example.com' } }],
     ['a typed path', { label: 'x', to: '/blog' }],
+    ['a content page slug Django would not index', { label: 'x', to: { ref: { kind: 'contentPage', id: 'a'.repeat(65) } } }],
     ['an empty label', { label: '', to: { route: '/blog' } }],
   ])('is refused with %s', (_, settings) => {
     expect(registry.get('nav_link')!.schema.safeParse(settings).success).toBe(false)
@@ -197,7 +198,7 @@ describe('the nav_link block', () => {
     ['a blog post', { ref: { kind: 'blogPost', id: 4 } }],
     ['a blog category', { ref: { kind: 'blogCategory', id: 5 } }],
     ['a page type', { ref: { kind: 'page', id: 'about' } }],
-    ['a content page with a long slug', { ref: { kind: 'contentPage', id: 'a'.repeat(255) } }],
+    ['a content page with a slug of the longest length Django indexes', { ref: { kind: 'contentPage', id: 'a'.repeat(64) } }],
   ])('accepts a link to %s', (_, link) => {
     expect(registry.get('nav_link')!.schema.safeParse({ label: 'x', to: link }).success).toBe(true)
   })

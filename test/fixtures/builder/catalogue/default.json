@@ -1,5 +1,5 @@
 {
-  "hash": "df8425d9f978ed00",
+  "hash": "e42462e451029793",
   "blocks": [
     {
       "type": "blog_categories",
@@ -856,7 +856,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -2064,7 +2064,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -2461,7 +2461,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -3014,7 +3014,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -4729,7 +4729,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },

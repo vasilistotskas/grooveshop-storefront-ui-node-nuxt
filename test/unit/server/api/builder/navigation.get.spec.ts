@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import handler from '~~/server/api/builder/navigation.get'
+import { moveBuilderEpoch } from '~~/server/utils/builderDocumentPurge'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse, log } from '~~/test/helpers/nitro'
 
@@ -33,10 +34,13 @@ const FOOTER = group('footer', node('footer_menu', {}, {
   shop: node('footer_column', { label: 'Κατάστημα' }, { all: node('nav_link', { label: 'Όλα', route: '/products' }) }),
 }))
 
-function serve(options: { groups?: Record<string, unknown>, pages?: string[], contentPages?: string[] | 'down', slugs?: Record<string, Record<string, string>> } = {}) {
-  const { groups = { header: HEADER, footer: FOOTER }, pages = ['about'], contentPages = ['terms'], slugs = {} } = options
-  backend.reply(({ path }) => {
-    if (path.endsWith('/builder/link-targets')) return slugs
+function serve(options: { groups?: Record<string, unknown>, pages?: string[], contentPages?: string[] | 'down', slugs?: Record<string, Record<string, string>>, whileReadingSlugs?: () => Promise<void> } = {}) {
+  const { groups = { header: HEADER, footer: FOOTER }, pages = ['about'], contentPages = ['terms'], slugs = {}, whileReadingSlugs } = options
+  backend.reply(async ({ path }) => {
+    if (path.endsWith('/builder/link-targets')) {
+      await whileReadingSlugs?.()
+      return slugs
+    }
     if (path.endsWith('/builder/published')) {
       return { release: 4, locale: 'el', theme: null, groups, pages: pages.map(key => ({ key, kind: 'template', updatedAt: '2026-11-01T10:00:00Z' })) }
     }
@@ -119,6 +123,23 @@ describe('GET /api/builder/navigation', () => {
 
       expect(backend.requests.filter(request => request.path.endsWith('/builder/link-targets')).map(request => request.query)).toEqual([{ product: '2,99', category: '3' }])
       expect(backend.requests.some(request => request.path === `${API}/content-page`)).toBe(false)
+    })
+
+    // The purge Django sends when a linked product changes drops the slugs,
+    // moves the builder epoch, then the menus: a render that read the slugs
+    // before that must not be stored.
+    it('is answered no-store when a builder purge landed while it was read, so the old slug is not stored', async () => {
+      serve({ groups: { header: records }, slugs: { product: { 2: 'old-slug' } }, whileReadingSlugs: () => moveBuilderEpoch('shop.test') })
+
+      const response = await get()
+
+      expect(response.headers.get('cache-control')).toBe('no-store')
+    })
+
+    it('is answered as a cached route answers when no purge landed', async () => {
+      serve({ groups: { header: records }, slugs: { product: { 2: 'mini-powerbank' } } })
+
+      expect((await get()).headers.get('cache-control')).not.toBe('no-store')
     })
 
     it('fails instead of answering a menu without them when the slugs cannot be read', async () => {

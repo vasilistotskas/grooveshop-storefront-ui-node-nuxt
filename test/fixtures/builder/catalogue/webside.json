@@ -1,5 +1,5 @@
 {
-  "hash": "0bdbd9588fc1601b",
+  "hash": "ab1dac88fba9c92b",
   "blocks": [
     {
       "type": "about_content",
@@ -888,7 +888,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -2096,7 +2096,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -2493,7 +2493,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -3046,7 +3046,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -4761,7 +4761,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },

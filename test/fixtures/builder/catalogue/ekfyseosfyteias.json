@@ -1,5 +1,5 @@
 {
-  "hash": "8b7c80260f92b41c",
+  "hash": "2622c94cf8c60fc0",
   "blocks": [
     {
       "type": "blog_categories",
@@ -856,7 +856,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -2118,7 +2118,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -2515,7 +2515,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -3068,7 +3068,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -3450,7 +3450,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -5108,7 +5108,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 255,
+                            "maxLength": 64,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },

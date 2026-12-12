@@ -12,14 +12,23 @@
  * away. If a read fails the route fails instead of answering a menu that
  * would hide the wrong links, and a failure is never cached.
  *
+ * A render that read records before a builder purge dropped them is answered
+ * `no-store` and so not stored (`watchBuilderEpoch`), as a page is: the purge
+ * names the group when a linked record changes, and the next render must read
+ * Django.
+ *
  * Cached as the handler named `builderChrome`, which Django's purge after a
  * release names (`src/builder/cache_surfaces.py`, the `builder` surface); the key
  * carries the store, the language and the epoch a release moves.
  */
 export default defineCachedRoute(async (event): Promise<NavigationItems> => {
   try {
-    const published = await readPublishedSummary(requestTenantHost(event), requestLocale(event))
-    return await builderNavigationOf(event, published.groups)
+    const tenantHost = requestTenantHost(event)
+    const purged = await watchBuilderEpoch(tenantHost)
+    const published = await readPublishedSummary(tenantHost, requestLocale(event))
+    const navigation = await builderNavigationOf(event, published.groups)
+    if (await purged()) event.res.headers.set('Cache-Control', 'no-store')
+    return navigation
   }
   catch (error) {
     return handleError(event, error)

@@ -45,7 +45,7 @@ const link = () => z.union([
       z.strictObject({ kind: z.literal('blogCategory'), id: recordId() }),
       z.strictObject({ kind: z.literal('blogPost'), id: recordId() }),
       z.strictObject({ kind: z.literal('page'), id: z.string().min(1).max(64) }),
-      z.strictObject({ kind: z.literal('contentPage'), id: z.string().min(1).max(255).regex(/^[-a-zA-Z0-9_]+$/) }),
+      z.strictObject({ kind: z.literal('contentPage'), id: z.string().min(1).max(64).regex(/^[-a-zA-Z0-9_]+$/) }),
     ]),
   }),
 ]).meta({ [LINK_SCHEMA_MARKER]: true })
