@@ -4,6 +4,8 @@ export interface ElementParts {
   separator: SeparatorElementProps
   alert: AlertElementProps
   avatar: AvatarElementProps
+  button: ButtonElementProps
+  image: ImageElementProps
 }
 
 /** What a section's look gives each element where its part leaves a setting out. */
@@ -12,6 +14,35 @@ export interface ElementLooks {
   separator: SeparatorElementLook
   alert: AlertElementLook
   avatar: AvatarElementLook
+  button: ButtonElementLook
+  /** A picture takes the room it is given: nothing of a look to dress. */
+  image: undefined
 }
 
 export type ElementType = keyof ElementParts
+
+/** One element of an `element_group`, as `sectionProps` hands it (`itemList`): its type and its part. */
+export type ElementItem = { [T in ElementType]: { type: T, part: ElementParts[T] } }[ElementType]
+
+/** An `element_group` part as its section receives it (`sectionProps`). */
+export interface ElementGroupProps {
+  /** The part's node id, given by `sectionProps` for canvas marking. */
+  nodeId?: string
+  elements?: ElementItem[]
+}
+
+/**
+ * What an open slot dresses each element type with where the merchant chose
+ * nothing: the store's secondary colour, a subtle fill, a size to read at a
+ * glance. A section whose ground is not the page's holds the slot in the
+ * scheme of that ground instead (`colorSchemeClass`), so the same looks read on
+ * it as on a band of the page.
+ */
+export const ELEMENT_GROUP_LOOKS: ElementLooks = {
+  badge: { color: 'secondary', variant: 'subtle', size: 'lg' },
+  separator: { color: 'neutral', size: 'xs', type: 'solid', orientation: 'horizontal', position: 'center' },
+  alert: { color: 'secondary', variant: 'subtle' },
+  avatar: { color: 'neutral', size: 'xl' },
+  button: { color: 'secondary', variant: 'outline', size: 'lg' },
+  image: undefined,
+}

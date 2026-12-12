@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUILDER_SCHEMATICS, BUILDER_SCHEMATIC_VIEW } from '~/utils/builderSchematics'
 import { builderLibraryOffers } from '~/utils/builderWorkingCopy'
+import { staticChildId } from '~~/shared/builder/staticParts'
 import { BUILDER_EDITOR_GROUPS } from '~~/shared/constants/builderEditor'
 import type { BuilderNode } from '~~/shared/types/builder'
 import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
@@ -13,7 +14,8 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * itself runs) has a schematic, there is none for a block it never offers,
  * and every shape stays inside the canvas.
  *
- * "Somewhere" is every design, every kind of document at the top, and inside
+ * "Somewhere" is every design, every kind of document at the top, inside an
+ * open slot (a static part that takes children), and inside
  * every node that takes children, down to the deepest level a document
  * nests: a section holding each child it allows, which holds each of its own.
  */
@@ -30,10 +32,18 @@ const nestings = sections.flatMap(section => section.children.allowed.flatMap((c
     return { draft: { sections: { s: { ...nodeOf(section.type), blocks: { c: child }, blockOrder: ['c'] } }, order: ['s'] }, i18n: {} }
   })
 }))
+/** A copy holding a section with one static part that takes children (an open slot), and the id of that part. */
+const slots = sections.flatMap(section => Object.entries(section.static)
+  .filter(([, type]) => blocks.get(type)!.children.allowed.length > 0)
+  .map(([slot, type]): { copy: BuilderWorkingCopy, partId: string } => {
+    const partId = staticChildId('s', slot)
+    return { copy: { draft: { sections: { s: { ...nodeOf(section.type), blocks: { [partId]: nodeOf(type) }, blockOrder: [partId] } }, order: ['s'] }, i18n: {} }, partId }
+  }))
 const empty: BuilderWorkingCopy = { draft: { sections: {}, order: [] }, i18n: {} }
 const offered = [...new Set(designs.flatMap(design => [
   ...documentKeys.flatMap(key => builderLibraryOffers(empty, key, {}, blocks, () => true, design)),
   ...nestings.flatMap(copy => ['s', 'c'].flatMap(parentId => builderLibraryOffers(copy, 'page:any', { parentId }, blocks, () => true, design))),
+  ...slots.flatMap(({ copy, partId }) => builderLibraryOffers(copy, 'page:any', { parentId: partId }, blocks, () => true, design)),
 ]).map(({ definition }) => definition.type))].sort()
 
 describe('the library\'s schematics', () => {

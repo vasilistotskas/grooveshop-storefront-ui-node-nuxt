@@ -1,0 +1,36 @@
+<script lang="ts" setup>
+/**
+ * An open slot: the `element_group` part of a section, drawn as a wrapping row
+ * of its elements in the order the merchant gave them, each by
+ * `PageSection/Element`. Nothing is drawn while it holds no element that draws
+ * something (`useElementGroup`) or while it is hidden (the section then
+ * receives no part at all), so a section that offers a slot is the page it was
+ * until an element is added and given something to show. Each type is dressed
+ * by `ELEMENT_GROUP_LOOKS` where the merchant chose nothing; the section's own
+ * markup around the slot, and any class on it, are the section's.
+ */
+const props = defineProps<{
+  group: ElementGroupProps | undefined
+}>()
+
+const read = useElementGroup()
+const elements = computed(() => read(props.group))
+const mark = useBuilderPartMark()
+const looks = ELEMENT_GROUP_LOOKS
+</script>
+
+<template>
+  <div
+    v-if="elements.length"
+    v-bind="mark(group)"
+    class="flex flex-wrap items-center gap-3"
+  >
+    <PageSectionElement
+      v-for="item in elements"
+      :key="item.part.nodeId"
+      :type="item.type"
+      :part="item.part"
+      :look="looks[item.type]"
+    />
+  </div>
+</template>

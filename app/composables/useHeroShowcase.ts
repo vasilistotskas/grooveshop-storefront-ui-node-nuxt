@@ -11,6 +11,8 @@ export interface HeroShowcaseInput {
   /** The `button` parts (`hero_showcase`'s `static`). */
   primaryButton?: ButtonElementProps
   secondaryButton?: ButtonElementProps
+  /** The `element_group` part (`hero_showcase`'s `static`): the elements a merchant added. */
+  extras?: ElementGroupProps
   product?: ResolvedRef<ProductCard>
 }
 
@@ -24,6 +26,7 @@ export interface HeroShowcaseInput {
  * A store without a catalogue gets no search and no product.
  */
 export function useHeroShowcase(props: HeroShowcaseInput) {
+  const groupElements = useElementGroup()
   const imageElement = useImageElement()
   const searchElement = useSearchElement()
   const buttonElement = useButtonElement()
@@ -67,11 +70,14 @@ export function useHeroShowcase(props: HeroShowcaseInput) {
   const hasHeading = computed(() => !!(props.heading || props.headingAccent))
   const hasCopy = computed(() => hasHeading.value || !!props.eyebrow || !!props.subheading)
 
+  /** Whether the slot holds an element that draws something. */
+  const hasExtras = computed(() => groupElements(props.extras).length > 0)
+
   /** The right-hand column exists only when it holds something. */
   const twoColumns = computed(() => !!shown.value || !!spotlight.value)
 
   /** A hero with nothing to show is not a band. */
-  const hasContent = computed(() => hasCopy.value || twoColumns.value || !!search.value || buttons.value.length > 0)
+  const hasContent = computed(() => hasCopy.value || twoColumns.value || !!search.value || buttons.value.length > 0 || hasExtras.value)
 
   return { picture, shown, alt, linkName, pictureLink, spotlight, search, buttons, hasHeading, hasCopy, twoColumns, hasContent }
 }

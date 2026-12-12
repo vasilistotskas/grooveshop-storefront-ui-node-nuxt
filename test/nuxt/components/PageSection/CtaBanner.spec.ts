@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
 import CtaBanner from '~/components/PageSection/CtaBanner.vue'
@@ -92,6 +92,49 @@ describe('PageSection/CtaBanner', () => {
 
   it('renders nothing without a heading, a description or a button', async () => {
     const wrapper = await mountBanner({ primaryButton: { label: 'Αγόρασε' } })
+
+    expect(wrapper.find('section').exists()).toBe(false)
+  })
+
+  it('draws the elements of its open slot under the copy, and is a band for them alone', async () => {
+    const extras: ElementGroupProps = { nodeId: 'ask-extras', elements: [{ type: 'badge', part: { nodeId: 'e1', label: 'Νέο' } }] }
+
+    const withCopy = await mountBanner({ heading: 'Δωρεάν αποστολή', extras })
+    await vi.waitFor(() => expect(withCopy.find('[data-slot="base"]').exists()).toBe(true))
+    expect(withCopy.get('[data-slot="base"]').text()).toBe('Νέο')
+    expect(withCopy.get('h2').element.parentElement!.contains(withCopy.get('[data-slot="base"]').element)).toBe(true)
+
+    const alone = await mountBanner({ extras })
+    await vi.waitFor(() => expect(alone.find('[data-slot="base"]').exists()).toBe(true))
+    expect(alone.find('section').exists()).toBe(true)
+  })
+
+  it('holds the elements of its slot in the scheme of an operator colour band, as the copy is', async () => {
+    const extras: ElementGroupProps = { nodeId: 'ask-extras', elements: [{ type: 'badge', part: { nodeId: 'e1', label: 'Νέο' } }] }
+    const slot = async (props: Record<string, unknown>) => {
+      const wrapper = await mountBanner({ heading: 'Δωρεάν αποστολή', extras, ...props })
+      await vi.waitFor(() => expect(wrapper.find('[data-slot="base"]').exists()).toBe(true))
+      return wrapper.get('[data-slot="base"]').element.parentElement!.classList
+    }
+
+    expect(await slot({ backgroundColor: '#1F2937' })).toContain('dark')
+    expect(await slot({ backgroundColor: '#FFF7ED' })).toContain('light')
+    const onPage = await slot({})
+    expect([onPage.contains('dark'), onPage.contains('light')]).toEqual([false, false])
+  })
+
+  it('is a band for a finished button alone in its slot, as the unfinished one is not', async () => {
+    const wrapper = await mountBanner({ extras: { nodeId: 'ask-extras', elements: [{ type: 'button', part: { nodeId: 'e1', label: 'Αγορές', to: '/products' } }] } })
+
+    await vi.waitFor(() => expect(wrapper.find('a[href="/products"]').exists()).toBe(true))
+    expect(wrapper.find('section').exists()).toBe(true)
+  })
+
+  it.each([
+    ['holds nothing', { nodeId: 'ask-extras' }],
+    ['holds elements that draw nothing yet', { nodeId: 'ask-extras', elements: [{ type: 'badge', part: { nodeId: 'e1' } }, { type: 'button', part: { nodeId: 'e2', label: 'Αγορές' } }] }],
+  ] satisfies Array<[string, ElementGroupProps]>)('is no band while its slot %s and it has no copy or button', async (_state, extras) => {
+    const wrapper = await mountBanner({ extras })
 
     expect(wrapper.find('section').exists()).toBe(false)
   })
