@@ -35,8 +35,11 @@ describe.each(Object.entries(BUILDER_ELEMENTS))('the %s element', (type, element
   // As a set: the block lists the values in the order a merchant reads them, the type in its own.
   it.each(mapped('choice'))('offers for %s exactly the values the component\'s type lists', (name) => {
     const setting = unwrapped(definition.schema.shape[name] as ZodType)
-    const offered = setting.def.type === 'enum' ? (setting as unknown as { options: string[] }).options : undefined
-    expect(offered?.toSorted()).toEqual(componentProps.get(name)?.values?.toSorted())
+    const offered = setting.def.type === 'enum' ? (setting as unknown as { options: string[] }).options : []
+    const listed = componentProps.get(name)?.values ?? []
+    // A choice is an enum of the values the type lists: a mapping to a prop that lists none (a boolean, a text) is no choice.
+    expect(listed).not.toEqual([])
+    expect(offered.toSorted()).toEqual(listed.toSorted())
   })
 
   it.each(mapped('media'))('keeps %s a picture of the media library the component takes as an address', (name) => {

@@ -109,7 +109,9 @@ describe('what a store renders, over the real tree', () => {
   })
 
   it('reaches every element from every view', () => {
-    for (const view of ['default', 'ekfyseosfyteias', 'webside']) expect(reaches(view, 'components/PageSection/Element/Avatar.vue')).toBe(true)
+    const elements = ['Alert', 'Avatar', 'Badge', 'Separator'].map(name => `components/PageSection/Element/${name}.vue`)
+
+    for (const view of ['default', 'ekfyseosfyteias', 'webside']) expect(elements.map(file => reaches(view, file))).toEqual([true, true, true, true])
   })
 
   it('reaches a chrome or section variant from its schema only', () => {

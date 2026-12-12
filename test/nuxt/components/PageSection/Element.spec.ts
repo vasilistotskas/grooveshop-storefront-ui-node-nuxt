@@ -9,6 +9,7 @@ import { setTenant } from '~~/test/helpers/tenant'
  * Every element draws as the Nuxt UI component its type maps to, in every
  * design of the platform, inside a section that holds it and gives it its look.
  */
+const PLATFORM_PATH = 'https://assets.platform.test/media_stream-image'
 const BADGE_LOOK: BadgeElementLook = { color: 'neutral', variant: 'subtle', size: 'sm' }
 const SEPARATOR_LOOK: SeparatorElementLook = { color: 'neutral', size: 'xs', type: 'solid', orientation: 'horizontal', position: 'center' }
 const ALERT_LOOK: AlertElementLook = { color: 'info', variant: 'soft' }
@@ -30,7 +31,8 @@ describe.each([
   ['ekfyseosfyteias', 'ekfyseosfyteias'],
 ])('an element in %s', (_design, schemaName) => {
   beforeEach(() => {
-    setTenant({ schemaName })
+    useRuntimeConfig().public.mediaStreamPath = PLATFORM_PATH
+    setTenant({ schemaName, assetsDomain: '' })
   })
 
   it('draws a badge with its label, its icon and its look', async () => {
@@ -40,7 +42,7 @@ describe.each([
     const badge = wrapper.get('[data-slot="base"]')
     expect(badge.text()).toBe('Νέο')
     expect(badge.find('[data-slot="leadingIcon"]').exists()).toBe(true)
-    expect(badge.classes().join(' ')).toContain('ring-success/25')
+    expect(wrapper.findComponent({ name: 'UBadge' }).props()).toMatchObject({ color: 'success', variant: 'subtle', size: 'sm' })
   })
 
   it('draws a badge\'s icon after its label when it is set to trail', async () => {
@@ -55,7 +57,7 @@ describe.each([
 
     await vi.waitFor(() => expect(wrapper.find('[data-slot="root"]').exists()).toBe(true))
     expect(wrapper.get('[data-slot="label"]').text()).toBe('Ή')
-    expect(wrapper.get('[data-slot="border"]').classes()).toContain('border-dashed')
+    expect(wrapper.findComponent({ name: 'USeparator' }).props()).toMatchObject({ type: 'dashed', color: 'neutral', orientation: 'horizontal' })
   })
 
   it('draws an alert with its title, its description and its icon', async () => {
@@ -72,7 +74,8 @@ describe.each([
 
     await vi.waitFor(() => expect(wrapper.find('img').exists()).toBe(true))
     const image = wrapper.get('img')
-    expect(image.attributes('src')).toContain('media/shop_a/uploads/team/anna.jpg')
+    // Through the media service, from the platform origin (the store has no assets domain of its own), never the storefront's own.
+    expect(image.attributes('src')).toMatch(new RegExp(`^${PLATFORM_PATH}/media/shop_a/uploads/team/anna\\.jpg/`))
     expect(image.attributes('alt')).toBe('Άννα')
   })
 
