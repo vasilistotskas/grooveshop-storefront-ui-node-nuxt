@@ -1,3 +1,10 @@
+## [3.375.5](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.375.4...v3.375.5) (2026-12-12)
+
+
+### Bug Fixes
+
+* **app:** keep the server-rendered page when the app cannot start ([#618](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/618)) ([abc7006](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/abc7006b1fffd6e576d1f9217f22cf098ff63a55)), closes [#609](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/609) [#609](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/609)
+
 ## [3.375.4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.375.3...v3.375.4) (2026-12-11)
 
 
