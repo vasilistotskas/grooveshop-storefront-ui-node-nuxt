@@ -125,6 +125,20 @@ export const componentRegistry: Record<string, ReturnType<typeof defineAsyncComp
 }
 
 /**
+ * The element registry: the component that draws each element block
+ * (`scripts/builder/elements.ts`), by the block's type. Every design draws
+ * every element, so there are no variants: a design dresses one through the
+ * look its section gives it (`PageSection/Element`). Each is its own lazy
+ * chunk and reads its part through its `use<Type>Element` composable.
+ */
+export const elementRegistry: Record<ElementType, ReturnType<typeof defineAsyncComponent>> = {
+  badge: defineAsyncComponent(() => import('~/components/PageSection/Element/Badge.vue')),
+  separator: defineAsyncComponent(() => import('~/components/PageSection/Element/Separator.vue')),
+  alert: defineAsyncComponent(() => import('~/components/PageSection/Element/Alert.vue')),
+  avatar: defineAsyncComponent(() => import('~/components/PageSection/Element/Avatar.vue')),
+}
+
+/**
  * Resolve a section component with the tenant-variant fallback chain:
  * ``<type>@<tenantSchema>`` → ``<type>`` → undefined (skipped by the
  * Renderer). The section's ``component_type`` stays generic in the

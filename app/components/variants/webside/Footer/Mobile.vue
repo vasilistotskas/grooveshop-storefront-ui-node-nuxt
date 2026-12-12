@@ -8,8 +8,7 @@ const mark = useBuilderMark()
 // nothing, so there every panel starts open and its links can be picked too.
 const onCanvas = useBuilderSurface() === 'canvas'
 
-// The label alone, as the board draws the bars: no leading icon. The
-// columns keep their icons for whoever else reads them.
+// The label alone, as the board draws the bars: no leading icon.
 const items = computed<AccordionItem[]>(() =>
   columns.value.map(column => ({ label: column.label })),
 )
@@ -81,6 +80,7 @@ const items = computed<AccordionItem[]>(() =>
                surface that is only ever rendered on phones. -->
           <UButton
             :label="link.label"
+            :icon="link.icon"
             :to="localePath(pathLocation(link.to))"
             class="font-medium"
             color="secondary"

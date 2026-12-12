@@ -145,6 +145,7 @@ const navItems = computed<NavigationMenuItem[]>(() => {
     return configured.map(item => ({
       ...mark(item),
       label: item.label,
+      icon: item.icon,
       to: item.to ? localePath(pathLocation(item.to)) : undefined,
       href: item.to ? undefined : item.href,
       target: item.href ? '_blank' : undefined,

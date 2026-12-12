@@ -6,7 +6,7 @@
  * The second argument is the block's `purpose` (what it looks like and when
  * to use it), which `defineBlock` requires: a person writes it, never the tool.
  *
- * The allowlist and the field each prop becomes are `elements.ts`; a theme
+ * The allowlist and the field each prop becomes are `elements.ts`; a choice
  * prop's values are read from the component's type as this build types it
  * (`nuxtUiProps.ts`). The draft is reviewed and committed like any block (its
  * text, its presets, an `upgrade` step when a later draft differs), never
@@ -36,11 +36,15 @@ function field(name: string, kind: ElementPropKind, prop: NuxtUiProp | undefined
     case 'link': return 'builderField.link()'
     case 'icon': return 'builderField.icon()'
     case 'boolean': return 'builderField.boolean()'
-    case 'theme':
+    case 'media': return `builderField.ref('media', { onMissing: 'empty' })`
+    case 'choice':
       if (!prop.values) throw new Error(`${element!.component}Props.${name} is not a list of values`)
       return `z.enum([${prop.values.map(value => `'${value}'`).join(', ')}])`
   }
 }
+
+/** A template literal of `text`, as the committed blocks write their purpose. */
+const template = (text: string) => `\`${text.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${')}\``
 
 const entries = Object.entries(element.props)
 const translatable = entries.filter(([, kind]) => kind.kind === 'text').map(([name]) => `'/${name}'`)
@@ -49,13 +53,13 @@ process.stdout.write(`import * as z from 'zod'
 
 /**
  * The \`U${element.component}\` element, drafted from Nuxt UI's \`${element.component}Props\` by
- * \`scripts/builder/draft-element.ts ${type}\` and reviewed: a ${type} wherever a
- * section has one, with the same settings everywhere. A setting left out draws
- * what the section around it draws.
+ * \`scripts/builder/draft-element.ts ${type}\` and reviewed: its settings are the
+ * same wherever a section holds it. A setting left out draws what the section
+ * around it draws.
  */
 export default defineBlock({
   type: '${type}',
-  purpose: ${JSON.stringify(purpose)},
+  purpose: ${template(purpose)},
   version: 1,
   kinds: ['block'],
   schema: z.object({

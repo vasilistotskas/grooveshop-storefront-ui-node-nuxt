@@ -15,7 +15,6 @@ export interface NavColumn {
   /** The node of the column in the store's footer document (`NavLink.nodeId`). */
   nodeId?: string
   label: string
-  icon?: string
   showsMerchantIdentity?: boolean
   children: NavLink[]
 }

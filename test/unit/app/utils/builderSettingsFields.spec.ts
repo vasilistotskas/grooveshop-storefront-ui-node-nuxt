@@ -3,7 +3,6 @@ import * as z from 'zod'
 import { defineBlock } from '~~/shared/builder/defineBlock'
 import { builderField } from '~~/shared/builder/fields'
 import { BUILDER_ICONS } from '~~/shared/builder/icons'
-import { NAVIGATION_ROUTES } from '~~/shared/constants/builder'
 import { BUILDER_TEXTAREA_MIN_LENGTH } from '~~/shared/constants/builderEditor'
 import {
   builderProblemSettingPath,
@@ -23,7 +22,6 @@ const block = defineBlock({
     heading: builderField.requiredText(200),
     body: builderField.text(BUILDER_TEXTAREA_MIN_LENGTH).optional(),
     surface: builderField.surface().optional(),
-    route: z.enum(NAVIGATION_ROUTES).optional(),
     columns: builderField.integer(1, 6).optional(),
     shade: builderField.number(0, 1).optional(),
     autoplayMs: z.union([z.literal(0), builderField.integer(3000, 15000)]).optional(),
@@ -45,7 +43,7 @@ const byPath = () => new Map(flattenSettingsFields(builderSettingsFields(block))
 describe('builderSettingsFields', () => {
   it('lists the settings in the order the schema declares them', () => {
     expect(builderSettingsFields(block).map(field => field.path)).toEqual([
-      'heading', 'body', 'surface', 'route', 'columns', 'shade', 'autoplayMs', 'marquee', 'backgroundColor',
+      'heading', 'body', 'surface', 'columns', 'shade', 'autoplayMs', 'marquee', 'backgroundColor',
       'icon', 'embedUrl', 'ctaLink', 'productId', 'images', 'content', 'prompt',
     ])
   })
@@ -56,7 +54,6 @@ describe('builderSettingsFields', () => {
     expect(fields.get('heading')).toMatchObject({ kind: 'text', pointer: '/heading', required: true, minLength: 1, maxLength: 200 })
     expect(fields.get('body')).toMatchObject({ kind: 'textarea', required: false })
     expect(fields.get('surface')).toMatchObject({ kind: 'choice', options: ['muted'] })
-    expect(fields.get('route')).toMatchObject({ kind: 'route', options: [...NAVIGATION_ROUTES] })
     expect(fields.get('columns')).toMatchObject({ kind: 'number', integer: true, min: 1, max: 6 })
     expect(fields.get('shade')).toMatchObject({ kind: 'number', integer: false, min: 0, max: 1 })
     expect(fields.get('autoplayMs')).toMatchObject({ kind: 'number', integer: true })

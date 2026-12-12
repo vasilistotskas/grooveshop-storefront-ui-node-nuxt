@@ -5,13 +5,14 @@ export interface FooterLink {
   nodeId?: string
   label: string
   to: string
+  /** A leading icon the store chose for the link (`nav_link`'s `icon`). */
+  icon?: string
 }
 
 export interface FooterLinkColumn {
   /** The node of the column in the store's footer menu (`NavColumn.nodeId`). */
   nodeId?: string
   label: string
-  icon?: string
   /** The store draws its seller details under this column (`NavigationColumn.shows_merchant_identity`). */
   showsMerchantIdentity?: boolean
   children: FooterLink[]

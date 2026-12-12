@@ -82,8 +82,6 @@ function populate(node: BuilderNode): BuilderNode {
 const NOT_DRAWN: Record<string, readonly string[]> = {
   // Webside draws the flat pictures and its one link, no slides (`editor.designSettings`).
   'webside:hero_carousel': ['hero_slide'],
-  // A design that reads no `specs` draws no comparison cards.
-  'ekfyseosfyteias:media_text': ['spec_card'],
 }
 
 /** Every id of a node and of all it holds, when its type is one of `types`: the nodes left out of the check. */
