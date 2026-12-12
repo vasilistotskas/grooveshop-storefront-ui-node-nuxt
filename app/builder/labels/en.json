@@ -3,6 +3,20 @@
     "about_content": {
       "label": "About us"
     },
+    "alert": {
+      "label": "Alert"
+    },
+    "avatar": {
+      "label": "Avatar",
+      "settings": {
+        "text": {
+          "help": "Drawn instead of the picture when there is none, such as the initials of a name."
+        }
+      }
+    },
+    "badge": {
+      "label": "Badge"
+    },
     "blog_categories": {
       "label": "Blog categories",
       "settings": {
@@ -150,6 +164,9 @@
     "search_bar": {
       "label": "Search"
     },
+    "separator": {
+      "label": "Separator"
+    },
     "spacer": {
       "label": "Spacer"
     },
@@ -227,6 +244,10 @@
     },
     "align": {
       "label": "Alignment"
+    },
+    "alt": {
+      "label": "Picture description",
+      "help": "Describes the picture to people who cannot see it. Empty: the description the picture has in the media library. With no picture and no text, the first letters of the description are drawn."
     },
     "answer": {
       "label": "Answer"
@@ -388,6 +409,10 @@
     "offers": {
       "label": "What it lists"
     },
+    "orientation": {
+      "label": "Direction",
+      "help": "Vertical: a line as tall as the box around it."
+    },
     "overlayOpacity": {
       "label": "Image shade"
     },
@@ -401,6 +426,10 @@
     },
     "placeholder": {
       "label": "Placeholder"
+    },
+    "position": {
+      "label": "Label position",
+      "help": "Where the label or the icon stands on the line."
     },
     "posts": {
       "label": "What it lists"
@@ -442,6 +471,9 @@
     "size": {
       "label": "Size"
     },
+    "src": {
+      "label": "Picture"
+    },
     "subheading": {
       "label": "Subheading"
     },
@@ -462,6 +494,13 @@
     },
     "to": {
       "label": "Link"
+    },
+    "trailing": {
+      "label": "Icon after the label",
+      "help": "Draws the icon after the label instead of before it."
+    },
+    "type": {
+      "label": "Line"
     },
     "value": {
       "label": "Value"
@@ -489,6 +528,15 @@
     }
   },
   "options": {
+    "orientation": {
+      "horizontal": "Horizontal",
+      "vertical": "Vertical"
+    },
+    "position": {
+      "start": "Start",
+      "center": "Centre",
+      "end": "End"
+    },
     "surface": {
       "default": "Basic",
       "muted": "Muted"
@@ -496,6 +544,11 @@
     "colorScheme": {
       "light": "Light",
       "dark": "Dark"
+    },
+    "type": {
+      "solid": "Solid",
+      "dashed": "Dashed",
+      "dotted": "Dotted"
     },
     "variant": {
       "thread": "Woven strip",
@@ -603,11 +656,15 @@
       "neutral": "Neutral"
     },
     "size": {
+      "3xs": "Smallest",
+      "2xs": "Tiny",
       "xs": "Extra small",
       "sm": "Small",
       "md": "Medium",
       "lg": "Large",
-      "xl": "Extra large"
+      "xl": "Extra large",
+      "2xl": "Huge",
+      "3xl": "Largest"
     }
   },
   "routes": {
