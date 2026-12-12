@@ -1,5 +1,5 @@
 {
-  "hash": "3d8ea8e3f0941c12",
+  "hash": "fc673676fd1ce65c",
   "blocks": [
     {
       "type": "blog_categories",
@@ -980,10 +980,10 @@
     },
     {
       "type": "contact_panel",
-      "version": 2,
-      "purpose": "The contact band of the ekfyseosfyteias design on a sage background: an eyebrow, a heading and an intro text, the store's phone as a large headline with its email, the address and the opening hours beside them, and a hint line. The details come from the store's own settings. Use it as the body of that design's contact page.",
+      "version": 3,
+      "purpose": "The contact band of the ekfyseosfyteias design on a sage background: an eyebrow, a heading and an intro text, the store's phone as a large headline with its email, the address and the opening hours beside them, a hint line and a button to the contact page. The details come from the store's own settings. Use it as the body of that design's contact page.",
       "accepts": [
-        2
+        3
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1019,6 +1019,9 @@
       "limits": {},
       "children": {
         "allowed": []
+      },
+      "static": {
+        "primaryButton": "button"
       },
       "kinds": [
         "section"
@@ -1124,10 +1127,10 @@
     },
     {
       "type": "faq",
-      "version": 2,
-      "purpose": "Questions and answers as an accordion where one or several answers can be open, with the heading and subheading beside it on a desk and above it on a phone (a default heading shows when none is set). Use it for common questions on a product, shipping or home page.",
+      "version": 3,
+      "purpose": "Questions and answers as an accordion where one or several answers can be open, with the heading and subheading beside it on a desk and above it on a phone (a default heading shows when none is set), and, while no subheading is set, a line with a link to the contact page for what is not answered. Use it for common questions on a product, shipping or home page.",
       "accepts": [
-        2
+        3
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1160,13 +1163,16 @@
       "refs": {},
       "linkRefs": [],
       "limits": {
-        "maxBlocks": 30
+        "maxBlocks": 31
       },
       "children": {
         "allowed": [
           "faq_item"
         ],
         "maxDepth": 1
+      },
+      "static": {
+        "contactButton": "button"
       },
       "kinds": [
         "section"
@@ -4143,10 +4149,10 @@
     },
     {
       "type": "search_bar",
-      "version": 1,
+      "version": 2,
       "purpose": "The store's search field on a band of its own, with an optional title. Use it on a page that should invite a search; a store without a catalogue is not offered it.",
       "accepts": [
-        1
+        2
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -4167,6 +4173,9 @@
       "limits": {},
       "children": {
         "allowed": []
+      },
+      "static": {
+        "search": "search"
       },
       "kinds": [
         "section"

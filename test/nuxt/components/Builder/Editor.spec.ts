@@ -625,9 +625,13 @@ describe('editing the structure of a page', () => {
       const sent = api.callsTo(DRAFT_URL).at(-1)!.options.body.draft
       const added = sent.order.at(-1)
       expect(sent.order.slice(0, 3)).toEqual(['hero', 'grid', 'news'])
-      expect(sent.sections[added]).toMatchObject({ type: 'faq@2', settings: {} })
-      expect(sent.sections[added].blockOrder).toHaveLength(3)
-      expect(Object.values(sent.sections[added].blocks)[0]).toEqual({ type: 'faq_item@1', settings: { question: 'Η ερώτηση του πελάτη', answer: 'Η απάντησή σας.' } })
+      expect(sent.sections[added]).toMatchObject({ type: 'faq@3', settings: {} })
+      // Its three questions and the contact part, which the section makes with itself.
+      expect(sent.sections[added].blockOrder).toHaveLength(4)
+      const blocks = Object.entries<{ type: string }>(sent.sections[added].blocks)
+      expect(blocks.filter(([, block]) => block.type === 'faq_item@1')).toHaveLength(3)
+      expect(blocks.find(([id]) => id === `${added}-contactButton`)?.[1]).toEqual({ type: 'button@1', settings: {} })
+      expect(blocks.find(([, block]) => block.type === 'faq_item@1')?.[1]).toEqual({ type: 'faq_item@1', settings: { question: 'Η ερώτηση του πελάτη', answer: 'Η απάντησή σας.' } })
       await vi.waitFor(() => expect(useRoute().query.node).toBe(`template:home/${added}`))
       expect(document.querySelector('[role="dialog"]')).toBeNull()
     })

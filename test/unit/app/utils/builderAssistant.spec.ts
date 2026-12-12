@@ -4,6 +4,7 @@ import { defineBlock } from '~~/shared/builder/defineBlock'
 import { builderField } from '~~/shared/builder/fields'
 import { parseDocument } from '~~/shared/builder/document'
 import { BUILDER_DOCUMENT_NODE_ID } from '~~/shared/constants/builder'
+import { staticChildId } from '~~/shared/builder/staticParts'
 import { builderEditorBlocks } from '~/utils/builderEditorBlocks'
 import {
   applyBuilderAssistantChanges,
@@ -207,6 +208,54 @@ describe('the changes between the person\'s copy and the assistant\'s', () => {
     proposed.draft.sections.note!.blockOrder = ['q2']
 
     expect(builderAssistantChanges(current, proposed).map(change => change.id)).toEqual(['moved:q2'])
+  })
+
+  describe('a section\'s static parts', () => {
+    /** A page with a FAQ as its block holds it now: a question and its contact part. */
+    const withParts = (): BuilderWorkingCopy => {
+      const current = page()
+      current.draft.sections.list = node('faq@3', { heading: 'Ερωτήσεις' }, {
+        q1: node('faq_item@1', { question: 'Α;' }),
+        [staticChildId('list', 'contactButton')]: node('button@1', {}),
+      })
+      return current
+    }
+    const part = staticChildId('list', 'contactButton')
+
+    it('never takes a part out of a section that stays', () => {
+      const current = withParts()
+      const proposed = structuredClone(current)
+      const { [part]: _dropped, ...questions } = proposed.draft.sections.list!.blocks!
+      proposed.draft.sections.list!.blocks = questions
+      proposed.draft.sections.list!.blockOrder = ['q1']
+
+      expect(builderAssistantChanges(current, proposed)).toEqual([])
+    })
+
+    it('still names what happens to a part of a section that stays: its text, its hiding', () => {
+      const current = withParts()
+      const proposed = structuredClone(current)
+      proposed.draft.sections.list!.blocks![part] = { ...node('button@1', { label: 'Γράψε μας' }), disabled: true }
+
+      expect(builderAssistantChanges(current, proposed).map(change => change.id)).toEqual([`setting:${part}:label`, `visibility:${part}`])
+    })
+
+    it('makes a section\'s parts with the section: they are no changes of their own', () => {
+      const current = withParts()
+      const proposed = structuredClone(current)
+      const extra = staticChildId('extra', 'contactButton')
+      proposed.draft.sections.extra = node('faq@3', { heading: 'Νέο' }, { [extra]: { ...node('button@1', { label: 'Γράψε μας' }), disabled: true } })
+      proposed.draft.order = [...proposed.draft.order, 'extra']
+      proposed.i18n.en = { ...proposed.i18n.en, [extra]: { '/label': 'Write to us' } }
+
+      const changes = builderAssistantChanges(current, proposed)
+      expect(changes.map(change => change.id)).toEqual(['added:extra'])
+
+      const kept = applyBuilderAssistantChanges(current, proposed, changes)
+      expect(kept.draft.sections.extra!.blockOrder).toEqual([extra])
+      expect(kept.draft.sections.extra!.blocks![extra]).toEqual({ ...node('button@1', { label: 'Γράψε μας' }), disabled: true })
+      expect(kept.i18n.en![extra]).toEqual({ '/label': 'Write to us' })
+    })
   })
 
   it('lists the nodes the changes touch, for the preview to outline', () => {
