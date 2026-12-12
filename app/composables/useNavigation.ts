@@ -3,7 +3,9 @@
  * header, mobile and footer group documents of the current release,
  * `/api/builder/navigation`).
  *
- * The payload only carries slots an operator has CONFIGURED — missing
+ * The route has already hidden what leads nowhere (`navigationItems`: a
+ * page, a record or a feature the store no longer has), so these are drawn
+ * as they come. The payload only carries slots an operator has CONFIGURED — missing
  * slots resolve to ``null`` here, and each chrome consumer falls back
  * to its code-level menu (``useFooterLinks``, BurgerMenu's
  * ``primaryItems``), so an unconfigured tenant keeps the platform
@@ -28,17 +30,6 @@ export function useNavigation() {
   // there on why `useNuxtApp().$i18n` is not the context-free
   // alternative it appears to be.
   const { locale } = useI18n({ useScope: 'global' })
-  // Operator links are gated exactly as the pages gate themselves
-  // (shared/utils/gatedRoutes.ts): a link to /offers on a store with
-  // promotions off, or to /products with the catalogue switched off, is
-  // a 404 the store would advertise on every page. The rows are not
-  // touched — the operator's menu stays as they built it, and the link
-  // reappears the moment the feature is switched on.
-  const tenantStore = useTenantStore()
-  const blocked = computed(() => blockedFeaturePaths(tenantStore.config))
-  const serving = (link: NavLink) =>
-    !link.to || !isFeaturePathBlocked(link.to, blocked.value)
-
   const { data, error } = useApi<NavigationItems>(
     '/api/builder/navigation',
     {
@@ -59,8 +50,8 @@ export function useNavigation() {
   const flatSlot = (slot: 'header' | 'mobile') =>
     computed<NavLink[] | null>(() => {
       if (failed.value) return []
-      const kept = (items.value?.[slot] ?? []).filter(serving)
-      return kept.length > 0 ? kept : null
+      const links = items.value?.[slot] ?? []
+      return links.length > 0 ? links : null
     })
 
   const headerItems = flatSlot('header')
@@ -75,15 +66,8 @@ export function useNavigation() {
 
   const footerColumns = computed<NavColumn[] | null>(() => {
     if (failed.value) return []
-    // A column emptied by the gate goes with its links: a bare heading
-    // is noise, and the storefront's own contract requires children.
-    const kept = (items.value?.footer ?? [])
-      .map(column => ({
-        ...column,
-        children: column.children.filter(serving),
-      }))
-      .filter(column => column.children.length > 0)
-    return kept.length > 0 ? kept : null
+    const columns = items.value?.footer ?? []
+    return columns.length > 0 ? columns : null
   })
 
   return { headerItems, footerColumns, mobileLinks }

@@ -17,11 +17,11 @@ beforeEach(() => {
   api.routes({ '/api/builder/link-labels': { product: { 42: { label: 'Φορτιστής 20W', active: true } } } })
 })
 
-async function mount(value: unknown, disabled = false) {
+async function mount(value: unknown, { disabled = false, required = false } = {}) {
   const updates: unknown[] = []
   const wrapper = await mountSuspended(defineComponent({
     render: () => h(UApp, null, {
-      default: () => h(BuilderLinkField, { label: 'Σύνδεσμος κουμπιού', value, disabled, onUpdate: (next: unknown) => updates.push(next) }),
+      default: () => h(BuilderLinkField, { label: 'Σύνδεσμος κουμπιού', value, required, disabled, onUpdate: (next: unknown) => updates.push(next) }),
     }),
   }))
   await flushPromises()
@@ -68,8 +68,28 @@ describe('BuilderLinkField', () => {
   })
 
   it('lets nothing change when disabled', async () => {
-    const { wrapper } = await mount({ href: 'https://example.com' }, true)
+    const { wrapper } = await mount({ href: 'https://example.com' }, { disabled: true })
 
     expect(named(wrapper, 'Εξωτερική διεύθυνση: Σύνδεσμος κουμπιού').attributes('disabled')).toBeDefined()
+  })
+
+  describe('the kinds of link offered', () => {
+    const offered = async (required: boolean) => {
+      const { wrapper } = await mount({ route: '/products' }, { required })
+      await named(wrapper, 'Πού οδηγεί: Σύνδεσμος κουμπιού').trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      return [...document.querySelectorAll('[role="option"]')].map(node => node.textContent?.trim())
+    }
+
+    it('offers "no link" for a link that may be left out', async () => {
+      expect(await offered(false)).toContain('Χωρίς σύνδεσμο')
+    })
+
+    it('does not offer "no link" for a link the setting cannot be left without', async () => {
+      const kinds = await offered(true)
+
+      expect(kinds).not.toContain('Χωρίς σύνδεσμο')
+      expect(kinds).toContain('Σελίδα του καταστήματος')
+    })
   })
 })

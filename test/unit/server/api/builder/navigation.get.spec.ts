@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import handler from '~~/server/api/builder/navigation.get'
+import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse, log } from '~~/test/helpers/nitro'
 
 /**
@@ -32,9 +33,10 @@ const FOOTER = group('footer', node('footer_menu', {}, {
   shop: node('footer_column', { label: 'Κατάστημα' }, { all: node('nav_link', { label: 'Όλα', route: '/products' }) }),
 }))
 
-function serve(options: { groups?: Record<string, unknown>, pages?: string[], contentPages?: string[] | 'down' } = {}) {
-  const { groups = { header: HEADER, footer: FOOTER }, pages = ['about'], contentPages = ['terms'] } = options
+function serve(options: { groups?: Record<string, unknown>, pages?: string[], contentPages?: string[] | 'down', slugs?: Record<string, Record<string, string>> } = {}) {
+  const { groups = { header: HEADER, footer: FOOTER }, pages = ['about'], contentPages = ['terms'], slugs = {} } = options
   backend.reply(({ path }) => {
+    if (path.endsWith('/builder/link-targets')) return slugs
     if (path.endsWith('/builder/published')) {
       return { release: 4, locale: 'el', theme: null, groups, pages: pages.map(key => ({ key, kind: 'template', updatedAt: '2026-11-01T10:00:00Z' })) }
     }
@@ -47,7 +49,10 @@ function serve(options: { groups?: Record<string, unknown>, pages?: string[], co
   })
 }
 
-const get = (locale = 'el') => callRoute(handler, { route, context: { locale }, headers: { 'x-forwarded-host': 'evil.example' } })
+/** The store the request is for, as `0.tenant.ts` leaves it: its features decide which pages a menu may link to. */
+const STORE = validTenantConfig('shop.test', { features: { ...validTenantConfig('shop.test').features, blog: true } })
+
+const get = (locale = 'el', tenant: unknown = STORE) => callRoute(handler, { route, context: { locale, tenant }, headers: { 'x-forwarded-host': 'evil.example' } })
 
 describe('GET /api/builder/navigation', () => {
   it('answers the release menus as the links and columns the chrome reads', async () => {
@@ -87,6 +92,56 @@ describe('GET /api/builder/navigation', () => {
 
     expect(body.header).toEqual([{ label: 'Προϊόντα', to: '/products' }])
     expect(body.footer).toEqual([{ label: 'Κατάστημα', children: [{ label: 'Όλα', to: '/products' }] }])
+  })
+
+  describe('a link to a record', () => {
+    const records = group('header', node('header_menu', {}, {
+      product: { type: 'nav_link@3', settings: { label: 'Powerbank', to: { ref: { kind: 'product', id: 2 } } } },
+      category: { type: 'nav_link@3', settings: { label: 'Κατηγορία', to: { ref: { kind: 'category', id: 3 } } } },
+      gone: { type: 'nav_link@3', settings: { label: 'Gone', to: { ref: { kind: 'product', id: 99 } } } },
+    }))
+
+    it('gives it the address the record has now, and hides one the store no longer has', async () => {
+      serve({ groups: { header: records }, slugs: { product: { 2: 'mini-powerbank' }, category: { 3: 'powerbank' } } })
+
+      const { body } = await get()
+
+      expect(body.header).toEqual([
+        { label: 'Powerbank', to: '/products/2/mini-powerbank' },
+        { label: 'Κατηγορία', to: '/products/category/3/powerbank' },
+      ])
+    })
+
+    it('asks Django for the slugs in one call, and reads the release only for links that name a page', async () => {
+      serve({ groups: { header: records }, slugs: { product: { 2: 'mini-powerbank' } } })
+
+      await get()
+
+      expect(backend.requests.filter(request => request.path.endsWith('/builder/link-targets')).map(request => request.query)).toEqual([{ product: '2,99', category: '3' }])
+      expect(backend.requests.some(request => request.path === `${API}/content-page`)).toBe(false)
+    })
+
+    it('fails instead of answering a menu without them when the slugs cannot be read', async () => {
+      backend.reply(({ path }) => path.endsWith('/builder/link-targets')
+        ? jsonResponse({ detail: 'down' }, 503)
+        : { release: 4, locale: 'el', theme: null, groups: { header: records }, pages: [] })
+
+      expect((await get()).status).toBeGreaterThanOrEqual(500)
+    })
+  })
+
+  it('hides a link to a page a switched-off feature takes away, whatever the release says, and a column left empty', async () => {
+    serve({ groups: { header: group('header', node('header_menu', {}, {
+      blog: node('nav_link', { label: 'Blog', route: '/blog' }),
+      contact: node('nav_link', { label: 'Επικοινωνία', route: '/contact' }),
+    })), footer: group('footer', node('footer_menu', {}, {
+      news: node('footer_column', { label: 'Νέα' }, { blog: node('nav_link', { label: 'Blog', route: '/blog' }) }),
+    })) } })
+
+    const { body } = await get('el', validTenantConfig('shop.test', { features: { ...STORE.features, blog: false } }))
+
+    expect(body.header).toEqual([{ label: 'Επικοινωνία', to: '/contact' }])
+    expect(body.footer).toEqual([])
   })
 
   it('has no key for a menu the store has not built, which the chrome reads as its built-in menu', async () => {

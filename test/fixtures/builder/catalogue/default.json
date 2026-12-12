@@ -1,5 +1,5 @@
 {
-  "hash": "207342b38a21238a",
+  "hash": "df8425d9f978ed00",
   "blocks": [
     {
       "type": "blog_categories",
@@ -856,7 +856,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 64,
+                            "maxLength": 255,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -2064,7 +2064,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 64,
+                            "maxLength": 255,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -2461,7 +2461,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 64,
+                            "maxLength": 255,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },
@@ -2806,10 +2806,10 @@
     },
     {
       "type": "nav_link",
-      "version": 2,
-      "purpose": "One entry of a menu or footer column: a label, pointing at a page of the store, a content page, a built-in route or an external https address, with an optional icon that only the default design's header menu draws. A link to an unpublished page is hidden.",
+      "version": 3,
+      "purpose": "One entry of a menu or footer column: a label, pointing at a built-in route, an external https address or a record of the store (a product, a category, a blog post, a blog category, a page type or a content page), with an optional icon that only the default design's header menu draws. A link to something that is gone, or that a switched-off store feature takes away, is hidden.",
       "accepts": [
-        2
+        3
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2864,71 +2864,191 @@
               "i-lucide-zap"
             ]
           },
-          "page": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 50
-          },
-          "contentPage": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 255,
-            "pattern": "^[-a-zA-Z0-9_]+$"
-          },
-          "route": {
-            "type": "string",
-            "enum": [
-              "/",
-              "/products",
-              "/blog",
-              "/contact",
-              "/offers",
-              "/gift-cards",
-              "/loyalty-program",
-              "/feedback"
-            ]
-          },
-          "href": {
-            "type": "string",
-            "maxLength": 1000,
-            "pattern": "^https:\\/\\/"
+          "to": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "href": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "pattern": "^https:\\/\\/"
+                  }
+                },
+                "required": [
+                  "href"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "route": {
+                    "type": "string",
+                    "enum": [
+                      "/",
+                      "/products",
+                      "/blog",
+                      "/contact",
+                      "/offers",
+                      "/gift-cards",
+                      "/loyalty-program",
+                      "/feedback",
+                      "/account/login",
+                      "/account/signup"
+                    ]
+                  }
+                },
+                "required": [
+                  "route"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "product"
+                          },
+                          "id": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "category"
+                          },
+                          "id": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "blogCategory"
+                          },
+                          "id": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "blogPost"
+                          },
+                          "id": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "page"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "contentPage"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 255,
+                            "pattern": "^[-a-zA-Z0-9_]+$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "x-builder-link": true
           }
         },
         "required": [
-          "label"
-        ],
-        "oneOf": [
-          {
-            "required": [
-              "page"
-            ]
-          },
-          {
-            "required": [
-              "contentPage"
-            ]
-          },
-          {
-            "required": [
-              "route"
-            ]
-          },
-          {
-            "required": [
-              "href"
-            ]
-          }
+          "label",
+          "to"
         ],
         "additionalProperties": false
       },
       "translatable": [
         "/label"
       ],
-      "refs": {
-        "/page": "page",
-        "/contentPage": "contentPage"
-      },
-      "linkRefs": [],
+      "refs": {},
+      "linkRefs": [
+        "/to"
+      ],
       "limits": {},
       "children": {
         "allowed": []
@@ -2940,7 +3060,9 @@
         {
           "id": "default",
           "settings": {
-            "route": "/"
+            "to": {
+              "route": "/"
+            }
           }
         }
       ]
@@ -4607,7 +4729,7 @@
                           "id": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 64,
+                            "maxLength": 255,
                             "pattern": "^[-a-zA-Z0-9_]+$"
                           }
                         },

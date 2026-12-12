@@ -291,9 +291,6 @@
     "content": {
       "label": "Content"
     },
-    "contentPage": {
-      "label": "Content page"
-    },
     "date": {
       "label": "Date"
     },
@@ -394,9 +391,6 @@
     "overlayOpacity": {
       "label": "Image shade"
     },
-    "page": {
-      "label": "Page"
-    },
     "phoneLayout": {
       "label": "Layout on a phone",
       "help": "List: on a phone, rows with a small picture, the category, the reading time and the title. Default: a row to swipe. Larger screens are the same either way."
@@ -438,9 +432,6 @@
     },
     "role": {
       "label": "Role"
-    },
-    "route": {
-      "label": "Store page"
     },
     "showAddToCart": {
       "label": "Add to cart button"

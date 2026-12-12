@@ -5,11 +5,12 @@
  * not have is simply absent, which the chrome reads as "use the built-in
  * menu", as for any store that never set one.
  *
- * A link to a page or a content page that is not published is HIDDEN here
- * (and a footer column left with none): the release names its pages
- * (`builder/published`), the content pages are the store's published
- * ones. If either cannot be read the route fails instead of answering a
- * menu that would hide the wrong links, and a failure is never cached.
+ * A link to something gone is HIDDEN here (and a footer column left with
+ * none): a page or content page that is not published (the release names its
+ * pages, `builder/published`; the content pages are the store's published
+ * ones), a record the store no longer has, a page a switched-off feature takes
+ * away. If a read fails the route fails instead of answering a menu that
+ * would hide the wrong links, and a failure is never cached.
  *
  * Cached as the handler named `builderChrome`, which Django's purge after a
  * release names (`src/builder/cache_surfaces.py`, the `builder` surface); the key
@@ -17,9 +18,8 @@
  */
 export default defineCachedRoute(async (event): Promise<NavigationItems> => {
   try {
-    const tenantHost = requestTenantHost(event)
-    const published = await readPublishedSummary(tenantHost, requestLocale(event))
-    return builderNavigationOf(event, published.groups, await publishedTargets(tenantHost, published))
+    const published = await readPublishedSummary(requestTenantHost(event), requestLocale(event))
+    return await builderNavigationOf(event, published.groups)
   }
   catch (error) {
     return handleError(event, error)

@@ -23,7 +23,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useStoreI18n('components/Builder/SettingField')
-const { settingLabel, settingHelp, optionLabel, routeLabel } = useBuilderLabels()
+const { settingLabel, settingHelp, optionLabel } = useBuilderLabels()
 
 /** The value a choice offers for "leave it to the section": never one of a setting's own values. */
 const UNSET = '@unset'
@@ -91,9 +91,9 @@ const record = computed(() => {
  */
 const choiceItems = computed(() => {
   const field = props.field
-  if (field.kind !== 'choice' && field.kind !== 'route' && field.kind !== 'icon') return []
+  if (field.kind !== 'choice' && field.kind !== 'icon') return []
   const items = field.options.map(option => ({
-    label: field.kind === 'route' ? routeLabel(option) : optionLabel(field.path, option),
+    label: optionLabel(field.path, option),
     value: option,
     ...(field.kind === 'icon' && { icon: option }),
   }))
@@ -239,7 +239,7 @@ function addMediaItem(id: number | undefined): void {
       @update:model-value="setChoice"
     />
     <USelect
-      v-else-if="field.kind === 'choice' || field.kind === 'route' || field.kind === 'icon'"
+      v-else-if="field.kind === 'choice' || field.kind === 'icon'"
       :model-value="choice"
       :items="(choiceItems as SelectItem[])"
       :leading-icon="field.kind === 'icon' && choice !== UNSET ? choice : undefined"
@@ -336,6 +336,7 @@ function addMediaItem(id: number | undefined): void {
       v-else-if="field.kind === 'link'"
       :label="label"
       :value="value"
+      :required="field.required"
       :disabled="locked"
       @update="set"
     />

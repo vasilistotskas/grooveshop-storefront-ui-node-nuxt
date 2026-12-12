@@ -3,6 +3,8 @@ const props = defineProps<{
   /** The link setting's name, for the controls' accessible names. */
   label: string
   value: unknown
+  /** A link the setting cannot be left without: "no link" is not offered. */
+  required: boolean
   disabled: boolean
 }>()
 
@@ -35,7 +37,7 @@ const recordLink = computed(() => {
 })
 
 const modeItems = computed(() => [
-  { label: t('mode.none'), value: 'none' },
+  ...props.required ? [] : [{ label: t('mode.none'), value: 'none' }],
   { label: t('mode.route'), value: 'route' },
   { label: t('mode.href'), value: 'href' },
   { label: t('mode.ref'), value: 'ref' },
