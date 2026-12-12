@@ -1,3 +1,10 @@
+# [3.378.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.377.0...v3.378.0) (2026-12-12)
+
+
+### Features
+
+* **builder:** badge, separator, alert and avatar elements, drawn by own Nuxt UI components ([#628](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/628)) ([6758a67](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/6758a6745124abbe007851869edea6cf884eec52))
+
 # [3.377.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.376.2...v3.377.0) (2026-12-12)
 
 
