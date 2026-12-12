@@ -1,6 +1,6 @@
-import type { BlockDefinition, BuilderDocument, PublishedTargets } from '../types/builder'
+import type { BlockDefinition, BuilderDocument } from '../types/builder'
 import type { NavigationItems, NavLink } from '../types/navigation'
-import { contentPagePath, pagePath } from '../utils/entityPaths'
+import { BUILDER_FIELD_PATTERNS } from './fields'
 import { sectionProps } from './props'
 import { parseVersionedType } from './upgrade'
 
@@ -10,14 +10,11 @@ const MENU_SLOTS: Record<string, keyof NavigationItems> = {
   footer_menu: 'footer',
 }
 
-/** The props `sectionProps` gives a nav link (its settings, already parsed against the block's schema). */
+/** The props `sectionProps` gives a nav link of a document whose links `resolveLinks` has answered: `to` is the address it stands for, or absent when the link leads nowhere. */
 interface LinkProps {
   label: string
   icon?: string
-  page?: string
-  contentPage?: string
-  route?: string
-  href?: string
+  to?: string
 }
 
 interface ColumnProps {
@@ -27,36 +24,27 @@ interface ColumnProps {
 }
 
 /**
- * A link as the chrome renders it, or `undefined` when it must be hidden: a
- * link to a page or a content page that is not published is an advertised 404,
- * so it is left out exactly as Django's read-time omission left it out.
- * A page and a content page resolve through `pagePath` and `contentPagePath`.
+ * A link as the chrome renders it, or `undefined` when it must be hidden: one
+ * `resolveLinks` took out (a page, a record or a feature the store no longer
+ * has) is an advertised 404. An external address is `href`, a path of the
+ * store `to`.
  */
-function visibleLink(link: LinkProps, targets: PublishedTargets): NavLink | undefined {
-  const icon = link.icon ? { icon: link.icon } : {}
-  if (link.page !== undefined) {
-    return targets.pages.has(link.page) ? { label: link.label, to: pagePath(link.page), ...icon } : undefined
-  }
-  if (link.contentPage !== undefined) {
-    return targets.contentPages.has(link.contentPage)
-      ? { label: link.label, to: contentPagePath(link.contentPage), ...icon }
-      : undefined
-  }
-  if (link.route !== undefined) return { label: link.label, to: link.route, ...icon }
-  if (link.href !== undefined) return { label: link.label, href: link.href, ...icon }
-  return undefined
+function visibleLink({ label, icon, to }: LinkProps): NavLink | undefined {
+  if (to === undefined) return undefined
+  const target = BUILDER_FIELD_PATTERNS.httpsUrl.test(to) ? { href: to } : { to }
+  return { label, ...target, ...(icon && { icon }) }
 }
 
 /**
- * The menus of a parsed group document in the shape the chrome reads
- * (`useNavigation`): `[{ label, to | href, icon? }]` for the header and the
+ * The menus of a parsed group document whose links `resolveLinks` has
+ * answered, in the shape the chrome reads (`useNavigation`): `[{ label, to |
+ * href, icon? }]` for the header and the
  * mobile menu, `[{ label, icon?, showsMerchantIdentity?, children }]` for the
  * footer. A hidden link is dropped, and a footer column left with no visible
  * link goes with them: a bare heading is noise. A disabled menu is not there.
  */
 export function navigationItems(
   document: BuilderDocument,
-  targets: PublishedTargets,
   registry: ReadonlyMap<string, BlockDefinition>,
 ): NavigationItems {
   const items: NavigationItems = {}
@@ -68,7 +56,7 @@ export function navigationItems(
     const props = sectionProps(node, id, registry) as { links?: LinkProps[], columns?: ColumnProps[] }
     if (slot === 'footer') {
       items.footer = (props.columns ?? []).flatMap((column) => {
-        const children = (column.children ?? []).flatMap(link => visibleLink(link, targets) ?? [])
+        const children = (column.children ?? []).flatMap(link => visibleLink(link) ?? [])
         return children.length > 0
           ? [{
               label: column.label,
@@ -79,7 +67,7 @@ export function navigationItems(
       })
     }
     else {
-      items[slot] = (props.links ?? []).flatMap(link => visibleLink(link, targets) ?? [])
+      items[slot] = (props.links ?? []).flatMap(link => visibleLink(link) ?? [])
     }
   }
   return items

@@ -6,9 +6,8 @@
  * which control it needs:
  * - `text` / `textarea`: a string, a textarea once it may hold more than
  *   `BUILDER_TEXTAREA_MIN_LENGTH` characters;
- * - `choice`: one of an enum's values; `route` when every value is one of
- *   the fixed routes a link may name (`LINK_ROUTES`); `icon` when every value
- *   is one of the icons the builder offers (`BUILDER_ICONS`);
+ * - `choice`: one of an enum's values; `icon` when every value is one of the
+ *   icons the builder offers (`BUILDER_ICONS`);
  * - `number`, `boolean`;
  * - `color`, `url`: the shared formats (`BUILDER_FIELD_PATTERNS`);
  * - `link`: a link setting (`linkRefs`), `{ href } | { route } | { ref }`;
@@ -24,7 +23,7 @@
  */
 export type BuilderSettingField
   = | BuilderTextField
-    | { kind: 'choice' | 'route' | 'icon', path: string, pointer: SettingsPointer, required: boolean, options: readonly string[] }
+    | { kind: 'choice' | 'icon', path: string, pointer: SettingsPointer, required: boolean, options: readonly string[] }
     | { kind: 'number', path: string, pointer: SettingsPointer, required: boolean, integer: boolean, min?: number, max?: number }
     | { kind: 'boolean' | 'color' | 'url' | 'link' | 'richText' | 'media', path: string, pointer: SettingsPointer, required: boolean }
     | { kind: 'record', path: string, pointer: SettingsPointer, required: boolean, refKind: BlockRefKind }
@@ -71,9 +70,8 @@ function fieldOf(
   if (schema.contentMediaType === 'text/html') return { ...base, kind: 'richText' }
   if (Array.isArray(schema.enum)) {
     const options = schema.enum.map(String)
-    const routes: readonly string[] = LINK_ROUTES
     if (options.every(option => ICONS.includes(option))) return { ...base, kind: 'icon', options }
-    return { ...base, kind: options.every(option => routes.includes(option)) ? 'route' : 'choice', options }
+    return { ...base, kind: 'choice', options }
   }
   if (Array.isArray(schema.anyOf) && schema.anyOf.every(option => isSchema(option) && (option.type === 'number' || option.type === 'integer'))) {
     return { ...base, kind: 'number', integer: schema.anyOf.every(option => isSchema(option) && (option.type === 'integer' || Number.isInteger(option.const))) }

@@ -26,37 +26,20 @@ import { defineNitroPlugin } from 'nitropack/runtime'
  * purge may have landed unseen.
  */
 export default defineNitroPlugin((nitroApp) => {
-  /** The store and its epoch as each render started, by the render's event. */
-  const started = new WeakMap<H3Event, { host: string, epoch: string }>()
+  /** Whether a purge landed since each render started, by the render's event. */
+  const watching = new WeakMap<H3Event, () => Promise<boolean>>()
 
   nitroApp.hooks.hook('render:before', async ({ event }) => {
     const host = event.context.tenantHost
     if (!event.context.cache || !host) return
-    const epoch = await epochOf(host)
-    if (epoch !== undefined) started.set(event, { host, epoch })
+    watching.set(event, await watchBuilderEpoch(host))
   })
 
   nitroApp.hooks.hook('render:response', async (response, { event }) => {
-    const render = started.get(event)
-    if (!render) return
-    started.delete(event)
-    if (await epochOf(render.host) === render.epoch) return
+    const purged = watching.get(event)
+    if (!purged) return
+    watching.delete(event)
+    if (!await purged()) return
     response.headers = { ...response.headers, 'cache-control': 'no-store' }
   })
 })
-
-/** The store's builder epoch, or `undefined` when the shared storage cannot be read. */
-async function epochOf(host: string): Promise<string | undefined> {
-  try {
-    return await readBuilderEpoch(host)
-  }
-  catch (error) {
-    log.warn({
-      tag: 'builder-epoch',
-      message: 'builder epoch unreadable, the render goes on',
-      host,
-      error: error instanceof Error ? error.message : String(error),
-    })
-    return undefined
-  }
-}

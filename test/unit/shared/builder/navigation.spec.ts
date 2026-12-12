@@ -1,21 +1,38 @@
 import { describe, expect, it } from 'vitest'
 import { buildBlockCatalogue } from '~~/server/utils/builderCatalogue'
 import { parseDocument } from '~~/shared/builder/document'
+import { resolveLinks } from '~~/shared/builder/links'
 import { navigationItems } from '~~/shared/builder/navigation'
-import type { BuilderDocument, PublishedTargets } from '~~/shared/types/builder'
+import type { BuilderDocument, LinkTargets } from '~~/shared/types/builder'
+import { blockedFeaturePaths } from '~~/shared/utils/gatedRoutes'
+import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
  * The menus a group document gives the chrome. The shape is what `useNavigation`
- * reads; a link to a page that is not in the current release is HIDDEN when the
- * menu renders (the document keeps it), and a footer column left with no
- * visible link goes too.
+ * reads; a link `resolveLinks` has taken out (a page that is not in the current
+ * release, a record the store no longer has, a page a switched-off feature
+ * takes away) is HIDDEN when the menu renders (the document keeps it), and a
+ * footer column left with no visible link goes too. The older nodes of the
+ * menus (`nav_link@1`) come up to the current block through `parseDocument`.
  */
 const definitions = realBlocks
 const registry = new Map(definitions.map(block => [block.type, block]))
 
-const everything: PublishedTargets = { pages: new Set(['about']), contentPages: new Set(['terms', 'privacy', 'faq']) }
-const nothing: PublishedTargets = { pages: new Set(), contentPages: new Set() }
+const store = validTenantConfig('shop.test')
+const everything: LinkTargets = {
+  slugs: { product: new Map([[2, 'mini-powerbank']]), category: new Map([[3, 'powerbank']]), blogPost: new Map(), blogCategory: new Map() },
+  published: { pages: new Set(['about']), contentPages: new Set(['terms', 'privacy', 'faq']) },
+  blocked: blockedFeaturePaths({ features: { ...store.features, blog: true, catalogue: true } }),
+}
+const nothing: LinkTargets = {
+  slugs: { product: new Map(), category: new Map(), blogPost: new Map(), blogCategory: new Map() },
+  published: { pages: new Set(), contentPages: new Set() },
+  blocked: everything.blocked,
+}
+
+/** The menus of a group document as the route answers them: its links resolved against `targets`. */
+const menus = (document: BuilderDocument, targets: LinkTargets) => navigationItems(resolveLinks(document, targets, registry), registry)
 
 interface TestNode { type: string, settings: Record<string, unknown>, blocks?: Record<string, TestNode>, blockOrder?: string[] }
 const node = (type: string, settings: Record<string, unknown>, children: Record<string, TestNode> = {}): TestNode => ({
@@ -46,7 +63,7 @@ const footer = () => menu(node('footer_menu', {}, {
 
 describe('navigationItems', () => {
   it('gives the header the links the chrome renders: a path as `to`, an external URL as `href`, the icon when there is one', () => {
-    expect(navigationItems(header(), everything, registry)).toEqual({
+    expect(menus(header(), everything)).toEqual({
       header: [
         { label: 'Προϊόντα', to: '/products' },
         { label: 'Σχετικά', to: '/about', icon: 'i-heroicons-information-circle' },
@@ -62,7 +79,7 @@ describe('navigationItems', () => {
       faq: link({ label: 'Συχνές', contentPage: 'faq' }),
     }))
 
-    expect(navigationItems(document, everything, registry).header?.map(item => item.to)).toEqual(['/terms-of-use', '/info/faq'])
+    expect(menus(document, everything).header?.map(item => item.to)).toEqual(['/terms-of-use', '/info/faq'])
   })
 
   it('sends a page type a static route renders to that route', () => {
@@ -71,20 +88,20 @@ describe('navigationItems', () => {
       contact: link({ label: 'Επικοινωνία', page: 'contact' }),
       sale: link({ label: 'Προσφορά', page: 'summer-sale' }),
     }))
-    const targets = { pages: new Set(['home', 'contact', 'summer-sale']), contentPages: new Set<string>() }
+    const targets = { ...everything, published: { pages: new Set(['home', 'contact', 'summer-sale']), contentPages: new Set<string>() } }
 
-    expect(navigationItems(document, targets, registry).header?.map(item => item.to)).toEqual(['/', '/contact', '/summer-sale'])
+    expect(menus(document, targets).header?.map(item => item.to)).toEqual(['/', '/contact', '/summer-sale'])
   })
 
   it('hides a link to a page or content page that is not published, and keeps the rest', () => {
-    expect(navigationItems(header(), nothing, registry).header).toEqual([
+    expect(menus(header(), nothing).header).toEqual([
       { label: 'Προϊόντα', to: '/products' },
       { label: 'Blog μας', href: 'https://blog.example.com' },
     ])
   })
 
   it('gives the footer its columns with their links', () => {
-    expect(navigationItems(footer(), everything, registry)).toEqual({
+    expect(menus(footer(), everything)).toEqual({
       footer: [
         { label: 'Εταιρεία', children: [{ label: 'Σχετικά', to: '/about' }, { label: 'Απόρρητο', to: '/privacy-policy', icon: 'i-heroicons-lock-closed' }] },
         { label: 'Στοιχεία', showsMerchantIdentity: true, children: [{ label: 'Επικοινωνία', to: '/contact' }] },
@@ -93,7 +110,7 @@ describe('navigationItems', () => {
   })
 
   it('drops a footer column left with no visible link, instead of a bare heading', () => {
-    expect(navigationItems(footer(), nothing, registry).footer)
+    expect(menus(footer(), nothing).footer)
       .toEqual([{ label: 'Στοιχεία', showsMerchantIdentity: true, children: [{ label: 'Επικοινωνία', to: '/contact' }] }])
   })
 
@@ -102,7 +119,7 @@ describe('navigationItems', () => {
       only: node('footer_column', { label: 'Μόνο σελίδα' }, { about: link({ label: 'Σχετικά', page: 'about' }) }),
     }))
 
-    expect(navigationItems(document, nothing, registry)).toEqual({ footer: [] })
+    expect(menus(document, nothing)).toEqual({ footer: [] })
   })
 
   it('leaves out a disabled link and a disabled menu', () => {
@@ -110,32 +127,79 @@ describe('navigationItems', () => {
     const section = document.sections[document.order[0]!]!
     section.blocks![section.blockOrder![0]!]!.disabled = true
 
-    expect(navigationItems(document, everything, registry).header?.[0]).toEqual({ label: 'Σχετικά', to: '/about', icon: 'i-heroicons-information-circle' })
+    expect(menus(document, everything).header?.[0]).toEqual({ label: 'Σχετικά', to: '/about', icon: 'i-heroicons-information-circle' })
 
     section.disabled = true
-    expect(navigationItems(document, everything, registry)).toEqual({})
+    expect(menus(document, everything)).toEqual({})
+  })
+})
+
+describe('a link to a record or a page of the store', () => {
+  /** A `nav_link@3` node: its `to` is the builder's link setting. */
+  const to = (label: string, link: Record<string, unknown>): TestNode => ({ type: 'nav_link@3', settings: { label, to: link } })
+  const header = (...links: TestNode[]) => menu(node('header_menu', {}, Object.fromEntries(links.map((item, index) => [`l${index}`, item]))))
+
+  it('gives a product and a category the address they have now, in a header and in a footer column', () => {
+    const links = [to('Powerbank', { ref: { kind: 'product', id: 2 } }), to('Κατηγορία', { ref: { kind: 'category', id: 3 } })]
+
+    expect(menus(header(...links), everything).header).toEqual([
+      { label: 'Powerbank', to: '/products/2/mini-powerbank' },
+      { label: 'Κατηγορία', to: '/products/category/3/powerbank' },
+    ])
+    expect(menus(menu(node('footer_menu', {}, { shop: node('footer_column', { label: 'Κατάστημα' }, { a: links[0]! }) })), everything).footer)
+      .toEqual([{ label: 'Κατάστημα', children: [{ label: 'Powerbank', to: '/products/2/mini-powerbank' }] }])
+  })
+
+  it('hides a link to a product the store no longer has, and keeps the rest', () => {
+    const document = header(to('Gone', { ref: { kind: 'product', id: 99 } }), to('Επικοινωνία', { route: '/contact' }))
+
+    expect(menus(document, everything).header).toEqual([{ label: 'Επικοινωνία', to: '/contact' }])
+  })
+
+  it('hides a link to a page a switched-off feature takes away', () => {
+    const document = header(to('Blog', { route: '/blog' }), to('Προϊόντα', { route: '/products' }))
+    const blogOff: LinkTargets = { ...everything, blocked: blockedFeaturePaths({ features: { ...store.features, blog: false, catalogue: true } }) }
+
+    expect(menus(document, blogOff).header).toEqual([{ label: 'Προϊόντα', to: '/products' }])
+  })
+
+  it('gives an external address as `href`, with its icon', () => {
+    const document = header({ type: 'nav_link@3', settings: { label: 'Shop', icon: 'i-heroicons-information-circle', to: { href: 'https://example.com/shop' } } })
+
+    expect(menus(document, everything).header).toEqual([{ label: 'Shop', href: 'https://example.com/shop', icon: 'i-heroicons-information-circle' }])
   })
 })
 
 describe('the nav_link block', () => {
   const definition = buildBlockCatalogue(definitions).blocks.find(block => block.type === 'nav_link')!
 
-  it('states in the catalogue that a link has exactly one target, for Django', () => {
-    expect(definition.schema.oneOf).toEqual([{ required: ['page'] }, { required: ['contentPage'] }, { required: ['route'] }, { required: ['href'] }])
-  })
-
-  it('names the pages it points at as references Django checks', () => {
-    expect(definition.refs).toEqual({ '/page': 'page', '/contentPage': 'contentPage' })
+  it('has one link setting, which Django checks and indexes like every other link', () => {
+    expect(definition.linkRefs).toEqual(['/to'])
+    expect(definition.refs).toEqual({})
     expect(definition.translatable).toEqual(['/label'])
   })
 
   it.each([
     ['no target', { label: 'x' }],
-    ['two targets', { label: 'x', page: 'about', route: '/blog' }],
-    ['a route that is not built in', { label: 'x', route: '/cart' }],
-    ['an http URL', { label: 'x', href: 'http://example.com' }],
-    ['an empty label', { label: '', route: '/blog' }],
+    ['a route that is not built in', { label: 'x', to: { route: '/cart' } }],
+    ['an http URL', { label: 'x', to: { href: 'http://example.com' } }],
+    ['a typed path', { label: 'x', to: '/blog' }],
+    ['a content page slug Django would not index', { label: 'x', to: { ref: { kind: 'contentPage', id: 'a'.repeat(65) } } }],
+    ['an empty label', { label: '', to: { route: '/blog' } }],
   ])('is refused with %s', (_, settings) => {
     expect(registry.get('nav_link')!.schema.safeParse(settings).success).toBe(false)
+  })
+
+  it.each([
+    ['a route', { route: '/blog' }],
+    ['an external address', { href: 'https://example.com' }],
+    ['a product', { ref: { kind: 'product', id: 2 } }],
+    ['a category', { ref: { kind: 'category', id: 3 } }],
+    ['a blog post', { ref: { kind: 'blogPost', id: 4 } }],
+    ['a blog category', { ref: { kind: 'blogCategory', id: 5 } }],
+    ['a page type', { ref: { kind: 'page', id: 'about' } }],
+    ['a content page with a slug of the longest length Django indexes', { ref: { kind: 'contentPage', id: 'a'.repeat(64) } }],
+  ])('accepts a link to %s', (_, link) => {
+    expect(registry.get('nav_link')!.schema.safeParse({ label: 'x', to: link }).success).toBe(true)
   })
 })
