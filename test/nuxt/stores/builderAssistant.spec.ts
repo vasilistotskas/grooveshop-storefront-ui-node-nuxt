@@ -5,6 +5,7 @@ import { useBuilderAssistantStore } from '~/stores/builderAssistant'
 import { useBuilderAutosaveStore } from '~/stores/builderAutosave'
 import { useBuilderEditorStore } from '~/stores/builderEditor'
 import { setNodeSetting } from '~/utils/builderWorkingCopy'
+import { staticChildId } from '~~/shared/builder/staticParts'
 import { failWith } from '~~/test/helpers/api'
 import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
 
@@ -418,16 +419,23 @@ describe('what Keep may write', () => {
 })
 
 describe('a change that waits for an addition', () => {
-  const faq = (...questions: string[]) => ({
-    type: 'faq@1',
-    settings: { heading: 'Ε' },
-    blocks: Object.fromEntries(questions.map(id => [id, { type: 'faq_item@1', settings: { question: id } }])),
-    blockOrder: questions,
-  })
-  const listed = { ...draft, sections: { ...draft.sections, list: faq('q1', 'q2') }, order: [...draft.order, 'list'] }
+  /** A FAQ as its block holds it now: its questions, and its static contact part, which every FAQ is made with (`staticChildId`). */
+  const faq = (id: string, ...questions: string[]) => {
+    const part = staticChildId(id, 'contactButton')
+    return {
+      type: 'faq@3',
+      settings: { heading: 'Ε' },
+      blocks: {
+        ...Object.fromEntries(questions.map(question => [question, { type: 'faq_item@1', settings: { question } }])),
+        [part]: { type: 'button@1', settings: {} },
+      },
+      blockOrder: [...questions, part],
+    }
+  }
+  const listed = { ...draft, sections: { ...draft.sections, list: faq('list', 'q1', 'q2') }, order: [...draft.order, 'list'] }
   /** The proposal moves q1 out of the list into a new section. */
   const proposal = {
-    draft: { ...listed, sections: { ...listed.sections, list: faq('q2'), extra: faq('q1') }, order: [...listed.order, 'extra'] },
+    draft: { ...listed, sections: { ...listed.sections, list: faq('list', 'q2'), extra: faq('extra', 'q1') }, order: [...listed.order, 'extra'] },
     i18n: {},
   }
   const scope = { documentKey: HOME, nodeId: null }
@@ -471,7 +479,7 @@ describe('a change that waits for an addition', () => {
     await assistant.keep()
 
     expect(holders(editor)).toEqual(['extra'])
-    expect(editor.opened[HOME]!.copy.draft.sections.list!.blockOrder).toEqual(['q2'])
+    expect(editor.opened[HOME]!.copy.draft.sections.list!.blockOrder).toEqual(['q2', staticChildId('list', 'contactButton')])
     expect(assistant.changes).toEqual([])
   })
 

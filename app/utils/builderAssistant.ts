@@ -144,6 +144,17 @@ const childIds = (copy: BuilderWorkingCopy, parentId: string | undefined): strin
   parentId === undefined ? copy.draft.order : findBuilderNode(copy.draft, parentId)?.blockOrder ?? []
 
 /**
+ * The ids of the static parts the node `id` holds in `copy` (`BlockConfig.static`).
+ * A part is its section's own: made with it, never added, moved or removed
+ * alone, so it is no change of its own; only its settings and visibility are.
+ */
+function staticPartIds(copy: BuilderWorkingCopy, id: string, blocks: ReadonlyMap<string, BlockDefinition>): string[] {
+  const node = findBuilderNode(copy.draft, id)
+  const slots = node ? Object.keys(blocks.get(builderBlockType(node))?.static ?? {}) : []
+  return slots.map(slot => staticChildId(id, slot)).filter(partId => node?.blocks?.[partId])
+}
+
+/**
  * What the assistant's `proposed` copy changes in the person's `current`
  * one: every setting (with its translations, in every language), whether a
  * node is hidden, which nodes were added (the copy has no such id) or removed
@@ -166,6 +177,9 @@ export function builderAssistantChanges(
   const before = new Map(builderDocumentNodes(current.draft).map(entry => [entry.id, entry]))
   const after = new Map(builderDocumentNodes(proposed.draft).map(entry => [entry.id, entry]))
   const locales = [...new Set([...Object.keys(current.i18n), ...Object.keys(proposed.i18n)])]
+  const partsOf = (copy: BuilderWorkingCopy, nodes: typeof before) => new Set([...nodes.keys()].flatMap(id => staticPartIds(copy, id, blocks)))
+  const partsBefore = partsOf(current, before)
+  const partsAfter = partsOf(proposed, after)
 
   const translatablePointers = (nodeId: string): readonly string[] => {
     if (nodeId === BUILDER_DOCUMENT_NODE_ID) return documentTranslatable
@@ -195,6 +209,8 @@ export function builderAssistantChanges(
     const was = before.get(id)
     const index = childIds(proposed, entry.parentId).indexOf(id)
     if (!was) {
+      // A part of an added section comes with it (`applyBuilderAssistantChanges`).
+      if (partsAfter.has(id) && entry.parentId !== undefined && !before.has(entry.parentId)) continue
       changes.push({ kind: 'added', id: `added:${id}`, nodeId: id, parentId: entry.parentId, index })
       continue
     }
@@ -205,7 +221,8 @@ export function builderAssistantChanges(
     }
   }
   for (const id of before.keys()) {
-    if (!after.has(id)) changes.push({ kind: 'removed', id: `removed:${id}`, nodeId: id })
+    // A part goes with its section and is never taken out of one that stays.
+    if (!after.has(id) && !partsBefore.has(id)) changes.push({ kind: 'removed', id: `removed:${id}`, nodeId: id })
   }
 
   const parents = [undefined, ...new Set([...before.values(), ...after.values()].flatMap(({ parentId }) => parentId === undefined ? [] : [parentId]))]
@@ -260,7 +277,12 @@ function withDocumentSetting(copy: BuilderWorkingCopy, name: string, value: unkn
  *   person's copy has stays after the one it followed), arrivals after their
  *   proposed predecessor among the nodes already there.
  */
-export function applyBuilderAssistantChanges(current: BuilderWorkingCopy, proposed: BuilderWorkingCopy, changes: readonly BuilderAssistantChange[]): BuilderWorkingCopy {
+export function applyBuilderAssistantChanges(
+  current: BuilderWorkingCopy,
+  proposed: BuilderWorkingCopy,
+  changes: readonly BuilderAssistantChange[],
+  { blocks = builderEditorBlocks }: { blocks?: ReadonlyMap<string, BlockDefinition> } = {},
+): BuilderWorkingCopy {
   let copy = current
   const proposedNodes = new Map(builderDocumentNodes(proposed.draft).map(entry => [entry.id, entry]))
   const depthOf = (id: string): number => {
@@ -279,9 +301,16 @@ export function applyBuilderAssistantChanges(current: BuilderWorkingCopy, propos
       delete alone.blockOrder
       copy = insertNode(copy, at, change.nodeId, alone)
       if (!findBuilderNode(copy.draft, change.nodeId)) continue
+      // The section's static parts come with it, as the proposal has them.
+      const parts = staticPartIds(proposed, change.nodeId, blocks)
+      for (const partId of parts) {
+        copy = insertNode(copy, { parentId: change.nodeId, index: Number.MAX_SAFE_INTEGER }, partId, proposedNodes.get(partId)!.node)
+      }
       const overlay = structuredClone(copy)
       for (const [locale, nodes] of Object.entries(proposed.i18n)) {
-        if (nodes[change.nodeId]) overlay.i18n[locale] = { ...overlay.i18n[locale], [change.nodeId]: nodes[change.nodeId]! }
+        for (const id of [change.nodeId, ...parts]) {
+          if (nodes[id]) overlay.i18n[locale] = { ...overlay.i18n[locale], [id]: nodes[id]! }
+        }
       }
       copy = overlay
     }
