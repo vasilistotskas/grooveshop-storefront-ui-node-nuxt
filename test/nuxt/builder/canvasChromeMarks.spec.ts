@@ -83,7 +83,7 @@ describe('the canvas marks every node of the store\'s menus the chrome draws', (
 
   it.each(DESIGNS)('%s', async (design) => {
     setTenant({ schemaName: schemaOf(design), name: 'Local', storeName: 'Local' })
-    const RouterLink = useNuxtApp().vueApp.component('RouterLink')
+    const RouterLink = useNuxtApp().vueApp.component('RouterLink')!
 
     const wrapper = await mountSuspended(DefaultLayout, {
       route: '/',
