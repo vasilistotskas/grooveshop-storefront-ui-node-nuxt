@@ -3,11 +3,13 @@ import * as z from 'zod'
 /**
  * The contact page as one band: its copy and a hint. The offices come from the
  * store's own settings and the form's labels are interface text, so neither is a setting.
+ * Its button to the contact page is its static `primaryButton` part, an element a
+ * merchant can hide but not remove (version 3 made it).
  */
 export default defineBlock({
   type: 'contact_panel',
-  purpose: `The contact band of the ekfyseosfyteias design on a sage background: an eyebrow, a heading and an intro text, the store's phone as a large headline with its email, the address and the opening hours beside them, and a hint line. The details come from the store's own settings. Use it as the body of that design's contact page.`,
-  version: 2,
+  purpose: `The contact band of the ekfyseosfyteias design on a sage background: an eyebrow, a heading and an intro text, the store's phone as a large headline with its email, the address and the opening hours beside them, a hint line and a button to the contact page. The details come from the store's own settings. Use it as the body of that design's contact page.`,
+  version: 3,
   kinds: ['section'],
   designs: ['ekfyseosfyteias'],
   schema: z.object({
@@ -17,7 +19,11 @@ export default defineBlock({
     hint: builderField.text(400).optional(),
   }),
   translatable: ['/eyebrow', '/heading', '/body', '/hint'],
-  upgrade: { 1: upgradeTitleIntoHeading },
+  static: { primaryButton: 'button' },
+  upgrade: {
+    1: upgradeTitleIntoHeading,
+    2: upgradeIntoParts({ primaryButton: { type: 'button@1', settings: {} } }),
+  },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { title: ['heading'], category: 'store' },
 })

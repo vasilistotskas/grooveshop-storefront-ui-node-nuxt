@@ -727,6 +727,9 @@
     },
     "search": {
       "label": "Search field"
+    },
+    "contactButton": {
+      "label": "Contact link"
     }
   }
 }

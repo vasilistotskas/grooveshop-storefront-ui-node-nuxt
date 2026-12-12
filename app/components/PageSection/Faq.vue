@@ -13,20 +13,36 @@ import type { AccordionItem } from '@nuxt/ui'
  * right; one column on a phone. The heading is the band's own, so it
  * stays the page's next h2 — only its place differs from the other
  * bands'. The first answer starts open, so the band shows what it holds.
+ *
+ * The link to the contact page is the `contactButton` part
+ * (`useButtonElement`): it stays the sentence's own link, in the text's
+ * place, while the merchant chooses no colour, style, size or icon. The
+ * sentence is the part's: hide the part and the whole sentence goes, so no
+ * text is left that points nowhere. A subheading takes the sentence's place.
  */
 const props = defineProps<{
-  /** The operator's section title; `heading` wins when both are set. */
-  title?: string
   heading?: string
   subheading?: string
   items?: Array<{ question: string, answer: string }>
   multiple?: boolean
   surface?: 'default' | 'muted'
+  /** The `contactButton` part (`faq`'s `static`). */
+  contactButton?: ButtonElementProps
 }>()
 
 const { t } = useStoreI18n('components/PageSection/Faq')
 const localePath = useLocalePath()
 const chatEnabled = useStoreFeature('chatWidget')
+const buttonElement = useButtonElement()
+
+const contact = computed(() => buttonElement(
+  props.contactButton,
+  { color: 'neutral', variant: 'link', size: 'md' },
+  { label: t('contact'), to: localePath('contact') },
+))
+
+/** The sentence's own link: the merchant chose neither colour, style, size nor icon. */
+const ownLink = computed(() => !!contact.value && contact.value.ownLook && contact.value.ownSize && !contact.value.icon)
 
 const accordionItems = computed<AccordionItem[]>(() =>
   (props.items ?? []).map(item => ({
@@ -67,7 +83,7 @@ useSchemaOrg(
             lg:text-[2.5rem]/[1.1]
           "
         >
-          {{ heading || title || t('heading') }}
+          {{ heading || t('heading') }}
         </h2>
         <p
           v-if="subheading"
@@ -76,21 +92,33 @@ useSchemaOrg(
           {{ subheading }}
         </p>
         <i18n-t
-          v-else
+          v-else-if="contact"
           :keypath="chatEnabled ? 'help_chat' : 'help'"
           tag="p"
           class="text-muted"
         >
           <template #contact>
             <ULink
-              :to="localePath('contact')"
+              v-if="ownLink"
+              v-bind="contact.mark"
+              :to="contact.to"
               class="
                 font-semibold text-highlighted underline underline-offset-4
                 hover:text-toned
               "
             >
-              {{ t('contact') }}
+              {{ contact.label }}
             </ULink>
+            <UButton
+              v-else
+              v-bind="contact.mark"
+              :to="contact.to"
+              :label="contact.label"
+              :color="contact.color"
+              :variant="contact.variant"
+              :size="contact.size"
+              :icon="contact.icon"
+            />
           </template>
         </i18n-t>
       </div>

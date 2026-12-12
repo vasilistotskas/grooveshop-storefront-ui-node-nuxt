@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { computed } from 'vue'
+import { computed, defineComponent, h } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import ContactPanel from '~/components/PageSection/variants/ekfyseosfyteias/ContactPanel.vue'
 
@@ -52,6 +52,7 @@ const WEEK = {
 const PROPS = {
   eyebrow: 'Παραγγελίες & επικοινωνία',
   heading: 'Πάρτε μας ένα τηλέφωνο.',
+  primaryButton: {},
 }
 
 const mountPanel = (props: Record<string, unknown> = PROPS) =>
@@ -141,6 +142,44 @@ describe('ekfyseosfyteias contact_panel', () => {
     const wrapper = await mountPanel()
 
     expect(wrapper.findAll('a').at(-1)!.attributes('href')).toBe('/contact')
+  })
+
+  it('draws the button\'s own text and address when the merchant sets them, in the same link', async () => {
+    const wrapper = await mountPanel({ ...PROPS, primaryButton: { label: 'Ραντεβού', to: '/about' } })
+
+    const link = wrapper.findAll('a').at(-1)!
+    expect([link.text(), link.attributes('href')]).toEqual(['Ραντεβού', '/about'])
+    expect(link.find('[aria-hidden="true"]').exists()).toBe(true)
+  })
+
+  it('draws a UButton once the merchant chooses the button\'s look', async () => {
+    const wrapper = await mountPanel({ ...PROPS, primaryButton: { variant: 'outline' } })
+
+    const link = wrapper.findAll('a').at(-1)!
+    expect([link.text(), link.attributes('href')]).toEqual(['Στείλτε μας μήνυμα', '/contact'])
+    expect(link.find('[aria-hidden="true"]').exists()).toBe(false)
+  })
+
+  it('draws no button while its part is hidden', async () => {
+    const wrapper = await mountPanel({ ...PROPS, primaryButton: undefined })
+
+    expect(wrapper.find('a[href="/contact"]').exists()).toBe(false)
+    expect(wrapper.find('a[href^="tel:"]').exists()).toBe(true)
+  })
+
+  it('marks the button as the section\'s part on the editor\'s preview only', async () => {
+    const props = { ...PROPS, primaryButton: { nodeId: 'contact-primaryButton' } }
+    const OnCanvas = defineComponent({
+      setup() {
+        provideBuilderPartMark()
+        return () => h(ContactPanel, props)
+      },
+    })
+    const onCanvas = await mountSuspended(OnCanvas, { route: false })
+    const offCanvas = await mountPanel(props)
+
+    expect(onCanvas.get('a[href="/contact"]').attributes(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('contact-primaryButton')
+    expect(offCanvas.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
   })
 
   it('prints the body and the hint where the section has them', async () => {
