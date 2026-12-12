@@ -16,7 +16,7 @@ function at(messages: Messages, parts: readonly string[]): unknown {
  * (`settings.<path>.help`), else none.
  *
  * A setting name is shared by every block that has it (`icon` is a posts
- * band's tile and a footer column's mark alike), so a line that is true of
+ * band's tile and a menu link's mark alike), so a line that is true of
  * one block only is written under that block, where no other block reads it
  * (2026-11-13: the posts band's icon line showed on the footer columns).
  * Read off the default language's file, which `labels.spec.ts` keeps in step

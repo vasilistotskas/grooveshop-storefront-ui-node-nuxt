@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { computed } from 'vue'
+import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import FooterDesktop from '~/components/variants/webside/Footer/Desktop.vue'
 import { setTenant } from '~~/test/helpers/tenant'
 
@@ -8,6 +9,14 @@ import { setTenant } from '~~/test/helpers/tenant'
  * uses an optional service, the one rule the platform footers follow: a
  * store with none sets nothing optional, so there is nothing to configure.
  */
+mockNuxtImport('useNavigation', () => () => ({
+  headerItems: computed(() => null),
+  mobileLinks: computed(() => null),
+  footerColumns: computed(() => [
+    { label: 'Εξυπηρέτηση', children: [{ label: 'Επικοινωνία', to: '/contact', icon: 'i-heroicons-lifebuoy' }, { label: 'Όροι', to: '/terms-of-use' }] },
+  ]),
+}))
+
 const NONE = { gaTrackingId: '', googleAdsConversionId: '', metaPixelId: '', tiktokPixelId: '', openaiPixelId: '' }
 const COOKIE_SETTINGS = 'Ρυθμίσεις cookies'
 
@@ -48,5 +57,13 @@ describe('webside Footer/Desktop', () => {
     expect(bottom.text()).toContain(COOKIE_SETTINGS)
     expect(bottom.get('.justify-between').classes()).toContain('border-t')
     expect(wrapper.get('[data-slot="left"]').text()).not.toContain('©')
+  })
+
+  it('draws the icon a link was given beside its label', async () => {
+    const wrapper = await mountFooter()
+
+    const iconOf = (href: string) => wrapper.findAll(`a[href="${href}"]`).map(link => link.find('.iconify').exists())
+    expect(iconOf('/contact')).toEqual([true])
+    expect(iconOf('/terms-of-use')).toEqual([false])
   })
 })

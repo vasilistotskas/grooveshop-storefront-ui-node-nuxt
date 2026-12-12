@@ -51,14 +51,17 @@ export async function builderPageOf(event: RequestEvent, raw: unknown, options: 
 /**
  * The store's menus from its section group documents, by group name
  * (`header`, `mobile`, `footer`), as the links and columns `useNavigation`
- * reads (`navigationItems`). A link to a page or a content page `targets`
- * does not hold is hidden. The published menus and the editor's preview of
- * them go through this one function.
+ * reads (`navigationItems`). Their links are answered like a page's
+ * (`resolveLinks`, one read of the targets for every group): a record gives
+ * its current address, and a link to something gone or taken away by a
+ * switched-off feature is hidden. The published menus and the editor's
+ * preview of them go through this one function.
  */
-export function builderNavigationOf(event: RequestEvent, groups: Readonly<Record<string, unknown>>, targets: PublishedTargets): NavigationItems {
+export async function builderNavigationOf(event: RequestEvent, groups: Readonly<Record<string, unknown>>): Promise<NavigationItems> {
   const featureOn = storeFeatureOf(event)
-  return Object.assign({}, ...Object.values(groups).map(group =>
-    navigationItems(parseDocument(group, 'group', builderBlocks, { featureOn, onSkip: logSkippedNode }), targets, builderBlocks)))
+  const documents = Object.values(groups).map(group => parseDocument(group, 'group', builderBlocks, { featureOn, onSkip: logSkippedNode }))
+  const targets = await readLinkTargets(event, documents.flatMap(document => collectLinkRefs(document, builderBlocks)))
+  return Object.assign({}, ...documents.map(document => navigationItems(resolveLinks(document, targets, builderBlocks), builderBlocks)))
 }
 
 /**

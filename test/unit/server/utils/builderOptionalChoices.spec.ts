@@ -26,6 +26,10 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
 const definitions = realBlocks
 
 const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>> = {
+  // As the button: an element left to the look it is given is drawn by that look, not by Nuxt UI's own default.
+  alert: { '/icon': null, '/color': null, '/variant': null },
+  avatar: { '/icon': null, '/color': null, '/size': null },
+  badge: { '/icon': null, '/color': null, '/variant': null, '/size': null },
   blog_categories: { '/layout': 'slider', '/look': null },
   blog_posts_carousel: { '/surface': 'default', '/colorScheme': null },
   blog_posts_grid: { '/surface': 'default', '/colorScheme': null, '/phoneLayout': 'row', '/layout': null, '/icon': null, '/look': null },
@@ -39,7 +43,6 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   feature_item: { '/icon': null },
   featured_products: { '/surface': 'default', '/colorScheme': null, '/products/stock': 'any' },
   features_grid: { '/surface': 'default', '/decor': 'none' },
-  footer_column: { '/icon': null },
   hero_banner: { '/decor': 'none', '/align': 'center', '/theme': 'auto' },
   hero_carousel: { '/aspect': 'wide' },
   hero_showcase: { '/colorScheme': null, '/look': null },
@@ -48,12 +51,13 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   // No ground of its own, where `default` adds the raised band's hairlines.
   loyalty_hero: { '/surface': null },
   media_text: { '/surface': 'default', '/imagePosition': 'left', '/decor': 'none' },
-  nav_link: { '/icon': null, '/route': null },
+  nav_link: { '/icon': null },
   newsletter_signup: { '/surface': 'muted', '/headingColor': null, '/look': null },
   offers_preview: { '/surface': 'ink' },
   product_categories: { '/surface': 'default', '/layout': ['tiles', 'grid'] },
   products_grid: { '/surface': 'default', '/colorScheme': null, '/products/stock': 'any', '/look': null },
   products_slider: { '/surface': 'default', '/colorScheme': null, '/products/stock': 'any' },
+  separator: { '/icon': null, '/color': null, '/size': null, '/type': null, '/orientation': null, '/position': null },
   spacer: { '/height': 'md' },
   stats_strip: { '/surface': 'muted' },
   store_assurances: { '/surface': 'default', '/layout': null },

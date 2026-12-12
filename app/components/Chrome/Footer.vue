@@ -73,6 +73,7 @@ const primaryColumns = computed<FooterColumn[]>(() =>
     children: column.children.map(link => ({
       label: link.label,
       to: link.to,
+      icon: link.icon,
       target: link.to.startsWith('http') ? '_blank' : undefined,
     })),
   })),
@@ -294,10 +295,15 @@ const storeName = computed(() => tenantStore.storeName || '')
                   <ULink
                     :to="link.to"
                     class="
-                      inline-flex min-h-11 items-center text-[0.9375rem]
+                      inline-flex min-h-11 items-center gap-1.5 text-[0.9375rem]
                       font-semibold
                     "
                   >
+                    <UIcon
+                      v-if="link.icon"
+                      :name="link.icon"
+                      class="size-4 shrink-0"
+                    />
                     {{ link.label }}
                   </ULink>
                 </li>
@@ -396,10 +402,16 @@ const storeName = computed(() => tenantStore.storeName || '')
           <ULink
             :to="link.to"
             class="
-              text-[0.8125rem] font-semibold text-toned
+              inline-flex items-center gap-1 text-[0.8125rem] font-semibold
+              text-toned
               hover:text-highlighted
             "
           >
+            <UIcon
+              v-if="link.icon"
+              :name="link.icon"
+              class="size-3.5 shrink-0"
+            />
             {{ link.label }}
           </ULink>
         </template>

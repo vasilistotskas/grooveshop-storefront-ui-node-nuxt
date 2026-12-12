@@ -53,15 +53,18 @@ const RECORD_DATA_FUNCTIONS = [
  * list from a 60s data cache and store it again for the page's 5 minutes.
  * Dropped first, in the same request, a render after the purge reads Django.
  *
- * Only a page or template document reads records: a section group and the
- * theme do not, so a purge of those alone drops no data. Scoped to the store
- * by the caller (`host`), like the pages.
+ * A page or template document reads records, and so does a section group:
+ * its menu links name products, categories and posts, whose slugs
+ * `builderNavigationOf` reads through the same caches. Only the theme reads
+ * none, so a purge of it alone drops no data. Scoped to the store by the
+ * caller (`host`), like the pages.
  *
- * A page render already in flight when the purge lands read the old records;
- * the store's builder epoch keeps it from storing its page (`moveBuilderEpoch`).
+ * A page or menu render already in flight when the purge lands read the old
+ * records; the store's builder epoch keeps it from storing its answer
+ * (`moveBuilderEpoch`, `watchBuilderEpoch`).
  */
 export function builderRecordDataMatchers(documents: readonly string[]): PurgeMatcher[] {
-  return documents.some(builderPageKind)
+  return documents.some(document => builderPageKind(document) || parseBuilderDocumentKey(document).kind === 'group')
     ? RECORD_DATA_FUNCTIONS.map(name => ({ prefix: `nitro:functions:${name}:` }))
     : []
 }
@@ -108,6 +111,37 @@ export const builderEpochKey = (host: string): string => `${BUILDER_EPOCH_KEY}:$
  */
 export async function readBuilderEpoch(host: string): Promise<string> {
   return String(await useStorage('cache').getItem(builderEpochKey(host)) ?? '')
+}
+
+/**
+ * Starts watching a store for a builder purge. The returned function says
+ * whether one landed since: a render that read records before the purge
+ * dropped them must not store its answer (`builder-render-epoch` for pages,
+ * `navigation.get` for the menus). Storage that cannot be read never fails the
+ * render (the page cache itself renders on when it cannot read): a start that
+ * cannot be read is not tracked (nothing is reported), and an answer that
+ * cannot be compared reports a purge, since one may have landed unseen.
+ */
+export async function watchBuilderEpoch(host: string): Promise<() => Promise<boolean>> {
+  const started = await epochOrUndefined(host)
+  if (started === undefined) return async () => false
+  return async () => await epochOrUndefined(host) !== started
+}
+
+/** The store's builder epoch, or `undefined` when the shared storage cannot be read. */
+async function epochOrUndefined(host: string): Promise<string | undefined> {
+  try {
+    return await readBuilderEpoch(host)
+  }
+  catch (error) {
+    log.warn({
+      tag: 'builder-epoch',
+      message: 'builder epoch unreadable, the render goes on',
+      host,
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return undefined
+  }
 }
 
 /**
