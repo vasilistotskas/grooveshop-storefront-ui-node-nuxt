@@ -1,20 +1,44 @@
 import { describe, expect, it } from 'vitest'
 import cases from '~~/test/fixtures/builder/page-address-cases.json'
-import { isCustomPageSlug } from '~~/shared/utils/customPageSlug'
-import { isStaticLayoutPageType } from '~~/shared/utils/staticLayoutRoutes'
+import { buildDesignCatalogue } from '~~/server/utils/builderCatalogue'
+import { OWN_DESIGN_SCHEMAS } from '~~/shared/theme/design'
+import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
+import type { StaticLayoutRoute } from '~~/shared/utils/staticLayoutRoutes'
+import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
- * Whether the storefront has an address for `page:<slug>`: `/<slug>` for a
- * custom page (`isCustomPageSlug`) and the page type's own route for a page
- * type a static route renders. The cases are
- * `test/fixtures/builder/page-address-cases.json`, which Django vendors with
- * the catalogue and holds its own refusal of an unserved page key to
- * (`builder.page_address`): a change to one rule that the other lacks fails a
- * suite. Every slug in it is design-independent: a page type that only
- * one design has is no case.
+ * Whether the storefront has an address for `page:<slug>`, per design, as the
+ * store's catalogue states it: the slug is one of its `templates` (the page
+ * type's own route) or matches `pageSlugPattern` and is not one of its
+ * `reservedSegments` (`/<slug>`). That is the rule Django refuses a new page
+ * with (`builder.storefront.Catalogue.serves_page`), and the cases are
+ * `test/fixtures/builder/page-address-cases.json`, which Django vendors and
+ * runs over its own pinned copy of each design's catalogue: a catalogue or a
+ * rule that changes on one side without the other fails a suite.
+ *
+ * A case names the designs that serve the slug (`servedOn`): a page type only
+ * one design has, `what-is-microlearning`, is served there and refused on the
+ * others.
  */
-describe('the address a page key has', () => {
-  it.each(cases.map(({ slug, served }) => [slug, served] as const))('%s is served: %s, as Django answers', (slug, served) => {
-    expect(isStaticLayoutPageType(slug) || isCustomPageSlug(slug)).toBe(served)
+const DESIGNS = [...new Set([
+  'default',
+  ...realBlocks.flatMap(definition => definition.designs ?? []),
+  ...OWN_DESIGN_SCHEMAS,
+  ...Object.values(STATIC_LAYOUT_ROUTES).flatMap((route: StaticLayoutRoute) => route.designs ?? []),
+])].sort()
+
+function catalogueServes(design: string, slug: string): boolean {
+  const { templates, reservedSegments, pageSlugPattern } = buildDesignCatalogue(realBlocks, design)
+  return templates.includes(slug) || (new RegExp(pageSlugPattern).test(slug) && !reservedSegments.includes(slug))
+}
+
+describe('the address a page key has, per design catalogue', () => {
+  it('names every design the build serves a catalogue of', () => {
+    expect(DESIGNS).toEqual(['default', 'ekfyseosfyteias', 'webside'])
+    expect(cases.flatMap(({ servedOn }) => servedOn).every(design => DESIGNS.includes(design))).toBe(true)
+  })
+
+  it.each(DESIGNS.flatMap(design => cases.map(({ slug, servedOn }) => [design, slug, servedOn.includes(design)] as const)))('on %s, %s is served: %s, as Django answers', (design, slug, served) => {
+    expect(catalogueServes(design, slug)).toBe(served)
   })
 })

@@ -1,5 +1,5 @@
 {
-  "hash": "17c3d30c3a0dca74",
+  "hash": "3d8ea8e3f0941c12",
   "blocks": [
     {
       "type": "blog_categories",
@@ -6213,6 +6213,7 @@
     "mcp",
     "newsletter",
     "offers",
+    "openapi",
     "platform-favicon",
     "privacy-policy",
     "products",
@@ -6224,6 +6225,7 @@
     "what-is-microlearning",
     "why-microlearning"
   ],
+  "pageSlugPattern": "^[a-z0-9-]+$",
   "icons": [
     {
       "name": "i-fa6-solid-desktop",

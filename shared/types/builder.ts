@@ -292,6 +292,12 @@ export interface BlockCatalogue {
    */
   reservedSegments: string[]
   /**
+   * The source of the regular expression a custom page's slug must match
+   * whole (`CUSTOM_PAGE_SLUG_PATTERN`): it uses only syntax JavaScript and
+   * Python share.
+   */
+  pageSlugPattern: string
+  /**
    * Every icon the builder offers (`BUILDER_ICONS`), as the stores save
    * them, with the name the editor gives it in each language: what a Django
    * field holding one icon outside a block (a blog category's) is validated

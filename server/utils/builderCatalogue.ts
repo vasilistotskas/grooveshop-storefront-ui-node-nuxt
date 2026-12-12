@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import blockList from '#builder-blocks'
 import { SUPPORTED_LOCALES } from '~~/i18n/locales'
-import { RESERVED_SEGMENTS } from '~~/shared/utils/customPageSlug'
+import { CUSTOM_PAGE_SLUG_PATTERN, RESERVED_SEGMENTS } from '~~/shared/utils/customPageSlug'
 import type { SupportedLocale } from '~~/i18n/locales'
 import el from '~~/app/builder/labels/el.json'
 import en from '~~/app/builder/labels/en.json'
@@ -79,12 +79,13 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
  * static routes render (`STATIC_LAYOUT_ROUTES`): a layout of one is the
  * document `template:<pageType>`, any other the custom page
  * `page:<pageType>`, and a block's `templates` names these. `reservedSegments`
- * are the first path segments no custom page can take (`RESERVED_SEGMENTS`):
+ * are the first path segments no custom page can take (`RESERVED_SEGMENTS`)
+ * and `pageSlugPattern` the shape of one that can (`CUSTOM_PAGE_SLUG_PATTERN`):
  * Django refuses a `page:<slug>` that is neither a template nor a custom
  * page's address (`isCustomPageSlug`). `icons` is the
  * one list of icons the builder offers (`BUILDER_ICONS`), each with the
  * editor's label in every language, for the Django fields that hold one of
- * them outside a block, such as a blog category's icon. All four are part
+ * them outside a block, such as a blog category's icon. All five are part
  * of the hash.
  *
  * Refuses a set that contradicts itself: two blocks of one type, a block
@@ -105,6 +106,7 @@ export function buildBlockCatalogue(
   templates: readonly string[] = Object.keys(STATIC_LAYOUT_ROUTES),
   icons: readonly string[] = BUILDER_ICONS,
   reservedSegments: readonly string[] = RESERVED_SEGMENTS,
+  pageSlugPattern: string = CUSTOM_PAGE_SLUG_PATTERN.source,
 ): BlockCatalogue {
   const byType = new Map<string, BlockDefinition>()
   for (const definition of definitions) {
@@ -159,8 +161,8 @@ export function buildBlockCatalogue(
   const dataLimits = { ...DATA_LIMITS }
   const iconList = catalogueIcons(icons)
   const reserved = reservedSegments.toSorted()
-  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, reservedSegments: reserved, icons: iconList })).digest('hex').slice(0, 16)
-  return { hash, blocks, dataLimits, documentKinds, templates: names, reservedSegments: reserved, icons: iconList }
+  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, reservedSegments: reserved, pageSlugPattern, icons: iconList })).digest('hex').slice(0, 16)
+  return { hash, blocks, dataLimits, documentKinds, templates: names, reservedSegments: reserved, pageSlugPattern, icons: iconList }
 }
 
 /**
@@ -193,8 +195,8 @@ export function buildDesignCatalogue(definitions: readonly BlockDefinition[], de
 }
 
 function catalogueDocument(design?: string): BuilderCatalogueDocument {
-  const { hash, blocks, dataLimits, documentKinds, templates, reservedSegments, icons } = buildDesignCatalogue(blockList, design)
-  return { hash, json: JSON.stringify({ hash, blocks, dataLimits, documentKinds, templates, reservedSegments, icons }) }
+  const { hash, blocks, dataLimits, documentKinds, templates, reservedSegments, pageSlugPattern, icons } = buildDesignCatalogue(blockList, design)
+  return { hash, json: JSON.stringify({ hash, blocks, dataLimits, documentKinds, templates, reservedSegments, pageSlugPattern, icons }) }
 }
 
 /** The catalogue of the whole build, without a design: every block and every page type. */

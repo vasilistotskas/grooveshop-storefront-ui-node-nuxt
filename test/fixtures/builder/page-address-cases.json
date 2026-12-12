@@ -1,82 +1,170 @@
 [
   {
     "slug": "summer-sale",
-    "served": true
+    "servedOn": [
+      "default",
+      "ekfyseosfyteias",
+      "webside"
+    ]
   },
   {
     "slug": "our-story",
-    "served": true
+    "servedOn": [
+      "default",
+      "ekfyseosfyteias",
+      "webside"
+    ]
   },
   {
     "slug": "2026-offers",
-    "served": true
+    "servedOn": [
+      "default",
+      "ekfyseosfyteias",
+      "webside"
+    ]
   },
   {
     "slug": "a",
-    "served": true
+    "servedOn": [
+      "default",
+      "ekfyseosfyteias",
+      "webside"
+    ]
   },
   {
     "slug": "home",
-    "served": true
+    "servedOn": [
+      "default",
+      "ekfyseosfyteias",
+      "webside"
+    ]
   },
   {
     "slug": "about",
-    "served": true
+    "servedOn": [
+      "default",
+      "ekfyseosfyteias",
+      "webside"
+    ]
   },
   {
     "slug": "blog-post",
-    "served": true
-  },
-  {
-    "slug": "my_page",
-    "served": false
-  },
-  {
-    "slug": "our_story",
-    "served": false
-  },
-  {
-    "slug": "cart",
-    "served": false
+    "servedOn": [
+      "default",
+      "ekfyseosfyteias",
+      "webside"
+    ]
   },
   {
     "slug": "products-list-x",
-    "served": true
+    "servedOn": [
+      "default",
+      "ekfyseosfyteias",
+      "webside"
+    ]
+  },
+  {
+    "slug": "contact",
+    "servedOn": [
+      "default",
+      "ekfyseosfyteias",
+      "webside"
+    ]
+  },
+  {
+    "slug": "feedback",
+    "servedOn": [
+      "default",
+      "ekfyseosfyteias",
+      "webside"
+    ]
+  },
+  {
+    "slug": "products",
+    "servedOn": [
+      "default",
+      "ekfyseosfyteias",
+      "webside"
+    ]
+  },
+  {
+    "slug": "blog",
+    "servedOn": [
+      "default",
+      "ekfyseosfyteias",
+      "webside"
+    ]
+  },
+  {
+    "slug": "my_page",
+    "servedOn": []
+  },
+  {
+    "slug": "our_story",
+    "servedOn": []
+  },
+  {
+    "slug": "cart",
+    "servedOn": []
   },
   {
     "slug": "checkout",
-    "served": false
+    "servedOn": []
   },
   {
     "slug": "account",
-    "served": false
+    "servedOn": []
   },
   {
     "slug": "api",
-    "served": false
+    "servedOn": []
   },
   {
     "slug": "auth",
-    "served": false
+    "servedOn": []
   },
   {
     "slug": "img",
-    "served": false
+    "servedOn": []
+  },
+  {
+    "slug": "openapi",
+    "servedOn": []
   },
   {
     "slug": "mcp",
-    "served": false
+    "servedOn": []
   },
   {
     "slug": "chat",
-    "served": false
+    "servedOn": []
   },
   {
     "slug": "el",
-    "served": false
+    "servedOn": []
   },
   {
     "slug": "en",
-    "served": false
+    "servedOn": []
+  },
+  {
+    "slug": "info",
+    "servedOn": []
+  },
+  {
+    "slug": "search",
+    "servedOn": []
+  },
+  {
+    "slug": "what-is-microlearning",
+    "servedOn": [
+      "webside"
+    ]
+  },
+  {
+    "slug": "why-microlearning",
+    "servedOn": [
+      "webside"
+    ]
   }
 ]

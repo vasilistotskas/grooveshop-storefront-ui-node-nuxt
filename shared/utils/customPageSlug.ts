@@ -46,9 +46,10 @@ const ROUTE_SEGMENTS: readonly string[] = [
   // server/routes and server/api
   'auth',
   'api',
-  // public/
+  // public/ and the mounts of nuxt.config.ts's `nitro.publicAssets`
   'img',
   'maps',
+  'openapi',
   'platform-favicon',
   'screenshots',
   // the agent gateway
@@ -68,6 +69,13 @@ const ROUTE_SEGMENTS: readonly string[] = [
  */
 export const RESERVED_SEGMENTS: readonly string[] = [...new Set([...ROUTE_SEGMENTS, ...Object.keys(STATIC_LAYOUT_ROUTES)])].toSorted()
 
+/**
+ * What a custom page's address is made of: one segment of lowercase letters,
+ * digits and hyphens. The catalogue serves its source (`pageSlugPattern`),
+ * so Django reads the rule and keeps no copy.
+ */
+export const CUSTOM_PAGE_SLUG_PATTERN = /^[a-z0-9-]+$/
+
 const RESERVED_SEGMENT_SET: ReadonlySet<string> = new Set(RESERVED_SEGMENTS)
 
 /**
@@ -81,6 +89,6 @@ const RESERVED_SEGMENT_SET: ReadonlySet<string> = new Set(RESERVED_SEGMENTS)
  */
 export function isCustomPageSlug(slug: unknown): slug is string {
   return typeof slug === 'string'
-    && /^[a-z0-9-]+$/.test(slug)
+    && CUSTOM_PAGE_SLUG_PATTERN.test(slug)
     && !RESERVED_SEGMENT_SET.has(slug)
 }
