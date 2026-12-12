@@ -1,3 +1,10 @@
+# [3.376.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.375.5...v3.376.0) (2026-12-12)
+
+
+### Features
+
+* **builder:** every block describes its look and use for agents ([#619](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/619)) ([06cc0a5](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/06cc0a50834a8565621f03c15a2a354deef8c5b7)), closes [#603](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/603) [#603](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/603) [#603](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/603)
+
 ## [3.375.5](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.375.4...v3.375.5) (2026-12-12)
 
 
