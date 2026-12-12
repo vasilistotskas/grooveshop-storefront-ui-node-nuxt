@@ -25,6 +25,8 @@ const props = defineProps<{
   heading?: string
   description?: string
   primaryButton?: ButtonElementProps
+  /** The `element_group` part: the elements a merchant added, under the copy. */
+  extras?: ElementGroupProps
 }>()
 
 const buttonElement = useButtonElement()
@@ -37,7 +39,7 @@ const pill = computed(() => !!button.value?.ownLook && button.value.ownSize && !
 
 <template>
   <section
-    v-if="heading || description || button"
+    v-if="heading || description || button || extras?.elements?.length"
     class="
       bg-(--fy-ground) pt-[clamp(64px,8vw,112px)]
       [[data-fy-surface=ground]+&]:pt-0
@@ -74,6 +76,7 @@ const pill = computed(() => !!button.value?.ownLook && button.value.ownSize && !
           >
             {{ description }}
           </p>
+          <PageSectionElementGroup :group="extras" />
         </div>
 
         <PageSectionVariantsEkfyseosfyteiasLink

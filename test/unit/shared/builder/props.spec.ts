@@ -90,4 +90,40 @@ describe('sectionProps', () => {
       slides: [{ heading: 'First', primaryButton: { label: 'Shop', nodeId: 'sl1-primaryButton' } }],
     })
   })
+
+  describe('a block with an itemList', () => {
+    const badge = defineBlock({ type: 'badge', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({ label: z.string().optional(), type: z.string().optional() }) })
+    const separator = defineBlock({ type: 'separator', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({ type: z.string().optional() }) })
+    const group = defineBlock({ type: 'group', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({}), children: { allowed: ['badge', 'separator'] }, itemList: 'elements' })
+    const hero = defineBlock({ type: 'hero', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), static: { extras: 'group' } })
+    const registry = new Map([badge, separator, group, hero].map(block => [block.type, block]))
+    const node = (extras: BuilderNode): BuilderNode => ({ type: 'hero@1', settings: {}, blocks: { 'h-extras': extras }, blockOrder: ['h-extras'] })
+
+    it('hands every child as one ordered list of its type and its part, with its own nodeId, apart from the part\'s settings', () => {
+      const extras: BuilderNode = {
+        type: 'group@1',
+        settings: {},
+        blocks: { a: { type: 'badge@1', settings: { label: 'New', type: 'x' } }, b: { type: 'separator@1', settings: { type: 'dashed' } }, c: { type: 'badge@1', settings: { label: 'Sale' } } },
+        blockOrder: ['c', 'a', 'b'],
+      }
+
+      expect(sectionProps(node(extras), 'h', registry)).toEqual({
+        extras: {
+          nodeId: 'h-extras',
+          elements: [
+            { type: 'badge', part: { label: 'Sale', nodeId: 'c' } },
+            { type: 'badge', part: { label: 'New', type: 'x', nodeId: 'a' } },
+            { type: 'separator', part: { type: 'dashed', nodeId: 'b' } },
+          ],
+        },
+      })
+    })
+
+    it('leaves out a hidden child, has no list while it holds none, and no part while it is hidden', () => {
+      const hidden: BuilderNode = { type: 'group@1', settings: {}, blocks: { a: { type: 'badge@1', settings: {}, disabled: true } }, blockOrder: ['a'] }
+
+      expect(sectionProps(node(hidden), 'h', registry)).toEqual({ extras: { nodeId: 'h-extras' } })
+      expect(sectionProps(node({ ...hidden, disabled: true }), 'h', registry)).toEqual({})
+    })
+  })
 })

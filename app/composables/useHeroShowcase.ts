@@ -11,6 +11,8 @@ export interface HeroShowcaseInput {
   /** The `button` parts (`hero_showcase`'s `static`). */
   primaryButton?: ButtonElementProps
   secondaryButton?: ButtonElementProps
+  /** The `element_group` part (`hero_showcase`'s `static`): the elements a merchant added. */
+  extras?: ElementGroupProps
   product?: ResolvedRef<ProductCard>
 }
 
@@ -67,11 +69,14 @@ export function useHeroShowcase(props: HeroShowcaseInput) {
   const hasHeading = computed(() => !!(props.heading || props.headingAccent))
   const hasCopy = computed(() => hasHeading.value || !!props.eyebrow || !!props.subheading)
 
+  /** Whether the merchant added an element to the slot. */
+  const hasExtras = computed(() => !!props.extras?.elements?.length)
+
   /** The right-hand column exists only when it holds something. */
   const twoColumns = computed(() => !!shown.value || !!spotlight.value)
 
   /** A hero with nothing to show is not a band. */
-  const hasContent = computed(() => hasCopy.value || twoColumns.value || !!search.value || buttons.value.length > 0)
+  const hasContent = computed(() => hasCopy.value || twoColumns.value || !!search.value || buttons.value.length > 0 || hasExtras.value)
 
-  return { picture, shown, alt, linkName, pictureLink, spotlight, search, buttons, hasHeading, hasCopy, twoColumns, hasContent }
+  return { picture, shown, alt, linkName, pictureLink, spotlight, search, buttons, hasExtras, hasHeading, hasCopy, twoColumns, hasContent }
 }

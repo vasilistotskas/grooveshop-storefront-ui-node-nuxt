@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
 import CtaBanner from '~/components/PageSection/CtaBanner.vue'
@@ -92,6 +92,25 @@ describe('PageSection/CtaBanner', () => {
 
   it('renders nothing without a heading, a description or a button', async () => {
     const wrapper = await mountBanner({ primaryButton: { label: 'Αγόρασε' } })
+
+    expect(wrapper.find('section').exists()).toBe(false)
+  })
+
+  it('draws the elements of its open slot under the copy, and is a band for them alone', async () => {
+    const extras: ElementGroupProps = { nodeId: 'ask-extras', elements: [{ type: 'badge', part: { nodeId: 'e1', label: 'Νέο' } }] }
+
+    const withCopy = await mountBanner({ heading: 'Δωρεάν αποστολή', extras })
+    await vi.waitFor(() => expect(withCopy.find('[data-slot="base"]').exists()).toBe(true))
+    expect(withCopy.get('[data-slot="base"]').text()).toBe('Νέο')
+    expect(withCopy.get('h2').element.parentElement!.contains(withCopy.get('[data-slot="base"]').element)).toBe(true)
+
+    const alone = await mountBanner({ extras })
+    await vi.waitFor(() => expect(alone.find('[data-slot="base"]').exists()).toBe(true))
+    expect(alone.find('section').exists()).toBe(true)
+  })
+
+  it('is no band while its slot holds nothing and it has no copy or button', async () => {
+    const wrapper = await mountBanner({ extras: { nodeId: 'ask-extras' } })
 
     expect(wrapper.find('section').exists()).toBe(false)
   })

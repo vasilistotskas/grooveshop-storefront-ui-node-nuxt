@@ -8,12 +8,13 @@ import * as z from 'zod'
  * The two buttons, the picture and the search field are its static parts,
  * elements a merchant can hide but not remove (version 2 moved the buttons
  * into `button` parts; version 3 moved the picture into `image` and the search
- * field into `search`).
+ * field into `search`). `extras` is its open slot, an `element_group` the
+ * merchant fills with elements (version 4).
  */
 export default defineBlock({
   type: 'hero_showcase',
-  purpose: 'The top of a page that sells and searches at once: a heading with an accent second line, a sub-line, the store search, two buttons, a picture and one product to buy on the spot. Use it as the first section of a home page that leads with a hero product.',
-  version: 3,
+  purpose: 'The top of a page that sells and searches at once: a heading with an accent second line, a sub-line, the store search, two buttons, a picture and one product to buy on the spot. Use it as the first section of a home page that leads with a hero product. Its extras slot takes a few more elements under the buttons, such as a badge, a notice or another button.',
+  version: 4,
   kinds: ['section'],
   schema: z.object({
     eyebrow: builderField.text(100).optional(),
@@ -27,7 +28,7 @@ export default defineBlock({
     look: z.enum(['bold']).optional(),
   }),
   translatable: ['/eyebrow', '/heading', '/headingAccent', '/subheading'],
-  static: { primaryButton: 'button', secondaryButton: 'button', image: 'image', search: 'search' },
+  static: { primaryButton: 'button', secondaryButton: 'button', image: 'image', search: 'search', extras: 'element_group' },
   upgrade: {
     1: upgradeIntoParts({
       primaryButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
@@ -37,6 +38,7 @@ export default defineBlock({
       image: { type: 'image@1', settings: { image: '/image', mobileImage: '/mobileImage', decorative: '/imageDecorative', link: '/imageLink' } },
       search: { type: 'search@1', settings: { placeholder: '/searchPlaceholder' }, shownBy: '/showSearch' },
     }),
+    3: upgradeIntoParts({ extras: { type: 'element_group@1', settings: {} } }),
   },
   // A section's preset holds no starter text (the house pattern: only child
   // blocks do, `presets` in the labels). Its static `search` part is created

@@ -1,5 +1,5 @@
 {
-  "hash": "95f49e76908df813",
+  "hash": "c3d5a857e9a28357",
   "blocks": [
     {
       "type": "alert",
@@ -1331,10 +1331,10 @@
     },
     {
       "type": "cta_banner",
-      "version": 4,
-      "purpose": "One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour; ekfyseosfyteias draws them in a dashed box on its fixed paper ground instead. Use it near the end of a page to ask for a single action.",
+      "version": 5,
+      "purpose": "One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour; ekfyseosfyteias draws them in a dashed box on its fixed paper ground instead. Use it near the end of a page to ask for a single action. Its extras slot takes a few more elements under the text, such as a badge, a notice or another button.",
       "accepts": [
-        4
+        5
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1372,7 +1372,8 @@
         "allowed": []
       },
       "static": {
-        "primaryButton": "button"
+        "primaryButton": "button",
+        "extras": "element_group"
       },
       "kinds": [
         "section"
@@ -1416,6 +1417,45 @@
       "presets": [
         {
           "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "element_group",
+      "version": 1,
+      "purpose": "A row of small elements a section holds in a slot of its own, such as extra buttons, a badge or a notice next to its main content, in the order the merchant gave them, up to six. It is part of a section that offers the slot, never added on its own.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 6
+      },
+      "children": {
+        "allowed": [
+          "badge",
+          "button",
+          "separator",
+          "alert",
+          "avatar",
+          "image"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -2476,10 +2516,10 @@
     },
     {
       "type": "hero_showcase",
-      "version": 3,
-      "purpose": "The top of a page that sells and searches at once: a heading with an accent second line, a sub-line, the store search, two buttons, a picture and one product to buy on the spot. Use it as the first section of a home page that leads with a hero product.",
+      "version": 4,
+      "purpose": "The top of a page that sells and searches at once: a heading with an accent second line, a sub-line, the store search, two buttons, a picture and one product to buy on the spot. Use it as the first section of a home page that leads with a hero product. Its extras slot takes a few more elements under the buttons, such as a badge, a notice or another button.",
       "accepts": [
-        3
+        4
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2553,7 +2593,8 @@
         "primaryButton": "button",
         "secondaryButton": "button",
         "image": "image",
-        "search": "search"
+        "search": "search",
+        "extras": "element_group"
       },
       "kinds": [
         "section"

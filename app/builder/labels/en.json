@@ -63,6 +63,9 @@
     "divider": {
       "label": "Divider"
     },
+    "element_group": {
+      "label": "Group of elements"
+    },
     "faq": {
       "label": "Questions and answers"
     },
@@ -784,6 +787,9 @@
     },
     "search": {
       "label": "Search field"
+    },
+    "extras": {
+      "label": "Extras"
     }
   }
 }

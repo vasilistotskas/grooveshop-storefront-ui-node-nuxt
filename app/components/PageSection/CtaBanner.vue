@@ -24,6 +24,8 @@ const props = defineProps<{
   heading?: string
   description?: string
   primaryButton?: ButtonElementProps
+  /** The `element_group` part: the elements a merchant added, under the copy. */
+  extras?: ElementGroupProps
   backgroundColor?: string
   surface?: 'default' | 'muted'
 }>()
@@ -56,7 +58,7 @@ const button = computed(() => buttonElement(props.primaryButton, {
 
 <template>
   <PageSectionBand
-    v-if="heading || description || button"
+    v-if="heading || description || button || extras?.elements?.length"
     :surface="surface"
     :style="backgroundColor ? { backgroundColor, color: copyColor } : undefined"
   >
@@ -92,6 +94,10 @@ const button = computed(() => buttonElement(props.primaryButton, {
           >
             {{ description }}
           </p>
+          <PageSectionElementGroup
+            :group="extras"
+            class="mt-2"
+          />
         </div>
 
         <UButton

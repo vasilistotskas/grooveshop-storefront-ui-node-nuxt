@@ -14,6 +14,7 @@ const BADGE_LOOK: BadgeElementLook = { color: 'neutral', variant: 'subtle', size
 const SEPARATOR_LOOK: SeparatorElementLook = { color: 'neutral', size: 'xs', type: 'solid', orientation: 'horizontal', position: 'center' }
 const ALERT_LOOK: AlertElementLook = { color: 'info', variant: 'soft' }
 const AVATAR_LOOK: AvatarElementLook = { color: 'neutral', size: 'md' }
+const BUTTON_LOOK: ButtonElementLook = { color: 'secondary', variant: 'outline', size: 'lg' }
 
 /** A section of the page holding one element. */
 function section<T extends ElementType>(type: T, part: ElementParts[T] | undefined, look: ElementLooks[T]) {
@@ -84,6 +85,39 @@ describe.each([
 
     await vi.waitFor(() => expect(wrapper.find('[data-slot="fallback"]').exists()).toBe(true))
     expect(wrapper.get('[data-slot="fallback"]').text()).toBe('ΑΠ')
+  })
+
+  it('draws a button as a link with its label, its icon and its look', async () => {
+    const wrapper = await mountElement('button', { label: 'Δες τα όλα', to: '/products', icon: 'i-lucide-star', color: 'success' }, BUTTON_LOOK)
+
+    await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
+    expect(wrapper.get('a').attributes('href')).toBe('/products')
+    expect(wrapper.get('a').text()).toBe('Δες τα όλα')
+    expect(wrapper.get('a').classes().join(' ')).toContain('success')
+  })
+
+  it('draws a button with no link as nothing', async () => {
+    const wrapper = await mountElement('button', { label: 'Δες τα όλα' }, BUTTON_LOOK)
+
+    await vi.waitFor(() => expect(wrapper.find('[data-test="section"]').exists()).toBe(true))
+    expect(wrapper.find('a, button').exists()).toBe(false)
+  })
+
+  it('draws an image at its own size, as a link when it has a description to name it', async () => {
+    const picture = makeResolvedImage('media/shop_a/uploads/team/shop.jpg', 'Η βιτρίνα')
+    const wrapper = await mountElement('image', { image: picture, link: '/about' }, undefined)
+
+    await vi.waitFor(() => expect(wrapper.find('img').exists()).toBe(true))
+    expect(wrapper.get('img').attributes('alt')).toBe('Η βιτρίνα')
+    expect(wrapper.get('img').attributes('width')).toBe('1600')
+    expect(wrapper.get('a').attributes('href')).toBe('/about')
+  })
+
+  it('draws a picture with no description as no link', async () => {
+    const wrapper = await mountElement('image', { image: makeResolvedImage('media/shop_a/uploads/team/shop.jpg'), link: '/about' }, undefined)
+
+    await vi.waitFor(() => expect(wrapper.find('img').exists()).toBe(true))
+    expect(wrapper.find('a').exists()).toBe(false)
   })
 
   it('draws nothing for a part that is hidden', async () => {
