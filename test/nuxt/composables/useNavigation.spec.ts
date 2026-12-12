@@ -1,8 +1,7 @@
 /**
- * useNavigation gates operator links exactly as the pages gate
- * themselves (shared/utils/gatedRoutes.ts). The rule itself is unit
- * tested; this proves the WIRING — that a menu link pointing at
- * a switched-off feature never reaches a header, mobile bar or footer.
+ * useNavigation hands the chrome the menus the route answers
+ * (`/api/builder/navigation`), which has already hidden the links that lead
+ * nowhere (`test/unit/server/api/builder/navigation.get.spec.ts`).
  *
  * Driven through a mounted component because useFetch needs a Nuxt
  * instance, and through registerEndpoint because the composable reads
@@ -11,7 +10,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
-import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { setTenant } from '~~/test/helpers/tenant'
 
 /** Whether the store configured a Mobile menu; a store with none gets no `mobile` key. */
 let withMobileSlot = true
@@ -83,7 +82,7 @@ async function render() {
   // render in the same test reads the FIRST render's asyncData — and a
   // component left mounted keeps that instance (and its watchers)
   // alive through clearNuxtData. Unmount first, clear, then wait for the
-  // menus. The gate reads the tenant payload, which is set before render.
+  // menus.
   //
   // The key is named, not left to a bare `clearNuxtData()`: that walks
   // only the keys already in the payload (nuxt asyncData.ts
@@ -103,7 +102,7 @@ async function render() {
   return { wrapper, texts }
 }
 
-describe('useNavigation — feature gate on operator links', () => {
+describe('useNavigation — the published menus', () => {
   beforeEach(() => {
     setTenant()
     withMobileSlot = true
@@ -115,72 +114,25 @@ describe('useNavigation — feature gate on operator links', () => {
     mounted = null
   })
 
-  it('drops links to features the store does not have, whatever the plan flags say', async () => {
-    setTenant({ promotionsEnabled: true, giftCardsEnabled: true, loyaltyEnabled: true })
-    setTenantFeatures({ promotions: false, giftCards: false, loyalty: false })
-
+  it('draws the links the route answers, as they come: the route has already hidden what leads nowhere', async () => {
     const { texts } = await render()
 
-    expect(texts('#header')).toEqual(['/products', '/contact'])
-    // The locale prefix is looked through, like the sitemap does.
-    expect(texts('#phone')).toEqual(['/', '/account/login'])
+    expect(texts('#header')).toEqual(['/products', '/offers', '/contact'])
   })
 
   it('lists the Mobile menu on a phone, and the Header menu when the store set none', async () => {
     const withSlot = await render()
-    expect(withSlot.texts('#phone')).toEqual(['/', '/account/login'])
+    expect(withSlot.texts('#phone')).toEqual(['/', '/en/loyalty-program', '/account/login'])
 
     withMobileSlot = false
     const without = await render()
-    expect(without.texts('#phone')).toEqual(['/products', '/contact'])
+    expect(without.texts('#phone')).toEqual(['/products', '/offers', '/contact'])
   })
 
-  // A store without customer accounts (ekfyseosfyteias draws its chrome
-  // from these menus alone) links no sign-in, whatever its menus hold.
-  it('drops a link into the account area on a store without customer accounts', async () => {
-    setTenantFeatures({ customerAccounts: false })
-
-    const { texts } = await render()
-
-    expect(texts('#phone')).toEqual(['/'])
-  })
-
-  it('drops a column left with nothing to link', async () => {
-    setTenantFeatures({ promotions: false })
-
+  it('draws every column with its links, an external one by its address', async () => {
     const { wrapper } = await render()
 
-    expect(wrapper.text()).not.toContain('Μόνο προσφορές')
-    expect(wrapper.text()).toContain('Εξωτερικά')
-  })
-
-  it('keeps the catalogue while its feature is on, and drops it when off', async () => {
-    setTenant({})
-    let { texts } = await render()
-    expect(texts('#header')).toContain('/products')
-
-    setTenantFeatures({ catalogue: false })
-    ;({ texts } = await render())
-    expect(texts('#header')).not.toContain('/products')
-  })
-
-  it('keeps a feature route exactly when the store has the feature', async () => {
-    setTenant({ promotionsEnabled: false })
-    setTenantFeatures({ promotions: false })
-    let { texts } = await render()
-    expect(texts('#header')).not.toContain('/offers')
-
-    // No setting row and no plan flag: the feature alone opens it.
-    setTenantFeatures({ promotions: true })
-    ;({ texts } = await render())
-    expect(texts('#header')).toContain('/offers')
-  })
-
-  it('never touches an external link', async () => {
-    setTenantFeatures({ promotions: false, giftCards: false })
-
-    const { wrapper } = await render()
-
+    expect(wrapper.text()).toContain('Μόνο προσφορές')
     expect(wrapper.text()).toContain('https://instagram.com/x')
   })
 })
@@ -239,14 +191,13 @@ describe('useNavigation — on the editor\'s preview', () => {
     useBuilderCanvasPreview().value = null
   })
 
-  it('draws the menus being edited in place of the published ones, gated the same way', async () => {
-    setTenantFeatures({ promotions: false })
+  it('draws the menus being edited in place of the published ones', async () => {
     const { wrapper, texts } = await render()
 
     useBuilderCanvasPreview().value = {
       pages: {},
       navigation: {
-        header: [{ label: 'Πρόχειρο', to: '/contact' }, { label: 'Προσφορές', to: '/offers' }],
+        header: [{ label: 'Πρόχειρο', to: '/contact' }],
         footer: [{ label: 'Νέα στήλη', children: [{ label: 'Προϊόντα', to: '/products' }] }],
       },
     }

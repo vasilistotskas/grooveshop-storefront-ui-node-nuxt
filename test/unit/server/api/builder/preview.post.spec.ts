@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import handler from '~~/server/api/builder/preview.post'
 import { makeResolvedAsset } from '~~/test/fixtures/media'
+import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 import { backend, callRoute, jsonResponse } from '~~/test/helpers/nitro'
 import { BUILDER_STAFF_TOKEN, signInBuilderStaff } from '~~/test/helpers/builderStaff'
 
@@ -87,7 +88,7 @@ async function post(body: unknown, options: { locale?: string, signedIn?: boolea
     route,
     method: 'POST',
     body,
-    context: { locale: options.locale ?? 'el' },
+    context: { locale: options.locale ?? 'el', tenant: validTenantConfig('shop.test') },
     headers: cookie ? { cookie } : {},
   })
 }

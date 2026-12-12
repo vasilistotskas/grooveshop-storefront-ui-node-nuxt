@@ -52,7 +52,7 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   // No ground of its own, where `default` adds the raised band's hairlines.
   loyalty_hero: { '/surface': null },
   media_text: { '/surface': 'default', '/imagePosition': 'left', '/decor': 'none' },
-  nav_link: { '/icon': null, '/route': null },
+  nav_link: { '/icon': null },
   newsletter_signup: { '/surface': 'muted', '/headingColor': null, '/look': null },
   offers_preview: { '/surface': 'ink' },
   product_categories: { '/surface': 'default', '/layout': ['tiles', 'grid'] },
