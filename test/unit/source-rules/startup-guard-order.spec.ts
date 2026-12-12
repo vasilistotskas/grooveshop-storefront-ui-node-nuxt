@@ -6,9 +6,9 @@ import { readSource } from '../../helpers/sourceText'
  * (`app/utils/startupGuard.ts`, storefront#609): its `app:created` hook must
  * be added before `nuxt:router`'s (`enforce: 'pre'`, order -20), and the plugin
  * that tells it the chain ran must come after every Nuxt and module plugin
- * (Nuxt's last band, `nuxt-post-all`, is 30). Its `app:created` hook also
- * hands it whether the i18n plugin provided `$i18n`: a chain that went on past
- * a failure runs its last plugin all the same.
+ * (Nuxt's last band, `nuxt-post-all`, is 30). It reads whether the server
+ * rendered an error at setup, before the router's first navigation can set
+ * one, and whether the client set one at `app:created`.
  */
 function orderOf(path: string): number {
   const match = /^\s*order:\s*(-?\d+),/m.exec(readSource(path))
@@ -25,9 +25,9 @@ describe('start-up guard plugin order', () => {
     expect(orderOf('app/plugins/startup-complete.client.ts')).toBeGreaterThan(30)
   })
 
-  it('tells the guard at app:created whether i18n is set up', () => {
-    expect(readSource('app/plugins/startup-guard.client.ts')).toMatch(
-      /nuxtApp\.hook\('app:created', \(\) => guard\.onAppCreated\(Boolean\(nuxtApp\.\$i18n\)\)\)/,
-    )
+  it('reads the server-rendered error before the router plugin and the client error at app:created', () => {
+    const source = readSource('app/plugins/startup-guard.client.ts')
+    expect(source).toContain('createStartupGuard(Boolean(nuxtApp.payload.serverRendered && !nuxtApp.payload.error))')
+    expect(source).toContain(`nuxtApp.hook('app:created', () => guard.onAppCreated(Boolean(nuxtApp.payload.error)))`)
   })
 })

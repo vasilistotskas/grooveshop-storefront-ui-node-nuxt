@@ -3,28 +3,29 @@
  *
  * When a chunk the app starts from cannot be downloaded (a dropped
  * connection, or a browser without import maps fetching a chunk that
- * imports `#entry`), a plugin throws while the app starts. Nuxt then runs
- * the first navigation and mounts anyway: the route middleware, every page
- * and `error.vue` need i18n, they throw, and the visitor is left with an
- * empty page in place of the one the server already rendered
- * (storefront#609). That rendered page is complete and its links are plain
- * links, so it is what the visitor keeps: the guard stops `app:created`
- * before the router's hook and the mount run.
+ * imports `#entry`), Nuxt goes on to its first navigation and mounts
+ * anyway, over the page the server already rendered: an error page, or an
+ * empty one where the route middleware and `error.vue` read an i18n that
+ * never set up (storefront#609). That rendered page is complete and its
+ * links are plain links, so it is what the visitor keeps: the guard stops
+ * `app:created` before the router's hook and the mount run.
  *
- * The app can start when both hold:
- * - the plugin chain was not cut: its last plugin ran
+ * On a page the server rendered without an error, the start counts as failed
+ * when either holds:
+ * - the plugin chain was cut: its last plugin did not run
  *   (`plugins/startup-complete.client.ts`). A plugin that throws while
  *   `payload.error` is unset stops the chain there;
- * - i18n is set up. A plugin that throws once `payload.error` is set does not
- *   stop the chain: Nuxt keeps the error and runs the rest, so the last
- *   plugin runs too. On 12 Dec 2026 a failed download of the i18n config set
- *   `payload.error` before the i18n plugin's own rejection arrived, and the
- *   app mounted without i18n (webside on staging, the incident's exact
- *   errors).
+ * - the client set `payload.error` while it started. The router plugin's
+ *   first navigation loads the page, layout and middleware chunks and sets
+ *   the error through `showError` when one fails; a plugin that throws after
+ *   that does not stop the chain, Nuxt keeps the first error and runs the
+ *   rest. On 12 Dec 2026 this is how webside went empty on staging with the
+ *   first guard deployed: the chain ran to its end and i18n never set up.
  *
- * Any other error leaves Nuxt's own handling in place.
+ * A page the server rendered as an error, and a page it did not render, are
+ * left to Nuxt.
  */
-export function createStartupGuard(serverRendered: boolean) {
+export function createStartupGuard(renderedWithoutError: boolean) {
   let pluginsRan = false
   let firstError: unknown
   return {
@@ -36,9 +37,9 @@ export function createStartupGuard(serverRendered: boolean) {
     onAppError(error: unknown) {
       firstError ??= error
     },
-    /** `app:created`: throws to keep a server-rendered page the app could not start on. */
-    onAppCreated(i18nReady: boolean) {
-      if (serverRendered && !(pluginsRan && i18nReady)) throw new StartupFailedError(firstError)
+    /** `app:created`, told whether the client set `payload.error`: throws to keep the rendered page. */
+    onAppCreated(clientError: boolean) {
+      if (renderedWithoutError && (!pluginsRan || clientError)) throw new StartupFailedError(firstError)
     },
   }
 }
