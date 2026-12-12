@@ -1,5 +1,5 @@
 import { SUPPORTED_LOCALES } from '../../i18n/locales.ts'
-import { isStaticLayoutPageType } from './staticLayoutRoutes.ts'
+import { STATIC_LAYOUT_ROUTES } from './staticLayoutRoutes.ts'
 
 /**
  * First path segments that something other than a custom page answers on
@@ -18,7 +18,7 @@ import { isStaticLayoutPageType } from './staticLayoutRoutes.ts'
  * A segment with a dot or an underscore (`rss.xml`, `_nuxt`, `_health`)
  * already fails the slug format and needs no entry.
  */
-const RESERVED_SEGMENTS: ReadonlySet<string> = new Set([
+const ROUTE_SEGMENTS: readonly string[] = [
   // app/pages
   'about',
   'alerts',
@@ -57,7 +57,18 @@ const RESERVED_SEGMENTS: ReadonlySet<string> = new Set([
   'feeds',
   'mcp',
   ...SUPPORTED_LOCALES,
-])
+]
+
+/**
+ * Every first path segment a custom page cannot take, sorted: the segments
+ * above and the page types a static route renders (`STATIC_LAYOUT_ROUTES`,
+ * of every design), which that route answers. The builder catalogue carries
+ * it as `reservedSegments`, so Django refuses a page key no address serves
+ * from this list and never from a copy.
+ */
+export const RESERVED_SEGMENTS: readonly string[] = [...new Set([...ROUTE_SEGMENTS, ...Object.keys(STATIC_LAYOUT_ROUTES)])].toSorted()
+
+const RESERVED_SEGMENT_SET: ReadonlySet<string> = new Set(RESERVED_SEGMENTS)
 
 /**
  * Whether `slug` names a custom page: a plain lowercase-kebab segment
@@ -71,6 +82,5 @@ const RESERVED_SEGMENTS: ReadonlySet<string> = new Set([
 export function isCustomPageSlug(slug: unknown): slug is string {
   return typeof slug === 'string'
     && /^[a-z0-9-]+$/.test(slug)
-    && !RESERVED_SEGMENTS.has(slug)
-    && !isStaticLayoutPageType(slug)
+    && !RESERVED_SEGMENT_SET.has(slug)
 }

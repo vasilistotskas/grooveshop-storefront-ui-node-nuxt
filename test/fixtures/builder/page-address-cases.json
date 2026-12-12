@@ -1,0 +1,82 @@
+[
+  {
+    "slug": "summer-sale",
+    "served": true
+  },
+  {
+    "slug": "our-story",
+    "served": true
+  },
+  {
+    "slug": "2026-offers",
+    "served": true
+  },
+  {
+    "slug": "a",
+    "served": true
+  },
+  {
+    "slug": "home",
+    "served": true
+  },
+  {
+    "slug": "about",
+    "served": true
+  },
+  {
+    "slug": "blog-post",
+    "served": true
+  },
+  {
+    "slug": "my_page",
+    "served": false
+  },
+  {
+    "slug": "our_story",
+    "served": false
+  },
+  {
+    "slug": "cart",
+    "served": false
+  },
+  {
+    "slug": "products-list-x",
+    "served": true
+  },
+  {
+    "slug": "checkout",
+    "served": false
+  },
+  {
+    "slug": "account",
+    "served": false
+  },
+  {
+    "slug": "api",
+    "served": false
+  },
+  {
+    "slug": "auth",
+    "served": false
+  },
+  {
+    "slug": "img",
+    "served": false
+  },
+  {
+    "slug": "mcp",
+    "served": false
+  },
+  {
+    "slug": "chat",
+    "served": false
+  },
+  {
+    "slug": "el",
+    "served": false
+  },
+  {
+    "slug": "en",
+    "served": false
+  }
+]

@@ -139,7 +139,18 @@ describe('buildBlockCatalogue', () => {
     })
 
     it('is that of an empty catalogue when no block is defined', () => {
-      expect(buildBlockCatalogue([])).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: expect.any(Object), documentKinds: expect.any(Object), templates: expect.any(Array), icons: expect.any(Array) })
+      expect(buildBlockCatalogue([])).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: expect.any(Object), documentKinds: expect.any(Object), templates: expect.any(Array), reservedSegments: expect.any(Array), icons: expect.any(Array) })
+    })
+
+    it('states the segments no custom page can take, sorted, with the page types a static route renders', () => {
+      const { reservedSegments } = buildBlockCatalogue([])
+
+      expect(reservedSegments).toEqual(reservedSegments.toSorted())
+      expect(reservedSegments).toEqual(expect.arrayContaining(['cart', 'api', 'mcp', 'el', 'en', 'home', 'blog-post', 'what-is-microlearning']))
+    })
+
+    it('changes when the reserved segments do', () => {
+      expect(buildBlockCatalogue([], undefined, undefined, undefined, ['cart']).hash).not.toBe(buildBlockCatalogue([]).hash)
     })
 
     it('states the caps data settings live under, the numbers the storefront reads with', () => {
@@ -268,8 +279,8 @@ describe('this build\'s catalogue', () => {
   it('serves the catalogue as JSON with its hash', () => {
     const { hash, json } = builderCatalogueDocument
 
-    const { blocks, dataLimits, documentKinds, templates, icons } = buildBlockCatalogue(fixtureBlocks)
+    const { blocks, dataLimits, documentKinds, templates, reservedSegments, icons } = buildBlockCatalogue(fixtureBlocks)
 
-    expect(JSON.parse(json)).toEqual({ hash, blocks, dataLimits, documentKinds, templates, icons })
+    expect(JSON.parse(json)).toEqual({ hash, blocks, dataLimits, documentKinds, templates, reservedSegments, icons })
   })
 })

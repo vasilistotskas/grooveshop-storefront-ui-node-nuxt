@@ -1,5 +1,5 @@
 {
-  "hash": "f8fe573eae0cb397",
+  "hash": "17c3d30c3a0dca74",
   "blocks": [
     {
       "type": "blog_categories",
@@ -6184,6 +6184,45 @@
     "home",
     "products",
     "vision"
+  ],
+  "reservedSegments": [
+    "about",
+    "account",
+    "acp",
+    "alerts",
+    "api",
+    "auth",
+    "blog",
+    "blog-post",
+    "cart",
+    "chat",
+    "checkout",
+    "contact",
+    "cookies-policy",
+    "el",
+    "email",
+    "en",
+    "feedback",
+    "feeds",
+    "gift-cards",
+    "home",
+    "img",
+    "info",
+    "loyalty-program",
+    "maps",
+    "mcp",
+    "newsletter",
+    "offers",
+    "platform-favicon",
+    "privacy-policy",
+    "products",
+    "return-policy",
+    "screenshots",
+    "search",
+    "terms-of-use",
+    "vision",
+    "what-is-microlearning",
+    "why-microlearning"
   ],
   "icons": [
     {
