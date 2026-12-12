@@ -11,7 +11,6 @@ export interface NavLink {
 /** A footer heading with its links. */
 export interface NavColumn {
   label: string
-  icon?: string
   showsMerchantIdentity?: boolean
   children: NavLink[]
 }

@@ -22,7 +22,6 @@ interface LinkProps {
 
 interface ColumnProps {
   label: string
-  icon?: string
   showsMerchantIdentity?: boolean
   children?: LinkProps[]
 }
@@ -73,7 +72,6 @@ export function navigationItems(
         return children.length > 0
           ? [{
               label: column.label,
-              ...(column.icon && { icon: column.icon }),
               ...(column.showsMerchantIdentity && { showsMerchantIdentity: true }),
               children,
             }]

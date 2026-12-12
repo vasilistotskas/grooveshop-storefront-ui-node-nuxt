@@ -3,11 +3,12 @@ import { splitLocale } from '~~/shared/i18n/localeFromPath'
 export interface FooterLink {
   label: string
   to: string
+  /** A leading icon the store chose for the link (`nav_link`'s `icon`). */
+  icon?: string
 }
 
 export interface FooterLinkColumn {
   label: string
-  icon?: string
   /** The store draws its seller details under this column (`NavigationColumn.shows_merchant_identity`). */
   showsMerchantIdentity?: boolean
   children: FooterLink[]

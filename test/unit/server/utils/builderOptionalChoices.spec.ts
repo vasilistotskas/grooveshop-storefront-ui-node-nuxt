@@ -39,7 +39,6 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   feature_item: { '/icon': null },
   featured_products: { '/surface': 'default', '/colorScheme': null, '/products/stock': 'any' },
   features_grid: { '/surface': 'default', '/decor': 'none' },
-  footer_column: { '/icon': null },
   hero_banner: { '/decor': 'none', '/align': 'center', '/theme': 'auto' },
   hero_carousel: { '/aspect': 'wide' },
   hero_showcase: { '/colorScheme': null, '/look': null },

@@ -4,8 +4,7 @@ import type { AccordionItem } from '#ui/types'
 const localePath = useLocalePath()
 const { columns } = useFooterLinks()
 
-// The label alone, as the board draws the bars: no leading icon. The
-// columns keep their icons for whoever else reads them.
+// The label alone, as the board draws the bars: no leading icon.
 const items = computed<AccordionItem[]>(() =>
   columns.value.map(column => ({ label: column.label })),
 )
@@ -73,6 +72,7 @@ const items = computed<AccordionItem[]>(() =>
                surface that is only ever rendered on phones. -->
           <UButton
             :label="link.label"
+            :icon="link.icon"
             :to="localePath(pathLocation(link.to))"
             class="font-medium"
             color="secondary"

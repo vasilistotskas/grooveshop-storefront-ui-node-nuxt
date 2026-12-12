@@ -9,7 +9,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'nav_link',
-  purpose: `One entry of a menu or footer column: a label, pointing at a page of the store, a content page, a built-in route or an external https address, with an optional icon that only the default design's header menu draws. A link to an unpublished page is hidden.`,
+  purpose: `One entry of a menu or footer column: a label, pointing at a page of the store, a content page, a built-in route or an external https address, with an optional icon drawn beside the label. A link to an unpublished page is hidden.`,
   version: 2,
   kinds: ['block'],
   schema: z.object({

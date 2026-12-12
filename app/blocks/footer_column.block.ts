@@ -4,14 +4,13 @@ import * as z from 'zod'
 export default defineBlock({
   type: 'footer_column',
   purpose: `One column of the footer: a heading and a list of links, and optionally the store's legal details under the links. Add one per group of links.`,
-  version: 2,
+  version: 3,
   kinds: ['block'],
   schema: z.object({
     label: builderField.requiredText(100),
-    icon: builderField.icon().optional(),
     showsMerchantIdentity: builderField.boolean().optional(),
   }),
-  upgrade: { 1: upgradeIconSetting },
+  upgrade: { 1: upgradeIconSetting, 2: upgradeLeavingOut(['/icon']) },
   translatable: ['/label'],
   children: { allowed: ['nav_link'], maxDepth: 1 },
   childList: { nav_link: 'children' },

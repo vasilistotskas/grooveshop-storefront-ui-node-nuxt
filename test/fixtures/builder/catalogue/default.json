@@ -1,5 +1,5 @@
 {
-  "hash": "207342b38a21238a",
+  "hash": "251ec39f5bd5bab1",
   "blocks": [
     {
       "type": "blog_categories",
@@ -1533,10 +1533,10 @@
     },
     {
       "type": "footer_column",
-      "version": 2,
+      "version": 3,
       "purpose": "One column of the footer: a heading and a list of links, and optionally the store's legal details under the links. Add one per group of links.",
       "accepts": [
-        2
+        3
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1546,50 +1546,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100
-          },
-          "icon": {
-            "type": "string",
-            "enum": [
-              "i-fa6-solid-desktop",
-              "i-fa6-solid-gamepad",
-              "i-fa6-solid-globe",
-              "i-fa6-solid-microchip",
-              "i-fa6-solid-mobile",
-              "i-fa6-solid-network-wired",
-              "i-fa6-solid-robot",
-              "i-fa6-solid-shield",
-              "i-fa6-solid-shuffle",
-              "i-heroicons-arrow-uturn-left",
-              "i-heroicons-briefcase",
-              "i-heroicons-building-storefront",
-              "i-heroicons-chat-bubble-left-right",
-              "i-heroicons-globe-europe-africa",
-              "i-heroicons-hand-raised",
-              "i-heroicons-information-circle",
-              "i-heroicons-lifebuoy",
-              "i-heroicons-light-bulb",
-              "i-heroicons-lock-closed",
-              "i-heroicons-rectangle-group",
-              "i-heroicons-shield-check",
-              "i-heroicons-shopping-bag",
-              "i-heroicons-sparkles",
-              "i-heroicons-sun",
-              "i-heroicons-truck",
-              "i-lucide-battery-charging",
-              "i-lucide-code",
-              "i-lucide-cpu",
-              "i-lucide-drafting-compass",
-              "i-lucide-gauge",
-              "i-lucide-graduation-cap",
-              "i-lucide-hard-hat",
-              "i-lucide-radio",
-              "i-lucide-shield",
-              "i-lucide-shield-check",
-              "i-lucide-sliders-horizontal",
-              "i-lucide-traffic-cone",
-              "i-lucide-wrench",
-              "i-lucide-zap"
-            ]
           },
           "showsMerchantIdentity": {
             "type": "boolean"
@@ -2676,7 +2632,7 @@
     {
       "type": "media_text",
       "version": 5,
-      "purpose": "A picture beside a text with an eyebrow, a heading, a body, a button and bullet points, the picture on either side, and in the default and webside designs comparison cards under the text (ekfyseosfyteias draws none). Use it to explain a product, a service or a story with a picture.",
+      "purpose": "A picture beside a text with an eyebrow, a heading, a body, a button and bullet points, the picture on either side, and comparison cards under the text. Use it to explain a product, a service or a story with a picture.",
       "accepts": [
         5
       ],
@@ -2807,7 +2763,7 @@
     {
       "type": "nav_link",
       "version": 2,
-      "purpose": "One entry of a menu or footer column: a label, pointing at a page of the store, a content page, a built-in route or an external https address, with an optional icon that only the default design's header menu draws. A link to an unpublished page is hidden.",
+      "purpose": "One entry of a menu or footer column: a label, pointing at a page of the store, a content page, a built-in route or an external https address, with an optional icon drawn beside the label. A link to an unpublished page is hidden.",
       "accepts": [
         2
       ],
@@ -3840,7 +3796,7 @@
     {
       "type": "spec_card",
       "version": 1,
-      "purpose": "A comparison card for one product tier: a label, a name, a model line and a short table of rows, shown under a media-and-text section in the default and webside designs (ekfyseosfyteias does not draw it). Add one per tier.",
+      "purpose": "A comparison card for one product tier: a label, a name, a model line and a short table of rows, shown under a media-and-text section. Add one per tier.",
       "accepts": [
         1
       ],

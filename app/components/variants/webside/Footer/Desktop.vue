@@ -85,6 +85,11 @@ const storeDescription = computed(() =>
                     focus-visible:outline-3
                   "
                 >
+                  <UIcon
+                    v-if="link.icon"
+                    :name="link.icon"
+                    class="size-4 shrink-0"
+                  />
                   <span class="truncate">{{ link.label }}</span>
                 </ULink>
               </li>
