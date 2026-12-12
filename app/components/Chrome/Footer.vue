@@ -31,6 +31,8 @@ const storeDescription = computed(() =>
   tenantStore.config ? localizedStoreDescription(tenantStore.config, locale.value) : '',
 )
 const { primary, secondary } = useFooterNavigation()
+const mark = useBuilderMark()
+const onCanvas = useBuilderSurface() === 'canvas'
 const { identity } = useMerchantIdentity()
 const { isModalActive } = useCookieControl()
 const { getPaymentMethodName } = usePaymentMethod()
@@ -71,12 +73,16 @@ const primaryColumns = computed<FooterColumn[]>(() =>
   primary.value.map(column => ({
     label: column.label,
     children: column.children.map(link => ({
+      ...mark(link),
       label: link.label,
       to: link.to,
       target: link.to.startsWith('http') ? '_blank' : undefined,
     })),
   })),
 )
+
+/** The mark of each column's heading, which UFooterColumns draws from the column given it and hands back to its `column-label` slot. */
+const columnMarks = computed(() => new Map(primaryColumns.value.map((column, index) => [column, mark(primary.value[index])])))
 
 const currentYear = new Date().getFullYear()
 const storeName = computed(() => tenantStore.storeName || '')
@@ -239,6 +245,14 @@ const storeName = computed(() => tenantStore.storeName || '')
             `,
           }"
         >
+          <!-- Only on the editor's preview, where a click on a heading picks its
+               column: a store's own page keeps the component's heading. -->
+          <template
+            v-if="onCanvas"
+            #column-label="{ column }"
+          >
+            <span v-bind="columnMarks.get(column)">{{ column.label }}</span>
+          </template>
           <template #right>
             <ChromeFooterMarks
               :marks="paymentMarks"
@@ -265,8 +279,11 @@ const storeName = computed(() => tenantStore.storeName || '')
             lg:hidden
           "
         >
+          <!-- Open on the editor's preview, where a click on its button picks the
+               footer and opens nothing: the links inside can be picked too. -->
           <UCollapsible
             v-if="secondary.length"
+            :default-open="onCanvas"
             :ui="{ content: 'pt-3' }"
           >
             <UButton
@@ -292,6 +309,7 @@ const storeName = computed(() => tenantStore.storeName || '')
                   :key="index"
                 >
                   <ULink
+                    v-bind="mark(link)"
                     :to="link.to"
                     class="
                       inline-flex min-h-11 items-center text-[0.9375rem]
@@ -394,6 +412,7 @@ const storeName = computed(() => tenantStore.storeName || '')
             aria-hidden="true"
           >·</span>
           <ULink
+            v-bind="mark(link)"
             :to="link.to"
             class="
               text-[0.8125rem] font-semibold text-toned

@@ -56,6 +56,7 @@ const isPathActive = (path?: string) => {
 }
 
 const { headerItems } = useNavigation()
+const mark = useBuilderMark()
 const { categories, hasCategories } = useCategoryMenu()
 const { blogCategories, hasBlogCategories } = useBlogCategoryMenu()
 
@@ -142,6 +143,7 @@ const navItems = computed<NavigationMenuItem[]>(() => {
   const configured = headerItems.value
   if (configured) {
     return configured.map(item => ({
+      ...mark(item),
       label: item.label,
       to: item.to ? localePath(pathLocation(item.to)) : undefined,
       href: item.to ? undefined : item.href,

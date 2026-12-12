@@ -41,15 +41,34 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   let changed: string[] = []
   let measuring = 0
 
-  const sectionAt = (target: EventTarget | null) =>
-    target instanceof Element ? target.closest<HTMLElement>(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`) : null
   /**
-   * Every element that marks a node. A section marks one; a static part may
-   * be drawn twice, one of them per screen width (a band's "see all" beside
-   * its heading on a desk, under what it lists on a phone).
+   * The node a pointer is on: the innermost node mark around it, or the item
+   * of a Nuxt UI list the pointer is in (`BUILDER_CANVAS_ITEMS_ATTRIBUTE`).
    */
-  const marksOf = (node: string) =>
-    document.querySelectorAll<HTMLElement>(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="${CSS.escape(node)}"]`)
+  function nodeAt(target: EventTarget | null): string | null {
+    for (let element = target instanceof Element ? target : null; element; element = element.parentElement) {
+      const own = element.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)
+      if (own) return own
+      const list = element.parentElement
+      const ids = list?.getAttribute(BUILDER_CANVAS_ITEMS_ATTRIBUTE)?.split(' ')
+      const item = list && ids?.[Array.prototype.indexOf.call(list.children, element)]
+      if (item) return item
+    }
+    return null
+  }
+  /**
+   * Every element that draws a node. A section marks one; a static part may
+   * be drawn twice, one of them per screen width (a band's "see all" beside
+   * its heading on a desk, under what it lists on a phone); an item of a
+   * Nuxt UI list is the child of the list at the node's position.
+   */
+  const marksOf = (node: string): HTMLElement[] => [
+    ...document.querySelectorAll<HTMLElement>(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="${CSS.escape(node)}"]`),
+    ...[...document.querySelectorAll<HTMLElement>(`[${BUILDER_CANVAS_ITEMS_ATTRIBUTE}~="${CSS.escape(node)}"]`)].flatMap((list) => {
+      const item = list.children[list.getAttribute(BUILDER_CANVAS_ITEMS_ATTRIBUTE)!.split(' ').indexOf(node)]
+      return item instanceof HTMLElement ? [item] : []
+    }),
+  ]
 
   /** Where one marking element is drawn, in view; `null` for one not drawn at this width. */
   function boxOfMark(node: string, element: HTMLElement): BuilderCanvasBox | null {
@@ -185,7 +204,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   }, { signal })
 
   document.addEventListener('pointerover', (event) => {
-    const node = sectionAt(event.target)?.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE) ?? null
+    const node = nodeAt(event.target)
     if (node === hovered) return
     hovered = node
     measure()
@@ -200,11 +219,11 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   resizing.observe(document.body)
 
   document.addEventListener('click', (event) => {
-    const section = sectionAt(event.target)
-    if (section) {
+    const node = nodeAt(event.target)
+    if (node) {
       event.preventDefault()
       event.stopPropagation()
-      tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'pick', node: section.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)! })
+      tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'pick', node })
       return
     }
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null

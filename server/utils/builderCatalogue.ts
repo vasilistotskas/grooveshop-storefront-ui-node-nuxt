@@ -89,7 +89,8 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
  * of the hash.
  *
  * Refuses a set that contradicts itself: two blocks of one type, a block
- * that names as a child or as a static part a type that is missing or cannot
+ * with a `nodeId` setting (which `sectionProps` reserves for every child),
+ * a block that names as a child or as a static part a type that is missing or cannot
  * be one, a part that has parts of its own, or more parts than `maxBlocks`
  * holds, or a preset that makes more children than `maxBlocks` holds. Django
  * refuses the same when it reads the catalogue.
@@ -116,6 +117,10 @@ export function buildBlockCatalogue(
     byType.set(definition.type, definition)
   }
   for (const definition of definitions) {
+    // `sectionProps` adds `nodeId` to the props of every list child and static part, for canvas marking.
+    if ('nodeId' in definition.schema.shape) {
+      throw new Error(`${definition.type} has a "nodeId" setting (reserved for sectionProps)`)
+    }
     for (const child of definition.children.allowed) {
       if (!byType.get(child)?.kinds.includes('block')) {
         throw new Error(`${definition.type} allows "${child}" inside it, which is not a defined block of kind "block"`)
@@ -128,10 +133,6 @@ export function buildBlockCatalogue(
       // A part of a part could nest without end, and its id would outgrow BUILDER_NODE_ID_PATTERN.
       if (Object.keys(byType.get(part)!.static).length > 0) {
         throw new Error(`${definition.type}'s static part "${slot}" is "${part}", which has static parts of its own`)
-      }
-      // `sectionProps` adds `nodeId` to every static part's props for canvas marking.
-      if ('nodeId' in byType.get(part)!.schema.shape) {
-        throw new Error(`${definition.type}'s static part "${slot}" is "${part}", which has a "nodeId" setting (reserved for sectionProps)`)
       }
     }
     const { maxBlocks } = definition.limits

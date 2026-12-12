@@ -8,6 +8,7 @@
  * (not on the board: the owner's call). The build version is gone.
  */
 const { columns, merchantIdentityColumnIndex } = useFooterLinks()
+const mark = useBuilderMark()
 const tenantStore = useTenantStore()
 const { locale } = useI18n({ useScope: 'global' })
 // The store's line about itself in the page's language (as the platform's
@@ -62,6 +63,7 @@ const storeDescription = computed(() =>
           <div
             v-for="(column, index) in columns"
             :key="index"
+            v-bind="mark(column)"
           >
             <h2 class="text-sm font-semibold">
               {{ column.label }}
@@ -70,6 +72,7 @@ const storeDescription = computed(() =>
               <li
                 v-for="link in column.children"
                 :key="link.to"
+                v-bind="mark(link)"
                 class="relative"
               >
                 <ULink

@@ -21,12 +21,14 @@ const props = defineProps<{
     avatarImage?: ResolvedImage
     role?: string
     rating?: number
+    nodeId?: string
   }>
   surface?: 'default' | 'muted'
 }>()
 
 const { t } = useStoreI18n('components/PageSection/Testimonials')
 
+const mark = useBuilderMark()
 const img = useMediaStreamImage()
 
 /**
@@ -63,6 +65,7 @@ const cards = computed(() => (props.items ?? []).map((item) => {
       <figure
         v-for="(item, idx) in cards"
         :key="idx"
+        v-bind="mark(item)"
         class="
           flex flex-col gap-4.5 rounded-md border border-default bg-default p-6
         "

@@ -124,7 +124,7 @@ describe('POST /api/builder/preview', () => {
   it('draws the menus of the groups Django resolved', async () => {
     const { body } = await post(HOME_AND_HEADER)
 
-    expect(body.navigation).toEqual({ header: [{ label: 'Πρόχειρο', to: '/products' }] })
+    expect(body.navigation).toEqual({ header: [{ nodeId: expect.any(String), label: 'Πρόχειρο', to: '/products' }], nodes: { header: expect.any(String) } })
   })
 
   it('answers only a staff session, asking Django nothing', async () => {

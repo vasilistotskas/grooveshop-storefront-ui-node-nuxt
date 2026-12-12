@@ -8,6 +8,24 @@ defineSlots<{
 const { t } = useI18n()
 const tenantStore = useTenantStore()
 
+// On the editor's preview the chrome marks the nodes of the store's menus, so
+// a click picks them there (`useBuilderMark`): the links and columns in the
+// chrome's own components, and the header and the footer menus here, where the
+// chrome is placed: the footer on its wrapper, the header in an element of its
+// own on the preview, `contents` with no box (as a section's in
+// `PageSection/Renderer`), since a design's header may be more than one
+// element. The mobile menu is a panel the preview does not open.
+// The menus' nodes come from the preview itself (`useBuilderCanvasPreview`),
+// not from `useNavigation`: a reader of that request would make this layout
+// wait for it, which renumbers every generated id of every page.
+const onCanvas = useBuilderSurface() === 'canvas'
+if (onCanvas) provideBuilderMark()
+const preview = useBuilderCanvasPreview()
+const menuMark = (slot: NavigationSlot) => {
+  const node = preview.value?.navigation.nodes?.[slot]
+  return onCanvas && node ? { [BUILDER_CANVAS_NODE_ATTRIBUTE]: node } : {}
+}
+
 // Per-tenant chrome. Resolved by schema, exactly as the page builder
 // resolves section variants; the platform's own for every tenant
 // without a variant (see app/utils/variantRegistry.ts).
@@ -103,7 +121,17 @@ const footerClass = computed(() =>
            chrome variant (see app/utils/variantRegistry.ts) — the same
            seam the page builder already has for sections. Everyone
            else gets the platform's. -->
-      <component :is="navbar" />
+      <div
+        v-if="onCanvas"
+        v-bind="menuMark('header')"
+        class="contents"
+      >
+        <component :is="navbar" />
+      </div>
+      <component
+        :is="navbar"
+        v-else
+      />
     </slot>
     <UMain
       id="main-content"
@@ -129,7 +157,10 @@ const footerClass = computed(() =>
       </section>
     </UMain>
     <slot name="footer">
-      <div :class="footerClass">
+      <div
+        :class="footerClass"
+        v-bind="menuMark('footer')"
+      >
         <!-- A tenant footer replaces the platform's WHOLE footer
              region, the mobile social row included: a variant exists
              because the tenant's design specifies its own, and the row

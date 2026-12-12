@@ -9,7 +9,7 @@ const mountBanner = (props: Record<string, unknown>) => mountSuspended(CtaBanner
 const OnCanvas = defineComponent({
   props: { primaryButton: { type: Object, required: true } },
   setup(props) {
-    provideBuilderPartMark()
+    provideBuilderMark()
     return () => h(CtaBanner, { heading: 'Τίτλος', primaryButton: props.primaryButton })
   },
 })

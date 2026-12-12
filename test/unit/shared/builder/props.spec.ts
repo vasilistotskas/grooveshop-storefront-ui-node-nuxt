@@ -17,7 +17,7 @@ describe('sectionProps', () => {
   it('puts the children under the list prop the block names, in order', () => {
     const node = banner({ blocks: { a: item('A'), b: item('B') }, blockOrder: ['b', 'a'] })
 
-    expect(sectionProps(node, 'node', registry)).toEqual({ title: 'Sale', items: [{ label: 'B' }, { label: 'A' }] })
+    expect(sectionProps(node, 'node', registry)).toEqual({ title: 'Sale', items: [{ label: 'B', nodeId: 'b' }, { label: 'A', nodeId: 'a' }] })
   })
 
   it('leaves out a disabled child, and a child whose type feeds no list', () => {
@@ -26,7 +26,7 @@ describe('sectionProps', () => {
       blockOrder: ['a', 'b', 'c'],
     })
 
-    expect(sectionProps(node, 'node', registry)).toEqual({ title: 'Sale', items: [{ label: 'B' }] })
+    expect(sectionProps(node, 'node', registry)).toEqual({ title: 'Sale', items: [{ label: 'B', nodeId: 'b' }] })
   })
 
   it('has no list prop at all for a block with no children', () => {
@@ -44,7 +44,14 @@ describe('sectionProps', () => {
       blockOrder: ['c'],
     }
 
-    expect(sectionProps(node, 'node', new Map([row, card, list].map(block => [block.type, block])))).toEqual({ cards: [{ rows: [{ text: 'x' }] }] })
+    expect(sectionProps(node, 'node', new Map([row, card, list].map(block => [block.type, block])))).toEqual({ cards: [{ rows: [{ text: 'x', nodeId: 'r' }], nodeId: 'c' }] })
+  })
+
+  it('gives every list child its own nodeId, at every depth, and the section none', () => {
+    const node = banner({ blocks: { a: item('A') }, blockOrder: ['a'] })
+
+    expect(sectionProps(node, 'node', registry)).not.toHaveProperty('nodeId')
+    expect(sectionProps(node, 'node', registry).items).toEqual([{ label: 'A', nodeId: 'a' }])
   })
 
   it('gives every static part its own nodeId at both section and child depth, and leaves a hidden part out', () => {
@@ -87,7 +94,7 @@ describe('sectionProps', () => {
 
     expect(sectionProps(node, 'c', new Map([button, slide, carousel].map(block => [block.type, block])))).toEqual({
       seeAllButton: { label: 'All', nodeId: 'c-seeAllButton' },
-      slides: [{ heading: 'First', primaryButton: { label: 'Shop', nodeId: 'sl1-primaryButton' } }],
+      slides: [{ heading: 'First', primaryButton: { label: 'Shop', nodeId: 'sl1-primaryButton' }, nodeId: 'sl1' }],
     })
   })
 })

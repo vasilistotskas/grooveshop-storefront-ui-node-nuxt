@@ -57,8 +57,10 @@ export async function builderPageOf(event: RequestEvent, raw: unknown, options: 
  */
 export function builderNavigationOf(event: RequestEvent, groups: Readonly<Record<string, unknown>>, targets: PublishedTargets): NavigationItems {
   const featureOn = storeFeatureOf(event)
-  return Object.assign({}, ...Object.values(groups).map(group =>
-    navigationItems(parseDocument(group, 'group', builderBlocks, { featureOn, onSkip: logSkippedNode }), targets, builderBlocks)))
+  const menus = Object.values(groups).map(group =>
+    navigationItems(parseDocument(group, 'group', builderBlocks, { featureOn, onSkip: logSkippedNode }), targets, builderBlocks))
+  const nodes = Object.assign({}, ...menus.map(menu => menu.nodes))
+  return { ...Object.assign({}, ...menus), ...(Object.keys(nodes).length > 0 && { nodes }) }
 }
 
 /**

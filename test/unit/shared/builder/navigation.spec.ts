@@ -48,11 +48,12 @@ describe('navigationItems', () => {
   it('gives the header the links the chrome renders: a path as `to`, an external URL as `href`, the icon when there is one', () => {
     expect(navigationItems(header(), everything, registry)).toEqual({
       header: [
-        { label: 'Προϊόντα', to: '/products' },
-        { label: 'Σχετικά', to: '/about', icon: 'i-heroicons-information-circle' },
-        { label: 'Όροι χρήσης', to: '/terms-of-use' },
-        { label: 'Blog μας', href: 'https://blog.example.com' },
+        { nodeId: 'products', label: 'Προϊόντα', to: '/products' },
+        { nodeId: 'about', label: 'Σχετικά', to: '/about', icon: 'i-heroicons-information-circle' },
+        { nodeId: 'terms', label: 'Όροι χρήσης', to: '/terms-of-use' },
+        { nodeId: 'blog', label: 'Blog μας', href: 'https://blog.example.com' },
       ],
+      nodes: { header: 'menu' },
     })
   })
 
@@ -78,23 +79,24 @@ describe('navigationItems', () => {
 
   it('hides a link to a page or content page that is not published, and keeps the rest', () => {
     expect(navigationItems(header(), nothing, registry).header).toEqual([
-      { label: 'Προϊόντα', to: '/products' },
-      { label: 'Blog μας', href: 'https://blog.example.com' },
+      { nodeId: 'products', label: 'Προϊόντα', to: '/products' },
+      { nodeId: 'blog', label: 'Blog μας', href: 'https://blog.example.com' },
     ])
   })
 
   it('gives the footer its columns with their links', () => {
     expect(navigationItems(footer(), everything, registry)).toEqual({
       footer: [
-        { label: 'Εταιρεία', icon: 'i-heroicons-building-storefront', children: [{ label: 'Σχετικά', to: '/about' }, { label: 'Απόρρητο', to: '/privacy-policy' }] },
-        { label: 'Στοιχεία', showsMerchantIdentity: true, children: [{ label: 'Επικοινωνία', to: '/contact' }] },
+        { nodeId: 'company', label: 'Εταιρεία', icon: 'i-heroicons-building-storefront', children: [{ nodeId: 'about', label: 'Σχετικά', to: '/about' }, { nodeId: 'privacy', label: 'Απόρρητο', to: '/privacy-policy' }] },
+        { nodeId: 'details', label: 'Στοιχεία', showsMerchantIdentity: true, children: [{ nodeId: 'contact', label: 'Επικοινωνία', to: '/contact' }] },
       ],
+      nodes: { footer: 'menu' },
     })
   })
 
   it('drops a footer column left with no visible link, instead of a bare heading', () => {
     expect(navigationItems(footer(), nothing, registry).footer)
-      .toEqual([{ label: 'Στοιχεία', showsMerchantIdentity: true, children: [{ label: 'Επικοινωνία', to: '/contact' }] }])
+      .toEqual([{ nodeId: 'details', label: 'Στοιχεία', showsMerchantIdentity: true, children: [{ nodeId: 'contact', label: 'Επικοινωνία', to: '/contact' }] }])
   })
 
   it('has no footer entry at all when no column is left, which the chrome reads as its built-in menu being used', () => {
@@ -102,7 +104,7 @@ describe('navigationItems', () => {
       only: node('footer_column', { label: 'Μόνο σελίδα' }, { about: link({ label: 'Σχετικά', page: 'about' }) }),
     }))
 
-    expect(navigationItems(document, nothing, registry)).toEqual({ footer: [] })
+    expect(navigationItems(document, nothing, registry)).toEqual({ footer: [], nodes: { footer: 'menu' } })
   })
 
   it('leaves out a disabled link and a disabled menu', () => {
@@ -110,7 +112,7 @@ describe('navigationItems', () => {
     const section = document.sections[document.order[0]!]!
     section.blocks![section.blockOrder![0]!]!.disabled = true
 
-    expect(navigationItems(document, everything, registry).header?.[0]).toEqual({ label: 'Σχετικά', to: '/about', icon: 'i-heroicons-information-circle' })
+    expect(navigationItems(document, everything, registry).header?.[0]).toEqual({ nodeId: 'about', label: 'Σχετικά', to: '/about', icon: 'i-heroicons-information-circle' })
 
     section.disabled = true
     expect(navigationItems(document, everything, registry)).toEqual({})
