@@ -692,6 +692,21 @@
     "account-signup": "Sign up"
   },
   "presets": {
+    "alert": {
+      "default": {
+        "title": "A notice for shoppers"
+      }
+    },
+    "avatar": {
+      "default": {
+        "text": "AB"
+      }
+    },
+    "badge": {
+      "default": {
+        "label": "New"
+      }
+    },
     "bullet": {
       "default": {
         "text": "A point worth knowing"

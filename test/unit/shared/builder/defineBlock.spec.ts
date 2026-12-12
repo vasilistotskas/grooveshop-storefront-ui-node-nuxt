@@ -138,8 +138,11 @@ describe('defineBlock', () => {
     it('refuses a prop that is not a camelCase name, a setting, a list or a slot already', () => {
       expect(() => define({ ...blocks, itemList: 'Elements' })).toThrow(/camelCase/)
       expect(() => define({ ...blocks, itemList: 'items' })).toThrow(/a prop of the component already/)
-      expect(() => define({ ...blocks, childList: { slide: 'slides' }, itemList: 'slides' })).toThrow(/a prop of the component already/)
       expect(() => define({ ...blocks, static: { elements: 'button' }, itemList: 'elements' })).toThrow(/a prop of the component already/)
+    })
+
+    it('refuses a block that also splits its children by type: childList would stay empty', () => {
+      expect(() => define({ ...blocks, childList: { slide: 'slides' }, itemList: 'elements' })).toThrow(/childList/)
     })
 
     it('refuses a list of the children of a block that allows none', () => {

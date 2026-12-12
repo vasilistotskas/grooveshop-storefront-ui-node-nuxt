@@ -34,8 +34,9 @@ export interface ElementGroupProps {
 /**
  * What an open slot dresses each element type with where the merchant chose
  * nothing: the store's secondary colour, a subtle fill, a size to read at a
- * glance. A section whose ground asks for another look gives its own for that
- * type (`PageSection/ElementGroup`'s `looks`).
+ * glance. A section whose ground is not the page's holds the slot in the
+ * scheme of that ground instead (`colorSchemeClass`), so the same looks read on
+ * it as on a band of the page.
  */
 export const ELEMENT_GROUP_LOOKS: ElementLooks = {
   badge: { color: 'secondary', variant: 'subtle', size: 'lg' },

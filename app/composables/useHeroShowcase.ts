@@ -78,5 +78,5 @@ export function useHeroShowcase(props: HeroShowcaseInput) {
   /** A hero with nothing to show is not a band. */
   const hasContent = computed(() => hasCopy.value || twoColumns.value || !!search.value || buttons.value.length > 0 || hasExtras.value)
 
-  return { picture, shown, alt, linkName, pictureLink, spotlight, search, buttons, hasExtras, hasHeading, hasCopy, twoColumns, hasContent }
+  return { picture, shown, alt, linkName, pictureLink, spotlight, search, buttons, hasHeading, hasCopy, twoColumns, hasContent }
 }

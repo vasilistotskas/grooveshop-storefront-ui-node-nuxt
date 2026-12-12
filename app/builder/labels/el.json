@@ -692,6 +692,21 @@
     "account-signup": "Εγγραφή"
   },
   "presets": {
+    "alert": {
+      "default": {
+        "title": "Μια ειδοποίηση για τους πελάτες"
+      }
+    },
+    "avatar": {
+      "default": {
+        "text": "ΑΒ"
+      }
+    },
+    "badge": {
+      "default": {
+        "label": "Νέο"
+      }
+    },
     "bullet": {
       "default": {
         "text": "Ένα σημείο που αξίζει να ξέρει ο πελάτης"

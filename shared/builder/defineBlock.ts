@@ -112,7 +112,10 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
     if ((config.children?.allowed.length ?? 0) === 0) {
       fail('itemList lists the children, and the block allows none')
     }
-    if (settings.has(config.itemList) || lists.some(([, list]) => list === config.itemList)) {
+    if (lists.length > 0) {
+      fail('itemList and childList both take the children: the list of every child would leave childList empty')
+    }
+    if (settings.has(config.itemList)) {
       fail(`itemList "${config.itemList}" is a prop of the component already (a setting or a childList)`)
     }
   }

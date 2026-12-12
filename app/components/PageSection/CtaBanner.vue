@@ -49,6 +49,12 @@ const isDarkBackground = computed(() =>
   && relativeLuminance(copyColor.value) > relativeLuminance(props.backgroundColor),
 )
 
+/**
+ * The slot's elements follow the colour mode of the page, and the operator's hex does not: on a hex band they are held in the scheme of the band itself
+ * (the copy's own rule, `isDarkBackground`), so a badge or a notice is drawn for the ground it sits on.
+ */
+const extrasScheme = computed(() => (props.backgroundColor ? colorSchemeClass(isDarkBackground.value ? 'dark' : 'light') : undefined))
+
 const button = computed(() => buttonElement(props.primaryButton, {
   color: isDarkBackground.value ? 'neutral' : 'secondary',
   variant: 'solid',
@@ -97,6 +103,7 @@ const button = computed(() => buttonElement(props.primaryButton, {
           <PageSectionElementGroup
             :group="extras"
             class="mt-2"
+            :class="extrasScheme"
           />
         </div>
 

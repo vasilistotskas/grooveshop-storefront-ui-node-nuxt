@@ -109,6 +109,20 @@ describe('PageSection/CtaBanner', () => {
     expect(alone.find('section').exists()).toBe(true)
   })
 
+  it('holds the elements of its slot in the scheme of an operator colour band, as the copy is', async () => {
+    const extras: ElementGroupProps = { nodeId: 'ask-extras', elements: [{ type: 'badge', part: { nodeId: 'e1', label: 'Νέο' } }] }
+    const slot = async (props: Record<string, unknown>) => {
+      const wrapper = await mountBanner({ heading: 'Δωρεάν αποστολή', extras, ...props })
+      await vi.waitFor(() => expect(wrapper.find('[data-slot="base"]').exists()).toBe(true))
+      return wrapper.get('[data-slot="base"]').element.parentElement!.classList
+    }
+
+    expect(await slot({ backgroundColor: '#1F2937' })).toContain('dark')
+    expect(await slot({ backgroundColor: '#FFF7ED' })).toContain('light')
+    const onPage = await slot({})
+    expect([onPage.contains('dark'), onPage.contains('light')]).toEqual([false, false])
+  })
+
   it('is no band while its slot holds nothing and it has no copy or button', async () => {
     const wrapper = await mountBanner({ extras: { nodeId: 'ask-extras' } })
 

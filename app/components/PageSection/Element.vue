@@ -8,8 +8,8 @@
 const props = defineProps<{
   type: T
   part: ElementParts[T] | undefined
-  /** Left out for an element with no look to dress (`image`). */
-  look?: ElementLooks[T]
+  /** `undefined` for an element with no look to dress (`image`). */
+  look: ElementLooks[T]
 }>()
 </script>
 
