@@ -1,3 +1,10 @@
+# [3.377.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.376.2...v3.377.0) (2026-12-12)
+
+
+### Features
+
+* **builder:** serve the reserved path segments in the catalogue ([#626](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/626)) ([483c9a7](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/483c9a7261d7a9d8d7c80ffcdd08ef2e83ff0066))
+
 ## [3.376.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.376.1...v3.376.2) (2026-12-12)
 
 
