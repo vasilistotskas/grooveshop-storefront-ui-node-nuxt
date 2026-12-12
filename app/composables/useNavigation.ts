@@ -86,9 +86,5 @@ export function useNavigation() {
     return kept.length > 0 ? kept : null
   })
 
-  // The node of each menu, for the editor's preview to pick it: nothing on a
-  // store's own page, where nothing is marked.
-  const menuNodes = computed(() => items.value?.nodes ?? {})
-
-  return { headerItems, footerColumns, mobileLinks, menuNodes }
+  return { headerItems, footerColumns, mobileLinks }
 }

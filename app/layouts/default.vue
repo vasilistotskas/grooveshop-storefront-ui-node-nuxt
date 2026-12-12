@@ -11,12 +11,20 @@ const tenantStore = useTenantStore()
 // On the editor's preview the chrome marks the nodes of the store's menus, so
 // a click picks them there (`useBuilderMark`): the links and columns in the
 // chrome's own components, and the header and the footer menus here, where the
-// chrome is placed. The mobile menu is a panel the preview does not open.
+// chrome is placed: the footer on its wrapper, the header in an element of its
+// own on the preview, `contents` with no box (as a section's in
+// `PageSection/Renderer`), since a design's header may be more than one
+// element. The mobile menu is a panel the preview does not open.
+// The menus' nodes come from the preview itself (`useBuilderCanvasPreview`),
+// not from `useNavigation`: a reader of that request would make this layout
+// wait for it, which renumbers every generated id of every page.
 const onCanvas = useBuilderSurface() === 'canvas'
 if (onCanvas) provideBuilderMark()
-const { menuNodes } = useNavigation()
-const menuMark = (slot: NavigationSlot) =>
-  onCanvas && menuNodes.value[slot] ? { [BUILDER_CANVAS_NODE_ATTRIBUTE]: menuNodes.value[slot] } : {}
+const preview = useBuilderCanvasPreview()
+const menuMark = (slot: NavigationSlot) => {
+  const node = preview.value?.navigation.nodes?.[slot]
+  return onCanvas && node ? { [BUILDER_CANVAS_NODE_ATTRIBUTE]: node } : {}
+}
 
 // Per-tenant chrome. Resolved by schema, exactly as the page builder
 // resolves section variants; the platform's own for every tenant
@@ -113,9 +121,6 @@ const footerClass = computed(() =>
            chrome variant (see app/utils/variantRegistry.ts) — the same
            seam the page builder already has for sections. Everyone
            else gets the platform's. -->
-      <!-- On the editor's preview the header is in an element that marks its
-           menu, as a section's is (`PageSection/Renderer`): `contents`, no box
-           of its own, since a design's header may be more than one element. -->
       <div
         v-if="onCanvas"
         v-bind="menuMark('header')"
