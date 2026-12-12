@@ -32,6 +32,7 @@ describe('what a store renders, over the fixture tree', () => {
       'components/Chrome/Footer.vue',
       'components/Cookie/Modal.vue',
       'components/Demo/Greeting.vue',
+      'components/PageSection/Element/Badge.vue',
       'components/PageSection/Hero.vue',
       'components/Product/BuyButton.vue',
       'components/Product/PriorPrice.vue',
@@ -59,6 +60,10 @@ describe('what a store renders, over the fixture tree', () => {
     expect(view('webside')).toContain('components/variants/webside/Product/BuyButton.vue')
     expect(view('webside')).not.toContain('components/Product/BuyButton.vue')
     expect(view('default')).not.toContain('components/variants/webside/Product/BuyButton.vue')
+  })
+
+  it('reaches every element from every view: any section may hold one, in any design', () => {
+    for (const name of ['default', 'ekfyseosfyteias', 'webside']) expect(view(name)).toContain('components/PageSection/Element/Badge.vue')
   })
 
   it('reaches a page-builder section variant from its own schema only', () => {
@@ -101,6 +106,10 @@ describe('what a store renders, over the real tree', () => {
     // ...and not the redesign's own consent banner.
     expect(reaches('webside', 'components/Chrome/CookieConsent.vue')).toBe(false)
     expect(reaches('default', 'components/Cookie/Control.vue')).toBe(false)
+  })
+
+  it('reaches every element from every view', () => {
+    for (const view of ['default', 'ekfyseosfyteias', 'webside']) expect(reaches(view, 'components/PageSection/Element/Avatar.vue')).toBe(true)
   })
 
   it('reaches a chrome or section variant from its schema only', () => {

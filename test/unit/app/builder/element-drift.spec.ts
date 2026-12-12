@@ -32,9 +32,15 @@ describe.each(Object.entries(BUILDER_ELEMENTS))('the %s element', (type, element
     expect(componentProps.get(name), `${element.component}Props.${name}`).toBeDefined()
   })
 
-  it.each(mapped('theme'))('offers for %s exactly the values the theme gives it', (name) => {
+  // As a set: the block lists the values in the order a merchant reads them, the type in its own.
+  it.each(mapped('choice'))('offers for %s exactly the values the component\'s type lists', (name) => {
     const setting = unwrapped(definition.schema.shape[name] as ZodType)
-    expect(setting.def.type === 'enum' && (setting as unknown as { options: string[] }).options).toEqual(componentProps.get(name)?.values)
+    const offered = setting.def.type === 'enum' ? (setting as unknown as { options: string[] }).options : undefined
+    expect(offered?.toSorted()).toEqual(componentProps.get(name)?.values?.toSorted())
+  })
+
+  it.each(mapped('media'))('keeps %s a picture of the media library the component takes as an address', (name) => {
+    expect([componentProps.get(name)?.acceptsString, definition.data[`/${name}`]]).toEqual([true, { field: 'ref', kind: 'media', onMissing: 'empty' }])
   })
 
   it.each(mapped('text'))('keeps %s a text the component takes, written per language', (name) => {

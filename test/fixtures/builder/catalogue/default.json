@@ -1,6 +1,357 @@
 {
-  "hash": "9824fbe2047adf4c",
+  "hash": "95f49e76908df813",
   "blocks": [
+    {
+      "type": "alert",
+      "version": 1,
+      "purpose": "A highlighted box with a title, a description and an icon, in a colour and style, for a notice the visitor should not miss, such as a delivery delay or a change of opening hours.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "i-fa6-solid-desktop",
+              "i-fa6-solid-gamepad",
+              "i-fa6-solid-globe",
+              "i-fa6-solid-microchip",
+              "i-fa6-solid-mobile",
+              "i-fa6-solid-network-wired",
+              "i-fa6-solid-robot",
+              "i-fa6-solid-shield",
+              "i-fa6-solid-shuffle",
+              "i-heroicons-arrow-uturn-left",
+              "i-heroicons-briefcase",
+              "i-heroicons-building-storefront",
+              "i-heroicons-chat-bubble-left-right",
+              "i-heroicons-globe-europe-africa",
+              "i-heroicons-hand-raised",
+              "i-heroicons-information-circle",
+              "i-heroicons-lifebuoy",
+              "i-heroicons-light-bulb",
+              "i-heroicons-lock-closed",
+              "i-heroicons-rectangle-group",
+              "i-heroicons-shield-check",
+              "i-heroicons-shopping-bag",
+              "i-heroicons-sparkles",
+              "i-heroicons-sun",
+              "i-heroicons-truck",
+              "i-lucide-battery-charging",
+              "i-lucide-code",
+              "i-lucide-cpu",
+              "i-lucide-drafting-compass",
+              "i-lucide-gauge",
+              "i-lucide-graduation-cap",
+              "i-lucide-hard-hat",
+              "i-lucide-radio",
+              "i-lucide-shield",
+              "i-lucide-shield-check",
+              "i-lucide-sliders-horizontal",
+              "i-lucide-traffic-cone",
+              "i-lucide-wrench",
+              "i-lucide-zap"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "outline",
+              "soft",
+              "subtle"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/title",
+        "/description"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "avatar",
+      "version": 1,
+      "purpose": "A round picture of a person or a brand, drawn from a picture of the media library, an icon or a short text such as initials when there is no picture, in a size and a colour. Use it for a person who is quoted or who signs a text.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "x-builder-data": {
+              "field": "ref",
+              "kind": "media",
+              "onMissing": "empty"
+            }
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "i-fa6-solid-desktop",
+              "i-fa6-solid-gamepad",
+              "i-fa6-solid-globe",
+              "i-fa6-solid-microchip",
+              "i-fa6-solid-mobile",
+              "i-fa6-solid-network-wired",
+              "i-fa6-solid-robot",
+              "i-fa6-solid-shield",
+              "i-fa6-solid-shuffle",
+              "i-heroicons-arrow-uturn-left",
+              "i-heroicons-briefcase",
+              "i-heroicons-building-storefront",
+              "i-heroicons-chat-bubble-left-right",
+              "i-heroicons-globe-europe-africa",
+              "i-heroicons-hand-raised",
+              "i-heroicons-information-circle",
+              "i-heroicons-lifebuoy",
+              "i-heroicons-light-bulb",
+              "i-heroicons-lock-closed",
+              "i-heroicons-rectangle-group",
+              "i-heroicons-shield-check",
+              "i-heroicons-shopping-bag",
+              "i-heroicons-sparkles",
+              "i-heroicons-sun",
+              "i-heroicons-truck",
+              "i-lucide-battery-charging",
+              "i-lucide-code",
+              "i-lucide-cpu",
+              "i-lucide-drafting-compass",
+              "i-lucide-gauge",
+              "i-lucide-graduation-cap",
+              "i-lucide-hard-hat",
+              "i-lucide-radio",
+              "i-lucide-shield",
+              "i-lucide-shield-check",
+              "i-lucide-sliders-horizontal",
+              "i-lucide-traffic-cone",
+              "i-lucide-wrench",
+              "i-lucide-zap"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "3xs",
+              "2xs",
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "2xl",
+              "3xl"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/alt",
+        "/text"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "data": {
+        "/src": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        }
+      },
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "badge",
+      "version": 1,
+      "purpose": "A small pill with a short label and an optional icon, in a colour, style and size, that marks a status or a category such as New or Sale. Use it beside the part it describes.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "outline",
+              "soft",
+              "subtle"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "i-fa6-solid-desktop",
+              "i-fa6-solid-gamepad",
+              "i-fa6-solid-globe",
+              "i-fa6-solid-microchip",
+              "i-fa6-solid-mobile",
+              "i-fa6-solid-network-wired",
+              "i-fa6-solid-robot",
+              "i-fa6-solid-shield",
+              "i-fa6-solid-shuffle",
+              "i-heroicons-arrow-uturn-left",
+              "i-heroicons-briefcase",
+              "i-heroicons-building-storefront",
+              "i-heroicons-chat-bubble-left-right",
+              "i-heroicons-globe-europe-africa",
+              "i-heroicons-hand-raised",
+              "i-heroicons-information-circle",
+              "i-heroicons-lifebuoy",
+              "i-heroicons-light-bulb",
+              "i-heroicons-lock-closed",
+              "i-heroicons-rectangle-group",
+              "i-heroicons-shield-check",
+              "i-heroicons-shopping-bag",
+              "i-heroicons-sparkles",
+              "i-heroicons-sun",
+              "i-heroicons-truck",
+              "i-lucide-battery-charging",
+              "i-lucide-code",
+              "i-lucide-cpu",
+              "i-lucide-drafting-compass",
+              "i-lucide-gauge",
+              "i-lucide-graduation-cap",
+              "i-lucide-hard-hat",
+              "i-lucide-radio",
+              "i-lucide-shield",
+              "i-lucide-shield-check",
+              "i-lucide-sliders-horizontal",
+              "i-lucide-traffic-cone",
+              "i-lucide-wrench",
+              "i-lucide-zap"
+            ]
+          },
+          "trailing": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
     {
       "type": "blog_categories",
       "version": 4,
@@ -3796,6 +4147,132 @@
       "presets": [
         {
           "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "separator",
+      "version": 1,
+      "purpose": "A thin line, solid, dashed or dotted, in a colour and thickness, with an optional label or icon in it, that divides parts inside a section. For a rule between two sections, use the divider.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "i-fa6-solid-desktop",
+              "i-fa6-solid-gamepad",
+              "i-fa6-solid-globe",
+              "i-fa6-solid-microchip",
+              "i-fa6-solid-mobile",
+              "i-fa6-solid-network-wired",
+              "i-fa6-solid-robot",
+              "i-fa6-solid-shield",
+              "i-fa6-solid-shuffle",
+              "i-heroicons-arrow-uturn-left",
+              "i-heroicons-briefcase",
+              "i-heroicons-building-storefront",
+              "i-heroicons-chat-bubble-left-right",
+              "i-heroicons-globe-europe-africa",
+              "i-heroicons-hand-raised",
+              "i-heroicons-information-circle",
+              "i-heroicons-lifebuoy",
+              "i-heroicons-light-bulb",
+              "i-heroicons-lock-closed",
+              "i-heroicons-rectangle-group",
+              "i-heroicons-shield-check",
+              "i-heroicons-shopping-bag",
+              "i-heroicons-sparkles",
+              "i-heroicons-sun",
+              "i-heroicons-truck",
+              "i-lucide-battery-charging",
+              "i-lucide-code",
+              "i-lucide-cpu",
+              "i-lucide-drafting-compass",
+              "i-lucide-gauge",
+              "i-lucide-graduation-cap",
+              "i-lucide-hard-hat",
+              "i-lucide-radio",
+              "i-lucide-shield",
+              "i-lucide-shield-check",
+              "i-lucide-sliders-horizontal",
+              "i-lucide-traffic-cone",
+              "i-lucide-wrench",
+              "i-lucide-zap"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted"
+            ]
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
