@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { createStartupGuard, StartupFailedError } from '~/utils/startupGuard'
 
 describe('createStartupGuard', () => {
-  it('stops app:created when the plugin chain was cut on a rendered page', () => {
+  it('stops app:beforeMount when the plugin chain was cut on a rendered page', () => {
     const guard = createStartupGuard(true)
     const cause = new TypeError('Failed to fetch dynamically imported module')
 
     guard.onAppError(cause)
 
-    expect(() => guard.onAppCreated(false)).toThrow(StartupFailedError)
-    expect(() => guard.onAppCreated(false)).toThrow(expect.objectContaining({ cause }))
+    expect(() => guard.onBeforeMount(false)).toThrow(StartupFailedError)
+    expect(() => guard.onBeforeMount(false)).toThrow(expect.objectContaining({ cause }))
   })
 
-  it('stops app:created when the client set an error while the chain ran to its end', () => {
+  it('stops app:beforeMount when the client set an error while the chain ran to its end', () => {
     // The router's first navigation failed to load a chunk (`showError`):
     // later plugin rejections no longer cut the chain (storefront#609).
     const guard = createStartupGuard(true)
@@ -21,7 +21,7 @@ describe('createStartupGuard', () => {
     guard.onAppError(cause)
     guard.markPluginsRan()
 
-    expect(() => guard.onAppCreated(true)).toThrow(expect.objectContaining({ cause }))
+    expect(() => guard.onBeforeMount(true)).toThrow(expect.objectContaining({ cause }))
   })
 
   it('lets the app mount when every plugin ran and the client set no error', () => {
@@ -30,7 +30,7 @@ describe('createStartupGuard', () => {
     guard.onAppError(new Error('a parallel plugin rejected'))
     guard.markPluginsRan()
 
-    expect(() => guard.onAppCreated(false)).not.toThrow()
+    expect(() => guard.onBeforeMount(false)).not.toThrow()
   })
 
   it('leaves a page the server rendered as an error, or did not render, to Nuxt', () => {
@@ -38,6 +38,6 @@ describe('createStartupGuard', () => {
 
     guard.onAppError(new Error('plugin failed'))
 
-    expect(() => guard.onAppCreated(true)).not.toThrow()
+    expect(() => guard.onBeforeMount(true)).not.toThrow()
   })
 })
