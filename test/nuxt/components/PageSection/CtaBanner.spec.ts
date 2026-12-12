@@ -123,6 +123,13 @@ describe('PageSection/CtaBanner', () => {
     expect([onPage.contains('dark'), onPage.contains('light')]).toEqual([false, false])
   })
 
+  it('is a band for a finished button alone in its slot, as the unfinished one is not', async () => {
+    const wrapper = await mountBanner({ extras: { nodeId: 'ask-extras', elements: [{ type: 'button', part: { nodeId: 'e1', label: 'Αγορές', to: '/products' } }] } })
+
+    await vi.waitFor(() => expect(wrapper.find('a[href="/products"]').exists()).toBe(true))
+    expect(wrapper.find('section').exists()).toBe(true)
+  })
+
   it.each([
     ['holds nothing', { nodeId: 'ask-extras' }],
     ['holds elements that draw nothing yet', { nodeId: 'ask-extras', elements: [{ type: 'badge', part: { nodeId: 'e1' } }, { type: 'button', part: { nodeId: 'e2', label: 'Αγορές' } }] }],
