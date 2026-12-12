@@ -122,13 +122,14 @@ describe('the canvas marks every node a section draws', () => {
       const props = sectionProps(node, 'sec', builderEditorBlocks)
 
       const wrapper = await mountSuspended(Renderer, { route: false, props: { section: { id: 'sec', componentType: type, props } } })
-      await new Promise(resolve => setTimeout(resolve, 50))
-
-      const marked = wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(mark => mark.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE))
-      const items = wrapper.findAll(`[${BUILDER_CANVAS_ITEMS_ATTRIBUTE}]`).flatMap(list => list.attributes(BUILDER_CANVAS_ITEMS_ATTRIBUTE)!.split(' '))
+      // The section's component is a lazy chunk: each attempt reads the marks drawn so far.
       const left = idsOf(node, 'sec', NOT_DRAWN[`${design}:${type}`] ?? [])
-      const missing = ['sec', ...nodeIds(props)].filter(id => !left.includes(id) && !marked.includes(id) && !items.includes(id))
-      expect(missing).toEqual([])
+      const missing = () => {
+        const marked = wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(mark => mark.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE))
+        const items = wrapper.findAll(`[${BUILDER_CANVAS_ITEMS_ATTRIBUTE}]`).flatMap(list => list.attributes(BUILDER_CANVAS_ITEMS_ATTRIBUTE)!.split(' '))
+        return ['sec', ...nodeIds(props)].filter(id => !left.includes(id) && !marked.includes(id) && !items.includes(id))
+      }
+      await vi.waitFor(() => expect(missing()).toEqual([]), { timeout: 4000 })
     })
   })
 })

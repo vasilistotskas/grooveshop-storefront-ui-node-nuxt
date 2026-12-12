@@ -279,8 +279,11 @@ const storeName = computed(() => tenantStore.storeName || '')
             lg:hidden
           "
         >
+          <!-- Open on the editor's preview, where a click on its button picks the
+               footer and opens nothing: the links inside can be picked too. -->
           <UCollapsible
             v-if="secondary.length"
+            :default-open="onCanvas"
             :ui="{ content: 'pt-3' }"
           >
             <UButton

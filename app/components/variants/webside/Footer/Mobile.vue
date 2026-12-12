@@ -4,6 +4,9 @@ import type { AccordionItem } from '#ui/types'
 const localePath = useLocalePath()
 const { columns } = useFooterLinks()
 const mark = useBuilderMark()
+// A click on a column's bar picks the column on the editor's preview and opens
+// nothing, so there every panel starts open and its links can be picked too.
+const onCanvas = useBuilderSurface() === 'canvas'
 
 // The label alone, as the board draws the bars: no leading icon. The
 // columns keep their icons for whoever else reads them.
@@ -47,6 +50,8 @@ const items = computed<AccordionItem[]>(() =>
          one. -->
     <UAccordion
       v-bind="mark.items(columns)"
+      :type="onCanvas ? 'multiple' : 'single'"
+      :default-value="onCanvas ? items.map((_, index) => String(index)) : undefined"
       :items="items"
       :unmount-on-hide="false"
       class="flex flex-col gap-2 px-4 pt-6"
