@@ -1,10 +1,10 @@
 import type { BlockDefinition, BuilderDocument, PublishedTargets } from '../types/builder'
-import type { NavigationItems, NavLink } from '../types/navigation'
+import type { NavigationItems, NavigationSlot, NavLink } from '../types/navigation'
 import { contentPagePath, pagePath } from '../utils/entityPaths'
 import { sectionProps } from './props'
 import { parseVersionedType } from './upgrade'
 
-const MENU_SLOTS: Record<string, keyof NavigationItems> = {
+const MENU_SLOTS: Record<string, NavigationSlot> = {
   header_menu: 'header',
   mobile_menu: 'mobile',
   footer_menu: 'footer',
@@ -12,6 +12,7 @@ const MENU_SLOTS: Record<string, keyof NavigationItems> = {
 
 /** The props `sectionProps` gives a nav link (its settings, already parsed against the block's schema). */
 interface LinkProps {
+  nodeId?: string
   label: string
   icon?: string
   page?: string
@@ -21,6 +22,7 @@ interface LinkProps {
 }
 
 interface ColumnProps {
+  nodeId?: string
   label: string
   icon?: string
   showsMerchantIdentity?: boolean
@@ -34,26 +36,28 @@ interface ColumnProps {
  * A page and a content page resolve through `pagePath` and `contentPagePath`.
  */
 function visibleLink(link: LinkProps, targets: PublishedTargets): NavLink | undefined {
-  const icon = link.icon ? { icon: link.icon } : {}
+  const own = { ...(link.nodeId && { nodeId: link.nodeId }), ...(link.icon && { icon: link.icon }) }
   if (link.page !== undefined) {
-    return targets.pages.has(link.page) ? { label: link.label, to: pagePath(link.page), ...icon } : undefined
+    return targets.pages.has(link.page) ? { label: link.label, to: pagePath(link.page), ...own } : undefined
   }
   if (link.contentPage !== undefined) {
     return targets.contentPages.has(link.contentPage)
-      ? { label: link.label, to: contentPagePath(link.contentPage), ...icon }
+      ? { label: link.label, to: contentPagePath(link.contentPage), ...own }
       : undefined
   }
-  if (link.route !== undefined) return { label: link.label, to: link.route, ...icon }
-  if (link.href !== undefined) return { label: link.label, href: link.href, ...icon }
+  if (link.route !== undefined) return { label: link.label, to: link.route, ...own }
+  if (link.href !== undefined) return { label: link.label, href: link.href, ...own }
   return undefined
 }
 
 /**
  * The menus of a parsed group document in the shape the chrome reads
  * (`useNavigation`): `[{ label, to | href, icon? }]` for the header and the
- * mobile menu, `[{ label, icon?, showsMerchantIdentity?, children }]` for the
- * footer. A hidden link is dropped, and a footer column left with no visible
- * link goes with them: a bare heading is noise. A disabled menu is not there.
+ * mobile menu, `[{ label, showsMerchantIdentity?, children }]` for the
+ * footer, each with its node's id (`nodeId`, and `nodes` for the menus
+ * themselves) for the editor's preview to pick. A hidden link is dropped, and
+ * a footer column left with no visible link goes with them: a bare heading is
+ * noise. A disabled menu is not there.
  */
 export function navigationItems(
   document: BuilderDocument,
@@ -67,11 +71,13 @@ export function navigationItems(
     if (!node || !slot) continue
     // Parsed props: the blocks' own schemas have already vouched for these shapes.
     const props = sectionProps(node, id, registry) as { links?: LinkProps[], columns?: ColumnProps[] }
+    items.nodes = { ...items.nodes, [slot]: id }
     if (slot === 'footer') {
       items.footer = (props.columns ?? []).flatMap((column) => {
         const children = (column.children ?? []).flatMap(link => visibleLink(link, targets) ?? [])
         return children.length > 0
           ? [{
+              ...(column.nodeId && { nodeId: column.nodeId }),
               label: column.label,
               ...(column.icon && { icon: column.icon }),
               ...(column.showsMerchantIdentity && { showsMerchantIdentity: true }),

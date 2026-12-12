@@ -1,5 +1,7 @@
 /** One entry of a header, mobile or footer menu, as the chrome renders it. */
 export interface NavLink {
+  /** The node of the link in the store's menu document, for the editor's preview to pick it (`useBuilderMark`). */
+  nodeId?: string
   label: string
   /** An internal path. */
   to?: string
@@ -10,6 +12,8 @@ export interface NavLink {
 
 /** A footer heading with its links. */
 export interface NavColumn {
+  /** The node of the column in the store's footer document (`NavLink.nodeId`). */
+  nodeId?: string
   label: string
   icon?: string
   showsMerchantIdentity?: boolean
@@ -24,4 +28,9 @@ export interface NavigationItems {
   header?: NavLink[]
   mobile?: NavLink[]
   footer?: NavColumn[]
+  /** The node of each configured menu, by slot (`NavLink.nodeId`). */
+  nodes?: Partial<Record<NavigationSlot, string>>
 }
+
+/** The menus a store configures: the header, the mobile menu and the footer. */
+export type NavigationSlot = 'header' | 'mobile' | 'footer'

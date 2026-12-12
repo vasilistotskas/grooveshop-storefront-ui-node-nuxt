@@ -25,7 +25,8 @@ interface BuilderMarked {
  * that draws its items itself and takes no attribute for one (`UAccordion`,
  * `UTimeline`) gets `mark.items(nodes)` on the component instead: the canvas
  * reads the item drawn at each position as the node at that position, so the
- * list given has to be the one drawn, item for item.
+ * list given has to be the one drawn, item for item. An item with no `nodeId`
+ * (a generated one) keeps its place, unmarked.
  *
  * Nothing off the canvas or without a `nodeId`, so a shopper's markup and the
  * design-render snapshots stay as they are.
@@ -35,10 +36,8 @@ export function useBuilderMark() {
   const mark = (node: BuilderMarked | undefined): Record<string, string> =>
     onCanvas && node?.nodeId ? { [BUILDER_CANVAS_NODE_ATTRIBUTE]: node.nodeId } : {}
   const items = (nodes: readonly BuilderMarked[]): Record<string, string> => {
-    const ids = nodes.map(({ nodeId }) => nodeId)
-    return onCanvas && ids.length > 0 && ids.every(id => id !== undefined)
-      ? { [BUILDER_CANVAS_ITEMS_ATTRIBUTE]: ids.join(' ') }
-      : {}
+    const ids = nodes.map(({ nodeId }) => nodeId ?? '')
+    return onCanvas && ids.some(Boolean) ? { [BUILDER_CANVAS_ITEMS_ATTRIBUTE]: ids.join(' ') } : {}
   }
   return Object.assign(mark, { items })
 }

@@ -71,10 +71,12 @@ export function useFooterLinks() {
     const base = !configured
       ? defaultColumns.value
       : configured.map(column => ({
+          nodeId: column.nodeId,
           label: column.label,
           icon: column.icon,
           showsMerchantIdentity: column.showsMerchantIdentity,
           children: column.children.map(child => ({
+            nodeId: child.nodeId,
             label: child.label,
             to: child.to ?? child.href ?? '/',
           })),

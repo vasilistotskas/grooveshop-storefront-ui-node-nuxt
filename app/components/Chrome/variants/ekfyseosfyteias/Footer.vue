@@ -33,6 +33,7 @@ const { identity } = useMerchantIdentity()
 const { offices } = useStoreOffices()
 const { hasData: hasHours, schedule } = useBusinessHours()
 const { primary, secondary } = useFooterNavigation()
+const mark = useBuilderMark()
 const { logoLightUrl } = useTenantBranding()
 const { isModalActive } = useCookieControl()
 
@@ -75,7 +76,9 @@ const pages = computed(() =>
 </script>
 
 <template>
-  <footer class="bg-(--fy-ink-band) text-(--fy-on-ink)">
+  <footer
+    class="bg-(--fy-ink-band) text-(--fy-on-ink)"
+  >
     <div
       class="
         mx-auto flex w-full max-w-(--ui-container) flex-col gap-11 px-4 pt-14
@@ -270,6 +273,7 @@ const pages = computed(() =>
             <li
               v-for="link in pages"
               :key="link.to"
+              v-bind="mark(link)"
             >
               <NuxtLink
                 :to="link.to"
@@ -303,6 +307,7 @@ const pages = computed(() =>
           <li
             v-for="link in secondary"
             :key="link.to"
+            v-bind="mark(link)"
           >
             <NuxtLink
               :to="link.to"

@@ -8,6 +8,16 @@ defineSlots<{
 const { t } = useI18n()
 const tenantStore = useTenantStore()
 
+// On the editor's preview the chrome marks the nodes of the store's menus, so
+// a click picks them there (`useBuilderMark`): the links and columns in the
+// chrome's own components, and the header and the footer menus here, where the
+// chrome is placed. The mobile menu is a panel the preview does not open.
+const onCanvas = useBuilderSurface() === 'canvas'
+if (onCanvas) provideBuilderMark()
+const { menuNodes } = useNavigation()
+const menuMark = (slot: NavigationSlot) =>
+  onCanvas && menuNodes.value[slot] ? { [BUILDER_CANVAS_NODE_ATTRIBUTE]: menuNodes.value[slot] } : {}
+
 // Per-tenant chrome. Resolved by schema, exactly as the page builder
 // resolves section variants; the platform's own for every tenant
 // without a variant (see app/utils/variantRegistry.ts).
@@ -103,7 +113,20 @@ const footerClass = computed(() =>
            chrome variant (see app/utils/variantRegistry.ts) — the same
            seam the page builder already has for sections. Everyone
            else gets the platform's. -->
-      <component :is="navbar" />
+      <!-- On the editor's preview the header is in an element that marks its
+           menu, as a section's is (`PageSection/Renderer`): `contents`, no box
+           of its own, since a design's header may be more than one element. -->
+      <div
+        v-if="onCanvas"
+        v-bind="menuMark('header')"
+        class="contents"
+      >
+        <component :is="navbar" />
+      </div>
+      <component
+        :is="navbar"
+        v-else
+      />
     </slot>
     <UMain
       id="main-content"
@@ -129,7 +152,10 @@ const footerClass = computed(() =>
       </section>
     </UMain>
     <slot name="footer">
-      <div :class="footerClass">
+      <div
+        :class="footerClass"
+        v-bind="menuMark('footer')"
+      >
         <!-- A tenant footer replaces the platform's WHOLE footer
              region, the mobile social row included: a variant exists
              because the tenant's design specifies its own, and the row

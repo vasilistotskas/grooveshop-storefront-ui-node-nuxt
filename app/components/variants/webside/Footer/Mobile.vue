@@ -3,6 +3,7 @@ import type { AccordionItem } from '#ui/types'
 
 const localePath = useLocalePath()
 const { columns } = useFooterLinks()
+const mark = useBuilderMark()
 
 // The label alone, as the board draws the bars: no leading icon. The
 // columns keep their icons for whoever else reads them.
@@ -45,6 +46,7 @@ const items = computed<AccordionItem[]>(() =>
          itself the problem that is a theming decision, not a footer
          one. -->
     <UAccordion
+      v-bind="mark.items(columns)"
       :items="items"
       :unmount-on-hide="false"
       class="flex flex-col gap-2 px-4 pt-6"
@@ -61,6 +63,7 @@ const items = computed<AccordionItem[]>(() =>
         <div
           v-for="link in columns[index]?.children"
           :key="link.to"
+          v-bind="mark(link)"
           class="
             text-primary-950
             dark:text-primary-50

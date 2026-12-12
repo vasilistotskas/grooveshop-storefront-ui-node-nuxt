@@ -42,6 +42,7 @@ const { t } = useStoreI18n('components/Chrome/variants/ekfyseosfyteias/Navbar')
 const route = useRoute()
 const tenantStore = useTenantStore()
 const { headerItems, mobileLinks } = useNavigation()
+const mark = useBuilderMark()
 const { identity } = useMerchantIdentity()
 const { logoLightUrl } = useTenantBranding()
 
@@ -157,6 +158,7 @@ onKeyStroke('Escape', () => {
             <li
               v-for="item in links"
               :key="item.label"
+              v-bind="mark(item)"
             >
               <NuxtLinkLocale
                 :to="(item.to ?? '/') as RouteLocationNamedI18n"
@@ -240,6 +242,7 @@ onKeyStroke('Escape', () => {
       <NuxtLinkLocale
         v-for="item in mobileNavLinks"
         :key="item.label"
+        v-bind="mark(item)"
         :to="(item.to ?? '/') as RouteLocationNamedI18n"
         class="
           flex min-h-[52px] items-center gap-3 rounded-sm font-display

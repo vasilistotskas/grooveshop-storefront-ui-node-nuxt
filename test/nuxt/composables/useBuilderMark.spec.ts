@@ -59,8 +59,14 @@ describe('useBuilderMark', () => {
     expect(wrapper.get('div').attributes(BUILDER_CANVAS_ITEMS_ATTRIBUTE)).toBe('q1 q2')
   })
 
-  it('marks no list with an item that has no nodeId, which would shift the items after it, nor an empty one, nor off the canvas', async () => {
-    const unmarked = await mountSuspended(List(true, [{ nodeId: 'q1' }, {}]), { route: false })
+  it('keeps the place of an item with no nodeId, which is not marked, so the items after it stay where they are', async () => {
+    const wrapper = await mountSuspended(List(true, [{ nodeId: 'q1' }, {}, { nodeId: 'q3' }]), { route: false })
+
+    expect(wrapper.get('div').attributes(BUILDER_CANVAS_ITEMS_ATTRIBUTE)).toBe('q1  q3')
+  })
+
+  it('marks no list that holds no node at all, nor off the canvas', async () => {
+    const unmarked = await mountSuspended(List(true, [{}, {}]), { route: false })
     const empty = await mountSuspended(List(true, []), { route: false })
     const offCanvas = await mountSuspended(List(false, [{ nodeId: 'q1' }]), { route: false })
 
