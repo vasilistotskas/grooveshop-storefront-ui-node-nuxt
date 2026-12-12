@@ -71,6 +71,25 @@ describe('webside Page/Navbar gift-card link', () => {
   })
 })
 
+/** A link the store gave an icon draws it on the bar, as the default design's header does. */
+describe('webside Page/Navbar link icon', () => {
+  beforeEach(() => {
+    categories.value = []
+    topics.value = []
+    setTenant({ availableLocales: ['el'] })
+  })
+
+  it('draws the icon of a configured link and none for a link without', async () => {
+    state.header = [{ label: 'Βοήθεια', to: '/contact', icon: 'i-heroicons-lifebuoy' }, { label: 'Όροι', to: '/terms-of-use' }]
+
+    const wrapper = await mountSuspended(Navbar, { route: false })
+
+    const iconOf = (href: string) => wrapper.find(`nav a[href="${href}"]`).find('.iconify').exists()
+    expect([iconOf('/contact'), iconOf('/terms-of-use')]).toEqual([true, false])
+    wrapper.unmount()
+  })
+})
+
 /**
  * A store without customer accounts has no sign-in and no account: the
  * header draws neither the sign-in icon nor the saved-posts heart.

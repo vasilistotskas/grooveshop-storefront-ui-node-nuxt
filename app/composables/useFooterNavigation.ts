@@ -41,10 +41,10 @@ export function useFooterNavigation() {
   const configured = computed<FooterLinkColumn[] | null>(() =>
     footerColumns.value?.map(column => ({
       label: column.label,
-      icon: column.icon,
       children: column.children.map(child => ({
         label: child.label,
         to: child.to ?? child.href ?? '/',
+        icon: child.icon,
       })),
     })) ?? null,
   )

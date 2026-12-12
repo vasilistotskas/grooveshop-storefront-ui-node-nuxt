@@ -19,9 +19,9 @@ import { setTenant } from '~~/test/helpers/tenant'
  * - the dark-theme switch is on the bar and in the phone menu.
  */
 const state = vi.hoisted(() => ({
-  header: [] as { label: string, to?: string }[] | null,
+  header: [] as { label: string, to?: string, icon?: string }[] | null,
   /** `useNavigation().mobileLinks`: the Mobile menu, else the Header menu (that composable's spec). */
-  phoneLinks: [] as { label: string, to?: string }[] | null,
+  phoneLinks: [] as { label: string, to?: string, icon?: string }[] | null,
   phone: '',
   logo: '/media/seal.png',
   route: null as unknown as { path: string, fullPath: string },
@@ -79,6 +79,20 @@ describe('Chrome/variants/ekfyseosfyteias/Navbar', () => {
       ['Επικοινωνία', '/contact'],
     ])
     expect(desktopNav(wrapper).attributes('aria-label')).toBe(COPY.navigation)
+  })
+
+  it('draws the icon a link was given, on the bar and in the phone panel, and none for a link without', async () => {
+    const withIcon = { label: 'Η ομάδα', to: '/team', icon: 'i-heroicons-lifebuoy' }
+    state.header = [withIcon, ...PAGES]
+    state.phoneLinks = [withIcon, ...PAGES]
+
+    const wrapper = await mountNavbar()
+
+    for (const nav of [desktopNav(wrapper), mobilePanel(wrapper)]) {
+      const links = nav.findAll('a').slice(0, 3)
+      expect(links.map(link => link.find('.iconify').exists())).toEqual([true, false, false])
+      expect(links[0]!.get('.iconify').classes()).toContain('i-heroicons:lifebuoy')
+    }
   })
 
   it('lists the phone links in the phone panel, and keeps the Header menu on the bar', async () => {

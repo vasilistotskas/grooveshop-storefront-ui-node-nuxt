@@ -11,7 +11,7 @@ import { BUILDER_ICONS } from '~~/shared/builder/icons'
 import labels from '~~/app/builder/labels/el.json'
 import { inlineCopy } from '~~/test/helpers/inlineCopy'
 import postsGrid from '~/blocks/blog_posts_grid.block'
-import footerColumn from '~/blocks/footer_column.block'
+import navLink from '~/blocks/nav_link.block'
 import type { BlockDefinition } from '~~/shared/types/builder'
 import { makeAsset } from '~~/test/fixtures/media'
 
@@ -123,13 +123,13 @@ describe('BuilderSettingField, an icon setting', () => {
 
 /**
  * A help line follows the block, not the setting's name: the posts band's
- * icon line is its own, and a footer column's icon field shows none
+ * icon line is its own, and a menu link's icon field shows none
  * (2026-11-13: it showed the posts band's).
  */
 describe('BuilderSettingField, a help line', () => {
   it.each([
     ['the posts band', postsGrid, labels.blocks.blog_posts_grid.settings.icon.help],
-    ['a footer column', footerColumn, undefined],
+    ['a menu link', navLink, undefined],
   ])('on %s’s icon field is its own', async (_case, block, help) => {
     const { wrapper } = await mount({}, block, 'icon')
 

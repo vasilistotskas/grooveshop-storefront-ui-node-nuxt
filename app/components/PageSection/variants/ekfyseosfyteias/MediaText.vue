@@ -8,7 +8,9 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * first occurrence of that phrase) is set in bold as an element, never as
  * interpolated HTML. `bullets` are rows between dashed rules; a bullet
  * written `Label: value` prints its label in bold, which is how the
- * funding page lists its facts. `specs` and `decor` are not read.
+ * funding page lists its facts. `specs` are comparison cards under the
+ * rows: a name, a model line and a short table, set in the same dashed
+ * rules. `decor` is not read.
  *
  * The photograph has no alt prop of its own, so `note` is both: it is the
  * image's alt text, and its visible caption is hidden from assistive
@@ -31,6 +33,12 @@ const props = defineProps<{
   /** The photograph's caption. */
   note?: string
   bullets?: Array<{ text: string }>
+  specs?: Array<{
+    label?: string
+    name: string
+    subtitle?: string
+    rows?: Array<{ label: string, value: string }>
+  }>
   /** The `image` part (`media_text`'s `static`). */
   image?: ImageElementProps
   imagePosition?: 'left' | 'right'
@@ -206,6 +214,67 @@ const rows = computed(() => (props.bullets ?? []).map(({ text }) => {
             >{{ row.value }}</span>
           </li>
         </ul>
+
+        <div
+          v-if="specs?.length"
+          class="
+            grid w-full gap-4
+            sm:grid-cols-2
+          "
+        >
+          <article
+            v-for="(spec, index) in specs"
+            :key="index"
+            class="
+              flex flex-col gap-2 rounded-3xl border-[1.5px] border-dashed
+              border-(--fy-rule) bg-(--fy-surface) p-6
+            "
+          >
+            <p
+              v-if="spec.label"
+              class="
+                self-start rounded-full bg-(--fy-chip) px-3 py-1 text-[13px]
+                font-bold tracking-[0.16em] text-(--fy-eyebrow) uppercase
+              "
+            >
+              {{ spec.label }}
+            </p>
+            <h3
+              class="
+                font-display text-[22px] leading-[1.15] font-bold
+                text-(--fy-text)
+              "
+            >
+              {{ spec.name }}
+            </h3>
+            <p
+              v-if="spec.subtitle"
+              class="text-[15.5px] leading-[1.55] text-(--fy-text-muted)"
+            >
+              {{ spec.subtitle }}
+            </p>
+            <dl
+              v-if="spec.rows?.length"
+              class="mt-1 flex flex-col"
+            >
+              <div
+                v-for="(row, rowIndex) in spec.rows"
+                :key="rowIndex"
+                class="
+                  flex justify-between gap-4 border-t-[1.5px] border-dashed
+                  border-(--fy-rule) py-2.5 text-[15.5px] leading-[1.5]
+                "
+              >
+                <dt class="text-(--fy-text-muted)">
+                  {{ row.label }}
+                </dt>
+                <dd class="text-end font-bold text-(--fy-text) tabular-nums">
+                  {{ row.value }}
+                </dd>
+              </div>
+            </dl>
+          </article>
+        </div>
 
         <p
           v-if="note && !shown"

@@ -109,6 +109,30 @@ describe('ekfyseosfyteias media_text', () => {
     expect(wrapper.find('figcaption').exists()).toBe(false)
   })
 
+  it('draws the comparison cards under the rows, each with its label, name, model line and rows', async () => {
+    const wrapper = await mountSplit({
+      specs: [
+        { label: 'Μικρό', name: 'Βάζο 250 γρ.', subtitle: 'Για ένα πρωινό', rows: [{ label: 'Τιμή', value: '4,50 €' }, { label: 'Βάρος', value: '250 γρ.' }] },
+        { name: 'Βάζο 500 γρ.' },
+      ],
+    })
+
+    const cards = wrapper.findAll('article')
+    expect(cards.map(card => card.get('h3').text())).toEqual(['Βάζο 250 γρ.', 'Βάζο 500 γρ.'])
+    expect(cards[0]!.text()).toContain('Μικρό')
+    expect(cards[0]!.text()).toContain('Για ένα πρωινό')
+    expect(cards[0]!.findAll('dt').map(term => term.text())).toEqual(['Τιμή', 'Βάρος'])
+    expect(cards[0]!.findAll('dd').map(value => value.text())).toEqual(['4,50 €', '250 γρ.'])
+    // A card with a name alone draws no chip, no model line and no table.
+    expect(cards[1]!.findAll('p')).toHaveLength(0)
+    expect(cards[1]!.find('dl').exists()).toBe(false)
+  })
+
+  it('draws no cards for a band without specs', async () => {
+    expect((await mountSplit()).find('article').exists()).toBe(false)
+    expect((await mountSplit({ specs: [] })).find('article').exists()).toBe(false)
+  })
+
   it('splits the body into paragraphs on blank lines', async () => {
     const wrapper = await mountSplit()
 
