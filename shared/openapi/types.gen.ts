@@ -2401,6 +2401,22 @@ export type BuilderMediaInUseCodeEnum = 'media_in_use'
 export type BuilderPageKindEnum = 'page' | 'template'
 
 /**
+ * The 400 of a query parameter the builder refuses: the plain error and
+ * the ``param`` that names the parameter (``BuilderError`` extras).
+ */
+export type BuilderParamError = {
+  detail: string
+  /**
+     * Σταθερός κωδικός σφάλματος. Βασιστείτε σε αυτόν, ποτέ στο ``detail``, που είναι στη γλώσσα του αιτήματος.
+     */
+  code?: string
+  /**
+     * The request parameter that was refused.
+     */
+  param?: string
+}
+
+/**
  * The 409 of a change made against a revision that is no longer the
  * current one: the revision to reload and who moved it.
  */
@@ -19058,7 +19074,7 @@ export type ApiV1BuilderBrainReviewsRetrieveData = {
 }
 
 export type ApiV1BuilderBrainReviewsRetrieveErrors = {
-  400: ApiValidationError | ApiError
+  400: ApiValidationError | ApiError | BuilderParamError
   404: ErrorResponse
 }
 
@@ -19095,7 +19111,7 @@ export type ApiV1BuilderBrainSearchRetrieveData = {
 }
 
 export type ApiV1BuilderBrainSearchRetrieveErrors = {
-  400: ApiValidationError | ApiError
+  400: ApiValidationError | ApiError | BuilderParamError
   404: ErrorResponse
   503: ErrorResponse
 }
@@ -19272,7 +19288,7 @@ export type ApiV1BuilderDocumentsListData = {
 }
 
 export type ApiV1BuilderDocumentsListErrors = {
-  400: ApiValidationError | ApiError
+  400: ApiValidationError | ApiError | BuilderParamError
   404: ErrorResponse
 }
 
@@ -19592,7 +19608,7 @@ export type ApiV1BuilderLinkLabelsRetrieveData = {
 }
 
 export type ApiV1BuilderLinkLabelsRetrieveErrors = {
-  400: ApiValidationError | ApiError
+  400: ApiValidationError | ApiError | BuilderParamError
   404: ErrorResponse
 }
 
@@ -19625,7 +19641,7 @@ export type ApiV1BuilderLinkSearchRetrieveData = {
 }
 
 export type ApiV1BuilderLinkSearchRetrieveErrors = {
-  400: ApiValidationError | ApiError
+  400: ApiValidationError | ApiError | BuilderParamError
   404: ErrorResponse
 }
 
@@ -19662,7 +19678,7 @@ export type ApiV1BuilderLinkTargetsRetrieveData = {
 }
 
 export type ApiV1BuilderLinkTargetsRetrieveErrors = {
-  400: ApiValidationError | ApiError
+  400: ApiValidationError | ApiError | BuilderParamError
 }
 
 export type ApiV1BuilderLinkTargetsRetrieveError = ApiV1BuilderLinkTargetsRetrieveErrors[keyof ApiV1BuilderLinkTargetsRetrieveErrors]
@@ -23332,6 +23348,12 @@ export type ListOrderResponse = ListOrderResponses[keyof ListOrderResponses]
 
 export type CreateOrderData = {
   body: OrderCreateFromCartRequestWritable
+  headers?: {
+    /**
+         * Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+         */
+    'X-Cart-Id'?: string
+  }
   path?: never
   query?: {
     /**

@@ -1,3 +1,24 @@
+# [3.377.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.376.2...v3.377.0) (2026-12-12)
+
+
+### Features
+
+* **builder:** serve the reserved path segments in the catalogue ([#626](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/626)) ([483c9a7](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/483c9a7261d7a9d8d7c80ffcdd08ef2e83ff0066))
+
+## [3.376.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.376.1...v3.376.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **openapi:** regenerate from django v3.294.8 (builder error param, guest createOrder) ([#625](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/625)) ([16bc4de](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/16bc4dea390ee4cbce22b83388b414521a0a217f))
+
+## [3.376.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.376.0...v3.376.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **app:** keep the server-rendered page when the app cannot start in the browser ([#620](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/620)) ([1628b4f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/1628b4fcc4337c6ff68fe854dcf44b0c84b747ea)), closes [#609](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/609) [#609](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/609) [#609](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/609)
+
 # [3.376.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.375.5...v3.376.0) (2026-12-12)
 
 
