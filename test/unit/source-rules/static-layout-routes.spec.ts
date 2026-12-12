@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isCustomPageSlug } from '~~/shared/utils/customPageSlug'
@@ -34,9 +34,17 @@ import {
 const PAGES = resolve(APP, 'pages')
 const SERVER = resolve(REPO, 'server')
 const PUBLIC = resolve(REPO, 'public')
+const NUXT_CONFIG = resolve(REPO, 'nuxt.config.ts')
 
 const isDynamic = (name: string) => name.startsWith('[')
 const routeName = (file: string) => file.replace(/(\.(get|post|put|patch|delete))?\.(ts|vue)$/, '')
+
+/** The first segment of every `nitro.publicAssets` mount of `nuxt.config.ts` (`baseURL: '/openapi'`): files served beside `public/`. */
+function publicAssetMounts(): string[] {
+  const source = readFileSync(NUXT_CONFIG, 'utf8')
+  const block = /publicAssets:\s*\[([\s\S]*?)\n\s{4}\],/.exec(source)?.[1] ?? ''
+  return [...block.matchAll(/baseURL:\s*'\/([^'/]+)/g)].map(match => match[1]!)
+}
 
 /** First path segments served by something other than the catch-all. */
 function servedSegments(): string[] {
@@ -45,7 +53,7 @@ function servedSegments(): string[] {
     .filter(name => !isDynamic(name) && name !== 'index')
   const serverRoutes = readdirSync(resolve(SERVER, 'routes')).map(routeName)
   const publicEntries = readdirSync(PUBLIC)
-  return [...new Set([...pages, ...serverRoutes, 'api', ...publicEntries])].sort()
+  return [...new Set([...pages, ...serverRoutes, 'api', ...publicEntries, ...publicAssetMounts()])].sort()
 }
 
 interface RenderedPageType {
@@ -88,6 +96,7 @@ describe('static routes and the custom pages beside them', () => {
   // A canary: the walk above reading nothing would pass every case.
   it('reads the routes from disk', () => {
     expect(segments.length).toBeGreaterThanOrEqual(25)
+    expect(segments).toContain('openapi')
   })
 
   it.each(segments)('/%s is never a custom page', (segment) => {
