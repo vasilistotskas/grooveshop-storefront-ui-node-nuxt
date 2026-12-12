@@ -30,7 +30,7 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   heading?: string
   body?: string
-  items?: Array<{ title: string, text?: string, icon?: string }>
+  items?: Array<{ title: string, text?: string, icon?: string, nodeId?: string }>
   decor?: 'none' | 'gradient_tiles' | 'framed'
   prompt?: { title: string, text?: string }
   seeAllButton?: ButtonElementProps
@@ -38,6 +38,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useStoreI18n('components/PageSection/variants/ekfyseosfyteias/FeaturesGrid')
+const mark = useBuilderMark()
 const buttonElement = useButtonElement()
 
 const button = computed(() => buttonElement(props.seeAllButton, { color: 'neutral', variant: 'link', size: 'md' }))
@@ -121,6 +122,7 @@ const numeral = (index: number) => index < 12 ? t(`numerals.${index + 1}`) : Str
           <li
             v-for="(item, index) in items"
             :key="index"
+            v-bind="mark(item)"
             class="flex flex-col gap-3.5 rounded-3xl"
             :class="[
               itemClass,

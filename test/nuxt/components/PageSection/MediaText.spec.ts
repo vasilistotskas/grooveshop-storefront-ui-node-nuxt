@@ -80,7 +80,7 @@ describe('PageSection/MediaText', () => {
     }
     const OnCanvas = defineComponent({
       setup() {
-        provideBuilderPartMark()
+        provideBuilderMark()
         return () => h(MediaText, props)
       },
     })

@@ -226,6 +226,45 @@ describe('the canvas bridge', () => {
       await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ selected: { node: 'hero-primaryButton', x: 40, y: 300, width: 160, height: 48 } }))
     })
 
+    // A Nuxt UI list that draws its own items (an accordion) cannot take an
+    // attribute on one: the list says its items' nodes, in order, and each
+    // child is the node at its position.
+    describe('the items of a Nuxt UI list', () => {
+      function drawList() {
+        drawSections({ faq: new DOMRect(0, 0, 800, 400) })
+        document.querySelector('section')!.innerHTML = `<div ${BUILDER_CANVAS_ITEMS_ATTRIBUTE}="q1 q2"><div><button>One</button></div><div><button>Two</button></div></div>`
+        const second = document.querySelectorAll('[data-builder-items] > div')[1]!
+        vi.spyOn(second, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 200, 700, 80))
+        return second
+      }
+
+      it('picks the item that is clicked, in the item\'s own place and not its neighbour\'s', () => {
+        const second = drawList()
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+
+        second.querySelector('button')!.dispatchEvent(click)
+
+        expect(click.defaultPrevented).toBe(true)
+        expect(tells.mock.calls.map(([event]) => event)).toContainEqual({ channel: BUILDER_CANVAS_CHANNEL, type: 'pick', node: 'q2' })
+      })
+
+      it('picks the section from the list\'s own space, which is no item', () => {
+        drawList()
+
+        document.querySelector('[data-builder-items]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+
+        expect(tells.mock.calls.map(([event]) => event)).toContainEqual({ channel: BUILDER_CANVAS_CHANNEL, type: 'pick', node: 'faq' })
+      })
+
+      it('outlines the item at the node\'s position', async () => {
+        drawList()
+
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'q2' })
+
+        await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ selected: { node: 'q2', x: 10, y: 200, width: 700, height: 80 } }))
+      })
+    })
+
     it('says where the sections the assistant changed are, and none once they are not', async () => {
       drawSections({ hero: new DOMRect(0, 0, 800, 400), grid: new DOMRect(0, 400, 800, 300) })
 

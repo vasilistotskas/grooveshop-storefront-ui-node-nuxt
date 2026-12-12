@@ -9,9 +9,11 @@
  * them.
  */
 const props = defineProps<{
-  items?: Array<{ value: string, label: string }>
+  items?: Array<{ value: string, label: string, nodeId?: string }>
   surface?: 'default' | 'muted'
 }>()
+
+const mark = useBuilderMark()
 
 const entries = computed(() => props.items ?? [])
 </script>
@@ -38,6 +40,7 @@ const entries = computed(() => props.items ?? [])
       <div
         v-for="entry in entries"
         :key="entry.label"
+        v-bind="mark(entry)"
         class="
           flex flex-col-reverse justify-end gap-1
           lg:border-s lg:border-default lg:ps-6

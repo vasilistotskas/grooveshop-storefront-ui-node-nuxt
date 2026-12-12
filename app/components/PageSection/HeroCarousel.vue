@@ -39,6 +39,7 @@
 interface HeroSlide {
   /** The `image` part (`hero_slide`'s `static`). */
   image?: ImageElementProps
+  nodeId?: string
   eyebrow?: string
   heading?: string
   subheading?: string
@@ -49,6 +50,7 @@ interface HeroSlide {
 }
 
 interface CarouselItem {
+  nodeId?: string
   picture?: ImageElement
   shown?: ResolvedAsset
   eyebrow?: string
@@ -86,6 +88,7 @@ const localePath = useLocalePath()
 const linkTo = useLinkTo()
 const { productUrl } = useUrls()
 const { formatPrice } = usePriceFormat()
+const mark = useBuilderMark()
 const imageElement = useImageElement()
 const buttonElement = useButtonElement()
 
@@ -110,6 +113,7 @@ const items = computed<CarouselItem[]>(() => {
         const primary = buttonElement(slide.primaryButton, { color: 'neutral', variant: 'solid', size: 'md' })
         const secondary = buttonElement(slide.secondaryButton, { color: 'neutral', variant: 'outline', size: 'md' })
         return {
+          nodeId: slide.nodeId,
           picture,
           shown,
           eyebrow: slide.eyebrow,
@@ -323,6 +327,7 @@ const ON_CARD_CURRENT = 'bg-default text-highlighted hover:bg-default active:bg-
           @select="onSelect"
         >
           <div
+            v-bind="mark(item)"
             :class="[
               'grid size-full grid-rows-[auto_1fr]',
               item.hasCopy && artwork(item) && `

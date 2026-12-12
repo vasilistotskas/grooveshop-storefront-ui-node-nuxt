@@ -56,7 +56,7 @@ describe('GET /api/builder/pages/[pageKey]', () => {
     expect(response.body).toEqual({
       page: {
         sections: [
-          { id: 'b', componentType: 'promo_banner', props: { title: 'Sale', tone: 'accent', items: [{ label: 'One' }] } },
+          { id: 'b', componentType: 'promo_banner', props: { title: 'Sale', tone: 'accent', items: [{ label: 'One', nodeId: 'x' }] } },
           { id: 'a', componentType: 'promo_banner', props: { title: 'Plain', tone: 'info' } },
         ],
       },

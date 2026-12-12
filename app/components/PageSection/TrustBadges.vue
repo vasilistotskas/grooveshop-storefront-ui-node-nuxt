@@ -24,11 +24,13 @@ const props = defineProps<{
     image?: ResolvedImage
     icon?: string
     href?: string
+    nodeId?: string
   }>
   marquee?: boolean
   surface?: 'default' | 'muted'
 }>()
 
+const mark = useBuilderMark()
 const linkTo = useLinkTo()
 const tenantStore = useTenantStore()
 
@@ -58,6 +60,7 @@ const visible = computed(() =>
         :is="badge.href ? 'ULink' : 'div'"
         v-for="badge in visible"
         :key="badge.label"
+        v-bind="mark(badge)"
         :to="badge.href ? linkTo(badge.href) : undefined"
         class="flex items-center gap-2.5 text-sm font-semibold text-highlighted"
       >
@@ -100,6 +103,7 @@ const visible = computed(() =>
       <li
         v-for="badge in visible"
         :key="badge.label"
+        v-bind="mark(badge)"
         class="shrink-0 snap-start"
       >
         <component

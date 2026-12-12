@@ -5,18 +5,34 @@ import { defineComponent, h } from 'vue'
 /** A static part is marked on the editor's preview only, by the `nodeId` `sectionProps` gave it. */
 const Part = (part?: { nodeId?: string }) => defineComponent({
   setup() {
-    const mark = useBuilderPartMark()
+    const mark = useBuilderMark()
     return () => h('a', mark(part))
   },
 })
 const Section = (onCanvas: boolean, part?: { nodeId?: string }) => defineComponent({
   setup() {
-    if (onCanvas) provideBuilderPartMark()
+    if (onCanvas) provideBuilderMark()
     return () => h(Part(part))
   },
 })
 
-describe('useBuilderPartMark', () => {
+/** A Nuxt UI list that draws its own items is marked as a whole, by the nodes of its items. */
+const List = (onCanvas: boolean, items: Array<{ nodeId?: string }>) => {
+  const Inner = defineComponent({
+    setup() {
+      const mark = useBuilderMark()
+      return () => h('div', mark.items(items))
+    },
+  })
+  return defineComponent({
+    setup() {
+      if (onCanvas) provideBuilderMark()
+      return () => h(Inner)
+    },
+  })
+}
+
+describe('useBuilderMark', () => {
   it('marks a part with its nodeId on the canvas, at section or child depth', async () => {
     const sectionPart = await mountSuspended(Section(true, { nodeId: 'hero-primaryButton' }), { route: false })
     const slidePart = await mountSuspended(Section(true, { nodeId: 'slide1-image' }), { route: false })
@@ -35,5 +51,19 @@ describe('useBuilderPartMark', () => {
     const wrapper = await mountSuspended(Section(false, { nodeId: 'slide1-primaryButton' }), { route: false })
 
     expect(wrapper.get('a').attributes()).toEqual({})
+  })
+
+  it('marks a list by the nodes of its items, in order', async () => {
+    const wrapper = await mountSuspended(List(true, [{ nodeId: 'q1' }, { nodeId: 'q2' }]), { route: false })
+
+    expect(wrapper.get('div').attributes(BUILDER_CANVAS_ITEMS_ATTRIBUTE)).toBe('q1 q2')
+  })
+
+  it('marks no list with an item that has no nodeId, which would shift the items after it, nor an empty one, nor off the canvas', async () => {
+    const unmarked = await mountSuspended(List(true, [{ nodeId: 'q1' }, {}]), { route: false })
+    const empty = await mountSuspended(List(true, []), { route: false })
+    const offCanvas = await mountSuspended(List(false, [{ nodeId: 'q1' }]), { route: false })
+
+    expect([unmarked, empty, offCanvas].map(wrapper => wrapper.get('div').attributes())).toEqual([{}, {}, {}])
   })
 })

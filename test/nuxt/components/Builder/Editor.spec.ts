@@ -404,6 +404,24 @@ describe('the preview', () => {
     await vi.waitFor(() => expect(useRoute().query.node).toBe('template:home/grid'))
   })
 
+  it('selects a node of a section group the preview draws around the page, in the group', async () => {
+    await openWithCanvas()
+
+    tell({ type: 'pick', node: 'menu' })
+    await flushPromises()
+
+    await vi.waitFor(() => expect(useRoute().query.node).toBe('group:header/menu'))
+  })
+
+  it('selects nothing for a node that no document of the preview holds', async () => {
+    await openWithCanvas()
+
+    tell({ type: 'pick', node: 'nowhere' })
+    await flushPromises()
+
+    expect(useRoute().query.node).toBeUndefined()
+  })
+
   it('tells the preview what is selected once it listens, and every time it changes', async () => {
     const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
 
@@ -414,12 +432,12 @@ describe('the preview', () => {
     await vi.waitFor(() => expect(selections()).toEqual(['hero', 'grid']))
   })
 
-  it('tells the preview nothing is selected there when the selection is a section group\'s', async () => {
+  it('tells the preview the node selected in a section group it draws around the page', async () => {
     await openWithCanvas('/_builder?node=group:header/menu')
 
     tell({ type: 'ready' })
 
-    expect(selections()).toEqual([null])
+    expect(selections()).toEqual(['menu'])
   })
 
   it('outlines the section under the pointer and the selected one, with the selection\'s toolbar', async () => {

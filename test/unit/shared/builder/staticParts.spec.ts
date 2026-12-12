@@ -64,7 +64,7 @@ describe('a static part', () => {
   it('reaches its section as the prop of its slot, never in a list', () => {
     const node = withPart({}, { c1: { type: 'card@1', settings: { text: 'x' } } })
 
-    expect(sectionProps(node, 's', registry)).toEqual({ heading: 'Νέα', cards: [{ text: 'x' }], primaryButton: { label: 'Αγορά', nodeId: 's-primaryButton' } })
+    expect(sectionProps(node, 's', registry)).toEqual({ heading: 'Νέα', cards: [{ text: 'x', nodeId: 'c1' }], primaryButton: { label: 'Αγορά', nodeId: 's-primaryButton' } })
   })
 
   it('is left out of the props while it is hidden', () => {
@@ -176,10 +176,16 @@ describe('the catalogue\'s static parts', () => {
     expect(() => buildBlockCatalogue([panel, card, showcase])).toThrow(/has static parts of its own/)
   })
 
-  it('refuses a part whose schema declares a nodeId setting, which sectionProps reserves', () => {
+  it('refuses a block whose schema declares a nodeId setting, which sectionProps reserves', () => {
     const colliding = defineBlock({ type: 'button', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({ nodeId: z.string().optional() }) })
 
     expect(() => buildBlockCatalogue([colliding, card, showcase])).toThrow(/has a "nodeId" setting/)
+  })
+
+  it('refuses a nodeId setting on any block, not only on one used as a part', () => {
+    const lone = defineBlock({ type: 'lone', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({ nodeId: z.string().optional() }) })
+
+    expect(() => buildBlockCatalogue([lone])).toThrow(/lone has a "nodeId" setting/)
   })
 
   it('refuses more parts than the block holds', () => {

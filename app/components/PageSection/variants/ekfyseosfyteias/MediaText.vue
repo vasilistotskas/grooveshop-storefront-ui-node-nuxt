@@ -30,7 +30,7 @@ const props = defineProps<{
   emphasis?: string
   /** The photograph's caption. */
   note?: string
-  bullets?: Array<{ text: string }>
+  bullets?: Array<{ text: string, nodeId?: string }>
   /** The `image` part (`media_text`'s `static`). */
   image?: ImageElementProps
   imagePosition?: 'left' | 'right'
@@ -39,6 +39,7 @@ const props = defineProps<{
   surface?: 'default' | 'muted'
 }>()
 
+const mark = useBuilderMark()
 const imageElement = useImageElement()
 const buttonElement = useButtonElement()
 
@@ -85,11 +86,11 @@ const paragraphs = computed(() => {
 })
 
 /** `Label: value` → both halves; a bullet without the separator is all value. */
-const rows = computed(() => (props.bullets ?? []).map(({ text }) => {
+const rows = computed(() => (props.bullets ?? []).map(({ text, nodeId }) => {
   const at = text.indexOf(': ')
   return at === -1
-    ? { label: '', value: text }
-    : { label: text.slice(0, at), value: text.slice(at + 2) }
+    ? { nodeId, label: '', value: text }
+    : { nodeId, label: text.slice(0, at), value: text.slice(at + 2) }
 }))
 </script>
 
@@ -189,6 +190,7 @@ const rows = computed(() => (props.bullets ?? []).map(({ text }) => {
           <li
             v-for="(row, index) in rows"
             :key="index"
+            v-bind="mark(row)"
             class="
               grid gap-x-6 gap-y-1 border-t-[1.5px] border-dashed
               border-(--fy-rule) py-4 text-[16.5px] leading-[1.55]

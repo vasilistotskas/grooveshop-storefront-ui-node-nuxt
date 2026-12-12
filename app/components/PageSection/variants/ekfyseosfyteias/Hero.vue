@@ -41,13 +41,14 @@ const props = defineProps<{
   /** The `button` parts (`hero_banner`'s `static`). */
   primaryButton?: ButtonElementProps
   secondaryButton?: ButtonElementProps
-  stats?: Array<{ value: string, label: string }>
+  stats?: Array<{ value: string, label: string, nodeId?: string }>
   decor?: 'none' | 'orbs' | 'gradient'
   theme?: 'light' | 'dark' | 'auto'
 }>()
 
 const leadsPage = useLeadsPage()
 const { isMobileOrTablet } = useDevice()
+const mark = useBuilderMark()
 const imageElement = useImageElement()
 const buttonElement = useButtonElement()
 
@@ -139,6 +140,7 @@ const ownLink = (button: ButtonElement) => button.ownLook && button.ownSize && !
           <div
             v-for="stat in stats"
             :key="stat.label"
+            v-bind="mark(stat)"
             class="flex flex-col gap-1"
           >
             <dt

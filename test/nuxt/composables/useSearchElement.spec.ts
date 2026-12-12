@@ -13,7 +13,7 @@ async function readSearch(part: SearchElementProps | undefined, onCanvas = false
   })
   const Host = defineComponent({
     setup() {
-      if (onCanvas) provideBuilderPartMark()
+      if (onCanvas) provideBuilderMark()
       return () => h(Reader)
     },
   })

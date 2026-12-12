@@ -10,6 +10,8 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
 // band does not read must not fall through onto it as DOM attributes.
 defineOptions({ inheritAttrs: false })
 
+const mark = useBuilderMark()
+
 defineProps<{
   heading?: string
   subheading?: string
@@ -18,6 +20,7 @@ defineProps<{
     date?: string
     text?: string
     icon?: string
+    nodeId?: string
   }>
 }>()
 </script>
@@ -65,6 +68,7 @@ defineProps<{
         <li
           v-for="(item, index) in items"
           :key="index"
+          v-bind="mark(item)"
           class="
             grid gap-x-6 gap-y-1 border-t-[1.5px] border-dashed
             border-(--fy-rule-on-ink) py-5

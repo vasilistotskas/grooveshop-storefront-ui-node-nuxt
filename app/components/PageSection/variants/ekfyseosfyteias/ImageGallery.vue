@@ -15,6 +15,7 @@ const props = withDefaults(defineProps<{
     /** The picture is decoration: an explicit choice, so an empty description alone never means it. */
     imageDecorative?: boolean
     caption?: string
+    nodeId?: string
   }>
   columns?: number
   surface?: 'default' | 'muted'
@@ -22,10 +23,12 @@ const props = withDefaults(defineProps<{
   columns: 3,
 })
 
+const mark = useBuilderMark()
+
 /** What is drawn: a picture whose image is gone or unreadable has nothing to show, so it is left out. */
 const tiles = computed(() => (props.items ?? []).flatMap((item) => {
   const image = readyImage(item.image)
-  return image ? [{ src: image.path, alt: item.imageDecorative ? '' : image.alt, caption: item.caption }] : []
+  return image ? [{ src: image.path, alt: item.imageDecorative ? '' : image.alt, caption: item.caption, nodeId: item.nodeId }] : []
 }))
 
 // Static class map so Tailwind sees every variant at build time.
@@ -67,6 +70,7 @@ const trackClass = computed(() => TRACK_CLASSES[props.columns] ?? TRACK_CLASSES[
         <li
           v-for="(item, index) in tiles"
           :key="index"
+          v-bind="mark(item)"
         >
           <figure class="flex flex-col gap-2">
             <ImgWithFallback
