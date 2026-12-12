@@ -1,7 +1,10 @@
 /**
  * Drafts an element block from its Nuxt UI component's props:
  *
- *   node scripts/builder/draft-element.ts button > app/blocks/button.block.ts
+ *   node scripts/builder/draft-element.ts button 'A button: ... Use it ...' > app/blocks/button.block.ts
+ *
+ * The second argument is the block's `purpose` (what it looks like and when
+ * to use it), which `defineBlock` requires: a person writes it, never the tool.
  *
  * The allowlist and the field each prop becomes are `elements.ts`; a theme
  * prop's values are read from the component's type as this build types it
@@ -17,9 +20,10 @@ import type { NuxtUiProp } from './nuxtUiProps.ts'
 import { readNuxtUiProps } from './nuxtUiProps.ts'
 
 const type = process.argv[2]
+const purpose = process.argv[3]?.trim()
 const element = type ? BUILDER_ELEMENTS[type] : undefined
-if (!type || !element) {
-  process.stderr.write(`usage: draft-element.ts <${Object.keys(BUILDER_ELEMENTS).join('|')}>\n`)
+if (!type || !element || !purpose) {
+  process.stderr.write(`usage: draft-element.ts <${Object.keys(BUILDER_ELEMENTS).join('|')}> '<purpose: what it looks like and when to use it>'\n`)
   process.exit(2)
 }
 
@@ -51,7 +55,7 @@ process.stdout.write(`import * as z from 'zod'
  */
 export default defineBlock({
   type: '${type}',
-  purpose: '',
+  purpose: ${JSON.stringify(purpose)},
   version: 1,
   kinds: ['block'],
   schema: z.object({

@@ -27,10 +27,9 @@ describe('the real blocks', () => {
     expect(blocks.map(block => block.type)).toEqual(definitions.map(block => block.type).sort())
   })
 
-  it('each say what they look like and when to use them, and the catalogue carries it', () => {
+  it('carry each block purpose into the catalogue', () => {
     const { blocks } = buildBlockCatalogue(definitions)
 
-    expect(definitions.filter(block => block.purpose.trim() === '').map(block => block.type)).toEqual([])
     expect(blocks.map(block => [block.type, block.purpose])).toEqual(definitions.map(block => [block.type, block.purpose]).sort(([a], [b]) => (a! < b! ? -1 : 1)))
   })
 
