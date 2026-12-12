@@ -15,7 +15,8 @@ import { componentName } from './componentName.ts'
  * `page:<key>@<schema>`, `chrome:<slot>@<schema>`, `part:<key>@<schema>`
  * (a design's own piece of a shared component), the design layouts;
  * `app/utils/componentRegistry.ts`: page-builder sections
- * `<type>@<schema>`). Their ROOTS are read from the registries' source,
+ * `<type>@<schema>`, and the elements any section may hold, which every
+ * design draws). Their ROOTS are read from the registries' source,
  * so a registered variant is a root of its schema and of no other, and
  * the walk follows every component reference from there: template tags,
  * `<component :is="'Name'">`, `resolveComponent('Name')`, and `.vue`
@@ -203,6 +204,8 @@ interface Registries {
   partVariants: Map<string, Map<string, string>>
   sectionBase: Map<string, string>
   sectionVariants: Map<string, Map<string, string>>
+  /** The component of each element type: every view draws them all. */
+  elements: Map<string, string>
   designLayouts: string[]
 }
 
@@ -232,6 +235,7 @@ function readRegistries(appDir: string): Registries {
   const partDefaults = files(registryImports(variantDeclared, 'partDefaults', VARIANT_REGISTRY, variantConsumed), variantFile)
   const parts = files(registryImports(variantDeclared, 'partVariants', VARIANT_REGISTRY, variantConsumed), variantFile)
   const sections = files(registryImports(componentDeclared, 'componentRegistry', COMPONENT_REGISTRY, componentConsumed), componentFile)
+  const elements = files(registryImports(componentDeclared, 'elementRegistry', COMPONENT_REGISTRY, componentConsumed), componentFile)
 
   for (const [program, consumed, file] of [
     [variantProgram, variantConsumed, VARIANT_REGISTRY],
@@ -279,7 +283,7 @@ function readRegistries(appDir: string): Registries {
       return layout
     })
 
-  return { chromeDefaults, pageDefaults, partDefaults, chromeVariants, pageVariants, partVariants, sectionBase, sectionVariants, designLayouts: layouts }
+  return { chromeDefaults, pageDefaults, partDefaults, chromeVariants, pageVariants, partVariants, sectionBase, sectionVariants, elements, designLayouts: layouts }
 }
 
 function* vueFilesUnder(dir: string): Generator<string> {
@@ -449,6 +453,7 @@ export function reachableFiles(source: ReachabilitySource): Map<string, Readonly
       ...[...registries.partDefaults].map(([key, file]) => parts?.get(key) ?? file),
       ...[...new Set([...registries.sectionBase.keys(), ...(sections?.keys() ?? [])])]
         .map(type => sections?.get(type) ?? registries.sectionBase.get(type)!),
+      ...registries.elements.values(),
     ]
   }
 

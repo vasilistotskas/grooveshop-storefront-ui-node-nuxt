@@ -2,9 +2,9 @@ import * as z from 'zod'
 
 /**
  * The `UButton` element, drafted from Nuxt UI's `ButtonProps` by
- * `scripts/builder/draft-element.ts button` and reviewed: a button wherever a
- * section has one, with the same settings everywhere. A setting left out draws
- * what the section around it draws.
+ * `scripts/builder/draft-element.ts button` and reviewed: its settings are the
+ * same wherever a section holds it. A setting left out draws what the section
+ * around it draws.
  */
 export default defineBlock({
   type: 'button',
