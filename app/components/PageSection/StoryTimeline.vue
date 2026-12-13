@@ -15,9 +15,12 @@ const props = defineProps<{
     date?: string
     text?: string
     icon?: string
+    nodeId?: string
   }>
   surface?: 'default' | 'muted'
 }>()
+
+const mark = useBuilderMark()
 
 const timelineItems = computed<TimelineItem[]>(() =>
   (props.items ?? []).map((item, index) => ({
@@ -43,6 +46,7 @@ const lastValue = computed(() => timelineItems.value.length - 1)
          started ~240px right of their own h2 and read as an unrelated
          block. The max width keeps the measure comfortable. -->
     <UTimeline
+      v-bind="mark.items(items ?? [])"
       :items="timelineItems"
       :default-value="lastValue"
       color="secondary"

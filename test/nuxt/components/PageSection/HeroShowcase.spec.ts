@@ -234,7 +234,7 @@ describe('PageSection/HeroShowcase', () => {
   it('marks its image and search parts on the canvas only', async () => {
     const OnCanvas = defineComponent({
       setup() {
-        provideBuilderPartMark()
+        provideBuilderMark()
         return () => h(HeroShowcase, { ...FULL, image: { ...FULL.image, nodeId: 'hero-image' }, search: { ...FULL.search, nodeId: 'hero-search' } })
       },
     })
@@ -402,7 +402,7 @@ describe('PageSection/HeroShowcase in its bold look', () => {
   it('marks its image and search parts on the canvas only', async () => {
     const OnCanvas = defineComponent({
       setup() {
-        provideBuilderPartMark()
+        provideBuilderMark()
         return () => h(HeroShowcase, { ...FULL, look: 'bold', image: { ...FULL.image, nodeId: 'hero-image' }, search: { ...FULL.search, nodeId: 'hero-search' } })
       },
     })

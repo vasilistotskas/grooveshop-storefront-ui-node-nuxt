@@ -32,7 +32,7 @@ export interface AvatarElement {
   ownLook: boolean
   /** The merchant chose no size: the look may set its own. */
   ownSize: boolean
-  /** Marks the part on the editor's preview (`useBuilderPartMark`). */
+  /** Marks the part on the editor's preview (`useBuilderMark`). */
   mark: Record<string, string>
 }
 
@@ -45,7 +45,7 @@ export interface AvatarElement {
  * draws nothing.
  */
 export function useAvatarElement(): (part: AvatarElementProps | undefined, look: AvatarElementLook) => AvatarElement | undefined {
-  const mark = useBuilderPartMark()
+  const mark = useBuilderMark()
   return (part, look) => {
     if (!part) return undefined
     const picture = readyImage(part.src)

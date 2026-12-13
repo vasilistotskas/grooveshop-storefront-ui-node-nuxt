@@ -67,14 +67,15 @@ describe('GET /api/builder/navigation', () => {
     expect(response.status).toBe(200)
     expect(response.body).toEqual({
       header: [
-        { label: 'Προϊόντα', to: '/products' },
-        { label: 'Σχετικά', to: '/about' },
-        { label: 'Όροι', to: '/terms-of-use' },
+        { nodeId: 'products', label: 'Προϊόντα', to: '/products' },
+        { nodeId: 'about', label: 'Σχετικά', to: '/about' },
+        { nodeId: 'terms', label: 'Όροι', to: '/terms-of-use' },
       ],
       footer: [
-        { label: 'Εταιρεία', children: [{ label: 'Σχετικά', to: '/about' }] },
-        { label: 'Κατάστημα', children: [{ label: 'Όλα', to: '/products' }] },
+        { nodeId: 'company', label: 'Εταιρεία', children: [{ nodeId: 'about', label: 'Σχετικά', to: '/about' }] },
+        { nodeId: 'shop', label: 'Κατάστημα', children: [{ nodeId: 'all', label: 'Όλα', to: '/products' }] },
       ],
+      nodes: { header: 'menu', footer: 'menu' },
     })
   })
 
@@ -94,8 +95,8 @@ describe('GET /api/builder/navigation', () => {
 
     const { body } = await get()
 
-    expect(body.header).toEqual([{ label: 'Προϊόντα', to: '/products' }])
-    expect(body.footer).toEqual([{ label: 'Κατάστημα', children: [{ label: 'Όλα', to: '/products' }] }])
+    expect(body.header).toEqual([{ nodeId: 'products', label: 'Προϊόντα', to: '/products' }])
+    expect(body.footer).toEqual([{ nodeId: 'shop', label: 'Κατάστημα', children: [{ nodeId: 'all', label: 'Όλα', to: '/products' }] }])
   })
 
   describe('a link to a record', () => {
@@ -111,8 +112,8 @@ describe('GET /api/builder/navigation', () => {
       const { body } = await get()
 
       expect(body.header).toEqual([
-        { label: 'Powerbank', to: '/products/2/mini-powerbank' },
-        { label: 'Κατηγορία', to: '/products/category/3/powerbank' },
+        { nodeId: 'product', label: 'Powerbank', to: '/products/2/mini-powerbank' },
+        { nodeId: 'category', label: 'Κατηγορία', to: '/products/category/3/powerbank' },
       ])
     })
 
@@ -161,7 +162,7 @@ describe('GET /api/builder/navigation', () => {
 
     const { body } = await get('el', validTenantConfig('shop.test', { features: { ...STORE.features, blog: false } }))
 
-    expect(body.header).toEqual([{ label: 'Επικοινωνία', to: '/contact' }])
+    expect(body.header).toEqual([{ nodeId: 'contact', label: 'Επικοινωνία', to: '/contact' }])
     expect(body.footer).toEqual([])
   })
 
@@ -170,7 +171,8 @@ describe('GET /api/builder/navigation', () => {
 
     const { body } = await get()
 
-    expect(Object.keys(body)).toEqual(['header'])
+    expect(Object.keys(body).filter(key => key !== 'nodes')).toEqual(['header'])
+    expect(body.nodes).toEqual({ header: 'menu' })
   })
 
   it('answers an empty object for a release with no menu at all', async () => {

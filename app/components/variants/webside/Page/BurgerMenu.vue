@@ -39,6 +39,7 @@ const accountServing = useGatedRoute('/account')
 const { categories } = useCategoryMenu()
 const { blogCategories } = useBlogCategoryMenu()
 const { mobileLinks } = useNavigation()
+const mark = useBuilderMark()
 
 const open = ref(false)
 
@@ -79,6 +80,7 @@ const storeLinks = computed<NavigationMenuItem[]>(() => {
     return configured
       .filter(item => !coveredBySection(item.to))
       .map(item => ({
+        ...mark(item),
         label: item.label,
         icon: item.icon ?? 'i-heroicons-link',
         to: item.to ? localePath(pathLocation(item.to)) : undefined,

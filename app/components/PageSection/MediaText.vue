@@ -17,12 +17,13 @@ const props = defineProps<{
   emphasis?: string
   /** A footnote under the body. */
   note?: string
-  bullets?: Array<{ text: string }>
+  bullets?: Array<{ text: string, nodeId?: string }>
   specs?: Array<{
+    nodeId?: string
     label?: string
     name: string
     subtitle?: string
-    rows?: Array<{ label: string, value: string }>
+    rows?: Array<{ label: string, value: string, nodeId?: string }>
   }>
   /** The `image` part (`media_text`'s `static`). */
   image?: ImageElementProps
@@ -33,6 +34,7 @@ const props = defineProps<{
   surface?: 'default' | 'muted'
 }>()
 
+const mark = useBuilderMark()
 const imageElement = useImageElement()
 const buttonElement = useButtonElement()
 
@@ -162,6 +164,7 @@ const bodyParts = computed(() => {
           <li
             v-for="(bullet, idx) in bullets"
             :key="idx"
+            v-bind="mark(bullet)"
             class="flex items-start gap-2 text-sm text-default"
           >
             <UIcon
@@ -182,6 +185,7 @@ const bodyParts = computed(() => {
           <UCard
             v-for="(spec, idx) in specs"
             :key="idx"
+            v-bind="mark(spec)"
             variant="subtle"
             :ui="{ body: 'flex flex-col gap-2' }"
           >
@@ -209,6 +213,7 @@ const bodyParts = computed(() => {
               <div
                 v-for="(row, rowIdx) in spec.rows"
                 :key="rowIdx"
+                v-bind="mark(row)"
                 class="flex justify-between gap-3 border-t border-default pt-1"
               >
                 <dt class="text-muted">

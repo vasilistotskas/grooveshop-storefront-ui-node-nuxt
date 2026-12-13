@@ -16,7 +16,7 @@ const mountGrid = (props: Record<string, unknown> = {}) =>
 const OnCanvas = defineComponent({
   props: { seeAllButton: { type: Object, required: true }, promptButton: { type: Object, required: true } },
   setup(props) {
-    provideBuilderPartMark()
+    provideBuilderMark()
     return () => h(FeaturesGrid, { items: ITEMS, heading: 'Γιατί εμάς', prompt: { title: 'Κάτι άλλο;' }, ...props })
   },
 })
