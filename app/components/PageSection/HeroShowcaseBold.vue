@@ -26,6 +26,8 @@ const props = withDefaults(defineProps<{
   /** The `button` parts, read by `useHeroShowcase`. */
   primaryButton?: ButtonElementProps
   secondaryButton?: ButtonElementProps
+  /** The `element_group` part: the elements a merchant added, drawn by `PageSection/ElementGroup`. */
+  extras?: ElementGroupProps
   product?: ResolvedRef<ProductCard>
   showAddToCart?: boolean
   colorScheme?: SectionColorScheme
@@ -198,6 +200,11 @@ const searchField = useSearchFieldPart()
           <span class="text-center text-balance wrap-break-word">{{ button.label }}</span>
         </UButton>
       </div>
+
+      <PageSectionElementGroup
+        :group="extras"
+        class="lg:col-start-1 lg:row-start-5 lg:mt-6 lg:self-start"
+      />
 
       <ProductSpotlight
         v-if="spotlight"

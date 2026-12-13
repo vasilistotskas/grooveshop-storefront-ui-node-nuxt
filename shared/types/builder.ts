@@ -150,6 +150,15 @@ export interface BlockConfig<Schema extends ZodObject = ZodObject> {
    */
   childList?: Readonly<Record<string, string>>
   /**
+   * The prop that receives ALL of the block's children as one list, in order,
+   * each as `{ type, part }`: its block type (without the version) and its
+   * settings with its own `nodeId`, a list the component draws element by
+   * element (`PageSection/ElementGroup`). For a block whose children are of
+   * several types that interleave, which `childList` (one prop per type) would
+   * split. A disabled child is left out, as in `childList`.
+   */
+  itemList?: string
+  /**
    * The fixed parts of a section, by slot: `static[slot]` is the block type of
    * the one node in it, under the id `staticChildId(id, slot)`. A merchant may
    * hide a part (`disabled`), never remove, move or add one; what they may

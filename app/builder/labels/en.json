@@ -63,6 +63,9 @@
     "divider": {
       "label": "Divider"
     },
+    "element_group": {
+      "label": "Group of elements"
+    },
     "faq": {
       "label": "Questions and answers"
     },
@@ -680,6 +683,21 @@
     "account-signup": "Sign up"
   },
   "presets": {
+    "alert": {
+      "default": {
+        "title": "A notice for shoppers"
+      }
+    },
+    "avatar": {
+      "default": {
+        "text": "AB"
+      }
+    },
+    "badge": {
+      "default": {
+        "label": "New"
+      }
+    },
     "bullet": {
       "default": {
         "text": "A point worth knowing"
@@ -775,6 +793,9 @@
     },
     "search": {
       "label": "Search field"
+    },
+    "extras": {
+      "label": "Extras"
     }
   }
 }

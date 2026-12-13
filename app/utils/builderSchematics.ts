@@ -109,6 +109,14 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
   footer_menu: [frame(0, 10, 120, 70), ...[0, 1, 2].flatMap(column => [text(10 + column * 36, 20, 24, 5), text(10 + column * 36, 32, 20), text(10 + column * 36, 40, 22), text(10 + column * 36, 48, 18)])],
   mobile_menu: [frame(34, 4, 52, 72), ...[14, 26, 38, 50].map(y => text(42, y, 34)), accent(42, 62, 28)],
 
+  // Elements an open slot takes
+  alert: [frame(8, 22, 104, 36), shape('accent', 16, 34, 10, 10, true), text(34, 31, 56, 6), text(34, 43, 70)],
+  avatar: [shape('frame', 40, 14, 40, 40, true), text(46, 62, 28)],
+  badge: [shape('accent', 34, 34, 52, 12, true), text(44, 38, 32)],
+  button: [accent(30, 30, 60, 20)],
+  image: [frame(14, 8, 92, 64), shape('accent', 26, 52, 12, 12, true), text(46, 56, 40)],
+  separator: [frame(8, 39, 40, 2), shape('text', 54, 36, 12, 8, true), frame(72, 39, 40, 2)],
+
   // Blocks inside a section
   bullet: [shape('accent', 20, 36, 8, 8, true), text(34, 38, 66)],
   faq_item: [frame(10, 24, 100, 14), text(16, 29, 60), shape('text', 98, 29, 6, 4, true), text(16, 46, 80), text(16, 54, 64)],
