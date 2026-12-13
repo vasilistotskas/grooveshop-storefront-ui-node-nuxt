@@ -136,7 +136,7 @@ paths:
   /api/v1/agent/staff/actions/{name}:
     post:
       operationId: runAgentStaffAction
-      description: The body is the action's arguments, as its inputSchema in the catalogue describes them.
+      description: The body is the action's arguments, as its inputSchema in the catalogue describes them. A proposed action is refused with 409 too_many_proposals while the AI app already has as many proposals waiting for its person as it may.
       summary: Run an action (store-admin agent surface)
       parameters:
         - in: path
@@ -160,6 +160,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StaffActionResult'
+          description: ''
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffActionProposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/agent/staff/actions/{name}/read:
+    post:
+      operationId: readAgentStaffAction
+      description: The body is the action's arguments, as its inputSchema in the catalogue describes them. Only actions the catalogue marks readOnlyHint are read here.
+      summary: Run a read action (store-admin agent surface)
+      parameters:
+        - in: path
+          name: name
+          schema:
+            type: string
+          required: true
+      tags:
+        - Agent staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+        - staffAgentAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffActionReadResult'
           description: ''
         '400':
           content:
@@ -523,6 +589,54 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/agent/staff/proposals/{id}:
+    get:
+      operationId: getAgentStaffProposal
+      description: |-
+        How a proposal stands: waiting, applied, declined or expired.
+
+        Read-only. Only the staff member whose AI app made the proposal,
+        through that same app, finds it (404 ``unknown_proposal`` for any
+        other, and in any other store). A waiting proposal past its time is
+        reported expired. The AI app cannot decide it: the person does, in
+        their own signed-in admin, at ``adminUrl``.
+      summary: How a proposed change stands (store-admin agent surface)
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            format: uuid
+          required: true
+      tags:
+        - Agent staff
+      security:
+        - staffAgentAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffProposal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
           content:
             application/json:
               schema:
@@ -36823,9 +36937,16 @@ components:
         * `c` - Προς τα έξω: φτάνει σε ανθρώπους εκτός του καταστήματος
     AgentChangeStateEnum:
       enum:
+        - proposed
         - applied
+        - declined
+        - expired
       type: string
-      description: '* `applied` - Εφαρμόστηκε'
+      description: |-
+        * `proposed` - Προτεινόμενη
+        * `applied` - Εφαρμόστηκε
+        * `declined` - Απορρίφθηκε
+        * `expired` - Έληξε
     AgentFavourite:
       type: object
       description: |-
@@ -53983,6 +54104,9 @@ components:
         idempotentHint:
           type: boolean
           description: 'MCP idempotentHint: calling it again with the same arguments has no further effect.'
+        readOnlyHint:
+          type: boolean
+          description: 'MCP readOnlyHint: the action only reads. It is run at agent/staff/actions/<name>/read, never at the write route.'
         inputSchema:
           type: object
           additionalProperties: {}
@@ -53993,6 +54117,7 @@ components:
         - idempotentHint
         - inputSchema
         - name
+        - readOnlyHint
         - scope
         - tier
         - title
@@ -54010,6 +54135,47 @@ components:
       required:
         - actions
         - version
+    StaffActionProposal:
+      type: object
+      description: 'The answer to a tier B or C action: nothing changed yet.'
+      properties:
+        action:
+          type: string
+        tier:
+          $ref: '#/components/schemas/AgentActionTierEnum'
+        state:
+          $ref: '#/components/schemas/AgentChangeStateEnum'
+        change:
+          type: string
+          format: uuid
+          description: The proposal's id.
+        expiresAt:
+          type: string
+          format: date-time
+          description: After this the proposal can no longer be decided.
+        adminUrl:
+          type: string
+          format: uri
+          description: The page in the store's admin where the person decides it, after signing in as usual.
+      required:
+        - action
+        - adminUrl
+        - change
+        - expiresAt
+        - state
+        - tier
+    StaffActionReadResult:
+      type: object
+      properties:
+        action:
+          type: string
+        result:
+          type: object
+          additionalProperties: {}
+          description: What the read found, in the shape its action describes.
+      required:
+        - action
+        - result
     StaffActionResult:
       type: object
       properties:
@@ -54462,6 +54628,41 @@ components:
         - paymentFees
         - period
         - revenue
+    StaffProposal:
+      type: object
+      description: How a proposal stands, for the AI app that made it.
+      properties:
+        action:
+          type: string
+        tier:
+          $ref: '#/components/schemas/AgentActionTierEnum'
+        state:
+          $ref: '#/components/schemas/AgentChangeStateEnum'
+        change:
+          type: string
+          format: uuid
+          description: The proposal's id.
+        expiresAt:
+          type: string
+          format: date-time
+          description: After this a waiting proposal can no longer be decided.
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the person decided it, or when it expired.
+        adminUrl:
+          type: string
+          format: uri
+          description: The page in the store's admin where the person decides it, after signing in as usual.
+      required:
+        - action
+        - adminUrl
+        - change
+        - decidedAt
+        - expiresAt
+        - state
+        - tier
     StaffReview:
       type: object
       properties:

@@ -441,9 +441,12 @@ export type AddTrackingRequest = {
 export type AgentActionTierEnum = 'a' | 'b' | 'c'
 
 /**
+ * * `proposed` - Προτεινόμενη
  * * `applied` - Εφαρμόστηκε
+ * * `declined` - Απορρίφθηκε
+ * * `expired` - Έληξε
  */
-export type AgentChangeStateEnum = 'applied'
+export type AgentChangeStateEnum = 'proposed' | 'applied' | 'declined' | 'expired'
 
 /**
  * Compact favourite row for agents — the storefront's favourite
@@ -10446,6 +10449,10 @@ export type StaffAction = {
      */
   idempotentHint: boolean
   /**
+     * MCP readOnlyHint: the action only reads. It is run at agent/staff/actions/<name>/read, never at the write route.
+     */
+  readOnlyHint: boolean
+  /**
      * JSON Schema (2020-12) of the request body the action accepts.
      */
   inputSchema: {
@@ -10462,6 +10469,37 @@ export type StaffActionCatalogue = {
      * The actions this AI app may use now.
      */
   actions: Array<StaffAction>
+}
+
+/**
+ * The answer to a tier B or C action: nothing changed yet.
+ */
+export type StaffActionProposal = {
+  action: string
+  tier: AgentActionTierEnum
+  state: AgentChangeStateEnum
+  /**
+     * The proposal's id.
+     */
+  change: string
+  /**
+     * After this the proposal can no longer be decided.
+     */
+  expiresAt: string
+  /**
+     * The page in the store's admin where the person decides it, after signing in as usual.
+     */
+  adminUrl: string
+}
+
+export type StaffActionReadResult = {
+  action: string
+  /**
+     * What the read found, in the shape its action describes.
+     */
+  result: {
+    [key: string]: unknown
+  }
 }
 
 export type StaffActionResult = {
@@ -10601,6 +10639,31 @@ export type StaffProfitRow = {
   operatingProfit: number
   costCoverage: number | null
   feeCoverage: number | null
+}
+
+/**
+ * How a proposal stands, for the AI app that made it.
+ */
+export type StaffProposal = {
+  action: string
+  tier: AgentActionTierEnum
+  state: AgentChangeStateEnum
+  /**
+     * The proposal's id.
+     */
+  change: string
+  /**
+     * After this a waiting proposal can no longer be decided.
+     */
+  expiresAt: string
+  /**
+     * When the person decided it, or when it expired.
+     */
+  decidedAt: string | null
+  /**
+     * The page in the store's admin where the person decides it, after signing in as usual.
+     */
+  adminUrl: string
 }
 
 export type StaffReview = {
@@ -15146,15 +15209,43 @@ export type RunAgentStaffActionErrors = {
   401: ErrorResponse
   403: ErrorResponse
   404: ErrorResponse
+  409: ErrorResponse
 }
 
 export type RunAgentStaffActionError = RunAgentStaffActionErrors[keyof RunAgentStaffActionErrors]
 
 export type RunAgentStaffActionResponses = {
   200: StaffActionResult
+  202: StaffActionProposal
 }
 
 export type RunAgentStaffActionResponse = RunAgentStaffActionResponses[keyof RunAgentStaffActionResponses]
+
+export type ReadAgentStaffActionData = {
+  body?: {
+    [key: string]: unknown
+  }
+  path: {
+    name: string
+  }
+  query?: never
+  url: '/api/v1/agent/staff/actions/{name}/read'
+}
+
+export type ReadAgentStaffActionErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+}
+
+export type ReadAgentStaffActionError = ReadAgentStaffActionErrors[keyof ReadAgentStaffActionErrors]
+
+export type ReadAgentStaffActionResponses = {
+  200: StaffActionReadResult
+}
+
+export type ReadAgentStaffActionResponse = ReadAgentStaffActionResponses[keyof ReadAgentStaffActionResponses]
 
 export type ListAgentStaffCustomersData = {
   body?: never
@@ -15342,6 +15433,29 @@ export type GetAgentStaffProfitReportResponses = {
 }
 
 export type GetAgentStaffProfitReportResponse = GetAgentStaffProfitReportResponses[keyof GetAgentStaffProfitReportResponses]
+
+export type GetAgentStaffProposalData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/v1/agent/staff/proposals/{id}'
+}
+
+export type GetAgentStaffProposalErrors = {
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+}
+
+export type GetAgentStaffProposalError = GetAgentStaffProposalErrors[keyof GetAgentStaffProposalErrors]
+
+export type GetAgentStaffProposalResponses = {
+  200: StaffProposal
+}
+
+export type GetAgentStaffProposalResponse = GetAgentStaffProposalResponses[keyof GetAgentStaffProposalResponses]
 
 export type ListAgentStaffReviewsData = {
   body?: never

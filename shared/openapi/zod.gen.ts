@@ -110,9 +110,17 @@ export const zAgentActionTierEnum = z.enum([
 ])
 
 /**
+ * * `proposed` - Προτεινόμενη
  * * `applied` - Εφαρμόστηκε
+ * * `declined` - Απορρίφθηκε
+ * * `expired` - Έληξε
  */
-export const zAgentChangeStateEnum = z.enum(['applied'])
+export const zAgentChangeStateEnum = z.enum([
+  'proposed',
+  'applied',
+  'declined',
+  'expired',
+])
 
 /**
  * Compact favourite row for agents — the storefront's favourite
@@ -5518,12 +5526,30 @@ export const zStaffAction = z.object({
   scope: z.string(),
   destructiveHint: z.boolean(),
   idempotentHint: z.boolean(),
+  readOnlyHint: z.boolean(),
   inputSchema: z.record(z.string(), z.unknown()),
 })
 
 export const zStaffActionCatalogue = z.object({
   version: z.string(),
   actions: z.array(zStaffAction),
+})
+
+/**
+ * The answer to a tier B or C action: nothing changed yet.
+ */
+export const zStaffActionProposal = z.object({
+  action: z.string(),
+  tier: zAgentActionTierEnum,
+  state: zAgentChangeStateEnum,
+  change: z.uuid(),
+  expiresAt: z.iso.datetime({ offset: true }),
+  adminUrl: z.url(),
+})
+
+export const zStaffActionReadResult = z.object({
+  action: z.string(),
+  result: z.record(z.string(), z.unknown()),
 })
 
 export const zStaffActionResult = z.object({
@@ -5636,6 +5662,19 @@ export const zStaffProfitReport = z.object({
   currency: z.string(),
   rows: z.array(zStaffProfitRow),
   total: zStaffProfitRow,
+})
+
+/**
+ * How a proposal stands, for the AI app that made it.
+ */
+export const zStaffProposal = z.object({
+  action: z.string(),
+  tier: zAgentActionTierEnum,
+  state: zAgentChangeStateEnum,
+  change: z.uuid(),
+  expiresAt: z.iso.datetime({ offset: true }),
+  decidedAt: z.iso.datetime({ offset: true }).nullable(),
+  adminUrl: z.url(),
 })
 
 export const zStaffReview = z.object({
@@ -9599,7 +9638,18 @@ export const zRunAgentStaffActionPath = z.object({
   name: z.string(),
 })
 
-export const zRunAgentStaffActionResponse = zStaffActionResult
+export const zRunAgentStaffActionResponse = z.union([
+  zStaffActionResult,
+  zStaffActionProposal,
+])
+
+export const zReadAgentStaffActionBody = z.record(z.string(), z.unknown())
+
+export const zReadAgentStaffActionPath = z.object({
+  name: z.string(),
+})
+
+export const zReadAgentStaffActionResponse = zStaffActionReadResult
 
 export const zListAgentStaffCustomersQuery = z.object({
   limit: z.union([
@@ -9691,6 +9741,12 @@ export const zGetAgentStaffProfitReportQuery = z.object({
 })
 
 export const zGetAgentStaffProfitReportResponse = zStaffProfitReport
+
+export const zGetAgentStaffProposalPath = z.object({
+  id: z.uuid(),
+})
+
+export const zGetAgentStaffProposalResponse = zStaffProposal
 
 export const zListAgentStaffReviewsQuery = z.object({
   limit: z.union([
