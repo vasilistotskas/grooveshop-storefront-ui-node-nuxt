@@ -37,6 +37,7 @@ const { loggedIn } = useUserSession()
 const tenantStore = useTenantStore()
 
 const { headerItems, mobileLinks } = useNavigation()
+const mark = useBuilderMark()
 const { categories, hasCategories } = useCategoryMenu()
 const { blogCategories, hasBlogCategories } = useBlogCategoryMenu()
 
@@ -135,8 +136,9 @@ const dropdownItems = computed<Record<MenuDropdown, NavigationMenuItem>>(() => (
 const fromLinks = (configured: NavLink[]): NavigationMenuItem[] =>
   configured.map((item) => {
     const dropdown = menuDropdownFor(item.to)
-    if (dropdown) return { ...dropdownItems.value[dropdown], label: item.label, icon: item.icon }
+    if (dropdown) return { ...dropdownItems.value[dropdown], ...mark(item), label: item.label, icon: item.icon }
     return {
+      ...mark(item),
       label: item.label,
       icon: item.icon,
       to: item.to ? localePath(pathLocation(item.to)) : undefined,

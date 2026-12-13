@@ -56,10 +56,10 @@ const documents = computed<BuilderCanvasDocuments>(() => Object.fromEntries(
   }),
 ))
 
-/** The selected node, when it is a section of this page: the canvas draws the page's sections only. */
+/** The selected node, when this canvas draws the document it is in: the page's own, and the section groups around it. */
 const selectedNode = computed(() => {
   const ref = selected.value && !props.preview ? parseBuilderNodeRef(selected.value) : undefined
-  return ref?.documentKey === props.documentKey ? ref.nodeId : null
+  return ref && ref.documentKey in documents.value ? ref.nodeId : null
 })
 
 /** Where the section under the pointer and the selected one are drawn in the canvas (its CSS pixels). */
@@ -115,7 +115,7 @@ useEventListener(window, 'message', (event: MessageEvent) => {
       tellChanged()
       break
     case 'pick':
-      if (!props.preview) void select(builderNodeRef(props.documentKey, message.data.node))
+      if (!props.preview) pick(message.data.node)
       break
     case 'boxes':
       // The pointer left the frame for an insert point over it: the section it
@@ -140,6 +140,16 @@ useEventListener(window, 'message', (event: MessageEvent) => {
       break
   }
 })
+
+/**
+ * What a click in the preview picked: a node of the page, or of a section
+ * group drawn around it (the header, the footer). The preview says the node
+ * only, so the document is the one of those drawn that holds it.
+ */
+function pick(node: string): void {
+  const key = builderDocumentOfNode(documents.value, node)
+  if (key) void select(builderNodeRef(key, node))
+}
 
 /** A link followed in the preview opens the page it leads to, when the store builds that page here. */
 async function follow(path: string): Promise<void> {

@@ -61,7 +61,9 @@ export async function builderNavigationOf(event: RequestEvent, groups: Readonly<
   const featureOn = storeFeatureOf(event)
   const documents = Object.values(groups).map(group => parseDocument(group, 'group', builderBlocks, { featureOn, onSkip: logSkippedNode }))
   const targets = await readLinkTargets(event, documents.flatMap(document => collectLinkRefs(document, builderBlocks)))
-  return Object.assign({}, ...documents.map(document => navigationItems(resolveLinks(document, targets, builderBlocks), builderBlocks)))
+  const menus = documents.map(document => navigationItems(resolveLinks(document, targets, builderBlocks), builderBlocks))
+  const nodes = Object.assign({}, ...menus.map(menu => menu.nodes))
+  return { ...Object.assign({}, ...menus), ...(Object.keys(nodes).length > 0 && { nodes }) }
 }
 
 /**

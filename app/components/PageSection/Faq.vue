@@ -19,12 +19,13 @@ const props = defineProps<{
   title?: string
   heading?: string
   subheading?: string
-  items?: Array<{ question: string, answer: string }>
+  items?: Array<{ question: string, answer: string, nodeId?: string }>
   multiple?: boolean
   surface?: 'default' | 'muted'
 }>()
 
 const { t } = useStoreI18n('components/PageSection/Faq')
+const mark = useBuilderMark()
 const localePath = useLocalePath()
 const chatEnabled = useStoreFeature('chatWidget')
 
@@ -96,6 +97,7 @@ useSchemaOrg(
       </div>
 
       <UAccordion
+        v-bind="mark.items(items ?? [])"
         :items="accordionItems"
         :type="multiple ? 'multiple' : 'single'"
         :default-value="multiple ? ['0'] : '0'"

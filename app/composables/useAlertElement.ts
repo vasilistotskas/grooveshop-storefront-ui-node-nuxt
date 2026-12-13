@@ -26,7 +26,7 @@ export interface AlertElement {
   variant: NonNullable<AlertProps['variant']>
   /** The merchant chose neither colour nor style: the look may dress it its own way. */
   ownLook: boolean
-  /** Marks the part on the editor's preview (`useBuilderPartMark`). */
+  /** Marks the part on the editor's preview (`useBuilderMark`). */
   mark: Record<string, string>
 }
 
@@ -36,7 +36,7 @@ export interface AlertElement {
  * given), or one with neither a title nor a description, draws nothing.
  */
 export function useAlertElement(): (part: AlertElementProps | undefined, look: AlertElementLook) => AlertElement | undefined {
-  const mark = useBuilderPartMark()
+  const mark = useBuilderMark()
   return (part, look) => part && (part.title || part.description)
     ? {
         ...(part.title && { title: part.title }),

@@ -128,8 +128,16 @@ export const BUILDER_CANVAS_TOOLBAR = { width: 264, height: 80, gap: 8 } as cons
 /** Where across the canvas, as shares of its width, it looks for a header pinned to the top of the viewport. */
 export const BUILDER_CANVAS_PINNED_SAMPLES = [0.05, 0.5, 0.95] as const
 
-/** The attribute the canvas marks each drawn section's root element with: its node id. */
+/** The attribute the canvas marks each drawn node's element with: its node id. */
 export const BUILDER_CANVAS_NODE_ATTRIBUTE = 'data-builder-node'
+
+/**
+ * The attribute the canvas marks the element of a Nuxt UI list that draws its
+ * own items with (an accordion, a timeline): the node ids of its items,
+ * space-separated, in order. Each direct child of the element is the item of
+ * the id at its position.
+ */
+export const BUILDER_CANVAS_ITEMS_ATTRIBUTE = 'data-builder-items'
 
 /** The key of the state that holds what the canvas draws in place of the published store (`useBuilderCanvasPreview`). */
 export const BUILDER_CANVAS_PREVIEW_STATE = 'builder-canvas-preview'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { builderNodeRef, builderOutline, builderOutlineDrag, builderOutlineDropIndex, builderProblemNodeId, findBuilderNode, parseBuilderNodeRef } from '~/utils/builderOutline'
+import { builderDocumentOfNode, builderNodeRef, builderOutline, builderOutlineDrag, builderOutlineDropIndex, builderProblemNodeId, findBuilderNode, parseBuilderNodeRef } from '~/utils/builderOutline'
 import { promoBanner, promoItem } from '~~/test/fixtures/builder/blocks'
 import type { BlockDefinition } from '~~/shared/types/builder'
 import type { BuilderOutlineNode } from '~/utils/builderOutline'
@@ -76,6 +76,26 @@ describe('findBuilderNode', () => {
     expect(findBuilderNode(draft, 'i')).toBe(inner)
     expect(findBuilderNode(draft, 's')).toBe(draft.sections.s)
     expect(findBuilderNode(draft, 'nope')).toBeUndefined()
+  })
+})
+
+describe('builderDocumentOfNode', () => {
+  const draft = (id: string, inner?: string) => ({
+    draft: {
+      sections: { [id]: { type: 'promo_banner@2', settings: {}, ...(inner && { blocks: { [inner]: { type: 'promo_item@1', settings: { label: 'X' } } }, blockOrder: [inner] }) } },
+      order: [id],
+    },
+  })
+  const documents = { 'page:home': draft('hero', 'slide'), 'group:footer': draft('footer', 'link') }
+
+  it('names the document that holds the node, a section or a block at any depth', () => {
+    expect(builderDocumentOfNode(documents, 'hero')).toBe('page:home')
+    expect(builderDocumentOfNode(documents, 'slide')).toBe('page:home')
+    expect(builderDocumentOfNode(documents, 'link')).toBe('group:footer')
+  })
+
+  it('names none for a node no document holds', () => {
+    expect(builderDocumentOfNode(documents, 'nope')).toBeUndefined()
   })
 })
 

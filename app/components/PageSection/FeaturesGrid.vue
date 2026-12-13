@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<{
   heading?: string
   /** A standfirst under the heading. */
   body?: string
-  items?: Array<{ title: string, text?: string, icon?: string }>
+  items?: Array<{ title: string, text?: string, icon?: string, nodeId?: string }>
   columns?: number
   decor?: 'none' | 'gradient_tiles' | 'framed'
   prompt?: { title: string, text?: string }
@@ -35,6 +35,7 @@ const props = withDefaults(defineProps<{
   decor: 'none',
 })
 
+const mark = useBuilderMark()
 const linkTo = useLinkTo()
 const buttonElement = useButtonElement()
 
@@ -83,6 +84,7 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
       <UPageFeature
         v-for="(item, idx) in items"
         :key="idx"
+        v-bind="mark(item)"
         orientation="vertical"
         :icon="item.icon"
         :title="item.title"

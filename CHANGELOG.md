@@ -1,3 +1,10 @@
+# [3.380.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.379.1...v3.380.0) (2026-12-13)
+
+
+### Features
+
+* **builder:** pick any node on the canvas, not only sections and parts ([#629](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/629)) ([bcddf49](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/bcddf492b12d6ec816cf1b3b4258be43ede3bb7a))
+
 ## [3.379.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.379.0...v3.379.1) (2026-12-12)
 
 

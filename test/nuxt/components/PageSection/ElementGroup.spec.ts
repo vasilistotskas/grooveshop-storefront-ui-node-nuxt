@@ -23,7 +23,7 @@ const group: ElementGroupProps = {
 /** The slot as the editor's preview draws it. */
 const onCanvas = (value: ElementGroupProps | undefined) => defineComponent({
   setup() {
-    provideBuilderPartMark()
+    provideBuilderMark()
     return () => h(ElementGroup, { group: value })
   },
 })

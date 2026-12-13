@@ -35,7 +35,7 @@ export interface SeparatorElement {
   ownLook: boolean
   /** The merchant chose no thickness: the look may set its own. */
   ownSize: boolean
-  /** Marks the part on the editor's preview (`useBuilderPartMark`). */
+  /** Marks the part on the editor's preview (`useBuilderMark`). */
   mark: Record<string, string>
 }
 
@@ -45,7 +45,7 @@ export interface SeparatorElement {
  * (none given) draws nothing; one with no setting is the plain line.
  */
 export function useSeparatorElement(): (part: SeparatorElementProps | undefined, look: SeparatorElementLook) => SeparatorElement | undefined {
-  const mark = useBuilderPartMark()
+  const mark = useBuilderMark()
   return (part, look) => part
     ? {
         ...(part.label && { label: part.label }),

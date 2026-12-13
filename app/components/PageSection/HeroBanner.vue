@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<{
   primaryButton?: ButtonElementProps
   secondaryButton?: ButtonElementProps
   /** Proof under the copy — "500+ orders", "24h delivery". */
-  stats?: Array<{ value: string, label: string }>
+  stats?: Array<{ value: string, label: string, nodeId?: string }>
   overlayOpacity?: number
   decor?: 'none' | 'orbs' | 'gradient'
   align?: 'left' | 'center'
@@ -34,6 +34,7 @@ const props = withDefaults(defineProps<{
   theme: 'auto',
 })
 
+const mark = useBuilderMark()
 const imageElement = useImageElement()
 const buttonElement = useButtonElement()
 const leadsPage = useLeadsPage()
@@ -232,6 +233,7 @@ const hasContent = computed(
         <div
           v-for="(stat, idx) in stats"
           :key="idx"
+          v-bind="mark(stat)"
           class="flex flex-col-reverse"
           :class="centred && 'items-center'"
         >

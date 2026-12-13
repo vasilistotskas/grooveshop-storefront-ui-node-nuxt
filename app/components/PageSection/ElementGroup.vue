@@ -15,7 +15,7 @@ const props = defineProps<{
 
 const read = useElementGroup()
 const elements = computed(() => read(props.group))
-const mark = useBuilderPartMark()
+const mark = useBuilderMark()
 const looks = ELEMENT_GROUP_LOOKS
 </script>
 

@@ -8,9 +8,13 @@ import { parseVersionedType } from './upgrade'
  * (`childList`), in order: the flat props shape the section components
  * were written against, so no component has to read blocks itself.
  *
- * A static part's props are the prop named by its slot (`static`), and a part
- * is never in a list. A block with an `itemList` gets all its children, of any
- * type, as one list of `{ type, part }` under that prop instead.
+ * Every child, in a list or as a static part (the prop named by its slot,
+ * `static`; a part is never in a list), carries its own `nodeId`, which the
+ * renderer marks it with on the editor's preview (`useBuilderMark`). No block
+ * may have a setting of that name (`buildBlockCatalogue`).
+ *
+ * A block with an `itemList` gets all its children, of any type, as one list
+ * of `{ type, part }` under that prop instead of `childList`'s lists.
  *
  * A disabled child is left out, as a hidden slide would be, and so is a hidden
  * part. A block with no children has no list prop at all (an empty list and
@@ -45,7 +49,7 @@ export function sectionProps(
       ? definition.childList[parseVersionedType(child.type)?.type ?? '']
       : undefined
     if (list && child) {
-      (lists[list] ??= []).push(sectionProps(child, childId, registry))
+      (lists[list] ??= []).push({ ...sectionProps(child, childId, registry), nodeId: childId })
     }
   }
   return { ...node.settings, ...lists, ...(definition?.itemList && items.length > 0 && { [definition.itemList]: items }), ...parts }

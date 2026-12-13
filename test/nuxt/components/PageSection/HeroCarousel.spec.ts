@@ -287,7 +287,7 @@ describe('PageSectionHeroCarousel', () => {
   it('marks each slide\'s picture and buttons with their part nodeIds on the canvas only', async () => {
     const OnCanvas = defineComponent({
       setup() {
-        provideBuilderPartMark()
+        provideBuilderMark()
         return () => h(HeroCarousel, { slides: SLIDES })
       },
     })
@@ -302,7 +302,7 @@ describe('PageSectionHeroCarousel', () => {
   it('carries no part marks on the canvas for the flat artworks form', async () => {
     const OnCanvas = defineComponent({
       setup() {
-        provideBuilderPartMark()
+        provideBuilderMark()
         return () => h(HeroCarousel, { artworks: [makeResolvedImage('media/demo/uploads/hero-charging.avif')], link: '/products' })
       },
     })
@@ -344,7 +344,7 @@ describe('PageSectionHeroCarousel', () => {
     }]
     const OnCanvas = defineComponent({
       setup() {
-        provideBuilderPartMark()
+        provideBuilderMark()
         return () => h(HeroCarousel, { slides })
       },
     })

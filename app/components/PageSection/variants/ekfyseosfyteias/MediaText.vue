@@ -32,12 +32,13 @@ const props = defineProps<{
   emphasis?: string
   /** The photograph's caption. */
   note?: string
-  bullets?: Array<{ text: string }>
+  bullets?: Array<{ text: string, nodeId?: string }>
   specs?: Array<{
+    nodeId?: string
     label?: string
     name: string
     subtitle?: string
-    rows?: Array<{ label: string, value: string }>
+    rows?: Array<{ label: string, value: string, nodeId?: string }>
   }>
   /** The `image` part (`media_text`'s `static`). */
   image?: ImageElementProps
@@ -47,6 +48,7 @@ const props = defineProps<{
   surface?: 'default' | 'muted'
 }>()
 
+const mark = useBuilderMark()
 const imageElement = useImageElement()
 const buttonElement = useButtonElement()
 
@@ -93,11 +95,11 @@ const paragraphs = computed(() => {
 })
 
 /** `Label: value` → both halves; a bullet without the separator is all value. */
-const rows = computed(() => (props.bullets ?? []).map(({ text }) => {
+const rows = computed(() => (props.bullets ?? []).map(({ text, nodeId }) => {
   const at = text.indexOf(': ')
   return at === -1
-    ? { label: '', value: text }
-    : { label: text.slice(0, at), value: text.slice(at + 2) }
+    ? { nodeId, label: '', value: text }
+    : { nodeId, label: text.slice(0, at), value: text.slice(at + 2) }
 }))
 </script>
 
@@ -197,6 +199,7 @@ const rows = computed(() => (props.bullets ?? []).map(({ text }) => {
           <li
             v-for="(row, index) in rows"
             :key="index"
+            v-bind="mark(row)"
             class="
               grid gap-x-6 gap-y-1 border-t-[1.5px] border-dashed
               border-(--fy-rule) py-4 text-[16.5px] leading-[1.55]
@@ -225,6 +228,7 @@ const rows = computed(() => (props.bullets ?? []).map(({ text }) => {
           <article
             v-for="(spec, index) in specs"
             :key="index"
+            v-bind="mark(spec)"
             class="
               flex flex-col gap-2 rounded-3xl border-[1.5px] border-dashed
               border-(--fy-rule) bg-(--fy-surface) p-6
@@ -260,6 +264,7 @@ const rows = computed(() => (props.bullets ?? []).map(({ text }) => {
               <div
                 v-for="(row, rowIndex) in spec.rows"
                 :key="rowIndex"
+                v-bind="mark(row)"
                 class="
                   flex justify-between gap-4 border-t-[1.5px] border-dashed
                   border-(--fy-rule) py-2.5 text-[15.5px] leading-[1.5]
