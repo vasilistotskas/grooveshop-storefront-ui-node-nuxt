@@ -1,3 +1,10 @@
+# [3.381.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.380.0...v3.381.0) (2026-12-13)
+
+
+### Features
+
+* **builder:** open slots, a section part that takes elements ([#631](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/631)) ([7e97fce](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/7e97fce640c59125f492079a82834307127d96f9))
+
 # [3.380.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.379.1...v3.380.0) (2026-12-13)
 
 
