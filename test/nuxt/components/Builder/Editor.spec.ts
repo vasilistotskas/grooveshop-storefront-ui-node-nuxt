@@ -15,6 +15,7 @@ import Sortable from 'sortablejs'
 import type { SortableEvent } from 'sortablejs'
 import type { BuilderSessionInfo } from '~~/shared/schemas/builderSession'
 import publishSource from '~/components/Builder/Publish.vue?raw'
+import librarySource from '~/components/Builder/Library.vue?raw'
 import conflictSource from '~/components/Builder/ConflictDialog.vue?raw'
 import canvasSource from '~/components/Builder/Canvas.vue?raw'
 import shareSource from '~/components/Builder/ShareDialog.vue?raw'
@@ -671,7 +672,7 @@ describe('editing the structure of a page', () => {
 
       const refused = card('Loyalty')
       expect(refused.getAttribute('aria-disabled')).toBe('true')
-      expect(refused.textContent).toContain('Χρειάζεται το Loyalty')
+      expect(refused.textContent).toContain(componentTexts(librarySource, 'Library.vue').t('refusal.feature', { feature: labels.features.loyalty }))
       refused.click()
       await flushPromises()
 
@@ -885,7 +886,7 @@ describe('editing the structure of a page', () => {
       const order = api.mock.calls.map(([url]) => String(url)).filter(url => url === DRAFT_URL || url === PUBLISH_URL)
       expect(order).toEqual([DRAFT_URL, PUBLISH_URL])
       expect(api.callsTo(PUBLISH_URL)[0]!.options).toMatchObject({ method: 'POST', body: { documents: ['template:home'], note: '', revisions: { 'template:home': 3 } } })
-      await vi.waitFor(() => expect(document.body.textContent).toContain('Οι πελάτες βλέπουν πλέον τη δημοσίευση #7.'))
+      await vi.waitFor(() => expect(document.body.textContent).toContain(componentTexts(publishSource, 'Publish.vue').t('done.description', { number: 7 })))
     })
 
     it('says before publishing what Django’s check finds, by document, each with a way to its node, and holds the publish', async () => {
