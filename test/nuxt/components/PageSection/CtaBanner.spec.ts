@@ -117,6 +117,8 @@ describe('PageSection/CtaBanner', () => {
       return wrapper.get('[data-slot="base"]').element.parentElement!.classList
     }
 
+    // Nuxt UI's `dark` / `light` class on the slot is what sets its scheme, so
+    // the class is the contract.
     expect(await slot({ backgroundColor: '#1F2937' })).toContain('dark')
     expect(await slot({ backgroundColor: '#FFF7ED' })).toContain('light')
     const onPage = await slot({})

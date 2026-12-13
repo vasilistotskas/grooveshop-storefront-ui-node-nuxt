@@ -93,6 +93,8 @@ describe.each([
     await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
     expect(wrapper.get('a').attributes('href')).toBe('/products')
     expect(wrapper.get('a').text()).toBe('Δες τα όλα')
+    // Nuxt UI draws a button's colour only as classes, so the colour's name in
+    // them is the contract.
     expect(wrapper.get('a').classes().join(' ')).toContain('success')
   })
 

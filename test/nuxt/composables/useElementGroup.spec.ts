@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { describe, expect, it, vi } from 'vitest'
 import { makeResolvedImage } from '~~/test/fixtures/media'
 import { elementReader } from '~~/test/helpers/elementReader'
 
@@ -17,6 +18,9 @@ const PARTS: { [T in Exclude<ElementType, 'separator'>]: { finished: ElementPart
   button: { finished: { label: 'Αγορές', to: '/products' }, unfinished: { label: 'Αγορές' } },
   image: { finished: { image: makeResolvedImage('media/shop_a/uploads/shop.jpg', 'Η βιτρίνα') }, unfinished: { image: { status: 'missing' } } },
 }
+
+const device = vi.hoisted(() => ({ mobile: { value: false } }))
+mockNuxtImport('useDevice', () => () => ({ isMobileOrTablet: device.mobile }))
 
 const types = Object.keys(PARTS) as Array<keyof typeof PARTS>
 const group = (type: ElementType, part: ElementParts[ElementType]): ElementGroupProps =>
@@ -51,5 +55,14 @@ describe('useElementGroup', () => {
     expect(read(mixed).map(item => item.part.nodeId)).toEqual(['b', 'c'])
     expect(read(undefined)).toEqual([])
     expect(read({ nodeId: 'slot' })).toEqual([])
+  })
+
+  it('keeps a phone-only image on a phone or tablet and leaves it out on a desk, where it shows nothing', async () => {
+    const phoneOnly = group('image', { mobileImage: makeResolvedImage('media/shop_a/uploads/shop-phone.jpg', 'Η βιτρίνα') })
+
+    device.mobile.value = true
+    expect((await elementReader(useElementGroup))(phoneOnly).map(item => item.type)).toEqual(['image'])
+    device.mobile.value = false
+    expect((await elementReader(useElementGroup))(phoneOnly)).toEqual([])
   })
 })

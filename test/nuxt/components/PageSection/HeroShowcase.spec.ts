@@ -378,6 +378,8 @@ describe('PageSection/HeroShowcase', () => {
   it('draws the elements of its open slot under the buttons, and is a band for them alone', async () => {
     const wrapper = await mountHero({ ...FULL, extras: EXTRAS })
     await vi.waitFor(() => expect(slotBadge(wrapper)).toBeDefined())
+    // The desk layout is a grid whose rows order the copy: the row the slot sits
+    // in is what puts it under the buttons, so the row class is the contract.
     expect(slotBadge(wrapper)!.element.parentElement!.classList).toContain('lg:row-start-4')
 
     const alone = await mountSuspended(HeroShowcase, { route: false, props: { extras: EXTRAS }, global: { stubs } })
@@ -472,6 +474,8 @@ describe('PageSection/HeroShowcase in its bold look', () => {
     const wrapper = await mountHero({ look: 'bold', extras: EXTRAS })
 
     await vi.waitFor(() => expect(slotBadge(wrapper)).toBeDefined())
+    // The bold look adds a row above the copy, so its slot's row moves down one:
+    // the row class is what puts it under the buttons.
     expect(slotBadge(wrapper)!.element.parentElement!.classList).toContain('lg:row-start-5')
   })
 })
