@@ -139,14 +139,14 @@ el:
     product: Προϊόντα
     category: Κατηγορίες
     blogPost: Άρθρα
-    blogCategory: Κατηγορίες ιστολογίου
+    blogCategory: Κατηγορίες Blog
     page: Σελίδες
     contentPage: Σελίδες περιεχομένου
   record:
     product: "Προϊόν #{id}"
     category: "Κατηγορία #{id}"
     blogPost: "Άρθρο #{id}"
-    blogCategory: "Κατηγορία ιστολογίου #{id}"
+    blogCategory: "Κατηγορία Blog #{id}"
     page: "Σελίδα «{id}»"
     contentPage: "Σελίδα περιεχομένου «{id}»"
 en:

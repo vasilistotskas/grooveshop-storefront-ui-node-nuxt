@@ -181,7 +181,7 @@ el:
   label: "Ενέργειες για: {name}"
   moveUp: Μετακίνηση πάνω
   moveDown: Μετακίνηση κάτω
-  duplicate: Διπλότυπο
+  duplicate: Αντιγραφή
   duplicateLimit: Δεν χωράει άλλο ένα εδώ
   hide: Απόκρυψη από τους πελάτες
   show: Εμφάνιση στους πελάτες
@@ -192,7 +192,7 @@ el:
   confirm:
     title: "Αφαίρεση: {name};"
     description: Αφαιρείται μαζί με ό,τι περιέχει. Μπορείτε να το επαναφέρετε με την αναίρεση.
-    cancel: Άκυρο
+    cancel: Ακύρωση
     remove: Αφαίρεση
 en:
   label: "Actions for {name}"
