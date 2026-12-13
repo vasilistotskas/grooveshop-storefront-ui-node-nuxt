@@ -6,11 +6,11 @@ const route = '/api/subscriptions/newsletter'
 
 describe('GET /api/subscriptions/newsletter', () => {
   it('reads availability from the store\'s backend', async () => {
-    backend.reply({ available: true })
+    backend.reply({ available: true, name: 'Νέα' })
 
     const response = await callRoute(handler, { route, headers: { 'x-forwarded-host': 'evil.example' } })
 
-    expect(response.body).toEqual({ available: true })
+    expect(response.body).toEqual({ available: true, name: 'Νέα' })
     expect(backend.lastRequest).toMatchObject({
       path: 'http://backend.test/api/v1/user/subscription/newsletter',
       method: 'GET',
@@ -30,11 +30,12 @@ describe('GET /api/subscriptions/newsletter', () => {
   })
 
   it('asks about the newsletter a band names', async () => {
-    backend.reply({ available: true })
+    backend.reply({ available: true, name: 'Εβδομαδιαίο' })
 
     const response = await callRoute(handler, { route, url: `${route}?topic=7` })
 
-    expect(response.body).toEqual({ available: true })
+    // The newsletter's name, which the band's consent sentence names.
+    expect(response.body).toEqual({ available: true, name: 'Εβδομαδιαίο' })
     expect(backend.lastRequest.query).toEqual({ topic: '7' })
   })
 

@@ -97,12 +97,60 @@ describe('POST /api/subscriptions/newsletter', () => {
     expect(backend.requests).toEqual([])
   })
 
-  it('forwards the newsletter a band names, with the consent sentence', async () => {
-    backend.reply(PENDING)
+  describe('naming its newsletter', () => {
+    /** Django: the availability read (GET) names topic 7 in the request's language; the subscription (POST) is accepted. */
+    const replyNaming = (availability: { available: boolean, name: string | null }) => backend.reply(request =>
+      request.method === 'GET' ? availability : PENDING)
 
-    await subscribe({ email: 'visitor@example.com', consent: true, topic: 7 })
+    it('asks Django for the newsletter\'s name in the request\'s language, and stores a sentence that names it', async () => {
+      replyNaming({ available: true, name: 'Εβδομαδιαίο' })
 
-    expect(backend.lastRequest.body).toEqual({ email: 'visitor@example.com', consent: true, topic: 7, consentText: newsletterConsentText('en') })
+      const response = await subscribe({ email: 'visitor@example.com', consent: true, topic: 7 }, 'el', {
+        'cf-connecting-ip': '203.0.113.9',
+        'x-origin-verify': 'edge-secret',
+      })
+
+      expect(response.status).toBe(200)
+      const [read, post] = backend.requests
+      expect(read).toMatchObject({ path: 'http://backend.test/api/v1/user/subscription/newsletter', method: 'GET', query: { topic: '7' } })
+      expect(read!.headers.get('x-language')).toBe('el')
+      // Django throttles the read per caller: the visitor, never this pod.
+      expect(read!.headers.get('x-real-ip')).toBe('203.0.113.9')
+      expect(post).toMatchObject({ method: 'POST', body: { email: 'visitor@example.com', consent: true, topic: 7, consentText: newsletterConsentText('el', 'Εβδομαδιαίο') } })
+      expect(post!.body.consentText).toContain('«Εβδομαδιαίο»')
+      expect(backend.requests).toHaveLength(2)
+    })
+
+    it('never takes the name from the browser', async () => {
+      replyNaming({ available: true, name: 'Weekly' })
+
+      await subscribe({ email: 'visitor@example.com', consent: true, topic: 7, name: 'Nothing at all', consentText: 'I agree to nothing.' })
+
+      expect(backend.lastRequest.body.consentText).toBe(newsletterConsentText('en', 'Weekly'))
+      expect(backend.lastRequest.body).not.toHaveProperty('name')
+    })
+
+    it.each([
+      ['Django calls it unavailable', { available: false, name: null }],
+      ['Django gives it no name', { available: true, name: null }],
+    ])('refuses as Django does, and posts nothing, when %s', async (_case, availability) => {
+      replyNaming(availability)
+
+      const response = await subscribe({ email: 'visitor@example.com', consent: true, topic: 9 })
+
+      expect(response.status).toBe(404)
+      expect(response.body).toMatchObject({ code: 'newsletter_unavailable' })
+      expect(backend.requests.map(({ method }) => method)).toEqual(['GET'])
+    })
+
+    it('returns Django\'s 404 for the read while the newsletter is off, and posts nothing', async () => {
+      backend.reply(jsonResponse({ detail: 'Not found.' }, 404))
+
+      const response = await subscribe({ email: 'visitor@example.com', consent: true, topic: 7 })
+
+      expect(response.status).toBe(404)
+      expect(backend.requests.map(({ method }) => method)).toEqual(['GET'])
+    })
   })
 
   it('names no newsletter when the form names none: Django subscribes to the store\'s default', async () => {
@@ -110,7 +158,9 @@ describe('POST /api/subscriptions/newsletter', () => {
 
     await subscribe({ email: 'visitor@example.com', consent: true })
 
+    expect(backend.requests.map(({ method }) => method)).toEqual(['POST'])
     expect(backend.lastRequest.body).not.toHaveProperty('topic')
+    expect(backend.lastRequest.body.consentText).toBe(newsletterConsentText('en'))
   })
 
   it.each([['a word', 'weekly'], ['a number in a string', '7'], ['zero', 0], ['a fraction', 1.5]])('refuses a topic that is %s before reaching Django', async (_name, topic) => {
@@ -118,16 +168,6 @@ describe('POST /api/subscriptions/newsletter', () => {
 
     expect(response.status).toBe(400)
     expect(backend.requests).toEqual([])
-  })
-
-  it('returns Django\'s 404 for a newsletter that cannot take sign-ups', async () => {
-    const unavailable = { detail: 'This store has no newsletter to subscribe to.', code: 'newsletter_unavailable' }
-    backend.reply(jsonResponse(unavailable, 404))
-
-    const response = await subscribe({ email: 'visitor@example.com', consent: true, topic: 9 })
-
-    expect(response.status).toBe(404)
-    expect(response.body).toEqual(unavailable)
   })
 
   it.each([400, 404, 429])('returns an upstream %i with its body', async (status) => {

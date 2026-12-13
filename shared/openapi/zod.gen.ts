@@ -1786,6 +1786,7 @@ export const zMerchantLegalIdentity = z.object({
 
 export const zNewsletterAvailability = z.object({
   available: z.boolean().readonly(),
+  name: z.string().readonly().nullable(),
 })
 
 /**

@@ -1,5 +1,5 @@
 import { newsletterConsentText } from '~~/shared/i18n/newsletterConsent'
-import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
+import { defineEventHandler, readValidatedBody, setResponseStatus, useRuntimeConfig } from 'nuxt/server'
 
 /**
  * The newsletter forms: subscribe an address to the newsletter topic
@@ -12,7 +12,12 @@ import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/se
  * SENTENCE is added here, in the request's locale, from the same
  * module the form label renders (`shared/i18n/newsletterConsent.ts`) —
  * a consent record the client composed would be only as trustworthy as
- * the client. The client calls this
+ * the client. A request that names a topic consents to THAT newsletter,
+ * by name: the route asks Django for the topic's availability and name
+ * (`GET ...?topic=`, in the request's locale, uncached, so the name is the
+ * topic's own now; never a name from the browser) and composes the sentence
+ * with it. A topic Django calls unavailable is refused here as Django
+ * refuses it, 404 `newsletter_unavailable`, and nothing is posted. The client calls this
  * route through `$api`, which states the page's locale — the one the
  * label was rendered in — in `X-Language`; `1.locale.ts` resolves the
  * same one, so the stored sentence is the one that was on screen.
@@ -28,16 +33,44 @@ import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/se
  */
 const zNewsletterFormBody = zSubscribeToNewsletterBody.omit({ consentText: true })
 
+/**
+ * Django's refusal of a topic it cannot subscribe to (`newsletter_unavailable`), which this route gives for it without asking Django to subscribe.
+ * Composed here because no POST is made to answer it; its `detail` is in English since no form shows it (each words a failure itself), and `code` is Django's.
+ */
+const NEWSLETTER_UNAVAILABLE = {
+  detail: 'This store has no such newsletter to subscribe to.',
+  code: 'newsletter_unavailable',
+} as const
+
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
+  const backendFetch = useBackendFetch(event)
+  const url = `${config.apiBaseUrl}/user/subscription/newsletter`
   try {
     const body = await readValidatedBody(event, zNewsletterFormBody)
-    const response = await useBackendFetch(event)(`${config.apiBaseUrl}/user/subscription/newsletter`, {
+    // The client-identity headers on the read too: Django throttles the
+    // availability read per caller, which must be the visitor, not this pod.
+    const headers = createHeaders(event)
+    let newsletter: string | undefined
+    if (body.topic !== undefined) {
+      const availability = await parseDataAs(
+        await backendFetch(url, { method: 'GET', headers, query: { topic: body.topic } }),
+        zGetNewsletterAvailabilityResponse,
+      )
+      if (!availability.available || typeof availability.name !== 'string') {
+        // Typed `never` as `handleError` types Django's 4xx: the status makes
+        // `$fetch` reject, so this body is never the route's success result.
+        setResponseStatus(event, 404)
+        return NEWSLETTER_UNAVAILABLE as never
+      }
+      newsletter = availability.name
+    }
+    const response = await backendFetch(url, {
       method: 'POST',
-      headers: createHeaders(event),
+      headers,
       body: {
         ...body,
-        consentText: newsletterConsentText(requestLocale(event)),
+        consentText: newsletterConsentText(requestLocale(event), newsletter),
       },
     })
     return await parseDataAs(response, zSubscribeToNewsletterResponse)

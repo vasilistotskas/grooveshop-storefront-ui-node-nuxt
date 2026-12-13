@@ -143,10 +143,37 @@ describe('NewsletterSignup', () => {
   })
 
   describe('naming its newsletter', () => {
-    /** Newsletter 9 cannot take sign-ups (gone, inactive or no newsletter); the store's default and 7 can. */
+    /**
+     * Django's answer, in the page's language: newsletter 7 is «Εβδομαδιαίο»; 9 cannot
+     * take sign-ups (gone, inactive or no newsletter); the store's default is «Νέα».
+     */
+    const NAMES: Record<string, string | null> = { 7: 'Εβδομαδιαίο', 9: null, default: 'Νέα' }
     beforeEach(() => {
-      useApiMock.mockImplementation((_url, options) =>
-        Promise.resolve({ data: ref({ available: toValue(options.query)?.topic !== 9 }) }))
+      useApiMock.mockImplementation((_url, options) => {
+        const name = NAMES[String(toValue(options.query)?.topic ?? 'default')] ?? null
+        return Promise.resolve({ data: ref({ available: name !== null, name }) })
+      })
+    })
+
+    it('asks consent to that newsletter by the name Django gives it', async () => {
+      const wrapper = await mountBand({ topic: 7 })
+
+      expect(wrapper.find('form').text()).toContain(newsletterConsentText('el', 'Εβδομαδιαίο'))
+    })
+
+    it('keeps the store\'s newsletter sentence on a band that names none', async () => {
+      const wrapper = await mountBand()
+
+      expect(wrapper.find('form').text()).toContain(newsletterConsentText('el'))
+      expect(wrapper.find('form').text()).not.toContain('«Νέα»')
+    })
+
+    it('draws nothing when Django gives the newsletter no name to ask consent to', async () => {
+      useApiMock.mockImplementation(() => Promise.resolve({ data: ref({ available: true, name: null }) }))
+
+      const wrapper = await mountBand({ topic: 7 })
+
+      expect(wrapper.text()).toBe('')
     })
 
     it.each([undefined, 'bold'] as const)('asks about that newsletter, and draws the form when it can take sign-ups (look %s)', async (look) => {

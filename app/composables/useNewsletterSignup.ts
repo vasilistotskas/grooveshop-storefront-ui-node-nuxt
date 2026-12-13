@@ -50,7 +50,18 @@ export const newsletterAvailabilityKey = (topic: number | undefined): string =>
  *
  * The consent sentence comes from `shared/i18n/newsletterConsent.ts` —
  * the module the server route also reads, so the sentence Django stores
- * as proof of consent is the sentence the label showed.
+ * as proof of consent is the sentence the label showed. A form that names
+ * a topic asks consent to that newsletter by the name the availability
+ * answer gives it (Django's, in the page's language), and is offered only
+ * with one: the server route composes the stored sentence from the same
+ * answer, read from Django itself.
+ *
+ * The label's name may lag a rename: it comes through the cached
+ * availability route (60 s, served stale for up to 10 min while it
+ * revalidates), while the route reads Django uncached when it stores the
+ * consent. That window is accepted: the stored record names the topic the
+ * visitor is actually subscribed to. Never send the label's name to the
+ * server to close it; a consent the client composed proves nothing.
  */
 export async function useNewsletterAvailability(topic?: MaybeRefOrGetter<number | undefined>) {
   const { $i18n } = useNuxtApp()
@@ -69,11 +80,16 @@ export async function useNewsletterAvailability(topic?: MaybeRefOrGetter<number 
     getCachedData: payloadCachedData,
   })
 
+  const named = computed(() => toValue(topic) !== undefined)
+  /** The name of the newsletter a form that names one asks consent to. */
+  const newsletterName = computed(() => named.value ? availability.value?.name ?? undefined : undefined)
+
   const available = computed(
-    () => newsletterEnabled.value && availability.value?.available === true,
+    () => newsletterEnabled.value && availability.value?.available === true
+      && (!named.value || newsletterName.value !== undefined),
   )
 
-  const consent = computed(() => newsletterConsent($i18n.locale.value))
+  const consent = computed(() => newsletterConsent($i18n.locale.value, newsletterName.value))
 
   return { available, consent }
 }
