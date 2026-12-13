@@ -133,17 +133,27 @@ exports[`webside design render > auth frame > is what the default layout draws a
               <div>
                 <h2 class="text-sm font-semibold">Όροι και Προϋποθέσεις</h2>
                 <ul class="mt-6 space-y-4">
-                  <li class="relative"><a href="/terms-of-use" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Όροι Χρήσης</span></a></li>
-                  <li class="relative"><a href="/privacy-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Πολιτική Απορρήτου</span></a></li>
-                  <li class="relative"><a href="/cookies-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Πολιτική Cookies</span></a></li>
+                  <li class="relative"><a href="/terms-of-use" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Όροι Χρήσης</span>
+                    </a></li>
+                  <li class="relative"><a href="/privacy-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Πολιτική Απορρήτου</span>
+                    </a></li>
+                  <li class="relative"><a href="/cookies-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Πολιτική Cookies</span>
+                    </a></li>
                 </ul>
                 <!--v-if-->
               </div>
               <div>
                 <h2 class="text-sm font-semibold">Κέντρο βοηθείας</h2>
                 <ul class="mt-6 space-y-4">
-                  <li class="relative"><a href="/contact" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Επικοινωνία</span></a></li>
-                  <li class="relative"><a href="/feedback" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Σχόλια &amp; Παρατηρήσεις</span></a></li>
+                  <li class="relative"><a href="/contact" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Επικοινωνία</span>
+                    </a></li>
+                  <li class="relative"><a href="/feedback" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Σχόλια &amp; Παρατηρήσεις</span>
+                    </a></li>
                 </ul>
                 <!--v-if-->
               </div>
@@ -345,17 +355,27 @@ exports[`webside design render > default layout with the webside schema 1`] = `
               <div>
                 <h2 class="text-sm font-semibold">Όροι και Προϋποθέσεις</h2>
                 <ul class="mt-6 space-y-4">
-                  <li class="relative"><a href="/terms-of-use" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Όροι Χρήσης</span></a></li>
-                  <li class="relative"><a href="/privacy-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Πολιτική Απορρήτου</span></a></li>
-                  <li class="relative"><a href="/cookies-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Πολιτική Cookies</span></a></li>
+                  <li class="relative"><a href="/terms-of-use" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Όροι Χρήσης</span>
+                    </a></li>
+                  <li class="relative"><a href="/privacy-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Πολιτική Απορρήτου</span>
+                    </a></li>
+                  <li class="relative"><a href="/cookies-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Πολιτική Cookies</span>
+                    </a></li>
                 </ul>
                 <!--v-if-->
               </div>
               <div>
                 <h2 class="text-sm font-semibold">Κέντρο βοηθείας</h2>
                 <ul class="mt-6 space-y-4">
-                  <li class="relative"><a href="/contact" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Επικοινωνία</span></a></li>
-                  <li class="relative"><a href="/feedback" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Σχόλια &amp; Παρατηρήσεις</span></a></li>
+                  <li class="relative"><a href="/contact" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Επικοινωνία</span>
+                    </a></li>
+                  <li class="relative"><a href="/feedback" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Σχόλια &amp; Παρατηρήσεις</span>
+                    </a></li>
                 </ul>
                 <!--v-if-->
               </div>
@@ -515,17 +535,27 @@ exports[`webside design render > footer desktop 1`] = `
           <div>
             <h2 class="text-sm font-semibold">Όροι και Προϋποθέσεις</h2>
             <ul class="mt-6 space-y-4">
-              <li class="relative"><a href="/terms-of-use" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Όροι Χρήσης</span></a></li>
-              <li class="relative"><a href="/privacy-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Πολιτική Απορρήτου</span></a></li>
-              <li class="relative"><a href="/cookies-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Πολιτική Cookies</span></a></li>
+              <li class="relative"><a href="/terms-of-use" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                  <!--v-if--><span class="truncate">Όροι Χρήσης</span>
+                </a></li>
+              <li class="relative"><a href="/privacy-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                  <!--v-if--><span class="truncate">Πολιτική Απορρήτου</span>
+                </a></li>
+              <li class="relative"><a href="/cookies-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                  <!--v-if--><span class="truncate">Πολιτική Cookies</span>
+                </a></li>
             </ul>
             <!--v-if-->
           </div>
           <div>
             <h2 class="text-sm font-semibold">Κέντρο βοηθείας</h2>
             <ul class="mt-6 space-y-4">
-              <li class="relative"><a href="/contact" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Επικοινωνία</span></a></li>
-              <li class="relative"><a href="/feedback" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Σχόλια &amp; Παρατηρήσεις</span></a></li>
+              <li class="relative"><a href="/contact" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                  <!--v-if--><span class="truncate">Επικοινωνία</span>
+                </a></li>
+              <li class="relative"><a href="/feedback" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                  <!--v-if--><span class="truncate">Σχόλια &amp; Παρατηρήσεις</span>
+                </a></li>
             </ul>
             <!--v-if-->
           </div>
@@ -1521,17 +1551,27 @@ exports[`webside design render > signed in > account chrome 1`] = `
               <div>
                 <h2 class="text-sm font-semibold">Όροι και Προϋποθέσεις</h2>
                 <ul class="mt-6 space-y-4">
-                  <li class="relative"><a href="/terms-of-use" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Όροι Χρήσης</span></a></li>
-                  <li class="relative"><a href="/privacy-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Πολιτική Απορρήτου</span></a></li>
-                  <li class="relative"><a href="/cookies-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Πολιτική Cookies</span></a></li>
+                  <li class="relative"><a href="/terms-of-use" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Όροι Χρήσης</span>
+                    </a></li>
+                  <li class="relative"><a href="/privacy-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Πολιτική Απορρήτου</span>
+                    </a></li>
+                  <li class="relative"><a href="/cookies-policy" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Πολιτική Cookies</span>
+                    </a></li>
                 </ul>
                 <!--v-if-->
               </div>
               <div>
                 <h2 class="text-sm font-semibold">Κέντρο βοηθείας</h2>
                 <ul class="mt-6 space-y-4">
-                  <li class="relative"><a href="/contact" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Επικοινωνία</span></a></li>
-                  <li class="relative"><a href="/feedback" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3"><span class="truncate">Σχόλια &amp; Παρατηρήσεις</span></a></li>
+                  <li class="relative"><a href="/contact" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Επικοινωνία</span>
+                    </a></li>
+                  <li class="relative"><a href="/feedback" class="text-muted hover:text-default transition-colors group flex items-center gap-1.5 rounded-sm text-sm outline-primary/25 focus-visible:outline-3">
+                      <!--v-if--><span class="truncate">Σχόλια &amp; Παρατηρήσεις</span>
+                    </a></li>
                 </ul>
                 <!--v-if-->
               </div>

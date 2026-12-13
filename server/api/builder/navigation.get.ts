@@ -5,11 +5,17 @@
  * not have is simply absent, which the chrome reads as "use the built-in
  * menu", as for any store that never set one.
  *
- * A link to a page or a content page that is not published is HIDDEN here
- * (and a footer column left with none): the release names its pages
- * (`builder/published`), the content pages are the store's published
- * ones. If either cannot be read the route fails instead of answering a
- * menu that would hide the wrong links, and a failure is never cached.
+ * A link to something gone is HIDDEN here (and a footer column left with
+ * none): a page or content page that is not published (the release names its
+ * pages, `builder/published`; the content pages are the store's published
+ * ones), a record the store no longer has, a page a switched-off feature takes
+ * away. If a read fails the route fails instead of answering a menu that
+ * would hide the wrong links, and a failure is never cached.
+ *
+ * A render that read records before a builder purge dropped them is answered
+ * `no-store` and so not stored (`watchBuilderEpoch`), as a page is: the purge
+ * names the group when a linked record changes, and the next render must read
+ * Django.
  *
  * Cached as the handler named `builderChrome`, which Django's purge after a
  * release names (`src/builder/cache_surfaces.py`, the `builder` surface); the key
@@ -18,8 +24,11 @@
 export default defineCachedRoute(async (event): Promise<NavigationItems> => {
   try {
     const tenantHost = requestTenantHost(event)
+    const purged = await watchBuilderEpoch(tenantHost)
     const published = await readPublishedSummary(tenantHost, requestLocale(event))
-    return builderNavigationOf(event, published.groups, await publishedTargets(tenantHost, published))
+    const navigation = await builderNavigationOf(event, published.groups)
+    if (await purged()) event.res.headers.set('Cache-Control', 'no-store')
+    return navigation
   }
   catch (error) {
     return handleError(event, error)

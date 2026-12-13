@@ -10,7 +10,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'media_text',
-  purpose: 'A picture beside a text with an eyebrow, a heading, a body, a button and bullet points, the picture on either side, and in the default and webside designs comparison cards under the text (ekfyseosfyteias draws none). Use it to explain a product, a service or a story with a picture.',
+  purpose: 'A picture beside a text with an eyebrow, a heading, a body, a button and bullet points, the picture on either side, and comparison cards under the text. Use it to explain a product, a service or a story with a picture.',
   version: 5,
   kinds: ['section'],
   schema: z.object({

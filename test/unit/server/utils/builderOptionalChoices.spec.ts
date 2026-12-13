@@ -43,7 +43,6 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   feature_item: { '/icon': null },
   featured_products: { '/surface': 'default', '/colorScheme': null, '/products/stock': 'any' },
   features_grid: { '/surface': 'default', '/decor': 'none' },
-  footer_column: { '/icon': null },
   hero_banner: { '/decor': 'none', '/align': 'center', '/theme': 'auto' },
   hero_carousel: { '/aspect': 'wide' },
   hero_showcase: { '/colorScheme': null, '/look': null },
@@ -52,7 +51,7 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   // No ground of its own, where `default` adds the raised band's hairlines.
   loyalty_hero: { '/surface': null },
   media_text: { '/surface': 'default', '/imagePosition': 'left', '/decor': 'none' },
-  nav_link: { '/icon': null, '/route': null },
+  nav_link: { '/icon': null },
   newsletter_signup: { '/surface': 'muted', '/headingColor': null, '/look': null },
   offers_preview: { '/surface': 'ink' },
   product_categories: { '/surface': 'default', '/layout': ['tiles', 'grid'] },

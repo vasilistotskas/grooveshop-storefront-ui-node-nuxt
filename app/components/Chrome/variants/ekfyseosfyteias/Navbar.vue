@@ -175,6 +175,12 @@ onKeyStroke('Escape', () => {
                   aria-hidden="true"
                   class="size-2 rounded-full bg-(--fy-accent)"
                 />
+                <UIcon
+                  v-if="item.icon"
+                  :name="item.icon"
+                  class="size-[18px] shrink-0"
+                  aria-hidden="true"
+                />
                 {{ item.label }}
               </NuxtLinkLocale>
             </li>
@@ -253,6 +259,12 @@ onKeyStroke('Escape', () => {
           v-if="isActive(item.to)"
           aria-hidden="true"
           class="size-2.5 rounded-full bg-(--fy-accent)"
+        />
+        <UIcon
+          v-if="item.icon"
+          :name="item.icon"
+          class="size-6 shrink-0"
+          aria-hidden="true"
         />
         {{ item.label }}
       </NuxtLinkLocale>

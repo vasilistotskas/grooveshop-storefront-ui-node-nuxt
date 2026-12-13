@@ -274,12 +274,18 @@ const pages = computed(() =>
               <NuxtLink
                 :to="link.to"
                 class="
-                  inline-flex min-h-6 items-center rounded-sm text-base
+                  inline-flex min-h-6 items-center gap-2 rounded-sm text-base
                   underline underline-offset-3
                   focus-visible:outline-3 focus-visible:outline-offset-2
                   focus-visible:outline-(--fy-on-ink)
                 "
               >
+                <UIcon
+                  v-if="link.icon"
+                  :name="link.icon"
+                  class="size-[18px] shrink-0"
+                  aria-hidden="true"
+                />
                 {{ link.label }}
               </NuxtLink>
             </li>
@@ -307,12 +313,18 @@ const pages = computed(() =>
             <NuxtLink
               :to="link.to"
               class="
-                inline-flex min-h-6 items-center rounded-sm underline
+                inline-flex min-h-6 items-center gap-1.5 rounded-sm underline
                 underline-offset-3
                 focus-visible:outline-3 focus-visible:outline-offset-2
                 focus-visible:outline-(--fy-on-ink)
               "
             >
+              <UIcon
+                v-if="link.icon"
+                :name="link.icon"
+                class="size-4 shrink-0"
+                aria-hidden="true"
+              />
               {{ link.label }}
             </NuxtLink>
           </li>

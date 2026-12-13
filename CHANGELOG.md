@@ -1,3 +1,17 @@
+## [3.379.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.379.0...v3.379.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **builder:** draw a menu link's icon and the media-text spec cards in every design, drop the footer column icon ([#624](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/624)) ([92f0c69](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/92f0c69de846b15eede648429d430887be73ee5a))
+
+# [3.379.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.378.0...v3.379.0) (2026-12-12)
+
+
+### Features
+
+* **builder:** a menu link can point at a product or a category ([#623](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/623)) ([2f45ea7](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/2f45ea7d481833b142db4ffde6cfd87b915c1c9f))
+
 # [3.378.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.377.0...v3.378.0) (2026-12-12)
 
 

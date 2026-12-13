@@ -583,12 +583,22 @@ describe('POST /api/admin/cache/purge, the record data of purged pages', () => {
   it.each([
     ['patterns alone (a text or theme surface)', { patterns: ['cache:nitro:handlers:textOverrides*'] }],
     ['the theme document', { builderDocuments: ['theme'] }],
-    ['a section group', { builderDocuments: ['group:header'] }],
   ])('leaves the record data alone for %s, which reads no record', async (_, body) => {
     await purge({ ...body, host: WEBSIDE })
     const left = await remainingKeys()
 
     expect(RECORD_DATA.map(name => dataKey(name, WEBSIDE)).filter(key => left.includes(key))).toHaveLength(RECORD_DATA.length)
+  })
+
+  // A menu link names records (`/to`), and `builderNavigationOf` answers their
+  // slugs from the same caches: left cached, a render after the purge would
+  // store a renamed product's old slug in the menus again.
+  it('drops the store\'s record data with the menus of a section group, whose links name records', async () => {
+    await purge({ builderDocuments: ['group:header'], host: WEBSIDE })
+    const left = await remainingKeys()
+
+    expect(RECORD_DATA.map(name => dataKey(name, WEBSIDE)).filter(key => left.includes(key))).toEqual([])
+    expect(RECORD_DATA.map(name => dataKey(name, DEMO)).filter(key => left.includes(key))).toHaveLength(RECORD_DATA.length)
   })
 
   // The names are a contract with the cached reads: a read renamed without
