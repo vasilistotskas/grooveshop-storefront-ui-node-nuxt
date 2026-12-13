@@ -141,7 +141,7 @@ const RULE_TEXTS = {
 
 /** What each scheme is called after a rule's name. */
 const SCHEME_TEXTS: Record<RuleScheme, LocaleText> = {
-  light: { el: 'φωτεινό', en: 'light' },
+  light: { el: 'ανοιχτό', en: 'light' },
   dark: { el: 'σκούρο', en: 'dark' },
 }
 
