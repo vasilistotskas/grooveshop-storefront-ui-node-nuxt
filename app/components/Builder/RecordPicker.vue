@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 const props = defineProps<{
   /** The kinds of record it offers, in the order the results are grouped. */
-  kinds: readonly LinkRefKind[]
+  kinds: readonly PickerRefKind[]
   /** The record chosen, or none. */
-  value: BuilderLinkRef | undefined
+  value: BuilderRecordRef | undefined
   /** The setting's name, for the control's accessible name. */
   label: string
   /** Whether the choice may be cleared: a setting that may be left empty. */
@@ -12,7 +12,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  update: [value: BuilderLinkRef | undefined]
+  update: [value: BuilderRecordRef | undefined]
 }>()
 
 const { t } = useStoreI18n('components/Builder/RecordPicker')
@@ -24,7 +24,7 @@ interface RecordItem {
   value: string
   label: string
   description?: string
-  ref: BuilderLinkRef
+  ref: BuilderRecordRef
 }
 
 const searchTerm = ref('')
@@ -58,7 +58,7 @@ const unavailable = computed(() => labelStatus.value === 'success' && props.valu
 const items = computed(() => builderRecordGroups(found.value?.results ?? []).map(({ kind, results }) => [
   { type: 'label' as const, label: t(`kinds.${kind}`) },
   ...results.flatMap((result): RecordItem[] => {
-    const ref = builderLinkRefOf(result.kind, result.id)
+    const ref = builderRecordRefOf(result.kind, result.id)
     return ref ? [{ value: builderRecordKey(ref), label: result.label ?? result.slug, description: result.slug, ref }] : []
   }),
 ]))
@@ -68,7 +68,7 @@ const items = computed(() => builderRecordGroups(found.value?.results ?? []).map
  * Vue's reactivity, and a proxy cannot be cloned into the working copy.
  */
 function choose(item: RecordItem | null | undefined): void {
-  emit('update', item ? builderLinkRefOf(item.ref.kind, item.ref.id) : undefined)
+  emit('update', item ? builderRecordRefOf(item.ref.kind, item.ref.id) : undefined)
 }
 
 /**
@@ -142,6 +142,7 @@ el:
     blogCategory: Κατηγορίες Blog
     page: Σελίδες
     contentPage: Σελίδες περιεχομένου
+    topic: Newsletter
   record:
     product: "Προϊόν #{id}"
     category: "Κατηγορία #{id}"
@@ -149,6 +150,7 @@ el:
     blogCategory: "Κατηγορία Blog #{id}"
     page: "Σελίδα «{id}»"
     contentPage: "Σελίδα περιεχομένου «{id}»"
+    topic: "Newsletter #{id}"
 en:
   placeholder: Choose…
   search: Search by name or address
@@ -163,6 +165,7 @@ en:
     blogCategory: Blog categories
     page: Pages
     contentPage: Content pages
+    topic: Newsletters
   record:
     product: "Product #{id}"
     category: "Category #{id}"
@@ -170,4 +173,5 @@ en:
     blogCategory: "Blog category #{id}"
     page: "Page “{id}”"
     contentPage: "Content page “{id}”"
+    topic: "Newsletter #{id}"
 </i18n>

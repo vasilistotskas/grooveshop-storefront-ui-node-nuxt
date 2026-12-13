@@ -3,7 +3,7 @@ import * as z from 'zod'
 /** The newsletter sign-up form on a band. */
 export default defineBlock({
   type: 'newsletter_signup',
-  purpose: 'The newsletter sign-up as a band: a heading, a line of text and an email field with a button, on a muted surface by default or the plain page surface, in a plain or bold look. Use it near the foot of a page.',
+  purpose: 'The newsletter sign-up as a band: a heading, a line of text and an email field with a button, on a muted surface by default or the plain page surface, in a plain or bold look. It signs visitors up to the newsletter it names, or the store\'s default newsletter, and draws nothing when that newsletter cannot take sign-ups. Use it near the foot of a page.',
   version: 3,
   kinds: ['section'],
   feature: 'newsletter',
@@ -17,8 +17,11 @@ export default defineBlock({
     headingColor: z.enum(['accent']).optional(),
     /** `bold`: the heavier look of the home board (bigger, bolder headings, an accent eyebrow, text links). Left out, the look it always had. */
     look: z.enum(['bold']).optional(),
+    /** The newsletter (a subscription topic of the store) the form signs visitors up to; left out, the store's default newsletter. */
+    topic: builderField.id().optional(),
   }),
   translatable: ['/heading', '/description', '/placeholder', '/buttonText'],
+  refs: { '/topic': 'topic' },
   upgrade: { 1: upgradeTitleIntoHeading, 2: upgradeLeavingOutDefaults({ '/surface': 'muted' }) },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { title: ['heading'], category: 'store' },

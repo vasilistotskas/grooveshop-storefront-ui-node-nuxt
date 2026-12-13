@@ -72,17 +72,18 @@ const hasRoom = computed(() => {
 })
 
 /**
- * The kind of record a record setting names (`refs`): always one a link may
- * name, and so the record picker finds (a media id is a `media` field).
+ * The kind of record a record setting names (`refs`): always one the record
+ * picker finds, a link's kinds and a newsletter topic (a media id is a
+ * `media` field).
  */
 const recordKind = computed(() => {
   const field = props.field
-  return field.kind === 'record' ? LINK_REF_KINDS.find(kind => kind === field.refKind) : undefined
+  return field.kind === 'record' ? PICKER_REF_KINDS.find(kind => kind === field.refKind) : undefined
 })
 const record = computed(() => {
   const kind = recordKind.value
   const stored = value.value
-  return kind && (typeof stored === 'number' || typeof stored === 'string') ? builderLinkRefOf(kind, stored) : undefined
+  return kind && (typeof stored === 'number' || typeof stored === 'string') ? builderRecordRefOf(kind, stored) : undefined
 })
 
 /**
@@ -271,7 +272,7 @@ function addMediaItem(id: number | undefined): void {
       :label="label"
       :clearable="!field.required"
       :disabled="locked"
-      @update="(next: BuilderLinkRef | undefined) => set(next?.id)"
+      @update="(next: BuilderRecordRef | undefined) => set(next?.id)"
     />
     <BuilderMediaField
       v-else-if="field.kind === 'media'"
