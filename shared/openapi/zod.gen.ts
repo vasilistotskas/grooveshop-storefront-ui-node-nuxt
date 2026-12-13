@@ -7553,6 +7553,11 @@ export const zPublicSettings = z.object({
   contactAttachmentsTypes: z.array(z.string()),
 })
 
+export const zWhatsNewSummary = z.object({
+  unread: z.int().gte(0),
+  url: z.url(),
+})
+
 /**
  * Serializer for zero-result query analytics.
  */
@@ -18844,5 +18849,7 @@ export const zGetMySubscriptionTopicsResponse = z.object({
 })
 
 export const zCreateWebSocketTicketResponse = zWebSocketTicketResponse
+
+export const zGetWhatsNewSummaryResponse = zWhatsNewSummary
 
 export const zBoxnowWebhookBody = zBoxNowWebhookEnvelopeRequest

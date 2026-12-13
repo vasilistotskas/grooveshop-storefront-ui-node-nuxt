@@ -12131,6 +12131,11 @@ export type WeekSchedule = {
   sun: DayHours | null
 }
 
+export type WhatsNewSummary = {
+  unread: number
+  url: string
+}
+
 /**
  * Serializer for zero-result query analytics.
  */
@@ -32093,6 +32098,19 @@ export type CreateWebSocketTicketResponses = {
 }
 
 export type CreateWebSocketTicketResponse = CreateWebSocketTicketResponses[keyof CreateWebSocketTicketResponses]
+
+export type GetWhatsNewSummaryData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/whats-new/summary'
+}
+
+export type GetWhatsNewSummaryResponses = {
+  200: WhatsNewSummary
+}
+
+export type GetWhatsNewSummaryResponse = GetWhatsNewSummaryResponses[keyof GetWhatsNewSummaryResponses]
 
 export type BoxnowWebhookData = {
   body: BoxNowWebhookEnvelopeRequest

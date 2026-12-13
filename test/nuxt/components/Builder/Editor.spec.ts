@@ -99,6 +99,7 @@ beforeEach(() => {
     ...BRAND_GUIDE_ROUTE,
     '/api/builder/documents': LIST,
     '/api/builder/presence': NOBODY_ELSE,
+    '/api/builder/whats-new': { unread: 2, url: 'https://api.webside.gr/el/admin/releases/whats-new/' },
     [documentUrl('template:home')]: HOME,
     [documentUrl('group:header')]: HEADER,
     [documentUrl('group:footer')]: FOOTER,
@@ -127,6 +128,15 @@ function outline(wrapper: Awaited<ReturnType<typeof open>>) {
 }
 
 describe('the page editor', () => {
+  it('links to the admin\'s What\'s new page with the unread count', async () => {
+    const wrapper = await open()
+
+    const link = wrapper.get('a[href="https://api.webside.gr/el/admin/releases/whats-new/"]')
+    expect(link.text()).toBe('Τι νέο υπάρχει')
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.element.parentElement?.textContent).toMatch(/2$/)
+  })
+
   it('opens the home page with the store\'s groups, in the order the storefront draws them', async () => {
     const wrapper = await open()
 

@@ -63427,6 +63427,41 @@
                 }
             }
         },
+        "/api/v1/whats-new/summary": {
+            "get": {
+                "operationId": "getWhatsNewSummary",
+                "description": "Unread What's New entry count for the signed-in store staff member and the absolute URL of the store admin's What's New page for this request's host.",
+                "tags": [
+                    "Releases"
+                ],
+                "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WhatsNewSummary"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/boxnow/webhook/": {
             "post": {
                 "operationId": "boxnowWebhook",
@@ -90026,6 +90061,23 @@
                     "thu",
                     "tue",
                     "wed"
+                ]
+            },
+            "WhatsNewSummary": {
+                "type": "object",
+                "properties": {
+                    "unread": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "url": {
+                        "type": "string",
+                        "format": "uri"
+                    }
+                },
+                "required": [
+                    "unread",
+                    "url"
                 ]
             },
             "ZeroResultQuery": {

@@ -154,7 +154,10 @@ watch(() => autosave.overall, (state) => {
       </template>
       <BuilderOutline v-if="store.status === 'ready'" />
       <template #footer>
-        <BuilderNodeActions />
+        <div class="flex w-full flex-col gap-2">
+          <BuilderNodeActions />
+          <BuilderWhatsNew />
+        </div>
       </template>
     </UDashboardSidebar>
 
