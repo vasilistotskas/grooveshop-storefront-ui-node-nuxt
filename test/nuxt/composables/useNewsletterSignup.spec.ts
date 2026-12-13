@@ -11,7 +11,11 @@ import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
  * the inbox) or `already_subscribed` (the signed-in account is subscribed).
  * A failed request has no outcome, only a `failure`.
  */
-mockNuxtImport('useApi', () => () => Promise.resolve({ data: ref({ available: true }) }))
+const { useApiMock } = vi.hoisted(() => ({
+  useApiMock: vi.fn((_url: string, _options: { key: MaybeRefOrGetter<string>, query: MaybeRefOrGetter<Record<string, unknown>> }) =>
+    Promise.resolve({ data: { value: { available: true } } })),
+}))
+mockNuxtImport('useApi', () => useApiMock)
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
@@ -19,11 +23,11 @@ mockNuxtImport('$api', () => api)
 const NEWSLETTER_URL = '/api/subscriptions/newsletter'
 const BODY = { email: 'visitor@example.com', consent: true }
 
-async function setup() {
+async function setup(topic?: MaybeRefOrGetter<number | undefined>) {
   let signup!: Awaited<ReturnType<typeof useNewsletterSignup>>
   await mountSuspended(defineComponent({
     async setup() {
-      signup = await useNewsletterSignup({ consentRequired: () => 'tick the box' })
+      signup = await useNewsletterSignup({ consentRequired: () => 'tick the box', topic })
       return () => null
     },
   }), { route: false })
@@ -109,5 +113,81 @@ describe('useNewsletterSignup', () => {
 
     expect(signup.failure.value).toBeNull()
     expect(signup.outcome.value).toBe('pending_confirmation')
+  })
+
+  describe('with the newsletter a band names', () => {
+    /** What the form's availability read was asked: its key and query, as `useApi` resolves them. */
+    const availabilityRead = () => {
+      const [url, options] = useApiMock.mock.lastCall!
+      return { url, key: toValue(options.key), query: toValue(options.query) }
+    }
+
+    it('asks about the store\'s default under the key every form without a topic shares', async () => {
+      await setup()
+
+      expect(availabilityRead()).toEqual({ url: NEWSLETTER_URL, key: 'newsletter-availability', query: {} })
+    })
+
+    it('asks about its own newsletter under a key of its own', async () => {
+      await setup(7)
+      const seven = availabilityRead()
+      await setup(8)
+
+      expect(seven).toEqual({ url: NEWSLETTER_URL, key: 'newsletter-availability:7', query: { topic: 7 } })
+      expect(availabilityRead()).toEqual({ url: NEWSLETTER_URL, key: 'newsletter-availability:8', query: { topic: 8 } })
+    })
+
+    it('follows a topic the editor changes', async () => {
+      const topic = ref<number | undefined>(7)
+      await setup(topic)
+
+      topic.value = 9
+      expect(availabilityRead()).toMatchObject({ key: 'newsletter-availability:9', query: { topic: 9 } })
+      topic.value = undefined
+      expect(availabilityRead()).toMatchObject({ key: 'newsletter-availability', query: {} })
+    })
+
+    it('names it in the request', async () => {
+      api.routes({ [NEWSLETTER_URL]: { detail: 'Thank you.', status: 'pending_confirmation' } })
+      const signup = await setup(7)
+
+      await signup.subscribe(BODY)
+
+      expect(api.callsTo(NEWSLETTER_URL)[0]!.options).toMatchObject({ method: 'POST', body: { ...BODY, topic: 7 } })
+    })
+
+    it('names none when the form names none', async () => {
+      api.routes({ [NEWSLETTER_URL]: { detail: 'Thank you.', status: 'pending_confirmation' } })
+      const signup = await setup()
+
+      await signup.subscribe(BODY)
+
+      expect(api.callsTo(NEWSLETTER_URL)[0]!.options.body).toEqual(BODY)
+    })
+  })
+})
+
+describe('useSignupNewsletterOptIn', () => {
+  beforeEach(() => {
+    setTenant()
+    setTenantFeatures({ newsletter: true })
+  })
+
+  it('reads the default newsletter and subscribes to it, naming no topic', async () => {
+    api.routes({ [NEWSLETTER_URL]: { detail: 'Thank you.', status: 'pending_confirmation' } })
+    let optIn!: Awaited<ReturnType<typeof useSignupNewsletterOptIn>>
+    await mountSuspended(defineComponent({
+      async setup() {
+        optIn = await useSignupNewsletterOptIn({ failureTitle: () => 'failed' })
+        return () => null
+      },
+    }), { route: false })
+    const [, options] = useApiMock.mock.lastCall!
+
+    optIn.wants.value = true
+    await optIn.subscribeIfAsked('visitor@example.com')
+
+    expect([toValue(options.key), toValue(options.query)]).toEqual(['newsletter-availability', {}])
+    expect(api.callsTo(NEWSLETTER_URL)[0]!.options.body).toEqual({ email: 'visitor@example.com', consent: true })
   })
 })

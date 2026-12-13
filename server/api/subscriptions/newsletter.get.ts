@@ -1,11 +1,14 @@
-import { useRuntimeConfig } from 'nuxt/server'
+import { getValidatedQuery, useRuntimeConfig } from 'nuxt/server'
+import { getQuery } from 'h3'
 
 /**
- * Whether the newsletter band can offer its form: true when the store
- * has a default newsletter topic for a submission to land in.
+ * Whether a newsletter form can be offered: true when the store has the
+ * newsletter it signs up to for a submission to land in — the topic
+ * `topic` names (a newsletter band's), else the store's default
+ * newsletter topic.
  *
- * Cached per tenant — the answer is store configuration, never
- * per-visitor — with a short window so a topic the merchant just
+ * Cached per tenant and per topic — the answer is store configuration,
+ * never per-visitor — with a short window so a topic the merchant just
  * created shows the form within a minute. Django 404s the endpoint
  * while NEWSLETTER_ENABLED is off; the band checks that flag first and
  * does not ask.
@@ -13,11 +16,12 @@ import { useRuntimeConfig } from 'nuxt/server'
 export default defineCachedRoute(async (event) => {
   const config = useRuntimeConfig()
   try {
+    const query = await getValidatedQuery(event, zGetNewsletterAvailabilityQuery)
     // useBackendFetch: the answer is per tenant, so Django must see
     // X-Forwarded-Host — including on an SWR revalidation.
     const response = await useBackendFetch(event)(
       `${config.apiBaseUrl}/user/subscription/newsletter`,
-      { method: 'GET' },
+      { method: 'GET', query },
     )
     return await parseDataAs(response, zGetNewsletterAvailabilityResponse)
   }
@@ -29,5 +33,8 @@ export default defineCachedRoute(async (event) => {
   maxAge: 60,
   staleMaxAge: 60 * 10,
   swr: true,
-  getKey: event => tenantCacheKey(event, 'newsletter:availability'),
+  getKey: (event) => {
+    const { topic } = getQuery(event)
+    return tenantCacheKey(event, topic === undefined ? 'newsletter:availability' : `newsletter:availability:${encodeURIComponent(String(topic))}`)
+  },
 })

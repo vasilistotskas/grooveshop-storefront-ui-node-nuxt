@@ -2,8 +2,11 @@ import { newsletterConsentText } from '~~/shared/i18n/newsletterConsent'
 import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
 /**
- * The newsletter band's form: subscribe an address to the store's
- * default newsletter topic (double opt-in — Django emails the link).
+ * The newsletter forms: subscribe an address to the newsletter topic
+ * `topic` names (a newsletter band's), else the store's default
+ * newsletter topic (double opt-in — Django emails the link). A topic
+ * that is gone, inactive or no newsletter is Django's 404
+ * `newsletter_unavailable`, the same answer as a store without a default.
  *
  * The browser sends the address and the ticked box; the consent
  * SENTENCE is added here, in the request's locale, from the same

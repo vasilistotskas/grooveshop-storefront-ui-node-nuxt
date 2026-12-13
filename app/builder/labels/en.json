@@ -498,6 +498,10 @@
     "to": {
       "label": "Link"
     },
+    "topic": {
+      "label": "Newsletter",
+      "help": "The newsletter the form signs visitors up to. Empty: the store's default newsletter. The band is not shown while that newsletter cannot take sign-ups."
+    },
     "trailing": {
       "label": "Icon after the label",
       "help": "Draws the icon after the label instead of before it."

@@ -434,6 +434,18 @@ export type AddTrackingRequest = {
 }
 
 /**
+ * * `a` - Πρόχειρο: δεν αλλάζει τίποτα από όσα βλέπουν οι πελάτες
+ * * `b` - Ζωντανά: αλλάζει όσα βλέπουν οι πελάτες
+ * * `c` - Προς τα έξω: φτάνει σε ανθρώπους εκτός του καταστήματος
+ */
+export type AgentActionTierEnum = 'a' | 'b' | 'c'
+
+/**
+ * * `applied` - Εφαρμόστηκε
+ */
+export type AgentChangeStateEnum = 'applied'
+
+/**
  * Compact favourite row for agents — the storefront's favourite
  * serializers embed the full product detail payload, which is far more
  * than a tool result should carry.
@@ -4277,8 +4289,9 @@ export type InvoiceDownloadResponse = {
  * * `blogCategory` - Κατηγορία ιστολογίου
  * * `page` - Σελίδα
  * * `contentPage` - Σελίδα περιεχομένου
+ * * `topic` - Θέμα Συνδρομής
  */
-export type LinkKindEnum = 'product' | 'category' | 'blogPost' | 'blogCategory' | 'page' | 'contentPage'
+export type LinkKindEnum = 'product' | 'category' | 'blogPost' | 'blogCategory' | 'page' | 'contentPage' | 'topic'
 
 export type LinkLabel = {
   label: string | null
@@ -4306,6 +4319,9 @@ export type LinkLabelsResponse = {
     [key: string]: LinkLabel
   }
   contentPage?: {
+    [key: string]: LinkLabel
+  }
+  topic?: {
     [key: string]: LinkLabel
   }
 }
@@ -4468,6 +4484,10 @@ export type NewsletterSubscribeRequest = {
      * Η ακριβής φράση συγκατάθεσης που είδε ο επισκέπτης.
      */
   consentText: string
+  /**
+     * Το θέμα newsletter στο οποίο γίνεται η εγγραφή. Το προεπιλεγμένο του καταστήματος όταν παραλείπεται.
+     */
+  topic?: number
 }
 
 export type NewsletterSubscribeResponse = {
@@ -10401,6 +10421,61 @@ export type Staff = {
   name: string
 }
 
+export type StaffAction = {
+  /**
+     * The MCP tool name.
+     */
+  name: string
+  title: string
+  description: string
+  tier: AgentActionTierEnum
+  /**
+     * The consent scope the action needs.
+     */
+  scope: string
+  /**
+     * MCP destructiveHint: the action may change or remove what exists, not only add.
+     */
+  destructiveHint: boolean
+  /**
+     * MCP idempotentHint: calling it again with the same arguments has no further effect.
+     */
+  idempotentHint: boolean
+  /**
+     * JSON Schema (2020-12) of the request body the action accepts.
+     */
+  inputSchema: {
+    [key: string]: unknown
+  }
+}
+
+export type StaffActionCatalogue = {
+  /**
+     * Changes whenever any action of the store changes; the same value as actionsVersion on agent/staff/me.
+     */
+  version: string
+  /**
+     * The actions this AI app may use now.
+     */
+  actions: Array<StaffAction>
+}
+
+export type StaffActionResult = {
+  action: string
+  tier: AgentActionTierEnum
+  state: AgentChangeStateEnum
+  /**
+     * The record of this change.
+     */
+  change: string
+  /**
+     * The action's own output: what it made or changed.
+     */
+  result: {
+    [key: string]: unknown
+  }
+}
+
 export type StaffCustomer = {
   id: number
   name: string
@@ -10418,6 +10493,10 @@ export type StaffMe = {
   storeName: string
   storeDomain: string
   scopes: Array<StaffScope>
+  /**
+     * The version of the store's action catalogue (agent/staff/actions): it changes whenever an action does.
+     */
+  actionsVersion: string
 }
 
 export type StaffMessage = {
@@ -15027,6 +15106,52 @@ export type ListAgentOrdersResponses = {
 
 export type ListAgentOrdersResponse = ListAgentOrdersResponses[keyof ListAgentOrdersResponses]
 
+export type ListAgentStaffActionsData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/agent/staff/actions'
+}
+
+export type ListAgentStaffActionsErrors = {
+  401: ErrorResponse
+  403: ErrorResponse
+}
+
+export type ListAgentStaffActionsError = ListAgentStaffActionsErrors[keyof ListAgentStaffActionsErrors]
+
+export type ListAgentStaffActionsResponses = {
+  200: StaffActionCatalogue
+}
+
+export type ListAgentStaffActionsResponse = ListAgentStaffActionsResponses[keyof ListAgentStaffActionsResponses]
+
+export type RunAgentStaffActionData = {
+  body?: {
+    [key: string]: unknown
+  }
+  path: {
+    name: string
+  }
+  query?: never
+  url: '/api/v1/agent/staff/actions/{name}'
+}
+
+export type RunAgentStaffActionErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+}
+
+export type RunAgentStaffActionError = RunAgentStaffActionErrors[keyof RunAgentStaffActionErrors]
+
+export type RunAgentStaffActionResponses = {
+  200: StaffActionResult
+}
+
+export type RunAgentStaffActionResponse = RunAgentStaffActionResponses[keyof RunAgentStaffActionResponses]
+
 export type ListAgentStaffCustomersData = {
   body?: never
   path?: never
@@ -19603,6 +19728,10 @@ export type ApiV1BuilderLinkLabelsRetrieveData = {
          * Comma-separated ids (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
          */
     product?: string
+    /**
+         * Comma-separated ids (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
+         */
+    topic?: string
   }
   url: '/api/v1/builder/link-labels'
 }
@@ -19625,7 +19754,7 @@ export type ApiV1BuilderLinkSearchRetrieveData = {
   path?: never
   query?: {
     /**
-         * Comma-separated kinds to search, in the order of the answer: product, category, blogPost, blogCategory, page, contentPage. All when omitted.
+         * Comma-separated kinds to search, in the order of the answer: product, category, blogPost, blogCategory, page, contentPage, topic. When omitted, what a link may point at: product, category, blogPost, blogCategory, page, contentPage.
          */
     kinds?: string
     /**
@@ -31437,7 +31566,12 @@ export type ConfirmSubscriptionByTokenResponse = ConfirmSubscriptionByTokenRespo
 export type GetNewsletterAvailabilityData = {
   body?: never
   path?: never
-  query?: never
+  query?: {
+    /**
+         * Ένα θέμα newsletter για το οποίο ρωτάτε, αντί για το προεπιλεγμένο του καταστήματος.
+         */
+    topic?: string | number
+  }
   url: '/api/v1/user/subscription/newsletter'
 }
 

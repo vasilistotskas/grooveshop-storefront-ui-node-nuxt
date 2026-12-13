@@ -101,6 +101,92 @@ paths:
                 items:
                   $ref: '#/components/schemas/Order'
           description: ''
+  /api/v1/agent/staff/actions:
+    get:
+      operationId: listAgentStaffActions
+      description: |-
+        The actions this AI app may run for its person, now.
+
+        Open to any valid staff token: the list itself is what the token's
+        scopes and the person's role allow, so it can be empty.
+      summary: Actions an AI app may run (store-admin agent surface)
+      tags:
+        - Agent staff
+      security:
+        - staffAgentAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffActionCatalogue'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/agent/staff/actions/{name}:
+    post:
+      operationId: runAgentStaffAction
+      description: The body is the action's arguments, as its inputSchema in the catalogue describes them.
+      summary: Run an action (store-admin agent surface)
+      parameters:
+        - in: path
+          name: name
+          schema:
+            type: string
+          required: true
+      tags:
+        - Agent staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+        - staffAgentAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffActionResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/agent/staff/customers:
     get:
       operationId: listAgentStaffCustomers
@@ -10151,6 +10237,11 @@ paths:
           schema:
             type: string
           description: Comma-separated ids (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
+        - in: query
+          name: topic
+          schema:
+            type: string
+          description: Comma-separated ids (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
       tags:
         - Builder
       security:
@@ -10183,13 +10274,13 @@ paths:
   /api/v1/builder/link-search:
     get:
       operationId: api_v1_builder_link_search_retrieve
-      description: '`{results: [{kind, id, label, slug, active}]}`, grouped by kind and ordered by label, at most `BUILDER_LINK_SEARCH_LIMIT` of each kind. Only what a link may point at (the rule a publish checks references with), so `active` is always true. `id` is a number for products, categories, posts and blog categories and the key or slug for pages and content pages; a page result also has `source` (`page` or `template`). The label is in `locale`, else the default language, else the slug. The storefront builds the path from the slug.'
+      description: '`{results: [{kind, id, label, slug, active}]}`, grouped by kind and ordered by label, at most `BUILDER_LINK_SEARCH_LIMIT` of each kind. Only what a setting may point at (the rule a publish checks references with), so `active` is always true. `id` is a number for products, categories, posts, blog categories and topics and the key or slug for pages and content pages; a page result also has `source` (`page` or `template`). The label is in `locale`, else the default language, else the slug. The storefront builds the path from the slug.'
       parameters:
         - in: query
           name: kinds
           schema:
             type: string
-          description: 'Comma-separated kinds to search, in the order of the answer: product, category, blogPost, blogCategory, page, contentPage. All when omitted.'
+          description: 'Comma-separated kinds to search, in the order of the answer: product, category, blogPost, blogCategory, page, contentPage, topic. When omitted, what a link may point at: product, category, blogPost, blogCategory, page, contentPage.'
         - in: query
           name: locale
           schema:
@@ -12902,8 +12993,8 @@ paths:
           schema:
             oneOf:
               - type: string
-                pattern: ^-?\d+(\.\d+)?$
-              - type: number
+                pattern: ^-?\d+$
+              - type: integer
           description: Φίλτρο καλαθιών αδρανών για τουλάχιστον X ημέρες
         - in: query
           name: hasDiscounts
@@ -27895,8 +27986,8 @@ paths:
           schema:
             oneOf:
               - type: string
-                pattern: ^-?\d+(\.\d+)?$
-              - type: number
+                pattern: ^-?\d+$
+              - type: integer
           description: Φίλτρο αξιολογήσεων που δημοσιεύθηκαν τις τελευταίες N ημέρες
         - in: query
           name: rate
@@ -27953,8 +28044,8 @@ paths:
           schema:
             oneOf:
               - type: string
-                pattern: ^-?\d+(\.\d+)?$
-              - type: number
+                pattern: ^-?\d+$
+              - type: integer
           description: Φίλτρο αξιολογήσεων των τελευταίων N ημερών
         - name: search
           required: false
@@ -35170,8 +35261,17 @@ paths:
   /api/v1/user/subscription/newsletter:
     get:
       operationId: getNewsletterAvailability
-      description: True όταν το κατάστημα έχει προεπιλεγμένο θέμα newsletter, δηλαδή όταν μια υποβολή της φόρμας newsletter μπορεί να εξυπηρετηθεί.
+      description: True όταν το κατάστημα έχει προεπιλεγμένο θέμα newsletter, ή το θέμα newsletter που ορίζει το ``topic``, δηλαδή όταν μια υποβολή της φόρμας newsletter μπορεί να εξυπηρετηθεί.
       summary: Αν μπορεί να προσφερθεί η φόρμα ενημερωτικού δελτίου
+      parameters:
+        - in: query
+          name: topic
+          schema:
+            oneOf:
+              - type: string
+                pattern: ^-?\d+$
+              - type: integer
+          description: Ένα θέμα newsletter για το οποίο ρωτάτε, αντί για το προεπιλεγμένο του καταστήματος.
       tags:
         - User Subscriptions
       security:
@@ -35194,7 +35294,7 @@ paths:
           description: ''
     post:
       operationId: subscribeToNewsletter
-      description: 'Εγγράφει μια διεύθυνση email στο προεπιλεγμένο θέμα newsletter του καταστήματος. Απαντά πάντα 202 με ένα ``status``. Το ``pending_confirmation`` είναι η απάντηση σε κάθε επισκέπτη: μπορεί να ακολουθήσει email, χωρίς υπόσχεση: ο σύνδεσμος επιβεβαίωσης (το πολύ ένας ανά 10 λεπτά από τον προηγούμενο σύνδεσμο) ή, για συνδρομή που είναι ήδη επιβεβαιωμένη, ειδοποίηση που το λέει (το πολύ μία ανά 10 λεπτά από την προηγούμενη ειδοποίηση). Το ``already_subscribed`` δίνεται μόνο σε συνδεδεμένο λογαριασμό που υπέβαλε δική του επαληθευμένη διεύθυνση ενώ η δική του συνδρομή είναι ήδη επιβεβαιωμένη· δεν στέλνεται email.'
+      description: 'Εγγράφει μια διεύθυνση email στο προεπιλεγμένο θέμα newsletter του καταστήματος, ή στο θέμα newsletter που ορίζει το ``topic``. Απαντά πάντα 202 με ένα ``status``. Το ``pending_confirmation`` είναι η απάντηση σε κάθε επισκέπτη: μπορεί να ακολουθήσει email, χωρίς υπόσχεση: ο σύνδεσμος επιβεβαίωσης (το πολύ ένας ανά 10 λεπτά από τον προηγούμενο σύνδεσμο) ή, για συνδρομή που είναι ήδη επιβεβαιωμένη, ειδοποίηση που το λέει (το πολύ μία ανά 10 λεπτά από την προηγούμενη ειδοποίηση). Το ``already_subscribed`` δίνεται μόνο σε συνδεδεμένο λογαριασμό που υπέβαλε δική του επαληθευμένη διεύθυνση ενώ η δική του συνδρομή είναι ήδη επιβεβαιωμένη· δεν στέλνεται email.'
       summary: Εγγραφή μιας διεύθυνσης email στο ενημερωτικό δελτίο
       tags:
         - User Subscriptions
@@ -36711,6 +36811,21 @@ components:
       required:
         - shippingCarrier
         - trackingNumber
+    AgentActionTierEnum:
+      enum:
+        - a
+        - b
+        - c
+      type: string
+      description: |-
+        * `a` - Πρόχειρο: δεν αλλάζει τίποτα από όσα βλέπουν οι πελάτες
+        * `b` - Ζωντανά: αλλάζει όσα βλέπουν οι πελάτες
+        * `c` - Προς τα έξω: φτάνει σε ανθρώπους εκτός του καταστήματος
+    AgentChangeStateEnum:
+      enum:
+        - applied
+      type: string
+      description: '* `applied` - Εφαρμόστηκε'
     AgentFavourite:
       type: object
       description: |-
@@ -42948,6 +43063,7 @@ components:
         - blogCategory
         - page
         - contentPage
+        - topic
       type: string
       description: |-
         * `product` - Προϊόν
@@ -42956,6 +43072,7 @@ components:
         * `blogCategory` - Κατηγορία ιστολογίου
         * `page` - Σελίδα
         * `contentPage` - Σελίδα περιεχομένου
+        * `topic` - Θέμα Συνδρομής
     LinkLabel:
       type: object
       properties:
@@ -42994,6 +43111,10 @@ components:
           additionalProperties:
             $ref: '#/components/schemas/LinkLabel'
         contentPage:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/LinkLabel'
+        topic:
           type: object
           additionalProperties:
             $ref: '#/components/schemas/LinkLabel'
@@ -43268,6 +43389,10 @@ components:
           minLength: 1
           description: Η ακριβής φράση συγκατάθεσης που είδε ο επισκέπτης.
           maxLength: 500
+        topic:
+          type: integer
+          minimum: 1
+          description: Το θέμα newsletter στο οποίο γίνεται η εγγραφή. Το προεπιλεγμένο του καταστήματος όταν παραλείπεται.
       required:
         - consent
         - consentText
@@ -53831,6 +53956,77 @@ components:
       required:
         - id
         - name
+    StaffAction:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The MCP tool name.
+        title:
+          type: string
+        description:
+          type: string
+        tier:
+          $ref: '#/components/schemas/AgentActionTierEnum'
+        scope:
+          type: string
+          description: The consent scope the action needs.
+        destructiveHint:
+          type: boolean
+          description: 'MCP destructiveHint: the action may change or remove what exists, not only add.'
+        idempotentHint:
+          type: boolean
+          description: 'MCP idempotentHint: calling it again with the same arguments has no further effect.'
+        inputSchema:
+          type: object
+          additionalProperties: {}
+          description: JSON Schema (2020-12) of the request body the action accepts.
+      required:
+        - description
+        - destructiveHint
+        - idempotentHint
+        - inputSchema
+        - name
+        - scope
+        - tier
+        - title
+    StaffActionCatalogue:
+      type: object
+      properties:
+        version:
+          type: string
+          description: Changes whenever any action of the store changes; the same value as actionsVersion on agent/staff/me.
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffAction'
+          description: The actions this AI app may use now.
+      required:
+        - actions
+        - version
+    StaffActionResult:
+      type: object
+      properties:
+        action:
+          type: string
+        tier:
+          $ref: '#/components/schemas/AgentActionTierEnum'
+        state:
+          $ref: '#/components/schemas/AgentChangeStateEnum'
+        change:
+          type: string
+          format: uuid
+          description: The record of this change.
+        result:
+          type: object
+          additionalProperties: {}
+          description: 'The action''s own output: what it made or changed.'
+      required:
+        - action
+        - change
+        - result
+        - state
+        - tier
     StaffCustomer:
       type: object
       properties:
@@ -53878,7 +54074,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StaffScope'
+        actionsVersion:
+          type: string
+          description: 'The version of the store''s action catalogue (agent/staff/actions): it changes whenever an action does.'
       required:
+        - actionsVersion
         - email
         - role
         - roleDisplay

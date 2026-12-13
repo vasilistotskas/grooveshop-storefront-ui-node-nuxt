@@ -97,6 +97,39 @@ describe('POST /api/subscriptions/newsletter', () => {
     expect(backend.requests).toEqual([])
   })
 
+  it('forwards the newsletter a band names, with the consent sentence', async () => {
+    backend.reply(PENDING)
+
+    await subscribe({ email: 'visitor@example.com', consent: true, topic: 7 })
+
+    expect(backend.lastRequest.body).toEqual({ email: 'visitor@example.com', consent: true, topic: 7, consentText: newsletterConsentText('en') })
+  })
+
+  it('names no newsletter when the form names none: Django subscribes to the store\'s default', async () => {
+    backend.reply(PENDING)
+
+    await subscribe({ email: 'visitor@example.com', consent: true })
+
+    expect(backend.lastRequest.body).not.toHaveProperty('topic')
+  })
+
+  it.each([['a word', 'weekly'], ['a number in a string', '7'], ['zero', 0], ['a fraction', 1.5]])('refuses a topic that is %s before reaching Django', async (_name, topic) => {
+    const response = await subscribe({ email: 'visitor@example.com', consent: true, topic })
+
+    expect(response.status).toBe(400)
+    expect(backend.requests).toEqual([])
+  })
+
+  it('returns Django\'s 404 for a newsletter that cannot take sign-ups', async () => {
+    const unavailable = { detail: 'This store has no newsletter to subscribe to.', code: 'newsletter_unavailable' }
+    backend.reply(jsonResponse(unavailable, 404))
+
+    const response = await subscribe({ email: 'visitor@example.com', consent: true, topic: 9 })
+
+    expect(response.status).toBe(404)
+    expect(response.body).toEqual(unavailable)
+  })
+
   it.each([400, 404, 429])('returns an upstream %i with its body', async (status) => {
     backend.reply(jsonResponse({ detail: 'nope' }, status))
 

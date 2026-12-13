@@ -19,28 +19,49 @@ export type NewsletterFailure
 interface NewsletterSignupOptions {
   /** The form's own wording for an unticked consent box. */
   consentRequired: () => string
+  /**
+   * The newsletter the form signs visitors up to (a subscription topic of
+   * the store): a newsletter band's `topic`. Left out, the store's default
+   * newsletter, and the form names none.
+   */
+  topic?: MaybeRefOrGetter<number | undefined>
 }
+
+/**
+ * The `useApi` key of the availability of `topic`: one key for every form
+ * without a topic (the footers, the signup opt-in, a band left on the
+ * default), and one per topic, so two bands that name different
+ * newsletters never share an answer.
+ */
+export const newsletterAvailabilityKey = (topic: number | undefined): string =>
+  topic === undefined ? 'newsletter-availability' : `newsletter-availability:${topic}`
 
 /**
  * Whether the store can honour a newsletter subscription, and the
  * consent sentence a form must show to ask for one.
  *
  * A form is offered only when the merchant toggle is on AND the store
- * has a default newsletter topic. The availability request itself is
- * gated, not just the render — Django 404s it while the toggle is off.
- * Every form reads the one `newsletter-availability` key through here,
- * which is what keeps their request options identical.
+ * has the newsletter it signs up to: the one `topic` names (an active
+ * newsletter topic of the store), else its default newsletter topic.
+ * The availability request itself is gated, not just the render —
+ * Django 404s it while the toggle is off. Every form reads its key
+ * (`newsletterAvailabilityKey`) through here, which is what keeps the
+ * request options of one key's readers identical.
  *
  * The consent sentence comes from `shared/i18n/newsletterConsent.ts` —
  * the module the server route also reads, so the sentence Django stores
  * as proof of consent is the sentence the label showed.
  */
-export async function useNewsletterAvailability() {
+export async function useNewsletterAvailability(topic?: MaybeRefOrGetter<number | undefined>) {
   const { $i18n } = useNuxtApp()
   const newsletterEnabled = useStoreFeature('newsletter')
 
   const { data: availability } = await useApi('/api/subscriptions/newsletter', {
-    key: 'newsletter-availability',
+    key: () => newsletterAvailabilityKey(toValue(topic)),
+    query: computed(() => {
+      const id = toValue(topic)
+      return id === undefined ? {} : { topic: id }
+    }),
     dedupe: 'defer',
     enabled: newsletterEnabled,
     // The band hydrates when it scrolls into view, after the app has
@@ -63,9 +84,11 @@ export async function useNewsletterAvailability() {
  * starts when that link's page is confirmed
  * (`app/pages/newsletter/confirm/[token].vue`). `$api` states the page's
  * locale on the request (`pageLocaleHeader`) — the locale the consent
- * label was rendered in — so the server stores the same sentence.
+ * label was rendered in — so the server stores the same sentence. A
+ * `topic` names the newsletter; a body without one subscribes to the
+ * store's default.
  */
-export function requestNewsletterSubscription(body: { email: string, consent: boolean }) {
+export function requestNewsletterSubscription(body: { email: string, consent: boolean, topic?: number }) {
   return $api('/api/subscriptions/newsletter', {
     method: 'POST',
     body,
@@ -109,7 +132,7 @@ export async function useNewsletterSignup(options: NewsletterSignupOptions) {
   })
   useKeepTypedBeforeHydration(state)
 
-  const { available, consent } = await useNewsletterAvailability()
+  const { available, consent } = await useNewsletterAvailability(options.topic)
 
   const submitting = ref(false)
   const outcome = ref<NewsletterOutcome | null>(null)
@@ -120,7 +143,8 @@ export async function useNewsletterSignup(options: NewsletterSignupOptions) {
     submitting.value = true
     failure.value = null
     try {
-      const response = await requestNewsletterSubscription(body)
+      const topic = toValue(options.topic)
+      const response = await requestNewsletterSubscription(topic === undefined ? body : { ...body, topic })
       outcome.value = response.status
     }
     catch (error) {
