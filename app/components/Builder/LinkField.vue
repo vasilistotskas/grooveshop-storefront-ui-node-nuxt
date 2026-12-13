@@ -33,7 +33,7 @@ const storedMode = computed<Mode>(() => {
 const recordLink = computed(() => {
   const ref = isRecord(props.value) && isRecord(props.value.ref) ? props.value.ref : undefined
   const kind = LINK_REF_KINDS.find(known => known === ref?.kind)
-  return kind && (typeof ref?.id === 'number' || typeof ref?.id === 'string') ? builderLinkRefOf(kind, ref.id) : undefined
+  return kind && (typeof ref?.id === 'number' || typeof ref?.id === 'string') ? builderRecordRefOf(kind, ref.id) : undefined
 })
 
 const modeItems = computed(() => [
@@ -79,8 +79,9 @@ function setHref(next: string): void {
   emit('update', value ? { href: value } : undefined)
 }
 
-function setRecord(next: BuilderLinkRef | undefined): void {
-  emit('update', next ? { ref: next } : undefined)
+/** The record picked, as a link: the picker is asked for the kinds a link may point at only. */
+function setRecord(next: BuilderRecordRef | undefined): void {
+  emit('update', next && isBuilderLinkRef(next) ? { ref: next } : undefined)
 }
 
 function setRoute(next: unknown): void {

@@ -8,7 +8,7 @@ Nuxt 4 SSR e-commerce storefront (Vue 3 Composition API, TypeScript) that commun
 
 ## Definition of done: every design
 
-> A storefront change is done only when it is verified in every design: today the default design and webside's (`app/components/variants/webside/**`). The platform reaches every design: features, fixes, logic and admin tools. A design's look is protected only from accidental change (no `pnpm lint --fix` on it; its design-render snapshots catch drift). A deliberate change to it is normal work.
+> A storefront change is done only when it is verified in every design: today the default design, webside's (`app/components/variants/webside/**`) and ekfyseosfyteias's (`app/components/variants/ekfyseosfyteias/**`). The platform reaches every design: features, fixes, logic and admin tools. A design's look is protected only from accidental change (no `pnpm lint --fix` on it; its design-render snapshots catch drift). A deliberate change to it is normal work.
 
 See `.claude/rules/ui-and-pages.md`, "The `webside` design".
 

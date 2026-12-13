@@ -12,6 +12,7 @@ import labels from '~~/app/builder/labels/el.json'
 import { inlineCopy } from '~~/test/helpers/inlineCopy'
 import postsGrid from '~/blocks/blog_posts_grid.block'
 import navLink from '~/blocks/nav_link.block'
+import newsletterSignup from '~/blocks/newsletter_signup.block'
 import type { BlockDefinition } from '~~/shared/types/builder'
 import { makeAsset } from '~~/test/fixtures/media'
 
@@ -135,5 +136,52 @@ describe('BuilderSettingField, a help line', () => {
 
     const shown = wrapper.find('[data-slot="help"]')
     expect(shown.exists() ? shown.text() : undefined).toBe(help)
+  })
+})
+
+/**
+ * The newsletter band's `topic`: a record setting of the kind `topic`, which
+ * the record picker finds only when Django is asked for topics by name
+ * (`kinds=topic`); a newsletter is no link target, so no link field offers one.
+ */
+describe('BuilderSettingField, a newsletter band\'s newsletter', () => {
+  it('offers the record picker for newsletters, named and with its help line', async () => {
+    api.routes({ '/api/builder/link-labels': { topic: { 7: { label: 'Εβδομαδιαίο', active: true } } } })
+
+    const { wrapper } = await mount({ topic: 7 }, newsletterSignup, 'topic')
+
+    expect(wrapper.get(`[aria-label="${labels.settings.topic.label}"]`).text()).toContain('Εβδομαδιαίο')
+    expect(api.callsTo('/api/builder/link-labels')[0]!.options.query).toEqual({ topic: '7' })
+    expect(wrapper.get('[data-slot="help"]').text()).toBe(labels.settings.topic.help)
+    expect(wrapper.find('input[type="number"]').exists()).toBe(false)
+  })
+
+  it('stores the id of the newsletter picked, and takes it out when cleared', async () => {
+    api.routes({
+      '/api/builder/link-labels': { topic: { 7: { label: 'Εβδομαδιαίο', active: true } } },
+      '/api/builder/link-search': { results: [{ kind: 'topic', id: 9, label: 'Συνταγές', slug: 'syntages', active: true }] },
+    })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const { wrapper, updates } = await mount({ topic: 7 }, newsletterSignup, 'topic')
+      await wrapper.get(`[aria-label="${labels.settings.topic.label}"]`).trigger('click')
+      await flushPromises()
+      const input = document.querySelector<HTMLInputElement>('input[placeholder="Αναζήτηση με όνομα ή διεύθυνση"]')!
+      input.value = 'συν'
+      input.dispatchEvent(new Event('input'))
+      await vi.advanceTimersByTimeAsync(BUILDER_LINK_SEARCH_DELAY_MS)
+      await flushPromises()
+
+      expect(api.callsTo('/api/builder/link-search')[0]!.options.query).toEqual({ q: 'συν', kinds: 'topic' })
+      const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(node => node.textContent?.includes('Συνταγές'))!
+      option.click()
+      await flushPromises()
+      await wrapper.get(`button[aria-label="Καθαρισμός: ${labels.settings.topic.label}"]`).trigger('click')
+
+      expect(updates).toEqual([['topic', 9], ['topic', undefined]])
+    }
+    finally {
+      vi.useRealTimers()
+    }
   })
 })

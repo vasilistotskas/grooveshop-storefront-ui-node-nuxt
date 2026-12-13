@@ -32,4 +32,34 @@ describe('newsletterConsent', () => {
   it('answers an unknown locale in the default one', () => {
     expect(newsletterConsentText('xx')).toBe(newsletterConsentText(DEFAULT_LOCALE))
   })
+
+  // The proof of consent of every form without a topic (the footers, the
+  // signup opt-in, a band left on the store's default): these exact words,
+  // as stored before a band could name its newsletter.
+  it.each([
+    ['el', 'Θέλω να λαμβάνω το ενημερωτικό δελτίο του καταστήματος με νέα προϊόντα και προσφορές. Μπορώ να διαγραφώ όποτε θέλω. Διάβασε την Πολιτική Απορρήτου.'],
+    ['en', 'I want to receive the store\'s newsletter with new products and offers. I can unsubscribe at any time. Read the Privacy Policy.'],
+  ])('keeps the store\'s newsletter sentence word for word in %s', (locale, sentence) => {
+    expect(newsletterConsentText(locale)).toBe(sentence)
+  })
+})
+
+describe('newsletterConsent, for a newsletter a form names', () => {
+  it.each([
+    ['el', 'Θέλω να λαμβάνω το ενημερωτικό δελτίο «Συνταγές» του καταστήματος. Μπορώ να διαγραφώ όποτε θέλω. Διάβασε την Πολιτική Απορρήτου.'],
+    ['en', 'I want to receive the store\'s newsletter “Συνταγές”. I can unsubscribe at any time. Read the Privacy Policy.'],
+  ])('names it in %s, with the same opt-out and privacy policy', (locale, sentence) => {
+    expect(newsletterConsentText(locale, 'Συνταγές')).toBe(sentence)
+    expect(newsletterConsent(locale, 'Συνταγές').privacy).toBe(newsletterConsent(locale).privacy)
+  })
+
+  it('stays within what Django accepts with the longest name a topic holds (100 characters)', () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(newsletterConsentText(locale, 'Ν'.repeat(100)).length).toBeLessThanOrEqual(500)
+    }
+  })
+
+  it('answers an unknown locale in the default one', () => {
+    expect(newsletterConsentText('xx', 'Συνταγές')).toBe(newsletterConsentText(DEFAULT_LOCALE, 'Συνταγές'))
+  })
 })

@@ -3,11 +3,23 @@ import type { StoreFeatureName } from '../utils/storeFeature'
 /** What a catalogue entry can be: a section of a page, or a block inside a section or another block. */
 export const BLOCK_KINDS = ['section', 'block'] as const
 
-/** What a setting that names another record refers to; Django checks the record exists. */
-export const BLOCK_REF_KINDS = ['product', 'category', 'blogCategory', 'blogPost', 'page', 'contentPage', 'media'] as const
+/**
+ * What a setting that names another record refers to; Django checks the record exists.
+ * A `topic` is a newsletter of the store (a newsletter band's `topic`): Django
+ * refuses to publish one that is gone, inactive or no newsletter.
+ */
+export const BLOCK_REF_KINDS = ['product', 'category', 'blogCategory', 'blogPost', 'page', 'contentPage', 'topic', 'media'] as const
 
 /** The records a link may point at: the reference kinds that have a page of their own. */
 export const LINK_REF_KINDS = ['product', 'category', 'blogCategory', 'blogPost', 'page', 'contentPage'] as const
+
+/**
+ * The records the editor's record picker finds (Django's `PICKER_KINDS`): what
+ * a link may point at, and a newsletter topic, which only a setting of its kind
+ * names and Django's link search offers only when asked for by name
+ * (`kinds=topic`). A media id has a picker of its own (`Builder/MediaField`).
+ */
+export const PICKER_REF_KINDS = [...LINK_REF_KINDS, 'topic'] as const
 
 /**
  * How deep a document nests: a section is level 1, a block inside it 2,

@@ -1,5 +1,5 @@
 {
-  "hash": "0c0d9ff1148fce64",
+  "hash": "5d98cb4eb09ac2a0",
   "blocks": [
     {
       "type": "about_content",
@@ -3450,7 +3450,7 @@
     {
       "type": "newsletter_signup",
       "version": 3,
-      "purpose": "The newsletter sign-up as a band: a heading, a line of text and an email field with a button, on a muted surface by default or the plain page surface, in a plain or bold look. Use it near the foot of a page.",
+      "purpose": "The newsletter sign-up as a band: a heading, a line of text and an email field with a button, on a muted surface by default or the plain page surface, in a plain or bold look. It signs visitors up to the newsletter it names, or the store's default newsletter, and draws nothing when that newsletter cannot take sign-ups. Use it near the foot of a page.",
       "accepts": [
         3
       ],
@@ -3491,6 +3491,11 @@
             "enum": [
               "bold"
             ]
+          },
+          "topic": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
           }
         },
         "additionalProperties": false
@@ -3501,7 +3506,9 @@
         "/placeholder",
         "/buttonText"
       ],
-      "refs": {},
+      "refs": {
+        "/topic": "topic"
+      },
       "linkRefs": [],
       "limits": {},
       "children": {
