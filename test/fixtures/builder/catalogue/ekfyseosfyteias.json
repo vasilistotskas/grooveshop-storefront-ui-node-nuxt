@@ -1,5 +1,5 @@
 {
-  "hash": "181ee07eccd9a782",
+  "hash": "44230e985930b4be",
   "blocks": [
     {
       "type": "alert",
@@ -6493,7 +6493,7 @@
           "min": 3,
           "severity": "warning",
           "label": {
-            "el": "Κουμπιά, φωτεινό",
+            "el": "Κουμπιά, ανοιχτό",
             "en": "Buttons, light"
           },
           "fix": {
@@ -6523,7 +6523,7 @@
           "min": 3,
           "severity": "warning",
           "label": {
-            "el": "Έμφαση, φωτεινό",
+            "el": "Έμφαση, ανοιχτό",
             "en": "Accent, light"
           },
           "fix": {
@@ -6553,7 +6553,7 @@
           "min": 3,
           "severity": "warning",
           "label": {
-            "el": "Έμφαση σε απαλό φόντο, φωτεινό",
+            "el": "Έμφαση σε απαλό φόντο, ανοιχτό",
             "en": "Accent on the muted ground, light"
           },
           "fix": {
@@ -6583,7 +6583,7 @@
           "min": 4.5,
           "severity": "warning",
           "label": {
-            "el": "Έμφαση σε μικρό κείμενο, φωτεινό",
+            "el": "Έμφαση σε μικρό κείμενο, ανοιχτό",
             "en": "Accent as small text, light"
           },
           "fix": {
@@ -6617,7 +6617,7 @@
           "min": 4.5,
           "severity": "warning",
           "label": {
-            "el": "Έμφαση σε μικρό κείμενο, σε απαλό φόντο, φωτεινό",
+            "el": "Έμφαση σε μικρό κείμενο, σε απαλό φόντο, ανοιχτό",
             "en": "Accent as small text on the muted ground, light"
           },
           "fix": {

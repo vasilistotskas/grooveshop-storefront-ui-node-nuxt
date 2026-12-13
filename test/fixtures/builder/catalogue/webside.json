@@ -1,5 +1,5 @@
 {
-  "hash": "5d98cb4eb09ac2a0",
+  "hash": "da11554cfea2ca7c",
   "blocks": [
     {
       "type": "about_content",
@@ -6242,7 +6242,7 @@
           "min": 4.5,
           "severity": "error",
           "label": {
-            "el": "Κείμενο, φωτεινό",
+            "el": "Κείμενο, ανοιχτό",
             "en": "Text, light"
           },
           "fix": {
@@ -6272,7 +6272,7 @@
           "min": 4.5,
           "severity": "warning",
           "label": {
-            "el": "Δευτερεύον κείμενο, φωτεινό",
+            "el": "Δευτερεύον κείμενο, ανοιχτό",
             "en": "Secondary text, light"
           },
           "fix": {
@@ -6302,7 +6302,7 @@
           "min": 3,
           "severity": "warning",
           "label": {
-            "el": "Κουμπιά, φωτεινό",
+            "el": "Κουμπιά, ανοιχτό",
             "en": "Buttons, light"
           },
           "fix": {
@@ -6332,7 +6332,7 @@
           "min": 3,
           "severity": "warning",
           "label": {
-            "el": "Έμφαση, φωτεινό",
+            "el": "Έμφαση, ανοιχτό",
             "en": "Accent, light"
           },
           "fix": {
@@ -6362,7 +6362,7 @@
           "min": 3,
           "severity": "warning",
           "label": {
-            "el": "Έμφαση σε απαλό φόντο, φωτεινό",
+            "el": "Έμφαση σε απαλό φόντο, ανοιχτό",
             "en": "Accent on the muted ground, light"
           },
           "fix": {
@@ -6392,7 +6392,7 @@
           "min": 4.5,
           "severity": "warning",
           "label": {
-            "el": "Έμφαση σε μικρό κείμενο, φωτεινό",
+            "el": "Έμφαση σε μικρό κείμενο, ανοιχτό",
             "en": "Accent as small text, light"
           },
           "fix": {
@@ -6426,7 +6426,7 @@
           "min": 4.5,
           "severity": "warning",
           "label": {
-            "el": "Έμφαση σε μικρό κείμενο, σε απαλό φόντο, φωτεινό",
+            "el": "Έμφαση σε μικρό κείμενο, σε απαλό φόντο, ανοιχτό",
             "en": "Accent as small text on the muted ground, light"
           },
           "fix": {

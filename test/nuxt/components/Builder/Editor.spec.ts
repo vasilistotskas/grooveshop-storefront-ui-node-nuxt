@@ -15,6 +15,7 @@ import Sortable from 'sortablejs'
 import type { SortableEvent } from 'sortablejs'
 import type { BuilderSessionInfo } from '~~/shared/schemas/builderSession'
 import publishSource from '~/components/Builder/Publish.vue?raw'
+import librarySource from '~/components/Builder/Library.vue?raw'
 import conflictSource from '~/components/Builder/ConflictDialog.vue?raw'
 import canvasSource from '~/components/Builder/Canvas.vue?raw'
 import shareSource from '~/components/Builder/ShareDialog.vue?raw'
@@ -603,7 +604,7 @@ describe('editing the structure of a page', () => {
   it('duplicates a section right after it, and selects the copy', async () => {
     const wrapper = await open(HERO)
 
-    await button(wrapper, 'Διπλότυπο').trigger('click')
+    await button(wrapper, 'Αντιγραφή').trigger('click')
     await flushPromises()
 
     expect(pageRows(wrapper).slice(0, 2)).toEqual(['Ενέργεια για όλη τη μέρα, Κεντρικό banner', 'Ενέργεια για όλη τη μέρα, Κεντρικό banner'])
@@ -637,7 +638,7 @@ describe('editing the structure of a page', () => {
       await flushPromises()
 
       expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Προσθήκη ενότητας')
-      expect(cardNames()).toContain('Ερωτήσεις και απαντήσεις')
+      expect(cardNames()).toContain('Συχνές ερωτήσεις')
       expect(cardNames()).not.toContain('Μενού κεφαλίδας')
     })
 
@@ -646,7 +647,7 @@ describe('editing the structure of a page', () => {
       await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
       await flushPromises()
 
-      card('Ερωτήσεις και απαντήσεις').click()
+      card('Συχνές ερωτήσεις').click()
       await flushPromises()
       await saveNow()
 
@@ -670,7 +671,7 @@ describe('editing the structure of a page', () => {
       search.dispatchEvent(new Event('input'))
       await flushPromises()
 
-      expect(cardNames()).toEqual(['Ερωτήσεις και απαντήσεις'])
+      expect(cardNames()).toEqual(['Συχνές ερωτήσεις'])
     })
 
     it('shows a section whose store feature is off, says why, and adds nothing', async () => {
@@ -679,9 +680,9 @@ describe('editing the structure of a page', () => {
       await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
       await flushPromises()
 
-      const refused = card('Πρόγραμμα επιβράβευσης')
+      const refused = card('Loyalty')
       expect(refused.getAttribute('aria-disabled')).toBe('true')
-      expect(refused.textContent).toContain('Χρειάζεται το πρόγραμμα επιβράβευσης')
+      expect(refused.textContent).toContain(componentTexts(librarySource, 'Library.vue').t('refusal.feature', { feature: labels.features.loyalty }))
       refused.click()
       await flushPromises()
 
@@ -895,7 +896,7 @@ describe('editing the structure of a page', () => {
       const order = api.mock.calls.map(([url]) => String(url)).filter(url => url === DRAFT_URL || url === PUBLISH_URL)
       expect(order).toEqual([DRAFT_URL, PUBLISH_URL])
       expect(api.callsTo(PUBLISH_URL)[0]!.options).toMatchObject({ method: 'POST', body: { documents: ['template:home'], note: '', revisions: { 'template:home': 3 } } })
-      await vi.waitFor(() => expect(document.body.textContent).toContain('Οι πελάτες βλέπουν πλέον την έκδοση #7.'))
+      await vi.waitFor(() => expect(document.body.textContent).toContain(componentTexts(publishSource, 'Publish.vue').t('done.description', { number: 7 })))
     })
 
     it('says before publishing what Django’s check finds, by document, each with a way to its node, and holds the publish', async () => {
@@ -1672,7 +1673,7 @@ describe('editing the structure of a page', () => {
 
       await wrapper.findAll('[role="tab"]').find(tab => tab.text() === 'Σκούρο')!.trigger('mousedown')
       await flushPromises()
-      await button(wrapper, 'Ίδια χρώματα με το φωτεινό')!.trigger('click')
+      await button(wrapper, 'Ίδια χρώματα με το ανοιχτό')!.trigger('click')
       await flushPromises()
       expect(useBuilderEditorStore().theme!.copy.draft.settings).toMatchObject({ colors: { dark: theme.colors.light } })
 

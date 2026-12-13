@@ -1,3 +1,10 @@
+## [3.382.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.382.0...v3.382.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **builder:** the editor's Greek follows the owner's glossary ([#637](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/637)) ([4317b2c](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/4317b2cdbd43f8e67d30a83a91163f082d8f26ab))
+
 # [3.382.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.381.0...v3.382.0) (2026-12-13)
 
 
