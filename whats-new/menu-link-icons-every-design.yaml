@@ -1,0 +1,14 @@
+kind: improved
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+requires:
+- grooveshop-django-api#1021
+- grooveshop-django-api#1038
+el:
+  title: Τα εικονίδια συνδέσμων μενού εμφανίζονται σε κάθε σχεδιασμό
+  body: Το εικονίδιο συνδέσμου μενού στο Page Builder φαίνεται πλέον στην κεφαλίδα και το υποσέλιδο κάθε σχεδιασμού. Οι στήλες υποσέλιδου χάνουν τη ρύθμιση εικονιδίου, που κανένας σχεδιασμός δεν έδειχνε. Οι κάρτες προδιαγραφών της ενότητας κειμένου με εικόνα φαίνονται παντού.
+en:
+  title: Menu link icons now show in every design
+  body: The icon you give a menu link in the Page Builder now appears in the header and footer links of every design. Footer columns no longer have an icon setting, because no design showed one. Spec cards in the media and text section now show in every design too.

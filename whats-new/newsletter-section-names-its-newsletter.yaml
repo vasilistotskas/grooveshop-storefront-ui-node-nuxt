@@ -1,0 +1,14 @@
+kind: new
+area: content
+audience: admin
+feature: newsletter
+guide: /admin/content/page-builder
+requires:
+- grooveshop-django-api#1020
+- grooveshop-django-api#1040
+el:
+  title: Η ενότητα εγγραφής σε Newsletter μπορεί να ορίσει ποιο Newsletter
+  body: Στο Page Builder επιλέγετε σε ποιο Newsletter εγγράφει τους επισκέπτες μια ενότητα εγγραφής. Αν την αφήσετε κενή, χρησιμοποιεί το προεπιλεγμένο Newsletter του καταστήματος. Η πρόταση συγκατάθεσης αναφέρει αυτό το Newsletter και η ενότητα κρύβεται όσο αυτό δεν δέχεται εγγραφές.
+en:
+  title: A newsletter sign-up section can name its newsletter
+  body: In the Page Builder, choose which newsletter a sign-up section signs visitors up to. Left empty, it uses your store's default newsletter. The consent sentence names that newsletter, and the section is hidden while it cannot take sign-ups.

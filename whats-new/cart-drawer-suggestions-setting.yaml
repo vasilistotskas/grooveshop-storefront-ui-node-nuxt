@@ -1,0 +1,13 @@
+kind: new
+area: settings
+audience: admin
+feature: product_suggestions
+guide: /admin/settings/store-settings
+requires:
+- grooveshop-django-api#994
+el:
+  title: Επιλέξτε αν το πλαϊνό καλάθι δείχνει προτάσεις
+  body: Ο νέος διακόπτης CART_DRAWER_SUGGESTIONS_ENABLED στις Ρυθμίσεις καταστήματος κρύβει τα δύο προτεινόμενα προϊόντα από το πλαϊνό καλάθι που ανοίγει όταν ο πελάτης προσθέτει προϊόν. Η σελίδα του καλαθιού κρατά τις δικές της προτάσεις. Χρειάζονται ενεργές οι προτάσεις προϊόντων.
+en:
+  title: Choose whether the side cart shows suggestions
+  body: A new switch in Store Settings, CART_DRAWER_SUGGESTIONS_ENABLED, hides the two suggested products in the cart that opens at the side when a shopper adds a product. The cart page keeps its own suggestions. It needs product suggestions to be on.

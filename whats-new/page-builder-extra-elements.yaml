@@ -1,0 +1,15 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+requires:
+- grooveshop-django-api#1029
+- grooveshop-django-api#1038
+- grooveshop-storefront-ui-node-nuxt#637
+el:
+  title: Πρόσθετα στοιχεία στην κεντρική ενότητα ή στο Call to action
+  body: 'Η κεντρική ενότητα με εικόνα και αναζήτηση και το Call to action έχουν νέο μέρος, τα Πρόσθετα στοιχεία. Προσθέστε έως έξι: Badge, Κουμπί, Διαχωριστική γραμμή, Alert, Εικόνα προφίλ ή Εικόνα, σε σειρά κάτω από τα κουμπιά ή το κείμενο. Τα μετακινείτε, αντιγράφετε ή αφαιρείτε.'
+en:
+  title: Add extra elements to a hero or Call to action
+  body: 'The hero with picture and search and the Call to action have a new Extras part. Add up to six elements to it: a Badge, Button, Separator, Alert, Avatar or Image. They sit in a row under the buttons or the text, and you can move, copy or remove each one.'
