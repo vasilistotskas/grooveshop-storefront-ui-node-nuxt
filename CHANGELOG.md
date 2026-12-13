@@ -1,3 +1,10 @@
+# [3.382.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.381.0...v3.382.0) (2026-12-13)
+
+
+### Features
+
+* **builder:** a newsletter band can name its newsletter ([#635](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/635)) ([c15f68b](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c15f68be04b172d0586c0b27e07ba8768a9f7824))
+
 # [3.381.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.380.0...v3.381.0) (2026-12-13)
 
 
