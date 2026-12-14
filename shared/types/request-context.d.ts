@@ -24,6 +24,8 @@ declare module '@nuxt/schema' {
     tenant?: TenantConfig
     /** The one lookup of this request's store, shared by every caller: `requestTenantResult`. */
     tenantResult?: Promise<TenantResult>
+    /** The store's builder epoch as this request started, read once: `builderEpochOf`. */
+    builderEpoch?: Promise<string | undefined>
     /** The theme this request's pages are drawn with, read once: `requestStoreTheme`. */
     storeTheme?: Promise<ThemeSettings>
     /** The locale this request renders in: `server/middleware/1.locale.ts`. */

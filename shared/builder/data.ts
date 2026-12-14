@@ -127,16 +127,14 @@ export function builderListCount(nodes: Iterable<BuilderNode>, registry: Readonl
 
 /**
  * What reading the sites takes: every id of a kind in ONE set (a `ref`, and a
- * hand-picked list of that kind's source), and each distinct list once. A
- * `ref` of a kind the page cannot read by id is left to `applyData`, which
- * answers it `failed`.
+ * hand-picked list of that kind's source), and each distinct list once.
  */
 export function planData(sites: readonly DataSite[]): DataPlan {
   const ids = perKind(() => new Set<number>())
   const queries = new Map<string, QueryDemand>()
   for (const { declaration, value } of sites) {
     if (declaration.field === 'ref') {
-      if (isDataRecordKind(declaration.kind) && typeof value === 'number') ids[declaration.kind].add(value)
+      if (typeof value === 'number') ids[declaration.kind].add(value)
       continue
     }
     const picked = pickedIds(value)
@@ -155,8 +153,8 @@ export function planData(sites: readonly DataSite[]): DataPlan {
   }
 }
 
-function resolveRef(kind: string, id: unknown, resolution: DataResolution): ResolvedRef<unknown> {
-  if (!isDataRecordKind(kind) || typeof id !== 'number') return { status: 'failed' }
+function resolveRef(kind: DataRecordKind, id: unknown, resolution: DataResolution): ResolvedRef<unknown> {
+  if (typeof id !== 'number') return { status: 'failed' }
   const records = resolution.records[kind]
   if (records === 'failed') return { status: 'failed' }
   return records.has(id) ? { status: 'ok', value: records.get(id) } : { status: 'missing' }
