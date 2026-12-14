@@ -27,9 +27,10 @@ mockComponent('UTooltip', { template: '<div><slot /></div>' })
 const { engine } = vi.hoisted(() => ({ engine: { create: undefined as (() => object) | undefined } }))
 vi.mock('embla-carousel-vue', async (importOriginal) => {
   const { shallowRef } = await import('vue')
-  const { default: useEmblaCarousel } = await importOriginal<typeof import('embla-carousel-vue')>()
+  // Nuxt UI's dependency, not ours: its types do not resolve from here.
+  const { default: useEmblaCarousel } = await importOriginal<{ default: (...args: unknown[]) => unknown }>()
   return {
-    default: (...args: Parameters<typeof useEmblaCarousel>) =>
+    default: (...args: unknown[]) =>
       engine.create ? [shallowRef(), shallowRef(engine.create())] : useEmblaCarousel(...args),
   }
 })
