@@ -134,9 +134,9 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
         <h2 class="grid h-20 wrap-anywhere">
           <Anchor
             :to="{ path: blogPostUrl(post.id, post.slug) }"
-            :text="contentShorten(extractTranslated(post, 'title', locale), 0, 39)"
+            :text="extractTranslated(post, 'title', locale)"
             class="
-              text-2xl font-bold tracking-tight text-primary-950
+              line-clamp-2 text-2xl font-bold tracking-tight text-primary-950
               md:text-3xl
               dark:text-primary-50
             "

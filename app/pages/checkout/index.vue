@@ -18,11 +18,12 @@ definePageMeta({
 
       if (!cartItems || cartItems.length === 0) {
         // A shopper returning from a cancelled/failed hosted-checkout
-        // redirect (?canceled / ?error) has a legitimately empty cart —
-        // the order was already created and the cart consumed
-        // server-side. Bouncing them home with "cart empty" hid WHY the
-        // payment didn't complete (the onMounted toast never ran because
-        // this middleware bounced first). Surface the real reason.
+        // redirect (?canceled / ?error) normally still has their cart: an
+        // online order keeps it until the payment settles (django #839).
+        // When it is empty anyway (emptied elsewhere, expired), bouncing
+        // them home with "cart empty" hid WHY the payment didn't complete
+        // (the onMounted toast never ran because this middleware bounced
+        // first). Surface the real reason.
         if (to.query.canceled) {
           toast.add({
             title: t('payment_canceled'),

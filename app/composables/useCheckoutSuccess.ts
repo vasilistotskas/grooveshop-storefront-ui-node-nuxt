@@ -158,15 +158,20 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     }
   }
 
-  // Meta Pixel — Purchase event. The success page is the canonical
-  // browser-side firing point for Purchase. We reuse the event_id the
-  // Django side stored on ``order.metaEventIds.purchase`` at order
-  // creation so Meta dedups this against the server-side Conversions
-  // API event for the same order. ``onMounted`` ensures we never fire
-  // during prerender / SSR. The watcher is keyed on ``orderNumber``
-  // to handle the live re-fetch flow (Stripe webhook flips status
-  // after a 2s poll); pixel must NOT fire twice for the same order, so
-  // a guard ref tracks whether we already sent it.
+  // The purchase events. The success page is the canonical browser-side
+  // firing point for Purchase. Every tracker runs on its own: each loads
+  // only under its own consent category (GA4 and Google Ads under
+  // analytics or ad storage, Meta, TikTok and OpenAI under ad storage;
+  // ``setups.ts``), so a shopper who allowed analytics and declined ads is
+  // still counted by GA4 and Google Ads. Only the Meta pixel's Purchase
+  // needs the event_id the Django side stored on
+  // ``order.metaEventIds.purchase`` at order creation (it exists only with
+  // ad consent), so Meta dedups it against the server-side Conversions API
+  // event for the same order. ``onMounted`` ensures we never fire during
+  // prerender / SSR. The watcher is keyed on ``orderNumber`` to handle the
+  // live re-fetch flow (Stripe webhook flips status after a 2s poll); the
+  // events must NOT fire twice for the same order, so a guard ref tracks
+  // whether we already sent them.
   const metaPixel = useMetaPixel()
   const tiktokPixel = useTikTokPixel()
   const openaiPixel = useOpenAIPixel()
@@ -180,11 +185,10 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     // Gate on ``fromCheckout`` so direct revisits don't
     // re-fire the event.
     if (!fromCheckout.value) return
-    // Only fire after the Django side has minted an event_id (i.e.
-    // ``meta_event_ids.purchase`` exists). Without it the dedup pair
-    // is broken — better to skip the browser leg than double-count.
-    const eventId = order.value.metaEventIds?.purchase
-    if (!eventId) return
+    // Without an event_id the dedup pair is broken, so the Meta pixel's
+    // Purchase waits on it: better to skip that browser leg than
+    // double-count. The other trackers have no such pair.
+    const metaEventId = order.value.metaEventIds?.purchase
 
     try {
       // ``order.currency`` is a SerializerMethodField that walks the
@@ -196,30 +200,32 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
       const value = Number(amountDue.value ?? 0)
       const transactionId = String(order.value.id)
 
-      metaPixel.trackPurchase(
-        {
-          currency,
-          value,
-          orderId: transactionId,
-          contentType: 'product',
-          contentIds: orderItems.value
-            .map(item => item.product?.id)
-            .filter(
-              (id): id is number => typeof id === 'number',
-            )
-            .map(id => String(id)),
-          contents: orderItems.value.map(item => ({
-            id: String(item.product?.id ?? ''),
-            quantity: Number(item.quantity ?? 0),
-            itemPrice: Number(item.price ?? 0),
-          })),
-          numItems: orderItems.value.reduce(
-            (acc, item) => acc + Number(item.quantity ?? 0),
-            0,
-          ),
-        },
-        { eventID: eventId },
-      )
+      if (metaEventId) {
+        metaPixel.trackPurchase(
+          {
+            currency,
+            value,
+            orderId: transactionId,
+            contentType: 'product',
+            contentIds: orderItems.value
+              .map(item => item.product?.id)
+              .filter(
+                (id): id is number => typeof id === 'number',
+              )
+              .map(id => String(id)),
+            contents: orderItems.value.map(item => ({
+              id: String(item.product?.id ?? ''),
+              quantity: Number(item.quantity ?? 0),
+              itemPrice: Number(item.price ?? 0),
+            })),
+            numItems: orderItems.value.reduce(
+              (acc, item) => acc + Number(item.quantity ?? 0),
+              0,
+            ),
+          },
+          { eventID: metaEventId },
+        )
+      }
 
       // TikTok: CompletePayment — TikTok's web purchase event
       // (``Purchase`` is a separate offline/shop event). Browser-only,

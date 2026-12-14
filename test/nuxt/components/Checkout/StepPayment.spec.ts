@@ -3,13 +3,10 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { reactive } from 'vue'
-import { resolve } from 'node:path'
-import YAML from 'yaml'
 import * as z from 'zod'
 import StepPayment from '~/components/Checkout/StepPayment.vue'
 import WebsideStepPayment from '~/components/variants/webside/Checkout/StepPayment.vue'
 import { makePayWay } from '~~/test/fixtures/payWay'
-import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 
 /**
  * The payment step. Two operator-authored HTML fields reach it from
@@ -23,10 +20,9 @@ import { REPO, parseSfc } from '~~/test/helpers/sourceText'
  *
  * The default tree was redesigned (radio cards, a Review card); the
  * webside copy keeps the original body below, run on its own, and
- * the redesign has its own suite after it. Placing the order gates on the
- * terms (`useCheckoutPaymentSubmit`): inside the default step, and on
- * webside in the page's sidebar above Place order, so the webside step
- * only validates its pay way.
+ * the redesign has its own suite after it. The terms notice sits inside
+ * the default step's Review card, and on webside in the page's sidebar
+ * above the order button.
  */
 
 const CARD_INSTRUCTIONS
@@ -171,12 +167,12 @@ describe('Webside Checkout/StepPayment', () => {
     const mountValidated = (formState: Record<string, any>) =>
       mount({ formState: reactive(formState), schema: z.object({ payWay: z.number().min(1) }) })
 
-    // The terms consent sits above the sidebar's Place order, which gates
-    // on it before calling this.
-    it('draws no terms consent of its own', async () => {
+    // The terms notice sits above the sidebar's order button, not here.
+    it('draws no terms notice or checkbox of its own', async () => {
       const wrapper = await mount()
 
       expect(wrapper.find('[role="checkbox"]').exists()).toBe(false)
+      expect(wrapper.find('a[href="/terms-of-use"]').exists()).toBe(false)
     })
 
     it('emits submit for a valid pay way', async () => {
@@ -200,8 +196,9 @@ describe('Webside Checkout/StepPayment', () => {
 
 /**
  * The redesigned step: one radio card per pay way, the Review card and
- * the terms consent. The page owns Back and Pay; it calls the exposed
- * `submit()`, which this step gates on the consent.
+ * the terms notice. The page owns Back and Pay; it calls the exposed
+ * `submit()`, which validates the pay way and guards against double
+ * submission.
  */
 const payWayOption = (overrides: Record<string, unknown> & { value: number }, payWay: Parameters<typeof makePayWay>[0] = {}) => {
   const fixture = makePayWay({ id: overrides.value, ...payWay })
@@ -431,12 +428,11 @@ describe('Checkout/StepPayment (redesign)', () => {
 
 /**
  * Placing the order: the page's Pay button calls the exposed `submit()`.
- * It refuses until the terms are accepted, places nothing twice, and
- * still validates the pay way.
+ * It validates the pay way, places nothing twice, and shows the terms
+ * notice linking the terms of use and the privacy policy.
  */
 describe('Checkout/StepPayment submit()', () => {
   const C = StepPayment
-  const required = YAML.parse(parseSfc(resolve(REPO, 'app/components/Checkout/TermsConsent.vue')).customBlocks.find(block => block.type === 'i18n')!.content).el.required
 
   const mountStep = (overrides: Record<string, unknown> = {}, form: Record<string, unknown> = {}) =>
     mountSuspended(C, {
@@ -452,70 +448,29 @@ describe('Checkout/StepPayment submit()', () => {
 
   const submit = (wrapper: VueWrapper) =>
     (wrapper.vm as unknown as { $: { exposed: { submit: () => Promise<void> } } }).$.exposed.submit()
-  // The terms are the step's only checkbox.
-  const acceptTerms = async (wrapper: VueWrapper) => {
-    await wrapper.get('[role="checkbox"]').trigger('click')
-    await flushPromises()
-  }
 
-  it('refuses until the terms are accepted: says why and emits nothing', async () => {
+  it('shows the terms notice linking the terms of use and the privacy policy in a new tab, with no checkbox', async () => {
     const wrapper = await mountStep()
 
-    await submit(wrapper)
-    await flushPromises()
-
-    expect(wrapper.emitted('submit')).toBeUndefined()
-    expect(wrapper.get('[role="alert"]').text()).toBe(required)
-    expect(wrapper.get('[role="checkbox"]').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.find('[role="checkbox"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Με την παραγγελία αποδέχεστε τους Όρους χρήσης και την Πολιτική απορρήτου.')
+    const links = wrapper.findAll('a[target="_blank"]').map(link => [link.text(), link.attributes('href')])
+    expect(links).toEqual([
+      ['Όρους χρήσης', '/terms-of-use'],
+      ['Πολιτική απορρήτου', '/privacy-policy'],
+    ])
   })
 
-  it('links the terms of use and the privacy policy, each in a new tab', async () => {
+  it('emits submit for a valid pay way without a terms checkbox', async () => {
     const wrapper = await mountStep()
-
-    const links = wrapper.findAll('a[target="_blank"]').map(link => link.attributes('href'))
-    expect(links).toEqual(['/terms-of-use', '/privacy-policy'])
-  })
-
-  it('writes the consent into the checkout form, which the order carries', async () => {
-    const formState = reactive<Record<string, any>>({ ...FORM, termsAccepted: false })
-    const wrapper = await mountSuspended(C, {
-      route: false,
-      props: {
-        formState,
-        schema: z.object({ payWay: z.number().min(1) }),
-        payWayOptions: [VIVA, STRIPE, COD, TRANSFER],
-        isSubmitting: false,
-      },
-    })
-
-    await acceptTerms(wrapper)
-
-    expect(formState.termsAccepted).toBe(true)
-  })
-
-  it('clears the message once the terms are accepted', async () => {
-    const wrapper = await mountStep()
-    await submit(wrapper)
-    await flushPromises()
-
-    await acceptTerms(wrapper)
-
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(wrapper.get('[role="checkbox"]').attributes('aria-invalid')).toBeUndefined()
-  })
-
-  it('emits submit once the terms are accepted', async () => {
-    const wrapper = await mountStep()
-    await acceptTerms(wrapper)
 
     await submit(wrapper)
 
     await vi.waitFor(() => expect(wrapper.emitted('submit')).toHaveLength(1))
   })
 
-  it('still validates the pay way once the terms are accepted', async () => {
+  it('validates the pay way before emitting submit', async () => {
     const wrapper = await mountStep({}, { payWay: undefined })
-    await acceptTerms(wrapper)
 
     await submit(wrapper)
     await flushPromises()
@@ -525,7 +480,6 @@ describe('Checkout/StepPayment submit()', () => {
 
   it('does nothing while an order is already being placed', async () => {
     const wrapper = await mountStep({ isSubmitting: true })
-    await acceptTerms(wrapper)
 
     await submit(wrapper)
     await flushPromises()

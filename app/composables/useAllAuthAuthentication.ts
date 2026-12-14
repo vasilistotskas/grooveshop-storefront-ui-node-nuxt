@@ -9,6 +9,7 @@ export default function () {
   const metaPixel = useMetaPixel()
   const tiktokPixel = useTikTokPixel()
   const ga4 = useGA4()
+  const { cookiesEnabledIds } = useCookieControl()
   async function getSession() {
     return $api(`${API_BASE_URL}/session`, {
       method: 'GET',
@@ -93,26 +94,42 @@ export default function () {
   }
 
   async function signup(body: AllAuthRequestSignup) {
+    // The id of this signup's Meta CompleteRegistration, minted before the
+    // call so the browser event and Django's server event share it and Meta
+    // counts them once. Django's UUID check wants a dashed UUID, which
+    // ``metaPixel.newEventId`` (dashes stripped) is not.
+    const metaEventId = crypto.randomUUID()
+    const adConsent = cookiesEnabledIds.value?.includes('ad_storage') ?? false
     return asFreshSignIn(() => $api(`${API_BASE_URL}/signup`, {
       method: 'POST',
-      headers: useRequestHeaders(),
+      // Sent only with ad consent: the Nitro proxy passes it on to
+      // Django, whose receiver sends the server leg only for a visitor
+      // who allowed advertising (``signupConsentHeaders``).
+      headers: {
+        ...useRequestHeaders(),
+        ...(adConsent ? { 'X-Meta-Event-Id': metaEventId } : {}),
+      },
       body,
       async onResponse({ response }) {
         await onAllAuthResponse(response)
-        // Meta Pixel: CompleteRegistration browser-leg. The Django
-        // ``allauth.account.signals.user_signed_up`` receiver fires
-        // the server-leg with rich user_data (email/UA/fbp/fbc) so
-        // the two legs together drive Event Match Quality on
-        // signups. Mints a fresh eventID; we don't dedup because
-        // the server-leg uses its own id (``complete-registration-<account>``)
-        // — Meta will count both
-        // up to the standard 1-event-per-user-per-funnel-step
-        // expectation. Wrapped to never break the signup UX.
-        if (response.ok) {
+        // The registration events, once, when the account is created. With
+        // mandatory email verification (Django ``ACCOUNT_EMAIL_VERIFICATION``)
+        // that answer is a 401 whose pending flow is ``verify_email``;
+        // a 2xx is the same moment where verification is off. Any other
+        // 401 (MFA, for one) is not an account.
+        //
+        // Meta Pixel: CompleteRegistration browser-leg. Django's
+        // ``user_signed_up`` receiver fires the server-leg with rich
+        // user_data (email/UA/fbp/fbc) for a visitor who allowed
+        // advertising, under the same ``metaEventId`` the browser sent
+        // as ``X-Meta-Event-Id``, so Meta deduplicates the two legs.
+        // Wrapped to never break the signup UX.
+        if (isAccountCreated(response)) {
           try {
-            metaPixel.trackCompleteRegistration({
-              status: 'completed',
-            })
+            metaPixel.trackCompleteRegistration(
+              { status: 'completed' },
+              { eventID: metaEventId },
+            )
             tiktokPixel.trackCompleteRegistration()
             ga4.trackSignUp({ method: 'email' })
           }
