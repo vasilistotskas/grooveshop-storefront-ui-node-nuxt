@@ -123,8 +123,7 @@ const quoteMissing = computed(() => currentStep.value === 2 && !quotePending.val
 const ctaLabel = computed(() => {
   if (currentStep.value === 0) return t('continue_to_delivery')
   if (currentStep.value === 1) return t('continue_to_payment')
-  const amountDue = quote.value?.amountDue
-  return isOnlinePayment.value && amountDue != null ? t('pay', { total: n(amountDue, 'currency') }) : t('place_order')
+  return paymentOrderCtaLabel(isOnlinePayment.value, quote.value?.amountDue, t, n)
 })
 
 // The online-payment view owns the main column once the order exists:

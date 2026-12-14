@@ -10,7 +10,7 @@
   "delivery_address": "Διεύθυνση Παράδοσης",
   "validation_error": "Σφάλμα επικύρωσης",
   "back": "Πίσω",
-  "place_order": "Ολοκλήρωση Παραγγελίας",
+  "place_order": "Αγορά τώρα",
   "complete_payment": "Ολοκλήρωση Πληρωμής",
   "order_created_complete_payment": "Η παραγγελία δημιουργήθηκε. Ολοκλήρωσε την πληρωμή για να ολοκληρώσεις την παραγγελία.",
   "order_created_payment_required": "Παραγγελία δημιουργήθηκε",

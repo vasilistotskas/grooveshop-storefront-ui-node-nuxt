@@ -58,8 +58,8 @@ watch(() => formState.value.payWay, () => {
 const formRef = useTemplateRef<{ submit: () => Promise<void> }>('formRef')
 
 // The page's place-order button (in the checkout sidebar, under the
-// terms consent it gates on) calls submit(): Zod validation of the pay
-// way, then the `submit` emit.
+// terms notice) calls submit(): Zod validation of the pay way, then
+// the `submit` emit.
 async function submit() {
   await formRef.value?.submit()
 }

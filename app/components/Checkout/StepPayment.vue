@@ -2,15 +2,13 @@
 /**
  * Checkout step 3, as the board draws it: the payment-method card (one
  * radio card per pay way), then a Review card that reads back what the
- * earlier steps chose and holds the terms consent.
+ * earlier steps chose and shows the terms notice.
  *
  * The page owns the navigation row — "Back" and the Pay / Place order
- * button sit under this step and call the exposed `submit()`. Paying
- * needs the terms accepted: until they are, `submit()` shows the consent
- * message and emits nothing (no schema covers it, so the gate is here).
- * Past that it validates the chosen pay way with `schema` and emits
- * `submit`; while `isSubmitting` it does nothing, so a second tap on Pay
- * cannot place a second order.
+ * button sit under this step and call the exposed `submit()`. It
+ * validates the chosen pay way with `schema` and emits `submit`; while
+ * `isSubmitting` it does nothing, so a second tap on Pay cannot place a
+ * second order.
  */
 const formState = defineModel<Record<string, any>>('formState', { required: true })
 
@@ -126,25 +124,14 @@ watch(() => formState.value.payWay, () => {
   instructionsOpen.value = false
 })
 
-const consentRef = useTemplateRef<HTMLElement>('consentRef')
 const formRef = useTemplateRef<{ submit: () => Promise<void> }>('formRef')
 
-// The page's Pay button calls submit(): the consent gate, then Zod
-// validation and the `submit` emit.
-// The terms consent is the checkout form's own field, so the order
-// carries what the shopper ticked.
-const acceptedTerms = computed({
-  get: () => formState.value.termsAccepted === true,
-  set: (accepted: boolean) => {
-    formState.value.termsAccepted = accepted
-  },
-})
-const { termsMissing, submit } = useCheckoutPaymentSubmit({
-  accepted: acceptedTerms,
-  isSubmitting: () => props.isSubmitting,
-  form: formRef,
-  consent: consentRef,
-})
+// The page's Pay button calls submit(): guard against double submission,
+// then Zod validation and the `submit` emit.
+async function submit() {
+  if (props.isSubmitting) return
+  await formRef.value?.submit()
+}
 defineExpose({ submit })
 </script>
 
@@ -317,12 +304,7 @@ defineExpose({ submit })
 
       <CheckoutReviewSummary :form-state="formState" />
 
-      <div ref="consentRef">
-        <CheckoutTermsConsent
-          v-model="acceptedTerms"
-          :invalid="termsMissing"
-        />
-      </div>
+      <CheckoutTermsNotice />
     </section>
   </div>
 </template>
