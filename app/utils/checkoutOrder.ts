@@ -183,6 +183,22 @@ export function acceptedQuoteOf(quote: Pick<CheckoutQuote, 'expectedTotal' | 'ca
 }
 
 /**
+ * The payment step's final button label (EU Directive 2011/83 art. 8(2)):
+ * names the amount to pay for an online payment once the quote has one,
+ * otherwise `place_order` ("Order with obligation to pay").
+ */
+export function paymentOrderCtaLabel(
+  isOnlinePayment: boolean,
+  amountDue: number | null | undefined,
+  t: Translate,
+  n: FormatNumber,
+): string {
+  return isOnlinePayment && amountDue != null
+    ? t('pay', { total: n(amountDue, 'currency') })
+    : t('place_order')
+}
+
+/**
  * What to tell the shopper when the order was about to be placed at a
  * total the page had not shown: the total, which the summary now shows,
  * and that placing the order again accepts it.
@@ -464,9 +480,10 @@ export function buildOrderCreateBody(
             : formState.billingZipcode) || undefined,
         }
       : {}),
-    // What the shopper ticked on the payment step; Django records the
-    // texts in force with the order.
-    termsAccepted: formState.termsAccepted,
+    // Placing the order with the terms notice shown is the acceptance;
+    // Django requires `termsAccepted: true` and records the terms and
+    // privacy versions in force.
+    termsAccepted: true,
     loyaltyPointsToRedeem: ctx.loyaltyDiscount?.points ?? undefined,
     giftCardCodes: ctx.giftCards.length
       ? ctx.giftCards.map(card => card.code)

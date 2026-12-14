@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { acceptedQuoteChange, acceptedQuoteOf, billingSharesDelivery, buildOrderCreateBody, CHECKOUT_STEP, classifyOrderError, clearPickupPoint, describeCartChange, describeTotalChange, describeTotalToConfirm, failedStatusOf, placeOrderAt, quoteRequestOf, refusedResponseOf, rejectionSettlesAttempt, sameExpectedTotal, setDocumentType } from '~/utils/checkoutOrder'
+import { acceptedQuoteChange, acceptedQuoteOf, billingSharesDelivery, buildOrderCreateBody, CHECKOUT_STEP, classifyOrderError, clearPickupPoint, describeCartChange, describeTotalChange, describeTotalToConfirm, failedStatusOf, paymentOrderCtaLabel, placeOrderAt, quoteRequestOf, refusedResponseOf, rejectionSettlesAttempt, sameExpectedTotal, setDocumentType } from '~/utils/checkoutOrder'
 import type { OrderCreateBodyContext } from '~/utils/checkoutOrder'
 import { PICKUP_POINT_CHECK_UNAVAILABLE } from '~~/shared/constants/orderRefusals'
 import { CART_DIGEST, makeCheckoutQuote, unpricedQuote } from '~~/test/fixtures/checkoutQuote'
@@ -315,7 +315,6 @@ describe('buildOrderCreateBody', () => {
     billingVatId: '',
     billingCountry: '',
     shippingMethod: 'home_delivery',
-    termsAccepted: true,
     ...overrides,
   })
 
@@ -361,8 +360,8 @@ describe('buildOrderCreateBody', () => {
     expect(buildOrderCreateBody(form({ addressLine2 }), ctx()).addressLine2).toBe(sent)
   })
 
-  it('sends the terms consent as the shopper left it, for Django to record', () => {
-    expect(buildOrderCreateBody(form({ termsAccepted: false }), ctx()).termsAccepted).toBe(false)
+  it('always sends termsAccepted: true (placing the order with the notice is the acceptance)', () => {
+    expect(buildOrderCreateBody(form(), ctx()).termsAccepted).toBe(true)
   })
 
   it('drops company requisites a receipt order was left holding', () => {
@@ -775,5 +774,27 @@ describe('clearPickupPoint', () => {
     clearPickupPoint(formState, 'home_delivery')
 
     expect(formState).toEqual({ boxnowLockerId: '4352', zipcode: '15341' })
+  })
+})
+
+describe('paymentOrderCtaLabel', () => {
+  const t = (key: string, params?: Record<string, unknown>) =>
+    params ? `${key}:${JSON.stringify(params)}` : key
+  const n = (value: number, format: string) => `${value.toFixed(2)} ${format}`
+
+  it('uses pay with the formatted amount due for an online payment with a quote', () => {
+    expect(paymentOrderCtaLabel(true, 63.5, t, n)).toBe('pay:{"total":"63.50 currency"}')
+  })
+
+  it('uses pay even when amountDue is 0 for an online payment', () => {
+    expect(paymentOrderCtaLabel(true, 0, t, n)).toBe('pay:{"total":"0.00 currency"}')
+  })
+
+  it.each([null, undefined])('uses place_order for an online payment when amountDue is %s', (amountDue) => {
+    expect(paymentOrderCtaLabel(true, amountDue, t, n)).toBe('place_order')
+  })
+
+  it('uses place_order for an offline payment even when amountDue is present', () => {
+    expect(paymentOrderCtaLabel(false, 63.5, t, n)).toBe('place_order')
   })
 })

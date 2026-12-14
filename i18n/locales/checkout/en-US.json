@@ -10,7 +10,7 @@
   "delivery_address": "Delivery Address",
   "validation_error": "Validation error",
   "back": "Back",
-  "place_order": "Place Order",
+  "place_order": "Order with obligation to pay",
   "complete_payment": "Complete Payment",
   "order_created_complete_payment": "Your order has been created. Complete the payment to finalise it.",
   "order_created_payment_required": "Order created",

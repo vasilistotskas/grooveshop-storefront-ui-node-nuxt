@@ -44,36 +44,31 @@ mockNuxtImport('useUserSession', () => () => ({
   clear: () => Promise.resolve(),
 }))
 
-// The checkout form of the latest mount, which the order carries.
-let form = reactive<Record<string, unknown>>({})
-mockNuxtImport('useCheckoutForm', () => () => {
-  form = reactive({ shippingMethod: '', payWay: state.payWay, termsAccepted: false })
-  return {
-    formState: form,
-    selectedPayWay: ref(null),
-    selectedCountry: ref(null),
-    payWays: ref([]),
-    countryOptions: ref([]),
-    postcodeExample: ref(''),
-    regionOptions: ref([]),
-    payWayOptions: ref([]),
-    step1Schema: {},
-    step2Schema: {},
-    step3Schema: {},
-    savedAddresses: ref([]),
-    selectedSavedAddressId: ref(null),
-    selectSavedAddress: vi.fn(),
-    addressEntryMode: ref('new'),
-    useNewAddress: vi.fn(),
-    b2bInvoicingEnabled: ref(false),
-    acsEnabled: ref(false),
-    refetchShippingOptions: vi.fn(),
-    shippingOptionsError: ref(null),
-    shippingOverWeight: ref(false),
-    retryShippingOptions: vi.fn(),
-    shippingOptions: ref([]),
-  }
-})
+mockNuxtImport('useCheckoutForm', () => () => ({
+  formState: reactive({ shippingMethod: '', payWay: state.payWay }),
+  selectedPayWay: ref(null),
+  selectedCountry: ref(null),
+  payWays: ref([]),
+  countryOptions: ref([]),
+  postcodeExample: ref(''),
+  regionOptions: ref([]),
+  payWayOptions: ref([]),
+  step1Schema: {},
+  step2Schema: {},
+  step3Schema: {},
+  savedAddresses: ref([]),
+  selectedSavedAddressId: ref(null),
+  selectSavedAddress: vi.fn(),
+  addressEntryMode: ref('new'),
+  useNewAddress: vi.fn(),
+  b2bInvoicingEnabled: ref(false),
+  acsEnabled: ref(false),
+  refetchShippingOptions: vi.fn(),
+  shippingOptionsError: ref(null),
+  shippingOverWeight: ref(false),
+  retryShippingOptions: vi.fn(),
+  shippingOptions: ref([]),
+}))
 
 // A real ref, created per mount so each test starts on its own step.
 let step = ref(0)
@@ -220,9 +215,10 @@ describe('Checkout page (default)', () => {
       expect(cta(wrapper).text()).toBe(t(label))
     })
 
-    it('places the order when payment happens off-line', async () => {
+    it('places the order with obligation to pay when payment happens off-line', async () => {
       const wrapper = await mountOnStep(2, { payWay: 3, online: false })
 
+      expect(t('place_order')).toBe('Παραγγελία με υποχρέωση πληρωμής')
       expect(cta(wrapper).text()).toBe(t('place_order'))
     })
 
@@ -402,19 +398,20 @@ describe('Checkout stepper headers (webside)', () => {
 })
 
 /**
- * Webside places the order from its sidebar, and the terms consent sits
- * right above that button: the page gates on it, then the payment step
- * validates its pay way (`useCheckoutPaymentSubmit`).
+ * Webside places the order from its sidebar, and the terms notice sits
+ * right above that button. The button follows the same EU wording rule
+ * as the default design: `pay` with the quote's amount due for online
+ * payment, `place_order` otherwise.
  */
 describe('Place order (webside)', () => {
-  /** The summary renders its slots, so the button and the consent show. */
+  /** The summary renders its slots, so the button and the notice show. */
   const SidebarStub = defineComponent({
     name: 'WebsideCheckoutSidebar',
     setup: (_props, { slots }) => () => h('div', { 'data-sidebar': '' }, slots.button?.()),
   })
 
-  async function mountOnStep(index: number) {
-    Object.assign(state, { step: index, payWay: 3 })
+  async function mountOnStep(index: number, overrides: Partial<typeof state> = {}) {
+    Object.assign(state, { step: index, payWay: 3, ...overrides })
     const wrapper = await mountSuspended(WebsideCheckout, {
       route: false,
       global: {
@@ -430,60 +427,77 @@ describe('Place order (webside)', () => {
   }
 
   const cta = (wrapper: VueWrapper) => wrapper.get('[data-testid="checkout-sidebar-cta"]')
-  const consent = (wrapper: VueWrapper) => wrapper.find('[data-sidebar] [role="checkbox"]')
+  const t = (key: string, params: Record<string, unknown> = {}) => useNuxtApp().$i18n.t(key, params)
 
-  it('draws the terms consent right above Place order', async () => {
+  it('draws the terms notice with its two links right above the order button, with no checkbox', async () => {
     const wrapper = await mountOnStep(2)
 
-    const sidebar = wrapper.get('[data-sidebar]').element
-    const checkbox = consent(wrapper).element
-    expect(sidebar.contains(checkbox)).toBe(true)
-    // The checkbox comes before the button in the document.
-    expect(checkbox.compareDocumentPosition(cta(wrapper).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const sidebar = wrapper.get('[data-sidebar]')
+    expect(sidebar.find('[role="checkbox"]').exists()).toBe(false)
+    const notice = sidebar.get('p')
+    expect(notice.text()).toBe('Με την παραγγελία αποδέχεστε τους Όρους χρήσης και την Πολιτική απορρήτου.')
+    const links = notice.findAll('a').map(link => [link.text(), link.attributes('href'), link.attributes('target')])
+    expect(links).toEqual([
+      ['Όρους χρήσης', '/terms-of-use', '_blank'],
+      ['Πολιτική απορρήτου', '/privacy-policy', '_blank'],
+    ])
+    // The notice comes before the button in the document.
+    expect(notice.element.compareDocumentPosition(cta(wrapper).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('says order with obligation to pay when payment happens off-line', async () => {
+    const wrapper = await mountOnStep(2, { online: false })
+
+    expect(cta(wrapper).text()).toBe(t('place_order'))
+  })
+
+  it('names the amount it will charge when payment happens online: the quote\'s amount due', async () => {
+    const wrapper = await mountOnStep(2, { online: true, quote: makeCartQuote({ amountDue: 63.5 }) })
+
+    expect(cta(wrapper).text()).toBe(t('pay', { total: useNuxtApp().$i18n.n(63.5, 'currency') }))
+  })
+
+  it('names no amount while the quote has none to charge', async () => {
+    const wrapper = await mountOnStep(2, { online: true, quote: null })
+
+    expect(cta(wrapper).text()).toBe(t('place_order'))
   })
 
   it('waits, loading, while the quote is being asked for', async () => {
-    state.quotePending = true
-    const wrapper = await mountOnStep(2)
+    const wrapper = await mountOnStep(2, { quotePending: true })
 
     expect(cta(wrapper).attributes('disabled')).toBeDefined()
   })
 
   it('waits for a total to accept, saying why when no quote answered', async () => {
-    state.quote = null
-    const wrapper = await mountOnStep(2)
+    const wrapper = await mountOnStep(2, { quote: null })
 
     expect(cta(wrapper).attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-testid="checkout-sidebar-cta-reason"]').text()).toBe(useNuxtApp().$i18n.t('form.submit.error.quote_unavailable_cta'))
+    expect(wrapper.get('[data-testid="checkout-sidebar-cta-reason"]').text()).toBe(t('form.submit.error.quote_unavailable_cta'))
   })
 
-  it.each([0, 1])('asks for no consent before the payment step (step %i)', async (index) => {
+  it.each([0, 1])('shows no terms notice before the payment step (step %i)', async (index) => {
     const wrapper = await mountOnStep(index)
 
-    expect(consent(wrapper).exists()).toBe(false)
+    expect(wrapper.find('[data-sidebar] a[href="/terms-of-use"]').exists()).toBe(false)
   })
 
-  it('refuses until the terms are accepted, and says why', async () => {
+  it('places the order through the payment step without a terms checkbox', async () => {
     const wrapper = await mountOnStep(2)
+
+    await cta(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(submit).toHaveBeenCalledTimes(1)
+  })
+
+  it('does nothing while an order is already being placed', async () => {
+    const wrapper = await mountOnStep(2, { submitting: true })
 
     await cta(wrapper).trigger('click')
     await flushPromises()
 
     expect(submit).not.toHaveBeenCalled()
-    expect(wrapper.find('[data-sidebar] [role="alert"]').exists()).toBe(true)
-    expect(consent(wrapper).attributes('aria-invalid')).toBe('true')
-  })
-
-  it('places the order through the payment step once they are, and records the consent', async () => {
-    const wrapper = await mountOnStep(2)
-
-    await consent(wrapper).trigger('click')
-    await flushPromises()
-    await cta(wrapper).trigger('click')
-    await flushPromises()
-
-    expect(form.termsAccepted).toBe(true)
-    expect(submit).toHaveBeenCalledTimes(1)
   })
 })
 

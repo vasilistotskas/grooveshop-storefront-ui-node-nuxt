@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 const { loggedIn } = useUserSession()
 const localePath = useLocalePath()
-const { t } = useI18n()
+const { t, n } = useI18n()
 const route = useRoute()
 const toast = useToast()
 
@@ -76,6 +76,7 @@ const {
   submitError,
   isStripePayment,
   isVivaWalletPayment,
+  isOnlinePayment,
   awaitsOnlinePayment,
   onSubmit,
   nextStep,
@@ -158,28 +159,10 @@ const handleStockRetry = () => {
 // button.
 const stepRef = ref<{ submit: () => void | Promise<void> } | null>(null)
 
-// The payment step, and the terms consent drawn right above Place order
-// in the sidebar: what the shopper agrees to sits beside the button that
-// commits them to it. The consent is the checkout form's own field, so
-// the order carries what the shopper ticked; the gate runs before the
-// step validates its pay way.
-const paymentStep = useTemplateRef<{ submit: () => Promise<void> }>('paymentStep')
-const consentRef = useTemplateRef<HTMLElement>('consentRef')
-const acceptedTerms = computed({
-  get: () => formState.termsAccepted === true,
-  set: (accepted: boolean) => {
-    formState.termsAccepted = accepted
-  },
-})
-const { termsMissing, submit: placeOrder } = useCheckoutPaymentSubmit({
-  accepted: acceptedTerms,
-  isSubmitting,
-  form: paymentStep,
-  consent: consentRef,
-})
-
 const sidebarCtaLabel = computed(() =>
-  currentStep.value === 2 ? t('place_order') : t('continue'),
+  currentStep.value === 2
+    ? paymentOrderCtaLabel(isOnlinePayment.value, quote.value?.amountDue, t, n)
+    : t('continue'),
 )
 const sidebarCtaIcon = computed(() =>
   currentStep.value === 2 ? undefined : 'i-heroicons-arrow-right',
@@ -197,10 +180,7 @@ const sidebarCtaDisabled = computed(() =>
 const showSidebarCta = computed(() => !awaitsOnlinePayment.value)
 
 const onSidebarCta = async () => {
-  if (currentStep.value === 2) {
-    await placeOrder()
-    return
-  }
+  if (currentStep.value === 2 && isSubmitting.value) return
   await stepRef.value?.submit()
 }
 
@@ -358,7 +338,7 @@ useSeoMeta({
           <!-- Step 2: Payment -->
           <WebsideCheckoutStepPayment
             v-else-if="currentStep === 2"
-            ref="paymentStep"
+            ref="stepRef"
             v-model:form-state="formState"
             :schema="step3Schema"
             :pay-way-options="quotedPayWayOptions"
@@ -437,15 +417,7 @@ useSeoMeta({
             </template>
 
             <template #button>
-              <div
-                v-if="showSidebarCta && currentStep === 2"
-                ref="consentRef"
-              >
-                <WebsideCheckoutTermsConsent
-                  v-model="acceptedTerms"
-                  :invalid="termsMissing"
-                />
-              </div>
+              <WebsideCheckoutTermsNotice v-if="showSidebarCta && currentStep === 2" />
               <UButton
                 v-if="showSidebarCta"
                 size="lg"
