@@ -1622,8 +1622,9 @@ export const zGiftCard = z.object({
 })
 
 /**
- * The shopper's Google Ads click identifier and ad consent, from their
- * own Google tag.
+ * The shopper's Google Ads click identifier and ad consent: the click id
+ * the storefront read from the landing URL and kept with ad consent, as
+ * Google's "capture and store the GCLID" guide describes.
  *
  * Refused when malformed, never trimmed or repaired: a wrong click id would
  * credit a click that never happened. The storefront sends the object only
@@ -2868,6 +2869,7 @@ export const zOrderTracking = z.object({
     currency: z.string().optional(),
     amountDue: z.number().optional(),
     remainingAmount: z.number().optional(),
+    vatTotal: z.number().optional(),
   }).readonly(),
   trackingDetails: z.object({
     trackingNumber: z.string().nullish(),
@@ -6660,6 +6662,7 @@ export const zOrderDetail = z.object({
     currency: z.string().optional(),
     amountDue: z.number().optional(),
     remainingAmount: z.number().optional(),
+    vatTotal: z.number().optional(),
   }).readonly(),
   trackingDetails: z.object({
     trackingNumber: z.string().nullish(),

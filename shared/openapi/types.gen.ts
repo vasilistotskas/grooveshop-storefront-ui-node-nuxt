@@ -2629,7 +2629,7 @@ export type Cart = {
      */
   readonly promotionDiscount: number
   /**
-     * Amount payable for the cart's items after promotion_discount is taken off, clamped to zero (the same figure free_threshold_value is judged on). Excludes shipping, payment fees, loyalty points and gift cards.
+     * Πληρωτέο ποσό για τα προϊόντα του καλαθιού μετά την αφαίρεση της promotion_discount, με κατώτατο όριο το μηδέν (το ίδιο ποσό με το οποίο κρίνεται η free_threshold_value). Δεν περιλαμβάνει μεταφορικά, τέλη πληρωμής, πόντους ανταμοιβής και δωροκάρτες.
      */
   readonly payableTotal: number
   /**
@@ -4254,8 +4254,9 @@ export type GiftCardTransaction = {
 export type GiftCardTransactionKindEnum = 'ISSUE' | 'REDEEM' | 'REFUND_CREDIT' | 'ADJUST' | 'EXPIRE'
 
 /**
- * The shopper's Google Ads click identifier and ad consent, from their
- * own Google tag.
+ * The shopper's Google Ads click identifier and ad consent: the click id
+ * the storefront read from the landing URL and kept with ad consent, as
+ * Google's "capture and store the GCLID" guide describes.
  *
  * Refused when malformed, never trimmed or repaired: a wrong click id would
  * credit a click that never happened. The storefront sends the object only
@@ -4265,15 +4266,15 @@ export type GiftCardTransactionKindEnum = 'ISSUE' | 'REDEEM' | 'REFUND_CREDIT' |
  */
 export type GoogleAdsContextRequest = {
   /**
-     * The Google Ads click id of the visit (``gclid``). Leave it out when the shopper did not arrive from a Google ad.
+     * Το αναγνωριστικό κλικ Google Ads της επίσκεψης (``gclid``). Παραλείψτε το όταν ο αγοραστής δεν ήρθε από διαφήμιση Google.
      */
   gclid?: string
   /**
-     * The Google Ads click id of an iOS web-to-app visit (``gbraid``).
+     * Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από τον ιστότοπο προς εφαρμογή iOS (``gbraid``).
      */
   gbraid?: string
   /**
-     * The Google Ads click id of an iOS app-to-web visit (``wbraid``).
+     * Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από εφαρμογή iOS προς τον ιστότοπο (``wbraid``).
      */
   wbraid?: string
   /**
@@ -5569,6 +5570,7 @@ export type OrderDetail = {
     currency?: string
     amountDue?: number
     remainingAmount?: number
+    vatTotal?: number
   }
   /**
      * Tracking and shipping details
@@ -5896,6 +5898,7 @@ export type OrderTracking = {
     currency?: string
     amountDue?: number
     remainingAmount?: number
+    vatTotal?: number
   }
   /**
      * Tracking and shipping details
@@ -13373,7 +13376,7 @@ export type OrderCreateFromCartRequestWritable = {
      */
   ga4?: Ga4ContextRequest
   /**
-     * The shopper's Google Ads click id and advertising consent, sent only when they accepted advertising cookies. Without it the order is not reported to Google Ads from the server.
+     * Το αναγνωριστικό κλικ Google Ads και η συγκατάθεση διαφήμισης του αγοραστή, που στέλνονται μόνο όταν αποδέχτηκε τα cookies διαφήμισης. Χωρίς αυτά, η παραγγελία δεν αναφέρεται στο Google Ads από τον διακομιστή.
      */
   googleAds?: GoogleAdsContextRequest
   /**

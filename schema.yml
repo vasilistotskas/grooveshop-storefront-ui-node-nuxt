@@ -40460,7 +40460,7 @@ components:
           type: number
           format: double
           readOnly: true
-          description: Amount payable for the cart's items after promotion_discount is taken off, clamped to zero (the same figure free_threshold_value is judged on). Excludes shipping, payment fees, loyalty points and gift cards.
+          description: Πληρωτέο ποσό για τα προϊόντα του καλαθιού μετά την αφαίρεση της promotion_discount, με κατώτατο όριο το μηδέν (το ίδιο ποσό με το οποίο κρίνεται η free_threshold_value). Δεν περιλαμβάνει μεταφορικά, τέλη πληρωμής, πόντους ανταμοιβής και δωροκάρτες.
         freeThresholdValue:
           type: number
           format: double
@@ -43140,8 +43140,9 @@ components:
     GoogleAdsContextRequest:
       type: object
       description: |-
-        The shopper's Google Ads click identifier and ad consent, from their
-        own Google tag.
+        The shopper's Google Ads click identifier and ad consent: the click id
+        the storefront read from the landing URL and kept with ad consent, as
+        Google's "capture and store the GCLID" guide describes.
 
         Refused when malformed, never trimmed or repaired: a wrong click id would
         credit a click that never happened. The storefront sends the object only
@@ -43152,19 +43153,19 @@ components:
         gclid:
           type: string
           minLength: 1
-          description: The Google Ads click id of the visit (``gclid``). Leave it out when the shopper did not arrive from a Google ad.
+          description: Το αναγνωριστικό κλικ Google Ads της επίσκεψης (``gclid``). Παραλείψτε το όταν ο αγοραστής δεν ήρθε από διαφήμιση Google.
           maxLength: 512
           pattern: ^[A-Za-z0-9_-]{1,512}(?!\n)$
         gbraid:
           type: string
           minLength: 1
-          description: The Google Ads click id of an iOS web-to-app visit (``gbraid``).
+          description: Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από τον ιστότοπο προς εφαρμογή iOS (``gbraid``).
           maxLength: 512
           pattern: ^[A-Za-z0-9_-]{1,512}(?!\n)$
         wbraid:
           type: string
           minLength: 1
-          description: The Google Ads click id of an iOS app-to-web visit (``wbraid``).
+          description: Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από εφαρμογή iOS προς τον ιστότοπο (``wbraid``).
           maxLength: 512
           pattern: ^[A-Za-z0-9_-]{1,512}(?!\n)$
         adUserData:
@@ -44701,7 +44702,7 @@ components:
           allOf:
             - $ref: '#/components/schemas/GoogleAdsContextRequest'
           writeOnly: true
-          description: The shopper's Google Ads click id and advertising consent, sent only when they accepted advertising cookies. Without it the order is not reported to Google Ads from the server.
+          description: Το αναγνωριστικό κλικ Google Ads και η συγκατάθεση διαφήμισης του αγοραστή, που στέλνονται μόνο όταν αποδέχτηκε τα cookies διαφήμισης. Χωρίς αυτά, η παραγγελία δεν αναφέρεται στο Google Ads από τον διακομιστή.
         agentCheckout:
           type: string
           format: uuid
@@ -45068,6 +45069,8 @@ components:
             amountDue:
               type: number
             remainingAmount:
+              type: number
+            vatTotal:
               type: number
           readOnly: true
           description: Detailed pricing breakdown
@@ -45648,6 +45651,8 @@ components:
             amountDue:
               type: number
             remainingAmount:
+              type: number
+            vatTotal:
               type: number
           readOnly: true
           description: Detailed pricing breakdown
