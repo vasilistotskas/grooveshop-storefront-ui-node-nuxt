@@ -1,0 +1,12 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+requires: []
+el:
+  title: Το πεδίο αναζήτησης και ο σύνδεσμος επικοινωνίας είναι μέρη
+  body: Στο Page Builder, το Πεδίο αναζήτησης της ενότητας Αναζήτηση και ο Σύνδεσμος επικοινωνίας των Συχνών ερωτήσεων είναι πλέον μέρη, όπως τα κουμπιά. Τα επιλέγετε πάνω στη σελίδα, τα κρύβετε ή αλλάζετε το κείμενό τους σε κάθε γλώσσα. Οι σελίδες σας δείχνουν ό,τι έδειχναν και πριν.
+en:
+  title: The search field and the contact link are parts
+  body: In the Page Builder, the Search section's Search field and the Contact link in Questions and answers are now parts, like the buttons. Pick them on the page, hide them, or change their text in each language. Your pages look the same as before.
