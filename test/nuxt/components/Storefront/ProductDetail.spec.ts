@@ -26,11 +26,15 @@ mockNuxtImport('useB2BPricing', () => () => ({ register: vi.fn(), priceFor: b2bP
 
 // Webside shows its sticky buy bar whenever the buy row is outside the
 // viewport (below the fold at load on a phone, or scrolled past above).
-const { buyRowVisible } = await vi.hoisted(async () => {
+// `observed` hands the page VueUse's own composable instead, for the case
+// that reads what the page asks the IntersectionObserver for.
+const { buyRowVisible, visibility } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return { buyRowVisible: ref(true) }
+  return { buyRowVisible: ref(true), visibility: { observed: false } }
 })
-mockNuxtImport('useElementVisibility', () => () => buyRowVisible)
+mockNuxtImport<typeof useElementVisibility>('useElementVisibility', original =>
+  ((...args: Parameters<typeof useElementVisibility>) =>
+    visibility.observed ? original(...args) : buyRowVisible) as typeof useElementVisibility)
 
 // A phone renders the product sections as an accordion, a desktop
 // (default) design as tabs; the device is the request's User-Agent.
@@ -925,6 +929,50 @@ describe('webside ProductDetail sticky bar', () => {
     buyRowVisible.value = false
     await nextTick()
     expect(stickyBar(wrapper)).toBeDefined()
+    wrapper.unmount()
+  })
+
+  // happy-dom lays nothing out, so the two observers are stood in for: the
+  // probe reports `--dock-floor`'s height, and the buy row intersects when
+  // its top is above the viewport's bottom less the `rootMargin` asked for.
+  it.each([
+    { dockFloor: 68, under: 'the tab bar', drawn: true },
+    { dockFloor: 0, under: 'no tab bar', drawn: false },
+  ])('draws the bar ($drawn) for a buy row 30px above the screen\'s edge with $under', async ({ dockFloor, drawn }) => {
+    const buyRowTop = window.innerHeight - 30
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private report: (entries: unknown[]) => void) {}
+      observe(el: Element) {
+        if (el.getAttribute('data-slot') !== 'dock-floor') return
+        this.report([{ target: el, borderBoxSize: [{ inlineSize: 0, blockSize: dockFloor }] }])
+      }
+
+      unobserve() {}
+      disconnect() {}
+    })
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(
+        private report: (entries: unknown[]) => void,
+        private options: IntersectionObserverInit,
+      ) {}
+
+      observe(el: Element) {
+        if (!el.querySelector('#quantity')) return
+        const covered = Number(/^0px 0px -(\d+)px 0px$/.exec(this.options.rootMargin ?? '')?.[1] ?? 0)
+        this.report([{ target: el, time: performance.now(), isIntersecting: buyRowTop < window.innerHeight - covered }])
+      }
+
+      unobserve() {}
+      disconnect() {}
+    })
+    visibility.observed = true
+    onTestFinished(() => {
+      visibility.observed = false
+    })
+
+    const wrapper = await mountWithBuyRowVisibility(makeProduct({ id: 123 }))
+
+    expect(stickyBar(wrapper) !== undefined).toBe(drawn)
     wrapper.unmount()
   })
 

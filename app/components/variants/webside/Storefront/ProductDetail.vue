@@ -37,10 +37,19 @@ const productId = String(route.params.id)
 
 // Show the sticky buy bar whenever the page's buy row is outside the
 // viewport (below the fold at load on a phone, or scrolled past above).
+// The tab bar covers the viewport's bottom edge, so a buy row under it is
+// outside too: the root ends at the tab bar's top, `--dock-floor`
+// (app/assets/css/main.css), measured on a probe because `rootMargin`
+// takes no `calc()`.
 // `initialValue: true` keeps SSR and desktop's first paint free of a
 // flash before IntersectionObserver reports the real visibility.
 const buyRow = useTemplateRef<HTMLElement>('buyRow')
-const buyRowVisible = useElementVisibility(buyRow, { initialValue: true })
+const dockFloor = useTemplateRef<HTMLElement>('dockFloor')
+const { height: dockFloorHeight } = useElementSize(dockFloor, undefined, { box: 'border-box' })
+const buyRowVisible = useElementVisibility(buyRow, {
+  initialValue: true,
+  rootMargin: () => `0px 0px -${dockFloorHeight.value}px 0px`,
+})
 const showStickyAddToCart = computed(() => !buyRowVisible.value)
 
 // Where the product sits in the catalogue (Home › Power banks › the
@@ -613,6 +622,19 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
           @changed="onReviewChanged"
         />
       </div>
+
+      <!-- As tall as what covers the screen's bottom edge under the sticky
+           bar, for the buy row's `rootMargin` to measure. -->
+      <div
+        v-if="stickyAddToCartEnabled"
+        ref="dockFloor"
+        data-slot="dock-floor"
+        aria-hidden="true"
+        class="
+          pointer-events-none invisible fixed bottom-0 left-0 h-(--dock-floor)
+          w-0
+        "
+      />
 
       <!-- Docked edge to edge (`--dock-*` in app/assets/css/main.css):
            right on the tab bar when the store shows one, else on the
