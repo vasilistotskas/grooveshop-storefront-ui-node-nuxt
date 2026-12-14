@@ -2,7 +2,7 @@ import { defineCachedFunction } from 'nitropack/runtime'
 import type { RequestEvent } from 'nuxt/server'
 
 import { builderEpochOf } from './builderDocumentPurge'
-import { readLinkSlugs, recordCacheKey } from './builderData/loaders'
+import { dataCacheKey, readLinkSlugs } from './builderData/loaders'
 
 /**
  * What the published pages and content pages of a store are, as lists a cache
@@ -11,7 +11,7 @@ import { readLinkSlugs, recordCacheKey } from './builderData/loaders'
  * just unpublished stops leading nowhere within a minute at most.
  */
 export const readPublishedTargets = defineCachedFunction(
-  async (tenantHost: string, locale: string, _builderEpoch: string): Promise<{ pages: string[], contentPages: string[] }> => {
+  async (tenantHost: string, locale: string): Promise<{ pages: string[], contentPages: string[] }> => {
     const targets = await publishedTargets(tenantHost, await readPublishedSummary(tenantHost, locale))
     return { pages: [...targets.pages], contentPages: [...targets.contentPages] }
   },
@@ -19,7 +19,7 @@ export const readPublishedTargets = defineCachedFunction(
     name: 'builderDataTargets',
     maxAge: DATA_CACHE_SECONDS,
     swr: false,
-    getKey: (tenantHost: string, locale: string, builderEpoch: string) => recordCacheKey(tenantHost, locale, builderEpoch, 'targets'),
+    getKey: (tenantHost: string, locale: string) => dataCacheKey(tenantHost, locale, 'targets'),
   },
 )
 
@@ -39,7 +39,7 @@ export async function readLinkTargets(event: RequestEvent, refs: readonly Builde
   const locale = requestLocale(event)
   const builderEpoch = await builderEpochOf(event) ?? ''
   const namesPublished = refs.some(({ kind }) => kind === 'page' || kind === 'contentPage')
-  const published = namesPublished ? await readPublishedTargets(tenantHost, locale, builderEpoch) : undefined
+  const published = namesPublished ? await readPublishedTargets(tenantHost, locale) : undefined
   return {
     slugs: await linkSlugs(tenantHost, locale, builderEpoch, refs),
     published: {
