@@ -8,9 +8,11 @@
  * the only consumer and `useGA4` registered the script itself; adding
  * Ads as a second registration would have been two owners of one tag.
  *
- * Who loads it: `setupGoogleAnalyticsConsent` (app.vue), with the
- * interaction-or-5s trigger that keeps 173KB off the pre-LCP path and
- * the denied-by-default consent block. Every OTHER registration — this
+ * Who loads it: `setupGoogleAnalyticsConsent` (app.vue), only once the
+ * visitor grants analytics or ad storage and then after the page has
+ * loaded, on the main thread's next idle moment (`afterLoadWhenIdle`),
+ * which keeps 173KB off the pre-LCP path, with the denied-by-default
+ * consent block. Every OTHER registration — this
  * composable — passes `trigger: 'manual'`, which arms nothing: unhead
  * re-runs `setupTriggerHandler` on every deduped `useScript*` call, so
  * a consumer that omitted the trigger inherited `onNuxtReady` and

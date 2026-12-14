@@ -119,6 +119,12 @@ const breadcrumb = computed(() => [
   },
 ])
 
+// What the shopper pays for the lines: the summary's total and the phone
+// bar's.
+const total = computed(() =>
+  Math.max(0, (cart.value?.totalPrice ?? 0) - (cart.value?.promotionDiscount ?? 0)),
+)
+
 const cardConfig = {
   color: 'primary' as const,
   variant: 'outline' as const,
@@ -421,7 +427,7 @@ useSeoMeta({
             <USeparator />
             <div class="flex justify-between text-lg font-semibold">
               <span>{{ t('total') }}</span>
-              <span>{{ $i18n.n(Math.max(0, cart.totalPrice - (cart.promotionDiscount || 0)), 'currency') }}</span>
+              <span>{{ $i18n.n(total, 'currency') }}</span>
             </div>
 
             <WebsideCheckoutCouponInput />
@@ -469,8 +475,7 @@ useSeoMeta({
             <UButton
               :to="localePath('checkout')"
               :disabled="hasStockIssues"
-              :color="hasStockIssues ? 'warning' : 'success'"
-              variant="subtle"
+              :color="hasStockIssues ? 'warning' : 'secondary'"
               size="xl"
               block
             >
@@ -530,6 +535,14 @@ useSeoMeta({
       hydrate-on-visible
       class="mt-10"
     />
+
+    <ClientOnly>
+      <WebsideCartActionBar
+        v-if="!initialLoading && cart?.items?.length"
+        :total="total"
+        :blocked="hasStockIssues"
+      />
+    </ClientOnly>
   </WebsidePageWrapper>
 </template>
 

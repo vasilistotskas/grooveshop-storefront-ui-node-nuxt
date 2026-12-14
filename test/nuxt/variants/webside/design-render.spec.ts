@@ -33,6 +33,7 @@ import AnnouncementBar from '~/components/variants/webside/Chrome/AnnouncementBa
 import FooterDesktop from '~/components/variants/webside/Footer/Desktop.vue'
 import FooterMobile from '~/components/variants/webside/Footer/Mobile.vue'
 import MobileBottomNav from '~/components/variants/webside/MobileBottomNav.vue'
+import CartActionBar from '~/components/variants/webside/Cart/ActionBar.vue'
 import CartButton from '~/components/variants/webside/Cart/CartButton.vue'
 import PageTitle from '~/components/variants/webside/Page/Title.vue'
 import PageBreadcrumb from '~/components/variants/webside/Page/Breadcrumb.vue'
@@ -422,6 +423,14 @@ describe('webside design render', () => {
 
   it('cart button', async () => {
     await expectSnapshot(CartButton)
+  })
+
+  it('cart checkout bar', async () => {
+    await expectSnapshot(CartActionBar, { props: { total: 102.66, blocked: false } })
+  })
+
+  it('cart checkout bar with stock problems', async () => {
+    await expectSnapshot(CartActionBar, { props: { total: 102.66, blocked: true } })
   })
 
   it('page title', async () => {

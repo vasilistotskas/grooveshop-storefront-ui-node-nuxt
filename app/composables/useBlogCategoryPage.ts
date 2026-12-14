@@ -134,6 +134,9 @@ export async function useBlogCategoryPage(options: {
     ogImage: () => ogImage.value?.url,
     ogImageWidth: () => ogImage.value?.width,
     ogImageHeight: () => ogImage.value?.height,
+    // Only beside the category's own picture: without one the og:image is
+    // the store's logo, which app.vue's default alt describes.
+    ogImageAlt: () => (ogImage.value ? categoryTitle.value : undefined),
   })
 
   useHead({

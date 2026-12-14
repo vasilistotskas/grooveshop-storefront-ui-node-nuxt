@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 import { mountSuspended, mockComponent, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
+import { injectHead } from '#imports'
 import BlogPost from '~/components/Storefront/BlogPost.vue'
 import WebsideBlogPost from '~/components/variants/webside/Storefront/BlogPost.vue'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
@@ -124,6 +125,57 @@ describe.each([
       { url: '/api/blog/posts/7/update-view-count', options: expect.objectContaining({ method: 'POST' }) },
     ])
     wrapper.unmount()
+  })
+})
+
+/**
+ * The post's own cover is the og:image, and its alt is the post's title.
+ * Without a cover the og:image is the store's logo, whose alt the app's
+ * default states, so the post states none.
+ */
+describe.each([
+  ['default', BlogPost],
+  ['webside', WebsideBlogPost],
+])('BlogPost og:image:alt (%s tree)', (_tree, Component) => {
+  beforeEach(() => {
+    clearNuxtData()
+    clearCursorState()
+    setTenant({ blogEnabled: true })
+    setTenantFeatures({ blog: true, blogComments: true })
+  })
+
+  async function ogImageAlt(post: typeof POST & { mainImagePath: string }) {
+    api.routes({
+      '/api/blog/posts/7': post,
+      '/api/blog/categories/2': post.category,
+      '/api/*': { count: 0, next: null, previous: null, results: [] },
+    })
+    const head = injectHead()
+    const before = new Set(head.entries.keys())
+    const wrapper = await mountSuspended(Component, { route: false })
+    await flushPromises()
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    try {
+      head.render()
+      vi.runOnlyPendingTimers()
+    }
+    finally {
+      vi.useRealTimers()
+    }
+    const alt = document.querySelector('meta[property="og:image:alt"]')?.getAttribute('content') ?? null
+    wrapper.unmount()
+    for (const key of head.entries.keys()) {
+      if (!before.has(key)) head.entries.delete(key)
+    }
+    return alt
+  }
+
+  it('describes the cover by the post\'s title', async () => {
+    expect(await ogImageAlt({ ...POST, mainImagePath: 'media/uploads/blog/spring.png' })).toBe('Οδηγός άνοιξης')
+  })
+
+  it('states no alt for a post without a cover', async () => {
+    expect(await ogImageAlt({ ...POST, mainImagePath: '' })).toBeNull()
   })
 })
 

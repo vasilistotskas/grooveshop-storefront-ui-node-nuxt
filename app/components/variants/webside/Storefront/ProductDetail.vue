@@ -644,7 +644,7 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
             />
             <div class="min-w-0 flex-1">
               <h3 class="truncate text-sm font-medium">
-                {{ productTitle }}
+                {{ productName }}
               </h3>
               <div class="flex items-center gap-2">
                 <span
