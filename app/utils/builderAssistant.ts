@@ -102,8 +102,8 @@ export type BuilderAssistantChange
   = | { kind: 'setting', id: string, nodeId: string, name: string, translatable: boolean, before: unknown, after: unknown, translations: BuilderAssistantTranslation[] }
     | { kind: 'visibility', id: string, nodeId: string, hidden: boolean }
     | { kind: 'order', id: string, parentId?: string, before: string[], after: string[] }
-    | { kind: 'added', id: string, nodeId: string, parentId?: string, index: number }
-    | { kind: 'moved', id: string, nodeId: string, parentId?: string, index: number }
+    | { kind: 'added', id: string, nodeId: string, parentId?: string, index: number, section?: string }
+    | { kind: 'moved', id: string, nodeId: string, parentId?: string, index: number, section?: string }
     | { kind: 'removed', id: string, nodeId: string }
 
 /** Whether a value says nothing: a setting that holds it is absent (`setNodeSetting`). */
@@ -181,6 +181,12 @@ export function builderAssistantChanges(
   const partsBefore = partsOf(current, before)
   const partsAfter = partsOf(proposed, after)
 
+  /** The added section a node is put under through one of its static parts, which come with the section and are no change of their own. */
+  const sectionOf = (parentId: string | undefined): string | undefined => {
+    const holder = parentId === undefined || !partsAfter.has(parentId) ? undefined : after.get(parentId)?.parentId
+    return holder !== undefined && !before.has(holder) ? holder : undefined
+  }
+
   const translatablePointers = (nodeId: string): readonly string[] => {
     if (nodeId === BUILDER_DOCUMENT_NODE_ID) return documentTranslatable
     const node = findBuilderNode(proposed.draft, nodeId) ?? findBuilderNode(current.draft, nodeId)
@@ -211,10 +217,10 @@ export function builderAssistantChanges(
     if (!was) {
       // A part of an added section comes with it (`applyBuilderAssistantChanges`).
       if (partsAfter.has(id) && entry.parentId !== undefined && !before.has(entry.parentId)) continue
-      changes.push({ kind: 'added', id: `added:${id}`, nodeId: id, parentId: entry.parentId, index })
+      changes.push({ kind: 'added', id: `added:${id}`, nodeId: id, parentId: entry.parentId, index, section: sectionOf(entry.parentId) })
       continue
     }
-    if (was.parentId !== entry.parentId) changes.push({ kind: 'moved', id: `moved:${id}`, nodeId: id, parentId: entry.parentId, index })
+    if (was.parentId !== entry.parentId) changes.push({ kind: 'moved', id: `moved:${id}`, nodeId: id, parentId: entry.parentId, index, section: sectionOf(entry.parentId) })
     changes.push(...settingChanges(id))
     if ((was.node.disabled === true) !== (entry.node.disabled === true)) {
       changes.push({ kind: 'visibility', id: `visibility:${id}`, nodeId: id, hidden: entry.node.disabled === true })
@@ -304,7 +310,11 @@ export function applyBuilderAssistantChanges(
       // The section's static parts come with it, as the proposal has them.
       const parts = staticPartIds(proposed, change.nodeId, blocks)
       for (const partId of parts) {
-        copy = insertNode(copy, { parentId: change.nodeId, index: Number.MAX_SAFE_INTEGER }, partId, proposedNodes.get(partId)!.node)
+        // The part alone: what an open slot holds is offered node by node, each kept or declined on its own.
+        const shell = structuredClone(proposedNodes.get(partId)!.node)
+        delete shell.blocks
+        delete shell.blockOrder
+        copy = insertNode(copy, { parentId: change.nodeId, index: Number.MAX_SAFE_INTEGER }, partId, shell)
       }
       const overlay = structuredClone(copy)
       for (const [locale, nodes] of Object.entries(proposed.i18n)) {
@@ -374,12 +384,13 @@ function arrangeChildren(copy: BuilderWorkingCopy, proposed: BuilderWorkingCopy,
 /**
  * The change a kept `change` waits for: a node put under a node the assistant
  * adds (`added`, `moved`) has nowhere to go until that addition is kept. The
- * addition among `changes`, which are those not yet kept or undone; none for
+ * addition among `changes` (the section, for a node put under one of its static
+ * parts), which are those not yet kept or undone; none for
  * any other change or when the parent is already there.
  */
 export function builderAssistantNeeds(change: BuilderAssistantChange, changes: readonly BuilderAssistantChange[]): Extract<BuilderAssistantChange, { kind: 'added' }> | undefined {
   if ((change.kind !== 'added' && change.kind !== 'moved') || change.parentId === undefined) return undefined
-  return changes.find((other): other is Extract<BuilderAssistantChange, { kind: 'added' }> => other.kind === 'added' && other.nodeId === change.parentId)
+  return changes.find((other): other is Extract<BuilderAssistantChange, { kind: 'added' }> => other.kind === 'added' && other.nodeId === (change.section ?? change.parentId))
 }
 
 /**

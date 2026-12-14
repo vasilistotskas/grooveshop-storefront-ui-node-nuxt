@@ -258,6 +258,40 @@ describe('the changes between the person\'s copy and the assistant\'s', () => {
     })
   })
 
+  describe('an open slot of an added section', () => {
+    const extras = staticChildId('extra', 'extras')
+    /** A new banner whose `extras` part holds a button of its own, which has a translation. */
+    const withNewBanner = (): BuilderWorkingCopy => {
+      const proposed = structuredClone(page())
+      proposed.draft.sections.extra = node('cta_banner@5', { heading: 'Νέο' }, { [extras]: node('element_group@1', {}, { x: node('button@1', { label: 'Αγορά' }) }) })
+      proposed.draft.order = [...proposed.draft.order, 'extra']
+      proposed.i18n.en = { ...proposed.i18n.en, x: { '/label': 'Buy' } }
+      return proposed
+    }
+
+    it('offers the button as a change that waits for the section, through the part', () => {
+      const changes = builderAssistantChanges(page(), withNewBanner())
+      const button = changes.find(change => change.id === 'added:x')!
+
+      expect(changes.map(change => change.id)).toContain('added:extra')
+      expect(builderAssistantNeeds(button, changes)?.id).toBe('added:extra')
+      expect(builderAssistantNeeds(button, changes.filter(change => change.id !== 'added:extra'))).toBeUndefined()
+    })
+
+    it('makes the part empty with the section and brings only the buttons that are kept, with their translations', () => {
+      const proposed = withNewBanner()
+      const changes = builderAssistantChanges(page(), proposed)
+
+      const declined = applyBuilderAssistantChanges(page(), proposed, changes.filter(change => change.id !== 'added:x'))
+      expect(declined.draft.sections.extra!.blocks![extras]!.blockOrder ?? []).toEqual([])
+      expect(declined.i18n.en!.x).toBeUndefined()
+
+      const kept = applyBuilderAssistantChanges(page(), proposed, changes)
+      expect(kept.draft.sections.extra!.blocks![extras]!.blockOrder).toEqual(['x'])
+      expect(kept.i18n.en!.x).toEqual({ '/label': 'Buy' })
+    })
+  })
+
   it('lists the nodes the changes touch, for the preview to outline', () => {
     const current = page()
     const proposed = structuredClone(current)

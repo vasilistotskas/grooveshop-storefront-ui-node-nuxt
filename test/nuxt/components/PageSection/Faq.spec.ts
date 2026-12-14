@@ -2,7 +2,12 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import Faq from '~/components/PageSection/Faq.vue'
+import faqSource from '~/components/PageSection/Faq.vue?raw'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+
+/** The component's own texts, as it formats them. */
+const texts = componentTexts(faqSource, 'Faq.vue')
 
 const ITEMS = [
   { question: 'Πόσο κοστίζει η αποστολή;', answer: 'Δωρεάν από 50 €.' },
@@ -35,9 +40,9 @@ describe('PageSection/Faq', () => {
   it('points to the contact page when the answer is not here', async () => {
     const wrapper = await mountFaq()
 
-    expect(wrapper.find('h2').text()).toBe('Συχνές ερωτήσεις')
+    expect(wrapper.find('h2').text()).toBe(texts.t('heading'))
     const help = wrapper.find('h2 + p')
-    expect(help.text()).toBe('Δεν το βρίσκεις; Επικοινώνησε μαζί μας.')
+    expect(help.text()).toBe(texts.t('help', { contact: texts.t('contact') }))
     expect(help.find('a').attributes('href')).toBe('/contact')
   })
 
@@ -46,7 +51,7 @@ describe('PageSection/Faq', () => {
 
     const wrapper = await mountFaq()
 
-    expect(wrapper.find('h2 + p').text()).toBe('Δεν το βρίσκεις; Επικοινώνησε μαζί μας ή ρώτα τον βοηθό αγορών.')
+    expect(wrapper.find('h2 + p').text()).toBe(texts.t('help_chat', { contact: texts.t('contact') }))
   })
 
   it('says the operator\'s own line instead, when there is one', async () => {
@@ -62,15 +67,15 @@ describe('PageSection/Faq', () => {
 
     const link = wrapper.find('h2 + p a')
     expect([link.text(), link.attributes('href')]).toEqual(['Μίλα μαζί μας', '/about'])
-    expect(wrapper.find('h2 + p').text()).toBe('Δεν το βρίσκεις; Μίλα μαζί μας.')
+    expect(wrapper.find('h2 + p').text()).toBe(texts.t('help', { contact: 'Μίλα μαζί μας' }))
   })
 
   it('draws the link as a button once the merchant chooses its look, in the sentence\'s place', async () => {
     const wrapper = await mountFaq({ contactButton: { variant: 'solid' } })
 
     const button = wrapper.findComponent({ name: 'UButton' })
-    expect([button.props('label'), button.props('variant'), button.props('to')]).toEqual(['Επικοινώνησε μαζί μας', 'solid', '/contact'])
-    expect(wrapper.find('h2 + p').text()).toBe('Δεν το βρίσκεις; Επικοινώνησε μαζί μας.')
+    expect([button.props('label'), button.props('variant'), button.props('to')]).toEqual([texts.t('contact'), 'solid', '/contact'])
+    expect(wrapper.find('h2 + p').text()).toBe(texts.t('help', { contact: texts.t('contact') }))
   })
 
   it('draws no sentence while its part is hidden', async () => {
@@ -78,10 +83,9 @@ describe('PageSection/Faq', () => {
 
     const wrapper = await mountFaq({ contactButton: undefined })
 
-    expect(wrapper.find('h2').text()).toBe('Συχνές ερωτήσεις')
+    expect(wrapper.find('h2').text()).toBe(texts.t('heading'))
     expect(wrapper.find('h2 + p').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('Δεν το βρίσκεις')
-    expect(wrapper.text()).not.toContain('βοηθό αγορών')
+    expect(wrapper.text()).not.toContain(texts.t('contact'))
   })
 
   it('marks the link as the section\'s part on the editor\'s preview only', async () => {
