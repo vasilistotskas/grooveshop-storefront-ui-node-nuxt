@@ -85,7 +85,9 @@ describe('PageSection/Faq', () => {
 
     expect(wrapper.find('h2').text()).toBe(texts.t('heading'))
     expect(wrapper.find('h2 + p').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain(texts.t('contact'))
+    for (const fragment of texts.t('help_chat', { contact: '\u0000' }).split('\u0000').map(part => part.trim()).filter(Boolean)) {
+      expect(wrapper.text()).not.toContain(fragment)
+    }
   })
 
   it('marks the link as the section\'s part on the editor\'s preview only', async () => {

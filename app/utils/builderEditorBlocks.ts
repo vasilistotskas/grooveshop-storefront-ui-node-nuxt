@@ -7,6 +7,12 @@
 export function buildEditorBlocks(definitions: readonly BlockDefinition[]): ReadonlyMap<string, BlockDefinition> {
   const byType = new Map(definitions.map(definition => [definition.type, definition]))
   for (const definition of definitions) {
+    for (const [slot, partType] of Object.entries(definition.static)) {
+      const part = byType.get(partType)
+      if (part && Object.keys(part.static).length > 0) {
+        throw new Error(`${definition.type}: the static slot ${slot} holds ${partType}, which has static parts of its own`)
+      }
+    }
     for (const [slot, drawn] of Object.entries(definition.editor.partSettings ?? {})) {
       const partType = definition.static[slot]
       const part = partType ? byType.get(partType) : undefined

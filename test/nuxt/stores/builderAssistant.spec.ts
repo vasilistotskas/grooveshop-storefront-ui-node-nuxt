@@ -329,6 +329,26 @@ describe('keeping and undoing', () => {
     expect(api.callsTo(DRAFT)).toHaveLength(0)
   })
 
+  it('lets go of what goes into an added section when the section is undone, through its part too', async () => {
+    const { assistant } = await open()
+    const extras = 'extra-extras'
+    const proposal = rewritten()
+    const extra = {
+      type: 'cta_banner@5',
+      settings: { heading: 'Νέο' },
+      blocks: { [extras]: { type: 'element_group@1', settings: {}, blocks: { x: { type: 'button@1', settings: { label: 'Αγορά' } } }, blockOrder: ['x'] } },
+      blockOrder: [extras],
+    }
+    const body = { ...proposal, draft: { ...proposal.draft, sections: { ...proposal.draft.sections, extra }, order: [...proposal.draft.order, 'extra'] } }
+    fetchMock.mockResolvedValueOnce(turn([], body))
+    await assistant.ask('Πρόσθεσε', { documentKey: HOME, nodeId: null })
+    expect(assistant.changes.map(change => change.id)).toContain('added:x')
+
+    assistant.undo(['added:extra'])
+
+    expect(assistant.changes.map(change => change.id)).toEqual(['setting:hero:heading'])
+  })
+
   it('draws what keeping would make, over the editor\'s copy, which stays as it is', async () => {
     const { editor, assistant } = await open()
     fetchMock.mockResolvedValueOnce(turn())

@@ -49,6 +49,14 @@ describe('buildEditorBlocks', () => {
       .toThrow(/hero: editor.partSettings.image names "picture", which is not a defined block/)
   })
 
+  it('refuses a slot whose element has static parts of its own: a part inside a part is not handled', () => {
+    const inner = defineBlock({ type: 'inner', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({}) })
+    const nested = defineBlock({ type: 'picture', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({}), static: { badge: 'inner' } })
+
+    expect(() => buildEditorBlocks([inner, nested, host({})]))
+      .toThrow(/hero: the static slot image holds picture, which has static parts of its own/)
+  })
+
   it('accepts every real block of this build', () => {
     const built = buildEditorBlocks(realBlocks)
 

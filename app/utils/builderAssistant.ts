@@ -394,6 +394,27 @@ export function builderAssistantNeeds(change: BuilderAssistantChange, changes: r
 }
 
 /**
+ * `ids` and every change that waits, however far down, for an addition among
+ * them: declining a section declines what goes into it (its children, and what
+ * is put under its static parts), which has nowhere to go without it.
+ */
+export function builderAssistantWithDependents(ids: readonly string[], changes: readonly BuilderAssistantChange[]): string[] {
+  const all = new Set(ids)
+  for (let grew = true; grew;) {
+    grew = false
+    for (const change of changes) {
+      if (all.has(change.id) || (change.kind !== 'added' && change.kind !== 'moved')) continue
+      const holder = change.section ?? change.parentId
+      if (holder !== undefined && all.has(`added:${holder}`)) {
+        all.add(change.id)
+        grew = true
+      }
+    }
+  }
+  return [...all]
+}
+
+/**
  * The changes inside what the ask was about: the node and everything below it
  * (in the document as sent, and in what the assistant answered, which holds
  * the nodes it added), or every change when none was selected. The gateway
