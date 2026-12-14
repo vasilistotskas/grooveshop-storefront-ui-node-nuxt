@@ -171,7 +171,7 @@ describe('ekfyseosfyteias contact_panel', () => {
     const props = { ...PROPS, primaryButton: { nodeId: 'contact-primaryButton' } }
     const OnCanvas = defineComponent({
       setup() {
-        provideBuilderPartMark()
+        provideBuilderMark()
         return () => h(ContactPanel, props)
       },
     })

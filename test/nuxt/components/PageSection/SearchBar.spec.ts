@@ -57,7 +57,7 @@ describe('PageSection/SearchBar', () => {
     const props = { search: { nodeId: 'bar-search' } }
     const OnCanvas = defineComponent({
       setup() {
-        provideBuilderPartMark()
+        provideBuilderMark()
         return () => h(SearchBar, props)
       },
     })

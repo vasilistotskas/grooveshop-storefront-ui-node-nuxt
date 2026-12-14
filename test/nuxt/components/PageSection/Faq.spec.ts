@@ -88,7 +88,7 @@ describe('PageSection/Faq', () => {
     const props = { items: ITEMS, contactButton: { nodeId: 'faq-contactButton' } }
     const OnCanvas = defineComponent({
       setup() {
-        provideBuilderPartMark()
+        provideBuilderMark()
         return () => h(Faq, props)
       },
     })
