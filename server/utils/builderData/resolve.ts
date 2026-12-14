@@ -82,5 +82,5 @@ export async function resolveBuilderData(
   const sites = dataSites(document, builderBlocks)
   return sites.length === 0
     ? { document, issues: [] }
-    : applyData(document, builderBlocks, await readData({ tenantHost: requestTenantHost(event), locale: requestLocale(event), ...(staffHeaders && { staffHeaders }), ...(shareToken && { shareToken }) }, planData(sites), storeFeatureOf(event)), { keepHidden })
+    : applyData(document, builderBlocks, await readData({ tenantHost: requestTenantHost(event), locale: requestLocale(event), builderEpoch: await builderEpochOf(event) ?? '', ...(staffHeaders && { staffHeaders }), ...(shareToken && { shareToken }) }, planData(sites), storeFeatureOf(event)), { keepHidden })
 }

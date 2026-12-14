@@ -1,6 +1,7 @@
 import { defineCachedFunction } from 'nitropack/runtime'
 import type { RequestEvent } from 'nuxt/server'
 
+import { builderEpochOf } from './builderDocumentPurge'
 import { dataCacheKey, readLinkSlugs } from './builderData/loaders'
 
 /**
@@ -36,10 +37,11 @@ export const readPublishedTargets = defineCachedFunction(
 export async function readLinkTargets(event: RequestEvent, refs: readonly BuilderLinkRef[]): Promise<LinkTargets> {
   const tenantHost = requestTenantHost(event)
   const locale = requestLocale(event)
+  const builderEpoch = await builderEpochOf(event) ?? ''
   const namesPublished = refs.some(({ kind }) => kind === 'page' || kind === 'contentPage')
   const published = namesPublished ? await readPublishedTargets(tenantHost, locale) : undefined
   return {
-    slugs: await linkSlugs(tenantHost, locale, refs),
+    slugs: await linkSlugs(tenantHost, locale, builderEpoch, refs),
     published: {
       pages: new Set(published?.pages),
       contentPages: new Set(published?.contentPages),
@@ -58,6 +60,7 @@ export async function readLinkTargets(event: RequestEvent, refs: readonly Builde
 async function linkSlugs(
   tenantHost: string,
   locale: string,
+  builderEpoch: string,
   refs: readonly BuilderLinkRef[],
 ): Promise<LinkTargets['slugs']> {
   const wanted: Record<LinkSlugKind, number[]> = { product: [], category: [], blogPost: [], blogCategory: [] }
@@ -72,7 +75,7 @@ async function linkSlugs(
       const ids = [...new Set(wanted[kind])].sort((a, b) => a - b).slice(from, from + LINK_TARGETS_MAX_IDS)
       return ids.length ? [[kind, ids.join(',')]] : []
     }))
-    return readLinkSlugs(tenantHost, locale, query)
+    return readLinkSlugs(tenantHost, locale, builderEpoch, query)
   }))
   const slugsOf = (kind: LinkSlugKind): ReadonlyMap<number, string> =>
     new Map(answers.flatMap(answer => Object.entries(answer[kind] ?? {}).map(([id, slug]) => [Number(id), slug] as const)))

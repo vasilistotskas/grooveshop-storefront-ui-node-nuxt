@@ -200,7 +200,19 @@ export function defineCachedFunction<T, Args extends unknown[]>(
   fn: (...args: Args) => T | Promise<T>,
   options: CacheOptions = {},
 ): (...args: Args) => Promise<T> {
-  const wrapped = async (...args: Args) => fn(...args)
+  // Nitro's one in-flight call per key (`pending` in nitropack
+  // `runtime/internal/cache.mjs`): a caller of a key that is being read
+  // joins that read instead of starting its own. Nothing is stored.
+  const pending = new Map<string, Promise<T>>()
+  const wrapped = async (...args: Args) => {
+    if (!options.getKey) return fn(...args)
+    const key = await options.getKey(...args)
+    const joined = pending.get(key)
+    if (joined) return joined
+    const reading = Promise.resolve(fn(...args)).finally(() => pending.delete(key))
+    pending.set(key, reading)
+    return reading
+  }
   cacheOptions.set(wrapped, options)
   return wrapped
 }

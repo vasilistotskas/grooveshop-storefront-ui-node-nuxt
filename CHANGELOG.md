@@ -1,3 +1,10 @@
+## [3.383.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.383.0...v3.383.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **builder:** data references name only loadable records, and record reads never join a pre-purge read ([#639](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/639)) ([0b1b995](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/0b1b995cf44fd396e9ba5fe8ecf3304faf3fb78c))
+
 # [3.383.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.382.1...v3.383.0) (2026-12-14)
 
 

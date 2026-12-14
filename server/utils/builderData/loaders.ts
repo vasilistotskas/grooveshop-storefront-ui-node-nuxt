@@ -10,6 +10,8 @@ import type { DjangoQuery } from './queries'
 export interface LoaderContext {
   tenantHost: string
   locale: string
+  /** The store's builder epoch as the request started (`builderEpochOf`): it keys every read, so a read never joins one begun before a purge. */
+  builderEpoch: string
   /** The editor's preview alone (`BuilderReadOptions`): the media loader then reads any asset of the library, uncached. */
   staffHeaders?: Readonly<Record<string, string>>
   /** A share link alone (`BuilderReadOptions`): the media loader then reads the assets the link's documents use, uncached. */
@@ -25,6 +27,19 @@ export interface LoaderContext {
  */
 export function dataCacheKey(tenantHost: string, locale: string, asked: string): string {
   return hashedCacheKey(`${tenantHost}:${locale}:e${tenantConfigEpoch(tenantHost)}:${asked}`)
+}
+
+/**
+ * The key of a cached read of RECORDS, which a builder purge drops
+ * (`builderRecordDataMatchers`): `dataCacheKey` plus the store's builder
+ * epoch as the reading request started. Nitro shares one in-flight call of a
+ * cached function between callers of one key, so without the epoch a render
+ * that starts after a purge could join a read begun before it and store a
+ * page of the old records. A render in flight at the purge keeps its old epoch
+ * (and the guard that stops it storing its page, `watchBuilderEpoch`).
+ */
+export function recordCacheKey(tenantHost: string, locale: string, builderEpoch: string, asked: string): string {
+  return dataCacheKey(tenantHost, locale, `b${builderEpoch}:${asked}`)
 }
 
 /**
@@ -48,7 +63,7 @@ export function cachedRead<Schema extends z.ZodType>(
   { localized = true, localeKey = 'languageCode' }: { localized?: boolean, localeKey?: string } = {},
 ) {
   return defineCachedFunction(
-    async (tenantHost: string, locale: string, query: DjangoQuery): Promise<z.output<Schema>> => {
+    async (tenantHost: string, locale: string, _builderEpoch: string, query: DjangoQuery): Promise<z.output<Schema>> => {
       const response = await backendFetchFor({ tenantHost, locale })(`${useRuntimeConfig().apiBaseUrl}${path}`, {
         method: 'GET',
         query: localized ? { ...query, [localeKey]: locale } : query,
@@ -59,8 +74,8 @@ export function cachedRead<Schema extends z.ZodType>(
       name,
       maxAge: DATA_CACHE_SECONDS,
       swr: false,
-      getKey: (tenantHost: string, locale: string, query: DjangoQuery) =>
-        dataCacheKey(tenantHost, locale, JSON.stringify(Object.entries(query).sort(([a], [b]) => a < b ? -1 : 1))),
+      getKey: (tenantHost: string, locale: string, builderEpoch: string, query: DjangoQuery) =>
+        recordCacheKey(tenantHost, locale, builderEpoch, JSON.stringify(Object.entries(query).sort(([a], [b]) => a < b ? -1 : 1))),
     },
   )
 }
@@ -123,15 +138,15 @@ async function readByIds<Item>(
  * generated schemas, as the storefront's own routes do.
  */
 export const RECORD_LOADERS: { [Kind in DataRecordKind]: (context: LoaderContext, ids: readonly number[]) => Promise<DataRecords[Kind][]> } = {
-  product: ({ tenantHost, locale }, ids) => readByIds(query => readProducts(tenantHost, locale, query), ids),
-  blogPost: ({ tenantHost, locale }, ids) => readByIds(query => readBlogPosts(tenantHost, locale, query), ids),
-  category: ({ tenantHost, locale }, ids) => readByIds(query => readCategories(tenantHost, locale, query), ids),
-  blogCategory: ({ tenantHost, locale }, ids) => readByIds(query => readBlogCategories(tenantHost, locale, query), ids),
+  product: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readProducts(tenantHost, locale, builderEpoch, query), ids),
+  blogPost: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readBlogPosts(tenantHost, locale, builderEpoch, query), ids),
+  category: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readCategories(tenantHost, locale, builderEpoch, query), ids),
+  blogCategory: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readBlogCategories(tenantHost, locale, builderEpoch, query), ids),
   media: (context, ids) => readByIds(
     (query) => {
       if (context.staffHeaders) return readStaffMedia(context, query)
       if (context.shareToken) return readSharedMedia(context, query)
-      return readMedia(context.tenantHost, context.locale, query)
+      return readMedia(context.tenantHost, context.locale, context.builderEpoch, query)
     },
     ids,
     mediaQueries,
@@ -146,24 +161,24 @@ const answerOf = <Item>({ results, count }: { results: Item[], count: number }):
  * in all.
  */
 export const QUERY_LOADERS: { [Source in DataSource]: (context: LoaderContext, descriptor: unknown) => Promise<QueryAnswer<DataItems[Source]>> } = {
-  product: async ({ tenantHost, locale }, descriptor) => answerOf(await readProducts(tenantHost, locale, productQuery(descriptor))),
-  blogPost: async ({ tenantHost, locale }, descriptor) => answerOf(await readBlogPosts(tenantHost, locale, blogPostQuery(descriptor))),
-  category: async ({ tenantHost, locale }, descriptor) => {
+  product: async ({ tenantHost, locale, builderEpoch }, descriptor) => answerOf(await readProducts(tenantHost, locale, builderEpoch, productQuery(descriptor))),
+  blogPost: async ({ tenantHost, locale, builderEpoch }, descriptor) => answerOf(await readBlogPosts(tenantHost, locale, builderEpoch, blogPostQuery(descriptor))),
+  category: async ({ tenantHost, locale, builderEpoch }, descriptor) => {
     const query = categoryQuery(descriptor)
-    const answer = answerOf(await readCategories(tenantHost, locale, query))
+    const answer = answerOf(await readCategories(tenantHost, locale, builderEpoch, query))
     // A catalogue hung under ONE root offers no choice at its top level: the
     // band would draw a single tile whose only job is to open the tree. Its
     // children are what the merchant means by "shop by category", so they are
     // listed instead; with two or more roots the roots are the choice.
     const [only] = answer.items
     if (query.isRoot !== true || answer.total !== 1 || !only) return answer
-    const children = answerOf(await readCategories(tenantHost, locale, { parent: only.id, pageSize: query.pageSize ?? DATA_LIMITS.maxQueryLimit }))
+    const children = answerOf(await readCategories(tenantHost, locale, builderEpoch, { parent: only.id, pageSize: query.pageSize ?? DATA_LIMITS.maxQueryLimit }))
     return children.items.length > 0 ? children : answer
   },
-  blogCategory: async ({ tenantHost, locale }, descriptor) => answerOf(await readBlogCategories(tenantHost, locale, blogCategoryQuery(descriptor))),
+  blogCategory: async ({ tenantHost, locale, builderEpoch }, descriptor) => answerOf(await readBlogCategories(tenantHost, locale, builderEpoch, blogCategoryQuery(descriptor))),
   // The offers endpoint has no page size: every live offer, of which the descriptor keeps the first.
-  promotion: async ({ tenantHost, locale }, descriptor) => {
-    const offers = await readPromotions(tenantHost, locale, {})
+  promotion: async ({ tenantHost, locale, builderEpoch }, descriptor) => {
+    const offers = await readPromotions(tenantHost, locale, builderEpoch, {})
     return { items: offers.slice(0, promotionLimit(descriptor)), total: offers.length }
   },
 }
