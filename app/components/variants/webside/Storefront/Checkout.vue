@@ -399,6 +399,7 @@ useSeoMeta({
             :quote="quote"
             :quoted-for="quotedFor"
             :quote-refusal="quoteRefusal"
+            :include-shipping="currentStep >= 1 && Boolean(formState.shippingMethod)"
             :shipping-summary="shippingSummary"
             @retry-quote="retryQuote"
           >

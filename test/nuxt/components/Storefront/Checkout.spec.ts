@@ -410,7 +410,11 @@ describe('Place order (webside)', () => {
   /** The summary renders its slots, so the button and the consent show. */
   const SidebarStub = defineComponent({
     name: 'WebsideCheckoutSidebar',
-    setup: (_props, { slots }) => () => h('div', { 'data-sidebar': '' }, slots.button?.()),
+    props: { includeShipping: { type: Boolean, default: false } },
+    setup: (props, { slots }) => () => h('div', {
+      'data-sidebar': '',
+      'data-include-shipping': String(props.includeShipping),
+    }, slots.button?.()),
   })
 
   async function mountOnStep(index: number) {
@@ -431,6 +435,18 @@ describe('Place order (webside)', () => {
 
   const cta = (wrapper: VueWrapper) => wrapper.get('[data-testid="checkout-sidebar-cta"]')
   const consent = (wrapper: VueWrapper) => wrapper.find('[data-sidebar] [role="checkbox"]')
+
+  it('hands includeShipping to the sidebar only once a delivery method is chosen on step 1 or 2', async () => {
+    const step0 = await mountOnStep(0)
+    expect(step0.get('[data-sidebar]').attributes('data-include-shipping')).toBe('false')
+
+    const step1 = await mountOnStep(1)
+    expect(step1.get('[data-sidebar]').attributes('data-include-shipping')).toBe('false')
+
+    form.shippingMethod = 'home_delivery'
+    await flushPromises()
+    expect(step1.get('[data-sidebar]').attributes('data-include-shipping')).toBe('true')
+  })
 
   it('draws the terms consent right above Place order', async () => {
     const wrapper = await mountOnStep(2)
