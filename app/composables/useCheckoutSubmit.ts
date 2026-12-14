@@ -81,7 +81,10 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   const openaiPixel = useOpenAIPixel()
   const ga4 = useGA4()
   const googleAds = useGoogleAds()
+  const { getPaymentMethodName } = usePaymentMethod()
   const cookieControl = useCookieControl()
+  let shippingInfoTracked = false
+  let paymentInfoTracked = false
   const metaEventIds = reactive<{
     initiateCheckout?: string
     addPaymentInfo?: string
@@ -131,6 +134,25 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   // A failure that stops the checkout stays on the page until the shopper
   // acts again: a toast times out, and a shopper who looked away would not
   // know why «Pay» did nothing (`<ApiErrorAlert>` on the checkout page).
+  const CHECKOUT_STEP_NAMES: Record<CheckoutStep, string> = {
+    [CHECKOUT_STEP.details]: 'details',
+    [CHECKOUT_STEP.delivery]: 'delivery',
+    [CHECKOUT_STEP.payment]: 'payment',
+  }
+  const trackCheckoutFailure = (code: string | undefined) => {
+    try {
+      ga4.trackCheckoutError({
+        error_code: code || 'unknown',
+        step: CHECKOUT_STEP_NAMES[currentStep.value as CheckoutStep] ?? 'payment',
+      })
+    }
+    catch (pixelErr) {
+      log.warn(
+        'checkout:ga4CheckoutError',
+        String((pixelErr as Error)?.message ?? pixelErr),
+      )
+    }
+  }
   const submitError = ref<DescribedApiError | null>(null)
   const failCheckout = (failure: { title: string, description?: string, code?: string, requestId?: string }) => {
     submitError.value = {
@@ -141,9 +163,12 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       fieldErrors: [],
       serverFault: false,
     }
+    trackCheckoutFailure(failure.code)
   }
   const failCheckoutWith = (error: unknown, options: DescribeApiErrorOptions) => {
-    submitError.value = describeApiError(error, options)
+    const described = describeApiError(error, options)
+    submitError.value = described
+    trackCheckoutFailure(described.code)
   }
 
   // Stock error state
@@ -303,6 +328,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         failCheckout({
           title: t('form.submit.error.general'),
           description: t('form.submit.error.max_retries'),
+          code: errorInfo.code,
+          requestId: errorInfo.requestId,
         })
         return
       }
@@ -664,6 +691,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
               show: true,
               failedItems: e.failedItems as FailedStockItem[],
             }
+            trackCheckoutFailure(e.code)
 
             // Scroll to top to show the error alert
             if (import.meta.client) {
@@ -752,9 +780,11 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       // Step 3: the settlement says whether money is taken here (the
       // same flag the template reads), the provider only picks the path.
       if (!isOnlinePayment.value) {
+        trackGa4PaymentInfo()
         await handleOfflinePaymentFlow()
       }
       else if (isStripePayment.value || isVivaWalletPayment.value) {
+        trackGa4PaymentInfo()
         await handleOnlinePaymentFlow()
       }
       else {
@@ -814,6 +844,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   const backToForm = async () => {
     createdOrder.value = null
     selectedPayWay.value = null
+    paymentInfoTracked = false
     // Drop the idempotency key so a resubmit places a fresh order
     // instead of replaying the abandoned one.
     // Release any held reservations and resync the cart. Django clears
@@ -859,18 +890,67 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     giftCards.value = giftCards.value.filter(card => card.code !== code)
   }
 
+  const trackGa4PaymentInfo = () => {
+    if (paymentInfoTracked) return
+    try {
+      const paymentType = selectedPayWay.value?.key
+        ? getPaymentMethodName(selectedPayWay.value.key)
+        : undefined
+      ga4.trackAddPaymentInfo({
+        currency: cart.value?.currency ?? tenantStore.defaultCurrency,
+        value: Number(cart.value?.totalPrice ?? 0),
+        coupon: cart.value?.appliedCouponCodes?.length
+          ? cart.value.appliedCouponCodes.join(',')
+          : undefined,
+        payment_type: paymentType,
+        items: cartGa4Items(cart.value, $i18n.locale.value),
+      })
+      paymentInfoTracked = true
+    }
+    catch (pixelErr) {
+      log.warn(
+        'checkout:ga4AddPaymentInfo',
+        String((pixelErr as Error)?.message ?? pixelErr),
+      )
+    }
+  }
+
   const nextStep = async () => {
     if (currentStep.value < 2) {
+      const leavingStep = currentStep.value
       // Leaving a step means it validated: any server errors it was
       // showing are answered.
       const { [currentStep.value as CheckoutStep]: _answered, ...unanswered } = stepErrors.value
       stepErrors.value = unanswered
       currentStep.value++
-      // Meta Pixel: AddPaymentInfo, GA4: add_payment_info and the Google
-      // Ads add-payment-info conversion all fire
-      // once when the customer enters the payment step. Browser-only
-      // events (no server-side dedup); the Meta composable mints its
-      // own eventID.
+
+      // GA4: add_shipping_info fires once when leaving the delivery step
+      // with a method chosen, carrying the label the shopper saw.
+      if (leavingStep === CHECKOUT_STEP.delivery && !shippingInfoTracked && formState.shippingMethod) {
+        try {
+          ga4.trackAddShippingInfo({
+            currency: cart.value?.currency ?? tenantStore.defaultCurrency,
+            value: Number(cart.value?.totalPrice ?? 0),
+            coupon: cart.value?.appliedCouponCodes?.length
+              ? cart.value.appliedCouponCodes.join(',')
+              : undefined,
+            shipping_tier: shippingMethodLabel(formState.shippingMethod, t),
+            items: cartGa4Items(cart.value, $i18n.locale.value),
+          })
+          shippingInfoTracked = true
+        }
+        catch (pixelErr) {
+          log.warn(
+            'checkout:ga4AddShippingInfo',
+            String((pixelErr as Error)?.message ?? pixelErr),
+          )
+        }
+      }
+
+      // Meta Pixel: AddPaymentInfo, TikTok: AddPaymentInfo and the Google
+      // Ads add-payment-info conversion fire once when entering the
+      // payment step. GA4's add_payment_info fires on payment submit
+      // (`onSubmit`) once the shopper has chosen and submitted a method.
       if (currentStep.value === 2 && !metaEventIds.addPaymentInfo) {
         try {
           const value = Number(cart.value?.totalPrice ?? 0)
@@ -893,13 +973,6 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
           })
 
           googleAds.trackAddPaymentInfo({ currency, value })
-
-          ga4.trackAddPaymentInfo({
-            currency,
-            value,
-            payment_type: selectedPayWay.value?.providerCode || undefined,
-            items: cartGa4Items(cart.value),
-          })
         }
         catch (pixelErr) {
           log.warn(
@@ -957,7 +1030,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         coupon: cart.value?.appliedCouponCodes?.length
           ? cart.value.appliedCouponCodes.join(',')
           : undefined,
-        items: cartGa4Items(cart.value),
+        items: cartGa4Items(cart.value, $i18n.locale.value),
       })
     }
     catch (pixelErr) {

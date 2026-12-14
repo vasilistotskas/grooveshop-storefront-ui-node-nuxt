@@ -53,7 +53,13 @@ mockNuxtImport('useMetaPixel', () => () => ({ newEventId: () => 'e', trackInitia
 mockNuxtImport('useTikTokPixel', () => () => ({ trackInitiateCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() }))
 mockNuxtImport('useOpenAIPixel', () => () => ({ trackCheckoutStarted: vi.fn() }))
 mockNuxtImport('useGoogleAds', () => () => ({ trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() }))
-mockNuxtImport('useGA4', () => () => ({ trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() }))
+const ga4Spies = vi.hoisted(() => ({
+  trackBeginCheckout: vi.fn(),
+  trackAddShippingInfo: vi.fn(),
+  trackAddPaymentInfo: vi.fn(),
+  trackCheckoutError: vi.fn(),
+}))
+mockNuxtImport('useGA4', () => () => ga4Spies)
 // The quote the page shows and the order is placed at (its own spec is
 // `useCheckoutQuote.spec.ts`).
 const QUOTE = await vi.hoisted(async () => (await import('~~/test/fixtures/checkoutQuote')).makeCartQuote())
@@ -215,5 +221,23 @@ describe.each([
     const alert = wrapper.get('[role="alert"]')
     expect(alert.text()).toContain(t('form.submit.error.total_changed'))
     expect(alert.text()).toContain(t('form.submit.error.total_changed_description', { total: useNuxtApp().$i18n.n(71.4, 'currency') }))
+  })
+
+  it('reports add_shipping_info on leaving delivery, add_payment_info on submit, and checkout_error on refusal', async () => {
+    await placeOrder({
+      detail: 'Το προϊόν «Μπλούζα» δεν διατίθεται πια.',
+      code: 'product_unavailable',
+    })
+
+    expect(ga4Spies.trackAddShippingInfo).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      shipping_tier: t('shipping.method.home_delivery.label'),
+    }))
+    expect(ga4Spies.trackAddPaymentInfo).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      payment_type: t('payment_methods.PAY_ON_DELIVERY'),
+    }))
+    expect(ga4Spies.trackCheckoutError).toHaveBeenCalledExactlyOnceWith({
+      error_code: 'product_unavailable',
+      step: 'payment',
+    })
   })
 })
