@@ -409,7 +409,7 @@ describe.each(trees(BlogAuthor, WebsideBlogAuthor))('og:image of the author page
     expect(og.alt).toBe('Mike Ganos')
   })
 
-  it('states no alt when the author has no photo, so the store\'s logo keeps its own', async () => {
+  it('states no alt of its own when the author has no photo', async () => {
     author.data.value = makeAuthor({ user: { ...photo, mainImagePath: '', mainImageWidth: null, mainImageHeight: null } })
 
     const og = await ogMeta()

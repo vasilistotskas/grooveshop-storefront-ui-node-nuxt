@@ -185,7 +185,7 @@ describe('Storefront/BlogCategory', () => {
       expect(og.alt).toBe('Οδηγοί αγοράς')
     })
 
-    it('states no alt when the category has no image, so the store\'s logo keeps its own', async () => {
+    it('states no alt of its own when the category has no image', async () => {
       const og = await ogMeta({ ...CATEGORY, mainImagePath: '' })
 
       expect(og.alt).toBeNull()

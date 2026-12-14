@@ -416,8 +416,11 @@ describe('Storefront/Cart (webside)', () => {
 
   describe('the checkout button and the phone bar', () => {
     const bar = (wrapper: VueWrapper) => wrapper.find('[data-dock="bar"]')
-    const summaryButton = (wrapper: VueWrapper, label: string) =>
-      wrapper.findAll('a').find(link => link.text() === label && !bar(wrapper).element?.contains(link.element))
+    const summaryButton = (wrapper: VueWrapper, label: string) => {
+      const dock = bar(wrapper)
+      return wrapper.findAll('a').find(link =>
+        link.text() === label && !(dock.exists() && dock.element.contains(link.element)))
+    }
 
     it('fills the summary\'s checkout button with the store\'s accent', async () => {
       const wrapper = await mountWebside()
