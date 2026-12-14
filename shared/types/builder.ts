@@ -22,7 +22,7 @@ export type SectionColorScheme = (typeof SECTION_COLOR_SCHEMES)[number]
  * catalogue states it per setting pointer (`data`).
  */
 export type DataDeclaration
-  = | { field: 'ref', kind: BlockRefKind, onMissing: DataMissing }
+  = | { field: 'ref', kind: DataRecordKind, onMissing: DataMissing }
     | { field: 'query', source: DataSource, onEmpty: DataMissing, maxLimit: number }
 
 /** A record a link points at: a numeric id for a product, category, blog post or blog category, a page type or a slug for a page or a content page. */

@@ -9,15 +9,6 @@
     "deps": []
   },
   {
-    "name": "a page ref is named by its key",
-    "declaration": { "field": "ref", "kind": "page", "onMissing": "hide" },
-    "value": "about",
-    "valid": true,
-    "issues": [],
-    "refs": [["page", "about"]],
-    "deps": []
-  },
-  {
     "name": "a media ref",
     "declaration": { "field": "ref", "kind": "media", "onMissing": "empty" },
     "value": 3,
@@ -30,15 +21,6 @@
     "name": "a product ref is a number, not text",
     "declaration": { "field": "ref", "kind": "product", "onMissing": "empty" },
     "value": "7",
-    "valid": false,
-    "issues": [{ "path": "", "code": "invalid_data_value" }],
-    "refs": [],
-    "deps": []
-  },
-  {
-    "name": "a page ref is a key, not a number",
-    "declaration": { "field": "ref", "kind": "page", "onMissing": "hide" },
-    "value": 3,
     "valid": false,
     "issues": [{ "path": "", "code": "invalid_data_value" }],
     "refs": [],

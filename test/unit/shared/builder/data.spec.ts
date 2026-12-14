@@ -64,17 +64,17 @@ describe('builderField.query', () => {
 })
 
 describe('builderField.ref', () => {
-  it('stores a numeric id, or a key for a page', () => {
+  it('stores a numeric id', () => {
     expect(builderField.ref('product', { onMissing: 'empty' }).safeParse(7).success).toBe(true)
     expect(builderField.ref('product', { onMissing: 'empty' }).safeParse('7').success).toBe(false)
     expect(builderField.ref('product', { onMissing: 'empty' }).safeParse(0).success).toBe(false)
-    expect(builderField.ref('page', { onMissing: 'hide' }).safeParse('about').success).toBe(true)
-    expect(builderField.ref('page', { onMissing: 'hide' }).safeParse(3).success).toBe(false)
     expect(builderField.ref('media', { onMissing: 'empty' }).safeParse(3).success).toBe(true)
   })
 
-  it('refuses a kind that is not a record', () => {
-    expect(() => builderField.ref('order' as never, { onMissing: 'hide' })).toThrow(/not a record kind/)
+  it('refuses a kind the page cannot load, a reference block settings declare in refs', () => {
+    for (const kind of ['order', 'page', 'contentPage', 'topic']) {
+      expect(() => builderField.ref(kind as never, { onMissing: 'hide' })).toThrow(/not a kind the page loads/)
+    }
   })
 })
 

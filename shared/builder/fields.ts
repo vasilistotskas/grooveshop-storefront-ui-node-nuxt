@@ -1,7 +1,8 @@
 import * as z from 'zod'
 
-import { BLOCK_REF_KINDS, DATA_LIMITS, DATA_SCHEMA_MARKER, LINK_ROUTES, LINK_SCHEMA_MARKER, SECTION_COLOR_SCHEMES } from '../constants/builder'
-import type { BlockRefKind, DataDeclaration, DataMissing, DataSource } from '../types/builder'
+import { DATA_LIMITS, DATA_RECORD_KINDS, DATA_SCHEMA_MARKER, LINK_ROUTES, LINK_SCHEMA_MARKER, SECTION_COLOR_SCHEMES } from '../constants/builder'
+import type { DataDeclaration, DataMissing, DataRecordKind, DataSource } from '../types/builder'
+import { isDataRecordKind } from './data'
 import { DATA_DESCRIPTORS } from './dataSources'
 import { BUILDER_ICONS } from './icons'
 import { recordId } from './recordId'
@@ -53,18 +54,19 @@ const link = () => z.union([
 /**
  * A setting that names ONE record by id (`ref`) and what the page does when
  * the record is gone: `hide` leaves the node that holds it out, `empty` hands
- * its component a `missing` status to draw its own empty state. A page and a
- * content page are named by their key; every other kind by a numeric id.
+ * its component a `missing` status to draw its own empty state. Only a kind the page
+ * loads by id (`DATA_RECORD_KINDS`) can be named; a reference to any other
+ * (a page, a content page, a topic) is a `refs` entry of the block, which
+ * Django checks but the page never loads.
  * The marker lets `defineBlock` list every data setting of a block (`data`),
  * so Django checks the record exists and the storefront resolves it.
  */
-function ref(kind: BlockRefKind, { onMissing }: { onMissing: DataMissing }) {
-  if (!BLOCK_REF_KINDS.includes(kind)) {
-    throw new Error(`builderField.ref: "${kind}" is not a record kind`)
+function ref(kind: DataRecordKind, { onMissing }: { onMissing: DataMissing }) {
+  if (!isDataRecordKind(kind)) {
+    throw new Error(`builderField.ref: "${kind}" is not a kind the page loads (${DATA_RECORD_KINDS.join(', ')}); a block that needs another declares it in \`refs\``)
   }
-  const value = kind === 'page' || kind === 'contentPage' ? z.string().min(1).max(64) : recordId()
   const declaration: DataDeclaration = { field: 'ref', kind, onMissing }
-  return value.meta({ [DATA_SCHEMA_MARKER]: declaration })
+  return recordId().meta({ [DATA_SCHEMA_MARKER]: declaration })
 }
 
 /**
