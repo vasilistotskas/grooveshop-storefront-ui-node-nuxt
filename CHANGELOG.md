@@ -1,3 +1,10 @@
+# [3.383.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.382.1...v3.383.0) (2026-12-14)
+
+
+### Features
+
+* **builder:** What's new in the page editor, the launch entries and the entry checks ([#638](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/638)) ([ae25ffd](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ae25ffd65b15c7d553d9d86591ac894c6e9f98d7)), closes [#633](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/633)
+
 ## [3.382.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.382.0...v3.382.1) (2026-12-13)
 
 
