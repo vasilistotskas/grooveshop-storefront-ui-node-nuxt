@@ -185,7 +185,9 @@ export function acceptedQuoteOf(quote: Pick<CheckoutQuote, 'expectedTotal' | 'ca
 /**
  * The payment step's final button label (EU Directive 2011/83 art. 8(2)):
  * names the amount to pay for an online payment once the quote has one,
- * otherwise `place_order` ("Order with obligation to pay").
+ * otherwise `place_order` ("Buy now"). The Commission's guidance on the
+ * Directive names "buy now", "pay now" and "confirm purchase" as
+ * unambiguous, and "order now" or "confirm" as likely not.
  */
 export function paymentOrderCtaLabel(
   isOnlinePayment: boolean,

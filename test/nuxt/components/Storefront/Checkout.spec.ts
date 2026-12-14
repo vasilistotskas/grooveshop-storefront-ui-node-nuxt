@@ -215,10 +215,10 @@ describe('Checkout page (default)', () => {
       expect(cta(wrapper).text()).toBe(t(label))
     })
 
-    it('places the order with obligation to pay when payment happens off-line', async () => {
+    it('says buy now when payment happens off-line', async () => {
       const wrapper = await mountOnStep(2, { payWay: 3, online: false })
 
-      expect(t('place_order')).toBe('Παραγγελία με υποχρέωση πληρωμής')
+      expect(t('place_order')).toBe('Αγορά τώρα')
       expect(cta(wrapper).text()).toBe(t('place_order'))
     })
 
@@ -445,7 +445,7 @@ describe('Place order (webside)', () => {
     expect(notice.element.compareDocumentPosition(cta(wrapper).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('says order with obligation to pay when payment happens off-line', async () => {
+  it('says buy now when payment happens off-line', async () => {
     const wrapper = await mountOnStep(2, { online: false })
 
     expect(cta(wrapper).text()).toBe(t('place_order'))
