@@ -5,8 +5,9 @@ import { makeWithdrawal, makeWithdrawalEligibility } from '~~/test/fixtures/with
 
 /**
  * The withdrawal flow's state. The `key` is what keeps a partial withdrawal
- * from being recorded twice: one per confirmation step, the same on every
- * retry and double tap, a new one once the shopper went back.
+ * from being recorded twice: made for what the statement says, the same on
+ * every retry, double tap and return to the same statement, a new one once
+ * it says something else.
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
@@ -90,15 +91,28 @@ describe('useWithdrawal', () => {
     expect(sent().map(body => body.key)).toEqual([flow.key.value, flow.key.value])
   })
 
-  it('makes a new key after the shopper went back', async () => {
+  it('keeps the key when the shopper goes back and sends the same statement after a lost answer', async () => {
+    api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: failWith(502) })
+    const flow = await guestAtConfirmation()
+    await flow.confirm()
+    const first = flow.key.value
+
+    flow.back()
+    flow.review({ ...DETAILS, lines: DETAILS.lines.map(line => ({ ...line })) })
+    await flow.confirm()
+
+    expect(sent().map(body => body.key)).toEqual([first, first])
+  })
+
+  it('makes a new key for a statement that says something else', async () => {
     const flow = await guestAtConfirmation()
     const first = flow.key.value
 
     flow.back()
-    expect(flow.key.value).toBeNull()
-    flow.review(DETAILS)
+    flow.review({ ...DETAILS, lines: [{ ...DETAILS.lines[0]!, quantity: 1 }] })
     await flow.confirm()
 
+    expect(sent()[0]!.key).toMatch(UUID)
     expect(sent()[0]!.key).not.toBe(first)
   })
 

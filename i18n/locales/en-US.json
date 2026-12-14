@@ -554,6 +554,7 @@
   "withdrawal": {
     "entry": "Withdraw from contract here",
     "confirm": "Confirm withdrawal",
-    "notice": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages and, for an account's order, from the order's page."
+    "notice": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages and, for an account's order, from the order's page.",
+    "notice_no_accounts": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages."
   }
 }

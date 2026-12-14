@@ -40,7 +40,7 @@ describe('POST /api/orders/withdrawal', () => {
   })
 
   it('forwards a signed-in owner\'s token, with no email', async () => {
-    testSession.set({ secure: { accessToken: 'knox-1' } })
+    testSession.set({ user: { id: 9 }, secure: { accessToken: 'knox-1' } })
     backend.reply(jsonResponse(makeWithdrawal(), 201))
     const { email: _email, ...owned } = STATEMENT
 
@@ -48,6 +48,24 @@ describe('POST /api/orders/withdrawal', () => {
 
     expect(backend.lastRequest.headers.get('authorization')).toBe('Bearer knox-1')
     expect(backend.lastRequest.body).toEqual({ ...owned, reason: 'Άλλαξα γνώμη' })
+  })
+
+  it('answers 401 to an owner\'s statement whose session ended, without calling Django', async () => {
+    const { email: _email, ...owned } = STATEMENT
+
+    const response = await send(owned)
+
+    expect(response.status).toBe(401)
+    expect(backend.requests).toEqual([])
+  })
+
+  it('sends a guest\'s statement without the session of someone signed in', async () => {
+    testSession.set({ user: { id: 9 }, secure: { accessToken: 'knox-1' } })
+    backend.reply(jsonResponse(makeWithdrawal(), 201))
+
+    await send()
+
+    expect(backend.lastRequest.headers.get('authorization')).toBeNull()
   })
 
   it.each([

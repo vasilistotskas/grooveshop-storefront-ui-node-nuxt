@@ -13,13 +13,16 @@ const busy = defineModel<boolean>('busy', { default: false })
 
 const { t } = useStoreI18n('components/Withdrawal/Flow')
 const localePath = useLocalePath()
+const customerAccounts = useStoreFeature('customerAccounts')
 const { step, order, eligibility, details, statement, pending, error, identify, review, back, confirm } = useWithdrawal(props.owner)
 
 watch(pending, (value) => {
   busy.value = value
 })
 
-// A step replaces the control that had the focus: the next one starts there.
+// A step replaces the control that had the focus: the next one starts
+// there, on a group named after the step, which is what a screen reader
+// announces when the focus lands.
 const frame = useTemplateRef<HTMLElement>('frame')
 watch(step, async () => {
   await nextTick()
@@ -28,14 +31,17 @@ watch(step, async () => {
 
 // Django answers one 404 for a wrong email, an unknown number, an account's
 // order and a period that is over, so a guest is also told where an
-// account's order is withdrawn from.
-const showAccountHint = computed(() => !props.owner && error.value?.code === 'withdrawal_not_available')
+// account's order is withdrawn from, on a store that has accounts.
+const showAccountHint = computed(() =>
+  customerAccounts.value && !props.owner && error.value?.code === 'withdrawal_not_available')
 </script>
 
 <template>
   <div
     ref="frame"
     tabindex="-1"
+    role="group"
+    :aria-label="t(`step.${step}`)"
     class="flex flex-col gap-4 outline-none"
   >
     <ApiErrorAlert
@@ -82,10 +88,20 @@ const showAccountHint = computed(() => !props.owner && error.value?.code === 'wi
 
 <i18n lang="yaml">
 el:
+  step:
+    identify: Στοιχεία παραγγελίας
+    lines: Από τι υπαναχωρείς
+    confirm: Έλεγχος και επιβεβαίωση
+    done: Η δήλωση υπαναχώρησης στάλθηκε
   error_title: Η δήλωση δεν προχώρησε
   account_hint: Έκανες την παραγγελία από λογαριασμό; Υπαναχωρείς από τη σελίδα της.
   sign_in: Συνδέσου
 en:
+  step:
+    identify: Your order
+    lines: What you withdraw from
+    confirm: Review and confirm
+    done: Your withdrawal statement was sent
   error_title: The statement did not go through
   account_hint: Did you order from an account? Withdraw from the order's own page.
   sign_in: Sign in

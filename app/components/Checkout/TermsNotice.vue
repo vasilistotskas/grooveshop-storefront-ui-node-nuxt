@@ -9,6 +9,8 @@
  */
 const { t } = useStoreI18n('components/Checkout/TermsNotice')
 const localePath = useLocalePath()
+// Without customer accounts there is no order page to withdraw from.
+const customerAccounts = useStoreFeature('customerAccounts')
 </script>
 
 <template>
@@ -22,7 +24,7 @@ const localePath = useLocalePath()
       target="_blank"
       class="font-medium text-accent underline"
     >{{ t('privacy') }}</ULink>{{ t('after') }}
-    {{ $t('withdrawal.notice') }}
+    {{ $t(customerAccounts ? 'withdrawal.notice' : 'withdrawal.notice_no_accounts') }}
   </p>
 </template>
 

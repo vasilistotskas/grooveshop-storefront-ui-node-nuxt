@@ -70,7 +70,7 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     // and the sentence beside the order button is the pre-contract
     // information on where the function is (art. 6(1)(h)).
     namespace: GLOBAL,
-    key: /^withdrawal\.(?:entry|confirm|notice)$/,
+    key: /^withdrawal\.(?:entry|confirm|notice(?:_no_accounts)?)$/,
     reason: 'Withdrawal function wording (EU law)',
   },
   {

@@ -5,6 +5,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import WithdrawalFlow from '~/components/Withdrawal/Flow.vue'
 import { failWith } from '~~/test/helpers/api'
 import { makeWithdrawal, makeWithdrawalEligibility } from '~~/test/fixtures/withdrawal'
+import { setTenantFeatures } from '~~/test/helpers/tenant'
 
 /**
  * The withdrawal function as a shopper meets it, in every design: name the
@@ -22,6 +23,7 @@ const NOT_AVAILABLE = 'Δεν υπάρχει παραγγελία με αυτά 
 const ACCOUNT_HINT = 'Έκανες την παραγγελία από λογαριασμό;'
 
 beforeEach(() => {
+  setTenantFeatures({ customerAccounts: true })
   api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: makeWithdrawal() })
 })
 
@@ -100,6 +102,27 @@ describe('WithdrawalFlow', () => {
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').text()).toContain(NOT_AVAILABLE))
     expect(wrapper.text()).toContain(ACCOUNT_HINT)
     expect(wrapper.find('input[inputmode="numeric"]').exists()).toBe(true)
+  })
+
+  it('points nobody to a sign-in on a store without customer accounts', async () => {
+    setTenantFeatures({ customerAccounts: false })
+    api.routes({ [LOOKUP]: failWith(404, { detail: 'x', code: 'withdrawal_not_available' }) })
+    const wrapper = await mountGuest()
+
+    await identify(wrapper)
+
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').text()).toContain(NOT_AVAILABLE))
+    expect(wrapper.text()).not.toContain(ACCOUNT_HINT)
+  })
+
+  it('moves the focus to a group named after each new step', async () => {
+    const wrapper = await mountSuspended(WithdrawalFlow, { route: false, attachTo: document.body })
+
+    await identify(wrapper)
+
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Από τι υπαναχωρείς'))
+    expect(document.activeElement?.getAttribute('role')).toBe('group')
+    wrapper.unmount()
   })
 
   it('asks for at least one item', async () => {

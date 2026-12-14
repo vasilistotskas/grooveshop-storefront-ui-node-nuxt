@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import TermsNotice from '~/components/Checkout/TermsNotice.vue'
 import WebsideTermsNotice from '~/components/variants/webside/Checkout/TermsNotice.vue'
+import { setTenantFeatures } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 
 /**
@@ -12,10 +13,12 @@ import { trees } from '~~/test/helpers/trees'
  * function is.
  */
 /** Art. 6(1)(h): where the withdrawal function is, in its locked words. */
-const NOTICE = 'Μπορείτε να υπαναχωρήσετε από τη σύμβαση με τον σύνδεσμο «Υπαναχώρηση από τη σύμβαση εδώ» στο κάτω μέρος των σελίδων του καταστήματος και, για παραγγελία λογαριασμού, από τη σελίδα της παραγγελίας.'
+const WHERE = 'Μπορείτε να υπαναχωρήσετε από τη σύμβαση με τον σύνδεσμο «Υπαναχώρηση από τη σύμβαση εδώ» στο κάτω μέρος των σελίδων του καταστήματος'
+const NOTICE = `${WHERE} και, για παραγγελία λογαριασμού, από τη σελίδα της παραγγελίας.`
 
 describe.each(trees(TermsNotice, WebsideTermsNotice))('$tree Checkout/TermsNotice', ({ C }) => {
   it('shows the notice and links the terms of use and the privacy policy in a new tab', async () => {
+    setTenantFeatures({ customerAccounts: true })
     const wrapper = await mountSuspended(C, { route: false })
 
     expect(wrapper.find('[role="checkbox"]').exists()).toBe(false)
@@ -26,5 +29,12 @@ describe.each(trees(TermsNotice, WebsideTermsNotice))('$tree Checkout/TermsNotic
       ['Όρους χρήσης', '/terms-of-use', '_blank'],
       ['Πολιτική απορρήτου', '/privacy-policy', '_blank'],
     ])
+  })
+
+  it('names no order page on a store without customer accounts', async () => {
+    setTenantFeatures({ customerAccounts: false })
+    const wrapper = await mountSuspended(C, { route: false })
+
+    expect(wrapper.text()).toBe(`Με την παραγγελία αποδέχεστε τους Όρους χρήσης και την Πολιτική απορρήτου. ${WHERE}.`)
   })
 })

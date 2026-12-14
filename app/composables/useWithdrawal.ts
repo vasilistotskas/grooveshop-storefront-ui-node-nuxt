@@ -23,9 +23,11 @@ export interface WithdrawalOwner {
  *
  * A guest starts by naming the order (`identify`); a signed-in owner starts
  * on its lines. Opening the confirmation step (`review`) makes the
- * statement's `key` once: every retry and double tap sends the same one, so
- * Django records and mails the statement once, and going `back` drops it,
- * since what is sent next is another statement. Lines Django no longer
+ * statement's `key` for what it says: every retry and double tap sends the
+ * same one, so Django records and mails the statement once. Going `back`
+ * keeps it, and reviewing the same statement again reuses it: a send whose
+ * answer was lost may have been recorded, and sending it again under a new
+ * key would record it twice. Changed details make a new key. Lines Django no longer
  * offers are read again and shown with its reason.
  */
 export function useWithdrawal(owner?: WithdrawalOwner) {
@@ -35,6 +37,8 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
   const details = shallowRef<WithdrawalDetails | null>(null)
   const statement = shallowRef<OrderWithdrawal | null>(null)
   const key = ref<string | null>(null)
+  /** The details `key` was made for, as sent. */
+  let keyFor: string | null = null
   const pending = ref(false)
   const error = shallowRef<DescribedApiError | null>(null)
 
@@ -70,13 +74,16 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
 
   function review(next: WithdrawalDetails) {
     details.value = next
-    key.value = crypto.randomUUID()
+    const said = JSON.stringify({ orderId: order.value?.orderId, ...next })
+    if (!key.value || keyFor !== said) {
+      key.value = crypto.randomUUID()
+      keyFor = said
+    }
     error.value = null
     step.value = 'confirm'
   }
 
   function back() {
-    key.value = null
     error.value = null
     step.value = 'lines'
   }
@@ -109,7 +116,9 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
       }
       try {
         eligibility.value = await readLines(target)
+        // Django wrote nothing: the next statement is a new one.
         key.value = null
+        keyFor = null
         step.value = 'lines'
         error.value = refused
       }

@@ -8,6 +8,7 @@ import WebsideCheckout from '~/components/variants/webside/Storefront/Checkout.v
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
 import { makeCartQuote } from '~~/test/fixtures/checkoutQuote'
+import { setTenantFeatures } from '~~/test/helpers/tenant'
 
 /**
  * The checkout page drives its three steps. Every forward move — the
@@ -430,6 +431,7 @@ describe('Place order (webside)', () => {
   const t = (key: string, params: Record<string, unknown> = {}) => useNuxtApp().$i18n.t(key, params)
 
   it('draws the terms notice with its two links right above the order button, with no checkbox', async () => {
+    setTenantFeatures({ customerAccounts: true })
     const wrapper = await mountOnStep(2)
 
     const sidebar = wrapper.get('[data-sidebar]')
