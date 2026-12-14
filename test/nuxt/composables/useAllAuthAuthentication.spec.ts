@@ -5,8 +5,9 @@ import { failWith } from '~~/test/helpers/api'
 import { asProxiedError, makeBadResponse } from '~~/test/fixtures/allauth'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
-const { hooks, ga4, metaPixel, tiktokPixel, route } = vi.hoisted(() => ({
+const { hooks, ga4, metaPixel, tiktokPixel, route, consent } = vi.hoisted(() => ({
   route: { query: {} as Record<string, string> },
+  consent: { ids: [] as string[] },
   hooks: {
     onResponse: vi.fn((..._args: unknown[]) => Promise.resolve()),
     onResponseError: vi.fn((..._args: unknown[]) => Promise.resolve()),
@@ -24,9 +25,11 @@ mockNuxtImport('useGA4', () => () => ga4)
 mockNuxtImport('useMetaPixel', () => () => metaPixel)
 mockNuxtImport('useTikTokPixel', () => () => tiktokPixel)
 mockNuxtImport('useRoute', () => () => route)
+mockNuxtImport('useCookieControl', () => () => ({ cookiesEnabledIds: ref(consent.ids), isConsentGiven: ref(true) }))
 
 const AUTH = '/api/_allauth/app/v1/auth'
 const OK = { ok: true, status: 200, _data: { status: 200, meta: { is_authenticated: true } } }
+const VERIFY_EMAIL_PENDING = { ok: false, status: 401, _data: { data: { status: 401, data: { flows: [{ id: 'verify_email', is_pending: true }] } } } }
 const MFA_PENDING = { ok: false, status: 401, _data: { data: { status: 401, data: { flows: [{ id: 'mfa_authenticate', is_pending: true }] } } } }
 
 /**
@@ -233,24 +236,72 @@ describe('useAllAuthAuthentication', () => {
   })
 
   describe('signup', () => {
+    const credentials = { email: 'new@example.com', password: 'secret' }
+    const sentEventId = () => (api.callsTo(`${AUTH}/signup`)[0]?.options.headers as Record<string, string>)['X-Meta-Event-Id']
+
+    beforeEach(() => {
+      consent.ids = []
+    })
+
     it('fires the registration events of every provider once the account exists', async () => {
       respondWith(OK)
 
-      await useAllAuthAuthentication().signup({ email: 'new@example.com', password: 'secret' })
+      await useAllAuthAuthentication().signup(credentials)
 
-      expect(metaPixel.trackCompleteRegistration).toHaveBeenCalledExactlyOnceWith({ status: 'completed' })
+      expect(metaPixel.trackCompleteRegistration).toHaveBeenCalledExactlyOnceWith({ status: 'completed' }, { eventID: expect.any(String) })
       expect(tiktokPixel.trackCompleteRegistration).toHaveBeenCalledOnce()
       expect(ga4.trackSignUp).toHaveBeenCalledExactlyOnceWith({ method: 'email' })
     })
 
-    it('fires no registration event for a signup allauth did not complete', async () => {
+    /**
+     * Email verification is mandatory, so the real answer to a signup that
+     * made an account is a 401 with the pending `verify_email` flow.
+     */
+    it('fires them once when the account waits for its email to be verified', async () => {
+      respondWith(VERIFY_EMAIL_PENDING)
+
+      await useAllAuthAuthentication().signup(credentials)
+
+      expect(metaPixel.trackCompleteRegistration).toHaveBeenCalledExactlyOnceWith({ status: 'completed' }, { eventID: expect.any(String) })
+      expect(tiktokPixel.trackCompleteRegistration).toHaveBeenCalledOnce()
+      expect(ga4.trackSignUp).toHaveBeenCalledExactlyOnceWith({ method: 'email' })
+    })
+
+    it('fires no registration event for a 401 that is not a created account', async () => {
       respondWith(MFA_PENDING)
 
-      await useAllAuthAuthentication().signup({ email: 'new@example.com', password: 'secret' })
+      await useAllAuthAuthentication().signup(credentials)
 
       expect(metaPixel.trackCompleteRegistration).not.toHaveBeenCalled()
       expect(tiktokPixel.trackCompleteRegistration).not.toHaveBeenCalled()
       expect(ga4.trackSignUp).not.toHaveBeenCalled()
+    })
+
+    it('fires nothing for a 401 that lists no flow', async () => {
+      respondWith({ ok: false, status: 401, _data: {} })
+
+      await useAllAuthAuthentication().signup(credentials)
+
+      expect(ga4.trackSignUp).not.toHaveBeenCalled()
+    })
+
+    it('sends the pixel event id to Django and uses the same one in the browser, with ad consent', async () => {
+      consent.ids = ['necessary', 'ad_storage']
+      respondWith(VERIFY_EMAIL_PENDING)
+
+      await useAllAuthAuthentication().signup(credentials)
+
+      expect(sentEventId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+      expect(metaPixel.trackCompleteRegistration).toHaveBeenCalledExactlyOnceWith({ status: 'completed' }, { eventID: sentEventId() })
+    })
+
+    it('sends no event id to Django without ad consent', async () => {
+      consent.ids = ['necessary', 'analytics_storage']
+      respondWith(VERIFY_EMAIL_PENDING)
+
+      await useAllAuthAuthentication().signup(credentials)
+
+      expect(api.callsTo(`${AUTH}/signup`)[0]?.options.headers).not.toHaveProperty('X-Meta-Event-Id')
     })
 
     it('still completes the signup when a pixel throws', async () => {
@@ -259,7 +310,7 @@ describe('useAllAuthAuthentication', () => {
         throw new Error('fbq missing')
       })
 
-      await expect(useAllAuthAuthentication().signup({ email: 'new@example.com', password: 'secret' }))
+      await expect(useAllAuthAuthentication().signup(credentials))
         .resolves.toEqual(OK._data)
     })
   })
