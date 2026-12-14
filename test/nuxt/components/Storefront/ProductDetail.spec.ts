@@ -1,3 +1,4 @@
+import { nextTick } from 'vue'
 import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
 import type { ProductAttribute, PublicValues } from '~~/shared/openapi/types.gen'
 import { mountSuspended, mockComponent, mockNuxtImport } from '@nuxt/test-utils/runtime'
@@ -5,6 +6,7 @@ import { flushPromises } from '@vue/test-utils'
 import { el as uiLocale } from '@nuxt/ui/locale'
 import ProductDetail from '~/components/Storefront/ProductDetail.vue'
 import WebsideProductDetail from '~/components/variants/webside/Storefront/ProductDetail.vue'
+import websideProductDetailSource from '~/components/variants/webside/Storefront/ProductDetail.vue?raw'
 import PriorPrice from '~/components/Product/PriorPrice.vue'
 import { makeProduct, makeProductReview } from '~~/test/fixtures/product'
 import { makeRegion, makeShippingPolicyRow } from '~~/test/fixtures/shippingPolicy'
@@ -22,13 +24,13 @@ const { b2bPrice } = vi.hoisted(() => ({
 }))
 mockNuxtImport('useB2BPricing', () => () => ({ register: vi.fn(), priceFor: b2bPrice }))
 
-// Webside shows its sticky buy bar once the window has scrolled past
-// 350px (the default watches its own buy row instead).
-const { windowScrollY } = await vi.hoisted(async () => {
+// Webside shows its sticky buy bar whenever the buy row is outside the
+// viewport (below the fold at load on a phone, or scrolled past above).
+const { buyRowVisible } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return { windowScrollY: ref(0) }
+  return { buyRowVisible: ref(true) }
 })
-mockNuxtImport('useWindowScroll', () => () => ({ y: windowScrollY }))
+mockNuxtImport('useElementVisibility', () => () => buyRowVisible)
 
 // A phone renders the product sections as an accordion, a desktop
 // (default) design as tabs; the device is the request's User-Agent.
@@ -845,10 +847,10 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail s
   ])('draws a quantity control only for a product it sells (stock $stock)', async ({ stock, drawn }) => {
     serve(makeProduct({ id: 123, stock }))
     setTenantPreferences({ stickyAddToCart: true })
-    // Past the buy box: the sticky bar shows from 350px down.
-    windowScrollY.value = 1000
+    // Buy row outside the viewport: webside's sticky bar is shown.
+    buyRowVisible.value = false
     onTestFinished(() => {
-      windowScrollY.value = 0
+      buyRowVisible.value = true
     })
 
     const wrapper = await mountSuspended(C, { route: false })
@@ -885,7 +887,7 @@ describe('webside ProductDetail sticky bar', () => {
   const money = (value: number) => useNuxtApp().$i18n.n(value, 'currency')
   const empty = { count: 0, next: null, previous: null, results: [] }
 
-  async function mountScrolled(product: ReturnType<typeof makeProduct>) {
+  async function mountWithBuyRowVisibility(product: ReturnType<typeof makeProduct>, visible = false) {
     clearNuxtData()
     clearProductData()
     setTenant()
@@ -898,26 +900,47 @@ describe('webside ProductDetail sticky bar', () => {
       '/api/shipping/policy': [],
       '/api/*': empty,
     })
-    windowScrollY.value = 1000
+    buyRowVisible.value = visible
+    onTestFinished(() => {
+      buyRowVisible.value = true
+    })
     const wrapper = await mountSuspended(WebsideProductDetail, { route: false })
     await flushPromises()
     return wrapper
   }
 
   /** The bar: the fixed band that holds the product's name as an h3. */
-  const stickyBar = (wrapper: Awaited<ReturnType<typeof mountScrolled>>) =>
+  const stickyBar = (wrapper: Awaited<ReturnType<typeof mountWithBuyRowVisibility>>) =>
     wrapper.findAll('h3').map(h3 => h3.element.closest('.fixed')).find(Boolean)
 
+  it('shows when the buy row is not visible and hides when it enters the viewport', async () => {
+    const wrapper = await mountWithBuyRowVisibility(makeProduct({ id: 123 }), false)
+
+    expect(stickyBar(wrapper)).toBeDefined()
+
+    buyRowVisible.value = true
+    await nextTick()
+    expect(stickyBar(wrapper)).toBeUndefined()
+
+    buyRowVisible.value = false
+    await nextTick()
+    expect(stickyBar(wrapper)).toBeDefined()
+    wrapper.unmount()
+  })
+
+  it('does not gate the sticky bar on a scrollY threshold', () => {
+    expect(websideProductDetailSource).not.toMatch(/useWindowScroll|scrollY/)
+  })
+
   it('marks low stock at the product\'s own threshold', async () => {
-    const wrapper = await mountScrolled(makeProduct({ id: 123, stock: 8, lowStockThreshold: 10 }))
+    const wrapper = await mountWithBuyRowVisibility(makeProduct({ id: 123, stock: 8, lowStockThreshold: 10 }))
 
     expect(stickyBar(wrapper)?.textContent).toContain('Χαμηλό απόθεμα (8)')
     wrapper.unmount()
-    windowScrollY.value = 0
   })
 
   it('names the product by its name, not by its SEO title', async () => {
-    const wrapper = await mountScrolled(makeProduct({
+    const wrapper = await mountWithBuyRowVisibility(makeProduct({
       id: 123,
       translations: { el: { name: 'Φορτιστής', description: '', seoTitle: 'Φορτιστής ταξιδιού | Κατάστημα', seoDescription: '', seoKeywords: '' } },
     }))
@@ -926,17 +949,15 @@ describe('webside ProductDetail sticky bar', () => {
     expect(bar?.querySelector('h3')?.textContent?.trim()).toBe('Φορτιστής')
     expect(bar?.textContent).not.toContain('Κατάστημα')
     wrapper.unmount()
-    windowScrollY.value = 0
   })
 
   it('shows the price this shopper pays, the wholesale one included', async () => {
     b2bPrice.mockImplementation(id => (id === 123 ? { finalPrice: '40' } : undefined))
-    const wrapper = await mountScrolled(makeProduct({ id: 123, price: 50, vatPercent: 24, discountPercent: 0 }))
+    const wrapper = await mountWithBuyRowVisibility(makeProduct({ id: 123, price: 50, vatPercent: 24, discountPercent: 0 }))
 
     expect(stickyBar(wrapper)?.textContent).toContain(money(40))
     expect(stickyBar(wrapper)?.textContent).not.toContain(money(62))
     wrapper.unmount()
-    windowScrollY.value = 0
   })
 })
 
@@ -965,7 +986,10 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail b
       '/api/shipping/policy': [],
       '/api/*': empty,
     })
-    windowScrollY.value = 1000
+    buyRowVisible.value = false
+    onTestFinished(() => {
+      buyRowVisible.value = true
+    })
     const wrapper = await mountSuspended(C, { route: false })
     await flushPromises()
     return wrapper
@@ -980,7 +1004,6 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail b
     expect(wrapper.find('#quantity').exists()).toBe(true)
     expect(buyButtons(wrapper).length).toBeGreaterThan(0)
     wrapper.unmount()
-    windowScrollY.value = 0
   })
 
   it('offers nothing to buy when the store has no cart, and still shows the price', async () => {
@@ -990,11 +1013,10 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail b
     expect(buyButtons(wrapper)).toHaveLength(0)
     expect(wrapper.text()).toContain(money(62))
     wrapper.unmount()
-    windowScrollY.value = 0
   })
 
-  // The webside page shows its bar once the window has scrolled; the bar
-  // is the fixed band holding the product's name as an h3.
+  // The webside page shows its bar whenever the buy row is outside the
+  // viewport; the bar is the fixed band holding the product's name as an h3.
   it.runIf(tree === 'webside').each([{ cart: true, drawn: true }, { cart: false, drawn: false }])(
     'draws the sticky buy bar: $drawn when the cart is $cart',
     async ({ cart, drawn }) => {
@@ -1003,7 +1025,6 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail b
       const bar = wrapper.findAll('h3').map(h3 => h3.element.closest('.fixed')).find(Boolean)
       expect(bar !== undefined).toBe(drawn)
       wrapper.unmount()
-      windowScrollY.value = 0
     },
   )
 

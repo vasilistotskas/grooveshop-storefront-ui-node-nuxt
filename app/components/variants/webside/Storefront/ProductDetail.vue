@@ -3,7 +3,6 @@ import type { AccordionItem, ButtonProps } from '#ui/types'
 
 const { t, locale, n } = useStoreI18n('components/variants/webside/Storefront/ProductDetail')
 const route = useRoute(`products-id-slug___${locale.value}`)
-const { y: scrollY } = useWindowScroll()
 
 // A browse-only store takes no orders: no quantity, no add-to-cart, no
 // sticky buy bar. Prices and product info stay.
@@ -35,6 +34,14 @@ const { declare, canonicalUrl } = useDocumentLocales()
 const selectorQuantity = ref(1)
 
 const productId = String(route.params.id)
+
+// Show the sticky buy bar whenever the page's buy row is outside the
+// viewport (below the fold at load on a phone, or scrolled past above).
+// `initialValue: true` keeps SSR and desktop's first paint free of a
+// flash before IntersectionObserver reports the real visibility.
+const buyRow = useTemplateRef<HTMLElement>('buyRow')
+const buyRowVisible = useElementVisibility(buyRow, { initialValue: true })
+const showStickyAddToCart = computed(() => !buyRowVisible.value)
 
 // Where the product sits in the catalogue (Home › Power banks › the
 // product): the breadcrumb and the structured data's category. Started
@@ -89,8 +96,6 @@ const decrementQuantity = () => {
     selectorQuantity.value--
   }
 }
-
-const showStickyAddToCart = computed(() => scrollY.value > 350)
 
 // The canonical and the hreflang set are built from the product's OWN
 // id+slug (useDocumentLocales -> setupPageHeader), in the tenant's own
@@ -473,6 +478,7 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
 
             <div
               v-if="cartEnabled"
+              ref="buyRow"
               class="
                 flex items-center gap-4
                 sm:flex-row

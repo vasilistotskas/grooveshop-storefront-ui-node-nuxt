@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type { Window as HappyDOMWindow } from 'happy-dom'
 import { mountSuspended, mockComponent, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import ProductImages from '~/components/Product/Images.vue'
@@ -196,5 +197,100 @@ describe.each(trees(ProductImages, WebsideProductImages))('$tree Product/Images 
 
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
     expect(shown()).toEqual([false, false, true])
+  })
+})
+
+/**
+ * Below `sm`, webside's product gallery drops the separate thumbnail strip
+ * and turns the main image into a swipeable carousel with accessible
+ * position dots so the title and price move up on a phone. From `sm` up,
+ * the thumbnail strip stays and no dots are rendered.
+ */
+describe('webside Product/Images phone gallery', () => {
+  const galleryT = inlineT('app/components/variants/webside/Product/Images.vue')
+
+  async function atViewportWidth(width: number, run: () => Promise<void>) {
+    const { happyDOM } = window as unknown as HappyDOMWindow
+    const before = window.innerWidth
+    const height = window.innerHeight
+    happyDOM.setViewport({ width, height })
+    try {
+      await run()
+    }
+    finally {
+      happyDOM.setViewport({ width: before, height })
+    }
+  }
+
+  beforeEach(() => {
+    clearNuxtData()
+    api.routes({
+      '/api/products/5/images': [1, 2, 3].map(id => ({ id, isMain: id === 1, mainImagePath: `media/uploads/products/${id}.png` })),
+    })
+  })
+
+  it('renders no thumbnail strip below sm, renders accessible dots, and moves to each image on click', async () => {
+    const scrollTo = vi.fn()
+    const carouselStub = {
+      props: ['items'],
+      setup(_props: unknown, { expose }: { expose: (exposed: Record<string, unknown>) => void }) {
+        let current = 0
+        expose({
+          emblaApi: {
+            scrollTo: (index: number, jump?: boolean) => {
+              current = index
+              scrollTo(index, jump)
+            },
+            selectedScrollSnap: () => current,
+          },
+        })
+      },
+      template: '<div><template v-for="(item, index) in items" :key="index"><slot :item="item" :index="index" /></template></div>',
+    }
+
+    await atViewportWidth(393, async () => {
+      const wrapper = await mountSuspended(WebsideProductImages, {
+        props: { product: makeProduct({ id: 5 }), productName: 'Προϊόν 5' },
+        global: { stubs: { ImgWithFallback: true, UCarousel: carouselStub } },
+        route: false,
+      })
+      await flushPromises()
+
+      // Thumbnail strip is not rendered below sm.
+      expect(wrapper.findAll('button[aria-pressed]')).toHaveLength(0)
+
+      // Position dots are rendered, each a button with an accessible name.
+      const dots = wrapper.get('[data-slot="dots"]').findAll('button')
+      expect(dots.map(dot => dot.attributes('aria-label'))).toEqual([
+        galleryT('selectImage', { number: 1 }),
+        galleryT('selectImage', { number: 2 }),
+        galleryT('selectImage', { number: 3 }),
+      ])
+      expect(dots.map(dot => dot.attributes('aria-current'))).toEqual(['true', undefined, undefined])
+
+      await dots[1]!.trigger('click')
+      expect(dots.map(dot => dot.attributes('aria-current'))).toEqual([undefined, 'true', undefined])
+      expect(scrollTo).toHaveBeenCalledWith(1, undefined)
+
+      await dots[2]!.trigger('click')
+      expect(dots.map(dot => dot.attributes('aria-current'))).toEqual([undefined, undefined, 'true'])
+      expect(scrollTo).toHaveBeenCalledWith(2, undefined)
+      wrapper.unmount()
+    })
+  })
+
+  it('keeps the thumbnail strip and renders no dots from sm up', async () => {
+    await atViewportWidth(640, async () => {
+      const wrapper = await mountSuspended(WebsideProductImages, {
+        props: { product: makeProduct({ id: 5 }), productName: 'Προϊόν 5' },
+        global: { stubs: { ImgWithFallback: true, UCarousel: PLAIN_CAROUSEL } },
+        route: false,
+      })
+      await flushPromises()
+
+      expect(wrapper.find('[data-slot="dots"]').exists()).toBe(false)
+      expect(wrapper.findAll('button[aria-pressed]')).toHaveLength(3)
+      wrapper.unmount()
+    })
   })
 })
