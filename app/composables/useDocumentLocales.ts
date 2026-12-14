@@ -86,16 +86,21 @@ export function useDocumentLocales() {
   )
 
   /**
-   * The document's absolute URL in `locale`, without query or hash: a
+   * The document's absolute URL in `locale`, without query or hash except
+   * the page of a paginated list from page 2 on (`withPageQuery`): a
    * canonical that named a visitor's `?utm_source=...` would index the
-   * tracking parameters, which i18n's own canonical strips too.
+   * tracking parameters, which i18n's own canonical strips too, while one
+   * that dropped `?page=2` would call every page of a list a copy of its
+   * first.
    */
   const urlFor = (locale: string): string => {
     const path = forCurrentRoute.value?.path
     const localized = path
       ? localePath({ path }, locale as SupportedLocale)
       : switchLocalePath(locale as SupportedLocale)
-    return localized ? `${siteConfig.url}${localized.split(/[?#]/)[0]}` : ''
+    return localized
+      ? withPageQuery(`${siteConfig.url}${localized}`, pageOfQuery(route.query))
+      : ''
   }
 
   const canonicalLocale = computed(() =>

@@ -7,6 +7,7 @@ import {
   META_DESCRIPTION_MAX_LENGTH,
   META_DESCRIPTION_MIN_LENGTH,
   pointHeadAtDocument,
+  pointHeadAtPage,
   rebaseLocaleHeadOrigins,
 } from '~/utils/seoHead'
 
@@ -128,6 +129,16 @@ describe('pointHeadAtDocument', () => {
     })
   })
 
+  it('names the canonical URL in og:url, and leaves the other meta tags alone', () => {
+    const out = pointHeadAtDocument(I18N_HEAD, hrefFor, 'en')
+
+    expect(out.meta).toEqual([
+      { key: 'i18n-og-url', property: 'og:url', content: hrefFor('en') },
+      { key: 'i18n-og', property: 'og:locale', content: 'el_GR' },
+      { key: 'i18n-og-alt-en-US', property: 'og:locale:alternate', content: 'en_US' },
+    ])
+  })
+
   it('leaves links that are neither canonical nor an hreflang alternate alone', () => {
     const out = pointHeadAtDocument(I18N_HEAD, hrefFor, 'el')
 
@@ -135,7 +146,44 @@ describe('pointHeadAtDocument', () => {
   })
 
   it('tolerates a head without links', () => {
-    expect(pointHeadAtDocument({}, hrefFor, 'el')).toEqual({ link: undefined })
+    expect(pointHeadAtDocument({}, hrefFor, 'el')).toEqual({ link: undefined, meta: undefined })
+  })
+})
+
+describe('pointHeadAtPage', () => {
+  it('names page 2 in the canonical, each hreflang alternate and og:url', () => {
+    const out = pointHeadAtPage(I18N_HEAD, 2)
+
+    expect(out.link.find(l => l.rel === 'canonical')?.href).toBe('https://tenant.example/products?page=2')
+    expect(Object.fromEntries(out.link.filter(l => l.hreflang).map(l => [l.hreflang, l.href]))).toEqual({
+      'x-default': 'https://tenant.example/products?page=2',
+      'el': 'https://tenant.example/products?page=2',
+      'el-GR': 'https://tenant.example/products?page=2',
+      'en': 'https://tenant.example/en/products?page=2',
+      'en-US': 'https://tenant.example/en/products?page=2',
+    })
+    expect(out.meta.find(m => m.property === 'og:url')?.content).toBe('https://tenant.example/products?page=2')
+  })
+
+  it('leaves page 1 at the list\'s own address', () => {
+    expect(pointHeadAtPage(I18N_HEAD, 1)).toEqual(I18N_HEAD)
+  })
+
+  it('strips a query the i18n head carried, keeping only the page', () => {
+    const head = { link: [{ rel: 'canonical', href: 'https://tenant.example/products?utm_source=x' }], meta: [] }
+
+    expect(pointHeadAtPage(head, 3).link[0]?.href).toBe('https://tenant.example/products?page=3')
+  })
+
+  it('leaves the links and tags that are not an address alone', () => {
+    const out = pointHeadAtPage(I18N_HEAD, 2)
+
+    expect(out.link.find(l => l.key === 'md')?.href).toBe('/products.md')
+    expect(out.meta.find(m => m.property === 'og:locale')?.content).toBe('el_GR')
+  })
+
+  it('tolerates a head without links or meta', () => {
+    expect(pointHeadAtPage({}, 2)).toEqual({ link: undefined, meta: undefined })
   })
 })
 

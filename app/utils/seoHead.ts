@@ -142,7 +142,8 @@ export function documentCanonicalLocale(
 /**
  * Make the canonical and the hreflang alternates name the document's own
  * URLs: the canonical the one of `canonicalLocale`, each alternate the
- * one of the locale it claims, all through `hrefFor`.
+ * one of the locale it claims, all through `hrefFor`. `og:url` names the
+ * canonical's own URL.
  *
  * Used when a page declares what it renders (`useDocumentLocales`). The
  * head the i18n module builds is derived from the ROUTE, which is wrong
@@ -157,7 +158,10 @@ export function pointHeadAtDocument<T extends object>(
   hrefFor: (locale: string) => string,
   canonicalLocale: string,
 ): T {
-  const { link } = head as { link?: LocaleHeadLink[] }
+  const { link, meta } = head as {
+    link?: LocaleHeadLink[]
+    meta?: LocaleHeadMeta[]
+  }
   return {
     ...head,
     link: link?.map((l) => {
@@ -167,6 +171,37 @@ export function pointHeadAtDocument<T extends object>(
       }
       return l
     }),
+    meta: meta?.map(m =>
+      m.property === 'og:url' ? { ...m, content: hrefFor(canonicalLocale) } : m,
+    ),
+  }
+}
+
+/**
+ * Make the canonical, the hreflang alternates and `og:url` of a page the
+ * document does not declare (the blog index, the blog categories list) name
+ * the page of the list they are on (`withPageQuery`): the head the i18n
+ * module builds carries no query at all, so page 2 would call itself page 1.
+ * A page that declares its document gets the same rule from
+ * `useDocumentLocales().urlFor`.
+ */
+export function pointHeadAtPage<T extends object>(head: T, page: number): T {
+  const { link, meta } = head as {
+    link?: LocaleHeadLink[]
+    meta?: LocaleHeadMeta[]
+  }
+  return {
+    ...head,
+    link: link?.map(l =>
+      l.href && (l.rel === 'canonical' || (l.rel === 'alternate' && l.hreflang))
+        ? { ...l, href: withPageQuery(l.href, page) }
+        : l,
+    ),
+    meta: meta?.map(m =>
+      m.property === 'og:url' && typeof m.content === 'string'
+        ? { ...m, content: withPageQuery(m.content, page) }
+        : m,
+    ),
   }
 }
 

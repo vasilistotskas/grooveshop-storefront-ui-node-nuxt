@@ -58,9 +58,12 @@ export function setupPageHeader() {
         )
       : tenantStore.availableLocales
     const gated = gateLocaleHeadByTenant(rebased, allowed)
+    // Both branches keep the page of a paginated list (from page 2 on) and
+    // nothing else of the query: `urlFor` for a declared document, the
+    // page rule itself for the rest.
     return declared && declared.length > 0
       ? pointHeadAtDocument(gated, urlFor, canonicalLocale.value)
-      : gated
+      : pointHeadAtPage(gated, pageOfQuery(route.query))
   })
 
   // Connection hints for the one origin the page's images load from:
@@ -107,7 +110,7 @@ export function setupPageHeader() {
 
   useSeoMeta({
     title: () => title.value,
-    ogUrl: () => `${siteUrl}${route.path}`,
+    ogUrl: () => withPageQuery(`${siteUrl}${route.path}`, pageOfQuery(route.query)),
     ogTitle: '%s',
     ogType: 'website',
     ogSiteName: () => siteConfig.name,

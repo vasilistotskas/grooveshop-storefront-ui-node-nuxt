@@ -33,29 +33,21 @@ const route = useRoute()
 const { isMobileOrTablet } = useDevice()
 const localePath = useLocalePath()
 
-const { count } = toRefs(props)
-
-const currentPage = ref(props.page)
-
 const maxVisibleButtons = computed(() => (isMobileOrTablet.value ? 2 : 3))
-const items = ref(Array(count.value))
 
-const totalPages = computed(() => Math.ceil(count.value / props.pageSize))
+const totalPages = computed(() => Math.ceil(props.count / props.pageSize))
+
+/** Every page a real link (`pageLocation`), so a crawler can walk the list. */
+const to = (target: number) => pageLocation(route, target)
 
 const prevPageUrl = computed(() => {
-  if (currentPage.value <= 1) return null
-  return localePath({
-    path: route.path,
-    query: { ...route.query, page: currentPage.value - 1 },
-  })
+  if (props.page <= 1) return null
+  return localePath(pageLocation(route, props.page - 1))
 })
 
 const nextPageUrl = computed(() => {
-  if (currentPage.value >= totalPages.value) return null
-  return localePath({
-    path: route.path,
-    query: { ...route.query, page: currentPage.value + 1 },
-  })
+  if (props.page >= totalPages.value) return null
+  return localePath(pageLocation(route, props.page + 1))
 })
 
 useHead({
@@ -67,27 +59,15 @@ useHead({
     nextPageUrl.value ? { rel: 'next', href: nextPageUrl.value } : undefined,
   ],
 })
-
-watch(
-  () => currentPage.value,
-  async () => {
-    await navigateTo(localePath({ path: route.path, query: { page: currentPage.value, ordering: route.query?.ordering, category: route.query?.category } }))
-  },
-)
-
-watch(
-  () => route.query,
-  () => {
-    currentPage.value = Number(route.query.page) || 1
-  },
-)
 </script>
 
 <template>
   <UPagination
-    v-model:page="currentPage"
-    :total="items.length"
+    v-if="totalPages > 1"
+    :page="page"
+    :total="count"
     :items-per-page="pageSize"
+    :to="to"
     :max="maxVisibleButtons"
     :disabled="loading"
     :size="size"

@@ -33,10 +33,7 @@ export function useProductListingSearch(categoryId: MaybeRefOrGetter<number | un
 
   const limit = useState<number>('product-listing-limit', () => DEFAULT_LIMIT)
   // The URL is the single source of truth for the page.
-  const page = computed(() => {
-    const pageNum = Number(route.query.page)
-    return pageNum > 0 ? pageNum : 1
-  })
+  const page = computed(() => pageOfQuery(route.query))
   const offset = computed(() => (page.value - 1) * limit.value)
 
   // The page's own category (when on a category page) unioned with the
