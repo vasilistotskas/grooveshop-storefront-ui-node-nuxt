@@ -68,12 +68,12 @@ export const BUILDER_PAGE_HEADING_MAX_LENGTH = 120
 export const BUILDER_HEADING_DOCUMENTS: ReadonlySet<string> = new Set(['template:home'])
 
 /**
- * The routes a link may name, besides a record: the eight storefront routes
- * Django's `BuiltInRoute` lists (which carry no session and no `robots:
- * false`) and the two entrances of an account. Each answers on every store and
- * points at no record, so a link to one cannot go stale.
+ * The routes a link may name, besides a record: the storefront's public
+ * pages, the withdrawal function's and the two entrances of an account. Each
+ * answers on every store and points at no record, so a link to one cannot go
+ * stale.
  */
-export const LINK_ROUTES = ['/', '/products', '/blog', '/contact', '/offers', '/gift-cards', '/loyalty-program', '/feedback', '/account/login', '/account/signup'] as const
+export const LINK_ROUTES = ['/', '/products', '/blog', '/contact', '/offers', '/gift-cards', '/loyalty-program', '/feedback', '/withdrawal', '/account/login', '/account/signup'] as const
 
 /**
  * The colour scheme a band can be held in: `light` or `dark` in both of the

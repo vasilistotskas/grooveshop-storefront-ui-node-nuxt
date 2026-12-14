@@ -499,6 +499,8 @@ async function handleReorder() {
       @closed="() => { refreshOrder() }"
     />
 
+    <OrderWithdrawal :order="order" />
+
     <div
       class="flex flex-wrap gap-3"
     >

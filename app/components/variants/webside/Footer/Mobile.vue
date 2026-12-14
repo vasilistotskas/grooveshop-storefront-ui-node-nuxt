@@ -103,6 +103,12 @@ const items = computed<AccordionItem[]>(() =>
          bottom nav overlapped them when enabled). -->
     <div class="flex flex-col items-center gap-2 px-4 pt-3 text-center">
       <WebsideMerchantIdentity />
+      <WithdrawalLink
+        class="
+          flex min-h-11 items-center text-sm font-medium text-default underline
+          underline-offset-4
+        "
+      />
       <WebsideFooterHoursBadge />
     </div>
     <WebsideFooterLegal

@@ -470,6 +470,21 @@ const storeName = computed(() => tenantStore.storeName || '')
             lg:inline
           "
         >© {{ currentYear }} {{ storeName }}</span>
+        <span
+          class="
+            hidden
+            lg:inline
+          "
+          aria-hidden="true"
+        > · </span>
+        <WithdrawalLink
+          class="
+            flex min-h-11 items-center font-semibold text-toned underline
+            underline-offset-4
+            hover:text-highlighted
+            lg:inline lg:min-h-0
+          "
+        />
       </div>
     </template>
 

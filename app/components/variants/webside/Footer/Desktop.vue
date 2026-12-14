@@ -125,6 +125,14 @@ const storeDescription = computed(() =>
              the law wants it on every page whichever way the footer is laid
              out. -->
         <WebsideMerchantIdentity v-if="merchantIdentityColumnIndex === -1" />
+        <!-- Beside the identity and outside the store's menu columns, which
+             the operator edits. -->
+        <WithdrawalLink
+          class="
+            self-start text-sm font-medium text-default underline
+            underline-offset-4
+          "
+        />
         <WebsideFooterHoursBadge />
       </div>
     </template>

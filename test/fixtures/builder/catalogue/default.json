@@ -1,5 +1,5 @@
 {
-  "hash": "2ab94c16914f21d8",
+  "hash": "7d0bfa661d8e3015",
   "blocks": [
     {
       "type": "alert",
@@ -1087,6 +1087,7 @@
                       "/gift-cards",
                       "/loyalty-program",
                       "/feedback",
+                      "/withdrawal",
                       "/account/login",
                       "/account/signup"
                     ]
@@ -2294,6 +2295,7 @@
                       "/gift-cards",
                       "/loyalty-program",
                       "/feedback",
+                      "/withdrawal",
                       "/account/login",
                       "/account/signup"
                     ]
@@ -2692,6 +2694,7 @@
                       "/gift-cards",
                       "/loyalty-program",
                       "/feedback",
+                      "/withdrawal",
                       "/account/login",
                       "/account/signup"
                     ]
@@ -3245,6 +3248,7 @@
                       "/gift-cards",
                       "/loyalty-program",
                       "/feedback",
+                      "/withdrawal",
                       "/account/login",
                       "/account/signup"
                     ]
@@ -5096,6 +5100,7 @@
                       "/gift-cards",
                       "/loyalty-program",
                       "/feedback",
+                      "/withdrawal",
                       "/account/login",
                       "/account/signup"
                     ]
@@ -6413,7 +6418,8 @@
     "feedback",
     "home",
     "products",
-    "vision"
+    "vision",
+    "withdrawal"
   ],
   "reservedSegments": [
     "about",
@@ -6453,7 +6459,8 @@
     "terms-of-use",
     "vision",
     "what-is-microlearning",
-    "why-microlearning"
+    "why-microlearning",
+    "withdrawal"
   ],
   "pageSlugPattern": "^[a-z0-9-]+$",
   "icons": [
