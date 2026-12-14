@@ -809,6 +809,10 @@ describe('useCheckoutSubmit', () => {
       expect(stockError.value).toEqual({ show: true, failedItems })
       expect(m.toastAdd).not.toHaveBeenCalled()
       expect(orderBodies()).toEqual([])
+      // GA4 still learns why the order did not go through.
+      expect(m.ga4.trackCheckoutError).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ error_code: 'insufficient_stock' }),
+      )
     })
 
     it('reports any other reservation failure', async () => {
@@ -1660,6 +1664,11 @@ describe('useCheckoutSubmit', () => {
         title: t('form.submit.error.general'),
         description: t('form.submit.error.max_retries'),
       })
+      // The last answer's code and request id reach the alert and GA4.
+      expect(lastFailure().code).toEqual(expect.any(String))
+      expect(m.ga4.trackCheckoutError).toHaveBeenLastCalledWith(
+        expect.objectContaining({ error_code: lastFailure().code }),
+      )
 
       // A fresh submit gets a fresh retry budget: its expired hold is
       // retried, not answered with "too many retries".

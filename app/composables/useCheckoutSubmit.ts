@@ -328,6 +328,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         failCheckout({
           title: t('form.submit.error.general'),
           description: t('form.submit.error.max_retries'),
+          code: errorInfo.code,
+          requestId: errorInfo.requestId,
         })
         return
       }
@@ -689,6 +691,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
               show: true,
               failedItems: e.failedItems as FailedStockItem[],
             }
+            trackCheckoutFailure(e.code)
 
             // Scroll to top to show the error alert
             if (import.meta.client) {
