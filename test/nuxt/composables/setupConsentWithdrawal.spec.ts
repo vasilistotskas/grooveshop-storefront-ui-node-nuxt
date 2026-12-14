@@ -13,6 +13,8 @@ const { enabled, reload } = await vi.hoisted(async () => {
   return { enabled: ref<string[] | undefined>(undefined), reload: vi.fn() }
 })
 mockNuxtImport('useCookieControl', () => () => ({
+  // The visitor answered the banner; `enabled` says what they allowed.
+  isConsentGiven: ref(true),
   cookiesEnabledIds: enabled,
   moduleOptions: {
     cookies: {

@@ -43,6 +43,9 @@ mockNuxtImport('useApi', () => (url: string, options?: { enabled?: MaybeRefOrGet
   return Promise.resolve({ data: ref({ results: state.payWays }) })
 })
 mockNuxtImport('useCookieControl', () => () => ({
+  // The consent gates every page reads (`useStorageConsent`): no answer yet.
+  isConsentGiven: ref(false),
+  cookiesEnabledIds: ref<string[]>([]),
   isModalActive: computed({
     get: () => state.cookieModal.value,
     set: (value: boolean) => { state.cookieModal.value = value },

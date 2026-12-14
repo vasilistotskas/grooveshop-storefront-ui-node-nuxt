@@ -46,6 +46,9 @@ mockNuxtImport('useTenantBranding', () => () => ({
   logoLightUrl: computed(() => state.logo),
 }))
 mockNuxtImport('useCookieControl', () => () => ({
+  // The consent gates every page reads (`useStorageConsent`): no answer yet.
+  isConsentGiven: ref(false),
+  cookiesEnabledIds: ref<string[]>([]),
   isModalActive: computed({
     get: () => state.cookieModal.value,
     set: (value: boolean) => { state.cookieModal.value = value },
