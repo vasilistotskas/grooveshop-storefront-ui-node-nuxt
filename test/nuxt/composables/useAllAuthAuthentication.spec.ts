@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { setTenant } from '~~/test/helpers/tenant'
 import { failWith } from '~~/test/helpers/api'
-import { asProxiedError, makeBadResponse } from '~~/test/fixtures/allauth'
+import { asProxiedError, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 const { hooks, ga4, metaPixel, tiktokPixel, route, consent } = vi.hoisted(() => ({
@@ -29,8 +29,8 @@ mockNuxtImport('useCookieControl', () => () => ({ cookiesEnabledIds: ref(consent
 
 const AUTH = '/api/_allauth/app/v1/auth'
 const OK = { ok: true, status: 200, _data: { status: 200, meta: { is_authenticated: true } } }
-const VERIFY_EMAIL_PENDING = { ok: false, status: 401, _data: { data: { status: 401, data: { flows: [{ id: 'verify_email', is_pending: true }] } } } }
-const MFA_PENDING = { ok: false, status: 401, _data: { data: { status: 401, data: { flows: [{ id: 'mfa_authenticate', is_pending: true }] } } } }
+const VERIFY_EMAIL_PENDING = { ok: false, status: 401, _data: asProxiedError(makePendingFlowResponse('verify_email')).data }
+const MFA_PENDING = { ok: false, status: 401, _data: asProxiedError(makePendingFlowResponse('mfa_authenticate')).data }
 
 /**
  * ofetch runs `onResponse` for every response and `onResponseError`
