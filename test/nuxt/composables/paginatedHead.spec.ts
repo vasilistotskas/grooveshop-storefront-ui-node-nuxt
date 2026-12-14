@@ -4,6 +4,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { injectHead } from '#imports'
 import { setTenant } from '~~/test/helpers/tenant'
+import type { BlogAuthorDetail, BlogCategory } from '~~/shared/openapi/types.gen'
 
 /**
  * Only a paginated public list keeps `?page` in its canonical, `og:url` and
@@ -30,27 +31,21 @@ mockNuxtImport('useRoute', () => () => ({
 
 const { useApiMock, useLazyApiMock } = await vi.hoisted(async () => {
   const { createAsyncDataMock } = await import('~~/test/helpers/asyncData')
+  const { makeBlogAuthor, makeBlogCategory } = await import('~~/test/fixtures/blog')
+  // Ten posts on each detail page: enough for a second page of results.
   const responseFor = (url: string) => {
-    const mock = createAsyncDataMock<any>()
+    const mock = createAsyncDataMock<BlogCategory | BlogAuthorDetail | { results: never[], count: number }>()
     mock.status.value = 'success'
     if (/^\/api\/blog\/categories\/\d+$/.test(url)) {
-      mock.data.value = {
+      mock.data.value = makeBlogCategory({
         id: 3,
         slug: 'news',
         postCount: 10,
-        translations: { el: { name: 'Νέα' }, en: { name: 'News' } },
-      }
+        translations: { el: { name: 'Νέα', description: '' }, en: { name: 'News', description: '' } },
+      })
     }
     else if (/^\/api\/blog\/authors\/\d+$/.test(url)) {
-      mock.data.value = {
-        id: 5,
-        numberOfPosts: 10,
-        totalLikesReceived: 0,
-        user: { firstName: 'Jane', lastName: 'Doe' },
-        sameAs: [],
-        website: null,
-        translations: {},
-      }
+      mock.data.value = makeBlogAuthor({ id: 5, numberOfPosts: 10 })
     }
     else {
       mock.data.value = { results: [], count: 0 }
