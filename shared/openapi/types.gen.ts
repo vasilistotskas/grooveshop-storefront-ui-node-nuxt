@@ -19,7 +19,7 @@ export type AiBudget = {
 
 /**
  * * `chat` - Συνομιλία καταστήματος
- * * `builder` - Βοηθός του επεξεργαστή σελίδων
+ * * `builder` - Βοηθός του Page Builder
  */
 export type AiFeatureEnum = 'chat' | 'builder'
 
@@ -434,15 +434,15 @@ export type AddTrackingRequest = {
 }
 
 /**
- * * `a` - Draft: changes nothing customers see
- * * `b` - Live: changes what customers see
- * * `c` - Outward: reaches people outside the store
+ * * `a` - Πρόχειρο: δεν αλλάζει τίποτα από όσα βλέπουν οι πελάτες
+ * * `b` - Ζωντανά: αλλάζει όσα βλέπουν οι πελάτες
+ * * `c` - Προς τα έξω: φτάνει σε ανθρώπους εκτός του καταστήματος
  */
 export type AgentActionTierEnum = 'a' | 'b' | 'c'
 
 /**
- * * `proposed` - Proposed
- * * `applied` - Applied
+ * * `proposed` - Προτεινόμενη
+ * * `applied` - Εφαρμόστηκε
  * * `declined` - Απορρίφθηκε
  * * `expired` - Έληξε
  */
@@ -972,7 +972,7 @@ export type BlogCategory = {
   /**
      * Εικονίδιο
      *
-     * Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του δημιουργού σελίδων.
+     * Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του Page Builder.
      */
   readonly icon: string
   /**
@@ -1028,7 +1028,7 @@ export type BlogCategoryDetail = {
   /**
      * Εικονίδιο
      *
-     * Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του δημιουργού σελίδων.
+     * Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του Page Builder.
      */
   readonly icon: string
   /**
@@ -1104,7 +1104,7 @@ export type BlogCategoryWriteRequest = {
   /**
      * Εικονίδιο
      *
-     * Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του δημιουργού σελίδων.
+     * Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του Page Builder.
      */
   icon?: string
 }
@@ -2238,7 +2238,7 @@ export type BrainHit = {
 
 /**
  * * `product` - Προϊόν
- * * `blogPost` - Άρθρο ιστολογίου
+ * * `blogPost` - Άρθρο Blog
  * * `page` - Σελίδα
  * * `contentPage` - Σελίδα περιεχομένου
  */
@@ -2599,7 +2599,7 @@ export type Cart = {
   readonly totalPrice: number
   readonly totalDiscountValue: number
   /**
-     * ΦΠΑ που περιέχεται στο total_price αφού αφαιρεθεί το promotion_discount. Μια έκπτωση τιμής μειώνει τη φορολογητέα βάση, οπότε αυτό είναι το ποσό που θα φέρει το τιμολόγιο. Οι πόντοι πιστότητας εξαργυρώνονται στην παραγγελία και δεν αντικατοπτρίζονται εδώ.
+     * ΦΠΑ που περιέχεται στο total_price αφού αφαιρεθεί το promotion_discount. Μια έκπτωση τιμής μειώνει τη φορολογητέα βάση, οπότε αυτό είναι το ποσό που θα φέρει το τιμολόγιο. Οι πόντοι Loyalty εξαργυρώνονται στην παραγγελία και δεν αντικατοπτρίζονται εδώ.
      */
   readonly totalVatValue: number
   /**
@@ -2628,6 +2628,10 @@ export type Cart = {
      * Έκπτωση από τις ενεργές προσφορές (αυτόματες + κουπόνι που εφαρμόστηκε), επιπλέον οποιασδήποτε μείωσης τιμής προϊόντος περιλαμβάνεται ήδη στις τιμές των γραμμών
      */
   readonly promotionDiscount: number
+  /**
+     * Πληρωτέο ποσό για τα προϊόντα του καλαθιού μετά την αφαίρεση της promotion_discount, με κατώτατο όριο το μηδέν (το ίδιο ποσό με το οποίο κρίνεται η free_threshold_value). Δεν περιλαμβάνει μεταφορικά, τέλη πληρωμής, πόντους ανταμοιβής και δωροκάρτες.
+     */
+  readonly payableTotal: number
   /**
      * Η αξία με την οποία κρίνονται τα δωρεάν μεταφορικά και το δωρεάν τέλος πληρωμής: τα προϊόντα μετά τις εκπτώσεις προωθήσεων και κουπονιών, χωρίς μεταφορικά και τέλη. Συγκρίνετε ένα όριο «δωρεάν πάνω από» με αυτήν, ποτέ με το total_price.
      */
@@ -2735,7 +2739,7 @@ export type Cart = {
     freeShipping: boolean
   }>
   /**
-     * Υπάρχει όταν στις τιμές γραμμών αυτού του καλαθιού εφαρμόζεται τιμολόγηση ομάδας χονδρικής· null για καλάθια λιανικής. Επιτρέπει στο storefront να εμφανίσει σήμα χονδρικής και να κρύψει το πεδίο κουπονιού (οι προσφορές δεν συνδυάζονται με τιμές B2B, εκτός αν το ενεργοποιήσει ο έμπορος).
+     * Υπάρχει όταν στις τιμές γραμμών αυτού του καλαθιού εφαρμόζεται τιμολόγηση ομάδας χονδρικής· null για καλάθια λιανικής. Επιτρέπει στο storefront να εμφανίσει badge χονδρικής και να κρύψει το πεδίο κουπονιού (οι προσφορές δεν συνδυάζονται με τιμές B2B, εκτός αν το ενεργοποιήσει ο έμπορος).
      */
   readonly b2bPricing: {
     applied?: boolean
@@ -2982,7 +2986,7 @@ export type CartQuote = {
   shipping: QuoteShipping | null
   paymentMethodFee: QuotePaymentFee | null
   /**
-     * Ό,τι αφαιρούν οι πόντοι πιστότητας που εξαργυρώνονται.
+     * Ό,τι αφαιρούν οι πόντοι Loyalty που εξαργυρώνονται.
      */
   loyaltyDiscount: number
   /**
@@ -3079,7 +3083,7 @@ export type CartQuoteRequestRequest = {
      */
   giftCardCodes?: Array<string>
   /**
-     * Πόντοι πιστότητας που θα εξαργυρώσει ο αγοραστής κατά τη δημιουργία της παραγγελίας· από το οφειλόμενο ποσό αφαιρείται η έκπτωση που προκύπτει. Στείλτε την ίδια τιμή στο σώμα της δημιουργίας παραγγελίας. Απαιτεί πιστοποιημένο αίτημα.
+     * Πόντοι Loyalty που θα εξαργυρώσει ο αγοραστής κατά τη δημιουργία της παραγγελίας· από το οφειλόμενο ποσό αφαιρείται η έκπτωση που προκύπτει. Στείλτε την ίδια τιμή στο σώμα της δημιουργίας παραγγελίας. Απαιτεί πιστοποιημένο αίτημα.
      */
   loyaltyPointsToRedeem?: number | null
 }
@@ -3196,7 +3200,7 @@ export type CheckoutQuote = {
   shipping: QuoteShipping | null
   paymentMethodFee: QuotePaymentFee | null
   /**
-     * Ό,τι αφαιρούν οι πόντοι πιστότητας που εξαργυρώνονται.
+     * Ό,τι αφαιρούν οι πόντοι Loyalty που εξαργυρώνονται.
      */
   loyaltyDiscount: number
   /**
@@ -4288,8 +4292,8 @@ export type InvoiceDownloadResponse = {
 /**
  * * `product` - Προϊόν
  * * `category` - Κατηγορία
- * * `blogPost` - Άρθρο ιστολογίου
- * * `blogCategory` - Κατηγορία ιστολογίου
+ * * `blogPost` - Άρθρο Blog
+ * * `blogCategory` - Κατηγορία Blog
  * * `page` - Σελίδα
  * * `contentPage` - Σελίδα περιεχομένου
  * * `topic` - Θέμα Συνδρομής
@@ -4465,11 +4469,11 @@ export type MerchantLegalIdentity = {
 
 export type NewsletterAvailability = {
   /**
-     * Αν το κατάστημα έχει προεπιλεγμένο θέμα ενημερωτικού δελτίου στο οποίο μπορεί να εγγράψει η φόρμα.
+     * Αν το κατάστημα έχει προεπιλεγμένο θέμα newsletter στο οποίο μπορεί να εγγράψει η φόρμα.
      */
   readonly available: boolean
   /**
-     * Display name of the newsletter topic the form subscribes to, in the request language; null when unavailable.
+     * Εμφανιζόμενο όνομα του θέματος newsletter στο οποίο εγγράφει η φόρμα, στη γλώσσα του αιτήματος· null όταν δεν είναι διαθέσιμο.
      */
   readonly name: string | null
 }
@@ -4492,7 +4496,7 @@ export type NewsletterSubscribeRequest = {
      */
   consentText: string
   /**
-     * The newsletter topic to subscribe to. The store's default when left out.
+     * Το θέμα newsletter στο οποίο γίνεται η εγγραφή. Το προεπιλεγμένο του καταστήματος όταν παραλείπεται.
      */
   topic?: number
 }
@@ -4562,7 +4566,7 @@ export type Notification = {
      * * `payment_failed` - Η πληρωμή απέτυχε
      * * `price_drop_favourite` - Πτώση τιμής (αγαπημένο προϊόν)
      * * `restock_favourite` - Διαθέσιμο ξανά (αγαπημένο προϊόν)
-     * * `loyalty_tier_up` - Αναβάθμιση βαθμίδας πιστότητας
+     * * `loyalty_tier_up` - Αναβάθμιση βαθμίδας Loyalty
      * * `comment_liked` - Επισήμανση σχολίου blog
      * * `BOXNOW_PARCEL_AT_LOCKER` - Το δέμα BoxNow έφτασε στο locker
      * * `BOXNOW_PARCEL_DELIVERED` - Το δέμα BoxNow παραδόθηκε
@@ -4642,7 +4646,7 @@ export type NotificationSuccessResponse = {
  * * `payment_failed` - Η πληρωμή απέτυχε
  * * `price_drop_favourite` - Πτώση τιμής (αγαπημένο προϊόν)
  * * `restock_favourite` - Διαθέσιμο ξανά (αγαπημένο προϊόν)
- * * `loyalty_tier_up` - Αναβάθμιση βαθμίδας πιστότητας
+ * * `loyalty_tier_up` - Αναβάθμιση βαθμίδας Loyalty
  * * `comment_liked` - Επισήμανση σχολίου blog
  * * `BOXNOW_PARCEL_AT_LOCKER` - Το δέμα BoxNow έφτασε στο locker
  * * `BOXNOW_PARCEL_DELIVERED` - Το δέμα BoxNow παραδόθηκε
@@ -4855,7 +4859,7 @@ export type Order = {
   /**
      * Έκπτωση πόντων
      *
-     * Ποσό που αφαιρείται από το σύνολο της παραγγελίας σε αντάλλαγμα για πόντους πιστότητας. Αφαιρείται από την calculate_order_total_amount().
+     * Ποσό που αφαιρείται από το σύνολο της παραγγελίας σε αντάλλαγμα για πόντους Loyalty. Αφαιρείται από την calculate_order_total_amount().
      */
   readonly loyaltyDiscount: number
   /**
@@ -5241,7 +5245,7 @@ export type OrderCreateFromCartRequest = {
   billingCity?: string
   billingZipcode?: string
   /**
-     * Αριθμός πόντων πιστότητας προς εξαργύρωση για έκπτωση σε αυτή την παραγγελία
+     * Αριθμός πόντων Loyalty προς εξαργύρωση για έκπτωση σε αυτή την παραγγελία
      */
   loyaltyPointsToRedeem?: number | null
   /**
@@ -5415,7 +5419,7 @@ export type OrderDetail = {
   /**
      * Έκπτωση πόντων
      *
-     * Ποσό που αφαιρείται από το σύνολο της παραγγελίας σε αντάλλαγμα για πόντους πιστότητας. Αφαιρείται από την calculate_order_total_amount().
+     * Ποσό που αφαιρείται από το σύνολο της παραγγελίας σε αντάλλαγμα για πόντους Loyalty. Αφαιρείται από την calculate_order_total_amount().
      */
   readonly loyaltyDiscount: number
   /**
@@ -5867,6 +5871,103 @@ export type OrderTrackingItem = {
   readonly quantity: number
   readonly totalPrice: number
 }
+
+/**
+ * A statement as its sender reads it: no staff note.
+ */
+export type OrderWithdrawal = {
+  readonly id: number
+  readonly orderId: number
+  /**
+     * Ονοματεπώνυμο
+     */
+  readonly fullName: string
+  /**
+     * Πού στάλθηκε η επιβεβαίωση της δήλωσης.
+     */
+  readonly email: string
+  /**
+     * Αιτία
+     *
+     * Προαιρετική: ο πελάτης δεν είναι ποτέ υποχρεωμένος να δώσει αιτία.
+     */
+  readonly reason: string
+  /**
+     * Κατάσταση
+     */
+  status: OrderWithdrawalStatusEnum
+  readonly statusDisplay: string
+  /**
+     * Υποβλήθηκε στις
+     */
+  readonly submittedAt: string
+  readonly lines: Array<OrderWithdrawalLine>
+}
+
+export type OrderWithdrawalCreateRequest = {
+  /**
+     * Ο αριθμός παραγγελίας.
+     */
+  orderId: number
+  /**
+     * Το email με το οποίο έγινε η παραγγελία. Απαιτείται, εκτός αν τη δήλωση στέλνει ο συνδεδεμένος κάτοχος της παραγγελίας.
+     */
+  email?: string
+  /**
+     * Ένα κλειδί που δημιουργεί ο πελάτης μία φορά για αυτή τη δήλωση. Αν σταλεί ξανά το ίδιο κλειδί, επιστρέφεται η δήλωση που καταγράφηκε την πρώτη φορά.
+     */
+  key: string
+  fullName: string
+  lines: Array<OrderWithdrawalLineRequestRequest>
+  /**
+     * Προαιρετικό: δεν απαιτείται ποτέ αιτία.
+     */
+  reason?: string
+}
+
+export type OrderWithdrawalEligibility = {
+  /**
+     * Η τελευταία ημέρα αποστολής δήλωσης. Κενό όσο η παραγγελία δεν έχει παραδοθεί.
+     */
+  deadline: string | null
+  lines: Array<WithdrawableLine>
+}
+
+export type OrderWithdrawalLine = {
+  readonly item: number
+  readonly name: string
+  /**
+     * Ποσότητα
+     */
+  readonly quantity: number
+}
+
+export type OrderWithdrawalLineRequestRequest = {
+  /**
+     * Το αναγνωριστικό της γραμμής παραγγελίας.
+     */
+  item: number
+  quantity: number
+}
+
+export type OrderWithdrawalLookupRequest = {
+  /**
+     * Ο αριθμός παραγγελίας που δόθηκε στον αγοραστή.
+     */
+  orderId: number
+  /**
+     * Το email με το οποίο έγινε η παραγγελία.
+     */
+  email: string
+}
+
+/**
+ * * `submitted` - Υποβλήθηκε
+ * * `accepted` - Έγινε δεκτή
+ * * `rejected` - Απορρίφθηκε
+ * * `refunded` - Επιστράφηκαν τα χρήματα
+ */
+export type OrderWithdrawalStatusEnum = 'submitted' | 'accepted' | 'rejected' | 'refunded'
 
 export type OrderWriteRequest = {
   /**
@@ -6538,7 +6639,7 @@ export type PatchedBlogCategoryWriteRequest = {
   /**
      * Εικονίδιο
      *
-     * Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του δημιουργού σελίδων.
+     * Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του Page Builder.
      */
   icon?: string
 }
@@ -7060,7 +7161,7 @@ export type PatchedSubscriptionTopicWriteRequest = {
   /**
      * Προεπιλεγμένη συνδρομή
      *
-     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα ενημερωτικού δελτίου: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα ενημερωτικού δελτίου του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
+     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
      */
   isDefault?: boolean
   /**
@@ -9773,6 +9874,12 @@ export type Region = {
      */
   country: string
   /**
+     * Αρχές ταχυδρομικών κωδικών
+     *
+     * Οι αρχές των ταχυδρομικών κωδικών που καλύπτει αυτή η περιφέρεια. Ένας ταχυδρομικός κώδικας που ταιριάζει σε καταχωρίσεις δύο περιφερειών είναι διφορούμενος και δεν συμπληρώνεται αυτόματα.
+     */
+  readonly postcodePrefixes: Array<string>
+  /**
      * Σειρά ταξινόμησης
      */
   readonly sortOrder: number | null
@@ -9807,6 +9914,12 @@ export type RegionDetail = {
      * Κωδικός Χώρας (Alpha 2)
      */
   country: string
+  /**
+     * Αρχές ταχυδρομικών κωδικών
+     *
+     * Οι αρχές των ταχυδρομικών κωδικών που καλύπτει αυτή η περιφέρεια. Ένας ταχυδρομικός κώδικας που ταιριάζει σε καταχωρίσεις δύο περιφερειών είναι διφορούμενος και δεν συμπληρώνεται αυτόματα.
+     */
+  readonly postcodePrefixes: Array<string>
   /**
      * Σειρά ταξινόμησης
      */
@@ -10912,7 +11025,7 @@ export type SubscriptionTopic = {
   /**
      * Προεπιλεγμένη συνδρομή
      *
-     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα ενημερωτικού δελτίου: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα ενημερωτικού δελτίου του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
+     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
      */
   isDefault?: boolean
   /**
@@ -10967,7 +11080,7 @@ export type SubscriptionTopicDetail = {
   /**
      * Προεπιλεγμένη συνδρομή
      *
-     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα ενημερωτικού δελτίου: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα ενημερωτικού δελτίου του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
+     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
      */
   isDefault?: boolean
   /**
@@ -11028,7 +11141,7 @@ export type SubscriptionTopicWriteRequest = {
   /**
      * Προεπιλεγμένη συνδρομή
      *
-     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα ενημερωτικού δελτίου: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα ενημερωτικού δελτίου του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
+     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
      */
   isDefault?: boolean
   /**
@@ -11986,7 +12099,7 @@ export type VersionDetail = {
   /**
      * Από τον βοηθό
      *
-     * Το πρόσωπο κράτησε αυτή την αλλαγή από τον βοηθό AI του επεξεργαστή.
+     * Το πρόσωπο κράτησε αυτή την αλλαγή από τον βοηθό AI του Page Builder.
      */
   readonly assistant: boolean
   /**
@@ -12042,7 +12155,7 @@ export type VersionList = {
   /**
      * Από τον βοηθό
      *
-     * Το πρόσωπο κράτησε αυτή την αλλαγή από τον βοηθό AI του επεξεργαστή.
+     * Το πρόσωπο κράτησε αυτή την αλλαγή από τον βοηθό AI του Page Builder.
      */
   readonly assistant: boolean
   /**
@@ -12134,6 +12247,23 @@ export type WeekSchedule = {
 export type WhatsNewSummary = {
   unread: number
   url: string
+}
+
+/**
+ * One order line with units still open to a withdrawal
+ * (``order.withdrawals.service.WithdrawableLine``). Nothing else of the
+ * order: the public form answers with no more than it needs.
+ */
+export type WithdrawableLine = {
+  /**
+     * Το αναγνωριστικό της γραμμής παραγγελίας.
+     */
+  item: number
+  name: string
+  /**
+     * Τεμάχια για τα οποία μπορεί ακόμη να γίνει υπαναχώρηση.
+     */
+  quantity: number
 }
 
 /**
@@ -12569,7 +12699,7 @@ export type CartQuoteWritable = {
   shipping: QuoteShipping | null
   paymentMethodFee: QuotePaymentFee | null
   /**
-     * Ό,τι αφαιρούν οι πόντοι πιστότητας που εξαργυρώνονται.
+     * Ό,τι αφαιρούν οι πόντοι Loyalty που εξαργυρώνονται.
      */
   loyaltyDiscount: number
   /**
@@ -12630,7 +12760,7 @@ export type CheckoutQuoteWritable = {
   shipping: QuoteShipping | null
   paymentMethodFee: QuotePaymentFee | null
   /**
-     * Ό,τι αφαιρούν οι πόντοι πιστότητας που εξαργυρώνονται.
+     * Ό,τι αφαιρούν οι πόντοι Loyalty που εξαργυρώνονται.
      */
   loyaltyDiscount: number
   /**
@@ -12941,7 +13071,7 @@ export type NotificationWritable = {
      * * `payment_failed` - Η πληρωμή απέτυχε
      * * `price_drop_favourite` - Πτώση τιμής (αγαπημένο προϊόν)
      * * `restock_favourite` - Διαθέσιμο ξανά (αγαπημένο προϊόν)
-     * * `loyalty_tier_up` - Αναβάθμιση βαθμίδας πιστότητας
+     * * `loyalty_tier_up` - Αναβάθμιση βαθμίδας Loyalty
      * * `comment_liked` - Επισήμανση σχολίου blog
      * * `BOXNOW_PARCEL_AT_LOCKER` - Το δέμα BoxNow έφτασε στο locker
      * * `BOXNOW_PARCEL_DELIVERED` - Το δέμα BoxNow παραδόθηκε
@@ -13262,7 +13392,7 @@ export type OrderCreateFromCartRequestWritable = {
   billingCity?: string
   billingZipcode?: string
   /**
-     * Αριθμός πόντων πιστότητας προς εξαργύρωση για έκπτωση σε αυτή την παραγγελία
+     * Αριθμός πόντων Loyalty προς εξαργύρωση για έκπτωση σε αυτή την παραγγελία
      */
   loyaltyPointsToRedeem?: number | null
   /**
@@ -13300,7 +13430,7 @@ export type OrderCreateFromCartRequestWritable = {
      */
   expectedCartDigest: string
   /**
-     * Πλαίσιο Meta Pixel: κλειδιά ``fbp``, ``fbc``, ``client_user_agent``, ``event_ids`` (dict με {purchase, initiate_checkout, add_payment_info}), ``consent`` (dict με boolean ``ads``). Ένα ``client_ip_address`` που σταλεί εδώ αγνοείται: ο server το ορίζει από την επαληθευμένη διεύθυνση του edge. Κενό dict / null όταν ο πελάτης αρνήθηκε τα cookies μάρκετινγκ· ο αποστολέας CAPI τότε παραλείπει την αποστολή.
+     * Πλαίσιο Meta Pixel: κλειδιά ``fbp``, ``fbc``, ``client_user_agent``, ``event_ids`` (dict με {purchase, initiate_checkout, add_payment_info}), ``consent`` (dict με boolean ``ads``). Ένα ``client_ip_address`` που σταλεί εδώ αγνοείται: ο server το ορίζει από την επαληθευμένη διεύθυνση του edge. Κενό dict / null όταν ο πελάτης αρνήθηκε τα cookies marketing· ο αποστολέας CAPI τότε παραλείπει την αποστολή.
      */
   meta?: {
     [key: string]: unknown
@@ -14725,7 +14855,7 @@ export type SubscriptionTopicWritable = {
   /**
      * Προεπιλεγμένη συνδρομή
      *
-     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα ενημερωτικού δελτίου: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα ενημερωτικού δελτίου του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
+     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
      */
   isDefault?: boolean
   /**
@@ -14777,7 +14907,7 @@ export type SubscriptionTopicDetailWritable = {
   /**
      * Προεπιλεγμένη συνδρομή
      *
-     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα ενημερωτικού δελτίου: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα ενημερωτικού δελτίου του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
+     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
      */
   isDefault?: boolean
   /**
@@ -19910,11 +20040,11 @@ export type ApiV1BuilderLinkTargetsRetrieveData = {
   path?: never
   query?: {
     /**
-         * Comma-separated κατηγορία ιστολογίου ids to resolve (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
+         * Comma-separated κατηγορία blog ids to resolve (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
          */
     blogCategory?: string
     /**
-         * Comma-separated άρθρο ιστολογίου ids to resolve (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
+         * Comma-separated άρθρο blog ids to resolve (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
          */
     blogPost?: string
     /**
@@ -24395,6 +24525,56 @@ export type UpdateOrderStatusResponses = {
 
 export type UpdateOrderStatusResponse = UpdateOrderStatusResponses[keyof UpdateOrderStatusResponses]
 
+export type RetrieveOrderWithdrawalEligibilityData = {
+  body?: never
+  path: {
+    id: string | number
+  }
+  query?: never
+  url: '/api/v1/order/{id}/withdrawal-eligibility'
+}
+
+export type RetrieveOrderWithdrawalEligibilityErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type RetrieveOrderWithdrawalEligibilityError = RetrieveOrderWithdrawalEligibilityErrors[keyof RetrieveOrderWithdrawalEligibilityErrors]
+
+export type RetrieveOrderWithdrawalEligibilityResponses = {
+  200: OrderWithdrawalEligibility
+}
+
+export type RetrieveOrderWithdrawalEligibilityResponse = RetrieveOrderWithdrawalEligibilityResponses[keyof RetrieveOrderWithdrawalEligibilityResponses]
+
+export type ListOrderWithdrawalsData = {
+  body?: never
+  path: {
+    id: string | number
+  }
+  query?: never
+  url: '/api/v1/order/{id}/withdrawals'
+}
+
+export type ListOrderWithdrawalsErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type ListOrderWithdrawalsError = ListOrderWithdrawalsErrors[keyof ListOrderWithdrawalsErrors]
+
+export type ListOrderWithdrawalsResponses = {
+  200: Array<OrderWithdrawal>
+}
+
+export type ListOrderWithdrawalsResponse = ListOrderWithdrawalsResponses[keyof ListOrderWithdrawalsResponses]
+
 export type LookupOrderData = {
   body: OrderLookupRequest
   headers?: {
@@ -24831,6 +25011,52 @@ export type VivaReturnLookupResponses = {
 }
 
 export type VivaReturnLookupResponse2 = VivaReturnLookupResponses[keyof VivaReturnLookupResponses]
+
+export type CreateOrderWithdrawalData = {
+  body: OrderWithdrawalCreateRequest
+  path?: never
+  query?: never
+  url: '/api/v1/order/withdrawal'
+}
+
+export type CreateOrderWithdrawalErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type CreateOrderWithdrawalError = CreateOrderWithdrawalErrors[keyof CreateOrderWithdrawalErrors]
+
+export type CreateOrderWithdrawalResponses = {
+  201: OrderWithdrawal
+}
+
+export type CreateOrderWithdrawalResponse = CreateOrderWithdrawalResponses[keyof CreateOrderWithdrawalResponses]
+
+export type LookupOrderWithdrawalData = {
+  body: OrderWithdrawalLookupRequest
+  path?: never
+  query?: never
+  url: '/api/v1/order/withdrawal/lookup'
+}
+
+export type LookupOrderWithdrawalErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type LookupOrderWithdrawalError = LookupOrderWithdrawalErrors[keyof LookupOrderWithdrawalErrors]
+
+export type LookupOrderWithdrawalResponses = {
+  200: OrderWithdrawalEligibility
+}
+
+export type LookupOrderWithdrawalResponse = LookupOrderWithdrawalResponses[keyof LookupOrderWithdrawalResponses]
 
 export type ListPayWayData = {
   body?: never
@@ -31691,7 +31917,7 @@ export type GetNewsletterAvailabilityData = {
   path?: never
   query?: {
     /**
-         * A newsletter topic to ask about, instead of the store's default.
+         * Ένα θέμα newsletter για το οποίο ρωτάτε, αντί για το προεπιλεγμένο του καταστήματος.
          */
     topic?: string | number
   }

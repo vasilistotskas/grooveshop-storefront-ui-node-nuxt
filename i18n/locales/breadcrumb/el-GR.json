@@ -116,6 +116,10 @@
       "terms-of-use": {
         "label": "Όροι Χρήσης",
         "icon": "i-heroicons-document-text"
+      },
+      "withdrawal": {
+        "label": "Υπαναχώρηση",
+        "icon": "i-heroicons-arrow-uturn-left"
       }
     }
   }

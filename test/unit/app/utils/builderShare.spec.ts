@@ -10,6 +10,7 @@ describe('builderShareBody', () => {
     ['blog-post', 'blog'],
     ['contact', 'contact'],
     ['feedback', 'feedback'],
+    ['withdrawal', 'withdrawal'],
   ])('draws the page type %s with the body of its route (%s)', (page, key) => {
     expect(builderShareBody(page)).toEqual({ key, props: {} })
   })

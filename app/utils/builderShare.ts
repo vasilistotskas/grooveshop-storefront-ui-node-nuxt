@@ -13,6 +13,7 @@ const SHARE_BODIES = {
   'blog-post': 'blog',
   'contact': 'contact',
   'feedback': 'feedback',
+  'withdrawal': 'withdrawal',
   'about': 'brand-page',
   'vision': 'brand-page',
   'what-is-microlearning': 'brand-page',

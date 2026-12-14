@@ -78,7 +78,7 @@ export function makeCartItem(overrides: CartItemOverrides = {}): CartItem {
  * `src/cart/models/cart.py` computes them, so a spec that changes an item's
  * quantity gets a consistent cart. Promotion fields do NOT reduce
  * `totalPrice`: Django reports the promotion discount separately in
- * `promotionDiscount`. `freeThresholdValue` is what Django derives, the
+ * `promotionDiscount`. `payableTotal` and `freeThresholdValue` are what Django derives, the
  * products after those discounts (`OrderService.threshold_value`), so
  * a spec that sets a discount gets a consistent threshold value. An
  * explicit override wins.
@@ -108,6 +108,7 @@ export function makeCart(overrides: CartOverrides = {}): Cart {
     totalWeightGrams: Math.round(sum(item => item.weightInfo.totalWeight)),
     currency: 'EUR',
     promotionDiscount: 0,
+    payableTotal: 0,
     freeThresholdValue: 0,
     appliedPromotions: [],
     promotionFreeShipping: false,
@@ -122,10 +123,13 @@ export function makeCart(overrides: CartOverrides = {}): Cart {
     lastActivity: FIXTURE_TIMESTAMP,
     ...rest,
   }
+  // Django's one rule (``threshold_value``): the products after the
+  // offers, the figure both fields carry.
+  const payable = cents(Math.max(0, cart.totalPrice - cart.promotionDiscount))
   return {
     ...cart,
-    freeThresholdValue: rest.freeThresholdValue
-      ?? cents(Math.max(0, cart.totalPrice - cart.promotionDiscount)),
+    payableTotal: rest.payableTotal ?? payable,
+    freeThresholdValue: rest.freeThresholdValue ?? payable,
   }
 }
 
