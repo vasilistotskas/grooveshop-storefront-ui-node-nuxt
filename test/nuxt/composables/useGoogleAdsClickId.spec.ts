@@ -52,23 +52,25 @@ describe('useGoogleAdsClickId', () => {
   })
 
   it.each([
-    { label: 'absent', query: { gclid: 'valid_1' }, accepted: true },
-    { label: 'empty', query: { gclid: 'valid_2', gclsrc: '' }, accepted: true },
-    { label: 'aw', query: { gclid: 'valid_3', gclsrc: 'aw' }, accepted: true },
-    { label: 'aw.ds', query: { gclid: 'valid_4', gclsrc: 'aw.ds' }, accepted: true },
-    { label: 'ds', query: { gclid: 'rejected_1', gclsrc: 'ds' }, accepted: false },
-    { label: '3p.ds', query: { gclid: 'rejected_2', gclsrc: '3p.ds' }, accepted: false },
-    { label: 'dc', query: { gclid: 'rejected_3', gclsrc: 'dc' }, accepted: false },
-  ])('applies the gclsrc rule for gclid when gclsrc is $label', ({ query, accepted }) => {
+    { label: 'absent', query: { gclid: 'valid_1' } },
+    { label: 'empty', query: { gclid: 'valid_2', gclsrc: '' } },
+    { label: 'aw', query: { gclid: 'valid_3', gclsrc: 'aw' } },
+    { label: 'aw.ds', query: { gclid: 'valid_4', gclsrc: 'aw.ds' } },
+  ])('accepts gclid when gclsrc is $label', ({ query }) => {
     useGoogleAdsClickId().capture(query)
 
-    if (accepted) {
-      expect(useGoogleAdsClickId().read()?.value).toBe(query.gclid)
-    }
-    else {
-      expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull()
-      expect(useGoogleAdsClickId().read()).toBeNull()
-    }
+    expect(useGoogleAdsClickId().read()?.value).toBe(query.gclid)
+  })
+
+  it.each([
+    { label: 'ds', query: { gclid: 'rejected_1', gclsrc: 'ds' } },
+    { label: '3p.ds', query: { gclid: 'rejected_2', gclsrc: '3p.ds' } },
+    { label: 'dc', query: { gclid: 'rejected_3', gclsrc: 'dc' } },
+  ])('rejects gclid when gclsrc is $label', ({ query }) => {
+    useGoogleAdsClickId().capture(query)
+
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull()
+    expect(useGoogleAdsClickId().read()).toBeNull()
   })
 
   it.each(['gbraid', 'wbraid'] as const)('stores %s regardless of gclsrc', (kind) => {
