@@ -15,41 +15,44 @@ const props = defineProps({
 
 const { product } = toRefs(props)
 const { t } = useStoreI18n('components/variants/webside/Product/Images')
+const { isMobile } = useDevice()
 
-const { data: images } = await useProductImages(product.value.id)
-const altOf = useProductImageAlt(images, () => props.productName)
-
-const selectedImage = ref(images.value?.find(image => image.isMain || image.id === images.value?.[0]?.id))
-const selectedImageId = ref(selectedImage.value?.id)
-const isModalOpen = ref(false)
+const carousel = useTemplateRef('carousel')
 /** The shown photograph's place in the gallery, which the zoom viewer reads and moves. */
-const selectedIndex = computed({
-  get: () => Math.max(0, images.value?.findIndex(image => image.id === selectedImageId.value) ?? 0),
-  set: (index: number) => {
-    const image = images.value?.[index]
-    if (image) selectedImageId.value = image.id
-  },
+const selectedIndex = ref(0)
+const isModalOpen = ref(false)
+
+// The zoom viewer moves `selectedIndex` too: the mobile carousel follows
+// it, jumping rather than sliding, since it is under the viewer while it moves.
+watch(selectedIndex, (index) => {
+  const embla = carousel.value?.emblaApi
+  if (embla && embla.selectedScrollSnap() !== index) embla.scrollTo(index, true)
 })
 
-watch(
-  () => selectedImageId.value,
-  (value) => {
-    const image = images.value?.find(image => image.id === value)
-    if (image) {
-      selectedImage.value = image
-    }
-  },
-  { immediate: true },
-)
+const { data: images } = await useProductImages(product.value.id)
+/** The main photograph first, the rest in the order the store set. */
+const slides = computed(() => {
+  const all = images.value ?? []
+  const main = all.find(image => image.isMain)
+  return main ? [main, ...all.filter(image => image !== main)] : all
+})
+const altOf = useProductImageAlt(slides, () => props.productName)
+const selectedImage = computed(() => slides.value[selectedIndex.value])
+
+function selectImage(index: number) {
+  if (index < 0 || index >= slides.value.length) return
+  selectedIndex.value = index
+  carousel.value?.emblaApi?.scrollTo(index)
+}
 
 function openModal(index?: number) {
-  if (images.value && images.value.length > 0) {
-    if (index !== undefined) selectedIndex.value = index
+  if (slides.value.length > 0) {
+    if (index !== undefined) selectImage(index)
     isModalOpen.value = true
   }
 }
 
-const hasMultipleImages = computed(() => images.value && images.value.length > 1)
+const hasMultipleImages = computed(() => slides.value.length > 1)
 </script>
 
 <template>
@@ -69,7 +72,82 @@ const hasMultipleImages = computed(() => images.value && images.value.length > 1
         `,
       }"
     >
-      <UTooltip :text="t('viewFullscreen')" :delay-duration="500">
+      <template v-if="isMobile && hasMultipleImages">
+        <!-- Each dot is a 28px button around an 8px mark (a 20px pill for
+             the photograph shown), in a pill that wraps for a long
+             gallery. The theme's own hit area (`after:`) would overlap
+             the neighbouring dot's, so it is off. -->
+        <UCarousel
+          ref="carousel"
+          v-slot="{ item, index }"
+          :items="slides"
+          :aria-label="t('gallery')"
+          dots
+          :ui="{
+            container: 'ms-0',
+            item: 'ps-0',
+            dots: `
+              bottom-2 z-10 mx-auto w-fit max-w-[calc(100%-1rem)] gap-1
+              rounded-[1.125rem] bg-white/80 px-2 py-1 backdrop-blur-sm
+              dark:bg-gray-900/80
+            `,
+            dot: `
+              flex size-7 items-center justify-center bg-transparent
+              before:size-2 before:rounded-full before:bg-neutral-900/35
+              before:transition-all before:duration-200
+              after:hidden
+              focus-visible:outline-2 focus-visible:outline-primary
+              data-[state=active]:bg-transparent
+              data-[state=active]:before:w-5
+              data-[state=active]:before:bg-neutral-900
+              motion-reduce:before:transition-none
+              dark:before:bg-white/40
+              dark:data-[state=active]:before:bg-white
+            `,
+          }"
+          @select="(index: number) => { selectedIndex = index }"
+        >
+          <UButton
+            type="button"
+            variant="ghost"
+            color="neutral"
+            :ui="{
+              base: `
+                group relative flex w-full overflow-hidden rounded-md p-0
+                transition-all duration-200
+                hover:opacity-95
+              `,
+            }"
+            @click="openModal(index)"
+          >
+            <span class="sr-only">{{ t('viewFullscreen') }}</span>
+            <!--
+              fetchpriority: the first slide is the PDP's LCP element.
+            -->
+            <WebsideProductImage
+              :image="item"
+              :alt="altOf(item)"
+              :img-loading="index === 0 ? 'eager' : 'lazy'"
+              :fetchpriority="index === 0 ? 'high' : undefined"
+              class="w-full rounded-md transition-transform duration-300"
+            />
+          </UButton>
+        </UCarousel>
+
+        <UBadge
+          :label="t('photosCount', { count: slides.length })"
+          color="neutral"
+          variant="solid"
+          size="md"
+          icon="i-heroicons-photo"
+          class="
+            pointer-events-none absolute top-2 right-2 backdrop-blur-sm
+            sm:top-3 sm:right-3
+          "
+        />
+      </template>
+
+      <UTooltip v-else :text="t('viewFullscreen')" :delay-duration="500">
         <UButton
           type="button"
           variant="ghost"
@@ -129,7 +207,7 @@ const hasMultipleImages = computed(() => images.value && images.value.length > 1
 
           <UBadge
             v-if="hasMultipleImages"
-            :label="t('photosCount', { count: images?.length })"
+            :label="t('photosCount', { count: slides.length })"
             color="neutral"
             variant="solid"
             size="md"
@@ -144,9 +222,9 @@ const hasMultipleImages = computed(() => images.value && images.value.length > 1
     </UCard>
 
     <LazyUCarousel
-      v-if="hasMultipleImages"
+      v-if="hasMultipleImages && !isMobile"
       v-slot="{ item, index }"
-      :items="images"
+      :items="slides"
       :ui="{
         item: `
           basis-1/3
@@ -170,8 +248,8 @@ const hasMultipleImages = computed(() => images.value && images.value.length > 1
           `,
         }"
         :aria-label="t('selectImage', { number: index + 1 })"
-        :aria-pressed="selectedImageId === item.id"
-        @click="selectedImageId = item.id"
+        :aria-pressed="selectedIndex === index"
+        @click="selectImage(index)"
         @dblclick="openModal(index)"
       >
         <WebsideProductImage
@@ -183,7 +261,7 @@ const hasMultipleImages = computed(() => images.value && images.value.length > 1
           img-loading="lazy"
           :class="`
             relative w-full rounded-md object-cover
-            ${selectedImageId === item.id ? `
+            ${selectedIndex === index ? `
               ring-1 ring-neutral-500 ring-offset-1
               dark:ring-neutral-100
             ` : ''}
@@ -192,23 +270,11 @@ const hasMultipleImages = computed(() => images.value && images.value.length > 1
       </UButton>
     </LazyUCarousel>
 
-    <div
-      v-if="hasMultipleImages"
-      class="
-        flex items-center justify-center gap-2 text-xs text-gray-500
-        sm:hidden
-        dark:text-gray-200
-      "
-    >
-      <UIcon name="i-heroicons-information-circle" class="size-4" />
-      <span>{{ t('doubleTapHint') }}</span>
-    </div>
-
     <LazyWebsideProductImageModal
-      v-if="images && isModalOpen"
+      v-if="slides.length && isModalOpen"
       v-model="isModalOpen"
       v-model:index="selectedIndex"
-      :images="images"
+      :images="slides"
       :product-name="productName"
     />
   </div>
@@ -216,17 +282,17 @@ const hasMultipleImages = computed(() => images.value && images.value.length > 1
 
 <i18n lang="yaml">
 el:
+  gallery: Φωτογραφίες προϊόντος
   viewFullscreen: Προβολή σε πλήρη οθόνη
   photosCount: '{count} εικόνες'
   imageNumber: Εικόνα {number}
   selectImage: Επιλογή εικόνας {number}
-  doubleTapHint: Διπλό πάτημα στη μικρογραφία για πλήρη οθόνη
 en:
+  gallery: Product photos
   viewFullscreen: View full screen
   photosCount: '{count} images'
   imageNumber: Image {number}
   selectImage: Select image {number}
-  doubleTapHint: Double-tap a thumbnail for full screen
 </i18n>
 
 <style scoped>

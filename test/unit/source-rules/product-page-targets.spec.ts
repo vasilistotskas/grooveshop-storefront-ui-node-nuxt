@@ -118,18 +118,22 @@ describe('the product page\'s controls are 44px targets on a phone', () => {
     expect(floating.filter(control => !control.sized).map(control => control.at)).toEqual([])
   })
 
-  // Nuxt UI's carousel dots are buttons 6px wide, 6px apart: no target a
-  // finger can hit. A gallery shows its position with plain marks instead
+  // Nuxt UI's own carousel dot is a 12px button: no target a finger can hit.
+  // A gallery that draws dots sizes them to 28px through `ui.dot` (above
+  // WCAG 2.5.8's 24px; at 44px a long gallery's dots would cover the
+  // photograph); else it shows its position with plain marks
   // (`Product/Images`: aria-hidden, the position read as words per photo).
-  it('draws no gallery position as buttons: no carousel there sets dots', () => {
-    const carousels: Array<{ at: string, dots: boolean }> = []
+  it('draws no gallery dot at the theme\'s size: a carousel that sets dots sizes them', () => {
+    const carousels: Array<{ at: string, tooSmall: boolean }> = []
     for (const file of GALLERIES) {
       walkElements(sfcTemplate(file), (node) => {
-        if (/^(Lazy)?UCarousel$/.test(node.tag)) carousels.push({ at: `${relativeLabel(COMPONENTS, file)}:${node.loc.start.line}`, dots: hasAttribute(node, 'dots') })
+        if (!/^(Lazy)?UCarousel$/.test(node.tag)) return
+        const sized = /\bdot: `[^`]*\bsize-7\b/.test(boundAttribute(node, 'ui') ?? '')
+        carousels.push({ at: `${relativeLabel(COMPONENTS, file)}:${node.loc.start.line}`, tooSmall: hasAttribute(node, 'dots') && !sized })
       })
     }
 
     expect(carousels.length).toBeGreaterThanOrEqual(2)
-    expect(carousels.filter(carousel => carousel.dots).map(carousel => carousel.at)).toEqual([])
+    expect(carousels.filter(carousel => carousel.tooSmall).map(carousel => carousel.at)).toEqual([])
   })
 })
