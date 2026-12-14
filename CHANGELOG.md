@@ -1,3 +1,10 @@
+## [3.384.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.384.1...v3.384.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **seo:** paginated lists link every page and name their own page as canonical ([#648](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/648)) ([c4596ed](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c4596ed81a0c702b07f7846c62efff67721e66fd)), closes [#642](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/642)
+
 ## [3.384.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.384.0...v3.384.1) (2026-12-14)
 
 
