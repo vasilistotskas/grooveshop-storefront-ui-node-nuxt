@@ -1,3 +1,10 @@
+# [3.386.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.385.0...v3.386.0) (2026-12-14)
+
+
+### Features
+
+* **withdrawal:** the EU withdrawal function in every design ([#661](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/661)) ([8e7172e](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/8e7172ea0e65e42d0f8552012f01b8383f1715f0))
+
 # [3.385.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.384.2...v3.385.0) (2026-12-14)
 
 
