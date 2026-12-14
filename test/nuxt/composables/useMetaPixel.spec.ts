@@ -39,6 +39,19 @@ describe('useMetaPixel', () => {
     expect(fbq).toHaveBeenCalledWith('track', 'AddToCart', { content_ids: ['7'] }, { eventID: returned })
   })
 
+  it('sends a read blog post as the custom event BlogRead', () => {
+    const { trackBlogRead } = useMetaPixel()
+
+    const returned = trackBlogRead({ contentName: 'Οδηγός άνοιξης', contentCategory: 'Οδηγοί', contentIds: ['7'] })
+
+    expect(fbq.mock.calls).toEqual([[
+      'trackCustom',
+      'BlogRead',
+      { content_name: 'Οδηγός άνοιξης', content_category: 'Οδηγοί', content_ids: ['7'] },
+      { eventID: returned },
+    ]])
+  })
+
   it('does nothing and returns no id when the store has no pixel', () => {
     setTenant({ metaPixelId: '' })
     const { isProvisioned, trackPurchase } = useMetaPixel()

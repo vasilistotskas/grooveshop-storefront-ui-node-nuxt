@@ -1,0 +1,10 @@
+kind: new
+area: marketing
+audience: admin
+feature: blog
+el:
+  title: Το Meta Pixel μαθαίνει πότε διαβάζεται ένα άρθρο Blog
+  body: Με Αναγνωριστικό Meta Pixel, το συμβάν BlogRead στέλνεται με τίτλο, κατηγορία και ID άρθρου, αφού φανεί το τέλος του κειμένου και περάσουν 10 δευτερόλεπτα στη σελίδα. Μόνο για επισκέπτες που δέχονται τα Cookies Διαφήμισης.
+en:
+  title: Meta Pixel now learns when a blog post is read
+  body: With a Meta Pixel ID set, a BlogRead event is sent with the post's title, category and ID once the end of the text has been on screen and the reader has spent 10 seconds on the post. Only for visitors who accept Advertising Cookies.
