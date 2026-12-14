@@ -74,9 +74,7 @@ describe.each(DESIGNS)('$design footer: the withdrawal link', ({ Footer, phone }
     const link = links[0]!.element
     // Reka marks what an accordion or a collapsible holds with its state.
     expect(link.closest('[data-state], [hidden]')).toBeNull()
-    if (phone) {
-      // happy-dom applies no stylesheet: a class is what would hide it.
-      expect(link.closest('.hidden')).toBeNull()
-    }
+    // happy-dom applies no stylesheet: on a phone, a class is what would hide it.
+    expect(phone ? link.closest('.hidden') : null).toBeNull()
   })
 })
