@@ -916,6 +916,19 @@ describe('webside ProductDetail sticky bar', () => {
     windowScrollY.value = 0
   })
 
+  it('names the product by its name, not by its SEO title', async () => {
+    const wrapper = await mountScrolled(makeProduct({
+      id: 123,
+      translations: { el: { name: 'Φορτιστής', description: '', seoTitle: 'Φορτιστής ταξιδιού | Κατάστημα', seoDescription: '', seoKeywords: '' } },
+    }))
+
+    const bar = stickyBar(wrapper)
+    expect(bar?.querySelector('h3')?.textContent?.trim()).toBe('Φορτιστής')
+    expect(bar?.textContent).not.toContain('Κατάστημα')
+    wrapper.unmount()
+    windowScrollY.value = 0
+  })
+
   it('shows the price this shopper pays, the wholesale one included', async () => {
     b2bPrice.mockImplementation(id => (id === 123 ? { finalPrice: '40' } : undefined))
     const wrapper = await mountScrolled(makeProduct({ id: 123, price: 50, vatPercent: 24, discountPercent: 0 }))

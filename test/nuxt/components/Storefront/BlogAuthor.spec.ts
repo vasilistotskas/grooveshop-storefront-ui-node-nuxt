@@ -381,7 +381,7 @@ describe.each(trees(BlogAuthor, WebsideBlogAuthor))('og:image of the author page
       vi.useRealTimers()
     }
     const read = (property: string) => document.querySelector(`meta[property="${property}"]`)?.getAttribute('content') ?? null
-    const painted = { image: read('og:image'), width: read('og:image:width'), height: read('og:image:height') }
+    const painted = { image: read('og:image'), width: read('og:image:width'), height: read('og:image:height'), alt: read('og:image:alt') }
     wrapper.unmount()
     for (const key of head.entries.keys()) {
       if (!before.has(key)) head.entries.delete(key)
@@ -399,6 +399,22 @@ describe.each(trees(BlogAuthor, WebsideBlogAuthor))('og:image of the author page
 
     expect(og.image).toContain(`/mike.jpg/${OG_IMAGE_BOX.width}/${OG_IMAGE_BOX.height}/cover/`)
     expect([og.width, og.height]).toEqual(['600', '315'])
+  })
+
+  it('describes the photo by the author\'s name', async () => {
+    author.data.value = makeAuthor({ user: { ...photo, mainImageWidth: 600, mainImageHeight: 800 } })
+
+    const og = await ogMeta()
+
+    expect(og.alt).toBe('Mike Ganos')
+  })
+
+  it('states no alt when the author has no photo, so the store\'s logo keeps its own', async () => {
+    author.data.value = makeAuthor({ user: { ...photo, mainImagePath: '', mainImageWidth: null, mainImageHeight: null } })
+
+    const og = await ogMeta()
+
+    expect(og.alt).toBeNull()
   })
 
   it('states the new photo\'s size when the author\'s data changes', async () => {

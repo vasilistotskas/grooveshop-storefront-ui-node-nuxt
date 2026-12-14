@@ -154,6 +154,9 @@ export async function useBlogAuthorPage(options: {
     ogImage: () => ogImage.value?.url,
     ogImageWidth: () => ogImage.value?.width,
     ogImageHeight: () => ogImage.value?.height,
+    // Only beside the author's own picture: without one the og:image is
+    // the store's logo, which app.vue's default alt describes.
+    ogImageAlt: () => (ogImage.value ? authorName.value : undefined),
   })
 
   useHead({

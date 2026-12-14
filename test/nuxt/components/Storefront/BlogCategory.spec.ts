@@ -151,7 +151,7 @@ describe('Storefront/BlogCategory', () => {
         vi.useRealTimers()
       }
       const read = (property: string) => document.querySelector(`meta[property="${property}"]`)?.getAttribute('content') ?? null
-      const painted = { image: read('og:image'), width: read('og:image:width'), height: read('og:image:height') }
+      const painted = { image: read('og:image'), width: read('og:image:width'), height: read('og:image:height'), alt: read('og:image:alt') }
       wrapper.unmount()
       for (const key of head.entries.keys()) {
         if (!before.has(key)) head.entries.delete(key)
@@ -177,6 +177,18 @@ describe('Storefront/BlogCategory', () => {
 
       expect(og.image).toContain('odigoi.svg')
       expect([og.width, og.height]).toEqual([null, null])
+    })
+
+    it('describes the category image by the category\'s name', async () => {
+      const og = await ogMeta({ ...CATEGORY, mainImagePath: 'media/uploads/blog/odigoi.png', mainImageWidth: 1600, mainImageHeight: 900 })
+
+      expect(og.alt).toBe('Οδηγοί αγοράς')
+    })
+
+    it('states no alt when the category has no image, so the store\'s logo keeps its own', async () => {
+      const og = await ogMeta({ ...CATEGORY, mainImagePath: '' })
+
+      expect(og.alt).toBeNull()
     })
 
     it('states no size when the category has no image', async () => {
