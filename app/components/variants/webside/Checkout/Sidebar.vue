@@ -5,6 +5,12 @@ const props = defineProps({
   // total the order is placed at, which reads "at payment" until the
   // quote prices the delivery and the pay way.
   quote: { type: Object as PropType<CartQuote | null>, default: null },
+  // Whether a delivery method is chosen, so its quoted price counts
+  // instead of the cheapest-delivery estimate.
+  includeShipping: { type: Boolean, required: true },
+  // The country the form names (alpha-2): the delivery estimate shows
+  // only for the country it was priced for.
+  shippingCountry: { type: String, default: '' },
   // Why Django refused the quote, said where the total would be; ``null``
   // while it answers.
   quoteRefusal: { type: String as PropType<string | null>, default: null },
@@ -41,6 +47,9 @@ const localePath = useLocalePath()
 const { t } = useStoreI18n('components/variants/webside/Checkout/Sidebar')
 const { getPaymentMethodName } = usePaymentMethod()
 const { rejectionMessage } = usePromotionOffer()
+const { from: shippingFrom, free: shippingEstimateFree } = useCartShippingFrom({
+  country: () => props.shippingCountry,
+})
 
 const shippingSummaryView = computed(() => {
   const summary = props.shippingSummary
@@ -58,8 +67,9 @@ const shippingSummaryView = computed(() => {
   }
 })
 
-// The quote's rows. This summary shows the delivery only on the payment
-// step, where it recaps the chosen method (``shippingSummary``).
+// The quote's rows. Before a delivery method is chosen, the shipping
+// row shows Django's cheapest-delivery estimate (``useCartShippingFrom``)
+// or "Calculated next" when none is available.
 const appliedPromotions = computed(() => props.quote?.appliedPromotions ?? [])
 const effectiveShippingPrice = computed(() => props.quote?.shipping?.price ?? null)
 const payWayCost = computed(() => props.quote?.paymentMethodFee?.amount ?? 0)
@@ -236,12 +246,9 @@ defineSlots<{
 
         <div
           class="
-            border-t border-primary-200 pt-4
+            space-y-3 border-t border-primary-200 pt-4
             dark:border-primary-800
           "
-          :class="shippingSummaryView || payWayCost > 0 || loyaltyDiscount > 0 || appliedPromotions.length > 0 || giftCardAmount > 0 ? `
-            space-y-3
-          ` : ''"
         >
           <div class="flex items-center justify-between">
             <span
@@ -257,10 +264,21 @@ defineSlots<{
               "
             >{{ cart?.totalItemsUnique }}</span>
           </div>
-          <div
-            v-if="shippingSummaryView"
-            class="flex items-center justify-between"
-          >
+          <div class="flex items-center justify-between">
+            <span
+              class="
+                text-primary-950
+                dark:text-primary-50
+              "
+            >{{ t('subtotal') }}</span>
+            <span
+              class="
+                font-bold text-primary-950
+                dark:text-primary-50
+              "
+            >{{ quote ? $i18n.n(quote.itemsSubtotal, 'currency') : '—' }}</span>
+          </div>
+          <div class="flex items-center justify-between">
             <span
               class="
                 text-primary-950
@@ -269,8 +287,28 @@ defineSlots<{
             >
               {{ t('shipping') }}
             </span>
+            <template v-if="!includeShipping">
+              <span
+                v-if="shippingEstimateFree"
+                class="font-bold text-success"
+              >{{ t('free') }}</span>
+              <span
+                v-else-if="shippingFrom"
+                class="
+                  font-bold text-primary-950
+                  dark:text-primary-50
+                "
+              >{{ t('shipping_from', { price: $i18n.n(shippingFrom.price, { key: 'currency', currency: shippingFrom.currency }) }) }}</span>
+              <span
+                v-else
+                class="
+                  text-sm text-primary-950
+                  dark:text-primary-50
+                "
+              >{{ t('calculated_next') }}</span>
+            </template>
             <span
-              v-if="effectiveShippingPrice === null"
+              v-else-if="effectiveShippingPrice === null"
               class="
                 font-bold text-primary-950
                 dark:text-primary-50
@@ -434,7 +472,10 @@ defineSlots<{
 el:
   title: Ολοκλήρωση αγοράς
   items_unique: Προϊόντα
+  subtotal: Υποσύνολο
   shipping: Μεταφορικά
+  shipping_from: από {price}
+  calculated_next: Στο επόμενο βήμα
   free: Δωρεάν
   total: Σύνολο
   calculated_at_payment: Υπολογίζεται στην πληρωμή
@@ -458,7 +499,10 @@ el:
 en:
   title: Checkout
   items_unique: Products
+  subtotal: Subtotal
   shipping: Shipping
+  shipping_from: from {price}
+  calculated_next: Calculated next
   free: Free
   total: Total
   calculated_at_payment: Calculated at payment

@@ -40,6 +40,7 @@ export type GA4PurchaseData = GA4CommonData & {
   shipping?: number
   coupon?: string
   affiliation?: string
+  customer_type?: 'new' | 'returning'
 }
 
 export type GA4RefundData = GA4CommonData & {
@@ -76,3 +77,8 @@ export type GA4ItemListData = GA4CommonData & {
 }
 
 export type GA4SelectItemData = GA4ItemListData
+
+export type GA4CheckoutErrorData = {
+  error_code: string
+  step: string
+}

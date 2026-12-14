@@ -3,8 +3,10 @@
  * The checkout's order summary, as the boards draw it: "Your order" with
  * "Edit" back to the cart, the lines, the coupon / gift-card / points
  * fields the page puts in, then the charges — subtotal, each offer by
- * name, free gifts, points and gift cards, the delivery ("Calculated
- * next" until a method is chosen) and the pay way's fee on the payment
+ * name, free gifts, points and gift cards, the delivery (the cheapest
+ * estimate from `useCartShippingFrom` — or "Calculated next" when none is
+ * available — until a method is chosen, then the quote's price) and the
+ * pay way's fee on the payment
  * page — and the total. Every figure is Django's quote (`useCheckoutQuote`),
  * the one the page's "Pay …" button names and the order is placed at;
  * until the quote prices the delivery and the pay way, the total is
@@ -28,6 +30,8 @@ const props = defineProps<{
   quotedFor?: CartQuoteRequestRequest | null
   /** Why Django refused the quote, said where the total would be; `null` while it answers. */
   quoteRefusal?: string | null
+  /** The country the form names (alpha-2): the delivery estimate shows only for the country it was priced for. */
+  shippingCountry?: string
 }>()
 
 const emit = defineEmits<{
@@ -48,6 +52,9 @@ const localePath = useLocalePath()
 const { cart } = storeToRefs(useCartStore())
 const { getPaymentMethodName } = usePaymentMethod()
 const { rejectionMessage } = usePromotionOffer()
+const { from: shippingFrom, free: shippingEstimateFree } = useCartShippingFrom({
+  country: () => props.shippingCountry,
+})
 
 const shipping = computed(() => props.quote?.shipping?.price ?? null)
 const paymentFee = computed(() => props.quote?.paymentMethodFee?.amount ?? 0)
@@ -171,7 +178,16 @@ const minus = (amount: number) => `−${n(amount, 'currency')}`
         </dt>
         <dd class="font-mono text-highlighted">
           <template v-if="!includeShipping">
-            {{ t('calculated_next') }}
+            <span
+              v-if="shippingEstimateFree"
+              class="text-success"
+            >{{ t('free') }}</span>
+            <template v-else-if="shippingFrom">
+              {{ t('shipping_from', { price: n(shippingFrom.price, { key: 'currency', currency: shippingFrom.currency }) }) }}
+            </template>
+            <template v-else>
+              {{ t('calculated_next') }}
+            </template>
           </template>
           <template v-else-if="shipping === null">
             —
@@ -252,6 +268,7 @@ el:
   subtotal: Υποσύνολο
   coupon: Κουπόνι {code}
   shipping: Αποστολή
+  shipping_from: από {price}
   calculated_next: Στο επόμενο βήμα
   calculated_at_payment: Υπολογίζεται στην πληρωμή
   quote_refused: "Δεν υπολογίστηκε το σύνολο: {reason}"
@@ -274,6 +291,7 @@ en:
   subtotal: Subtotal
   coupon: Coupon {code}
   shipping: Delivery
+  shipping_from: from {price}
   calculated_next: Calculated next
   calculated_at_payment: Calculated at payment
   quote_refused: "The total could not be worked out: {reason}"

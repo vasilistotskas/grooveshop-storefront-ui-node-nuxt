@@ -1,0 +1,12 @@
+kind: improved
+area: sales
+audience: owner
+feature: null
+guide: null
+requires: []
+el:
+  title: Το κόστος αποστολής φαίνεται από το πρώτο βήμα στην Ολοκλήρωση αγοράς
+  body: Η σύνοψη της παραγγελίας δείχνει πλέον το φθηνότερο κόστος αποστολής («από …» ή «Δωρεάν») από το πρώτο βήμα, όπως και το καλάθι, ώσπου ο πελάτης να διαλέξει τρόπο αποστολής. Το σύνολο μένει αυτό που υπολογίζει το κατάστημα.
+en:
+  title: Delivery cost shows from the first checkout step
+  body: The order summary now shows the cheapest delivery cost ("from …" or "Free") from the first step, as the cart does, until the customer picks a delivery method. The total stays the one the store works out.

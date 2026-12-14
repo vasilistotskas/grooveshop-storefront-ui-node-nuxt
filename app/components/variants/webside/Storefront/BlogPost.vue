@@ -6,6 +6,7 @@ const { t, locale } = useStoreI18n('components/variants/webside/Storefront/BlogP
 const localePath = useLocalePath()
 const { blogAuthorUrl, blogCategoryUrl } = useUrls()
 const { isMobileOrTablet } = useDevice()
+const articleEnd = useTemplateRef<HTMLElement>('articleEnd')
 
 const {
   canonicalUrl,
@@ -20,7 +21,7 @@ const {
   blogPostBody,
   relatedPosts,
   relatedPostsStatus,
-} = await useBlogPostPage({ articleMaxWidth: WEBSIDE_ARTICLE_COLUMN_MAX_WIDTH })
+} = await useBlogPostPage({ articleMaxWidth: WEBSIDE_ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
 
 await useLikedBlogPost(blogPostId)
 
@@ -348,6 +349,10 @@ onReactivated(async () => {
               class="article-lg"
               hydrate-never
               :html="blogPostBody"
+            />
+            <div
+              ref="articleEnd"
+              aria-hidden="true"
             />
           </div>
         </div>

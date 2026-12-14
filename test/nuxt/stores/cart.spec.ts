@@ -604,8 +604,8 @@ describe('Cart Store', () => {
       expect(store.cart).toBeNull()
       expect(store.error).toBeNull()
       expect(pixels.ga4.trackRemoveFromCart.mock.calls.map(([event]) => event.items)).toEqual([
-        [{ item_id: '1', quantity: 2, price: 50 }],
-        [{ item_id: '2', quantity: 1, price: 30 }],
+        [{ item_id: '1', item_name: 'Προϊόν 1', quantity: 2, price: 50 }],
+        [{ item_id: '2', item_name: 'Προϊόν 2', quantity: 1, price: 30 }],
       ])
     })
 
@@ -670,7 +670,7 @@ describe('Cart Store', () => {
       expect(pixels.ga4.trackAddToCart).toHaveBeenCalledWith({
         currency: 'EUR',
         value: 100,
-        items: [{ item_id: '1', quantity: 2, price: 50 }],
+        items: [{ item_id: '1', item_name: 'Προϊόν 1', quantity: 2, price: 50 }],
       })
       expect(pixels.ga4.trackRemoveFromCart).not.toHaveBeenCalled()
     })
@@ -710,7 +710,7 @@ describe('Cart Store', () => {
       expect(pixels.ga4.trackAddToCart).toHaveBeenCalledWith({
         currency: 'EUR',
         value: 150,
-        items: [{ item_id: '1', quantity: 3, price: 50 }],
+        items: [{ item_id: '1', item_name: 'Προϊόν 1', quantity: 3, price: 50 }],
       })
       expect(pixels.meta.trackAddToCart).toHaveBeenCalledOnce()
       expect(pixels.ga4.trackRemoveFromCart).not.toHaveBeenCalled()
@@ -725,7 +725,7 @@ describe('Cart Store', () => {
       expect(pixels.ga4.trackRemoveFromCart).toHaveBeenCalledWith({
         currency: 'EUR',
         value: 50,
-        items: [{ item_id: '1', quantity: 1, price: 50 }],
+        items: [{ item_id: '1', item_name: 'Προϊόν 1', quantity: 1, price: 50 }],
       })
       expect(pixels.meta.trackAddToCart).not.toHaveBeenCalled()
       expect(pixels.ga4.trackAddToCart).not.toHaveBeenCalled()
@@ -754,7 +754,7 @@ describe('Cart Store', () => {
       expect(pixels.ga4.trackAddToCart).toHaveBeenCalledWith({
         currency: 'EUR',
         value: 30,
-        items: [{ item_id: '5', quantity: 3, price: 10 }],
+        items: [{ item_id: '5', item_name: 'Προϊόν 5', quantity: 3, price: 10 }],
       })
     })
 
@@ -767,7 +767,7 @@ describe('Cart Store', () => {
       expect(pixels.ga4.trackRemoveFromCart).toHaveBeenCalledWith({
         currency: 'EUR',
         value: 100,
-        items: [{ item_id: '1', quantity: 2, price: 50 }],
+        items: [{ item_id: '1', item_name: 'Προϊόν 1', quantity: 2, price: 50 }],
       })
       expect(pixels.meta.trackAddToCart).not.toHaveBeenCalled()
     })

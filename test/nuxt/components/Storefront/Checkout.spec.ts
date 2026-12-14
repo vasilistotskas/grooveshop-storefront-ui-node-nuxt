@@ -45,31 +45,36 @@ mockNuxtImport('useUserSession', () => () => ({
   clear: () => Promise.resolve(),
 }))
 
-mockNuxtImport('useCheckoutForm', () => () => ({
-  formState: reactive({ shippingMethod: '', payWay: state.payWay }),
-  selectedPayWay: ref(null),
-  selectedCountry: ref(null),
-  payWays: ref([]),
-  countryOptions: ref([]),
-  postcodeExample: ref(''),
-  regionOptions: ref([]),
-  payWayOptions: ref([]),
-  step1Schema: {},
-  step2Schema: {},
-  step3Schema: {},
-  savedAddresses: ref([]),
-  selectedSavedAddressId: ref(null),
-  selectSavedAddress: vi.fn(),
-  addressEntryMode: ref('new'),
-  useNewAddress: vi.fn(),
-  b2bInvoicingEnabled: ref(false),
-  acsEnabled: ref(false),
-  refetchShippingOptions: vi.fn(),
-  shippingOptionsError: ref(null),
-  shippingOverWeight: ref(false),
-  retryShippingOptions: vi.fn(),
-  shippingOptions: ref([]),
-}))
+// The checkout form of the latest mount, which a test can change.
+let form = reactive<Record<string, unknown>>({})
+mockNuxtImport('useCheckoutForm', () => () => {
+  form = reactive({ shippingMethod: 'home_delivery', country: '', payWay: state.payWay })
+  return {
+    formState: form,
+    selectedPayWay: ref(null),
+    selectedCountry: ref(null),
+    payWays: ref([]),
+    countryOptions: ref([]),
+    postcodeExample: ref(''),
+    regionOptions: ref([]),
+    payWayOptions: ref([]),
+    step1Schema: {},
+    step2Schema: {},
+    step3Schema: {},
+    savedAddresses: ref([]),
+    selectedSavedAddressId: ref(null),
+    selectSavedAddress: vi.fn(),
+    addressEntryMode: ref('new'),
+    useNewAddress: vi.fn(),
+    b2bInvoicingEnabled: ref(false),
+    acsEnabled: ref(false),
+    refetchShippingOptions: vi.fn(),
+    shippingOptionsError: ref(null),
+    shippingOverWeight: ref(false),
+    retryShippingOptions: vi.fn(),
+    shippingOptions: ref([]),
+  }
+})
 
 // A real ref, created per mount so each test starts on its own step.
 let step = ref(0)
@@ -408,7 +413,11 @@ describe('Place order (webside)', () => {
   /** The summary renders its slots, so the button and the notice show. */
   const SidebarStub = defineComponent({
     name: 'WebsideCheckoutSidebar',
-    setup: (_props, { slots }) => () => h('div', { 'data-sidebar': '' }, slots.button?.()),
+    props: { includeShipping: { type: Boolean, default: false } },
+    setup: (props, { slots }) => () => h('div', {
+      'data-sidebar': '',
+      'data-include-shipping': String(props.includeShipping),
+    }, slots.button?.()),
   })
 
   async function mountOnStep(index: number, overrides: Partial<typeof state> = {}) {
@@ -429,6 +438,17 @@ describe('Place order (webside)', () => {
 
   const cta = (wrapper: VueWrapper) => wrapper.get('[data-testid="checkout-sidebar-cta"]')
   const t = (key: string, params: Record<string, unknown> = {}) => useNuxtApp().$i18n.t(key, params)
+
+  it('hands includeShipping to the sidebar from step 1, where the form\'s delivery method is priced', async () => {
+    // The form always holds a method (home delivery until the shopper or
+    // the store's options pick another), so step 0 shows the estimate
+    // and step 1 onwards the quote's price for that method.
+    const step0 = await mountOnStep(0)
+    expect(step0.get('[data-sidebar]').attributes('data-include-shipping')).toBe('false')
+
+    const step1 = await mountOnStep(1)
+    expect(step1.get('[data-sidebar]').attributes('data-include-shipping')).toBe('true')
+  })
 
   it('draws the terms notice with its two links right above the order button, with no checkbox', async () => {
     setTenantFeatures({ customerAccounts: true })

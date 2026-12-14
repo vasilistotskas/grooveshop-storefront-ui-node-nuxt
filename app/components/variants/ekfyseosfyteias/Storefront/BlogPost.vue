@@ -15,6 +15,7 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
 const { t, locale } = useStoreI18n('components/variants/ekfyseosfyteias/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
+const articleEnd = useTemplateRef<HTMLElement>('articleEnd')
 
 const {
   canonicalUrl,
@@ -25,7 +26,7 @@ const {
   blogPostSubtitle,
   blogPostBody,
   relatedPosts,
-} = await useBlogPostPage({ articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH })
+} = await useBlogPostPage({ articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
 
 onReactivated(async () => {
   await refresh()
@@ -150,6 +151,10 @@ const CARD_FOCUS = `
         <LazyVariantsEkfyseosfyteiasBlogProse
           hydrate-never
           :html="blogPostBody"
+        />
+        <div
+          ref="articleEnd"
+          aria-hidden="true"
         />
       </div>
     </div>

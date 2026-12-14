@@ -1,3 +1,17 @@
+# [3.385.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.384.2...v3.385.0) (2026-12-14)
+
+
+### Bug Fixes
+
+* **analytics:** complete GA4 ecommerce events ([#657](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/657)) ([33cfc38](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/33cfc387e312be684e3c3804b8b44da57717811d)), closes [#653](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/653)
+* **webside:** the product page offers the price and add to cart at load on a phone ([#658](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/658)) ([3f2d85e](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3f2d85e88e808d5279416baede2a5a77f8327080)), closes [#652](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/652)
+
+
+### Features
+
+* **analytics:** a BlogRead event when a shopper reads a blog post ([#654](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/654)) ([53765bf](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/53765bfd53544f18f039a8a24ab0fec9eeb8089e)), closes [#650](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/650)
+* **checkout:** the order summary shows the cheapest delivery from the first step ([#655](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/655)) ([ab32642](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ab3264295fcef238324180b0a70b722691cee61d)), closes [#651](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/651)
+
 ## [3.384.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.384.1...v3.384.2) (2026-12-14)
 
 

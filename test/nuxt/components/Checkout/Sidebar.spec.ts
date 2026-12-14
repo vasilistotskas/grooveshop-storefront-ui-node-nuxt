@@ -1,16 +1,18 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { resolve } from 'node:path'
 import YAML from 'yaml'
 import CheckoutSidebar from '~/components/Checkout/Sidebar.vue'
 import WebsideCheckoutSidebar from '~/components/variants/webside/Checkout/Sidebar.vue'
 import { useCartStore } from '~/stores/cart'
-import { makeCart } from '~~/test/fixtures/cart'
+import { makeCart, makeFreeShippingProgress } from '~~/test/fixtures/cart'
 import type { CartOverrides } from '~~/test/fixtures/cart'
 import { makeCartQuote, unpricedQuote } from '~~/test/fixtures/checkoutQuote'
 import { makePayWay } from '~~/test/fixtures/payWay'
 import type { PayWay } from '~~/shared/openapi/types.gen'
+import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import websideSidebarSource from '~/components/variants/webside/Checkout/Sidebar.vue?raw'
@@ -20,9 +22,14 @@ import websideSidebarSource from '~/components/variants/webside/Checkout/Sidebar
  * they will pay before they pay it. Both trees print Django's quote as
  * it came, row by row, and its amount due as the total: nothing is added
  * up here (Django's own suites hold the arithmetic: waivers, caps, the
- * gift-card minimum). The webside copy shows the delivery only on the
- * payment step, where it recaps the chosen method.
+ * gift-card minimum). Until a delivery method is chosen, both trees show
+ * Django's cheapest-delivery estimate (`useCartShippingFrom`) or fall back
+ * to "calculated next" when no estimate is available.
  */
+
+const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+mockNuxtImport('$api', () => api)
+mockNuxtImport('$fetch', () => api)
 
 const money = (value: number) => useNuxtApp().$i18n.n(value, 'currency')
 
@@ -59,8 +66,8 @@ describe('Checkout/Sidebar (default)', () => {
     parseSfc(resolve(REPO, 'app/components/Checkout/Sidebar.vue')).customBlocks.find(block => block.type === 'i18n')!.content,
   ).el
 
-  const mount = (props: Record<string, unknown> = {}, slots: Record<string, string> = {}) =>
-    mountSuspended(CheckoutSidebar, {
+  const mount = async (props: Record<string, unknown> = {}, slots: Record<string, string> = {}) => {
+    const wrapper = await mountSuspended(CheckoutSidebar, {
       route: false,
       props: {
         quote: unpricedQuote(),
@@ -70,6 +77,9 @@ describe('Checkout/Sidebar (default)', () => {
       },
       slots,
     })
+    await flushPromises()
+    return wrapper
+  }
 
   /** The charge printed beside the row whose term is exactly `label`, or `null` when there is no such row. */
   function charge(wrapper: VueWrapper, label: string): string | null {
@@ -81,6 +91,10 @@ describe('Checkout/Sidebar (default)', () => {
     wrapper.findAll('span').find(span => span.text() === messages.total)!.element.nextElementSibling!.textContent!.trim()
 
   beforeEach(() => {
+    setTenant()
+    setTenantFeatures({ cart: true })
+    clearNuxtData(key => key.startsWith('shipping:cart:'))
+    api.routes({})
     setCart({ totalPrice: 60 })
     setPayWay(null)
   })
@@ -140,10 +154,80 @@ describe('Checkout/Sidebar (default)', () => {
   })
 
   describe('delivery', () => {
-    it('says it is calculated next until a method is chosen', async () => {
+    it('says it is calculated next until a method is chosen when no estimate is available', async () => {
       const wrapper = await mount({ includeShipping: false })
 
       expect(charge(wrapper, messages.shipping)).toBe(messages.calculated_next)
+    })
+
+    it('shows the cheapest delivery estimate before a method is chosen', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false } }),
+      })
+
+      const wrapper = await mount({ includeShipping: false })
+
+      expect(charge(wrapper, messages.shipping)).toBe(`από ${money(1.99)}`)
+    })
+
+    it('shows free before a method is chosen when the cheapest delivery costs nothing', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 0, currency: 'EUR', free: true } }),
+      })
+
+      const wrapper = await mount({ includeShipping: false })
+
+      expect(charge(wrapper, messages.shipping)).toBe(messages.free)
+    })
+
+    it('shows free before a method is chosen when the cart ships free, asking nothing', async () => {
+      setCart({ totalPrice: 60, freeShippingProgress: makeFreeShippingProgress({ free: true }) })
+
+      const wrapper = await mount({ includeShipping: false })
+
+      expect(charge(wrapper, messages.shipping)).toBe(messages.free)
+      expect(api.callsTo('/api/shipping/cart')).toHaveLength(0)
+    })
+
+    it('shows the estimate when the form names the country it was priced for', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false } }),
+      })
+
+      const wrapper = await mount({ includeShipping: false, shippingCountry: 'GR' })
+
+      expect(charge(wrapper, messages.shipping)).toBe(`από ${money(1.99)}`)
+    })
+
+    it('leaves the delivery to the next step for a country the estimate was not priced for', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 0, currency: 'EUR', free: true } }),
+      })
+
+      const wrapper = await mount({ includeShipping: false, shippingCountry: 'CY' })
+
+      expect(charge(wrapper, messages.shipping)).toBe(messages.calculated_next)
+    })
+
+    it('says nothing is free for a country the cart\'s free shipping was not judged for', async () => {
+      setCart({ totalPrice: 60, freeShippingProgress: makeFreeShippingProgress({ free: true, countryCode: 'GR' }) })
+
+      const wrapper = await mount({ includeShipping: false, shippingCountry: 'CY' })
+
+      expect(charge(wrapper, messages.shipping)).toBe(messages.calculated_next)
+    })
+
+    it('shows the quote\'s shipping price once a method is chosen even when an estimate exists', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false } }),
+      })
+
+      const wrapper = await mount({
+        quote: unpricedQuote({ shipping: { price: 5, waivedBy: null } }),
+        includeShipping: true,
+      })
+
+      expect(charge(wrapper, messages.shipping)).toBe(money(5))
     })
 
     it('shows a dash while the chosen method is not priced', async () => {
@@ -281,8 +365,14 @@ describe('Checkout/Sidebar (webside)', () => {
 
   const HOME = { method: 'home_delivery' as const }
 
-  const mount = (props: Record<string, unknown> = {}) =>
-    mountSuspended(WebsideCheckoutSidebar, { route: false, props: { quote: unpricedQuote(), ...props } })
+  const mount = async (props: Record<string, unknown> = {}) => {
+    const wrapper = await mountSuspended(WebsideCheckoutSidebar, {
+      route: false,
+      props: { quote: unpricedQuote(), includeShipping: false, ...props },
+    })
+    await flushPromises()
+    return wrapper
+  }
 
   /** The amount printed beside the row whose label is exactly `label`, or `null` when there is no such row. */
   function amountBeside(wrapper: VueWrapper, label: string): string | null {
@@ -292,6 +382,10 @@ describe('Checkout/Sidebar (webside)', () => {
   }
 
   beforeEach(() => {
+    setTenant()
+    setTenantFeatures({ cart: true })
+    clearNuxtData(key => key.startsWith('shipping:cart:'))
+    api.routes({})
     setCart({ totalPrice: 60 })
     setPayWay(null)
   })
@@ -299,8 +393,9 @@ describe('Checkout/Sidebar (webside)', () => {
   it('prints every row of the quote and its amount due as the total', async () => {
     setPayWay(makePayWay({ cost: 2 }))
 
-    const wrapper = await mount({ quote: FULL_QUOTE, quotedFor: PRICED_FOR, shippingSummary: HOME })
+    const wrapper = await mount({ quote: FULL_QUOTE, includeShipping: true, quotedFor: PRICED_FOR, shippingSummary: HOME })
 
+    expect(amountBeside(wrapper, 'Υποσύνολο')).toBe(money(100))
     expect(amountBeside(wrapper, 'Σύνολο')).toBe(money(68.5))
     expect(amountBeside(wrapper, 'Μεταφορικά')).toBe(money(5))
     expect(amountBeside(wrapper, 'Αντικαταβολή')).toBe(money(2))
@@ -309,10 +404,103 @@ describe('Checkout/Sidebar (webside)', () => {
     expect(amountBeside(wrapper, 'Δωροκάρτα')).toBe(`-${money(20)}`)
   })
 
-  it('leaves the delivery row to the payment step, where the method is recapped', async () => {
-    const wrapper = await mount({ quote: unpricedQuote({ shipping: { price: 5, waivedBy: null } }) })
+  it('shows the subtotal from the quote on every step, and a dash before the first quote arrives', async () => {
+    const step0 = await mount({ quote: unpricedQuote({ itemsSubtotal: 84.5 }), includeShipping: false })
+    expect(amountBeside(step0, 'Υποσύνολο')).toBe(money(84.5))
 
-    expect(amountBeside(wrapper, 'Μεταφορικά')).toBeNull()
+    const loading = await mount({ quote: null, includeShipping: false })
+    expect(amountBeside(loading, 'Υποσύνολο')).toBe('—')
+  })
+
+  describe('delivery', () => {
+    it('says it is calculated next until a method is chosen when no estimate is available', async () => {
+      const wrapper = await mount({ includeShipping: false })
+
+      expect(amountBeside(wrapper, 'Μεταφορικά')).toBe('Στο επόμενο βήμα')
+    })
+
+    it('shows the cheapest delivery estimate before a method is chosen', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false } }),
+      })
+
+      const wrapper = await mount({ includeShipping: false })
+
+      expect(amountBeside(wrapper, 'Μεταφορικά')).toBe(`από ${money(1.99)}`)
+    })
+
+    it('shows free before a method is chosen when the cheapest delivery costs nothing', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 0, currency: 'EUR', free: true } }),
+      })
+
+      const wrapper = await mount({ includeShipping: false })
+
+      expect(amountBeside(wrapper, 'Μεταφορικά')).toBe('Δωρεάν')
+    })
+
+    it('shows free before a method is chosen when the cart ships free, asking nothing', async () => {
+      setCart({ totalPrice: 60, freeShippingProgress: makeFreeShippingProgress({ free: true }) })
+
+      const wrapper = await mount({ includeShipping: false })
+
+      expect(amountBeside(wrapper, 'Μεταφορικά')).toBe('Δωρεάν')
+      expect(api.callsTo('/api/shipping/cart')).toHaveLength(0)
+    })
+
+    it('shows the estimate when the form names the country it was priced for', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false } }),
+      })
+
+      const wrapper = await mount({ includeShipping: false, shippingCountry: 'GR' })
+
+      expect(amountBeside(wrapper, 'Μεταφορικά')).toBe(`από ${money(1.99)}`)
+    })
+
+    it('leaves the delivery to the next step for a country the estimate was not priced for', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 0, currency: 'EUR', free: true } }),
+      })
+
+      const wrapper = await mount({ includeShipping: false, shippingCountry: 'CY' })
+
+      expect(amountBeside(wrapper, 'Μεταφορικά')).toBe('Στο επόμενο βήμα')
+    })
+
+    it('says nothing is free for a country the cart\'s free shipping was not judged for', async () => {
+      setCart({ totalPrice: 60, freeShippingProgress: makeFreeShippingProgress({ free: true, countryCode: 'GR' }) })
+
+      const wrapper = await mount({ includeShipping: false, shippingCountry: 'CY' })
+
+      expect(amountBeside(wrapper, 'Μεταφορικά')).toBe('Στο επόμενο βήμα')
+    })
+
+    it('shows the quote\'s shipping price once a method is chosen even before the payment step', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false } }),
+      })
+
+      const wrapper = await mount({
+        quote: unpricedQuote({ shipping: { price: 5, waivedBy: null } }),
+        includeShipping: true,
+        shippingSummary: null,
+      })
+
+      expect(amountBeside(wrapper, 'Μεταφορικά')).toBe(money(5))
+    })
+
+    it('shows a dash while the chosen method is not priced', async () => {
+      const wrapper = await mount({ includeShipping: true, shippingSummary: HOME })
+
+      expect(amountBeside(wrapper, 'Μεταφορικά')).toBe('—')
+    })
+
+    it('says the delivery is free when the quote waives it', async () => {
+      const wrapper = await mount({ quote: makeCartQuote({ shipping: { price: 0, waivedBy: 'threshold' } }), includeShipping: true, shippingSummary: HOME })
+
+      expect(amountBeside(wrapper, 'Μεταφορικά')).toBe('Δωρεάν')
+    })
   })
 
   it('leaves the total to the payment step until the quote prices the delivery and the pay way', async () => {
@@ -328,18 +516,6 @@ describe('Checkout/Sidebar (webside)', () => {
     expect(wrapper.emitted('retry-quote')).toHaveLength(1)
     expect(amountBeside(wrapper, 'Σύνολο')).toBe('—')
     expect(wrapper.get('[role="status"]').text()).toBe(texts.t('quote_refused', { reason: 'Ο τρόπος πληρωμής δεν είναι διαθέσιμος.' }))
-  })
-
-  it('shows a dash while the chosen method is not priced', async () => {
-    const wrapper = await mount({ shippingSummary: HOME })
-
-    expect(amountBeside(wrapper, 'Μεταφορικά')).toBe('—')
-  })
-
-  it('says the delivery is free when the quote waives it', async () => {
-    const wrapper = await mount({ quote: makeCartQuote({ shipping: { price: 0, waivedBy: 'threshold' } }), shippingSummary: HOME })
-
-    expect(amountBeside(wrapper, 'Μεταφορικά')).toBe('Δωρεάν')
   })
 
   it('labels the fee generically for a pay way with no key', async () => {

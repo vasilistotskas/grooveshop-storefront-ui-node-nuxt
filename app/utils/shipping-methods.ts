@@ -79,6 +79,19 @@ export function getShippingMethodMeta(
 }
 
 /**
+ * The label the checkout delivery step shows for `method`, resolved through
+ * `SHIPPING_METHOD_META` so analytics (`add_shipping_info.shipping_tier`)
+ * reports the exact same name the shopper saw.
+ */
+export function shippingMethodLabel(
+  method: string | null | undefined,
+  t: (key: string) => string,
+): string | undefined {
+  if (!method || !(method in SHIPPING_METHOD_META)) return undefined
+  return t(SHIPPING_METHOD_META[method as ShippingMethodKey].altKey)
+}
+
+/**
  * Resolve the logo for a shipping option: the API-supplied media path
  * wins, the bundled neutral SVG fills in when the backend hasn't
  * returned one. Pass the matching ``ShippingOption.logoPath`` from

@@ -11,7 +11,7 @@ import { useCartStore } from '~/stores/cart'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 import { makeOrder, makeOrderItem } from '~~/test/fixtures/order'
 import { makeBoxNowLocker, makeBoxNowShipment } from '~~/test/fixtures/boxnow'
-import { fixtureUuid } from '~~/test/fixtures/product'
+import { fixtureUuid, makeProduct } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import payNowSource from '~/components/Order/PayNow.vue?raw'
@@ -56,10 +56,11 @@ const purchases = vi.hoisted(() => ({
   ga4: vi.fn(),
   googleAds: vi.fn(),
 }))
+const ga4CheckoutError = vi.hoisted(() => vi.fn())
 mockNuxtImport('useMetaPixel', () => () => ({ trackPurchase: purchases.meta }))
 mockNuxtImport('useTikTokPixel', () => () => ({ trackCompletePayment: purchases.tiktok }))
 mockNuxtImport('useOpenAIPixel', () => () => ({ trackOrderCreated: purchases.openai }))
-mockNuxtImport('useGA4', () => () => ({ trackPurchase: purchases.ga4 }))
+mockNuxtImport('useGA4', () => () => ({ trackPurchase: purchases.ga4, trackCheckoutError: ga4CheckoutError }))
 mockNuxtImport('useGoogleAds', () => () => ({ trackPurchase: purchases.googleAds }))
 
 const { session } = vi.hoisted(() => ({ session: { loggedIn: false } }))
@@ -324,6 +325,84 @@ describe.each([
       await flushPromises()
 
       expect(Object.values(purchases).map(spy => spy.mock.calls.length)).toEqual([0, 0, 0, 0, 0])
+    })
+
+    it('sends GA4 purchase with shipping, named items, and customer_type="new" only for a signed-in first order', async () => {
+      localStorage.clear()
+      route.query = { placed: '1' }
+      serveOrders(order({
+        user: 7,
+        isFirstOrder: true,
+        payWayKey: 'PAY_ON_DELIVERY',
+        isCollectedOnDelivery: true,
+        shippingPrice: 3,
+        amountDue: 42,
+        items: [makeOrderItem({
+          id: 1,
+          product: makeProduct({ id: 1, brandName: 'Acme' }),
+          productName: 'Πληκτρολόγιο',
+          price: 39,
+          quantity: 1,
+        })],
+      }))
+
+      await mount()
+      await flushPromises()
+
+      expect(purchases.ga4).toHaveBeenCalledExactlyOnceWith({
+        transaction_id: '1001',
+        currency: 'EUR',
+        value: 42,
+        shipping: 3,
+        coupon: undefined,
+        customer_type: 'new',
+        items: [{ item_id: '1', item_name: 'Πληκτρολόγιο', item_brand: 'Acme', price: 39, quantity: 1 }],
+      })
+    })
+
+    it.each([
+      ['a guest first order', { user: null, isFirstOrder: true }],
+      ['a signed-in repeat order (no 540-day cutoff)', { user: 7, isFirstOrder: false }],
+    ])('omits customer_type on GA4 purchase for %s', async (_label, overrides) => {
+      localStorage.clear()
+      route.query = { placed: '1' }
+      serveOrders(order({
+        payWayKey: 'PAY_ON_DELIVERY',
+        isCollectedOnDelivery: true,
+        ...overrides,
+      }))
+
+      await mount()
+      await flushPromises()
+
+      expect(purchases.ga4).toHaveBeenCalledOnce()
+      expect(purchases.ga4.mock.calls[0]?.[0]).not.toHaveProperty('customer_type')
+    })
+
+    it('reports GA4 checkout_error once when the provider answers FAILED on a checkout return', async () => {
+      route.query = { session_id: 'cs_test_1' }
+      serveOrders(order({ paymentStatus: 'PENDING' }), order({ paymentStatus: 'FAILED' }))
+
+      await mount()
+      await flushPromises()
+      expect(ga4CheckoutError).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL)
+      await flushPromises()
+
+      expect(ga4CheckoutError).toHaveBeenCalledExactlyOnceWith({
+        error_code: 'FAILED',
+        step: 'payment_return',
+      })
+    })
+
+    it('does not report GA4 checkout_error on a direct revisit of a failed order', async () => {
+      serveOrders(order({ paymentStatus: 'FAILED' }))
+
+      await mount()
+      await flushPromises()
+
+      expect(ga4CheckoutError).not.toHaveBeenCalled()
     })
 
     it('neither polls nor claims a payment state on a direct revisit', async () => {
