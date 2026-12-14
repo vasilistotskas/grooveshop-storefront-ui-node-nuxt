@@ -270,6 +270,8 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
         transaction_id: transactionId,
         currency,
         value,
+        // The VAT the order charged, as the server-side purchase reports it.
+        tax: order.value?.pricingBreakdown?.vatTotal,
         shipping: Number(shippingPrice.value ?? 0),
         coupon: order.value?.appliedCouponCodes?.length
           ? order.value.appliedCouponCodes.join(',')
