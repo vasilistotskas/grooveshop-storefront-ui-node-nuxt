@@ -12,7 +12,7 @@ import { trees } from '~~/test/helpers/trees'
  * function is.
  */
 /** Art. 6(1)(h): where the withdrawal function is, in its locked words. */
-const NOTICE = 'Μπορείτε να υπαναχωρήσετε από τη σύμβαση με τον σύνδεσμο «Υπαναχώρηση από τη σύμβαση εδώ» στο κάτω μέρος κάθε σελίδας και, για παραγγελία λογαριασμού, από τη σελίδα της παραγγελίας.'
+const NOTICE = 'Μπορείτε να υπαναχωρήσετε από τη σύμβαση με τον σύνδεσμο «Υπαναχώρηση από τη σύμβαση εδώ» στο κάτω μέρος των σελίδων του καταστήματος και, για παραγγελία λογαριασμού, από τη σελίδα της παραγγελίας.'
 
 describe.each(trees(TermsNotice, WebsideTermsNotice))('$tree Checkout/TermsNotice', ({ C }) => {
   it('shows the notice and links the terms of use and the privacy policy in a new tab', async () => {

@@ -106,34 +106,41 @@ function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
       </template>
     </UAlert>
 
-    <UFormField
-      :label="t('items')"
-      name="lines"
-    >
-      <ul class="flex flex-col divide-y divide-default">
-        <li
-          v-for="(line, index) in state.lines"
-          :key="line.item"
-          class="flex flex-wrap items-center justify-between gap-3 py-3"
-        >
-          <UCheckbox
-            v-model="line.selected"
-            :label="line.name"
-            class="min-h-11 min-w-0 flex-1 items-center"
-          />
-          <UFormField :name="`lines.${index}.quantity`">
-            <UInputNumber
-              v-model="line.quantity"
-              :min="1"
-              :max="line.max"
-              :disabled="!line.selected"
-              :aria-label="t('quantity_of', { name: line.name })"
-              class="w-28"
+    <!-- A fieldset names the group: a UFormField label would be a <label
+         for> its own id, which every checkbox inside inherits, so they
+         would share one id and take the question as their name. The
+         field stays for the group's error. -->
+    <fieldset>
+      <legend class="mb-1 text-sm font-medium text-default">
+        {{ t('items') }}
+      </legend>
+      <UFormField name="lines">
+        <ul class="flex flex-col divide-y divide-default">
+          <li
+            v-for="(line, index) in state.lines"
+            :key="line.item"
+            class="flex flex-wrap items-center justify-between gap-3 py-3"
+          >
+            <UCheckbox
+              :id="`withdrawal-line-${line.item}`"
+              v-model="line.selected"
+              :label="line.name"
+              class="min-h-11 min-w-0 flex-1 items-center"
             />
-          </UFormField>
-        </li>
-      </ul>
-    </UFormField>
+            <UFormField :name="`lines.${index}.quantity`">
+              <UInputNumber
+                v-model="line.quantity"
+                :min="1"
+                :max="line.max"
+                :disabled="!line.selected"
+                :aria-label="t('quantity_of', { name: line.name })"
+                class="w-28"
+              />
+            </UFormField>
+          </li>
+        </ul>
+      </UFormField>
+    </fieldset>
 
     <UFormField
       :label="t('full_name')"
