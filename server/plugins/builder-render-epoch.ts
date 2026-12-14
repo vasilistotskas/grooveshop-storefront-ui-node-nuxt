@@ -30,9 +30,8 @@ export default defineNitroPlugin((nitroApp) => {
   const watching = new WeakMap<H3Event, () => Promise<boolean>>()
 
   nitroApp.hooks.hook('render:before', async ({ event }) => {
-    const host = event.context.tenantHost
-    if (!event.context.cache || !host) return
-    watching.set(event, await watchBuilderEpoch(host))
+    if (!event.context.cache || !event.context.tenantHost) return
+    watching.set(event, await watchBuilderEpoch(event))
   })
 
   nitroApp.hooks.hook('render:response', async (response, { event }) => {

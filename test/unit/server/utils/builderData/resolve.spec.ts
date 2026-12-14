@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { moveBuilderEpoch, readBuilderEpoch } from '~~/server/utils/builderDocumentPurge'
 import { cacheKeyBelongsToHost } from '~~/server/utils/cacheKey'
 import { cachedRead, readMedia } from '~~/server/utils/builderData/loaders'
 import { readData, resolveBuilderData } from '~~/server/utils/builderData/resolve'
@@ -12,7 +13,7 @@ import { zListProductResponse } from '~~/shared/openapi/zod.gen'
 import type { DataPlan, DataResolution, QueryAnswer } from '~~/shared/types/builderData'
 
 const page = (results: unknown[]) => ({ count: results.length, results })
-const context = { tenantHost: 'shop-a.test', locale: 'en' }
+const context = { tenantHost: 'shop-a.test', locale: 'en', builderEpoch: 'e1' }
 const emptyIds = { product: [], blogPost: [], category: [], blogCategory: [], media: [] }
 const newest = { mode: 'filter', ordering: 'newest', limit: 4 }
 
@@ -309,10 +310,10 @@ describe('readData, media', () => {
 
 describe('the cache of a read', () => {
   const read = cachedRead('builderDataTest', '/product', zListProductResponse)
-  const keyOf = (host: string, locale: string, query: Record<string, string | number>) => {
+  const keyOf = (host: string, locale: string, query: Record<string, string | number>, epoch = 'e1') => {
     const { getKey } = cacheOptionsOf(read)
     if (!getKey) throw new Error('A read must state its key')
-    return getKey(host, locale, query) as string
+    return getKey(host, locale, epoch, query) as string
   }
 
   it('lives briefly and expires from storage: no stale-while-revalidate, which keeps an entry for ever', () => {
@@ -329,13 +330,17 @@ describe('the cache of a read', () => {
     expect(keyOf('shop-a.test', 'en', { a: 1, b: 2 })).toBe(keyOf('shop-a.test', 'en', { b: 2, a: 1 }))
   })
 
+  it('keys on the builder epoch, so a read started after a purge is not one begun before it', () => {
+    expect(keyOf('shop-a.test', 'en', { pageSize: 4 }, 'e2')).not.toBe(keyOf('shop-a.test', 'en', { pageSize: 4 }, 'e1'))
+  })
+
   it('names the public media read builderDataMedia, expires it briefly, and keys it on the store and the language (the epoch and the TTL evict it until Django\'s purge names it)', () => {
     const { getKey } = cacheOptionsOf(readMedia)
     if (!getKey) throw new Error('A read must state its key')
 
     expect(cacheOptionsOf(readMedia)).toMatchObject({ name: 'builderDataMedia', maxAge: 60, swr: false })
-    expect(getKey('shop-a.test', 'en', { ids: '3' })).not.toBe(getKey('shop-b.test', 'en', { ids: '3' }))
-    expect(getKey('shop-a.test', 'en', { ids: '3' })).not.toBe(getKey('shop-a.test', 'el', { ids: '3' }))
+    expect(getKey('shop-a.test', 'en', 'e1', { ids: '3' })).not.toBe(getKey('shop-b.test', 'en', 'e1', { ids: '3' }))
+    expect(getKey('shop-a.test', 'en', 'e1', { ids: '3' })).not.toBe(getKey('shop-a.test', 'el', 'e1', { ids: '3' }))
   })
 
   it('names the store as its own segment, so a purge scoped to a store finds it and no other', () => {
@@ -403,5 +408,50 @@ describe('resolveBuilderData', () => {
     const resolved = await resolveBuilderData(createRequestEvent({ url: '/' }), { sections: { a: picture }, order: ['a'] })
 
     expect(resolved.document.sections.a!.settings).toEqual({ image: { status: 'ok', value: makeResolvedAsset({ id: 5, path: 'media/new.jpg' }) } })
+  })
+
+  // Nitro shares one in-flight call of a cached function between callers of one key.
+  it('never joins a record read begun before a builder purge: a render that starts after it reads Django again', async () => {
+    const host = 'purge-join.test'
+    const picture = { type: 'promo_picture@1', settings: { image: 77 } }
+    const document = { sections: { a: picture }, order: ['a'] }
+    const answered = (path: string) => path.endsWith('/builder/media/resolve')
+    let release: () => void = () => undefined
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let reads = 0
+    backend.reply(async ({ path }) => {
+      if (!answered(path)) throw new Error(`unexpected backend request: ${path}`)
+      const read = ++reads
+      if (read === 1) await held
+      return page([makeResolvedAsset({ id: 77, path: read === 1 ? 'media/old.jpg' : 'media/new.jpg' })])
+    })
+
+    const before = resolveBuilderData(createRequestEvent({ url: '/', host }), document)
+    await vi.waitFor(() => expect(reads).toBe(1))
+    await moveBuilderEpoch(host)
+    const afterPurge = resolveBuilderData(createRequestEvent({ url: '/', host }), document)
+    // Joined to the held read it would wait on it: the second read must start while the first is still held.
+    await vi.waitFor(() => expect(reads).toBe(2), { timeout: 500 })
+    release()
+    const [, after] = await Promise.all([before, afterPurge])
+
+    expect(after.document.sections.a!.settings).toEqual({ image: { status: 'ok', value: makeResolvedAsset({ id: 77, path: 'media/new.jpg' }) } })
+  })
+
+  it('reads the builder epoch once per request, whatever the number of reads', async () => {
+    const host = 'epoch-once.test'
+    backend.reply(() => page([makeResolvedAsset({ id: 78, path: 'media/a.jpg' })]))
+    const event = createRequestEvent({ url: '/', host })
+    const document = { sections: { a: { type: 'promo_picture@1', settings: { image: 78 } } }, order: ['a'] }
+
+    await resolveBuilderData(event, document)
+    const first = event.context.builderEpoch
+    await resolveBuilderData(event, document)
+
+    expect(first).toBeInstanceOf(Promise)
+    expect(event.context.builderEpoch).toBe(first)
+    expect(await first).toBe(await readBuilderEpoch(host))
   })
 })

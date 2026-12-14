@@ -1,7 +1,8 @@
 import { defineCachedFunction } from 'nitropack/runtime'
 import type { RequestEvent } from 'nuxt/server'
 
-import { dataCacheKey, readLinkSlugs } from './builderData/loaders'
+import { builderEpochOf } from './builderDocumentPurge'
+import { readLinkSlugs, recordCacheKey } from './builderData/loaders'
 
 /**
  * What the published pages and content pages of a store are, as lists a cache
@@ -10,7 +11,7 @@ import { dataCacheKey, readLinkSlugs } from './builderData/loaders'
  * just unpublished stops leading nowhere within a minute at most.
  */
 export const readPublishedTargets = defineCachedFunction(
-  async (tenantHost: string, locale: string): Promise<{ pages: string[], contentPages: string[] }> => {
+  async (tenantHost: string, locale: string, _builderEpoch: string): Promise<{ pages: string[], contentPages: string[] }> => {
     const targets = await publishedTargets(tenantHost, await readPublishedSummary(tenantHost, locale))
     return { pages: [...targets.pages], contentPages: [...targets.contentPages] }
   },
@@ -18,7 +19,7 @@ export const readPublishedTargets = defineCachedFunction(
     name: 'builderDataTargets',
     maxAge: DATA_CACHE_SECONDS,
     swr: false,
-    getKey: (tenantHost: string, locale: string) => dataCacheKey(tenantHost, locale, 'targets'),
+    getKey: (tenantHost: string, locale: string, builderEpoch: string) => recordCacheKey(tenantHost, locale, builderEpoch, 'targets'),
   },
 )
 
@@ -36,10 +37,11 @@ export const readPublishedTargets = defineCachedFunction(
 export async function readLinkTargets(event: RequestEvent, refs: readonly BuilderLinkRef[]): Promise<LinkTargets> {
   const tenantHost = requestTenantHost(event)
   const locale = requestLocale(event)
+  const builderEpoch = await builderEpochOf(event) ?? ''
   const namesPublished = refs.some(({ kind }) => kind === 'page' || kind === 'contentPage')
-  const published = namesPublished ? await readPublishedTargets(tenantHost, locale) : undefined
+  const published = namesPublished ? await readPublishedTargets(tenantHost, locale, builderEpoch) : undefined
   return {
-    slugs: await linkSlugs(tenantHost, locale, refs),
+    slugs: await linkSlugs(tenantHost, locale, builderEpoch, refs),
     published: {
       pages: new Set(published?.pages),
       contentPages: new Set(published?.contentPages),
@@ -58,6 +60,7 @@ export async function readLinkTargets(event: RequestEvent, refs: readonly Builde
 async function linkSlugs(
   tenantHost: string,
   locale: string,
+  builderEpoch: string,
   refs: readonly BuilderLinkRef[],
 ): Promise<LinkTargets['slugs']> {
   const wanted: Record<LinkSlugKind, number[]> = { product: [], category: [], blogPost: [], blogCategory: [] }
@@ -72,7 +75,7 @@ async function linkSlugs(
       const ids = [...new Set(wanted[kind])].sort((a, b) => a - b).slice(from, from + LINK_TARGETS_MAX_IDS)
       return ids.length ? [[kind, ids.join(',')]] : []
     }))
-    return readLinkSlugs(tenantHost, locale, query)
+    return readLinkSlugs(tenantHost, locale, builderEpoch, query)
   }))
   const slugsOf = (kind: LinkSlugKind): ReadonlyMap<number, string> =>
     new Map(answers.flatMap(answer => Object.entries(answer[kind] ?? {}).map(([id, slug]) => [Number(id), slug] as const)))

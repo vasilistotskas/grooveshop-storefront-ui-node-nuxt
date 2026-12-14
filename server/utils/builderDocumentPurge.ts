@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { useStorage } from 'nitropack/runtime'
+import type { RequestEvent } from 'nuxt/server'
 
 /** Where the purge looks for keys (`prefix`, relative to the cache mount) and which of them it takes (`accepts`; every one under the prefix when absent). */
 export interface PurgeMatcher {
@@ -114,6 +115,22 @@ export async function readBuilderEpoch(host: string): Promise<string> {
 }
 
 /**
+ * The builder epoch of the store as this request STARTED, read from the
+ * shared storage once per request and kept on its context, whoever asks
+ * first: the watch below (`watchBuilderEpoch`) and the keys of the record
+ * reads (`recordCacheKey`) share it. `undefined` when the storage cannot be
+ * read, which never fails the request.
+ *
+ * It is a key because Nitro shares one in-flight call of a cached function
+ * between callers of one key: a render that starts after a purge has the new
+ * epoch, so it asks for a key no read begun before the purge can hold.
+ */
+export function builderEpochOf(event: Pick<RequestEvent, 'context'>): Promise<string | undefined> {
+  event.context.builderEpoch ??= epochOrUndefined(requestTenantHost(event))
+  return event.context.builderEpoch
+}
+
+/**
  * Starts watching a store for a builder purge. The returned function says
  * whether one landed since: a render that read records before the purge
  * dropped them must not store its answer (`builder-render-epoch` for pages,
@@ -122,9 +139,10 @@ export async function readBuilderEpoch(host: string): Promise<string> {
  * cannot be read is not tracked (nothing is reported), and an answer that
  * cannot be compared reports a purge, since one may have landed unseen.
  */
-export async function watchBuilderEpoch(host: string): Promise<() => Promise<boolean>> {
-  const started = await epochOrUndefined(host)
+export async function watchBuilderEpoch(event: Pick<RequestEvent, 'context'>): Promise<() => Promise<boolean>> {
+  const started = await builderEpochOf(event)
   if (started === undefined) return async () => false
+  const host = requestTenantHost(event)
   return async () => await epochOrUndefined(host) !== started
 }
 
@@ -153,9 +171,8 @@ async function epochOrUndefined(host: string): Promise<string | undefined> {
  * (`server/plugins/builder-render-epoch.ts`). A render that starts after the
  * write reads the new records.
  *
- * Still open: Nitro shares one in-flight call of a cached function between
- * its callers, so a render that starts after the purge can join a record read
- * that began before it, and store what that read returns.
+ * The record reads are keyed on this epoch (`recordCacheKey`), so a render
+ * that starts after the write never joins a read begun before it.
  */
 export async function moveBuilderEpoch(host: string): Promise<void> {
   await useStorage('cache').setItem(builderEpochKey(host), randomUUID())
