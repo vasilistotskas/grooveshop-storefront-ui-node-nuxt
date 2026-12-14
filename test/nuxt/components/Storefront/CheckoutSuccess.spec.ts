@@ -46,21 +46,21 @@ mockNuxtImport('readCheckoutArrival', () => () => route.params.uuid
     }
   : undefined)
 
-// The purchase pixels are not what this suite is about; stubbed so a
-// mount never loads a vendor script.
-const { pixel, tiktokPurchase } = await vi.hoisted(async () => {
-  const { vi } = await import('vitest')
-  const tiktokPurchase = vi.fn()
-  return {
-    tiktokPurchase,
-    pixel: () => ({ trackPurchase: vi.fn(), trackCompletePayment: tiktokPurchase, trackOrderCreated: vi.fn() }),
-  }
-})
-mockNuxtImport('useMetaPixel', () => pixel)
-mockNuxtImport('useTikTokPixel', () => pixel)
-mockNuxtImport('useOpenAIPixel', () => pixel)
-mockNuxtImport('useGA4', () => pixel)
-mockNuxtImport('useGoogleAds', () => pixel)
+// The purchase trackers are not what the page's drawing is about; stubbed so
+// a mount never loads a vendor script, and held apart to say which of them
+// reported a purchase.
+const purchases = vi.hoisted(() => ({
+  meta: vi.fn(),
+  tiktok: vi.fn(),
+  openai: vi.fn(),
+  ga4: vi.fn(),
+  googleAds: vi.fn(),
+}))
+mockNuxtImport('useMetaPixel', () => () => ({ trackPurchase: purchases.meta }))
+mockNuxtImport('useTikTokPixel', () => () => ({ trackCompletePayment: purchases.tiktok }))
+mockNuxtImport('useOpenAIPixel', () => () => ({ trackOrderCreated: purchases.openai }))
+mockNuxtImport('useGA4', () => () => ({ trackPurchase: purchases.ga4 }))
+mockNuxtImport('useGoogleAds', () => () => ({ trackPurchase: purchases.googleAds }))
 
 const { session } = vi.hoisted(() => ({ session: { loggedIn: false } }))
 mockNuxtImport('useUserSession', () => () => ({
@@ -287,7 +287,30 @@ describe.each([
       await mount()
       await flushPromises()
 
-      expect(tiktokPurchase).toHaveBeenCalledOnce()
+      expect(purchases.meta).toHaveBeenCalledOnce()
+      expect(purchases.meta.mock.calls[0]?.[1]).toEqual({ eventID: 'event-1' })
+      expect(purchases.tiktok).toHaveBeenCalledOnce()
+      expect(purchases.openai).toHaveBeenCalledOnce()
+      expect(purchases.ga4).toHaveBeenCalledOnce()
+      expect(purchases.googleAds).toHaveBeenCalledOnce()
+    })
+
+    // The Meta event id exists only with ad consent. A shopper who allowed
+    // analytics and declined ads is still counted by the trackers that need
+    // no id; only Meta's browser leg, which dedups on it, is left out.
+    it('reports the purchase to every tracker but Meta when the order has no Meta event id', async () => {
+      localStorage.clear()
+      route.query = { placed: '1' }
+      serveOrders(order({ payWayKey: 'PAY_ON_DELIVERY', isCollectedOnDelivery: true, metaEventIds: {} }))
+
+      await mount()
+      await flushPromises()
+
+      expect(purchases.meta).not.toHaveBeenCalled()
+      expect(purchases.tiktok).toHaveBeenCalledOnce()
+      expect(purchases.openai).toHaveBeenCalledOnce()
+      expect(purchases.ga4).toHaveBeenCalledOnce()
+      expect(purchases.googleAds).toHaveBeenCalledOnce()
     })
 
     // TikTok and OpenAI do not dedup: a reload must not count the sale again.
@@ -300,7 +323,7 @@ describe.each([
       await mount()
       await flushPromises()
 
-      expect(tiktokPurchase).not.toHaveBeenCalled()
+      expect(Object.values(purchases).map(spy => spy.mock.calls.length)).toEqual([0, 0, 0, 0, 0])
     })
 
     it('neither polls nor claims a payment state on a direct revisit', async () => {
