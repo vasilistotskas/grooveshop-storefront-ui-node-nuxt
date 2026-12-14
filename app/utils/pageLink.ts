@@ -6,7 +6,9 @@ export const PAGE_QUERY_KEY = 'page'
 /**
  * The page a URL's query names: a whole number from 1 up, else the first.
  * `?page=0`, `?page=abc` and `?page=2.5` all name page 1, the one the
- * list renders for them.
+ * list renders for them. Paginated public lists read this through
+ * `useListPage` so the head knows whether `?page` belongs in the canonical;
+ * private/account lists call `pageOfQuery` directly.
  */
 export function pageOfQuery(query: LocationQuery): number {
   const page = Number(query[PAGE_QUERY_KEY])
@@ -36,11 +38,11 @@ export function pageLocation(
 }
 
 /**
- * `url` as the address of `page` of its list: any query it carries is
- * dropped (a visitor's `?utm_source=...` is not part of the address), and
- * `?page` is added from page 2 on. Each page of a list is its own
- * canonical: Google reads a canonical naming page 1 as "this page is a
- * copy of page 1" and stops following the list.
+ * `url` as the address of `page`: any query or hash it carries is dropped
+ * (a visitor's `?utm_source=...` is not part of the address), and `?page`
+ * is added from page 2 on. Head callers pass `useCanonicalListPage()`, so
+ * only an unfiltered paginated list emits `?page=N` while non-list pages
+ * and filtered/sorted views pass 1 and strip the query.
  */
 export function withPageQuery(url: string, page: number): string {
   const bare = url.split(/[?#]/)[0]!

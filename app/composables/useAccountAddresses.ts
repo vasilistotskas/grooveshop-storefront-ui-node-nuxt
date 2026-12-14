@@ -16,7 +16,7 @@ export function useAccountAddresses(options: {
   ordering: MaybeRefOrGetter<string>
 }) {
   const route = useRoute()
-  const page = computed(() => Math.max(1, Number(route.query.page) || 1))
+  const page = computed(() => pageOfQuery(route.query))
 
   return useApi('/api/user/addresses', {
     key: 'account-addresses',

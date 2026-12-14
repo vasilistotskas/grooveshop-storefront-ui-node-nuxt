@@ -31,7 +31,7 @@ export async function useAccountNotifications(options: {
   const { count: unseenCount } = useUnseenNotificationsCount()
 
   const pageSize = ref(10)
-  const page = computed(() => Number(route.query.page) || 1)
+  const page = computed(() => pageOfQuery(route.query))
   const ordering = computed(() => String(route.query.ordering || '-createdAt'))
 
   const filter = computed<NotificationSeenFilter>(() => {

@@ -10,7 +10,7 @@ const route = useRoute()
 const localePath = useLocalePath()
 
 const PAGE_SIZE = 50
-const page = computed(() => Math.max(1, Number(route.query.page) || 1))
+const page = computed(() => pageOfQuery(route.query))
 
 const { data: addresses, status, refresh } = await useAccountAddresses({
   pageSize: PAGE_SIZE,

@@ -23,7 +23,7 @@ export async function useFavouriteProductsPage(options: {
   // store without the catalogue.
   const catalogueEnabled = useStoreFeature('catalogue')
 
-  const page = computed(() => Math.max(1, Number(route.query.page) || 1))
+  const page = computed(() => pageOfQuery(route.query))
 
   const { data: favourites, status, error, refresh } = await useApi<GetUserAccountFavouriteProductsResponse>(`/api/user/account/${user.value?.id}/favourite-products`, {
     key: `favourite-products-${user.value?.id}`,

@@ -48,6 +48,7 @@ export function useDocumentLocales() {
   const { $i18n } = useNuxtApp()
   const localePath = useLocalePath()
   const switchLocalePath = useSwitchLocalePath()
+  const canonicalPage = useCanonicalListPage()
 
   /**
    * Narrowed to the locales the storefront can ROUTE: a document may
@@ -86,12 +87,13 @@ export function useDocumentLocales() {
   )
 
   /**
-   * The document's absolute URL in `locale`, without query or hash except
-   * the page of a paginated list from page 2 on (`withPageQuery`): a
-   * canonical that named a visitor's `?utm_source=...` would index the
-   * tracking parameters, which i18n's own canonical strips too, while one
-   * that dropped `?page=2` would call every page of a list a copy of its
-   * first.
+   * The document's absolute URL in `locale`, without query or hash — except
+   * `?page=N` from page 2 on when the current route is an unfiltered
+   * paginated list (`useCanonicalListPage`): a canonical that named a
+   * visitor's `?utm_source=...` or an arbitrary `?page=2` on a non-list
+   * document (product, blog post, content page) would index duplicates,
+   * while dropping `?page=2` on a list would call every page of the list a
+   * copy of its first.
    */
   const urlFor = (locale: string): string => {
     const path = forCurrentRoute.value?.path
@@ -99,7 +101,7 @@ export function useDocumentLocales() {
       ? localePath({ path }, locale as SupportedLocale)
       : switchLocalePath(locale as SupportedLocale)
     return localized
-      ? withPageQuery(`${siteConfig.url}${localized}`, pageOfQuery(route.query))
+      ? withPageQuery(`${siteConfig.url}${localized}`, canonicalPage.value)
       : ''
   }
 

@@ -178,11 +178,13 @@ export function pointHeadAtDocument<T extends object>(
 }
 
 /**
- * Make the canonical, the hreflang alternates and `og:url` of a page the
- * document does not declare (the blog index, the blog categories list) name
- * the page of the list they are on (`withPageQuery`): the head the i18n
- * module builds carries no query at all, so page 2 would call itself page 1.
- * A page that declares its document gets the same rule from
+ * Make the canonical, the hreflang alternates and `og:url` of a page that
+ * does not declare a document name `page` (`withPageQuery`): page 1 strips
+ * any query, and pages 2+ keep `?page=N`. Callers pass
+ * `useCanonicalListPage()`, which is > 1 only for an unfiltered paginated
+ * list (the products index, the blog index, the blog categories list);
+ * every non-list page and every filtered/sorted view passes 1 and strips
+ * the query. A page that declares its document gets the same rule from
  * `useDocumentLocales().urlFor`.
  */
 export function pointHeadAtPage<T extends object>(head: T, page: number): T {

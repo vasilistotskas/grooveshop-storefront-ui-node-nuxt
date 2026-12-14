@@ -26,14 +26,14 @@ const DEFAULT_LIMIT = 12
 const SIDEBAR_FACETS = 'category,brand,attribute_values,effective_price,likes_count,view_count'
 
 export function useProductListingSearch(categoryId: MaybeRefOrGetter<number | undefined>) {
-  const route = useRoute()
   const { $i18n } = useNuxtApp()
   const locale = computed(() => $i18n.locale.value)
-  const { filters } = useProductFilters()
+  const { filters, hasActiveFilters } = useProductFilters()
 
   const limit = useState<number>('product-listing-limit', () => DEFAULT_LIMIT)
-  // The URL is the single source of truth for the page.
-  const page = computed(() => pageOfQuery(route.query))
+  // The URL is the single source of truth for the page; `hasActiveFilters`
+  // includes every filter plus a non-default sort (`countListingFilters`).
+  const page = useListPage(hasActiveFilters)
   const offset = computed(() => (page.value - 1) * limit.value)
 
   // The page's own category (when on a category page) unioned with the
