@@ -4,7 +4,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
 import { UApp } from '#components'
 import BuilderRecordPicker from '~/components/Builder/RecordPicker.vue'
-import type { BuilderLinkRef } from '~~/shared/types/builder'
+import type { BuilderRecordRef } from '~~/shared/types/builder'
 
 /**
  * The record picker of a link or a record setting: it names the record
@@ -35,8 +35,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-async function mount(value: BuilderLinkRef | undefined, kinds: readonly LinkRefKind[] = ['product', 'category'], clearable = true) {
-  const updates: Array<BuilderLinkRef | undefined> = []
+async function mount(value: BuilderRecordRef | undefined, kinds: readonly PickerRefKind[] = ['product', 'category'], clearable = true) {
+  const updates: Array<BuilderRecordRef | undefined> = []
   const wrapper = await mountSuspended(defineComponent({
     render: () => h(UApp, null, {
       default: () => h(BuilderRecordPicker, {
@@ -45,7 +45,7 @@ async function mount(value: BuilderLinkRef | undefined, kinds: readonly LinkRefK
         label: 'Προϊόν της διαφάνειας',
         clearable,
         disabled: false,
-        onUpdate: (next: BuilderLinkRef | undefined) => updates.push(next),
+        onUpdate: (next: BuilderRecordRef | undefined) => updates.push(next),
       }),
     }),
   }), { attachTo: document.body })
@@ -124,5 +124,35 @@ describe('BuilderRecordPicker', () => {
     expect(empty.wrapper.find('button[aria-label^="Καθαρισμός"]').exists()).toBe(false)
     expect(required.wrapper.find('button[aria-label^="Καθαρισμός"]').exists()).toBe(false)
     expect(required.wrapper.find('[data-slot="trailingClear"]').exists()).toBe(false)
+  })
+
+  describe('for a newsletter band\'s topic', () => {
+    beforeEach(() => {
+      api.routes({
+        [LABELS]: { topic: { 7: { label: 'Εβδομαδιαίο', active: true } } },
+        [SEARCH]: { results: [{ kind: 'topic', id: 9, label: 'Συνταγές', slug: 'syntages', active: true }] },
+      })
+    })
+
+    it('names the newsletter chosen, asked of the store by its own kind', async () => {
+      const { wrapper } = await mount({ kind: 'topic', id: 7 }, ['topic'])
+
+      expect(trigger(wrapper).text()).toContain('Εβδομαδιαίο')
+      expect(api.callsTo(LABELS)[0]!.options.query).toEqual({ topic: '7' })
+    })
+
+    it('asks Django for newsletters by name and picks one as the setting stores it', async () => {
+      const { wrapper, updates } = await mount(undefined, ['topic'])
+      await search(wrapper, 'συν')
+
+      expect(api.callsTo(SEARCH)[0]!.options.query).toEqual({ q: 'συν', kinds: 'topic' })
+      const listed = [...document.querySelectorAll('[role="listbox"] [role="group"] > :first-child')].map(node => node.textContent?.trim())
+      expect(listed).toContain('Newsletter')
+      const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(node => node.textContent?.includes('Συνταγές'))!
+      option.click()
+      await flushPromises()
+
+      expect(updates).toEqual([{ kind: 'topic', id: 9 }])
+    })
   })
 })

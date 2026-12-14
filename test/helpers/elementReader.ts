@@ -16,7 +16,7 @@ export async function elementReader<Reader>(useReader: () => Reader, onCanvas = 
   })
   const Host = defineComponent({
     setup() {
-      if (onCanvas) provideBuilderPartMark()
+      if (onCanvas) provideBuilderMark()
       return () => h(Child)
     },
   })

@@ -31,7 +31,7 @@ export interface BadgeElement {
   ownLook: boolean
   /** The merchant chose no size: the look may set its own type and padding. */
   ownSize: boolean
-  /** Marks the part on the editor's preview (`useBuilderPartMark`). */
+  /** Marks the part on the editor's preview (`useBuilderMark`). */
   mark: Record<string, string>
 }
 
@@ -41,7 +41,7 @@ export interface BadgeElement {
  * given), or one with neither a label nor an icon, draws nothing.
  */
 export function useBadgeElement(): (part: BadgeElementProps | undefined, look: BadgeElementLook) => BadgeElement | undefined {
-  const mark = useBuilderPartMark()
+  const mark = useBuilderMark()
   return (part, look) => part && (part.label || part.icon)
     ? {
         ...(part.label && { label: part.label }),

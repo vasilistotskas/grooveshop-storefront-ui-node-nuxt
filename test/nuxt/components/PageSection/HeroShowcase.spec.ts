@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import type { VueWrapper } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import HeroShowcase from '~/components/PageSection/HeroShowcase.vue'
@@ -51,6 +52,11 @@ const FULL = {
 }
 
 const imagePart = (overrides: Record<string, unknown> = {}) => ({ ...FULL.image, ...overrides })
+
+const EXTRAS: ElementGroupProps = { nodeId: 'hero-extras', elements: [{ type: 'badge', part: { nodeId: 'e1', label: 'Νέο' } }] }
+
+/** The badge the slot was given, among everything else drawn with a Nuxt UI base slot. */
+const slotBadge = (wrapper: VueWrapper) => wrapper.findAll('[data-slot="base"]').find(element => element.text() === 'Νέο')
 
 const mountHero = (props: Record<string, unknown> = {}) =>
   mountSuspended(HeroShowcase, { route: false, props: { ...FULL, ...props }, global: { stubs } })
@@ -234,7 +240,7 @@ describe('PageSection/HeroShowcase', () => {
   it('marks its image and search parts on the canvas only', async () => {
     const OnCanvas = defineComponent({
       setup() {
-        provideBuilderPartMark()
+        provideBuilderMark()
         return () => h(HeroShowcase, { ...FULL, image: { ...FULL.image, nodeId: 'hero-image' }, search: { ...FULL.search, nodeId: 'hero-search' } })
       },
     })
@@ -368,6 +374,21 @@ describe('PageSection/HeroShowcase', () => {
 
     expect(wrapper.find('section').exists()).toBe(false)
   })
+
+  it('draws the elements of its open slot under the buttons, and is a band for them alone', async () => {
+    const wrapper = await mountHero({ ...FULL, extras: EXTRAS })
+    await vi.waitFor(() => expect(slotBadge(wrapper)).toBeDefined())
+    // The desk layout is a grid whose rows order the copy: the row the slot sits
+    // in is what puts it under the buttons, so the row class is the contract.
+    expect(slotBadge(wrapper)!.element.parentElement!.classList).toContain('lg:row-start-4')
+
+    const alone = await mountSuspended(HeroShowcase, { route: false, props: { extras: EXTRAS }, global: { stubs } })
+    await vi.waitFor(() => expect(slotBadge(alone)).toBeDefined())
+    expect(alone.find('section').exists()).toBe(true)
+
+    const unfinished = await mountSuspended(HeroShowcase, { route: false, props: { extras: { nodeId: 'hero-extras', elements: [{ type: 'badge', part: { nodeId: 'e1' } }] } }, global: { stubs } })
+    expect(unfinished.find('section').exists()).toBe(false)
+  })
 })
 
 /**
@@ -402,7 +423,7 @@ describe('PageSection/HeroShowcase in its bold look', () => {
   it('marks its image and search parts on the canvas only', async () => {
     const OnCanvas = defineComponent({
       setup() {
-        provideBuilderPartMark()
+        provideBuilderMark()
         return () => h(HeroShowcase, { ...FULL, look: 'bold', image: { ...FULL.image, nodeId: 'hero-image' }, search: { ...FULL.search, nodeId: 'hero-search' } })
       },
     })
@@ -447,5 +468,14 @@ describe('PageSection/HeroShowcase in its bold look', () => {
     const wrapper = await mountHero({ look: 'bold' })
 
     expect(wrapper.get('section > div').classes()).toEqual(expect.arrayContaining(['lg:grid-rows-[1fr_auto_auto_auto_1fr]', 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]']))
+  })
+
+  it('draws the elements of its open slot under the buttons', async () => {
+    const wrapper = await mountHero({ look: 'bold', extras: EXTRAS })
+
+    await vi.waitFor(() => expect(slotBadge(wrapper)).toBeDefined())
+    // The bold look adds a row above the copy, so its slot's row moves down one:
+    // the row class is what puts it under the buttons.
+    expect(slotBadge(wrapper)!.element.parentElement!.classList).toContain('lg:row-start-5')
   })
 })

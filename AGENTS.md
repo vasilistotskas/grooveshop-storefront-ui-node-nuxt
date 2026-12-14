@@ -8,7 +8,7 @@ Nuxt 4 SSR e-commerce storefront (Vue 3 Composition API, TypeScript) that commun
 
 ## Definition of done: every design
 
-> A storefront change is done only when it is verified in every design: today the default design and webside's (`app/components/variants/webside/**`). The platform reaches every design: features, fixes, logic and admin tools. A design's look is protected only from accidental change (no `pnpm lint --fix` on it; its design-render snapshots catch drift). A deliberate change to it is normal work.
+> A storefront change is done only when it is verified in every design: today the default design, webside's (`app/components/variants/webside/**`) and ekfyseosfyteias's (`app/components/variants/ekfyseosfyteias/**`). The platform reaches every design: features, fixes, logic and admin tools. A design's look is protected only from accidental change (no `pnpm lint --fix` on it; its design-render snapshots catch drift). A deliberate change to it is normal work.
 
 See `.claude/rules/ui-and-pages.md`, "The `webside` design".
 
@@ -125,6 +125,15 @@ GitHub Actions CI, the Docker publish workflow, semantic-release and the Dockerf
 - **SSR safety**: Use VueUse `useEventListener` instead of manual `window.addEventListener`/`removeEventListener`. Guard bare `window`/`document` access with `import.meta.client` or `onMounted`.
 - **Lifecycle hooks**: Vue does not await async lifecycle hooks. Use fire-and-forget with `.catch()` for cleanup work in `onBeforeUnmount`.
 - **i18n**: All user-facing strings must use `t()` from `useI18n()` or component-scoped `<i18n lang="yaml">` blocks — no hardcoded Greek or English strings. A component with an `<i18n>` block takes `t` from `useStoreI18n('<its path under app/, no .vue>')`, never a bare `useI18n()`: it returns the same local composer with the store's edited texts (`GET /api/texts/overrides`, `app/plugins/text-overrides.ts`) merged over the block's, and the namespace is the id the text catalogue and the store's editor give those texts (`test/unit/source-rules/store-i18n.spec.ts` holds every call). The plugin keeps the `global` namespace's overrides over the global composer however @nuxtjs/i18n reloads a locale; a store without overrides adds nothing to the payload. Use `extractTranslated(obj, field, locale)` for API model translations: it reads the row in the page's language when the row is written in it, else in the store's default language (`TenantConfig.defaultLocale`), else in any it has, so an untranslated product is never blank; the Django `translations` map itself stays exact, because it names the languages a page exists in (`translatedLocales`). `resolveTranslated` when the caller needs the locale it got; `translationIn` for the exact read.
+
+## What's new entries
+
+A change store staff will notice ships with a `whats-new/<slug>.yaml` entry (Greek and English,
+plain words, the glossary's terms); it reaches the store admin only once its release is live.
+Every `feat`, `fix` and `perf` pull request declares one line in its body, checked by CI:
+`What's new: whats-new/<slug>.yaml`, `What's new: in <repo>#<n>` (the entry lives in another
+repository's PR) or `What's new: none`. The schema, glossary, checks and pipeline live in
+grooveshop-django-api: [`docs/whats-new.md`](https://github.com/vasilistotskas/grooveshop-django-api/blob/main/docs/whats-new.md).
 
 ## Environment
 

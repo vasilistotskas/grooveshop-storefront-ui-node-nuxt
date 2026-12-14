@@ -1,3 +1,45 @@
+# [3.383.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.382.1...v3.383.0) (2026-12-14)
+
+
+### Features
+
+* **builder:** What's new in the page editor, the launch entries and the entry checks ([#638](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/638)) ([ae25ffd](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ae25ffd65b15c7d553d9d86591ac894c6e9f98d7)), closes [#633](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/633)
+
+## [3.382.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.382.0...v3.382.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **builder:** the editor's Greek follows the owner's glossary ([#637](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/637)) ([4317b2c](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/4317b2cdbd43f8e67d30a83a91163f082d8f26ab))
+
+# [3.382.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.381.0...v3.382.0) (2026-12-13)
+
+
+### Features
+
+* **builder:** a newsletter band can name its newsletter ([#635](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/635)) ([c15f68b](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c15f68be04b172d0586c0b27e07ba8768a9f7824))
+
+# [3.381.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.380.0...v3.381.0) (2026-12-13)
+
+
+### Features
+
+* **builder:** open slots, a section part that takes elements ([#631](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/631)) ([7e97fce](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/7e97fce640c59125f492079a82834307127d96f9))
+
+# [3.380.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.379.1...v3.380.0) (2026-12-13)
+
+
+### Features
+
+* **builder:** pick any node on the canvas, not only sections and parts ([#629](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/629)) ([bcddf49](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/bcddf492b12d6ec816cf1b3b4258be43ede3bb7a))
+
+## [3.379.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.379.0...v3.379.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **builder:** draw a menu link's icon and the media-text spec cards in every design, drop the footer column icon ([#624](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/624)) ([92f0c69](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/92f0c69de846b15eede648429d430887be73ee5a))
+
 # [3.379.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.378.0...v3.379.0) (2026-12-12)
 
 

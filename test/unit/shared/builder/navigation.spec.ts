@@ -65,11 +65,12 @@ describe('navigationItems', () => {
   it('gives the header the links the chrome renders: a path as `to`, an external URL as `href`, the icon when there is one', () => {
     expect(menus(header(), everything)).toEqual({
       header: [
-        { label: 'Προϊόντα', to: '/products' },
-        { label: 'Σχετικά', to: '/about', icon: 'i-heroicons-information-circle' },
-        { label: 'Όροι χρήσης', to: '/terms-of-use' },
-        { label: 'Blog μας', href: 'https://blog.example.com' },
+        { nodeId: 'products', label: 'Προϊόντα', to: '/products' },
+        { nodeId: 'about', label: 'Σχετικά', to: '/about', icon: 'i-heroicons-information-circle' },
+        { nodeId: 'terms', label: 'Όροι χρήσης', to: '/terms-of-use' },
+        { nodeId: 'blog', label: 'Blog μας', href: 'https://blog.example.com' },
       ],
+      nodes: { header: 'menu' },
     })
   })
 
@@ -95,23 +96,24 @@ describe('navigationItems', () => {
 
   it('hides a link to a page or content page that is not published, and keeps the rest', () => {
     expect(menus(header(), nothing).header).toEqual([
-      { label: 'Προϊόντα', to: '/products' },
-      { label: 'Blog μας', href: 'https://blog.example.com' },
+      { nodeId: 'products', label: 'Προϊόντα', to: '/products' },
+      { nodeId: 'blog', label: 'Blog μας', href: 'https://blog.example.com' },
     ])
   })
 
   it('gives the footer its columns with their links', () => {
     expect(menus(footer(), everything)).toEqual({
       footer: [
-        { label: 'Εταιρεία', children: [{ label: 'Σχετικά', to: '/about' }, { label: 'Απόρρητο', to: '/privacy-policy', icon: 'i-heroicons-lock-closed' }] },
-        { label: 'Στοιχεία', showsMerchantIdentity: true, children: [{ label: 'Επικοινωνία', to: '/contact' }] },
+        { nodeId: 'company', label: 'Εταιρεία', children: [{ nodeId: 'about', label: 'Σχετικά', to: '/about' }, { nodeId: 'privacy', label: 'Απόρρητο', to: '/privacy-policy', icon: 'i-heroicons-lock-closed' }] },
+        { nodeId: 'details', label: 'Στοιχεία', showsMerchantIdentity: true, children: [{ nodeId: 'contact', label: 'Επικοινωνία', to: '/contact' }] },
       ],
+      nodes: { footer: 'menu' },
     })
   })
 
   it('drops a footer column left with no visible link, instead of a bare heading', () => {
     expect(menus(footer(), nothing).footer)
-      .toEqual([{ label: 'Στοιχεία', showsMerchantIdentity: true, children: [{ label: 'Επικοινωνία', to: '/contact' }] }])
+      .toEqual([{ nodeId: 'details', label: 'Στοιχεία', showsMerchantIdentity: true, children: [{ nodeId: 'contact', label: 'Επικοινωνία', to: '/contact' }] }])
   })
 
   it('has no footer entry at all when no column is left, which the chrome reads as its built-in menu being used', () => {
@@ -119,7 +121,7 @@ describe('navigationItems', () => {
       only: node('footer_column', { label: 'Μόνο σελίδα' }, { about: link({ label: 'Σχετικά', page: 'about' }) }),
     }))
 
-    expect(menus(document, nothing)).toEqual({ footer: [] })
+    expect(menus(document, nothing)).toEqual({ footer: [], nodes: { footer: 'menu' } })
   })
 
   it('leaves out a disabled link and a disabled menu', () => {
@@ -127,7 +129,7 @@ describe('navigationItems', () => {
     const section = document.sections[document.order[0]!]!
     section.blocks![section.blockOrder![0]!]!.disabled = true
 
-    expect(menus(document, everything).header?.[0]).toEqual({ label: 'Σχετικά', to: '/about', icon: 'i-heroicons-information-circle' })
+    expect(menus(document, everything).header?.[0]).toEqual({ nodeId: 'about', label: 'Σχετικά', to: '/about', icon: 'i-heroicons-information-circle' })
 
     section.disabled = true
     expect(menus(document, everything)).toEqual({})
@@ -143,30 +145,30 @@ describe('a link to a record or a page of the store', () => {
     const links = [to('Powerbank', { ref: { kind: 'product', id: 2 } }), to('Κατηγορία', { ref: { kind: 'category', id: 3 } })]
 
     expect(menus(header(...links), everything).header).toEqual([
-      { label: 'Powerbank', to: '/products/2/mini-powerbank' },
-      { label: 'Κατηγορία', to: '/products/category/3/powerbank' },
+      { nodeId: 'l0', label: 'Powerbank', to: '/products/2/mini-powerbank' },
+      { nodeId: 'l1', label: 'Κατηγορία', to: '/products/category/3/powerbank' },
     ])
     expect(menus(menu(node('footer_menu', {}, { shop: node('footer_column', { label: 'Κατάστημα' }, { a: links[0]! }) })), everything).footer)
-      .toEqual([{ label: 'Κατάστημα', children: [{ label: 'Powerbank', to: '/products/2/mini-powerbank' }] }])
+      .toEqual([{ nodeId: 'shop', label: 'Κατάστημα', children: [{ nodeId: 'a', label: 'Powerbank', to: '/products/2/mini-powerbank' }] }])
   })
 
   it('hides a link to a product the store no longer has, and keeps the rest', () => {
     const document = header(to('Gone', { ref: { kind: 'product', id: 99 } }), to('Επικοινωνία', { route: '/contact' }))
 
-    expect(menus(document, everything).header).toEqual([{ label: 'Επικοινωνία', to: '/contact' }])
+    expect(menus(document, everything).header).toEqual([{ nodeId: 'l1', label: 'Επικοινωνία', to: '/contact' }])
   })
 
   it('hides a link to a page a switched-off feature takes away', () => {
     const document = header(to('Blog', { route: '/blog' }), to('Προϊόντα', { route: '/products' }))
     const blogOff: LinkTargets = { ...everything, blocked: blockedFeaturePaths({ features: { ...store.features, blog: false, catalogue: true } }) }
 
-    expect(menus(document, blogOff).header).toEqual([{ label: 'Προϊόντα', to: '/products' }])
+    expect(menus(document, blogOff).header).toEqual([{ nodeId: 'l1', label: 'Προϊόντα', to: '/products' }])
   })
 
   it('gives an external address as `href`, with its icon', () => {
     const document = header({ type: 'nav_link@3', settings: { label: 'Shop', icon: 'i-heroicons-information-circle', to: { href: 'https://example.com/shop' } } })
 
-    expect(menus(document, everything).header).toEqual([{ label: 'Shop', href: 'https://example.com/shop', icon: 'i-heroicons-information-circle' }])
+    expect(menus(document, everything).header).toEqual([{ nodeId: 'l0', label: 'Shop', href: 'https://example.com/shop', icon: 'i-heroicons-information-circle' }])
   })
 })
 

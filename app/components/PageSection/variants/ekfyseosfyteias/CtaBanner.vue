@@ -25,9 +25,15 @@ const props = defineProps<{
   heading?: string
   description?: string
   primaryButton?: ButtonElementProps
+  /** The `element_group` part: the elements a merchant added, under the copy. */
+  extras?: ElementGroupProps
 }>()
 
 const buttonElement = useButtonElement()
+const groupElements = useElementGroup()
+
+/** Whether the slot holds an element that draws something: the box is for it alone otherwise. */
+const hasExtras = computed(() => groupElements(props.extras).length > 0)
 
 const button = computed(() => buttonElement(props.primaryButton, { color: 'secondary', variant: 'solid', size: 'xl' }))
 
@@ -37,7 +43,7 @@ const pill = computed(() => !!button.value?.ownLook && button.value.ownSize && !
 
 <template>
   <section
-    v-if="heading || description || button"
+    v-if="heading || description || button || hasExtras"
     class="
       bg-(--fy-ground) pt-[clamp(64px,8vw,112px)]
       [[data-fy-surface=ground]+&]:pt-0
@@ -74,6 +80,7 @@ const pill = computed(() => !!button.value?.ownLook && button.value.ownSize && !
           >
             {{ description }}
           </p>
+          <PageSectionElementGroup :group="extras" />
         </div>
 
         <PageSectionVariantsEkfyseosfyteiasLink

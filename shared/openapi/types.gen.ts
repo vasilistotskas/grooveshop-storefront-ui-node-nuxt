@@ -434,6 +434,21 @@ export type AddTrackingRequest = {
 }
 
 /**
+ * * `a` - Draft: changes nothing customers see
+ * * `b` - Live: changes what customers see
+ * * `c` - Outward: reaches people outside the store
+ */
+export type AgentActionTierEnum = 'a' | 'b' | 'c'
+
+/**
+ * * `proposed` - Proposed
+ * * `applied` - Applied
+ * * `declined` - Απορρίφθηκε
+ * * `expired` - Έληξε
+ */
+export type AgentChangeStateEnum = 'proposed' | 'applied' | 'declined' | 'expired'
+
+/**
  * Compact favourite row for agents — the storefront's favourite
  * serializers embed the full product detail payload, which is far more
  * than a tool result should carry.
@@ -4277,8 +4292,9 @@ export type InvoiceDownloadResponse = {
  * * `blogCategory` - Κατηγορία ιστολογίου
  * * `page` - Σελίδα
  * * `contentPage` - Σελίδα περιεχομένου
+ * * `topic` - Θέμα Συνδρομής
  */
-export type LinkKindEnum = 'product' | 'category' | 'blogPost' | 'blogCategory' | 'page' | 'contentPage'
+export type LinkKindEnum = 'product' | 'category' | 'blogPost' | 'blogCategory' | 'page' | 'contentPage' | 'topic'
 
 export type LinkLabel = {
   label: string | null
@@ -4306,6 +4322,9 @@ export type LinkLabelsResponse = {
     [key: string]: LinkLabel
   }
   contentPage?: {
+    [key: string]: LinkLabel
+  }
+  topic?: {
     [key: string]: LinkLabel
   }
 }
@@ -4449,6 +4468,10 @@ export type NewsletterAvailability = {
      * Αν το κατάστημα έχει προεπιλεγμένο θέμα ενημερωτικού δελτίου στο οποίο μπορεί να εγγράψει η φόρμα.
      */
   readonly available: boolean
+  /**
+     * Display name of the newsletter topic the form subscribes to, in the request language; null when unavailable.
+     */
+  readonly name: string | null
 }
 
 /**
@@ -4468,6 +4491,10 @@ export type NewsletterSubscribeRequest = {
      * Η ακριβής φράση συγκατάθεσης που είδε ο επισκέπτης.
      */
   consentText: string
+  /**
+     * The newsletter topic to subscribe to. The store's default when left out.
+     */
+  topic?: number
 }
 
 export type NewsletterSubscribeResponse = {
@@ -10401,6 +10428,96 @@ export type Staff = {
   name: string
 }
 
+export type StaffAction = {
+  /**
+     * The MCP tool name.
+     */
+  name: string
+  title: string
+  description: string
+  tier: AgentActionTierEnum
+  /**
+     * The consent scope the action needs.
+     */
+  scope: string
+  /**
+     * MCP destructiveHint: the action may change or remove what exists, not only add.
+     */
+  destructiveHint: boolean
+  /**
+     * MCP idempotentHint: calling it again with the same arguments has no further effect.
+     */
+  idempotentHint: boolean
+  /**
+     * MCP readOnlyHint: the action only reads. It is run at agent/staff/actions/<name>/read, never at the write route.
+     */
+  readOnlyHint: boolean
+  /**
+     * JSON Schema (2020-12) of the request body the action accepts.
+     */
+  inputSchema: {
+    [key: string]: unknown
+  }
+}
+
+export type StaffActionCatalogue = {
+  /**
+     * Changes whenever any action of the store changes; the same value as actionsVersion on agent/staff/me.
+     */
+  version: string
+  /**
+     * The actions this AI app may use now.
+     */
+  actions: Array<StaffAction>
+}
+
+/**
+ * The answer to a tier B or C action: nothing changed yet.
+ */
+export type StaffActionProposal = {
+  action: string
+  tier: AgentActionTierEnum
+  state: AgentChangeStateEnum
+  /**
+     * The proposal's id.
+     */
+  change: string
+  /**
+     * After this the proposal can no longer be decided.
+     */
+  expiresAt: string
+  /**
+     * The page in the store's admin where the person decides it, after signing in as usual.
+     */
+  adminUrl: string
+}
+
+export type StaffActionReadResult = {
+  action: string
+  /**
+     * What the read found, in the shape its action describes.
+     */
+  result: {
+    [key: string]: unknown
+  }
+}
+
+export type StaffActionResult = {
+  action: string
+  tier: AgentActionTierEnum
+  state: AgentChangeStateEnum
+  /**
+     * The record of this change.
+     */
+  change: string
+  /**
+     * The action's own output: what it made or changed.
+     */
+  result: {
+    [key: string]: unknown
+  }
+}
+
 export type StaffCustomer = {
   id: number
   name: string
@@ -10418,6 +10535,10 @@ export type StaffMe = {
   storeName: string
   storeDomain: string
   scopes: Array<StaffScope>
+  /**
+     * The version of the store's action catalogue (agent/staff/actions): it changes whenever an action does.
+     */
+  actionsVersion: string
 }
 
 export type StaffMessage = {
@@ -10518,6 +10639,31 @@ export type StaffProfitRow = {
   operatingProfit: number
   costCoverage: number | null
   feeCoverage: number | null
+}
+
+/**
+ * How a proposal stands, for the AI app that made it.
+ */
+export type StaffProposal = {
+  action: string
+  tier: AgentActionTierEnum
+  state: AgentChangeStateEnum
+  /**
+     * The proposal's id.
+     */
+  change: string
+  /**
+     * After this a waiting proposal can no longer be decided.
+     */
+  expiresAt: string
+  /**
+     * When the person decided it, or when it expired.
+     */
+  decidedAt: string | null
+  /**
+     * The page in the store's admin where the person decides it, after signing in as usual.
+     */
+  adminUrl: string
 }
 
 export type StaffReview = {
@@ -11983,6 +12129,11 @@ export type WeekSchedule = {
   fri: DayHours | null
   sat: DayHours | null
   sun: DayHours | null
+}
+
+export type WhatsNewSummary = {
+  unread: number
+  url: string
 }
 
 /**
@@ -15027,6 +15178,80 @@ export type ListAgentOrdersResponses = {
 
 export type ListAgentOrdersResponse = ListAgentOrdersResponses[keyof ListAgentOrdersResponses]
 
+export type ListAgentStaffActionsData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/agent/staff/actions'
+}
+
+export type ListAgentStaffActionsErrors = {
+  401: ErrorResponse
+  403: ErrorResponse
+}
+
+export type ListAgentStaffActionsError = ListAgentStaffActionsErrors[keyof ListAgentStaffActionsErrors]
+
+export type ListAgentStaffActionsResponses = {
+  200: StaffActionCatalogue
+}
+
+export type ListAgentStaffActionsResponse = ListAgentStaffActionsResponses[keyof ListAgentStaffActionsResponses]
+
+export type RunAgentStaffActionData = {
+  body?: {
+    [key: string]: unknown
+  }
+  path: {
+    name: string
+  }
+  query?: never
+  url: '/api/v1/agent/staff/actions/{name}'
+}
+
+export type RunAgentStaffActionErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  409: ErrorResponse
+}
+
+export type RunAgentStaffActionError = RunAgentStaffActionErrors[keyof RunAgentStaffActionErrors]
+
+export type RunAgentStaffActionResponses = {
+  200: StaffActionResult
+  202: StaffActionProposal
+}
+
+export type RunAgentStaffActionResponse = RunAgentStaffActionResponses[keyof RunAgentStaffActionResponses]
+
+export type ReadAgentStaffActionData = {
+  body?: {
+    [key: string]: unknown
+  }
+  path: {
+    name: string
+  }
+  query?: never
+  url: '/api/v1/agent/staff/actions/{name}/read'
+}
+
+export type ReadAgentStaffActionErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+}
+
+export type ReadAgentStaffActionError = ReadAgentStaffActionErrors[keyof ReadAgentStaffActionErrors]
+
+export type ReadAgentStaffActionResponses = {
+  200: StaffActionReadResult
+}
+
+export type ReadAgentStaffActionResponse = ReadAgentStaffActionResponses[keyof ReadAgentStaffActionResponses]
+
 export type ListAgentStaffCustomersData = {
   body?: never
   path?: never
@@ -15213,6 +15438,29 @@ export type GetAgentStaffProfitReportResponses = {
 }
 
 export type GetAgentStaffProfitReportResponse = GetAgentStaffProfitReportResponses[keyof GetAgentStaffProfitReportResponses]
+
+export type GetAgentStaffProposalData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/v1/agent/staff/proposals/{id}'
+}
+
+export type GetAgentStaffProposalErrors = {
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+}
+
+export type GetAgentStaffProposalError = GetAgentStaffProposalErrors[keyof GetAgentStaffProposalErrors]
+
+export type GetAgentStaffProposalResponses = {
+  200: StaffProposal
+}
+
+export type GetAgentStaffProposalResponse = GetAgentStaffProposalResponses[keyof GetAgentStaffProposalResponses]
 
 export type ListAgentStaffReviewsData = {
   body?: never
@@ -19603,6 +19851,10 @@ export type ApiV1BuilderLinkLabelsRetrieveData = {
          * Comma-separated ids (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
          */
     product?: string
+    /**
+         * Comma-separated ids (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
+         */
+    topic?: string
   }
   url: '/api/v1/builder/link-labels'
 }
@@ -19625,7 +19877,7 @@ export type ApiV1BuilderLinkSearchRetrieveData = {
   path?: never
   query?: {
     /**
-         * Comma-separated kinds to search, in the order of the answer: product, category, blogPost, blogCategory, page, contentPage. All when omitted.
+         * Comma-separated kinds to search, in the order of the answer: product, category, blogPost, blogCategory, page, contentPage, topic. When omitted, what a link may point at: product, category, blogPost, blogCategory, page, contentPage.
          */
     kinds?: string
     /**
@@ -31437,7 +31689,12 @@ export type ConfirmSubscriptionByTokenResponse = ConfirmSubscriptionByTokenRespo
 export type GetNewsletterAvailabilityData = {
   body?: never
   path?: never
-  query?: never
+  query?: {
+    /**
+         * A newsletter topic to ask about, instead of the store's default.
+         */
+    topic?: string | number
+  }
   url: '/api/v1/user/subscription/newsletter'
 }
 
@@ -31841,6 +32098,19 @@ export type CreateWebSocketTicketResponses = {
 }
 
 export type CreateWebSocketTicketResponse = CreateWebSocketTicketResponses[keyof CreateWebSocketTicketResponses]
+
+export type GetWhatsNewSummaryData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/whats-new/summary'
+}
+
+export type GetWhatsNewSummaryResponses = {
+  200: WhatsNewSummary
+}
+
+export type GetWhatsNewSummaryResponse = GetWhatsNewSummaryResponses[keyof GetWhatsNewSummaryResponses]
 
 export type BoxnowWebhookData = {
   body: BoxNowWebhookEnvelopeRequest

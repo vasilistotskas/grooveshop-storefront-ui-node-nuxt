@@ -136,6 +136,8 @@ export const elementRegistry: Record<ElementType, ReturnType<typeof defineAsyncC
   separator: defineAsyncComponent(() => import('~/components/PageSection/Element/Separator.vue')),
   alert: defineAsyncComponent(() => import('~/components/PageSection/Element/Alert.vue')),
   avatar: defineAsyncComponent(() => import('~/components/PageSection/Element/Avatar.vue')),
+  button: defineAsyncComponent(() => import('~/components/PageSection/Element/Button.vue')),
+  image: defineAsyncComponent(() => import('~/components/PageSection/Element/Image.vue')),
 }
 
 /**

@@ -12,9 +12,10 @@ defineProps<{
   /** The operator's section title; names the band when it has no label. */
   title?: string
   label?: string
-  items?: { name: string, href?: string }[]
+  items?: { name: string, href?: string, nodeId?: string }[]
 }>()
 
+const mark = useBuilderMark()
 const linkTo = useLinkTo()
 </script>
 
@@ -47,6 +48,7 @@ const linkTo = useLinkTo()
         <li
           v-for="(item, index) in items"
           :key="item.name"
+          v-bind="mark(item)"
           class="flex items-center gap-5"
         >
           <PageSectionVariantsEkfyseosfyteiasLink

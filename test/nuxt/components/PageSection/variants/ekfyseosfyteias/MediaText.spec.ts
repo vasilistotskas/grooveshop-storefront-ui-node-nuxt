@@ -60,7 +60,7 @@ describe('ekfyseosfyteias media_text', () => {
     }
     const OnCanvas = defineComponent({
       setup() {
-        provideBuilderPartMark()
+        provideBuilderMark()
         return () => h(MediaText, props)
       },
     })

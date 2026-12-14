@@ -1,7 +1,9 @@
 <script lang="ts" setup>
 /**
- * The newsletter band: an email form for the store's default newsletter
- * topic, open to everyone — signed in or not. The signup itself — the
+ * The newsletter band: an email form for the newsletter it names
+ * (`topic`), else the store's default newsletter topic, open to everyone —
+ * signed in or not. A band whose newsletter cannot take sign-ups (gone,
+ * inactive, no newsletter, or the store has no default) draws nothing. The signup itself — the
  * double opt-in, the consent sentence, when a form may be offered — is
  * `useNewsletterSignup`, shared with the footer's form.
  *
@@ -14,7 +16,7 @@
  */
 import type { FormSubmitEvent } from '@nuxt/ui'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   heading?: string
   description?: string
   placeholder?: string
@@ -33,6 +35,8 @@ withDefaults(defineProps<{
   headingColor?: 'accent'
   /** `bold`: the bold look, drawn by this component's first branch with the same texts and form. */
   look?: 'bold'
+  /** The newsletter (a subscription topic id) the form signs visitors up to; left out, the store's default. */
+  topic?: number
 }>(), {
   surface: 'muted',
 })
@@ -41,7 +45,7 @@ const { t } = useStoreI18n('components/PageSection/NewsletterSignup')
 const localePath = useLocalePath()
 
 const { available, consent, schema, state, submitting, outcome, failure, subscribe }
-  = await useNewsletterSignup({ consentRequired: () => t('consent_required') })
+  = await useNewsletterSignup({ consentRequired: () => t('consent_required'), topic: () => props.topic })
 
 const errorMessage = computed(() => {
   const value = failure.value

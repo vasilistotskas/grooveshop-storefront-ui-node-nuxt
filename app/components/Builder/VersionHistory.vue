@@ -422,7 +422,7 @@ el:
   viaAssistant: AI μέσω του βοηθού
   loading: Φόρτωση του ιστορικού…
   more: Παλαιότερες εκδόσεις
-  cancel: Άκυρο
+  cancel: Ακύρωση
   preview: Προεπισκόπηση
   previewOf: "Προεπισκόπηση: {title}"
   readFailed: Η έκδοση δεν άνοιξε

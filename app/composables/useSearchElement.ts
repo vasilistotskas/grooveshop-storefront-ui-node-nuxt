@@ -8,17 +8,17 @@ export interface SearchElementProps {
 /** A search field as a section draws it. */
 export interface SearchElement {
   placeholder?: string
-  /** Marks the part on the editor's preview (`useBuilderPartMark`). */
+  /** Marks the part on the editor's preview (`useBuilderMark`). */
   mark: Record<string, string>
 }
 
 /**
  * Reads a section's `search` elements one way for every section and design:
- * its optional custom placeholder and canvas mark (`useBuilderPartMark`). A
+ * its optional custom placeholder and canvas mark (`useBuilderMark`). A
  * hidden part (none given) draws nothing.
  */
 export function useSearchElement(): (part: SearchElementProps | undefined) => SearchElement | undefined {
-  const mark = useBuilderPartMark()
+  const mark = useBuilderMark()
   return (part) => {
     if (!part) return undefined
     return {

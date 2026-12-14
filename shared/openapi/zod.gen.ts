@@ -99,6 +99,30 @@ export const zAddTrackingRequest = z.object({
 })
 
 /**
+ * * `a` - Draft: changes nothing customers see
+ * * `b` - Live: changes what customers see
+ * * `c` - Outward: reaches people outside the store
+ */
+export const zAgentActionTierEnum = z.enum([
+  'a',
+  'b',
+  'c',
+])
+
+/**
+ * * `proposed` - Proposed
+ * * `applied` - Applied
+ * * `declined` - Απορρίφθηκε
+ * * `expired` - Έληξε
+ */
+export const zAgentChangeStateEnum = z.enum([
+  'proposed',
+  'applied',
+  'declined',
+  'expired',
+])
+
+/**
  * Compact favourite row for agents — the storefront's favourite
  * serializers embed the full product detail payload, which is far more
  * than a tool result should carry.
@@ -1635,6 +1659,7 @@ export const zInvoiceDownloadResponse = z.object({
  * * `blogCategory` - Κατηγορία ιστολογίου
  * * `page` - Σελίδα
  * * `contentPage` - Σελίδα περιεχομένου
+ * * `topic` - Θέμα Συνδρομής
  */
 export const zLinkKindEnum = z.enum([
   'product',
@@ -1643,6 +1668,7 @@ export const zLinkKindEnum = z.enum([
   'blogCategory',
   'page',
   'contentPage',
+  'topic',
 ])
 
 export const zLinkLabel = z.object({
@@ -1661,6 +1687,7 @@ export const zLinkLabelsResponse = z.object({
   blogCategory: z.record(z.string(), zLinkLabel).optional(),
   page: z.record(z.string(), zLinkLabel).optional(),
   contentPage: z.record(z.string(), zLinkLabel).optional(),
+  topic: z.record(z.string(), zLinkLabel).optional(),
 })
 
 export const zLinkSearchResult = z.object({
@@ -1767,6 +1794,7 @@ export const zMerchantLegalIdentity = z.object({
 
 export const zNewsletterAvailability = z.object({
   available: z.boolean().readonly(),
+  name: z.string().min(1).max(100).readonly().nullable(),
 })
 
 /**
@@ -1780,6 +1808,7 @@ export const zNewsletterSubscribeRequest = z.object({
   email: z.email().min(1).max(254),
   consent: z.boolean(),
   consentText: z.string().min(1).max(500),
+  topic: z.int().gte(1).optional(),
 })
 
 /**
@@ -5489,6 +5518,48 @@ export const zPaginatedScheduleList = z.object({
   results: z.array(zSchedule),
 })
 
+export const zStaffAction = z.object({
+  name: z.string(),
+  title: z.string(),
+  description: z.string(),
+  tier: zAgentActionTierEnum,
+  scope: z.string(),
+  destructiveHint: z.boolean(),
+  idempotentHint: z.boolean(),
+  readOnlyHint: z.boolean(),
+  inputSchema: z.record(z.string(), z.unknown()),
+})
+
+export const zStaffActionCatalogue = z.object({
+  version: z.string(),
+  actions: z.array(zStaffAction),
+})
+
+/**
+ * The answer to a tier B or C action: nothing changed yet.
+ */
+export const zStaffActionProposal = z.object({
+  action: z.string(),
+  tier: zAgentActionTierEnum,
+  state: zAgentChangeStateEnum,
+  change: z.uuid(),
+  expiresAt: z.iso.datetime({ offset: true }),
+  adminUrl: z.url(),
+})
+
+export const zStaffActionReadResult = z.object({
+  action: z.string(),
+  result: z.record(z.string(), z.unknown()),
+})
+
+export const zStaffActionResult = z.object({
+  action: z.string(),
+  tier: zAgentActionTierEnum,
+  state: zAgentChangeStateEnum,
+  change: z.uuid(),
+  result: z.record(z.string(), z.unknown()),
+})
+
 export const zStaffCustomer = z.object({
   id: z.int(),
   name: z.string(),
@@ -5593,6 +5664,19 @@ export const zStaffProfitReport = z.object({
   total: zStaffProfitRow,
 })
 
+/**
+ * How a proposal stands, for the AI app that made it.
+ */
+export const zStaffProposal = z.object({
+  action: z.string(),
+  tier: zAgentActionTierEnum,
+  state: zAgentChangeStateEnum,
+  change: z.uuid(),
+  expiresAt: z.iso.datetime({ offset: true }),
+  decidedAt: z.iso.datetime({ offset: true }).nullable(),
+  adminUrl: z.url(),
+})
+
 export const zStaffReview = z.object({
   id: z.int(),
   productId: z.int(),
@@ -5641,6 +5725,7 @@ export const zStaffMe = z.object({
   storeName: z.string(),
   storeDomain: z.string(),
   scopes: z.array(zStaffScope),
+  actionsVersion: z.string(),
 })
 
 /**
@@ -7466,6 +7551,11 @@ export const zPublicSettings = z.object({
   businessHours: zBusinessHours.nullable(),
   values: zPublicValues,
   contactAttachmentsTypes: z.array(z.string()),
+})
+
+export const zWhatsNewSummary = z.object({
+  unread: z.int().gte(0),
+  url: z.url(),
 })
 
 /**
@@ -9545,6 +9635,27 @@ export const zGetAgentLoyaltySummaryResponse = zLoyaltySummary
 
 export const zListAgentOrdersResponse = z.array(zOrder)
 
+export const zListAgentStaffActionsResponse = zStaffActionCatalogue
+
+export const zRunAgentStaffActionBody = z.record(z.string(), z.unknown())
+
+export const zRunAgentStaffActionPath = z.object({
+  name: z.string(),
+})
+
+export const zRunAgentStaffActionResponse = z.union([
+  zStaffActionResult,
+  zStaffActionProposal,
+])
+
+export const zReadAgentStaffActionBody = z.record(z.string(), z.unknown())
+
+export const zReadAgentStaffActionPath = z.object({
+  name: z.string(),
+})
+
+export const zReadAgentStaffActionResponse = zStaffActionReadResult
+
 export const zListAgentStaffCustomersQuery = z.object({
   limit: z.union([
     z.string().regex(/^-?\d+$/),
@@ -9635,6 +9746,12 @@ export const zGetAgentStaffProfitReportQuery = z.object({
 })
 
 export const zGetAgentStaffProfitReportResponse = zStaffProfitReport
+
+export const zGetAgentStaffProposalPath = z.object({
+  id: z.uuid(),
+})
+
+export const zGetAgentStaffProposalResponse = zStaffProposal
 
 export const zListAgentStaffReviewsQuery = z.object({
   limit: z.union([
@@ -12486,6 +12603,7 @@ export const zApiV1BuilderLinkLabelsRetrieveQuery = z.object({
   locale: z.string().optional(),
   page: z.string().optional(),
   product: z.string().optional(),
+  topic: z.string().optional(),
 })
 
 export const zApiV1BuilderLinkLabelsRetrieveResponse = zLinkLabelsResponse
@@ -13046,8 +13164,8 @@ export const zListCartQuery = z.object({
   createdBefore: z.iso.datetime({ offset: true }).optional(),
   cursor: z.string().optional(),
   daysInactive: z.union([
-    z.string().regex(/^-?\d+(\.\d+)?$/),
-    z.number(),
+    z.string().regex(/^-?\d+$/),
+    z.int(),
   ]).optional(),
   hasDiscounts: z.union([
     z.literal('true'),
@@ -16910,8 +17028,8 @@ export const zListProductReviewQuery = z.object({
   publishedAt_Lte: z.iso.datetime({ offset: true }).optional(),
   publishedBefore: z.iso.datetime({ offset: true }).optional(),
   publishedRecentDays: z.union([
-    z.string().regex(/^-?\d+(\.\d+)?$/),
-    z.number(),
+    z.string().regex(/^-?\d+$/),
+    z.int(),
   ]).optional(),
   rate: z.union([
     z.string().regex(/^-?\d+$/),
@@ -16934,8 +17052,8 @@ export const zListProductReviewQuery = z.object({
     z.int(),
   ]).optional(),
   recentDays: z.union([
-    z.string().regex(/^-?\d+(\.\d+)?$/),
-    z.number(),
+    z.string().regex(/^-?\d+$/),
+    z.int(),
   ]).optional(),
   search: z.string().optional(),
   status: z.enum([
@@ -18544,6 +18662,13 @@ export const zConfirmSubscriptionByTokenPath = z.object({
 
 export const zConfirmSubscriptionByTokenResponse = zConfirmResponse
 
+export const zGetNewsletterAvailabilityQuery = z.object({
+  topic: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]).optional(),
+})
+
 export const zGetNewsletterAvailabilityResponse = zNewsletterAvailability
 
 export const zSubscribeToNewsletterBody = zNewsletterSubscribeRequest
@@ -18724,5 +18849,7 @@ export const zGetMySubscriptionTopicsResponse = z.object({
 })
 
 export const zCreateWebSocketTicketResponse = zWebSocketTicketResponse
+
+export const zGetWhatsNewSummaryResponse = zWhatsNewSummary
 
 export const zBoxnowWebhookBody = zBoxNowWebhookEnvelopeRequest

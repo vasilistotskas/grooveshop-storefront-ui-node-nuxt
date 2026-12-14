@@ -105,11 +105,26 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
     fail('childList props must be distinct and not a setting of the schema')
   }
 
+  if (config.itemList !== undefined) {
+    if (!/^[a-z][A-Za-z0-9]*$/.test(config.itemList)) {
+      fail(`itemList "${config.itemList}" must be a camelCase prop name`)
+    }
+    if ((config.children?.allowed.length ?? 0) === 0) {
+      fail('itemList lists the children, and the block allows none')
+    }
+    if (lists.length > 0) {
+      fail('itemList and childList both take the children: the list of every child would leave childList empty')
+    }
+    if (settings.has(config.itemList)) {
+      fail(`itemList "${config.itemList}" is a prop of the component already (a setting or a childList)`)
+    }
+  }
+
   for (const slot of Object.keys(config.static ?? {})) {
     if (!BUILDER_STATIC_SLOT_PATTERN.test(slot)) {
       fail(`static slot "${slot}" must be a camelCase name of at most 27 characters`)
     }
-    if (settings.has(slot) || lists.some(([, list]) => list === slot)) {
+    if (settings.has(slot) || lists.some(([, list]) => list === slot) || config.itemList === slot) {
       fail(`static slot "${slot}" is a prop of the component already (a setting or a childList)`)
     }
   }

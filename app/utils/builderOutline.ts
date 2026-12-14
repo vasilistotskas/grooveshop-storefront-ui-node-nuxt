@@ -66,6 +66,15 @@ export function findBuilderNode(draft: BuilderDocument, nodeId: string): Builder
   return search(draft.order, draft.sections)
 }
 
+/**
+ * The key of the document that holds the node `nodeId`, at any depth, among
+ * the working copies `documents`, or `undefined` when none does. Node ids are unique within a
+ * document, and are UUIDs, so a node is in one of them.
+ */
+export function builderDocumentOfNode(documents: Readonly<Record<string, { draft: BuilderDocument }>>, nodeId: string): string | undefined {
+  return Object.keys(documents).find(key => findBuilderNode(documents[key]!.draft, nodeId) !== undefined)
+}
+
 function outlineNode(
   documentKey: string,
   nodeId: string,

@@ -1,6 +1,8 @@
 import { splitLocale } from '~~/shared/i18n/localeFromPath'
 
 export interface FooterLink {
+  /** The node of the link in the store's footer menu, for the editor's preview (`NavLink.nodeId`). */
+  nodeId?: string
   label: string
   to: string
   /** A leading icon the store chose for the link (`nav_link`'s `icon`). */
@@ -8,6 +10,8 @@ export interface FooterLink {
 }
 
 export interface FooterLinkColumn {
+  /** The node of the column in the store's footer menu (`NavColumn.nodeId`). */
+  nodeId?: string
   label: string
   /** The store draws its seller details under this column (`NavigationColumn.shows_merchant_identity`). */
   showsMerchantIdentity?: boolean

@@ -1,5 +1,5 @@
 {
-  "hash": "d734bf32cc9c594f",
+  "hash": "a3724e8568c2faa1",
   "blocks": [
     {
       "type": "alert",
@@ -1388,10 +1388,10 @@
     },
     {
       "type": "cta_banner",
-      "version": 4,
-      "purpose": "One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour; ekfyseosfyteias draws them in a dashed box on its fixed paper ground instead. Use it near the end of a page to ask for a single action.",
+      "version": 5,
+      "purpose": "One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour; ekfyseosfyteias draws them in a dashed box on its fixed paper ground instead. Use it near the end of a page to ask for a single action. Its extras slot takes a few more elements under the text, such as a badge, a notice or another button.",
       "accepts": [
-        4
+        5
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1429,7 +1429,8 @@
         "allowed": []
       },
       "static": {
-        "primaryButton": "button"
+        "primaryButton": "button",
+        "extras": "element_group"
       },
       "kinds": [
         "section"
@@ -1473,6 +1474,45 @@
       "presets": [
         {
           "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "element_group",
+      "version": 1,
+      "purpose": "A row of small elements a section holds in a slot of its own, such as extra buttons, a badge or a notice next to its main content, in the order the merchant gave them, up to six. It is part of a section that offers the slot, never added on its own.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 6
+      },
+      "children": {
+        "allowed": [
+          "badge",
+          "button",
+          "separator",
+          "alert",
+          "avatar",
+          "image"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -2492,10 +2532,10 @@
     },
     {
       "type": "hero_showcase",
-      "version": 3,
-      "purpose": "The top of a page that sells and searches at once: a heading with an accent second line, a sub-line, the store search, two buttons, a picture and one product to buy on the spot. Use it as the first section of a home page that leads with a hero product.",
+      "version": 4,
+      "purpose": "The top of a page that sells and searches at once: a heading with an accent second line, a sub-line, the store search, two buttons, a picture and one product to buy on the spot. Use it as the first section of a home page that leads with a hero product. Its extras slot takes a few more elements under the buttons, such as a badge, a notice or another button.",
       "accepts": [
-        3
+        4
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2569,7 +2609,8 @@
         "primaryButton": "button",
         "secondaryButton": "button",
         "image": "image",
-        "search": "search"
+        "search": "search",
+        "extras": "element_group"
       },
       "kinds": [
         "section"
@@ -3437,7 +3478,7 @@
     {
       "type": "newsletter_signup",
       "version": 3,
-      "purpose": "The newsletter sign-up as a band: a heading, a line of text and an email field with a button, on a muted surface by default or the plain page surface, in a plain or bold look. Use it near the foot of a page.",
+      "purpose": "The newsletter sign-up as a band: a heading, a line of text and an email field with a button, on a muted surface by default or the plain page surface, in a plain or bold look. It signs visitors up to the newsletter it names, or the store's default newsletter, and draws nothing when that newsletter cannot take sign-ups. Use it near the foot of a page.",
       "accepts": [
         3
       ],
@@ -3478,6 +3519,11 @@
             "enum": [
               "bold"
             ]
+          },
+          "topic": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
           }
         },
         "additionalProperties": false
@@ -3488,7 +3534,9 @@
         "/placeholder",
         "/buttonText"
       ],
-      "refs": {},
+      "refs": {
+        "/topic": "topic"
+      },
       "linkRefs": [],
       "limits": {},
       "children": {
@@ -6454,7 +6502,7 @@
           "min": 3,
           "severity": "warning",
           "label": {
-            "el": "Κουμπιά, φωτεινό",
+            "el": "Κουμπιά, ανοιχτό",
             "en": "Buttons, light"
           },
           "fix": {
@@ -6484,7 +6532,7 @@
           "min": 3,
           "severity": "warning",
           "label": {
-            "el": "Έμφαση, φωτεινό",
+            "el": "Έμφαση, ανοιχτό",
             "en": "Accent, light"
           },
           "fix": {
@@ -6514,7 +6562,7 @@
           "min": 3,
           "severity": "warning",
           "label": {
-            "el": "Έμφαση σε απαλό φόντο, φωτεινό",
+            "el": "Έμφαση σε απαλό φόντο, ανοιχτό",
             "en": "Accent on the muted ground, light"
           },
           "fix": {
@@ -6544,7 +6592,7 @@
           "min": 4.5,
           "severity": "warning",
           "label": {
-            "el": "Έμφαση σε μικρό κείμενο, φωτεινό",
+            "el": "Έμφαση σε μικρό κείμενο, ανοιχτό",
             "en": "Accent as small text, light"
           },
           "fix": {
@@ -6578,7 +6626,7 @@
           "min": 4.5,
           "severity": "warning",
           "label": {
-            "el": "Έμφαση σε μικρό κείμενο, σε απαλό φόντο, φωτεινό",
+            "el": "Έμφαση σε μικρό κείμενο, σε απαλό φόντο, ανοιχτό",
             "en": "Accent as small text on the muted ground, light"
           },
           "fix": {

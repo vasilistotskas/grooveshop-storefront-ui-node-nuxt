@@ -25,7 +25,7 @@ const flags = vi.hoisted(() => ({ available: true }))
 
 /** The availability lookup; a `vi.fn` so the request gate can be asserted. */
 const { useApiMock } = vi.hoisted(() => ({
-  useApiMock: vi.fn((_url: string, _options: { enabled?: MaybeRefOrGetter<boolean> }) =>
+  useApiMock: vi.fn((_url: string, _options: { enabled?: MaybeRefOrGetter<boolean>, key?: MaybeRefOrGetter<string>, query?: MaybeRefOrGetter<Record<string, unknown>> }) =>
     Promise.resolve({ data: ref({ available: flags.available }) })),
 }))
 mockNuxtImport('useApi', () => useApiMock)
@@ -140,6 +140,65 @@ describe('NewsletterSignup', () => {
 
     expect(wrapper.find('form').exists()).toBe(false)
     expect(wrapper.text()).toBe('')
+  })
+
+  describe('naming its newsletter', () => {
+    /**
+     * Django's answer, in the page's language: newsletter 7 is «Εβδομαδιαίο»; 9 cannot
+     * take sign-ups (gone, inactive or no newsletter); the store's default is «Νέα».
+     */
+    const NAMES: Record<string, string | null> = { 7: 'Εβδομαδιαίο', 9: null, default: 'Νέα' }
+    beforeEach(() => {
+      useApiMock.mockImplementation((_url, options) => {
+        const name = NAMES[String(toValue(options.query)?.topic ?? 'default')] ?? null
+        return Promise.resolve({ data: ref({ available: name !== null, name }) })
+      })
+    })
+
+    it('asks consent to that newsletter by the name Django gives it', async () => {
+      const wrapper = await mountBand({ topic: 7 })
+
+      expect(wrapper.find('form').text()).toContain(newsletterConsentText('el', 'Εβδομαδιαίο'))
+    })
+
+    it('keeps the store\'s newsletter sentence on a band that names none', async () => {
+      const wrapper = await mountBand()
+
+      expect(wrapper.find('form').text()).toContain(newsletterConsentText('el'))
+      expect(wrapper.find('form').text()).not.toContain('«Νέα»')
+    })
+
+    it('draws nothing when Django gives the newsletter no name to ask consent to', async () => {
+      useApiMock.mockImplementation(() => Promise.resolve({ data: ref({ available: true, name: null }) }))
+
+      const wrapper = await mountBand({ topic: 7 })
+
+      expect(wrapper.text()).toBe('')
+    })
+
+    it.each([undefined, 'bold'] as const)('asks about that newsletter, and draws the form when it can take sign-ups (look %s)', async (look) => {
+      const wrapper = await mountBand({ topic: 7, look })
+
+      expect(wrapper.find('form').exists()).toBe(true)
+      const [, options] = useApiMock.mock.lastCall!
+      expect([toValue(options.key), toValue(options.query)]).toEqual(['newsletter-availability:7', { topic: 7 }])
+    })
+
+    it.each([undefined, 'bold'] as const)('draws nothing when that newsletter cannot take sign-ups, though the store\'s default can (look %s)', async (look) => {
+      const wrapper = await mountBand({ topic: 9, look })
+
+      expect(wrapper.find('form').exists()).toBe(false)
+      expect(wrapper.text()).toBe('')
+    })
+
+    it('signs the visitor up to that newsletter', async () => {
+      api.routes({ [NEWSLETTER_URL]: PENDING })
+      const wrapper = await mountBand({ topic: 7 })
+
+      await fillAndSubmit(wrapper)
+
+      expect(postCalls()[0]!.options.body).toEqual({ email: 'visitor@example.com', consent: true, topic: 7 })
+    })
   })
 
   it('renders nothing, and never asks, when the newsletter feature is off', async () => {

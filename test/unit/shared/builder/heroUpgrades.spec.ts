@@ -61,6 +61,7 @@ describe('hero_slide, from version 1 to the current one', () => {
         primaryButton: { nodeId: 's1-primaryButton', label: 'Αγορά', to: { route: '/products' } },
         secondaryButton: { nodeId: 's1-secondaryButton' },
         image: { nodeId: 's1-image', image: 1 },
+        nodeId: 's1',
       }],
     })
   })

@@ -63,6 +63,9 @@
     "divider": {
       "label": "Divider"
     },
+    "element_group": {
+      "label": "Group of elements"
+    },
     "faq": {
       "label": "Questions and answers"
     },
@@ -495,6 +498,10 @@
     "to": {
       "label": "Link"
     },
+    "topic": {
+      "label": "Newsletter",
+      "help": "The newsletter the form signs visitors up to. Empty: the store's default newsletter. The band is not shown while that newsletter cannot take sign-ups."
+    },
     "trailing": {
       "label": "Icon after the label",
       "help": "Draws the icon after the label instead of before it."
@@ -680,6 +687,21 @@
     "account-signup": "Sign up"
   },
   "presets": {
+    "alert": {
+      "default": {
+        "title": "A notice for shoppers"
+      }
+    },
+    "avatar": {
+      "default": {
+        "text": "AB"
+      }
+    },
+    "badge": {
+      "default": {
+        "label": "New"
+      }
+    },
     "bullet": {
       "default": {
         "text": "A point worth knowing"
@@ -778,6 +800,9 @@
     },
     "contactButton": {
       "label": "Contact link"
+    },
+    "extras": {
+      "label": "Extras"
     }
   }
 }

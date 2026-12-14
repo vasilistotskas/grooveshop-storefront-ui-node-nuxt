@@ -15,6 +15,7 @@ import Sortable from 'sortablejs'
 import type { SortableEvent } from 'sortablejs'
 import type { BuilderSessionInfo } from '~~/shared/schemas/builderSession'
 import publishSource from '~/components/Builder/Publish.vue?raw'
+import librarySource from '~/components/Builder/Library.vue?raw'
 import conflictSource from '~/components/Builder/ConflictDialog.vue?raw'
 import canvasSource from '~/components/Builder/Canvas.vue?raw'
 import shareSource from '~/components/Builder/ShareDialog.vue?raw'
@@ -99,6 +100,7 @@ beforeEach(() => {
     ...BRAND_GUIDE_ROUTE,
     '/api/builder/documents': LIST,
     '/api/builder/presence': NOBODY_ELSE,
+    '/api/builder/whats-new': { unread: 2, url: 'https://api.webside.gr/el/admin/releases/whats-new/' },
     [documentUrl('template:home')]: HOME,
     [documentUrl('group:header')]: HEADER,
     [documentUrl('group:footer')]: FOOTER,
@@ -127,6 +129,15 @@ function outline(wrapper: Awaited<ReturnType<typeof open>>) {
 }
 
 describe('the page editor', () => {
+  it('links to the admin\'s What\'s new page with the unread count', async () => {
+    const wrapper = await open()
+
+    const link = wrapper.get('a[href="https://api.webside.gr/el/admin/releases/whats-new/"]')
+    expect(link.text()).toBe('Τι νέο υπάρχει')
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.element.parentElement?.textContent).toMatch(/2$/)
+  })
+
   it('opens the home page with the store\'s groups, in the order the storefront draws them', async () => {
     const wrapper = await open()
 
@@ -404,6 +415,24 @@ describe('the preview', () => {
     await vi.waitFor(() => expect(useRoute().query.node).toBe('template:home/grid'))
   })
 
+  it('selects a node of a section group the preview draws around the page, in the group', async () => {
+    await openWithCanvas()
+
+    tell({ type: 'pick', node: 'menu' })
+    await flushPromises()
+
+    await vi.waitFor(() => expect(useRoute().query.node).toBe('group:header/menu'))
+  })
+
+  it('selects nothing for a node that no document of the preview holds', async () => {
+    await openWithCanvas()
+
+    tell({ type: 'pick', node: 'nowhere' })
+    await flushPromises()
+
+    expect(useRoute().query.node).toBeUndefined()
+  })
+
   it('tells the preview what is selected once it listens, and every time it changes', async () => {
     const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
 
@@ -414,12 +443,12 @@ describe('the preview', () => {
     await vi.waitFor(() => expect(selections()).toEqual(['hero', 'grid']))
   })
 
-  it('tells the preview nothing is selected there when the selection is a section group\'s', async () => {
+  it('tells the preview the node selected in a section group it draws around the page', async () => {
     await openWithCanvas('/_builder?node=group:header/menu')
 
     tell({ type: 'ready' })
 
-    expect(selections()).toEqual([null])
+    expect(selections()).toEqual(['menu'])
   })
 
   it('outlines the section under the pointer and the selected one, with the selection\'s toolbar', async () => {
@@ -575,7 +604,7 @@ describe('editing the structure of a page', () => {
   it('duplicates a section right after it, and selects the copy', async () => {
     const wrapper = await open(HERO)
 
-    await button(wrapper, 'Διπλότυπο').trigger('click')
+    await button(wrapper, 'Αντιγραφή').trigger('click')
     await flushPromises()
 
     expect(pageRows(wrapper).slice(0, 2)).toEqual(['Ενέργεια για όλη τη μέρα, Κεντρικό banner', 'Ενέργεια για όλη τη μέρα, Κεντρικό banner'])
@@ -609,7 +638,7 @@ describe('editing the structure of a page', () => {
       await flushPromises()
 
       expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Προσθήκη ενότητας')
-      expect(cardNames()).toContain('Ερωτήσεις και απαντήσεις')
+      expect(cardNames()).toContain('Συχνές ερωτήσεις')
       expect(cardNames()).not.toContain('Μενού κεφαλίδας')
     })
 
@@ -618,7 +647,7 @@ describe('editing the structure of a page', () => {
       await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
       await flushPromises()
 
-      card('Ερωτήσεις και απαντήσεις').click()
+      card('Συχνές ερωτήσεις').click()
       await flushPromises()
       await saveNow()
 
@@ -646,7 +675,7 @@ describe('editing the structure of a page', () => {
       search.dispatchEvent(new Event('input'))
       await flushPromises()
 
-      expect(cardNames()).toEqual(['Ερωτήσεις και απαντήσεις'])
+      expect(cardNames()).toEqual(['Συχνές ερωτήσεις'])
     })
 
     it('shows a section whose store feature is off, says why, and adds nothing', async () => {
@@ -655,9 +684,9 @@ describe('editing the structure of a page', () => {
       await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
       await flushPromises()
 
-      const refused = card('Πρόγραμμα επιβράβευσης')
+      const refused = card('Loyalty')
       expect(refused.getAttribute('aria-disabled')).toBe('true')
-      expect(refused.textContent).toContain('Χρειάζεται το πρόγραμμα επιβράβευσης')
+      expect(refused.textContent).toContain(componentTexts(librarySource, 'Library.vue').t('refusal.feature', { feature: labels.features.loyalty }))
       refused.click()
       await flushPromises()
 
@@ -871,7 +900,7 @@ describe('editing the structure of a page', () => {
       const order = api.mock.calls.map(([url]) => String(url)).filter(url => url === DRAFT_URL || url === PUBLISH_URL)
       expect(order).toEqual([DRAFT_URL, PUBLISH_URL])
       expect(api.callsTo(PUBLISH_URL)[0]!.options).toMatchObject({ method: 'POST', body: { documents: ['template:home'], note: '', revisions: { 'template:home': 3 } } })
-      await vi.waitFor(() => expect(document.body.textContent).toContain('Οι πελάτες βλέπουν πλέον την έκδοση #7.'))
+      await vi.waitFor(() => expect(document.body.textContent).toContain(componentTexts(publishSource, 'Publish.vue').t('done.description', { number: 7 })))
     })
 
     it('says before publishing what Django’s check finds, by document, each with a way to its node, and holds the publish', async () => {
@@ -1648,7 +1677,7 @@ describe('editing the structure of a page', () => {
 
       await wrapper.findAll('[role="tab"]').find(tab => tab.text() === 'Σκούρο')!.trigger('mousedown')
       await flushPromises()
-      await button(wrapper, 'Ίδια χρώματα με το φωτεινό')!.trigger('click')
+      await button(wrapper, 'Ίδια χρώματα με το ανοιχτό')!.trigger('click')
       await flushPromises()
       expect(useBuilderEditorStore().theme!.copy.draft.settings).toMatchObject({ colors: { dark: theme.colors.light } })
 

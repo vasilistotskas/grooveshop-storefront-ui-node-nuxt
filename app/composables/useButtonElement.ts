@@ -41,7 +41,7 @@ export interface ButtonElement {
   ownLook: boolean
   /** The merchant chose no size: the look may set its own type and padding (a phone's narrower button). */
   ownSize: boolean
-  /** Marks the part on the editor's preview (`useBuilderPartMark`). */
+  /** Marks the part on the editor's preview (`useBuilderMark`). */
   mark: Record<string, string>
 }
 
@@ -55,7 +55,7 @@ export interface ButtonElement {
  */
 export function useButtonElement(): (part: ButtonElementProps | undefined, look: ButtonElementLook, given?: ButtonElementGiven) => ButtonElement | undefined {
   const linkTo = useLinkTo()
-  const mark = useBuilderPartMark()
+  const mark = useBuilderMark()
   return (part, look, given) => {
     const label = part?.label || given?.label
     const to = part?.to ? linkTo(part.to) : given?.to
