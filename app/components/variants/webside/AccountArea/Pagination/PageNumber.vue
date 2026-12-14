@@ -78,7 +78,7 @@ watch(
 watch(
   () => route.query,
   () => {
-    currentPage.value = Number(route.query.page) || 1
+    currentPage.value = pageOfQuery(route.query)
   },
 )
 </script>

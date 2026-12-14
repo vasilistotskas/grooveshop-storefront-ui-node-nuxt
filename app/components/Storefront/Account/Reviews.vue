@@ -20,7 +20,7 @@ const { user } = useUserSession()
 const { productUrl } = useUrls()
 
 const PAGE_SIZE = 10
-const page = computed(() => Math.max(1, Number(route.query.page) || 1))
+const page = computed(() => pageOfQuery(route.query))
 
 const ORDERINGS = { newest: '-createdAt', oldest: 'createdAt' } as const
 const ordering = computed(() => Object.values(ORDERINGS).find(value => value === route.query.ordering) ?? ORDERINGS.newest)

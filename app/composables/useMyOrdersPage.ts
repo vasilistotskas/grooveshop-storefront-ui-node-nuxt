@@ -12,7 +12,7 @@ export async function useMyOrdersPage(options: {
 }) {
   const route = useRoute()
 
-  const page = computed(() => Math.max(1, Number(route.query.page) || 1))
+  const page = computed(() => pageOfQuery(route.query))
 
   const { data: orders, status, error, refresh } = await useApi<ListMyOrdersResponse>('/api/orders/my-orders', {
     key: 'account-orders',

@@ -14,7 +14,7 @@ export async function useBlogCategoriesPage(options: {
   const route = useRoute()
   const { locale } = useNuxtApp().$i18n
 
-  const page = computed(() => route.query.page)
+  const page = useListPage()
   const pageSize = computed(() => toValue(options.pageSize))
   const paginationType = computed(() => toValue(options.paginationType))
 

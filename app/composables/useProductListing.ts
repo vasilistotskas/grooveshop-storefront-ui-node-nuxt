@@ -96,30 +96,14 @@ export async function useProductListing(options: {
   })
 
   /** The URL a page control points at, so each one is a real link. */
-  const pageLink = (target: number) => {
-    const query = { ...route.query }
-    if (target === 1) delete query.page
-    else query.page = String(target)
-    return { path: route.path, query }
-  }
+  const pageLink = (target: number) => pageLocation(route, target)
 
   // Handle page changes - update URL only
   const handlePageChange = (newPage: number) => {
-    const currentPage = Number(route.query.page) || 1
-    if (newPage === currentPage) return // Already on this page
-
-    const query = { ...route.query }
-
-    if (newPage === 1) {
-      // Remove page param for first page
-      delete query.page
-    }
-    else {
-      query.page = String(newPage)
-    }
+    if (newPage === pageOfQuery(route.query)) return // Already on this page
 
     navigateTo({
-      query,
+      query: pageLocation(route, newPage).query,
       replace: true, // Use replace to avoid cluttering history
     })
   }
@@ -229,8 +213,7 @@ export async function useProductListing(options: {
         previousFilters.value = newFiltersStr
 
         // Reset to page 1 if not already there
-        const currentPage = Number(route.query.page) || 1
-        if (currentPage !== 1) {
+        if (pageOfQuery(route.query) !== 1) {
           handlePageChange(1)
         }
       }

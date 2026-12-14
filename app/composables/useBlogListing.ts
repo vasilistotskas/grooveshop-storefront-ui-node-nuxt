@@ -28,14 +28,23 @@ export async function useBlogListing(options: {
   const paginationType = computed(() => toValue(options.paginationType))
   const pageSize = computed(() => toValue(options.pageSize))
 
-  const page = computed(() => route.query.page)
-  const ordering = computed(() => route.query.ordering || options.defaultOrdering || '-createdAt')
+  const defaultOrdering = options.defaultOrdering || '-createdAt'
+  const ordering = computed(() => route.query.ordering || defaultOrdering)
   const id = computed(() => route.query.id)
   const author = computed(() => route.query.author)
   const slug = computed(() => route.query.slug)
   const tags = computed(() => route.query.tags)
   const category = computed(() => route.query.category)
   const search = computed(() => route.query.search)
+  const page = useListPage(computed(() => Boolean(
+    category.value
+    || search.value
+    || tags.value
+    || author.value
+    || id.value
+    || slug.value
+    || ordering.value !== defaultOrdering,
+  )))
   const cursor = computed(
     () => cursorState.value[PaginationCursorStateEnum.BLOG_POSTS],
   )
@@ -101,7 +110,7 @@ export async function useBlogListing(options: {
 
   const isFiltered = computed(() => Boolean(category.value || search.value || tags.value || author.value))
 
-  const isFirstPage = computed(() => !page.value || String(page.value) === '1')
+  const isFirstPage = computed(() => page.value === 1)
 
   const pagination = computed(() => {
     if (posts.value) {

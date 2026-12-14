@@ -23,8 +23,9 @@ export async function useBlogCategoryPage(options: {
     ? route.params.id
     : undefined
 
-  const page = computed(() => route.query.page)
-  const ordering = computed(() => route.query.ordering || '-createdAt')
+  const defaultOrdering = '-createdAt'
+  const ordering = computed(() => route.query.ordering || defaultOrdering)
+  const page = useListPage(computed(() => ordering.value !== defaultOrdering))
   const pageSize = ref(15)
   const entityOrdering = ref<EntityOrdering<any>>([
     {

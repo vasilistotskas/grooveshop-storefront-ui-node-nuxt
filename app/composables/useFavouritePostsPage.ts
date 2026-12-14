@@ -13,7 +13,7 @@ export async function useFavouritePostsPage(options: {
   const route = useRoute()
   const { user } = useUserSession()
 
-  const page = computed(() => Math.max(1, Number(route.query.page) || 1))
+  const page = computed(() => pageOfQuery(route.query))
 
   const { data: posts, status, error, refresh } = await useApi(`/api/user/account/${user.value?.id}/liked-blog-posts`, {
     key: `favourite-posts-${user.value?.id}`,

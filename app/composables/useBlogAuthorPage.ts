@@ -25,12 +25,13 @@ export async function useBlogAuthorPage(options: {
   const paginationType = PaginationTypeEnum.PAGE_NUMBER
   const authorId = 'id' in route.params ? route.params.id : undefined
 
-  const page = computed(() => route.query.page)
   // The author-posts endpoint reuses the AUTHOR filterset's ordering
   // allow-list (id / createdAt / updatedAt / user_* / website), so the
   // post-specific keys the blog list offers would 400 here. Only
   // createdAt is exposed, which is the one that makes sense anyway.
-  const ordering = computed(() => route.query.ordering || '-createdAt')
+  const defaultOrdering = '-createdAt'
+  const ordering = computed(() => route.query.ordering || defaultOrdering)
+  const page = useListPage(computed(() => ordering.value !== defaultOrdering))
   const pageSize = ref(15)
   const entityOrdering = ref<EntityOrdering<any>>([
     {

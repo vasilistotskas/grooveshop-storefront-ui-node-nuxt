@@ -98,7 +98,7 @@ describe('Storefront/BlogCategory', () => {
 
     await mountPage()
 
-    expect(api.callsTo('/api/blog/categories/4/posts')[0]!.options.query).toMatchObject({ page: '2', ordering: 'createdAt', languageCode: 'el' })
+    expect(api.callsTo('/api/blog/categories/4/posts')[0]!.options.query).toMatchObject({ page: 2, ordering: 'createdAt', languageCode: 'el' })
   })
 
   it('says the category has no articles yet, with a way to all of them, and numbers no pages', async () => {
@@ -212,7 +212,7 @@ describe('webside Storefront/BlogCategory', () => {
     await mountSuspended(WebsideBlogCategory, { route: false })
     await flushPromises()
 
-    expect(api.callsTo('/api/blog/categories/4/posts')[0]!.options.query).toMatchObject({ page: '2', ordering: 'createdAt', languageCode: 'el' })
+    expect(api.callsTo('/api/blog/categories/4/posts')[0]!.options.query).toMatchObject({ page: 2, ordering: 'createdAt', languageCode: 'el' })
   })
 
   it('is a 404 for a category that does not exist', async () => {

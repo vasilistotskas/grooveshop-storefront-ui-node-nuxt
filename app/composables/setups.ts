@@ -43,6 +43,7 @@ export function setupPageHeader() {
   // render is never indexed as a second copy.
   const { forCurrentRoute: document, urlFor, canonicalLocale }
     = useDocumentLocales()
+  const canonicalPage = useCanonicalListPage()
   const i18nHead = computed(() => {
     const rebased = tenantStore.primaryDomain
       ? rebaseLocaleHeadOrigins(
@@ -58,9 +59,13 @@ export function setupPageHeader() {
         )
       : tenantStore.availableLocales
     const gated = gateLocaleHeadByTenant(rebased, allowed)
+    // Only a paginated public list that calls `useListPage` keeps `?page`
+    // (from page 2 on, and only when unfiltered); every other page and
+    // every filtered/sorted view has `canonicalPage === 1` and strips the
+    // query. `urlFor` applies the same rule for declared documents.
     return declared && declared.length > 0
       ? pointHeadAtDocument(gated, urlFor, canonicalLocale.value)
-      : gated
+      : pointHeadAtPage(gated, canonicalPage.value)
   })
 
   // Connection hints for the one origin the page's images load from:
@@ -107,7 +112,7 @@ export function setupPageHeader() {
 
   useSeoMeta({
     title: () => title.value,
-    ogUrl: () => `${siteUrl}${route.path}`,
+    ogUrl: () => withPageQuery(`${siteUrl}${route.path}`, canonicalPage.value),
     ogTitle: '%s',
     ogType: 'website',
     ogSiteName: () => siteConfig.name,
