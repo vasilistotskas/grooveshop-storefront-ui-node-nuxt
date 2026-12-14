@@ -15,6 +15,8 @@
  * is the `cart` feature (`TenantConfig.features`), read from the
  * tenant state: this plugin runs before the tenant store is filled.
  */
+let stopAdConsentWatch: (() => void) | undefined
+
 export default defineNuxtPlugin({
   name: 'attribution',
   parallel: true,
@@ -22,6 +24,8 @@ export default defineNuxtPlugin({
     // The page builder's pages are no shopper's landing (`useBuilderSurface`).
     if (useBuilderSurface()) return
     const { capture } = useOrderAttribution()
+    const googleAdsClickId = useGoogleAdsClickId()
+    const { cookiesEnabledIds, isConsentGiven } = useCookieControl()
     const { location } = window
     const landing = {
       query: Object.fromEntries(new URLSearchParams(location.search)),
@@ -30,6 +34,24 @@ export default defineNuxtPlugin({
       ownOrigin: location.origin,
     }
 
-    if (storeFeatureOn(useTenant().value, 'cart')) capture(landing)
+    const takesOrders = storeFeatureOn(useTenant().value, 'cart')
+    if (takesOrders) capture(landing)
+
+    // Google Ads click ids are persistent first-party storage gated on
+    // `ad_storage`: capture on landing when granted (or once the visitor
+    // accepts on the landing page), and clear immediately on withdrawal or
+    // when consent is absent.
+    const adConsent = computed(() => Boolean(
+      isConsentGiven.value && cookiesEnabledIds.value?.includes('ad_storage'),
+    ))
+    stopAdConsentWatch?.()
+    stopAdConsentWatch = watch(adConsent, (allowed) => {
+      if (!allowed) {
+        googleAdsClickId.clear()
+      }
+      else if (takesOrders) {
+        googleAdsClickId.capture(landing.query)
+      }
+    }, { immediate: true })
   },
 })
