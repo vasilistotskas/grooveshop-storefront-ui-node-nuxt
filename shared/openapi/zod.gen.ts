@@ -14,7 +14,7 @@ export const zAiBudget = z.object({
 
 /**
  * * `chat` - Συνομιλία καταστήματος
- * * `builder` - Βοηθός του επεξεργαστή σελίδων
+ * * `builder` - Βοηθός του Page Builder
  */
 export const zAiFeatureEnum = z.enum(['chat', 'builder'])
 
@@ -99,9 +99,9 @@ export const zAddTrackingRequest = z.object({
 })
 
 /**
- * * `a` - Draft: changes nothing customers see
- * * `b` - Live: changes what customers see
- * * `c` - Outward: reaches people outside the store
+ * * `a` - Πρόχειρο: δεν αλλάζει τίποτα από όσα βλέπουν οι πελάτες
+ * * `b` - Ζωντανά: αλλάζει όσα βλέπουν οι πελάτες
+ * * `c` - Προς τα έξω: φτάνει σε ανθρώπους εκτός του καταστήματος
  */
 export const zAgentActionTierEnum = z.enum([
   'a',
@@ -110,8 +110,8 @@ export const zAgentActionTierEnum = z.enum([
 ])
 
 /**
- * * `proposed` - Proposed
- * * `applied` - Applied
+ * * `proposed` - Προτεινόμενη
+ * * `applied` - Εφαρμόστηκε
  * * `declined` - Απορρίφθηκε
  * * `expired` - Έληξε
  */
@@ -796,7 +796,7 @@ export const zBoxNowWebhookEnvelopeRequest = z.object({
 
 /**
  * * `product` - Προϊόν
- * * `blogPost` - Άρθρο ιστολογίου
+ * * `blogPost` - Άρθρο Blog
  * * `page` - Σελίδα
  * * `contentPage` - Σελίδα περιεχομένου
  */
@@ -1524,6 +1524,20 @@ export const zFundingBanner = z.object({
   i18n: z.record(z.string(), zFundingBannerOverride).optional(),
 })
 
+/**
+ * The shopper's Google Analytics identity, from their own GA tag.
+ *
+ * Refused when malformed, never trimmed or repaired: a wrong id would send
+ * a purchase to a visitor who does not exist. The storefront sends the
+ * object only for a shopper who accepted analytics cookies.
+ */
+export const zGa4ContextRequest = z.object({
+  clientId: z.string().min(1).max(31).regex(/^[0-9]{1,15}\.[0-9]{1,15}(?!\n)$/),
+  sessionId: z.string().min(1).max(15).regex(/^[1-9][0-9]{0,14}(?!\n)$/).optional(),
+  adUserData: z.boolean(),
+  adPersonalization: z.boolean(),
+})
+
 export const zGiftCardCheckRequestRequest = z.object({
   code: z.string().min(1).max(32),
 })
@@ -1607,6 +1621,24 @@ export const zGiftCard = z.object({
   createdAt: z.iso.datetime({ offset: true }).readonly(),
 })
 
+/**
+ * The shopper's Google Ads click identifier and ad consent, from their
+ * own Google tag.
+ *
+ * Refused when malformed, never trimmed or repaired: a wrong click id would
+ * credit a click that never happened. The storefront sends the object only
+ * for a shopper who accepted advertising cookies. Where more than one click
+ * id arrives, the server sends the first of ``gclid``, ``gbraid``,
+ * ``wbraid`` (``google_ads_dm.services``): a click carries one.
+ */
+export const zGoogleAdsContextRequest = z.object({
+  gclid: z.string().min(1).max(512).regex(/^[A-Za-z0-9_-]{1,512}(?!\n)$/).optional(),
+  gbraid: z.string().min(1).max(512).regex(/^[A-Za-z0-9_-]{1,512}(?!\n)$/).optional(),
+  wbraid: z.string().min(1).max(512).regex(/^[A-Za-z0-9_-]{1,512}(?!\n)$/).optional(),
+  adUserData: z.boolean(),
+  adPersonalization: z.boolean(),
+})
+
 export const zHealthCheckResponse = z.object({
   database: z.boolean(),
   redis: z.boolean(),
@@ -1655,8 +1687,8 @@ export const zInvoiceDownloadResponse = z.object({
 /**
  * * `product` - Προϊόν
  * * `category` - Κατηγορία
- * * `blogPost` - Άρθρο ιστολογίου
- * * `blogCategory` - Κατηγορία ιστολογίου
+ * * `blogPost` - Άρθρο Blog
+ * * `blogCategory` - Κατηγορία Blog
  * * `page` - Σελίδα
  * * `contentPage` - Σελίδα περιεχομένου
  * * `topic` - Θέμα Συνδρομής
@@ -1895,7 +1927,7 @@ export const zNotificationSuccessResponse = z.object({
  * * `payment_failed` - Η πληρωμή απέτυχε
  * * `price_drop_favourite` - Πτώση τιμής (αγαπημένο προϊόν)
  * * `restock_favourite` - Διαθέσιμο ξανά (αγαπημένο προϊόν)
- * * `loyalty_tier_up` - Αναβάθμιση βαθμίδας πιστότητας
+ * * `loyalty_tier_up` - Αναβάθμιση βαθμίδας Loyalty
  * * `comment_liked` - Επισήμανση σχολίου blog
  * * `BOXNOW_PARCEL_AT_LOCKER` - Το δέμα BoxNow έφτασε στο locker
  * * `BOXNOW_PARCEL_DELIVERED` - Το δέμα BoxNow παραδόθηκε
@@ -4200,6 +4232,7 @@ export const zCart = z.object({
   totalWeightGrams: z.int().readonly(),
   currency: z.string().readonly(),
   promotionDiscount: z.number().readonly(),
+  payableTotal: z.number().readonly(),
   freeThresholdValue: z.number().readonly(),
   appliedPromotions: z.array(z.object({
     promotionId: z.int().optional(),
@@ -8133,6 +8166,8 @@ export const zOrderCreateFromCartRequestWritable = z.object({
   expectedTotal: zExpectedTotalRequest,
   expectedCartDigest: z.string().min(1).max(64),
   meta: z.record(z.string(), z.unknown()).nullish(),
+  ga4: zGa4ContextRequest.optional(),
+  googleAds: zGoogleAdsContextRequest.optional(),
   agentCheckout: z.uuid().optional(),
   attribution: zOrderAttributionInputRequest.optional(),
   termsAccepted: z.boolean(),

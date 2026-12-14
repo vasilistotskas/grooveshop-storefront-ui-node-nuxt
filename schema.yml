@@ -10443,12 +10443,12 @@ paths:
           name: blogCategory
           schema:
             type: string
-          description: Comma-separated κατηγορία ιστολογίου ids to resolve (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
+          description: Comma-separated κατηγορία blog ids to resolve (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
         - in: query
           name: blogPost
           schema:
             type: string
-          description: Comma-separated άρθρο ιστολογίου ids to resolve (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
+          description: Comma-separated άρθρο blog ids to resolve (at most `BUILDER_LINK_TARGETS_MAX_IDS`).
         - in: query
           name: category
           schema:
@@ -15503,8 +15503,8 @@ paths:
   /api/v1/emails/unsubscribe/{token}/all:
     post:
       operationId: unsubscribeFromAllMarketingEmail
-      description: 'Καλείται από τη σελίδα επιβεβαίωσης του καταστήματος. Το token αναφέρει οποιονδήποτε τύπο email του καταστήματος· όλοι οι τύποι μάρκετινγκ απενεργοποιούνται και, για λογαριασμό, λήγουν οι ενεργές συνδρομές του. Idempotent: η επανάληψη δεν αλλάζει τίποτα.'
-      summary: Απεγγραφή από όλα τα email μάρκετινγκ του καταστήματος
+      description: 'Καλείται από τη σελίδα επιβεβαίωσης του καταστήματος. Το token αναφέρει οποιονδήποτε τύπο email του καταστήματος· όλοι οι τύποι marketing απενεργοποιούνται και, για λογαριασμό, λήγουν οι ενεργές συνδρομές του. Idempotent: η επανάληψη δεν αλλάζει τίποτα.'
+      summary: Απεγγραφή από όλα τα email marketing του καταστήματος
       parameters:
         - in: path
           name: token
@@ -15934,8 +15934,8 @@ paths:
   /api/v1/loyalty/product/{id}/points:
     get:
       operationId: getProductLoyaltyPoints
-      description: Λήψη προεπισκόπησης πόντων πιστότητας προϊόντος
-      summary: Λήψη προεπισκόπησης πόντων πιστότητας προϊόντος
+      description: Λήψη προεπισκόπησης πόντων Loyalty προϊόντος
+      summary: Λήψη προεπισκόπησης πόντων Loyalty προϊόντος
       parameters:
         - in: path
           name: id
@@ -15994,7 +15994,7 @@ paths:
     get:
       operationId: getProductsLoyaltyPoints
       description: Οι πόντοι που θα κέρδιζε ο συνδεδεμένος πελάτης ανά προϊόν, για κάθε προϊόν της λίστας που υπάρχει. Ένα προϊόν που δεν υπάρχει παραλείπεται.
-      summary: Λήψη προεπισκόπησης πόντων πιστότητας για πολλά προϊόντα
+      summary: Λήψη προεπισκόπησης πόντων Loyalty για πολλά προϊόντα
       parameters:
         - in: query
           name: productIds
@@ -16058,8 +16058,8 @@ paths:
   /api/v1/loyalty/redeem:
     post:
       operationId: redeemLoyaltyPoints
-      description: Εξαργύρωση πόντων πιστότητας
-      summary: Εξαργύρωση πόντων πιστότητας
+      description: Εξαργύρωση πόντων Loyalty
+      summary: Εξαργύρωση πόντων Loyalty
       tags:
         - Loyalty
       requestBody:
@@ -16120,8 +16120,8 @@ paths:
   /api/v1/loyalty/summary:
     get:
       operationId: getLoyaltySummary
-      description: Λήψη σύνοψης πιστότητας
-      summary: Λήψη σύνοψης πιστότητας
+      description: Λήψη σύνοψης Loyalty
+      summary: Λήψη σύνοψης Loyalty
       tags:
         - Loyalty
       security:
@@ -16170,8 +16170,8 @@ paths:
   /api/v1/loyalty/tiers:
     get:
       operationId: listLoyaltyTiers
-      description: Λίστα όλων των βαθμίδων πιστότητας
-      summary: Λίστα όλων των βαθμίδων πιστότητας
+      description: Λίστα όλων των βαθμίδων Loyalty
+      summary: Λίστα όλων των βαθμίδων Loyalty
       parameters:
         - in: query
           name: languageCode
@@ -16233,8 +16233,8 @@ paths:
   /api/v1/loyalty/transactions:
     get:
       operationId: listLoyaltyTransactions
-      description: Λίστα συναλλαγών πιστότητας
-      summary: Λίστα συναλλαγών πιστότητας
+      description: Λίστα συναλλαγών Loyalty
+      summary: Λίστα συναλλαγών Loyalty
       parameters:
         - in: query
           name: cursor
@@ -18034,7 +18034,7 @@ paths:
           description: ''
     post:
       operationId: createOrder
-      description: 'Place an order from the cart named by the X-Cart-Id header. Open to guests: no sign-in is required, and a signed-in shopper orders from their own cart.'
+      description: 'Υποβολή παραγγελίας από το καλάθι που ορίζει η κεφαλίδα X-Cart-Id. Ανοιχτό σε επισκέπτες: δεν απαιτείται σύνδεση, και ο συνδεδεμένος αγοραστής παραγγέλνει από το δικό του καλάθι.'
       summary: Δημιουργία Παραγγελία
       parameters:
         - in: header
@@ -35375,8 +35375,8 @@ paths:
   /api/v1/user/subscription/newsletter:
     get:
       operationId: getNewsletterAvailability
-      description: True when the store has a default newsletter topic, or the newsletter topic named by ``topic``, i.e. when a newsletter form submission can be honoured. Also returns the topic's display name in the request language for the consent sentence, or null when unavailable.
-      summary: Αν μπορεί να προσφερθεί η φόρμα ενημερωτικού δελτίου
+      description: True όταν το κατάστημα έχει προεπιλεγμένο θέμα newsletter, ή το θέμα newsletter που ορίζει το ``topic``, δηλαδή όταν μια υποβολή της φόρμας newsletter μπορεί να εξυπηρετηθεί. Επιστρέφει επίσης το εμφανιζόμενο όνομα του θέματος στη γλώσσα του αιτήματος για τη φράση συγκατάθεσης, ή null όταν δεν είναι διαθέσιμο.
+      summary: Αν μπορεί να προσφερθεί η φόρμα newsletter
       parameters:
         - in: query
           name: topic
@@ -35385,7 +35385,7 @@ paths:
               - type: string
                 pattern: ^-?\d+$
               - type: integer
-          description: A newsletter topic to ask about, instead of the store's default.
+          description: Ένα θέμα newsletter για το οποίο ρωτάτε, αντί για το προεπιλεγμένο του καταστήματος.
       tags:
         - User Subscriptions
       security:
@@ -35408,8 +35408,8 @@ paths:
           description: ''
     post:
       operationId: subscribeToNewsletter
-      description: 'Subscribes an email address to the store''s default newsletter topic, or to the newsletter topic named by ``topic``. Always answers 202 with a ``status``. ``pending_confirmation`` is the answer to every visitor: an email may follow but is never promised: the confirmation link (at most one in 10 minutes since the last link) or, for a subscription that is already confirmed, a notice that says so (at most one in 10 minutes since the last notice). ``already_subscribed`` is given only to a signed-in account that submitted one of its own verified addresses while its own subscription is already confirmed; no email is sent.'
-      summary: Εγγραφή μιας διεύθυνσης email στο ενημερωτικό δελτίο
+      description: 'Εγγράφει μια διεύθυνση email στο προεπιλεγμένο θέμα newsletter του καταστήματος, ή στο θέμα newsletter που ορίζει το ``topic``. Απαντά πάντα 202 με ένα ``status``. Το ``pending_confirmation`` είναι η απάντηση σε κάθε επισκέπτη: μπορεί να ακολουθήσει email, χωρίς υπόσχεση: ο σύνδεσμος επιβεβαίωσης (το πολύ ένας ανά 10 λεπτά από τον προηγούμενο σύνδεσμο) ή, για συνδρομή που είναι ήδη επιβεβαιωμένη, ειδοποίηση που το λέει (το πολύ μία ανά 10 λεπτά από την προηγούμενη ειδοποίηση). Το ``already_subscribed`` δίνεται μόνο σε συνδεδεμένο λογαριασμό που υπέβαλε δική του επαληθευμένη διεύθυνση ενώ η δική του συνδρομή είναι ήδη επιβεβαιωμένη· δεν στέλνεται email.'
+      summary: Εγγραφή μιας διεύθυνσης email στο newsletter
       tags:
         - User Subscriptions
       requestBody:
@@ -36351,7 +36351,7 @@ components:
       type: string
       description: |-
         * `chat` - Συνομιλία καταστήματος
-        * `builder` - Βοηθός του επεξεργαστή σελίδων
+        * `builder` - Βοηθός του Page Builder
     AIUsageReportRequest:
       type: object
       description: One model turn the agent gateway made with a store's AI key.
@@ -36950,9 +36950,9 @@ components:
         - c
       type: string
       description: |-
-        * `a` - Draft: changes nothing customers see
-        * `b` - Live: changes what customers see
-        * `c` - Outward: reaches people outside the store
+        * `a` - Πρόχειρο: δεν αλλάζει τίποτα από όσα βλέπουν οι πελάτες
+        * `b` - Ζωντανά: αλλάζει όσα βλέπουν οι πελάτες
+        * `c` - Προς τα έξω: φτάνει σε ανθρώπους εκτός του καταστήματος
     AgentChangeStateEnum:
       enum:
         - proposed
@@ -36961,8 +36961,8 @@ components:
         - expired
       type: string
       description: |-
-        * `proposed` - Proposed
-        * `applied` - Applied
+        * `proposed` - Προτεινόμενη
+        * `applied` - Εφαρμόστηκε
         * `declined` - Απορρίφθηκε
         * `expired` - Έληξε
     AgentFavourite:
@@ -37823,7 +37823,7 @@ components:
           type: string
           readOnly: true
           title: Εικονίδιο
-          description: Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του δημιουργού σελίδων.
+          description: Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του Page Builder.
         createdAt:
           type: string
           format: date-time
@@ -37917,7 +37917,7 @@ components:
           type: string
           readOnly: true
           title: Εικονίδιο
-          description: Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του δημιουργού σελίδων.
+          description: Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του Page Builder.
         createdAt:
           type: string
           format: date-time
@@ -38051,7 +38051,7 @@ components:
         icon:
           type: string
           title: Εικονίδιο
-          description: Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του δημιουργού σελίδων.
+          description: Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του Page Builder.
           maxLength: 100
       required:
         - slug
@@ -39770,7 +39770,7 @@ components:
       type: string
       description: |-
         * `product` - Προϊόν
-        * `blogPost` - Άρθρο ιστολογίου
+        * `blogPost` - Άρθρο Blog
         * `page` - Σελίδα
         * `contentPage` - Σελίδα περιεχομένου
     BrainRef:
@@ -40426,7 +40426,7 @@ components:
           type: number
           format: double
           readOnly: true
-          description: ΦΠΑ που περιέχεται στο total_price αφού αφαιρεθεί το promotion_discount. Μια έκπτωση τιμής μειώνει τη φορολογητέα βάση, οπότε αυτό είναι το ποσό που θα φέρει το τιμολόγιο. Οι πόντοι πιστότητας εξαργυρώνονται στην παραγγελία και δεν αντικατοπτρίζονται εδώ.
+          description: ΦΠΑ που περιέχεται στο total_price αφού αφαιρεθεί το promotion_discount. Μια έκπτωση τιμής μειώνει τη φορολογητέα βάση, οπότε αυτό είναι το ποσό που θα φέρει το τιμολόγιο. Οι πόντοι Loyalty εξαργυρώνονται στην παραγγελία και δεν αντικατοπτρίζονται εδώ.
         totalItems:
           type: integer
           description: |-
@@ -40456,6 +40456,11 @@ components:
           format: double
           readOnly: true
           description: Έκπτωση από τις ενεργές προσφορές (αυτόματες + κουπόνι που εφαρμόστηκε), επιπλέον οποιασδήποτε μείωσης τιμής προϊόντος περιλαμβάνεται ήδη στις τιμές των γραμμών
+        payableTotal:
+          type: number
+          format: double
+          readOnly: true
+          description: Amount payable for the cart's items after promotion_discount is taken off, clamped to zero (the same figure free_threshold_value is judged on). Excludes shipping, payment fees, loyalty points and gift cards.
         freeThresholdValue:
           type: number
           format: double
@@ -40634,7 +40639,7 @@ components:
             belowMinimum:
               type: boolean
           readOnly: true
-          description: Υπάρχει όταν στις τιμές γραμμών αυτού του καλαθιού εφαρμόζεται τιμολόγηση ομάδας χονδρικής· null για καλάθια λιανικής. Επιτρέπει στο storefront να εμφανίσει σήμα χονδρικής και να κρύψει το πεδίο κουπονιού (οι προσφορές δεν συνδυάζονται με τιμές B2B, εκτός αν το ενεργοποιήσει ο έμπορος).
+          description: Υπάρχει όταν στις τιμές γραμμών αυτού του καλαθιού εφαρμόζεται τιμολόγηση ομάδας χονδρικής· null για καλάθια λιανικής. Επιτρέπει στο storefront να εμφανίσει badge χονδρικής και να κρύψει το πεδίο κουπονιού (οι προσφορές δεν συνδυάζονται με τιμές B2B, εκτός αν το ενεργοποιήσει ο έμπορος).
         createdAt:
           type: string
           format: date-time
@@ -40662,6 +40667,7 @@ components:
         - id
         - items
         - lastActivity
+        - payableTotal
         - promotionDiscount
         - promotionFreeShipping
         - promotionGiftItems
@@ -41145,7 +41151,7 @@ components:
           minimum: -1000000000
           exclusiveMaximum: true
           exclusiveMinimum: true
-          description: Ό,τι αφαιρούν οι πόντοι πιστότητας που εξαργυρώνονται.
+          description: Ό,τι αφαιρούν οι πόντοι Loyalty που εξαργυρώνονται.
         giftCardAmount:
           type: number
           format: double
@@ -41290,7 +41296,7 @@ components:
           type: integer
           minimum: 0
           nullable: true
-          description: Πόντοι πιστότητας που θα εξαργυρώσει ο αγοραστής κατά τη δημιουργία της παραγγελίας· από το οφειλόμενο ποσό αφαιρείται η έκπτωση που προκύπτει. Στείλτε την ίδια τιμή στο σώμα της δημιουργίας παραγγελίας. Απαιτεί πιστοποιημένο αίτημα.
+          description: Πόντοι Loyalty που θα εξαργυρώσει ο αγοραστής κατά τη δημιουργία της παραγγελίας· από το οφειλόμενο ποσό αφαιρείται η έκπτωση που προκύπτει. Στείλτε την ίδια τιμή στο σώμα της δημιουργίας παραγγελίας. Απαιτεί πιστοποιημένο αίτημα.
     CartShipping:
       type: object
       description: Response payload of the cart shipping endpoint.
@@ -41470,7 +41476,7 @@ components:
           minimum: -1000000000
           exclusiveMaximum: true
           exclusiveMinimum: true
-          description: Ό,τι αφαιρούν οι πόντοι πιστότητας που εξαργυρώνονται.
+          description: Ό,τι αφαιρούν οι πόντοι Loyalty που εξαργυρώνονται.
         giftCardAmount:
           type: number
           format: double
@@ -42800,6 +42806,37 @@ components:
         label:
           type: string
           maxLength: 120
+    Ga4ContextRequest:
+      type: object
+      description: |-
+        The shopper's Google Analytics identity, from their own GA tag.
+
+        Refused when malformed, never trimmed or repaired: a wrong id would send
+        a purchase to a visitor who does not exist. The storefront sends the
+        object only for a shopper who accepted analytics cookies.
+      properties:
+        clientId:
+          type: string
+          minLength: 1
+          description: 'Το αναγνωριστικό πελάτη GA όπως το χρησιμοποιεί η ετικέτα: δύο αριθμοί ενωμένοι με τελεία, π.χ. ``1234567890.1234567890`` (το cookie ``_ga`` χωρίς το πρόθεμα ``GA1.1.``).'
+          maxLength: 31
+          pattern: ^[0-9]{1,15}\.[0-9]{1,15}(?!\n)$
+        sessionId:
+          type: string
+          minLength: 1
+          description: 'Το αναγνωριστικό συνεδρίας GA της επίσκεψης, μόνο ψηφία. Παραλείψτε το όταν η ετικέτα δεν έχει συνεδρία: ο διακομιστής δεν επινοεί ποτέ κάποιο.'
+          maxLength: 15
+          pattern: ^[1-9][0-9]{0,14}(?!\n)$
+        adUserData:
+          type: boolean
+          description: Αν ο αγοραστής συναίνεσε να σταλούν τα δεδομένα του στη Google για διαφήμιση (Consent Mode ``ad_user_data``).
+        adPersonalization:
+          type: boolean
+          description: Αν ο αγοραστής συναίνεσε σε εξατομικευμένη διαφήμιση (Consent Mode ``ad_personalization``).
+      required:
+        - adPersonalization
+        - adUserData
+        - clientId
     GiftCard:
       type: object
       properties:
@@ -43100,6 +43137,45 @@ components:
         * `REFUND_CREDIT` - Πίστωση επιστροφής
         * `ADJUST` - Προσαρμογή
         * `EXPIRE` - Λήξη
+    GoogleAdsContextRequest:
+      type: object
+      description: |-
+        The shopper's Google Ads click identifier and ad consent, from their
+        own Google tag.
+
+        Refused when malformed, never trimmed or repaired: a wrong click id would
+        credit a click that never happened. The storefront sends the object only
+        for a shopper who accepted advertising cookies. Where more than one click
+        id arrives, the server sends the first of ``gclid``, ``gbraid``,
+        ``wbraid`` (``google_ads_dm.services``): a click carries one.
+      properties:
+        gclid:
+          type: string
+          minLength: 1
+          description: The Google Ads click id of the visit (``gclid``). Leave it out when the shopper did not arrive from a Google ad.
+          maxLength: 512
+          pattern: ^[A-Za-z0-9_-]{1,512}(?!\n)$
+        gbraid:
+          type: string
+          minLength: 1
+          description: The Google Ads click id of an iOS web-to-app visit (``gbraid``).
+          maxLength: 512
+          pattern: ^[A-Za-z0-9_-]{1,512}(?!\n)$
+        wbraid:
+          type: string
+          minLength: 1
+          description: The Google Ads click id of an iOS app-to-web visit (``wbraid``).
+          maxLength: 512
+          pattern: ^[A-Za-z0-9_-]{1,512}(?!\n)$
+        adUserData:
+          type: boolean
+          description: Αν ο αγοραστής συναίνεσε να σταλούν τα δεδομένα του στη Google για διαφήμιση (Consent Mode ``ad_user_data``).
+        adPersonalization:
+          type: boolean
+          description: Αν ο αγοραστής συναίνεσε σε εξατομικευμένη διαφήμιση (Consent Mode ``ad_personalization``).
+      required:
+        - adPersonalization
+        - adUserData
     HealthCheckResponse:
       type: object
       properties:
@@ -43207,8 +43283,8 @@ components:
       description: |-
         * `product` - Προϊόν
         * `category` - Κατηγορία
-        * `blogPost` - Άρθρο ιστολογίου
-        * `blogCategory` - Κατηγορία ιστολογίου
+        * `blogPost` - Άρθρο Blog
+        * `blogCategory` - Κατηγορία Blog
         * `page` - Σελίδα
         * `contentPage` - Σελίδα περιεχομένου
         * `topic` - Θέμα Συνδρομής
@@ -43503,12 +43579,12 @@ components:
         available:
           type: boolean
           readOnly: true
-          description: Αν το κατάστημα έχει προεπιλεγμένο θέμα ενημερωτικού δελτίου στο οποίο μπορεί να εγγράψει η φόρμα.
+          description: Αν το κατάστημα έχει προεπιλεγμένο θέμα newsletter στο οποίο μπορεί να εγγράψει η φόρμα.
         name:
           type: string
           readOnly: true
           nullable: true
-          description: Display name of the newsletter topic the form subscribes to, in the request language; null when unavailable.
+          description: Εμφανιζόμενο όνομα του θέματος newsletter στο οποίο εγγράφει η φόρμα, στη γλώσσα του αιτήματος· null όταν δεν είναι διαθέσιμο.
           maxLength: 100
           minLength: 1
       required:
@@ -43539,7 +43615,7 @@ components:
         topic:
           type: integer
           minimum: 1
-          description: The newsletter topic to subscribe to. The store's default when left out.
+          description: Το θέμα newsletter στο οποίο γίνεται η εγγραφή. Το προεπιλεγμένο του καταστήματος όταν παραλείπεται.
       required:
         - consent
         - consentText
@@ -43627,7 +43703,7 @@ components:
             * `payment_failed` - Η πληρωμή απέτυχε
             * `price_drop_favourite` - Πτώση τιμής (αγαπημένο προϊόν)
             * `restock_favourite` - Διαθέσιμο ξανά (αγαπημένο προϊόν)
-            * `loyalty_tier_up` - Αναβάθμιση βαθμίδας πιστότητας
+            * `loyalty_tier_up` - Αναβάθμιση βαθμίδας Loyalty
             * `comment_liked` - Επισήμανση σχολίου blog
             * `BOXNOW_PARCEL_AT_LOCKER` - Το δέμα BoxNow έφτασε στο locker
             * `BOXNOW_PARCEL_DELIVERED` - Το δέμα BoxNow παραδόθηκε
@@ -43763,7 +43839,7 @@ components:
         * `payment_failed` - Η πληρωμή απέτυχε
         * `price_drop_favourite` - Πτώση τιμής (αγαπημένο προϊόν)
         * `restock_favourite` - Διαθέσιμο ξανά (αγαπημένο προϊόν)
-        * `loyalty_tier_up` - Αναβάθμιση βαθμίδας πιστότητας
+        * `loyalty_tier_up` - Αναβάθμιση βαθμίδας Loyalty
         * `comment_liked` - Επισήμανση σχολίου blog
         * `BOXNOW_PARCEL_AT_LOCKER` - Το δέμα BoxNow έφτασε στο locker
         * `BOXNOW_PARCEL_DELIVERED` - Το δέμα BoxNow παραδόθηκε
@@ -44080,7 +44156,7 @@ components:
           exclusiveMinimum: true
           readOnly: true
           title: Έκπτωση πόντων
-          description: Ποσό που αφαιρείται από το σύνολο της παραγγελίας σε αντάλλαγμα για πόντους πιστότητας. Αφαιρείται από την calculate_order_total_amount().
+          description: Ποσό που αφαιρείται από το σύνολο της παραγγελίας σε αντάλλαγμα για πόντους Loyalty. Αφαιρείται από την calculate_order_total_amount().
         giftCardAmount:
           type: number
           format: double
@@ -44561,7 +44637,7 @@ components:
           type: integer
           minimum: 0
           nullable: true
-          description: Αριθμός πόντων πιστότητας προς εξαργύρωση για έκπτωση σε αυτή την παραγγελία
+          description: Αριθμός πόντων Loyalty προς εξαργύρωση για έκπτωση σε αυτή την παραγγελία
         giftCardCodes:
           type: array
           items:
@@ -44615,7 +44691,17 @@ components:
           additionalProperties: {}
           writeOnly: true
           nullable: true
-          description: 'Πλαίσιο Meta Pixel: κλειδιά ``fbp``, ``fbc``, ``client_user_agent``, ``event_ids`` (dict με {purchase, initiate_checkout, add_payment_info}), ``consent`` (dict με boolean ``ads``). Ένα ``client_ip_address`` που σταλεί εδώ αγνοείται: ο server το ορίζει από την επαληθευμένη διεύθυνση του edge. Κενό dict / null όταν ο πελάτης αρνήθηκε τα cookies μάρκετινγκ· ο αποστολέας CAPI τότε παραλείπει την αποστολή.'
+          description: 'Πλαίσιο Meta Pixel: κλειδιά ``fbp``, ``fbc``, ``client_user_agent``, ``event_ids`` (dict με {purchase, initiate_checkout, add_payment_info}), ``consent`` (dict με boolean ``ads``). Ένα ``client_ip_address`` που σταλεί εδώ αγνοείται: ο server το ορίζει από την επαληθευμένη διεύθυνση του edge. Κενό dict / null όταν ο πελάτης αρνήθηκε τα cookies marketing· ο αποστολέας CAPI τότε παραλείπει την αποστολή.'
+        ga4:
+          allOf:
+            - $ref: '#/components/schemas/Ga4ContextRequest'
+          writeOnly: true
+          description: Η ταυτότητα του αγοραστή στο Google Analytics, που στέλνεται μόνο όταν αποδέχτηκε τα cookies αναλυτικών. Χωρίς αυτήν, η παραγγελία δεν αναφέρεται στο Google Analytics από τον διακομιστή.
+        googleAds:
+          allOf:
+            - $ref: '#/components/schemas/GoogleAdsContextRequest'
+          writeOnly: true
+          description: The shopper's Google Ads click id and advertising consent, sent only when they accepted advertising cookies. Without it the order is not reported to Google Ads from the server.
         agentCheckout:
           type: string
           format: uuid
@@ -44856,7 +44942,7 @@ components:
           exclusiveMinimum: true
           readOnly: true
           title: Έκπτωση πόντων
-          description: Ποσό που αφαιρείται από το σύνολο της παραγγελίας σε αντάλλαγμα για πόντους πιστότητας. Αφαιρείται από την calculate_order_total_amount().
+          description: Ποσό που αφαιρείται από το σύνολο της παραγγελίας σε αντάλλαγμα για πόντους Loyalty. Αφαιρείται από την calculate_order_total_amount().
         giftCardAmount:
           type: number
           format: double
@@ -47426,7 +47512,7 @@ components:
         icon:
           type: string
           title: Εικονίδιο
-          description: Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του δημιουργού σελίδων.
+          description: Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του Page Builder.
           maxLength: 100
     PatchedBlogCommentWriteRequest:
       type: object
@@ -48120,7 +48206,7 @@ components:
         isDefault:
           type: boolean
           title: Προεπιλεγμένη συνδρομή
-          description: 'Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα ενημερωτικού δελτίου: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα ενημερωτικού δελτίου του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.'
+          description: 'Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.'
         requiresConfirmation:
           type: boolean
           title: Απαιτείται Επιβεβαίωση
@@ -55260,7 +55346,7 @@ components:
         isDefault:
           type: boolean
           title: Προεπιλεγμένη συνδρομή
-          description: 'Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα ενημερωτικού δελτίου: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα ενημερωτικού δελτίου του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.'
+          description: 'Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.'
         requiresConfirmation:
           type: boolean
           title: Απαιτείται Επιβεβαίωση
@@ -55328,7 +55414,7 @@ components:
         isDefault:
           type: boolean
           title: Προεπιλεγμένη συνδρομή
-          description: 'Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα ενημερωτικού δελτίου: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα ενημερωτικού δελτίου του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.'
+          description: 'Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.'
         requiresConfirmation:
           type: boolean
           title: Απαιτείται Επιβεβαίωση
@@ -55402,7 +55488,7 @@ components:
         isDefault:
           type: boolean
           title: Προεπιλεγμένη συνδρομή
-          description: 'Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα ενημερωτικού δελτίου: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα ενημερωτικού δελτίου του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.'
+          description: 'Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.'
         requiresConfirmation:
           type: boolean
           title: Απαιτείται Επιβεβαίωση
@@ -56905,7 +56991,7 @@ components:
           type: boolean
           readOnly: true
           title: Από τον βοηθό
-          description: Το πρόσωπο κράτησε αυτή την αλλαγή από τον βοηθό AI του επεξεργαστή.
+          description: Το πρόσωπο κράτησε αυτή την αλλαγή από τον βοηθό AI του Page Builder.
         sizeBytes:
           type: integer
           readOnly: true
@@ -56985,7 +57071,7 @@ components:
           type: boolean
           readOnly: true
           title: Από τον βοηθό
-          description: Το πρόσωπο κράτησε αυτή την αλλαγή από τον βοηθό AI του επεξεργαστή.
+          description: Το πρόσωπο κράτησε αυτή την αλλαγή από τον βοηθό AI του Page Builder.
         sizeBytes:
           type: integer
           readOnly: true
