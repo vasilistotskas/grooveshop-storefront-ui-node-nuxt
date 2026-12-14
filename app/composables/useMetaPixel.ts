@@ -17,12 +17,14 @@
  *    sites don't have to ``import.meta.client``-guard.
  *
  * Browser-only events (ViewContent, AddToCart, Search,
- * AddPaymentInfo, CompleteRegistration, BlogRead) live entirely in this file —
- * the server side does not also post them. Browser+server events
- * (InitiateCheckout, Purchase, Refund) need the same eventID on
+ * AddPaymentInfo, BlogRead) live entirely in this file — the server side
+ * does not also post them. Browser+server events (InitiateCheckout,
+ * Purchase, Refund, CompleteRegistration) need the same eventID on
  * both legs; for InitiateCheckout/Purchase the ids are minted at
  * order creation and stored on the order, so the success page reads
- * them back from ``order.metaEventIds``.
+ * them back from ``order.metaEventIds``; for CompleteRegistration the
+ * browser mints the id before the signup call and sends it to Django
+ * as ``X-Meta-Event-Id`` (``useAllAuthAuthentication``).
  */
 
 const NOOP_PROXY = new Proxy(() => undefined, {

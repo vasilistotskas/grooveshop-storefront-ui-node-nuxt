@@ -210,7 +210,7 @@ exports[`webside design render > blog post card desktop 1`] = `
   <div class="grid"><a href="/blog/post/82/ti-einai-ta-mah" class="w-full" aria-label="Τι είναι τα mAh"><img width="376" height="247" data-nuxt-img="" sizes="(max-width: 1023px) 360px, (max-width: 1279px) 480px, (max-width: 1535px) 480px, 520px" srcset="https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/360/236/cover/attention/transparent/0/100.avif 360w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/480/315/cover/attention/transparent/0/100.avif 480w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/520/342/cover/attention/transparent/0/100.avif 520w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/720/472/cover/attention/transparent/0/100.avif 720w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/960/630/cover/attention/transparent/0/100.avif 960w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/1040/684/cover/attention/transparent/0/100.avif 1040w" fetchpriority="auto" class="h-auto w-full rounded-t-lg bg-primary-100" style="object-fit: cover; content-visibility: auto; aspect-ratio: 376 / 247;" alt="Τι είναι τα mAh" src="https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/1040/684/cover/attention/transparent/0/100.avif"></a></div>
   <div class="grid gap-2 p-4">
     <div class="flex flex-col gap-4 md:gap-x-12 lg:gap-x-6">
-      <h2 class="grid h-20 wrap-anywhere"><a href="/blog/post/82/ti-einai-ta-mah" class="w-full text-2xl font-bold tracking-tight text-primary-950 md:text-3xl dark:text-primary-50" aria-label="Τι είναι τα mAh">Τι είναι τα mAh</a></h2>
+      <h2 class="grid h-20 wrap-anywhere"><a href="/blog/post/82/ti-einai-ta-mah" class="w-full line-clamp-2 text-2xl font-bold tracking-tight text-primary-950 md:text-3xl dark:text-primary-50" aria-label="Τι είναι τα mAh">Τι είναι τα mAh</a></h2>
     </div>
     <div class="flex justify-end gap-6 pt-5"><button type="button" data-slot="base" aria-label="Like (2)" title="Like (2)" class="rounded-md font-medium disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors tap-press text-base active:bg-elevated outline-inverted/25 focus-visible:outline-3 hover:disabled:bg-transparent dark:hover:disabled:bg-transparent hover:aria-disabled:bg-transparent dark:hover:aria-disabled:bg-transparent flex flex-col items-center gap-1 hover:bg-transparent cursor-pointer p-0 text-white md:text-black dark:text-white dark:md:text-white"><span class="iconify i-heroicons:hand-thumb-up shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span><span data-slot="label" class="truncate">2</span>
         <!--v-if-->
@@ -246,6 +246,26 @@ exports[`webside design render > cart button 1`] = `
     <!--v-if-->
     <!--v-if-->
   </a><span data-slot="base" class="rounded-full ring ring-bg flex items-center justify-center font-medium whitespace-nowrap h-[16px] min-w-[16px] text-[14px] bg-secondary top-0 right-0 absolute -translate-y-1/2 translate-x-1/2 transform text-(--ui-on-secondary)">0</span></div>"
+`;
+
+exports[`webside design render > cart checkout bar 1`] = `
+"<div data-dock="bar" data-dock-flush="" data-dock-until-lg="" class="fixed inset-x-0 bottom-(--dock-floor) z-40 flex h-[calc(var(--dock-bar-height)+var(--dock-floor-pad))] items-center border-t border-gray-200 bg-white/95 px-4 pb-(--dock-floor-pad) shadow-lg backdrop-blur-sm lg:hidden dark:border-gray-700 dark:bg-gray-900/95">
+  <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
+    <div class="flex min-w-0 flex-col"><span class="text-xs text-toned">Σύνολο</span><span class="text-lg font-bold text-primary-600 tabular-nums dark:text-primary-400">102,66&nbsp;€</span></div><a href="/checkout" data-slot="base" class="rounded-md font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors cursor-pointer tap-press px-3 py-2 text-base gap-2 active:bg-secondary/75 outline-secondary/25 text-(--ui-on-secondary) bg-(--ui-secondary) hover:bg-(--ui-secondary)/75 disabled:bg-(--ui-secondary) aria-disabled:bg-(--ui-secondary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-secondary) shrink-0"><span class="iconify i-lucide:lock shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span>Ολοκλήρωση
+      <!--v-if-->
+    </a>
+  </div>
+</div>"
+`;
+
+exports[`webside design render > cart checkout bar with stock problems 1`] = `
+"<div data-dock="bar" data-dock-flush="" data-dock-until-lg="" class="fixed inset-x-0 bottom-(--dock-floor) z-40 flex h-[calc(var(--dock-bar-height)+var(--dock-floor-pad))] items-center border-t border-gray-200 bg-white/95 px-4 pb-(--dock-floor-pad) shadow-lg backdrop-blur-sm lg:hidden dark:border-gray-700 dark:bg-gray-900/95">
+  <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
+    <div class="flex min-w-0 flex-col"><span class="text-xs text-toned">Σύνολο</span><span class="text-lg font-bold text-primary-600 tabular-nums dark:text-primary-400">102,66&nbsp;€</span></div><a aria-disabled="true" role="link" tabindex="-1" data-slot="base" class="rounded-md font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors cursor-pointer tap-press px-3 py-2 text-base gap-2 text-inverted bg-warning hover:bg-warning/75 active:bg-warning/75 disabled:bg-warning aria-disabled:bg-warning outline-warning/25 focus-visible:outline-3 shrink-0"><span class="iconify i-lucide:lock shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span>Διόρθωσε τα προβλήματα
+      <!--v-if-->
+    </a>
+  </div>
+</div>"
 `;
 
 exports[`webside design render > default layout with the webside schema 1`] = `
@@ -1131,7 +1151,7 @@ exports[`webside design render > section blog_posts_list 1`] = `
     <div class="grid"><a href="/blog/post/82/ti-einai-ta-mah" class="w-full" aria-label="Τι είναι τα mAh"><img width="376" height="247" data-nuxt-img="" sizes="(max-width: 1023px) 360px, (max-width: 1279px) 480px, (max-width: 1535px) 480px, 520px" srcset="https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/360/236/cover/attention/transparent/0/100.avif 360w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/480/315/cover/attention/transparent/0/100.avif 480w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/520/342/cover/attention/transparent/0/100.avif 520w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/720/472/cover/attention/transparent/0/100.avif 720w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/960/630/cover/attention/transparent/0/100.avif 960w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/1040/684/cover/attention/transparent/0/100.avif 1040w" loading="lazy" fetchpriority="auto" class="h-auto w-full rounded-t-lg bg-primary-100" style="object-fit: cover; content-visibility: auto; aspect-ratio: 376 / 247;" alt="Τι είναι τα mAh" src="https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/1040/684/cover/attention/transparent/0/100.avif"></a></div>
     <div class="grid gap-2 p-4">
       <div class="flex flex-col gap-4 md:gap-x-12 lg:gap-x-6">
-        <h2 class="grid h-20 wrap-anywhere"><a href="/blog/post/82/ti-einai-ta-mah" class="w-full text-2xl font-bold tracking-tight text-primary-950 md:text-3xl dark:text-primary-50" aria-label="Τι είναι τα mAh">Τι είναι τα mAh</a></h2>
+        <h2 class="grid h-20 wrap-anywhere"><a href="/blog/post/82/ti-einai-ta-mah" class="w-full line-clamp-2 text-2xl font-bold tracking-tight text-primary-950 md:text-3xl dark:text-primary-50" aria-label="Τι είναι τα mAh">Τι είναι τα mAh</a></h2>
       </div>
       <div class="flex justify-end gap-6 pt-5"><button type="button" data-slot="base" aria-label="Like (2)" title="Like (2)" class="rounded-md font-medium disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors tap-press text-base active:bg-elevated outline-inverted/25 focus-visible:outline-3 hover:disabled:bg-transparent dark:hover:disabled:bg-transparent hover:aria-disabled:bg-transparent dark:hover:aria-disabled:bg-transparent flex flex-col items-center gap-1 hover:bg-transparent cursor-pointer p-0 text-white md:text-black dark:text-white dark:md:text-white"><span class="iconify i-heroicons:hand-thumb-up shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span><span data-slot="label" class="truncate">2</span>
           <!--v-if-->

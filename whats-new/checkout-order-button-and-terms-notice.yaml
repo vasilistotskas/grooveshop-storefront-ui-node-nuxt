@@ -1,0 +1,12 @@
+kind: improved
+area: sales
+audience: owner
+feature: null
+guide: null
+requires: []
+el:
+  title: Το κουμπί της παραγγελίας λέει ότι σημαίνει πληρωμή
+  body: Ο νόμος ζητά το τελευταίο κουμπί στην Ολοκλήρωση αγοράς να λέει ότι η παραγγελία σημαίνει πληρωμή. Γράφει πλέον «Αγορά τώρα», ή «Πληρωμή» με το ποσό όταν ο πελάτης πληρώνει με κάρτα. Το κουτάκι των όρων έγινε μια γραμμή με τους συνδέσμους δίπλα στο κουμπί.
+en:
+  title: The order button says that ordering means paying
+  body: The law asks the checkout's last button to say that ordering means paying. It now reads "Buy now", or "Pay" with the amount when the customer pays by card. The terms checkbox is now a line with the links beside the button.

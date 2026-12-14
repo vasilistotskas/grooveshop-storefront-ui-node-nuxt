@@ -242,6 +242,9 @@ export async function useBlogPostPage(options: {
     ogImage: () => ogImage.value?.url,
     ogImageWidth: () => ogImage.value?.width,
     ogImageHeight: () => ogImage.value?.height,
+    // Only beside the cover: without one the og:image is the store's logo,
+    // which app.vue's default alt (the store's name) describes.
+    ogImageAlt: () => (ogImage.value ? blogPostTitle.value : undefined),
     ogType: 'article',
     ogUrl: () => canonicalUrl.value,
     twitterCard: 'summary_large_image',

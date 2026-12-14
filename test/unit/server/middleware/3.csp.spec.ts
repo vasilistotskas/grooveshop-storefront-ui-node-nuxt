@@ -375,6 +375,17 @@ describe('server/middleware/3.csp', () => {
       expect(connectSrc).toContain('https://ad.doubleclick.net')
       expect(connectSrc).toContain('https://stats.g.doubleclick.net')
     })
+
+    it('allows the doubleclick measurement endpoints as image pings too', async () => {
+      const imgSrc = directive(
+        (await runWith('/'))['Content-Security-Policy'],
+        'img-src',
+      )
+      expect(imgSrc.split(' ')).toEqual(expect.arrayContaining([
+        'https://ad.doubleclick.net',
+        'https://stats.g.doubleclick.net',
+      ]))
+    })
   })
 
   it('allows the Meta Pixel origins only when the tenant provisions an id', async () => {

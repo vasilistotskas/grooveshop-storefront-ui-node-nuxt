@@ -14,11 +14,10 @@
  * it counts every conversion as one euro.
  *
  * Consent: nothing is gated here on purpose. The tag runs Consent Mode
- * v2 in advanced mode — loaded consent-aware, denied by default, updated
- * from the banner — so with consent denied gtag sends cookieless pings
- * Google uses for conversion modelling, and with it granted the full
- * event. That is Google's required setup for EEA traffic; gating the
- * call here would turn it into basic mode and lose the modelling.
+ * v2 in basic mode (`setupGoogleAnalyticsConsent`, `setups.ts`): it is
+ * not loaded at all until the visitor grants analytics or ad storage, so
+ * nothing reaches Google before that or after a refusal. The consent
+ * decision is the loader's, not this composable's.
  *
  * Reference:
  * https://developers.google.com/tag-platform/devguides/conversions

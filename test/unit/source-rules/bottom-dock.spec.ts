@@ -56,6 +56,7 @@ describe('fixed bottom elements stack through the bottom dock', () => {
     const docked = files.filter(file => readSource(file).includes('--dock-'))
     expect(docked.map(file => relativeLabel(COMPONENTS, file))).toEqual(expect.arrayContaining([
       'Cart/ActionBar.vue',
+      'variants/webside/Cart/ActionBar.vue',
       'Chrome/AccessibilityToolbar.vue',
       'Chrome/Assistant.vue',
       'MobileBottomNav.vue',
@@ -88,14 +89,17 @@ const FLUSH_FOOTING = {
   bar: ['bottom-(--dock-floor)', 'pb-(--dock-floor-pad)'],
 } as const
 
-function flushFootings(file: string): Array<{ at: string, kind: keyof typeof FLUSH_FOOTING, classes: string[] }> {
-  const out: Array<{ at: string, kind: keyof typeof FLUSH_FOOTING, classes: string[] }> = []
+interface FlushBar { at: string, kind: keyof typeof FLUSH_FOOTING, classes: string[], untilLg: boolean }
+
+function flushFootings(file: string): FlushBar[] {
+  const out: FlushBar[] = []
   walkElements(sfcTemplate(file), (node) => {
     if (!node.props.some(prop => prop.type === 6 && prop.name === 'data-dock-flush')) return
     const dock = node.props.find(prop => prop.type === 6 && prop.name === 'data-dock')
     const kind = (dock?.type === 6 ? dock.value?.content : boundAttribute(node, 'data-dock'))?.includes('tabbar') ? 'tabbar' : 'bar'
     const classes = `${classesOf(node)} ${boundAttribute(node, 'ui') ?? ''}`.split(/[\s`'"]+/)
-    out.push({ at: `${relativeLabel(COMPONENTS, file)}:${node.loc.start.line}`, kind, classes })
+    const untilLg = node.props.some(prop => prop.type === 6 && prop.name === 'data-dock-until-lg')
+    out.push({ at: `${relativeLabel(COMPONENTS, file)}:${node.loc.start.line}`, kind, classes, untilLg })
   })
   return out
 }
@@ -107,7 +111,19 @@ describe('an edge-to-edge bar stands on the edge, or on the tab bar, and pads th
     expect(flush.map(({ at, kind }) => [at.split(':')[0], kind])).toEqual(expect.arrayContaining([
       ['variants/webside/MobileBottomNav.vue', 'tabbar'],
       ['variants/webside/Storefront/ProductDetail.vue', 'bar'],
+      ['variants/webside/Cart/ActionBar.vue', 'bar'],
     ]))
+  })
+
+  // `main.css` keeps a flush bar's room in the dock at every width, except
+  // for one marked `data-dock-until-lg`: without the mark a bar hidden from
+  // `lg` still pushes the footer and the corner buttons up on a desktop.
+  it('a flush bar hidden from lg up says so to the dock, and no other does', () => {
+    const wrong = flush
+      .filter(element => element.classes.includes('lg:hidden') !== element.untilLg)
+      .map(element => element.at)
+
+    expect(wrong).toEqual([])
   })
 
   it.each(['tabbar', 'bar'] as const)('every flush %s takes its footing from the dock', (kind) => {

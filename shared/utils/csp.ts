@@ -301,6 +301,12 @@ export function buildCspDirectives(options: CspOptions): string[] {
     = 'https://pagead2.googlesyndication.com https://www.googleadservices.com'
       + ' https://googleads.g.doubleclick.net'
 
+  // The measurement endpoints Google's tag CSP guide lists for BOTH
+  // ``connect-src`` and ``img-src``: gtag fetches them, and falls back
+  // to an <img> ping (``/ccm/s/collect``) when the fetch is unavailable.
+  const googleMeasurementOrigins
+    = 'https://ad.doubleclick.net https://stats.g.doubleclick.net'
+
   // Google Identity Services (One Tap / "Sign in with Google").
   // ``setupSocialLogin`` (app/composables/setups.ts) loads its script,
   // which fetches a stylesheet and ``/gsi/status`` and, without FedCM,
@@ -336,14 +342,14 @@ export function buildCspDirectives(options: CspOptions): string[] {
     `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com ${googleConversionOrigins}${stripeScriptSrc} https://challenges.cloudflare.com${gsiScriptSrc}${metaScriptSrc}${tiktokScriptSrc}${openaiScriptSrc}${clarityOrigins}${tenantExtra}${nonceScriptSrc}`,
     ...(nonceScriptSrcAttr ? [nonceScriptSrcAttr] : []),
     `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com${gsiStyleSrc}`,
-    `img-src 'self'${dev ? DEVTOOLS_IMG_SRC : ''} data: blob: ${assetOrigins} https://www.googletagmanager.com https://*.google-analytics.com ${googleAdsOrigins} ${googleConversionOrigins}${metaImgSrc}${tiktokImgSrc}${clarityOrigins}${tenantExtra}`,
+    `img-src 'self'${dev ? DEVTOOLS_IMG_SRC : ''} data: blob: ${assetOrigins} https://www.googletagmanager.com https://*.google-analytics.com ${googleAdsOrigins} ${googleConversionOrigins} ${googleMeasurementOrigins}${metaImgSrc}${tiktokImgSrc}${clarityOrigins}${tenantExtra}`,
     `font-src 'self' https://fonts.gstatic.com`,
     // MapLibre draws in a dedicated worker that Vite emits as a
     // same-origin ``/_nuxt/`` file; ``worker-src 'self'`` is the directive
     // MapLibre documents for it. Explicit, so the worker does not hinge on
     // each browser's script-src fallback under 'strict-dynamic'.
     `worker-src 'self'`,
-    `connect-src 'self'${dev ? DEVTOOLS_CONNECT_SRC : ''} ${assetOrigins} ${apiOrigin} https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com ${googleAdsOrigins} ${googleConversionOrigins} https://ad.doubleclick.net https://stats.g.doubleclick.net https://api.stripe.com${gsiConnectSrc}${mapsOrigin} ${wsOrigin}${metaConnectSrc}${tiktokConnectSrc}${openaiConnectSrc}${clarityOrigins}${tenantExtra}`,
+    `connect-src 'self'${dev ? DEVTOOLS_CONNECT_SRC : ''} ${assetOrigins} ${apiOrigin} https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com ${googleAdsOrigins} ${googleConversionOrigins} ${googleMeasurementOrigins} https://api.stripe.com${gsiConnectSrc}${mapsOrigin} ${wsOrigin}${metaConnectSrc}${tiktokConnectSrc}${openaiConnectSrc}${clarityOrigins}${tenantExtra}`,
     // ``data:`` is added in dev so Nuxt's nitro error overlay (which
     // base64-encodes a stack-trace iframe) can render — production
     // never ships that overlay so the scheme stays out of prod CSP.

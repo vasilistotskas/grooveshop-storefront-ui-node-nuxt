@@ -1,0 +1,12 @@
+kind: fixed
+area: marketing
+audience: owner
+feature: null
+guide: /admin/settings/store-profile
+requires: []
+el:
+  title: Το Google μετράει όλες τις αγορές, και οι εγγραφές μετριούνται
+  body: Το Google Analytics και το Google Ads δεν μετρούσαν τις αγορές πελατών που αρνήθηκαν τα διαφημιστικά cookies. Τώρα τις μετρούν. Οι νέοι λογαριασμοί πελατών καταγράφονται πλέον στο Meta, στο TikTok και στο Google Analytics, πάντα με τη συγκατάθεση του πελάτη.
+en:
+  title: Google counts every purchase, and signups are counted
+  body: Google Analytics and Google Ads did not count purchases from customers who declined advertising cookies. Now they do. New customer accounts are now recorded in Meta, TikTok and Google Analytics, always with the customer's consent.

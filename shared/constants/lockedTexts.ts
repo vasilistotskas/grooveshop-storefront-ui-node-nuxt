@@ -57,18 +57,26 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Legal page titles',
   },
   {
+    // The checkout's final button (`checkout/*.json`): EU law (Directive
+    // 2011/83 art. 8(2), CJEU C-249/21) requires its own words to say the
+    // order means paying, so a store may not reword it.
+    namespace: GLOBAL,
+    key: /^(?:place_order|pay)$/,
+    reason: 'Order button wording (EU law)',
+  },
+  {
     // The legal pages carry their own copy of the breadcrumb titles.
     namespace: component('Storefront/Legal'),
     key: /^breadcrumb\.items\.(?:terms-of-use|privacy-policy|cookies-policy|return-policy)\.label$/,
     reason: 'Legal page titles',
   },
   {
-    // The sentence a shopper agrees to when they tick a consent box: the
-    // order's terms (checkout), the account's terms (sign-up) and the data
-    // processing a contact form asks for. It is the record of what was
-    // agreed, so a store may not reword it. The "tick the box" prompts
-    // (`consent_required`) are instructions, not consent, and stay open.
-    namespace: component('Checkout/TermsConsent'),
+    // The sentence a shopper accepts by placing an order (checkout) or
+    // ticking a consent box (sign-up, contact form). It is the record of
+    // what was agreed, so a store may not reword it. The "tick the box"
+    // prompts (`consent_required`) are instructions, not consent, and
+    // stay open.
+    namespace: component('Checkout/TermsNotice'),
     key: ANY_KEY,
     reason: 'Consent wording',
   },
