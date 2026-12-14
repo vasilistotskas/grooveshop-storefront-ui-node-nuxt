@@ -14,7 +14,7 @@ export const zAiBudget = z.object({
 
 /**
  * * `chat` - Συνομιλία καταστήματος
- * * `builder` - Βοηθός του επεξεργαστή σελίδων
+ * * `builder` - Βοηθός του Page Builder
  */
 export const zAiFeatureEnum = z.enum(['chat', 'builder'])
 
@@ -99,9 +99,9 @@ export const zAddTrackingRequest = z.object({
 })
 
 /**
- * * `a` - Draft: changes nothing customers see
- * * `b` - Live: changes what customers see
- * * `c` - Outward: reaches people outside the store
+ * * `a` - Πρόχειρο: δεν αλλάζει τίποτα από όσα βλέπουν οι πελάτες
+ * * `b` - Ζωντανά: αλλάζει όσα βλέπουν οι πελάτες
+ * * `c` - Προς τα έξω: φτάνει σε ανθρώπους εκτός του καταστήματος
  */
 export const zAgentActionTierEnum = z.enum([
   'a',
@@ -110,8 +110,8 @@ export const zAgentActionTierEnum = z.enum([
 ])
 
 /**
- * * `proposed` - Proposed
- * * `applied` - Applied
+ * * `proposed` - Προτεινόμενη
+ * * `applied` - Εφαρμόστηκε
  * * `declined` - Απορρίφθηκε
  * * `expired` - Έληξε
  */
@@ -796,7 +796,7 @@ export const zBoxNowWebhookEnvelopeRequest = z.object({
 
 /**
  * * `product` - Προϊόν
- * * `blogPost` - Άρθρο ιστολογίου
+ * * `blogPost` - Άρθρο Blog
  * * `page` - Σελίδα
  * * `contentPage` - Σελίδα περιεχομένου
  */
@@ -1655,8 +1655,8 @@ export const zInvoiceDownloadResponse = z.object({
 /**
  * * `product` - Προϊόν
  * * `category` - Κατηγορία
- * * `blogPost` - Άρθρο ιστολογίου
- * * `blogCategory` - Κατηγορία ιστολογίου
+ * * `blogPost` - Άρθρο Blog
+ * * `blogCategory` - Κατηγορία Blog
  * * `page` - Σελίδα
  * * `contentPage` - Σελίδα περιεχομένου
  * * `topic` - Θέμα Συνδρομής
@@ -1895,7 +1895,7 @@ export const zNotificationSuccessResponse = z.object({
  * * `payment_failed` - Η πληρωμή απέτυχε
  * * `price_drop_favourite` - Πτώση τιμής (αγαπημένο προϊόν)
  * * `restock_favourite` - Διαθέσιμο ξανά (αγαπημένο προϊόν)
- * * `loyalty_tier_up` - Αναβάθμιση βαθμίδας πιστότητας
+ * * `loyalty_tier_up` - Αναβάθμιση βαθμίδας Loyalty
  * * `comment_liked` - Επισήμανση σχολίου blog
  * * `BOXNOW_PARCEL_AT_LOCKER` - Το δέμα BoxNow έφτασε στο locker
  * * `BOXNOW_PARCEL_DELIVERED` - Το δέμα BoxNow παραδόθηκε
@@ -2131,6 +2131,59 @@ export const zOrderTrackingItem = z.object({
   sku: z.string().readonly(),
   quantity: z.int().readonly(),
   totalPrice: z.number().gt(-1000000000).lt(1000000000).readonly(),
+})
+
+export const zOrderWithdrawalLine = z.object({
+  item: z.int().readonly(),
+  name: z.string().readonly(),
+  quantity: z.int().readonly(),
+})
+
+export const zOrderWithdrawalLineRequestRequest = z.object({
+  item: z.int().gte(1),
+  quantity: z.int().gte(1),
+})
+
+export const zOrderWithdrawalCreateRequest = z.object({
+  orderId: z.int().gte(1),
+  email: z.email().min(1).max(255).optional(),
+  key: z.uuid(),
+  fullName: z.string().min(1).max(255),
+  lines: z.array(zOrderWithdrawalLineRequestRequest),
+  reason: z.string().max(1000).optional().default(''),
+})
+
+export const zOrderWithdrawalLookupRequest = z.object({
+  orderId: z.int().gte(1),
+  email: z.email().min(1).max(255),
+})
+
+/**
+ * * `submitted` - Υποβλήθηκε
+ * * `accepted` - Έγινε δεκτή
+ * * `rejected` - Απορρίφθηκε
+ * * `refunded` - Επιστράφηκαν τα χρήματα
+ */
+export const zOrderWithdrawalStatusEnum = z.enum([
+  'submitted',
+  'accepted',
+  'rejected',
+  'refunded',
+])
+
+/**
+ * A statement as its sender reads it: no staff note.
+ */
+export const zOrderWithdrawal = z.object({
+  id: z.int().readonly(),
+  orderId: z.int().readonly(),
+  fullName: z.string().readonly(),
+  email: z.email().readonly(),
+  reason: z.string().readonly(),
+  status: zOrderWithdrawalStatusEnum,
+  statusDisplay: z.string().readonly(),
+  submittedAt: z.iso.datetime({ offset: true }).readonly(),
+  lines: z.array(zOrderWithdrawalLine).readonly(),
 })
 
 export const zOrderWriteRequest = z.object({
@@ -4200,6 +4253,7 @@ export const zCart = z.object({
   totalWeightGrams: z.int().readonly(),
   currency: z.string().readonly(),
   promotionDiscount: z.number().readonly(),
+  payableTotal: z.number().readonly(),
   freeThresholdValue: z.number().readonly(),
   appliedPromotions: z.array(z.object({
     promotionId: z.int().optional(),
@@ -7556,6 +7610,22 @@ export const zPublicSettings = z.object({
 export const zWhatsNewSummary = z.object({
   unread: z.int().gte(0),
   url: z.url(),
+})
+
+/**
+ * One order line with units still open to a withdrawal
+ * (``order.withdrawals.service.WithdrawableLine``). Nothing else of the
+ * order: the public form answers with no more than it needs.
+ */
+export const zWithdrawableLine = z.object({
+  item: z.int(),
+  name: z.string(),
+  quantity: z.int(),
+})
+
+export const zOrderWithdrawalEligibility = z.object({
+  deadline: z.iso.date().nullable(),
+  lines: z.array(zWithdrawableLine),
 })
 
 /**
@@ -14837,6 +14907,24 @@ export const zUpdateOrderStatusPath = z.object({
 
 export const zUpdateOrderStatusResponse = zOrderDetail
 
+export const zRetrieveOrderWithdrawalEligibilityPath = z.object({
+  id: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]),
+})
+
+export const zRetrieveOrderWithdrawalEligibilityResponse = zOrderWithdrawalEligibility
+
+export const zListOrderWithdrawalsPath = z.object({
+  id: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]),
+})
+
+export const zListOrderWithdrawalsResponse = z.array(zOrderWithdrawal)
+
 export const zLookupOrderBody = zOrderLookupRequest
 
 export const zLookupOrderHeaders = z.object({
@@ -15111,6 +15199,14 @@ export const zVivaReturnLookupQuery = z.object({
 })
 
 export const zVivaReturnLookupResponse2 = zVivaReturnLookupResponse
+
+export const zCreateOrderWithdrawalBody = zOrderWithdrawalCreateRequest
+
+export const zCreateOrderWithdrawalResponse = zOrderWithdrawal
+
+export const zLookupOrderWithdrawalBody = zOrderWithdrawalLookupRequest
+
+export const zLookupOrderWithdrawalResponse = zOrderWithdrawalEligibility
 
 export const zListPayWayQuery = z.object({
   active: z.union([
