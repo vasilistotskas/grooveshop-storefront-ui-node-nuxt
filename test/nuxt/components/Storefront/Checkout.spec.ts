@@ -435,7 +435,7 @@ describe('Place order (webside)', () => {
     const sidebar = wrapper.get('[data-sidebar]')
     expect(sidebar.find('[role="checkbox"]').exists()).toBe(false)
     const notice = sidebar.get('p')
-    expect(notice.text()).toBe('Με την παραγγελία αποδέχεστε τους Όρους χρήσης και την Πολιτική απορρήτου.')
+    expect(notice.text()).toBe(`Με την παραγγελία αποδέχεστε τους Όρους χρήσης και την Πολιτική απορρήτου. ${t('withdrawal.notice')}`)
     const links = notice.findAll('a').map(link => [link.text(), link.attributes('href'), link.attributes('target')])
     expect(links).toEqual([
       ['Όρους χρήσης', '/terms-of-use', '_blank'],
@@ -443,6 +443,14 @@ describe('Place order (webside)', () => {
     ])
     // The notice comes before the button in the document.
     expect(notice.element.compareDocumentPosition(cta(wrapper).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  // This checkout draws no site footer, and the function is on every page.
+  it('links the withdrawal function at the foot of the page', async () => {
+    const wrapper = await mountOnStep(2)
+
+    const link = wrapper.findAll('a').find(a => a.text() === t('withdrawal.entry'))
+    expect(link?.attributes('href')).toBe('/withdrawal')
   })
 
   it('says buy now when payment happens off-line', async () => {

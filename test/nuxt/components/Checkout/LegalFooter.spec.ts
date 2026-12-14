@@ -3,9 +3,9 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import LegalFooter from '~/components/Checkout/LegalFooter.vue'
 
 /**
- * The checkout's foot: terms and privacy always (every store is seeded
- * them), the return policy only when the store published one, and the
- * merchant's phone when it has one.
+ * The checkout's foot: terms, privacy (every store is seeded them) and the
+ * withdrawal function always, the return policy only when the store
+ * published one, and the merchant's phone when it has one.
  */
 const { state } = vi.hoisted(() => ({
   state: { slugs: [] as string[], phone: '' },
@@ -29,12 +29,13 @@ describe('Checkout/LegalFooter', () => {
     state.phone = ''
   })
 
-  it('links the terms and the privacy policy on every store', async () => {
+  it('links the terms, the privacy policy and the withdrawal function on every store', async () => {
     const wrapper = await mount()
 
     expect(links(wrapper)).toEqual([
       { text: 'Όροι χρήσης', href: '/terms-of-use' },
       { text: 'Πολιτική απορρήτου', href: '/privacy-policy' },
+      { text: 'Υπαναχώρηση από τη σύμβαση εδώ', href: '/withdrawal' },
     ])
   })
 

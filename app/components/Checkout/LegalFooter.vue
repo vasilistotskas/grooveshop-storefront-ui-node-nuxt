@@ -3,6 +3,8 @@
  * The checkout's foot, as the boards draw it: the documents the shopper
  * agrees to and the store's phone, on one quiet line. The checkout has
  * no site footer, and these are what a shopper looks for before paying.
+ * With no site footer it links the withdrawal function itself, which is on
+ * every page.
  *
  * Terms and privacy are seeded for every store, so they are always
  * linked, like the site footer does; the return policy only when the
@@ -47,6 +49,9 @@ const phone = computed(() => identity.value?.phone?.trim() || null)
           >
             {{ link.label }}
           </ULink>
+        </li>
+        <li>
+          <WithdrawalLink class="hover:text-highlighted" />
         </li>
         <li v-if="phone">
           <ULink

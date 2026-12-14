@@ -447,5 +447,17 @@ useSeoMeta({
         </div>
       </div>
     </div>
+
+    <!-- The checkout has no site footer; the withdrawal function's link is
+         on every page. -->
+    <div class="mt-8 flex justify-center">
+      <WithdrawalLink
+        class="
+          flex min-h-11 items-center text-sm text-muted underline
+          underline-offset-4
+          hover:text-default
+        "
+      />
+    </div>
   </WebsidePageWrapper>
 </template>
