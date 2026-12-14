@@ -1,3 +1,10 @@
+# [3.384.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.383.1...v3.384.0) (2026-12-14)
+
+
+### Features
+
+* **builder:** the search band's field and the contact links as parts ([#627](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/627)) ([6b9ced3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/6b9ced3c3e867756805d1ff8f329eec5f01945f4))
+
 ## [3.383.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.383.0...v3.383.1) (2026-12-14)
 
 
