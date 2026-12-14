@@ -124,12 +124,18 @@ export const useCartStore = defineStore('cart', () => {
     productId: number,
     delta: number,
     unitPrice: number,
+    product?: Product | null,
   ) {
     if (!delta) return
     try {
       const quantity = Math.abs(delta)
       const currency = cart.value?.currency ?? useTenantStore().defaultCurrency
       const value = Number((unitPrice * quantity).toFixed(2))
+      const ga4Item = ga4ItemFromProduct(
+        product ?? getCartItemByProductId(productId)?.product ?? { id: productId },
+        $i18n.locale.value,
+        { quantity, price: unitPrice },
+      )
 
       if (delta > 0) {
         metaPixel.trackAddToCart({
@@ -176,26 +182,14 @@ export const useCartStore = defineStore('cart', () => {
         ga4.trackAddToCart({
           currency,
           value,
-          items: [
-            {
-              item_id: String(productId),
-              quantity,
-              price: unitPrice,
-            },
-          ],
+          items: [ga4Item],
         })
       }
       else {
         ga4.trackRemoveFromCart({
           currency,
           value,
-          items: [
-            {
-              item_id: String(productId),
-              quantity,
-              price: unitPrice,
-            },
-          ],
+          items: [ga4Item],
         })
       }
     }
@@ -281,6 +275,7 @@ export const useCartStore = defineStore('cart', () => {
           productId,
           Number(body.quantity ?? addedItem.quantity ?? 1),
           unitPrice,
+          addedItem.product,
         )
       }
       else {
@@ -331,6 +326,7 @@ export const useCartStore = defineStore('cart', () => {
           updatedItem.product.id,
           newQuantity - prevQuantity,
           unitPrice,
+          updatedItem.product,
         )
       }
     }
@@ -363,6 +359,7 @@ export const useCartStore = defineStore('cart', () => {
           removedItem.product.id,
           -Number(removedItem.quantity ?? 1),
           unitPrice,
+          removedItem.product,
         )
       }
     }
@@ -394,6 +391,7 @@ export const useCartStore = defineStore('cart', () => {
           item.product.id,
           -Number(item.quantity ?? 1),
           Number(item.product.finalPrice ?? item.product.price ?? 0),
+          item.product,
         )
       }
     }

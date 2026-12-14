@@ -266,6 +266,20 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
       // webhook re-poll re-rendering the success page won't double-
       // count even if our local ``purchaseEventFired`` guard somehow
       // misses (e.g. a hard reload).
+      //
+      // ``customer_type``: Google defines ``new`` as no purchase in the
+      // last 540 days and asks to leave it unset when unsure. Django's
+      // ``Order.is_first_order`` is a lifetime check (account for
+      // signed-in orders, guest-only email for guests), so:
+      // - signed-in + ``isFirstOrder === true`` proves no prior order
+      //   ever, hence definitely ``'new'``;
+      // - signed-in + ``isFirstOrder === false`` has an older order but
+      //   no 540-day cutoff, so leave unset;
+      // - guest (``order.user == null``) cannot rule out an account or
+      //   another email, so leave unset.
+      const customerType = order.value.user != null && order.value.isFirstOrder
+        ? 'new' as const
+        : undefined
       ga4.trackPurchase({
         transaction_id: transactionId,
         currency,
@@ -274,11 +288,8 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
         coupon: order.value?.appliedCouponCodes?.length
           ? order.value.appliedCouponCodes.join(',')
           : undefined,
-        items: orderItems.value.map(item => ({
-          item_id: String(item.product?.id ?? ''),
-          quantity: Number(item.quantity ?? 0),
-          price: Number(item.price ?? 0),
-        })),
+        ...(customerType ? { customer_type: customerType } : {}),
+        items: orderGa4Items(orderItems.value, locale.value),
       })
       // Google Ads: the purchase conversion, with the real order value and
       // the order id as transaction_id (Google dedups on it across legs).
@@ -301,16 +312,37 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     }
   }
 
+  const checkoutErrorFired = ref(false)
+  function tryFireCheckoutError() {
+    if (import.meta.server || checkoutErrorFired.value) return
+    if (!fromCheckout.value || paymentStatus.value !== zPaymentStatusEnum.enum.FAILED) return
+    try {
+      ga4.trackCheckoutError({
+        error_code: paymentStatus.value,
+        step: 'payment_return',
+      })
+      checkoutErrorFired.value = true
+    }
+    catch (pixelErr) {
+      log.warn(
+        'success:ga4CheckoutError',
+        String((pixelErr as Error)?.message ?? pixelErr),
+      )
+    }
+  }
+
   watch(
-    () => [orderNumber.value, isPaid.value],
+    () => [orderNumber.value, isPaid.value, paymentStatus.value],
     () => {
       if (import.meta.server) return
       tryFirePurchaseEvent()
+      tryFireCheckoutError()
     },
   )
 
   onMounted(() => {
     tryFirePurchaseEvent()
+    tryFireCheckoutError()
   })
 
   // Poll order status when coming from a payment provider.

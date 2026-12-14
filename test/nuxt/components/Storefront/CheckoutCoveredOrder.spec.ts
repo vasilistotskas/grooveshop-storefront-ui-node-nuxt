@@ -55,7 +55,12 @@ mockNuxtImport('useMetaPixel', () => () => ({ newEventId: () => 'e', trackInitia
 mockNuxtImport('useTikTokPixel', () => () => ({ trackInitiateCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() }))
 mockNuxtImport('useOpenAIPixel', () => () => ({ trackCheckoutStarted: vi.fn() }))
 mockNuxtImport('useGoogleAds', () => () => ({ trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() }))
-mockNuxtImport('useGA4', () => () => ({ trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() }))
+mockNuxtImport('useGA4', () => () => ({
+  trackBeginCheckout: vi.fn(),
+  trackAddShippingInfo: vi.fn(),
+  trackAddPaymentInfo: vi.fn(),
+  trackCheckoutError: vi.fn(),
+}))
 // The quote the page shows and the order is placed at (its own spec is
 // `useCheckoutQuote.spec.ts`).
 const QUOTE = await vi.hoisted(async () => (await import('~~/test/fixtures/checkoutQuote')).makeCartQuote())
