@@ -248,6 +248,26 @@ exports[`webside design render > cart button 1`] = `
   </a><span data-slot="base" class="rounded-full ring ring-bg flex items-center justify-center font-medium whitespace-nowrap h-[16px] min-w-[16px] text-[14px] bg-secondary top-0 right-0 absolute -translate-y-1/2 translate-x-1/2 transform text-(--ui-on-secondary)">0</span></div>"
 `;
 
+exports[`webside design render > cart checkout bar 1`] = `
+"<div data-dock="bar" data-dock-flush="" data-dock-until-lg="" class="fixed inset-x-0 bottom-(--dock-floor) z-40 flex h-[calc(var(--dock-bar-height)+var(--dock-floor-pad))] items-center border-t border-gray-200 bg-white/95 px-4 pb-(--dock-floor-pad) shadow-lg backdrop-blur-sm lg:hidden dark:border-gray-700 dark:bg-gray-900/95">
+  <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
+    <div class="flex min-w-0 flex-col"><span class="text-xs text-toned">Σύνολο</span><span class="text-lg font-bold text-primary-600 tabular-nums dark:text-primary-400">102,66&nbsp;€</span></div><a href="/checkout" data-slot="base" class="rounded-md font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors cursor-pointer tap-press px-3 py-2 text-base gap-2 active:bg-secondary/75 outline-secondary/25 text-(--ui-on-secondary) bg-(--ui-secondary) hover:bg-(--ui-secondary)/75 disabled:bg-(--ui-secondary) aria-disabled:bg-(--ui-secondary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-secondary) shrink-0"><span class="iconify i-lucide:lock shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span>Ολοκλήρωση
+      <!--v-if-->
+    </a>
+  </div>
+</div>"
+`;
+
+exports[`webside design render > cart checkout bar with stock problems 1`] = `
+"<div data-dock="bar" data-dock-flush="" data-dock-until-lg="" class="fixed inset-x-0 bottom-(--dock-floor) z-40 flex h-[calc(var(--dock-bar-height)+var(--dock-floor-pad))] items-center border-t border-gray-200 bg-white/95 px-4 pb-(--dock-floor-pad) shadow-lg backdrop-blur-sm lg:hidden dark:border-gray-700 dark:bg-gray-900/95">
+  <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
+    <div class="flex min-w-0 flex-col"><span class="text-xs text-toned">Σύνολο</span><span class="text-lg font-bold text-primary-600 tabular-nums dark:text-primary-400">102,66&nbsp;€</span></div><a aria-disabled="true" role="link" tabindex="-1" data-slot="base" class="rounded-md font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors cursor-pointer tap-press px-3 py-2 text-base gap-2 text-inverted bg-warning hover:bg-warning/75 active:bg-warning/75 disabled:bg-warning aria-disabled:bg-warning outline-warning/25 focus-visible:outline-3 shrink-0"><span class="iconify i-lucide:lock shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span>Διόρθωσε τα προβλήματα
+      <!--v-if-->
+    </a>
+  </div>
+</div>"
+`;
+
 exports[`webside design render > default layout with the webside schema 1`] = `
 "<div class="relative"><a href="#main-content" class="sr-only z-50 rounded-md bg-secondary px-4 py-2 text-sm font-medium text-(--ui-on-secondary) focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Μετάβαση στο κύριο περιεχόμενο</a>
   <!--v-if-->

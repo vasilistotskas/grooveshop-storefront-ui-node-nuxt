@@ -48,6 +48,9 @@ const messages = YAML.parse(
 const websideMessages = YAML.parse(
   parseSfc(resolve(REPO, 'app/components/variants/webside/Storefront/Cart.vue')).customBlocks.find(block => block.type === 'i18n')!.content,
 ).el
+const barMessages = YAML.parse(
+  parseSfc(resolve(REPO, 'app/components/variants/webside/Cart/ActionBar.vue')).customBlocks.find(block => block.type === 'i18n')!.content,
+).el
 const summaryMessages = YAML.parse(
   parseSfc(resolve(REPO, 'app/components/Cart/Summary.vue')).customBlocks.find(block => block.type === 'i18n')!.content,
 ).el
@@ -409,6 +412,67 @@ describe('Storefront/Cart (webside)', () => {
     const wrapper = await mountWebside()
 
     await vi.waitFor(() => expect(wrapper.text()).toContain(`${websideMessages.shipping}${says()}`))
+  })
+
+  describe('the checkout button and the phone bar', () => {
+    const bar = (wrapper: VueWrapper) => wrapper.find('[data-dock="bar"]')
+    const summaryButton = (wrapper: VueWrapper, label: string) =>
+      wrapper.findAll('a').find(link => link.text() === label && !bar(wrapper).element?.contains(link.element))
+
+    it('fills the summary\'s checkout button with the store\'s accent', async () => {
+      const wrapper = await mountWebside()
+
+      const button = summaryButton(wrapper, websideMessages.proceed_to_checkout)!
+      expect(button.attributes('href')).toBe('/checkout')
+      // The class is the contract: app.config paints a solid secondary
+      // button with the accent token, where the subtle one only tinted it.
+      expect(button.classes()).toContain('bg-(--ui-secondary)')
+    })
+
+    it('docks a checkout bar edge to edge below lg, with the total and the way to checkout', async () => {
+      const wrapper = await mountWebside()
+
+      await vi.waitFor(() => expect(bar(wrapper).exists()).toBe(true))
+      const dock = bar(wrapper)
+      expect(dock.attributes('data-dock-flush')).toBeDefined()
+      expect(dock.attributes('data-dock-until-lg')).toBeDefined()
+      expect(words(dock.text())).toContain(words(euro(70)))
+      expect(dock.get('a').attributes('href')).toBe('/checkout')
+      expect(dock.get('a').text()).toBe(barMessages.checkout)
+    })
+
+    it('shows the bar the total after the offer\'s discount, as the summary does', async () => {
+      useCartStore().cart = makeCart({
+        items: [{ id: 1, quantity: 1, product: { price: 30, finalPrice: 30 } }, { id: 2, quantity: 1, product: { price: 40, finalPrice: 40 } }],
+        promotionDiscount: 10,
+      })
+
+      const wrapper = await mountWebside()
+
+      await vi.waitFor(() => expect(bar(wrapper).exists()).toBe(true))
+      expect(words(bar(wrapper).text())).toContain(words(euro(60)))
+    })
+
+    it('asks to fix the stock problems instead, and holds checkout back', async () => {
+      useCartStore().cart = makeCart({
+        items: [{ id: 1, quantity: 5, product: { id: 1, price: 30, finalPrice: 30, stock: 1 } }],
+      })
+
+      const wrapper = await mountWebside()
+
+      await vi.waitFor(() => expect(bar(wrapper).exists()).toBe(true))
+      expect(bar(wrapper).text()).toContain(barMessages.fix)
+      expect(bar(wrapper).find('[aria-disabled="true"]').exists()).toBe(true)
+    })
+
+    it('draws no bar for an empty cart', async () => {
+      useCartStore().cart = makeCart({ items: [] })
+
+      const wrapper = await mountWebside()
+      await vi.waitFor(() => expect(wrapper.text()).toContain(websideMessages.empty.title))
+
+      expect(bar(wrapper).exists()).toBe(false)
+    })
   })
 
   it('fills an empty cart with the store-wide empty_cart strip', async () => {
