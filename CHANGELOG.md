@@ -1,3 +1,12 @@
+## [3.384.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.384.0...v3.384.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **analytics:** purchases without ad consent, and signups counted and passed to Django with their consent ([#646](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/646)) ([3850a9c](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3850a9c8e04f0f271abcb44e3cc394399fb5c1b3)), closes [#641](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/641) [vasilistotskas/grooveshop-django-api#1052](https://github.com/vasilistotskas/grooveshop-django-api/issues/1052) [#641](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/641)
+* **checkout:** the order button says the order means paying; a notice replaces the terms checkbox ([#647](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/647)) ([79e262b](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/79e262bbc4b5f8e92cbaa8f9d9fb04f63e9e8bb7)), closes [#640](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/640) [#643](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/643) [#640](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/640)
+* Google Ads pixel through the CSP, webside titles and cart button, blog share text ([#649](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/649)) ([e75c874](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/e75c874e0cc0f553b31f5181b41e109173794b43)), closes [#839](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/839) [#644](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/644) [#645](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/645)
+
 # [3.384.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.383.1...v3.384.0) (2026-12-14)
 
 
