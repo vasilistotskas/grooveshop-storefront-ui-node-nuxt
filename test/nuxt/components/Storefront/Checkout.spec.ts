@@ -47,7 +47,7 @@ mockNuxtImport('useUserSession', () => () => ({
 // The checkout form of the latest mount, which a test can change.
 let form = reactive<Record<string, unknown>>({})
 mockNuxtImport('useCheckoutForm', () => () => {
-  form = reactive({ shippingMethod: '', payWay: state.payWay })
+  form = reactive({ shippingMethod: 'home_delivery', country: '', payWay: state.payWay })
   return {
     formState: form,
     selectedPayWay: ref(null),
@@ -438,15 +438,14 @@ describe('Place order (webside)', () => {
   const cta = (wrapper: VueWrapper) => wrapper.get('[data-testid="checkout-sidebar-cta"]')
   const t = (key: string, params: Record<string, unknown> = {}) => useNuxtApp().$i18n.t(key, params)
 
-  it('hands includeShipping to the sidebar only once a delivery method is chosen on step 1 or 2', async () => {
+  it('hands includeShipping to the sidebar from step 1, where the form\'s delivery method is priced', async () => {
+    // The form always holds a method (home delivery until the shopper or
+    // the store's options pick another), so step 0 shows the estimate
+    // and step 1 onwards the quote's price for that method.
     const step0 = await mountOnStep(0)
     expect(step0.get('[data-sidebar]').attributes('data-include-shipping')).toBe('false')
 
     const step1 = await mountOnStep(1)
-    expect(step1.get('[data-sidebar]').attributes('data-include-shipping')).toBe('false')
-
-    form.shippingMethod = 'home_delivery'
-    await flushPromises()
     expect(step1.get('[data-sidebar]').attributes('data-include-shipping')).toBe('true')
   })
 
