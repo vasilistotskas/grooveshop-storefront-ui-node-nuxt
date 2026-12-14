@@ -91,7 +91,7 @@ describe('Blog/Categories/List', () => {
 
     await mountGrid()
 
-    expect(api.callsTo('/api/blog/categories')[0]!.options.query).toMatchObject({ page: '2', pageSize: 9, languageCode: 'el' })
+    expect(api.callsTo('/api/blog/categories')[0]!.options.query).toMatchObject({ page: 2, pageSize: 9, languageCode: 'el' })
   })
 
   it('draws no grid and no pagination for a blog without categories', async () => {
@@ -122,7 +122,7 @@ describe.each(trees(CategoriesList, WebsideCategoriesList))('$tree Blog/Categori
     await mount()
 
     expect(api.callsTo('/api/blog/categories')[0]!.options.query).toMatchObject({
-      page: '2',
+      page: 2,
       pageSize: tree === 'default' ? 9 : 8,
       paginationType: 'pageNumber',
       languageCode: 'el',

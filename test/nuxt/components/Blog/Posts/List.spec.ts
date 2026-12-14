@@ -164,7 +164,7 @@ describe('Blog/Posts/List', () => {
 
     await mountList()
 
-    expect(asked()[0]).toMatchObject({ category: '1', search: 'gan', page: '2' })
+    expect(asked()[0]).toMatchObject({ category: '1', search: 'gan', page: 2 })
   })
 
   it('offers "All" and a pill per category that has posts, each a link to the filtered list', async () => {
@@ -264,7 +264,7 @@ describe.each(trees(PostsList, WebsidePostsList))('$tree Blog/Posts/List behavio
 
     await mount()
 
-    expect(asked()[0]).toMatchObject({ category: '1', search: 'gan', page: '2', pageSize: 10, languageCode: 'el' })
+    expect(asked()[0]).toMatchObject({ category: '1', search: 'gan', page: 2, pageSize: 10, languageCode: 'el' })
   })
 
   it.runIf(tree === 'webside')('asks for no categories', async () => {
