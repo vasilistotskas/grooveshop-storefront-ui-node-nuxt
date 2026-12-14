@@ -57,6 +57,14 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Legal page titles',
   },
   {
+    // The checkout's final button (`checkout/*.json`): EU law (Directive
+    // 2011/83 art. 8(2), CJEU C-249/21) requires its own words to say the
+    // order means paying, so a store may not reword it.
+    namespace: GLOBAL,
+    key: /^(?:place_order|pay)$/,
+    reason: 'Order button wording (EU law)',
+  },
+  {
     // The legal pages carry their own copy of the breadcrumb titles.
     namespace: component('Storefront/Legal'),
     key: /^breadcrumb\.items\.(?:terms-of-use|privacy-policy|cookies-policy|return-policy)\.label$/,
