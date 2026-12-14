@@ -51,7 +51,10 @@ const phone = computed(() => identity.value?.phone?.trim() || null)
           </ULink>
         </li>
         <li>
-          <WithdrawalLink class="hover:text-highlighted" />
+          <WithdrawalLink
+            class="hover:text-highlighted"
+            target="_blank"
+          />
         </li>
         <li v-if="phone">
           <ULink

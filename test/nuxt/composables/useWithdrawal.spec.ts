@@ -6,8 +6,9 @@ import { makeWithdrawal, makeWithdrawalEligibility } from '~~/test/fixtures/with
 /**
  * The withdrawal flow's state. The `key` is what keeps a partial withdrawal
  * from being recorded twice: made for what the statement says, the same on
- * every retry, double tap and return to the same statement, a new one once
- * it says something else.
+ * every retry, double tap and return to the same statement (also from a
+ * dialog closed and opened again), a new one once it says something else or
+ * once Django answered it.
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
@@ -27,6 +28,7 @@ const sent = () => api.callsTo(SEND).map(call => call.options.body as { key: str
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
 beforeEach(() => {
+  clearNuxtState('withdrawal-keys')
   api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: makeWithdrawal() })
 })
 
@@ -102,6 +104,40 @@ describe('useWithdrawal', () => {
     await flow.confirm()
 
     expect(sent().map(body => body.key)).toEqual([first, first])
+  })
+
+  it('keeps a statement\'s key when the dialog is closed and opened again after a lost answer', async () => {
+    api.routes({ [SEND]: failWith(502) })
+    const first = await guestAtConfirmation()
+    await first.confirm()
+
+    const reopened = await guestAtConfirmation()
+
+    expect(reopened.key.value).toBe(first.key.value)
+  })
+
+  it('keeps a statement\'s key when another statement was reviewed in between', async () => {
+    api.routes({ [SEND]: failWith(502) })
+    const flow = await guestAtConfirmation()
+    const first = flow.key.value
+    await flow.confirm()
+
+    flow.back()
+    flow.review({ ...DETAILS, lines: [{ ...DETAILS.lines[0]!, quantity: 1 }] })
+    flow.back()
+    flow.review(DETAILS)
+
+    expect(flow.key.value).toBe(first)
+  })
+
+  it('makes a new key for the same statement once Django recorded it', async () => {
+    const flow = await guestAtConfirmation()
+    await flow.confirm()
+
+    const again = await guestAtConfirmation()
+
+    expect(again.key.value).toMatch(UUID)
+    expect(again.key.value).not.toBe(sent()[0]!.key)
   })
 
   it('makes a new key for a statement that says something else', async () => {

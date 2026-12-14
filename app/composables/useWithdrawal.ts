@@ -24,10 +24,13 @@ export interface WithdrawalOwner {
  * A guest starts by naming the order (`identify`); a signed-in owner starts
  * on its lines. Opening the confirmation step (`review`) makes the
  * statement's `key` for what it says: every retry and double tap sends the
- * same one, so Django records and mails the statement once. Going `back`
- * keeps it, and reviewing the same statement again reuses it: a send whose
+ * same one, so Django records and mails the statement once. A send whose
  * answer was lost may have been recorded, and sending it again under a new
- * key would record it twice. Changed details make a new key. Lines Django no longer
+ * key would record it twice, so the keys live in app state (`useState`), one
+ * per statement as written: going `back`, reviewing another statement first,
+ * or closing and reopening the order page's dialog all reuse the key of a
+ * statement already tried. Changed details make a new key; a key is dropped
+ * once Django answered (recorded, or refused having written nothing). Lines Django no longer
  * offers are read again and shown with its reason.
  */
 export function useWithdrawal(owner?: WithdrawalOwner) {
@@ -37,8 +40,9 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
   const details = shallowRef<WithdrawalDetails | null>(null)
   const statement = shallowRef<OrderWithdrawal | null>(null)
   const key = ref<string | null>(null)
-  /** The details `key` was made for, as sent. */
-  let keyFor: string | null = null
+  /** Each statement tried and not yet answered, as written, to its key. */
+  const keys = useState<Record<string, string>>('withdrawal-keys', () => ({}))
+  let said: string | null = null
   const pending = ref(false)
   const error = shallowRef<DescribedApiError | null>(null)
 
@@ -74,13 +78,20 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
 
   function review(next: WithdrawalDetails) {
     details.value = next
-    const said = JSON.stringify({ orderId: order.value?.orderId, ...next })
-    if (!key.value || keyFor !== said) {
-      key.value = crypto.randomUUID()
-      keyFor = said
-    }
+    said = JSON.stringify({ orderId: order.value?.orderId, ...next })
+    const made = keys.value[said] ?? crypto.randomUUID()
+    keys.value[said] = made
+    key.value = made
     error.value = null
     step.value = 'confirm'
+  }
+
+  /** Django answered the statement: its key is spent. */
+  function forget() {
+    const spent = said
+    if (spent) keys.value = Object.fromEntries(Object.entries(keys.value).filter(([written]) => written !== spent))
+    key.value = null
+    said = null
   }
 
   function back() {
@@ -106,6 +117,7 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
           reason: written.reason,
         },
       })
+      forget()
       step.value = 'done'
     }
     catch (cause) {
@@ -117,8 +129,7 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
       try {
         eligibility.value = await readLines(target)
         // Django wrote nothing: the next statement is a new one.
-        key.value = null
-        keyFor = null
+        forget()
         step.value = 'lines'
         error.value = refused
       }
