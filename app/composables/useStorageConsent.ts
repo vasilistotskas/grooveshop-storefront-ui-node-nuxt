@@ -35,7 +35,7 @@ export function useStorageConsent(category: 'ad_storage' | 'analytics_storage') 
  * on. The browser's address is read beside the router's because the router is
  * still at its start location while `app.vue` sets up.
  */
-function useTrackingAllowed() {
+export function useTrackingAllowed() {
   const router = useRouter()
   return computed(() =>
     !isPrivateUrl(router.currentRoute.value.fullPath)
