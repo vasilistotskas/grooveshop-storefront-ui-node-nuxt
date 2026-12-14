@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import type { Ref } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
@@ -6,6 +6,7 @@ import BlogPost from '~/components/variants/ekfyseosfyteias/Storefront/BlogPost.
 import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
 import { makeBlogAuthor, makeBlogPost } from '~~/test/fixtures/blog'
 import { setTenant } from '~~/test/helpers/tenant'
+import { createViewportMock } from '~~/test/helpers/intersection'
 
 /**
  * One activity of the co-op's «Δράσεις». The data and the head are the
@@ -18,6 +19,10 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 mockNuxtImport('useRequestApi', () => () => api)
+
+const { trackBlogRead } = vi.hoisted(() => ({ trackBlogRead: vi.fn() }))
+mockNuxtImport('useMetaPixel', () => () => ({ trackBlogRead }))
+const viewport = createViewportMock()
 
 const { route } = vi.hoisted(() => ({ route: { params: { id: '7', slug: 'to-rozo-chorafi' } } }))
 mockNuxtImport('useRoute', () => () => ({
@@ -87,6 +92,8 @@ async function mountPost() {
 }
 
 beforeEach(() => {
+  viewport.reset()
+  vi.stubGlobal('IntersectionObserver', viewport.Observer)
   breadcrumbInputs.length = 0
   clearNuxtData()
   setTenant({ blogEnabled: true })
@@ -179,6 +186,36 @@ describe('ekfyseosfyteias Storefront/BlogPost', () => {
     const wrapper = await mountPost()
 
     expect(wrapper.findAll('button')).toHaveLength(0)
+  })
+
+  describe('the read event', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    // The end of the text, not of the `<article>`: that one also holds the
+    // foot's way back and related activity.
+    it('is sent once the end of the body is on screen and the time has passed', async () => {
+      const wrapper = await mountPost()
+      await vi.waitFor(() => expect(wrapper.text()).toContain('Συμμετείχε και η ΚοινΣΕπ μας.'))
+
+      // Links are observed too (prefetch); the mark is the hidden block.
+      const marks = viewport.observed().filter(element => element.matches('div[aria-hidden="true"]'))
+      expect(marks).toHaveLength(1)
+      expect(marks[0]!.previousElementSibling!.textContent).toContain('Συμμετείχε και η ΚοινΣΕπ μας.')
+      expect(marks[0]!.nextElementSibling).toBeNull()
+
+      viewport.enter(marks[0]!)
+      await vi.advanceTimersByTimeAsync(BLOG_READ_MIN_TIME_MS)
+
+      expect(trackBlogRead.mock.calls).toEqual([
+        [{ contentName: 'Το ροζ χωράφι', contentCategory: 'Εκθέσεις & γεύσεις', contentIds: ['7'] }],
+      ])
+    })
   })
 
   it('counts one view of the post in the route once mounted', async () => {

@@ -17,7 +17,7 @@
  *    sites don't have to ``import.meta.client``-guard.
  *
  * Browser-only events (ViewContent, AddToCart, Search,
- * AddPaymentInfo, CompleteRegistration) live entirely in this file —
+ * AddPaymentInfo, CompleteRegistration, BlogRead) live entirely in this file —
  * the server side does not also post them. Browser+server events
  * (InitiateCheckout, Purchase, Refund) need the same eventID on
  * both legs; for InitiateCheckout/Purchase the ids are minted at
@@ -141,6 +141,18 @@ export function useMetaPixel() {
   const trackLead = (data?: MetaCommonData, options?: MetaTrackOptions) =>
     fbq('track', 'Lead', data, options)
 
+  /**
+   * A shopper read a blog post (`useArticleRead` says when). Meta has no
+   * standard event for that, so it is a custom one, sent with
+   * `trackCustom`: its name is a string of at most 50 characters, and
+   * parameter keys hold no spaces
+   * (https://developers.facebook.com/docs/meta-pixel/implementation/conversion-tracking,
+   * "Custom events" and "Parameters").
+   */
+  const trackBlogRead = (
+    data: Pick<MetaCommonData, 'contentName' | 'contentCategory' | 'contentIds'>,
+  ) => fbq('trackCustom', 'BlogRead', data)
+
   return {
     isProvisioned,
     newEventId,
@@ -152,5 +164,6 @@ export function useMetaPixel() {
     trackSearch,
     trackCompleteRegistration,
     trackLead,
+    trackBlogRead,
   }
 }

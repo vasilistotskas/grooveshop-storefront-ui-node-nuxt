@@ -3,8 +3,8 @@
  * its category and author, the 404/503 a missing or failing post
  * becomes, the title, subtitle and sanitised-for-media body, the head
  * (title, description, author, canonical, Open Graph, schema.org), the
- * view count and the related posts. The breadcrumb's schema is each
- * drawing's own, from the trail it draws.
+ * view count, the read event and the related posts. The breadcrumb's schema
+ * is each drawing's own, from the trail it draws.
  *
  * Shared by every drawing of the post (`Storefront/BlogPost.vue` and the
  * tenants' own), so the request, its keys and the SEO are decided once.
@@ -13,6 +13,8 @@
 export async function useBlogPostPage(options: {
   /** The article column's width: inline images are requested no wider. */
   articleMaxWidth: number
+  /** The element the drawing puts right after the post's text. */
+  articleEnd: Readonly<Ref<HTMLElement | null>>
 }) {
   const { t, locale } = useI18n({ useScope: 'global' })
   const route = useRoute(`blog-post-id-slug___${locale.value}`)
@@ -42,6 +44,13 @@ export async function useBlogPostPage(options: {
   const { trackView } = useViewCount()
   onMounted(() => {
     trackView('blog', blogPostId.value!)
+  })
+  // The title and category are declared further down: they are read when
+  // the event is sent, long after setup.
+  useArticleRead({
+    articleEnd: options.articleEnd,
+    postId: blogPostId,
+    post: () => ({ title: blogPostTitle.value, category: blogPostCategoryName.value }),
   })
 
   // Below-the-fold content, lazy so it never blocks navigation. Started
