@@ -25,7 +25,6 @@ export default defineNuxtPlugin({
     if (useBuilderSurface()) return
     const { capture } = useOrderAttribution()
     const googleAdsClickId = useGoogleAdsClickId()
-    const { cookiesEnabledIds, isConsentGiven } = useCookieControl()
     const { location } = window
     const landing = {
       query: Object.fromEntries(new URLSearchParams(location.search)),
@@ -41,9 +40,7 @@ export default defineNuxtPlugin({
     // `ad_storage`: capture on landing when granted (or once the visitor
     // accepts on the landing page), and clear immediately on withdrawal or
     // when consent is absent.
-    const adConsent = computed(() => Boolean(
-      isConsentGiven.value && cookiesEnabledIds.value?.includes('ad_storage'),
-    ))
+    const adConsent = useStorageConsent('ad_storage')
     stopAdConsentWatch?.()
     stopAdConsentWatch = watch(adConsent, (allowed) => {
       if (!allowed) {

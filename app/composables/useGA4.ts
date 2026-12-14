@@ -79,7 +79,8 @@ export function useGA4() {
   // setupGoogleAnalyticsConsent, the latter contradicted the rule that
   // no store-facing id falls back to the platform's.
   const { gaId, gtag: tag } = useGoogleTag()
-  const { cookiesEnabledIds, isConsentGiven } = useCookieControl()
+  const { cookiesEnabledIds } = useCookieControl()
+  const analyticsConsent = useStorageConsent('analytics_storage')
   const isProvisioned = !!gaId
 
   const gtag = (name: GA4EventName, params?: GA4Payload): void => {
@@ -98,8 +99,8 @@ export function useGA4() {
    */
   const getClientContext = async (): Promise<Ga4ContextRequest | undefined> => {
     if (!import.meta.client || !isProvisioned) return undefined
-    const enabled = cookiesEnabledIds.value
-    if (!isConsentGiven.value || !enabled?.includes('analytics_storage')) return undefined
+    if (!analyticsConsent.value) return undefined
+    const enabled = cookiesEnabledIds.value ?? []
 
     const [rawClientId, rawSessionId] = await Promise.all([
       gtagGetField(tag, gaId, 'client_id', GA4_GET_TIMEOUT_MS),

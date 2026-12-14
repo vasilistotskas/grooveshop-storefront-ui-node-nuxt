@@ -92,10 +92,10 @@ function writeStored(entry: StoredGoogleAdsClickId): void {
 }
 
 export function useGoogleAdsClickId() {
-  const { cookiesEnabledIds, isConsentGiven } = useCookieControl()
+  const { cookiesEnabledIds } = useCookieControl()
+  const adConsent = useStorageConsent('ad_storage')
 
-  const hasAdConsent = (): boolean =>
-    Boolean(isConsentGiven.value && cookiesEnabledIds.value?.includes('ad_storage'))
+  const hasAdConsent = (): boolean => adConsent.value
 
   /** Capture a click id from the landing query if ad consent is granted. */
   const capture = (query: LocationQuery): void => {
