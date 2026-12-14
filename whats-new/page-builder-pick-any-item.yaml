@@ -1,0 +1,11 @@
+kind: improved
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Πατήστε σε οποιοδήποτε στοιχείο της σελίδας για να το επεξεργαστείτε
+  body: 'Στο Page Builder επιλέγετε πλέον και μεμονωμένα στοιχεία, όχι μόνο ενότητες: μια ερώτηση από τις Συχνές ερωτήσεις, μια διαφάνεια του Καρουζέλ, ένα χαρακτηριστικό, μια φωτογραφία συλλογής, μια κριτική, καθώς και συνδέσμους και στήλες στην κεφαλίδα και το υποσέλιδο.'
+en:
+  title: Click any item on the page to edit it
+  body: 'In the Page Builder you can now pick single items on the page, not only whole sections and their parts: a FAQ question, a carousel slide, a feature, a gallery image, a testimonial, and the menu links and footer columns in the header and footer.'

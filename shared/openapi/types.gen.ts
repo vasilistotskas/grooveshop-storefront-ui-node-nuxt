@@ -434,15 +434,15 @@ export type AddTrackingRequest = {
 }
 
 /**
- * * `a` - Πρόχειρο: δεν αλλάζει τίποτα από όσα βλέπουν οι πελάτες
- * * `b` - Ζωντανά: αλλάζει όσα βλέπουν οι πελάτες
- * * `c` - Προς τα έξω: φτάνει σε ανθρώπους εκτός του καταστήματος
+ * * `a` - Draft: changes nothing customers see
+ * * `b` - Live: changes what customers see
+ * * `c` - Outward: reaches people outside the store
  */
 export type AgentActionTierEnum = 'a' | 'b' | 'c'
 
 /**
- * * `proposed` - Προτεινόμενη
- * * `applied` - Εφαρμόστηκε
+ * * `proposed` - Proposed
+ * * `applied` - Applied
  * * `declined` - Απορρίφθηκε
  * * `expired` - Έληξε
  */
@@ -4469,7 +4469,7 @@ export type NewsletterAvailability = {
      */
   readonly available: boolean
   /**
-     * Εμφανιζόμενο όνομα του θέματος newsletter στο οποίο εγγράφει η φόρμα, στη γλώσσα του αιτήματος· null όταν δεν είναι διαθέσιμο.
+     * Display name of the newsletter topic the form subscribes to, in the request language; null when unavailable.
      */
   readonly name: string | null
 }
@@ -4492,7 +4492,7 @@ export type NewsletterSubscribeRequest = {
      */
   consentText: string
   /**
-     * Το θέμα newsletter στο οποίο γίνεται η εγγραφή. Το προεπιλεγμένο του καταστήματος όταν παραλείπεται.
+     * The newsletter topic to subscribe to. The store's default when left out.
      */
   topic?: number
 }
@@ -12129,6 +12129,11 @@ export type WeekSchedule = {
   fri: DayHours | null
   sat: DayHours | null
   sun: DayHours | null
+}
+
+export type WhatsNewSummary = {
+  unread: number
+  url: string
 }
 
 /**
@@ -31686,7 +31691,7 @@ export type GetNewsletterAvailabilityData = {
   path?: never
   query?: {
     /**
-         * Ένα θέμα newsletter για το οποίο ρωτάτε, αντί για το προεπιλεγμένο του καταστήματος.
+         * A newsletter topic to ask about, instead of the store's default.
          */
     topic?: string | number
   }
@@ -32093,6 +32098,19 @@ export type CreateWebSocketTicketResponses = {
 }
 
 export type CreateWebSocketTicketResponse = CreateWebSocketTicketResponses[keyof CreateWebSocketTicketResponses]
+
+export type GetWhatsNewSummaryData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/whats-new/summary'
+}
+
+export type GetWhatsNewSummaryResponses = {
+  200: WhatsNewSummary
+}
+
+export type GetWhatsNewSummaryResponse = GetWhatsNewSummaryResponses[keyof GetWhatsNewSummaryResponses]
 
 export type BoxnowWebhookData = {
   body: BoxNowWebhookEnvelopeRequest

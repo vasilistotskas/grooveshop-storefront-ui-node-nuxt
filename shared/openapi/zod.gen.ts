@@ -99,9 +99,9 @@ export const zAddTrackingRequest = z.object({
 })
 
 /**
- * * `a` - Πρόχειρο: δεν αλλάζει τίποτα από όσα βλέπουν οι πελάτες
- * * `b` - Ζωντανά: αλλάζει όσα βλέπουν οι πελάτες
- * * `c` - Προς τα έξω: φτάνει σε ανθρώπους εκτός του καταστήματος
+ * * `a` - Draft: changes nothing customers see
+ * * `b` - Live: changes what customers see
+ * * `c` - Outward: reaches people outside the store
  */
 export const zAgentActionTierEnum = z.enum([
   'a',
@@ -110,8 +110,8 @@ export const zAgentActionTierEnum = z.enum([
 ])
 
 /**
- * * `proposed` - Προτεινόμενη
- * * `applied` - Εφαρμόστηκε
+ * * `proposed` - Proposed
+ * * `applied` - Applied
  * * `declined` - Απορρίφθηκε
  * * `expired` - Έληξε
  */
@@ -1794,7 +1794,7 @@ export const zMerchantLegalIdentity = z.object({
 
 export const zNewsletterAvailability = z.object({
   available: z.boolean().readonly(),
-  name: z.string().readonly().nullable(),
+  name: z.string().min(1).max(100).readonly().nullable(),
 })
 
 /**
@@ -7551,6 +7551,11 @@ export const zPublicSettings = z.object({
   businessHours: zBusinessHours.nullable(),
   values: zPublicValues,
   contactAttachmentsTypes: z.array(z.string()),
+})
+
+export const zWhatsNewSummary = z.object({
+  unread: z.int().gte(0),
+  url: z.url(),
 })
 
 /**
@@ -18844,5 +18849,7 @@ export const zGetMySubscriptionTopicsResponse = z.object({
 })
 
 export const zCreateWebSocketTicketResponse = zWebSocketTicketResponse
+
+export const zGetWhatsNewSummaryResponse = zWhatsNewSummary
 
 export const zBoxnowWebhookBody = zBoxNowWebhookEnvelopeRequest

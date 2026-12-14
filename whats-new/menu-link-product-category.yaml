@@ -1,0 +1,14 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+requires:
+- grooveshop-django-api#1021
+- grooveshop-django-api#1038
+el:
+  title: Οι σύνδεσμοι μενού μπορούν να οδηγούν σε προϊόν ή κατηγορία
+  body: Ένας σύνδεσμος μενού στην κεφαλίδα, στο μενού κινητού ή στο υποσέλιδο οδηγεί πλέον σε προϊόν, κατηγορία, άρθρο ή κατηγορία του Blog, σελίδα ή οποιαδήποτε διεύθυνση. Διαλέγετε τον προορισμό στον επεξεργαστή· αν ο προορισμός πάψει να υπάρχει, ο σύνδεσμος κρύβεται.
+en:
+  title: Menu links can point to a product or a category
+  body: A menu link in the header, the mobile menu or the footer can now lead to a product, a category, a Blog post or category, a page or any web address. You pick the target in the editor, and a link whose target is gone is hidden.

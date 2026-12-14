@@ -1,0 +1,34 @@
+# Validate What's New entries and require a ``What's new:`` declaration on
+# feat, fix and perf pull requests.
+#
+# The checks live in grooveshop-django-api (scripts, schema, glossary), called
+# pinned by commit SHA: move the pin when the checks change there. Its own
+# workflow, not a job
+# in ci.yml:
+#   - ``pull_request`` includes ``edited`` so updating the PR body or title
+#     re-runs the declaration without cancelling or restarting the test
+#     shards in ci.yml;
+#   - the declaration runs on every pull request regardless of changed paths,
+#     including docs-only PRs, and entry validation runs on every push to
+#     main.
+name: What's New
+
+on:
+  pull_request:
+    branches: ['main']
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: ['main']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  whats-new:
+    name: What's New
+    uses: vasilistotskas/grooveshop-django-api/.github/workflows/whats-new-check.yml@57070ad45b9b01b0e59e1c03cf486f003e0870ee # main after django #1044

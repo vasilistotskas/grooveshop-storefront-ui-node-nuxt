@@ -31741,7 +31741,7 @@
             },
             "post": {
                 "operationId": "createOrder",
-                "description": "Υποβολή παραγγελίας από το καλάθι που ορίζει η κεφαλίδα X-Cart-Id. Ανοιχτό σε επισκέπτες: δεν απαιτείται σύνδεση, και ο συνδεδεμένος αγοραστής παραγγέλνει από το δικό του καλάθι.",
+                "description": "Place an order from the cart named by the X-Cart-Id header. Open to guests: no sign-in is required, and a signed-in shopper orders from their own cart.",
                 "summary": "Δημιουργία Παραγγελία",
                 "parameters": [
                     {
@@ -61876,7 +61876,7 @@
         "/api/v1/user/subscription/newsletter": {
             "get": {
                 "operationId": "getNewsletterAvailability",
-                "description": "True όταν το κατάστημα έχει προεπιλεγμένο θέμα newsletter, ή το θέμα newsletter που ορίζει το ``topic``, δηλαδή όταν μια υποβολή της φόρμας newsletter μπορεί να εξυπηρετηθεί. Επιστρέφει επίσης το εμφανιζόμενο όνομα του θέματος στη γλώσσα του αιτήματος για τη φράση συγκατάθεσης, ή null όταν δεν είναι διαθέσιμο.",
+                "description": "True when the store has a default newsletter topic, or the newsletter topic named by ``topic``, i.e. when a newsletter form submission can be honoured. Also returns the topic's display name in the request language for the consent sentence, or null when unavailable.",
                 "summary": "Αν μπορεί να προσφερθεί η φόρμα ενημερωτικού δελτίου",
                 "parameters": [
                     {
@@ -61893,7 +61893,7 @@
                                 }
                             ]
                         },
-                        "description": "Ένα θέμα newsletter για το οποίο ρωτάτε, αντί για το προεπιλεγμένο του καταστήματος."
+                        "description": "A newsletter topic to ask about, instead of the store's default."
                     }
                 ],
                 "tags": [
@@ -61936,7 +61936,7 @@
             },
             "post": {
                 "operationId": "subscribeToNewsletter",
-                "description": "Εγγράφει μια διεύθυνση email στο προεπιλεγμένο θέμα newsletter του καταστήματος, ή στο θέμα newsletter που ορίζει το ``topic``. Απαντά πάντα 202 με ένα ``status``. Το ``pending_confirmation`` είναι η απάντηση σε κάθε επισκέπτη: μπορεί να ακολουθήσει email, χωρίς υπόσχεση: ο σύνδεσμος επιβεβαίωσης (το πολύ ένας ανά 10 λεπτά από τον προηγούμενο σύνδεσμο) ή, για συνδρομή που είναι ήδη επιβεβαιωμένη, ειδοποίηση που το λέει (το πολύ μία ανά 10 λεπτά από την προηγούμενη ειδοποίηση). Το ``already_subscribed`` δίνεται μόνο σε συνδεδεμένο λογαριασμό που υπέβαλε δική του επαληθευμένη διεύθυνση ενώ η δική του συνδρομή είναι ήδη επιβεβαιωμένη· δεν στέλνεται email.",
+                "description": "Subscribes an email address to the store's default newsletter topic, or to the newsletter topic named by ``topic``. Always answers 202 with a ``status``. ``pending_confirmation`` is the answer to every visitor: an email may follow but is never promised: the confirmation link (at most one in 10 minutes since the last link) or, for a subscription that is already confirmed, a notice that says so (at most one in 10 minutes since the last notice). ``already_subscribed`` is given only to a signed-in account that submitted one of its own verified addresses while its own subscription is already confirmed; no email is sent.",
                 "summary": "Εγγραφή μιας διεύθυνσης email στο ενημερωτικό δελτίο",
                 "tags": [
                     "User Subscriptions"
@@ -63427,6 +63427,41 @@
                 }
             }
         },
+        "/api/v1/whats-new/summary": {
+            "get": {
+                "operationId": "getWhatsNewSummary",
+                "description": "Unread What's New entry count for the signed-in store staff member and the absolute URL of the store admin's What's New page on the store's API host.",
+                "tags": [
+                    "Releases"
+                ],
+                "security": [
+                    {
+                        "staffAgentAuth": []
+                    },
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WhatsNewSummary"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/boxnow/webhook/": {
             "post": {
                 "operationId": "boxnowWebhook",
@@ -64219,7 +64254,7 @@
                     "c"
                 ],
                 "type": "string",
-                "description": "* `a` - Πρόχειρο: δεν αλλάζει τίποτα από όσα βλέπουν οι πελάτες\n* `b` - Ζωντανά: αλλάζει όσα βλέπουν οι πελάτες\n* `c` - Προς τα έξω: φτάνει σε ανθρώπους εκτός του καταστήματος"
+                "description": "* `a` - Draft: changes nothing customers see\n* `b` - Live: changes what customers see\n* `c` - Outward: reaches people outside the store"
             },
             "AgentChangeStateEnum": {
                 "enum": [
@@ -64229,7 +64264,7 @@
                     "expired"
                 ],
                 "type": "string",
-                "description": "* `proposed` - Προτεινόμενη\n* `applied` - Εφαρμόστηκε\n* `declined` - Απορρίφθηκε\n* `expired` - Έληξε"
+                "description": "* `proposed` - Proposed\n* `applied` - Applied\n* `declined` - Απορρίφθηκε\n* `expired` - Έληξε"
             },
             "AgentFavourite": {
                 "type": "object",
@@ -72475,7 +72510,9 @@
                         "type": "string",
                         "readOnly": true,
                         "nullable": true,
-                        "description": "Εμφανιζόμενο όνομα του θέματος newsletter στο οποίο εγγράφει η φόρμα, στη γλώσσα του αιτήματος· null όταν δεν είναι διαθέσιμο."
+                        "description": "Display name of the newsletter topic the form subscribes to, in the request language; null when unavailable.",
+                        "maxLength": 100,
+                        "minLength": 1
                     }
                 },
                 "required": [
@@ -72506,7 +72543,7 @@
                     "topic": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Το θέμα newsletter στο οποίο γίνεται η εγγραφή. Το προεπιλεγμένο του καταστήματος όταν παραλείπεται."
+                        "description": "The newsletter topic to subscribe to. The store's default when left out."
                     }
                 },
                 "required": [
@@ -90026,6 +90063,23 @@
                     "thu",
                     "tue",
                     "wed"
+                ]
+            },
+            "WhatsNewSummary": {
+                "type": "object",
+                "properties": {
+                    "unread": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "url": {
+                        "type": "string",
+                        "format": "uri"
+                    }
+                },
+                "required": [
+                    "unread",
+                    "url"
                 ]
             },
             "ZeroResultQuery": {
