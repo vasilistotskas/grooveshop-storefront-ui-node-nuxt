@@ -35,6 +35,7 @@ const m = vi.hoisted(() => ({
   reserveStock: vi.fn(() => Promise.resolve([42])),
   releaseReservations: vi.fn(() => Promise.resolve()),
   consent: { value: [] as string[] },
+  isConsentGiven: { value: false },
   meta: {
     newEventId: vi.fn(() => 'purchase-id'),
     trackInitiateCheckout: vi.fn(() => 'initiate-id'),
@@ -43,7 +44,11 @@ const m = vi.hoisted(() => ({
   tiktok: { trackInitiateCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
   openai: { trackCheckoutStarted: vi.fn() },
   googleAds: { trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
-  ga4: { trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
+  ga4: {
+    getClientContext: vi.fn<() => Promise<Ga4ContextRequest | undefined>>(() => Promise.resolve(undefined)),
+    trackBeginCheckout: vi.fn(),
+    trackAddPaymentInfo: vi.fn(),
+  },
 }))
 
 mockNuxtImport('useToast', () => () => ({ add: m.toastAdd }))
@@ -54,7 +59,7 @@ mockNuxtImport('useCheckout', () => () => ({
   reserveStock: m.reserveStock,
   releaseReservations: m.releaseReservations,
 }))
-mockNuxtImport('useCookieControl', () => () => ({ cookiesEnabledIds: m.consent }))
+mockNuxtImport('useCookieControl', () => () => ({ cookiesEnabledIds: m.consent, isConsentGiven: m.isConsentGiven }))
 mockNuxtImport('useMetaPixel', () => () => m.meta)
 mockNuxtImport('useTikTokPixel', () => () => m.tiktok)
 mockNuxtImport('useOpenAIPixel', () => () => m.openai)
@@ -172,6 +177,7 @@ beforeEach(() => {
   cart = useCartStore()
   cart.cart = makeCart()
   m.consent.value = []
+  m.isConsentGiven.value = false
   q.shown = makeCartQuote()
   q.priced = makeCartQuote()
   q.error = null
@@ -592,6 +598,69 @@ describe('useCheckoutSubmit', () => {
 
       expect(orderBodies()[0]).not.toHaveProperty('meta')
       expect(m.meta.newEventId).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('GA4 and Google Ads order contexts', () => {
+    it('sends ga4 and googleAds matching the generated schemas when consent is granted', async () => {
+      const ga4Context: Ga4ContextRequest = {
+        clientId: '1234567890.1700000000',
+        sessionId: '1700000123',
+        adUserData: true,
+        adPersonalization: false,
+      }
+      m.ga4.getClientContext.mockResolvedValueOnce(ga4Context)
+      m.isConsentGiven.value = true
+      m.consent.value = ['ad_storage', 'ad_user_data', 'analytics_storage']
+      window.localStorage.setItem('google-ads-click-id', JSON.stringify({
+        kind: 'gclid',
+        value: 'Cj0KCQjw_order_123',
+        at: Date.now(),
+      }))
+      api.routes({ '/api/orders': orderCreated() })
+
+      await setup(COD).onSubmit()
+
+      const body = orderBodies()[0]
+      expect(body.ga4).toEqual(ga4Context)
+      expect(body.googleAds).toEqual({
+        gclid: 'Cj0KCQjw_order_123',
+        adUserData: true,
+        adPersonalization: false,
+      })
+      expect(zGa4ContextRequest.safeParse(body.ga4).success).toBe(true)
+      expect(zGoogleAdsContextRequest.safeParse(body.googleAds).success).toBe(true)
+    })
+
+    it('omits ga4 and googleAds without consent even when a click id is in storage', async () => {
+      m.isConsentGiven.value = false
+      m.consent.value = []
+      window.localStorage.setItem('google-ads-click-id', JSON.stringify({
+        kind: 'gclid',
+        value: 'Cj0KCQjw_no_consent',
+        at: Date.now(),
+      }))
+      api.routes({ '/api/orders': orderCreated() })
+
+      await setup(COD).onSubmit()
+
+      expect(orderBodies()[0]).not.toHaveProperty('ga4')
+      expect(orderBodies()[0]).not.toHaveProperty('googleAds')
+    })
+
+    it('omits googleAds when ad consent is granted but the stored click id is expired', async () => {
+      m.isConsentGiven.value = true
+      m.consent.value = ['ad_storage', 'ad_user_data', 'ad_personalization']
+      window.localStorage.setItem('google-ads-click-id', JSON.stringify({
+        kind: 'gbraid',
+        value: 'expired_click',
+        at: Date.now() - GOOGLE_ADS_CLICK_ID_TTL_MS - 1000,
+      }))
+      api.routes({ '/api/orders': orderCreated() })
+
+      await setup(COD).onSubmit()
+
+      expect(orderBodies()[0]).not.toHaveProperty('googleAds')
     })
   })
 

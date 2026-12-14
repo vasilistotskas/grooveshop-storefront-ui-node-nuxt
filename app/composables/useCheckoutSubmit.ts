@@ -28,6 +28,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
 
   const { reserveStock, releaseReservations } = useCheckout()
   const orderAttribution = useOrderAttribution()
+  const googleAdsClickId = useGoogleAdsClickId()
 
   // State management
   const currentStep = ref(0)
@@ -224,13 +225,15 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     return { ...errorInfo, code, requestId }
   }
 
-  const buildOrderValues = () => {
+  const buildOrderValues = async () => {
     if (!formState.payWayId || !accepted) {
       failCheckout({ title: t('form.submit.error.general') })
       return
     }
 
     const metaPayload = buildMetaPayload()
+    const ga4Context = await ga4.getClientContext() ?? null
+    const googleAdsContext = googleAdsClickId.getContext() ?? null
     // Where this tab's visit came from, captured on landing by
     // ``plugins/attribution.client.ts``; Django classifies the source.
     const attribution = orderAttribution.read()
@@ -240,6 +243,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       loyaltyDiscount: loyaltyDiscount.value,
       giftCards: giftCards.value,
       meta: metaPayload,
+      ga4: ga4Context,
+      googleAds: googleAdsContext,
       attribution,
     }), accepted)
   }
@@ -355,7 +360,14 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
    * quote under a new key.
    */
   const orderFingerprint = (orderValues: OrderCreateFromCartRequestWritable) => JSON.stringify({
-    order: { ...orderValues, meta: undefined, expectedTotal: undefined, expectedCartDigest: undefined },
+    order: {
+      ...orderValues,
+      meta: undefined,
+      ga4: undefined,
+      googleAds: undefined,
+      expectedTotal: undefined,
+      expectedCartDigest: undefined,
+    },
     ...cartPricedFrom(),
   })
 
@@ -422,6 +434,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         loyaltyDiscount: loyaltyDiscount.value,
         giftCards: giftCards.value,
         meta: null,
+        ga4: null,
+        googleAds: null,
         attribution: null,
       }),
       {
@@ -490,7 +504,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
    * paid, so there is nothing to pay and it finishes like the offline flow.
    */
   const handleOnlinePaymentFlow = async () => {
-    const orderBody = buildOrderValues()
+    const orderBody = await buildOrderValues()
     if (!orderBody) return
 
     try {
@@ -532,7 +546,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   }
 
   const handleOfflinePaymentFlow = async () => {
-    const orderBody = buildOrderValues()
+    const orderBody = await buildOrderValues()
     if (!orderBody) return
 
     try {
