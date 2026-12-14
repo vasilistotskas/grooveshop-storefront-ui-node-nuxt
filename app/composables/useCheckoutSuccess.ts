@@ -266,10 +266,18 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
       // webhook re-poll re-rendering the success page won't double-
       // count even if our local ``purchaseEventFired`` guard somehow
       // misses (e.g. a hard reload).
+      // GA4's ``value`` is what Google's ``purchase`` reference asks for:
+      // the items' price times quantity, without shipping or tax (which
+      // travel in their own parameters). The server-side purchase
+      // (Django ``ga4_mp``) reports the same, so the two agree.
+      const itemsValue = orderItems.value.reduce(
+        (sum, item) => sum + Number(item.price ?? 0) * Number(item.quantity ?? 0),
+        0,
+      )
       ga4.trackPurchase({
         transaction_id: transactionId,
         currency,
-        value,
+        value: Math.round(itemsValue * 100) / 100,
         // The VAT the order charged, as the server-side purchase reports it.
         tax: order.value?.pricingBreakdown?.vatTotal,
         shipping: Number(shippingPrice.value ?? 0),

@@ -306,6 +306,22 @@ describe.each([
       expect(purchases.ga4.mock.calls[0]?.[0]).toMatchObject({ tax: 7.42 })
     })
 
+    it('gives GA4 the items\' value, without shipping or tax, as Google defines a purchase', async () => {
+      localStorage.clear()
+      route.query = { placed: '1' }
+      serveOrders(order({
+        payWayKey: 'PAY_ON_DELIVERY',
+        isCollectedOnDelivery: true,
+        items: [makeOrderItem({ id: 1, price: 22.7, quantity: 2 }), makeOrderItem({ id: 2, price: 3.15, quantity: 1 })],
+        shippingPrice: 4.5,
+      }))
+
+      await mount()
+      await flushPromises()
+
+      expect(purchases.ga4.mock.calls[0]?.[0]).toMatchObject({ value: 48.55, shipping: 4.5 })
+    })
+
     // The Meta event id exists only with ad consent. A shopper who allowed
     // analytics and declined ads is still counted by the trackers that need
     // no id; only Meta's browser leg, which dedups on it, is left out.
