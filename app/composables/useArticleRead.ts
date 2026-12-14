@@ -1,8 +1,8 @@
 /**
  * Tells the store's Meta Pixel that a shopper read a blog post: once per
  * post view, when the end of the text has entered the viewport AND the
- * reader has been on the post for `BLOG_READ_MIN_TIME_MS`, whichever comes
- * last. A new `postId` is a new view. Consent is the pixel's own
+ * page has been visible on the post for `BLOG_READ_MIN_TIME_MS`, whichever
+ * comes last. A new `postId` is a new view. Consent is the pixel's own
  * (`useMetaPixel`).
  *
  * Browser only: the server observes nothing and starts no timer. Call it
@@ -38,12 +38,30 @@ export function useArticleRead(options: {
     sendOnceRead()
   })
 
+  // The minimum time counts only while the page is visible: a post left
+  // in a background tab has not been read. Hiding the tab holds the time
+  // still to go, and showing it again runs the rest.
+  const visibility = useDocumentVisibility()
+  let remaining = BLOG_READ_MIN_TIME_MS
+  let runningSince = 0
   const timer = useTimeoutFn(() => {
     timeElapsed = true
     sendOnceRead()
-  }, BLOG_READ_MIN_TIME_MS, { immediate: false })
+  }, () => remaining, { immediate: false })
 
-  onMounted(() => timer.start())
+  const run = () => {
+    if (timeElapsed || visibility.value !== 'visible') return
+    runningSince = performance.now()
+    timer.start()
+  }
+  const hold = () => {
+    if (!timer.isPending.value) return
+    timer.stop()
+    remaining = Math.max(remaining - (performance.now() - runningSince), 0)
+  }
+
+  watch(visibility, state => state === 'visible' ? run() : hold())
+  onMounted(run)
 
   watch(options.postId, () => {
     endSeen = false
@@ -53,6 +71,8 @@ export function useArticleRead(options: {
     // screen counts for the new post, and the last post's does not.
     observer.pause()
     observer.resume()
-    timer.start()
+    timer.stop()
+    remaining = BLOG_READ_MIN_TIME_MS
+    run()
   }, { flush: 'post' })
 }

@@ -1,6 +1,7 @@
 /**
  * A post is read once per view: its end has been on screen AND the reader
- * has been there for the minimum time, in either order.
+ * has been there for the minimum time, in either order. The time counts
+ * only while the page is visible.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { defineComponent, h, nextTick, ref, useTemplateRef } from 'vue'
@@ -28,6 +29,12 @@ const sent = (id: string, title = 'Οδηγός άνοιξης') => [
 
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
 
+async function showPage(state: DocumentVisibilityState) {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+  document.dispatchEvent(new Event('visibilitychange'))
+  await nextTick()
+}
+
 async function open() {
   const wrapper = await mountSuspended(Page, { route: false })
   const end = wrapper.find('article > div').element
@@ -39,10 +46,11 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', viewport.Observer)
   postId.value = 7
   post.value = { title: 'Οδηγός άνοιξης', category: 'Οδηγοί' }
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
 })
 
-afterEach(() => {
+afterEach(async () => {
+  await showPage('visible')
   vi.useRealTimers()
 })
 
@@ -130,6 +138,36 @@ describe('useArticleRead', () => {
 
     await wait(1)
     expect(trackBlogRead.mock.calls).toEqual([sent('7'), sent('8')])
+  })
+
+  it('counts only the time the page is visible', async () => {
+    const { end } = await open()
+    viewport.enter(end)
+    await wait(BLOG_READ_MIN_TIME_MS / 2)
+
+    await showPage('hidden')
+    await wait(BLOG_READ_MIN_TIME_MS * 6)
+    expect(trackBlogRead).not.toHaveBeenCalled()
+
+    await showPage('visible')
+    await wait(BLOG_READ_MIN_TIME_MS / 2 - 1)
+    expect(trackBlogRead).not.toHaveBeenCalled()
+    await wait(1)
+    expect(trackBlogRead.mock.calls).toEqual([sent('7')])
+  })
+
+  it('starts the time of a post opened in a background tab when it is shown', async () => {
+    await showPage('hidden')
+    const { end } = await open()
+    viewport.enter(end)
+    await wait(BLOG_READ_MIN_TIME_MS * 6)
+    expect(trackBlogRead).not.toHaveBeenCalled()
+
+    await showPage('visible')
+    await wait(BLOG_READ_MIN_TIME_MS - 1)
+    expect(trackBlogRead).not.toHaveBeenCalled()
+    await wait(1)
+    expect(trackBlogRead.mock.calls).toEqual([sent('7')])
   })
 
   it('sends nothing for a post left before its time', async () => {
