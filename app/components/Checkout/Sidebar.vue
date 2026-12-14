@@ -30,6 +30,8 @@ const props = defineProps<{
   quotedFor?: CartQuoteRequestRequest | null
   /** Why Django refused the quote, said where the total would be; `null` while it answers. */
   quoteRefusal?: string | null
+  /** The country the form names (alpha-2): the delivery estimate shows only for the country it was priced for. */
+  shippingCountry?: string
 }>()
 
 const emit = defineEmits<{
@@ -50,7 +52,9 @@ const localePath = useLocalePath()
 const { cart } = storeToRefs(useCartStore())
 const { getPaymentMethodName } = usePaymentMethod()
 const { rejectionMessage } = usePromotionOffer()
-const { from: shippingFrom, free: shippingEstimateFree } = useCartShippingFrom()
+const { from: shippingFrom, free: shippingEstimateFree } = useCartShippingFrom({
+  country: () => props.shippingCountry,
+})
 
 const shipping = computed(() => props.quote?.shipping?.price ?? null)
 const paymentFee = computed(() => props.quote?.paymentMethodFee?.amount ?? 0)

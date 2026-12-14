@@ -189,6 +189,34 @@ describe('Checkout/Sidebar (default)', () => {
       expect(api.callsTo('/api/shipping/cart')).toHaveLength(0)
     })
 
+    it('shows the estimate when the form names the country it was priced for', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false } }),
+      })
+
+      const wrapper = await mount({ includeShipping: false, shippingCountry: 'GR' })
+
+      expect(charge(wrapper, messages.shipping)).toBe(`από ${money(1.99)}`)
+    })
+
+    it('leaves the delivery to the next step for a country the estimate was not priced for', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 0, currency: 'EUR', free: true } }),
+      })
+
+      const wrapper = await mount({ includeShipping: false, shippingCountry: 'CY' })
+
+      expect(charge(wrapper, messages.shipping)).toBe(messages.calculated_next)
+    })
+
+    it('says nothing is free for a country the cart\'s free shipping was not judged for', async () => {
+      setCart({ totalPrice: 60, freeShippingProgress: makeFreeShippingProgress({ free: true, countryCode: 'GR' }) })
+
+      const wrapper = await mount({ includeShipping: false, shippingCountry: 'CY' })
+
+      expect(charge(wrapper, messages.shipping)).toBe(messages.calculated_next)
+    })
+
     it('shows the quote\'s shipping price once a method is chosen even when an estimate exists', async () => {
       api.routes({
         '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false } }),
@@ -418,6 +446,34 @@ describe('Checkout/Sidebar (webside)', () => {
 
       expect(amountBeside(wrapper, 'Μεταφορικά')).toBe('Δωρεάν')
       expect(api.callsTo('/api/shipping/cart')).toHaveLength(0)
+    })
+
+    it('shows the estimate when the form names the country it was priced for', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false } }),
+      })
+
+      const wrapper = await mount({ includeShipping: false, shippingCountry: 'GR' })
+
+      expect(amountBeside(wrapper, 'Μεταφορικά')).toBe(`από ${money(1.99)}`)
+    })
+
+    it('leaves the delivery to the next step for a country the estimate was not priced for', async () => {
+      api.routes({
+        '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 0, currency: 'EUR', free: true } }),
+      })
+
+      const wrapper = await mount({ includeShipping: false, shippingCountry: 'CY' })
+
+      expect(amountBeside(wrapper, 'Μεταφορικά')).toBe('Στο επόμενο βήμα')
+    })
+
+    it('says nothing is free for a country the cart\'s free shipping was not judged for', async () => {
+      setCart({ totalPrice: 60, freeShippingProgress: makeFreeShippingProgress({ free: true, countryCode: 'GR' }) })
+
+      const wrapper = await mount({ includeShipping: false, shippingCountry: 'CY' })
+
+      expect(amountBeside(wrapper, 'Μεταφορικά')).toBe('Στο επόμενο βήμα')
     })
 
     it('shows the quote\'s shipping price once a method is chosen even before the payment step', async () => {

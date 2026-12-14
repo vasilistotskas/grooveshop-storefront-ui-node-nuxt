@@ -8,6 +8,9 @@ const props = defineProps({
   // Whether a delivery method is chosen, so its quoted price counts
   // instead of the cheapest-delivery estimate.
   includeShipping: { type: Boolean, required: true },
+  // The country the form names (alpha-2): the delivery estimate shows
+  // only for the country it was priced for.
+  shippingCountry: { type: String, default: '' },
   // Why Django refused the quote, said where the total would be; ``null``
   // while it answers.
   quoteRefusal: { type: String as PropType<string | null>, default: null },
@@ -44,7 +47,9 @@ const localePath = useLocalePath()
 const { t } = useStoreI18n('components/variants/webside/Checkout/Sidebar')
 const { getPaymentMethodName } = usePaymentMethod()
 const { rejectionMessage } = usePromotionOffer()
-const { from: shippingFrom, free: shippingEstimateFree } = useCartShippingFrom()
+const { from: shippingFrom, free: shippingEstimateFree } = useCartShippingFrom({
+  country: () => props.shippingCountry,
+})
 
 const shippingSummaryView = computed(() => {
   const summary = props.shippingSummary
