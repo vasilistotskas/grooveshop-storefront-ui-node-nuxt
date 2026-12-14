@@ -511,8 +511,14 @@
       "must_have_purchased": "You can only review products you have bought.",
       "order_not_payable": "This order can no longer be paid: it has already been paid or was closed.",
       "payment_window_expired": "The time to pay for this order has run out. To buy these items, place a new order.",
+      "quantity_not_positive": "The quantity must be at least 1.",
       "region_not_served": "We do not deliver to this region. Choose another region, or a pickup point where we offer one.",
-      "shipping_region_unavailable": "This delivery method does not reach your region. Choose another one."
+      "shipping_region_unavailable": "This delivery method does not reach your region. Choose another one.",
+      "withdrawal_line_duplicate": "Each item can be named only once.",
+      "withdrawal_line_unavailable": "One of the items can no longer be withdrawn from. Check your choice again.",
+      "withdrawal_lines_required": "Choose at least one item.",
+      "withdrawal_not_available": "No order with these details can be withdrawn from.",
+      "withdrawal_quantity_exceeded": "Fewer units are left than you chose. Check the quantities again."
     }
   },
   "maps": {
@@ -544,5 +550,11 @@
     "tiktok": "TikTok",
     "twitter": "X",
     "youtube": "YouTube"
+  },
+  "withdrawal": {
+    "entry": "Withdraw from contract here",
+    "confirm": "Confirm withdrawal",
+    "notice": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages and, for an account's order, from the order's page.",
+    "notice_no_accounts": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages."
   }
 }

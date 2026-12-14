@@ -40,7 +40,7 @@ export function useReorder(options: {
         const added = Number(item.addedQuantity ?? item.requestedQuantity ?? 0)
         const cartItem = cartStore.getCartItemByProductId(item.productId)
         const unitPrice = Number(cartItem?.product?.finalPrice ?? cartItem?.product?.price ?? 0)
-        cartStore.trackCartQuantityChange(item.productId, added, unitPrice)
+        cartStore.trackCartQuantityChange(item.productId, added, unitPrice, cartItem?.product)
       }
 
       const added = result.addedItems?.length ?? 0

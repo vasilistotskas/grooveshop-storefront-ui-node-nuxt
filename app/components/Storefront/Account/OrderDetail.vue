@@ -342,6 +342,8 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
       @closed="() => { refreshOrder() }"
     />
 
+    <OrderWithdrawal :order="order" />
+
     <section
       :aria-label="t('progress')"
       class="flex flex-col gap-6"

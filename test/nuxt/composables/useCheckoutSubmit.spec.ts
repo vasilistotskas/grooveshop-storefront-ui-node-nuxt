@@ -47,7 +47,9 @@ const m = vi.hoisted(() => ({
   ga4: {
     getClientContext: vi.fn<() => Promise<Ga4ContextRequest | undefined>>(() => Promise.resolve(undefined)),
     trackBeginCheckout: vi.fn(),
+    trackAddShippingInfo: vi.fn(),
     trackAddPaymentInfo: vi.fn(),
+    trackCheckoutError: vi.fn(),
   },
 }))
 
@@ -697,14 +699,52 @@ describe('useCheckoutSubmit', () => {
         value: 130,
         coupon: 'SAVE5,VIP',
         items: [
-          { item_id: '1', quantity: 2, price: 50 },
-          { item_id: '2', quantity: 1, price: 30 },
+          { item_id: '1', item_name: 'Προϊόν 1', quantity: 2, price: 50 },
+          { item_id: '2', item_name: 'Προϊόν 2', quantity: 1, price: 30 },
         ],
       })
     })
 
-    it('fires add-payment-info once, on entering the payment step', async () => {
-      const { nextStep, prevStep, currentStep } = setup(STRIPE)
+    it('fires add_shipping_info once on leaving the delivery step with the chosen method label', async () => {
+      const { nextStep, prevStep, currentStep } = setup(STRIPE, {
+        formState: makeFormState({ shippingMethod: 'box_now_locker' }),
+      })
+
+      await nextStep()
+      expect(m.ga4.trackAddShippingInfo).not.toHaveBeenCalled()
+
+      await nextStep()
+      prevStep()
+      await nextStep()
+
+      expect(currentStep.value).toBe(2)
+      expect(m.ga4.trackAddShippingInfo).toHaveBeenCalledExactlyOnceWith({
+        currency: 'EUR',
+        value: 130,
+        coupon: 'SAVE5,VIP',
+        shipping_tier: t('shipping.method.boxnow.label'),
+        items: [
+          { item_id: '1', item_name: 'Προϊόν 1', quantity: 2, price: 50 },
+          { item_id: '2', item_name: 'Προϊόν 2', quantity: 1, price: 30 },
+        ],
+      })
+    })
+
+    it('skips add_shipping_info when leaving delivery with no shipping method chosen', async () => {
+      const { nextStep } = setup(STRIPE, {
+        formState: makeFormState({ shippingMethod: '' }),
+      })
+
+      await nextStep()
+      await nextStep()
+
+      expect(m.ga4.trackAddShippingInfo).not.toHaveBeenCalled()
+    })
+
+    it('fires Meta/TikTok/Google Ads add-payment-info on entering the payment step, and GA4 add_payment_info on submit', async () => {
+      const stripeWithKey = makePayWay({ id: 1, key: 'STRIPE', providerCode: 'stripe', settlement: 'online' })
+      api.routes({ '/api/orders': orderCreated() })
+      const { nextStep, prevStep, onSubmit, currentStep } = setup(stripeWithKey)
 
       await nextStep()
       expect(m.meta.trackAddPaymentInfo).not.toHaveBeenCalled()
@@ -716,19 +756,48 @@ describe('useCheckoutSubmit', () => {
 
       expect(currentStep.value).toBe(2)
       expect(m.meta.trackAddPaymentInfo).toHaveBeenCalledOnce()
-      expect(m.ga4.trackAddPaymentInfo).toHaveBeenCalledExactlyOnceWith({
-        currency: 'EUR',
-        value: 130,
-        payment_type: 'stripe',
-        items: [
-          { item_id: '1', quantity: 2, price: 50 },
-          { item_id: '2', quantity: 1, price: 30 },
-        ],
-      })
       expect(m.tiktok.trackAddPaymentInfo).toHaveBeenCalledOnce()
       expect(m.googleAds.trackAddPaymentInfo).toHaveBeenCalledExactlyOnceWith({
         currency: 'EUR',
         value: 130,
+      })
+      expect(m.ga4.trackAddPaymentInfo).not.toHaveBeenCalled()
+
+      await onSubmit()
+
+      expect(m.ga4.trackAddPaymentInfo).toHaveBeenCalledExactlyOnceWith({
+        currency: 'EUR',
+        value: 130,
+        coupon: 'SAVE5,VIP',
+        payment_type: t('payment_methods.STRIPE'),
+        items: [
+          { item_id: '1', item_name: 'Προϊόν 1', quantity: 2, price: 50 },
+          { item_id: '2', item_name: 'Προϊόν 2', quantity: 1, price: 30 },
+        ],
+      })
+    })
+
+    it('reports checkout_error with the API error code from failCheckout and never free text from onPaymentError', async () => {
+      api.routes({
+        '/api/orders': orderRejected(400, { detail: 'Coupon invalid', code: 'coupon_invalid' }),
+      })
+      const { nextStep, onSubmit, onPaymentError } = setup(STRIPE)
+      await nextStep()
+      await nextStep()
+
+      await onSubmit()
+
+      expect(m.ga4.trackCheckoutError).toHaveBeenCalledExactlyOnceWith({
+        error_code: 'coupon_invalid',
+        step: 'payment',
+      })
+
+      m.ga4.trackCheckoutError.mockClear()
+      await onPaymentError('Your card 4242 was declined.')
+
+      expect(m.ga4.trackCheckoutError).toHaveBeenCalledExactlyOnceWith({
+        error_code: 'unknown',
+        step: 'payment',
       })
     })
 
@@ -806,6 +875,10 @@ describe('useCheckoutSubmit', () => {
       expect(stockError.value).toEqual({ show: true, failedItems })
       expect(m.toastAdd).not.toHaveBeenCalled()
       expect(orderBodies()).toEqual([])
+      // GA4 still learns why the order did not go through.
+      expect(m.ga4.trackCheckoutError).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ error_code: 'insufficient_stock' }),
+      )
     })
 
     it('reports any other reservation failure', async () => {
@@ -1657,6 +1730,11 @@ describe('useCheckoutSubmit', () => {
         title: t('form.submit.error.general'),
         description: t('form.submit.error.max_retries'),
       })
+      // The last answer's code and request id reach the alert and GA4.
+      expect(lastFailure().code).toEqual(expect.any(String))
+      expect(m.ga4.trackCheckoutError).toHaveBeenLastCalledWith(
+        expect.objectContaining({ error_code: lastFailure().code }),
+      )
 
       // A fresh submit gets a fresh retry budget: its expired hold is
       // retried, not answered with "too many retries".

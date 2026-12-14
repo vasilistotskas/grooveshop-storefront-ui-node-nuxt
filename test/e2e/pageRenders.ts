@@ -355,6 +355,8 @@ export function describePageRenders(): void {
       ['/en/blog', 'en-US'],
       ['/contact', 'el-GR'],
       ['/en/contact', 'en-US'],
+      ['/withdrawal', 'el-GR'],
+      ['/en/withdrawal', 'en-US'],
       ['/privacy-policy', 'el-GR'],
       ['/en/privacy-policy', 'en-US'],
       // The fourth legal route. It rendered an empty stub while sitting in

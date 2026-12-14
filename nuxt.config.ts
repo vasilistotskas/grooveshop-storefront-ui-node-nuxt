@@ -1359,6 +1359,8 @@ export default defineNuxtConfig({
       '/cart',
       '/checkout',
       '/feedback',
+      // The withdrawal form: `robots: false` on the page too.
+      '/withdrawal',
       // Confirmation links from emails; `robots: false` on the page too.
       '/newsletter/**',
       '/alerts/**',

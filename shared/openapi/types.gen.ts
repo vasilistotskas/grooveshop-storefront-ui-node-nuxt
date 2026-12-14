@@ -513,6 +513,28 @@ export type AgentProfile = {
 export type AgentProtocolEnum = 'ucp' | 'acp' | 'mcp'
 
 /**
+ * GA4 ``purchase`` figures shared by the storefront tag and server MP.
+ */
+export type AnalyticsPurchase = {
+  currency: string
+  value: number
+  tax: number
+  shipping: number
+  items: Array<AnalyticsPurchaseItem>
+}
+
+/**
+ * One line of ``analyticsPurchase.items`` (GA4 ``purchase`` shape).
+ */
+export type AnalyticsPurchaseItem = {
+  itemId: string
+  itemName: string
+  quantity: number
+  price: number
+  discount?: number
+}
+
+/**
  * The strip above the storefront header.
  *
  * ``text`` is the DEFAULT locale's wording, ``i18n`` overrides it per
@@ -4253,40 +4275,6 @@ export type GiftCardTransaction = {
  */
 export type GiftCardTransactionKindEnum = 'ISSUE' | 'REDEEM' | 'REFUND_CREDIT' | 'ADJUST' | 'EXPIRE'
 
-/**
- * The shopper's Google Ads click identifier and ad consent: the click id
- * the storefront read from the landing URL and kept with ad consent, as
- * Google's "capture and store the GCLID" guide describes.
- *
- * Refused when malformed, never trimmed or repaired: a wrong click id would
- * credit a click that never happened. The storefront sends the object only
- * for a shopper who accepted advertising cookies. Where more than one click
- * id arrives, the server sends the first of ``gclid``, ``gbraid``,
- * ``wbraid`` (``google_ads_dm.services``): a click carries one.
- */
-export type GoogleAdsContextRequest = {
-  /**
-     * Το αναγνωριστικό κλικ Google Ads της επίσκεψης (``gclid``). Παραλείψτε το όταν ο αγοραστής δεν ήρθε από διαφήμιση Google.
-     */
-  gclid?: string
-  /**
-     * Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από τον ιστότοπο προς εφαρμογή iOS (``gbraid``).
-     */
-  gbraid?: string
-  /**
-     * Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από εφαρμογή iOS προς τον ιστότοπο (``wbraid``).
-     */
-  wbraid?: string
-  /**
-     * Αν ο αγοραστής συναίνεσε να σταλούν τα δεδομένα του στη Google για διαφήμιση (Consent Mode ``ad_user_data``).
-     */
-  adUserData: boolean
-  /**
-     * Αν ο αγοραστής συναίνεσε σε εξατομικευμένη διαφήμιση (Consent Mode ``ad_personalization``).
-     */
-  adPersonalization: boolean
-}
-
 export type HealthCheckResponse = {
   database: boolean
   redis: boolean
@@ -5672,6 +5660,10 @@ export type OrderDetail = {
      * Η ολοκλήρωση αγοράς του agent gateway που δημιούργησε αυτή την παραγγελία. Μια ολοκλήρωση αγοράς δημιουργεί μία παραγγελία: μια επανάληψη της δημιουργίας της απαντάται με αυτή την παραγγελία.
      */
   readonly agentCheckout: string | null
+  /**
+     * GA4 purchase figures (net-of-VAT discounted item prices, unit discounts, value, tax, shipping and currency), shared with the server-side Measurement Protocol so the browser tag and server report the same numbers. Null only when the order's discount snapshots do not add up.
+     */
+  analyticsPurchase: AnalyticsPurchase | null
 }
 
 /**
@@ -5933,6 +5925,103 @@ export type OrderTrackingItem = {
   readonly quantity: number
   readonly totalPrice: number
 }
+
+/**
+ * A statement as its sender reads it: no staff note.
+ */
+export type OrderWithdrawal = {
+  readonly id: number
+  readonly orderId: number
+  /**
+     * Ονοματεπώνυμο
+     */
+  readonly fullName: string
+  /**
+     * Πού στάλθηκε η επιβεβαίωση της δήλωσης.
+     */
+  readonly email: string
+  /**
+     * Αιτία
+     *
+     * Προαιρετική: ο πελάτης δεν είναι ποτέ υποχρεωμένος να δώσει αιτία.
+     */
+  readonly reason: string
+  /**
+     * Κατάσταση
+     */
+  status: OrderWithdrawalStatusEnum
+  readonly statusDisplay: string
+  /**
+     * Υποβλήθηκε στις
+     */
+  readonly submittedAt: string
+  readonly lines: Array<OrderWithdrawalLine>
+}
+
+export type OrderWithdrawalCreateRequest = {
+  /**
+     * Ο αριθμός παραγγελίας.
+     */
+  orderId: number
+  /**
+     * Το email με το οποίο έγινε η παραγγελία. Απαιτείται, εκτός αν τη δήλωση στέλνει ο συνδεδεμένος κάτοχος της παραγγελίας.
+     */
+  email?: string
+  /**
+     * Ένα κλειδί που δημιουργεί ο πελάτης μία φορά για αυτή τη δήλωση. Αν σταλεί ξανά το ίδιο κλειδί, επιστρέφεται η δήλωση που καταγράφηκε την πρώτη φορά.
+     */
+  key: string
+  fullName: string
+  lines: Array<OrderWithdrawalLineRequestRequest>
+  /**
+     * Προαιρετικό: δεν απαιτείται ποτέ αιτία.
+     */
+  reason?: string
+}
+
+export type OrderWithdrawalEligibility = {
+  /**
+     * Η τελευταία ημέρα αποστολής δήλωσης. Κενό όσο η παραγγελία δεν έχει παραδοθεί.
+     */
+  deadline: string | null
+  lines: Array<WithdrawableLine>
+}
+
+export type OrderWithdrawalLine = {
+  readonly item: number
+  readonly name: string
+  /**
+     * Ποσότητα
+     */
+  readonly quantity: number
+}
+
+export type OrderWithdrawalLineRequestRequest = {
+  /**
+     * Το αναγνωριστικό της γραμμής παραγγελίας.
+     */
+  item: number
+  quantity: number
+}
+
+export type OrderWithdrawalLookupRequest = {
+  /**
+     * Ο αριθμός παραγγελίας που δόθηκε στον αγοραστή.
+     */
+  orderId: number
+  /**
+     * Το email με το οποίο έγινε η παραγγελία.
+     */
+  email: string
+}
+
+/**
+ * * `submitted` - Υποβλήθηκε
+ * * `accepted` - Έγινε δεκτή
+ * * `rejected` - Απορρίφθηκε
+ * * `refunded` - Επιστράφηκαν τα χρήματα
+ */
+export type OrderWithdrawalStatusEnum = 'submitted' | 'accepted' | 'rejected' | 'refunded'
 
 export type OrderWriteRequest = {
   /**
@@ -9839,6 +9928,12 @@ export type Region = {
      */
   country: string
   /**
+     * Αρχές ταχυδρομικών κωδικών
+     *
+     * Οι αρχές των ταχυδρομικών κωδικών που καλύπτει αυτή η περιφέρεια. Ένας ταχυδρομικός κώδικας που ταιριάζει σε καταχωρίσεις δύο περιφερειών είναι διφορούμενος και δεν συμπληρώνεται αυτόματα.
+     */
+  readonly postcodePrefixes: Array<string>
+  /**
      * Σειρά ταξινόμησης
      */
   readonly sortOrder: number | null
@@ -9873,6 +9968,12 @@ export type RegionDetail = {
      * Κωδικός Χώρας (Alpha 2)
      */
   country: string
+  /**
+     * Αρχές ταχυδρομικών κωδικών
+     *
+     * Οι αρχές των ταχυδρομικών κωδικών που καλύπτει αυτή η περιφέρεια. Ένας ταχυδρομικός κώδικας που ταιριάζει σε καταχωρίσεις δύο περιφερειών είναι διφορούμενος και δεν συμπληρώνεται αυτόματα.
+     */
+  readonly postcodePrefixes: Array<string>
   /**
      * Σειρά ταξινόμησης
      */
@@ -12203,6 +12304,23 @@ export type WhatsNewSummary = {
 }
 
 /**
+ * One order line with units still open to a withdrawal
+ * (``order.withdrawals.service.WithdrawableLine``). Nothing else of the
+ * order: the public form answers with no more than it needs.
+ */
+export type WithdrawableLine = {
+  /**
+     * Το αναγνωριστικό της γραμμής παραγγελίας.
+     */
+  item: number
+  name: string
+  /**
+     * Τεμάχια για τα οποία μπορεί ακόμη να γίνει υπαναχώρηση.
+     */
+  quantity: number
+}
+
+/**
  * Serializer for zero-result query analytics.
  */
 export type ZeroResultQuery = {
@@ -13375,10 +13493,6 @@ export type OrderCreateFromCartRequestWritable = {
      * Η ταυτότητα του αγοραστή στο Google Analytics, που στέλνεται μόνο όταν αποδέχτηκε τα cookies αναλυτικών. Χωρίς αυτήν, η παραγγελία δεν αναφέρεται στο Google Analytics από τον διακομιστή.
      */
   ga4?: Ga4ContextRequest
-  /**
-     * Το αναγνωριστικό κλικ Google Ads και η συγκατάθεση διαφήμισης του αγοραστή, που στέλνονται μόνο όταν αποδέχτηκε τα cookies διαφήμισης. Χωρίς αυτά, η παραγγελία δεν αναφέρεται στο Google Ads από τον διακομιστή.
-     */
-  googleAds?: GoogleAdsContextRequest
   /**
      * Ορίζεται από το agent gateway: το αναγνωριστικό της ολοκλήρωσης αγοράς του. Μια ολοκλήρωση αγοράς δημιουργεί μία παραγγελία: μια επανάληψη με το ίδιο αναγνωριστικό απαντάται με την παραγγελία που δημιούργησε και δεν δημιουργεί τίποτα.
      */
@@ -24469,6 +24583,56 @@ export type UpdateOrderStatusResponses = {
 
 export type UpdateOrderStatusResponse = UpdateOrderStatusResponses[keyof UpdateOrderStatusResponses]
 
+export type RetrieveOrderWithdrawalEligibilityData = {
+  body?: never
+  path: {
+    id: string | number
+  }
+  query?: never
+  url: '/api/v1/order/{id}/withdrawal-eligibility'
+}
+
+export type RetrieveOrderWithdrawalEligibilityErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type RetrieveOrderWithdrawalEligibilityError = RetrieveOrderWithdrawalEligibilityErrors[keyof RetrieveOrderWithdrawalEligibilityErrors]
+
+export type RetrieveOrderWithdrawalEligibilityResponses = {
+  200: OrderWithdrawalEligibility
+}
+
+export type RetrieveOrderWithdrawalEligibilityResponse = RetrieveOrderWithdrawalEligibilityResponses[keyof RetrieveOrderWithdrawalEligibilityResponses]
+
+export type ListOrderWithdrawalsData = {
+  body?: never
+  path: {
+    id: string | number
+  }
+  query?: never
+  url: '/api/v1/order/{id}/withdrawals'
+}
+
+export type ListOrderWithdrawalsErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type ListOrderWithdrawalsError = ListOrderWithdrawalsErrors[keyof ListOrderWithdrawalsErrors]
+
+export type ListOrderWithdrawalsResponses = {
+  200: Array<OrderWithdrawal>
+}
+
+export type ListOrderWithdrawalsResponse = ListOrderWithdrawalsResponses[keyof ListOrderWithdrawalsResponses]
+
 export type LookupOrderData = {
   body: OrderLookupRequest
   headers?: {
@@ -24905,6 +25069,52 @@ export type VivaReturnLookupResponses = {
 }
 
 export type VivaReturnLookupResponse2 = VivaReturnLookupResponses[keyof VivaReturnLookupResponses]
+
+export type CreateOrderWithdrawalData = {
+  body: OrderWithdrawalCreateRequest
+  path?: never
+  query?: never
+  url: '/api/v1/order/withdrawal'
+}
+
+export type CreateOrderWithdrawalErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type CreateOrderWithdrawalError = CreateOrderWithdrawalErrors[keyof CreateOrderWithdrawalErrors]
+
+export type CreateOrderWithdrawalResponses = {
+  201: OrderWithdrawal
+}
+
+export type CreateOrderWithdrawalResponse = CreateOrderWithdrawalResponses[keyof CreateOrderWithdrawalResponses]
+
+export type LookupOrderWithdrawalData = {
+  body: OrderWithdrawalLookupRequest
+  path?: never
+  query?: never
+  url: '/api/v1/order/withdrawal/lookup'
+}
+
+export type LookupOrderWithdrawalErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type LookupOrderWithdrawalError = LookupOrderWithdrawalErrors[keyof LookupOrderWithdrawalErrors]
+
+export type LookupOrderWithdrawalResponses = {
+  200: OrderWithdrawalEligibility
+}
+
+export type LookupOrderWithdrawalResponse = LookupOrderWithdrawalResponses[keyof LookupOrderWithdrawalResponses]
 
 export type ListPayWayData = {
   body?: never

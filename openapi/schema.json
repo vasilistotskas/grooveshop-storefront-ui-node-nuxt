@@ -35089,6 +35089,225 @@
                 }
             }
         },
+        "/api/v1/order/{id}/withdrawal-eligibility": {
+            "get": {
+                "operationId": "retrieveOrderWithdrawalEligibility",
+                "description": "Τα είδη της παραγγελίας του συνδεδεμένου κατόχου που επιδέχονται ακόμη υπαναχώρηση και η τελευταία ημέρα για να σταλεί. 404 όταν δεν απομένει τίποτα.",
+                "summary": "Από τι μπορεί ακόμη να υπαναχωρήσει ο κάτοχος μιας παραγγελίας",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "string",
+                                    "pattern": "^-?\\d+$"
+                                },
+                                {
+                                    "type": "integer"
+                                }
+                            ]
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Orders"
+                ],
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderWithdrawalEligibility"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/order/{id}/withdrawals": {
+            "get": {
+                "operationId": "listOrderWithdrawals",
+                "description": "Οι δηλώσεις που έστειλε ο συνδεδεμένος κάτοχος για μια παραγγελία.",
+                "summary": "Λίστα δηλώσεων υπαναχώρησης μιας παραγγελίας",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "string",
+                                    "pattern": "^-?\\d+$"
+                                },
+                                {
+                                    "type": "integer"
+                                }
+                            ]
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Orders"
+                ],
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/OrderWithdrawal"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/order/lookup": {
             "post": {
                 "operationId": "lookupOrder",
@@ -36556,6 +36775,228 @@
                     },
                     "404": {
                         "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/v1/order/withdrawal": {
+            "post": {
+                "operationId": "createOrderWithdrawal",
+                "description": "Αποστολή δήλωσης υπαναχώρησης: για παραγγελία επισκέπτη με τον αριθμό παραγγελίας και το email, για παραγγελία λογαριασμού από τον συνδεδεμένο κάτοχό της μόνο με τον αριθμό παραγγελίας. Η δήλωση είναι οριστική: στέλνεται email επιβεβαίωσης με το περιεχόμενο και την ώρα της.",
+                "summary": "Υπαναχώρηση από παραγγελία",
+                "tags": [
+                    "Orders"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderWithdrawalCreateRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderWithdrawalCreateRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderWithdrawalCreateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderWithdrawal"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/order/withdrawal/lookup": {
+            "post": {
+                "operationId": "lookupOrderWithdrawal",
+                "description": "Τα είδη μιας παραγγελίας επισκέπτη που επιδέχονται ακόμη υπαναχώρηση και η τελευταία ημέρα για να σταλεί, με τον αριθμό παραγγελίας και το email με το οποίο έγινε. Μια παραγγελία από λογαριασμό δεν ανοίγει ποτέ εδώ. Κάθε αριθμός και email που δεν ανοίγουν τίποτα παίρνουν την ίδια απάντηση 404.",
+                "summary": "Τι μπορεί να υπαναχωρηθεί από μια παραγγελία",
+                "tags": [
+                    "Orders"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderWithdrawalLookupRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderWithdrawalLookupRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderWithdrawalLookupRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderWithdrawalEligibility"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -64378,6 +64819,69 @@
                 "type": "string",
                 "description": "* `ucp` - ucp\n* `acp` - acp\n* `mcp` - mcp"
             },
+            "AnalyticsPurchase": {
+                "type": "object",
+                "description": "GA4 ``purchase`` figures shared by the storefront tag and server MP.",
+                "properties": {
+                    "currency": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "tax": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "shipping": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AnalyticsPurchaseItem"
+                        }
+                    }
+                },
+                "required": [
+                    "currency",
+                    "items",
+                    "shipping",
+                    "tax",
+                    "value"
+                ]
+            },
+            "AnalyticsPurchaseItem": {
+                "type": "object",
+                "description": "One line of ``analyticsPurchase.items`` (GA4 ``purchase`` shape).",
+                "properties": {
+                    "itemId": {
+                        "type": "string"
+                    },
+                    "itemName": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "integer"
+                    },
+                    "price": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "discount": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "required": [
+                    "itemId",
+                    "itemName",
+                    "price",
+                    "quantity"
+                ]
+            },
             "AnnouncementBar": {
                 "type": "object",
                 "description": "The strip above the storefront header.\n\n``text`` is the DEFAULT locale's wording, ``i18n`` overrides it per\nlocale. ``short_text`` is the phone's copy and falls back to ``text``.\n``code`` is a promo code, one token, the same in every language, so it\nis not an override key. ``id`` is what a dismissal is remembered\nagainst in the visitor's browser: changing it re-shows the bar.",
@@ -72055,45 +72559,6 @@
                 "type": "string",
                 "description": "* `ISSUE` - Έκδοση\n* `REDEEM` - Εξαργύρωση\n* `REFUND_CREDIT` - Πίστωση επιστροφής\n* `ADJUST` - Προσαρμογή\n* `EXPIRE` - Λήξη"
             },
-            "GoogleAdsContextRequest": {
-                "type": "object",
-                "description": "The shopper's Google Ads click identifier and ad consent: the click id\nthe storefront read from the landing URL and kept with ad consent, as\nGoogle's \"capture and store the GCLID\" guide describes.\n\nRefused when malformed, never trimmed or repaired: a wrong click id would\ncredit a click that never happened. The storefront sends the object only\nfor a shopper who accepted advertising cookies. Where more than one click\nid arrives, the server sends the first of ``gclid``, ``gbraid``,\n``wbraid`` (``google_ads_dm.services``): a click carries one.",
-                "properties": {
-                    "gclid": {
-                        "type": "string",
-                        "minLength": 1,
-                        "description": "Το αναγνωριστικό κλικ Google Ads της επίσκεψης (``gclid``). Παραλείψτε το όταν ο αγοραστής δεν ήρθε από διαφήμιση Google.",
-                        "maxLength": 512,
-                        "pattern": "^[A-Za-z0-9_-]{1,512}(?!\\n)$"
-                    },
-                    "gbraid": {
-                        "type": "string",
-                        "minLength": 1,
-                        "description": "Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από τον ιστότοπο προς εφαρμογή iOS (``gbraid``).",
-                        "maxLength": 512,
-                        "pattern": "^[A-Za-z0-9_-]{1,512}(?!\\n)$"
-                    },
-                    "wbraid": {
-                        "type": "string",
-                        "minLength": 1,
-                        "description": "Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από εφαρμογή iOS προς τον ιστότοπο (``wbraid``).",
-                        "maxLength": 512,
-                        "pattern": "^[A-Za-z0-9_-]{1,512}(?!\\n)$"
-                    },
-                    "adUserData": {
-                        "type": "boolean",
-                        "description": "Αν ο αγοραστής συναίνεσε να σταλούν τα δεδομένα του στη Google για διαφήμιση (Consent Mode ``ad_user_data``)."
-                    },
-                    "adPersonalization": {
-                        "type": "boolean",
-                        "description": "Αν ο αγοραστής συναίνεσε σε εξατομικευμένη διαφήμιση (Consent Mode ``ad_personalization``)."
-                    }
-                },
-                "required": [
-                    "adPersonalization",
-                    "adUserData"
-                ]
-            },
             "HealthCheckResponse": {
                 "type": "object",
                 "properties": {
@@ -73864,15 +74329,6 @@
                         "writeOnly": true,
                         "description": "Η ταυτότητα του αγοραστή στο Google Analytics, που στέλνεται μόνο όταν αποδέχτηκε τα cookies αναλυτικών. Χωρίς αυτήν, η παραγγελία δεν αναφέρεται στο Google Analytics από τον διακομιστή."
                     },
-                    "googleAds": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/GoogleAdsContextRequest"
-                            }
-                        ],
-                        "writeOnly": true,
-                        "description": "Το αναγνωριστικό κλικ Google Ads και η συγκατάθεση διαφήμισης του αγοραστή, που στέλνονται μόνο όταν αποδέχτηκε τα cookies διαφήμισης. Χωρίς αυτά, η παραγγελία δεν αναφέρεται στο Google Ads από τον διακομιστή."
-                    },
                     "agentCheckout": {
                         "type": "string",
                         "format": "uuid",
@@ -74539,12 +74995,23 @@
                         "nullable": true,
                         "title": "Ολοκλήρωση αγοράς πράκτορα AI",
                         "description": "Η ολοκλήρωση αγοράς του agent gateway που δημιούργησε αυτή την παραγγελία. Μια ολοκλήρωση αγοράς δημιουργεί μία παραγγελία: μια επανάληψη της δημιουργίας της απαντάται με αυτή την παραγγελία."
+                    },
+                    "analyticsPurchase": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AnalyticsPurchase"
+                            }
+                        ],
+                        "nullable": true,
+                        "readOnly": true,
+                        "description": "GA4 purchase figures (net-of-VAT discounted item prices, unit discounts, value, tax, shipping and currency), shared with the server-side Measurement Protocol so the browser tag and server report the same numbers. Null only when the order's discount snapshots do not add up."
                     }
                 },
                 "required": [
                     "acsShipment",
                     "agentCheckout",
                     "amountDue",
+                    "analyticsPurchase",
                     "appliedCouponCodes",
                     "attribution",
                     "billingActivity",
@@ -75133,6 +75600,212 @@
                     "sku",
                     "totalPrice"
                 ]
+            },
+            "OrderWithdrawal": {
+                "type": "object",
+                "description": "A statement as its sender reads it: no staff note.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "orderId": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "fullName": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Ονοματεπώνυμο"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "readOnly": true,
+                        "description": "Πού στάλθηκε η επιβεβαίωση της δήλωσης."
+                    },
+                    "reason": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Αιτία",
+                        "description": "Προαιρετική: ο πελάτης δεν είναι ποτέ υποχρεωμένος να δώσει αιτία."
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/OrderWithdrawalStatusEnum"
+                            }
+                        ],
+                        "readOnly": true,
+                        "title": "Κατάσταση"
+                    },
+                    "statusDisplay": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "submittedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Υποβλήθηκε στις"
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderWithdrawalLine"
+                        },
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "email",
+                    "fullName",
+                    "id",
+                    "lines",
+                    "orderId",
+                    "reason",
+                    "status",
+                    "statusDisplay",
+                    "submittedAt"
+                ]
+            },
+            "OrderWithdrawalCreateRequest": {
+                "type": "object",
+                "properties": {
+                    "orderId": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Ο αριθμός παραγγελίας."
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "minLength": 1,
+                        "description": "Το email με το οποίο έγινε η παραγγελία. Απαιτείται, εκτός αν τη δήλωση στέλνει ο συνδεδεμένος κάτοχος της παραγγελίας.",
+                        "maxLength": 255
+                    },
+                    "key": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Ένα κλειδί που δημιουργεί ο πελάτης μία φορά για αυτή τη δήλωση. Αν σταλεί ξανά το ίδιο κλειδί, επιστρέφεται η δήλωση που καταγράφηκε την πρώτη φορά."
+                    },
+                    "fullName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderWithdrawalLineRequestRequest"
+                        }
+                    },
+                    "reason": {
+                        "type": "string",
+                        "default": "",
+                        "description": "Προαιρετικό: δεν απαιτείται ποτέ αιτία.",
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "fullName",
+                    "key",
+                    "lines",
+                    "orderId"
+                ]
+            },
+            "OrderWithdrawalEligibility": {
+                "type": "object",
+                "properties": {
+                    "deadline": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Η τελευταία ημέρα αποστολής δήλωσης. Κενό όσο η παραγγελία δεν έχει παραδοθεί."
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/WithdrawableLine"
+                        }
+                    }
+                },
+                "required": [
+                    "deadline",
+                    "lines"
+                ]
+            },
+            "OrderWithdrawalLine": {
+                "type": "object",
+                "properties": {
+                    "item": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "title": "Ποσότητα"
+                    }
+                },
+                "required": [
+                    "item",
+                    "name",
+                    "quantity"
+                ]
+            },
+            "OrderWithdrawalLineRequestRequest": {
+                "type": "object",
+                "properties": {
+                    "item": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Το αναγνωριστικό της γραμμής παραγγελίας."
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "item",
+                    "quantity"
+                ]
+            },
+            "OrderWithdrawalLookupRequest": {
+                "type": "object",
+                "properties": {
+                    "orderId": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Ο αριθμός παραγγελίας που δόθηκε στον αγοραστή."
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "minLength": 1,
+                        "description": "Το email με το οποίο έγινε η παραγγελία.",
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "email",
+                    "orderId"
+                ]
+            },
+            "OrderWithdrawalStatusEnum": {
+                "enum": [
+                    "submitted",
+                    "accepted",
+                    "rejected",
+                    "refunded"
+                ],
+                "type": "string",
+                "description": "* `submitted` - Υποβλήθηκε\n* `accepted` - Έγινε δεκτή\n* `rejected` - Απορρίφθηκε\n* `refunded` - Επιστράφηκαν τα χρήματα"
             },
             "OrderWriteRequest": {
                 "type": "object",
@@ -84983,6 +85656,16 @@
                         "type": "string",
                         "title": "Κωδικός Χώρας (Alpha 2)"
                     },
+                    "postcodePrefixes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 10
+                        },
+                        "readOnly": true,
+                        "title": "Αρχές ταχυδρομικών κωδικών",
+                        "description": "Οι αρχές των ταχυδρομικών κωδικών που καλύπτει αυτή η περιφέρεια. Ένας ταχυδρομικός κώδικας που ταιριάζει σε καταχωρίσεις δύο περιφερειών είναι διφορούμενος και δεν συμπληρώνεται αυτόματα."
+                    },
                     "sortOrder": {
                         "type": "integer",
                         "readOnly": true,
@@ -85011,6 +85694,7 @@
                     "alpha",
                     "country",
                     "createdAt",
+                    "postcodePrefixes",
                     "sortOrder",
                     "translations",
                     "updatedAt",
@@ -85051,6 +85735,16 @@
                         "type": "string",
                         "title": "Κωδικός Χώρας (Alpha 2)"
                     },
+                    "postcodePrefixes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 10
+                        },
+                        "readOnly": true,
+                        "title": "Αρχές ταχυδρομικών κωδικών",
+                        "description": "Οι αρχές των ταχυδρομικών κωδικών που καλύπτει αυτή η περιφέρεια. Ένας ταχυδρομικός κώδικας που ταιριάζει σε καταχωρίσεις δύο περιφερειών είναι διφορούμενος και δεν συμπληρώνεται αυτόματα."
+                    },
                     "sortOrder": {
                         "type": "integer",
                         "readOnly": true,
@@ -85079,6 +85773,7 @@
                     "alpha",
                     "country",
                     "createdAt",
+                    "postcodePrefixes",
                     "sortOrder",
                     "translations",
                     "updatedAt",
@@ -90183,6 +90878,28 @@
                 "required": [
                     "unread",
                     "url"
+                ]
+            },
+            "WithdrawableLine": {
+                "type": "object",
+                "description": "One order line with units still open to a withdrawal\n(``order.withdrawals.service.WithdrawableLine``). Nothing else of the\norder: the public form answers with no more than it needs.",
+                "properties": {
+                    "item": {
+                        "type": "integer",
+                        "description": "Το αναγνωριστικό της γραμμής παραγγελίας."
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "description": "Τεμάχια για τα οποία μπορεί ακόμη να γίνει υπαναχώρηση."
+                    }
+                },
+                "required": [
+                    "item",
+                    "name",
+                    "quantity"
                 ]
             },
             "ZeroResultQuery": {

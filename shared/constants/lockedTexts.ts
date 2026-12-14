@@ -65,6 +65,15 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Order button wording (EU law)',
   },
   {
+    // The withdrawal function's words (`withdrawal.*`): the entry and the
+    // confirm button's labels are the law's (Directive 2011/83 art. 11a),
+    // and the sentence beside the order button is the pre-contract
+    // information on where the function is (art. 6(1)(h)).
+    namespace: GLOBAL,
+    key: /^withdrawal\.(?:entry|confirm|notice(?:_no_accounts)?)$/,
+    reason: 'Withdrawal function wording (EU law)',
+  },
+  {
     // The legal pages carry their own copy of the breadcrumb titles.
     namespace: component('Storefront/Legal'),
     key: /^breadcrumb\.items\.(?:terms-of-use|privacy-policy|cookies-policy|return-policy)\.label$/,

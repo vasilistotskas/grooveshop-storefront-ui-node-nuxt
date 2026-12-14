@@ -15,6 +15,7 @@ export function makeRegion(overrides: Partial<Region> = {}): Region {
     translations: { el: { name: 'Αττική' }, en: { name: 'Attica' } },
     alpha: 'GR-I',
     country: 'GR',
+    postcodePrefixes: ['10', '11', '12', '13', '14', '15', '16', '17', '18', '19'],
     sortOrder,
     createdAt: FIXTURE_TIMESTAMP,
     updatedAt: FIXTURE_TIMESTAMP,

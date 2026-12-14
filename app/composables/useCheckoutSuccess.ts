@@ -266,30 +266,41 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
       // webhook re-poll re-rendering the success page won't double-
       // count even if our local ``purchaseEventFired`` guard somehow
       // misses (e.g. a hard reload).
-      // GA4's ``value`` is what Google's ``purchase`` reference asks for:
-      // the items' price times quantity, without shipping or tax (which
-      // travel in their own parameters). The server-side purchase
-      // (Django ``ga4_mp``) reports the same, so the two agree.
-      const itemsValue = orderItems.value.reduce(
-        (sum, item) => sum + Number(item.price ?? 0) * Number(item.quantity ?? 0),
-        0,
-      )
-      ga4.trackPurchase({
-        transaction_id: transactionId,
-        currency,
-        value: Math.round(itemsValue * 100) / 100,
-        // The VAT the order charged, as the server-side purchase reports it.
-        tax: order.value?.pricingBreakdown?.vatTotal,
-        shipping: Number(shippingPrice.value ?? 0),
-        coupon: order.value?.appliedCouponCodes?.length
-          ? order.value.appliedCouponCodes.join(',')
-          : undefined,
-        items: orderItems.value.map(item => ({
-          item_id: String(item.product?.id ?? ''),
-          quantity: Number(item.quantity ?? 0),
-          price: Number(item.price ?? 0),
-        })),
-      })
+      //
+      // ``customer_type``: Google defines ``new`` as no purchase in the
+      // last 540 days and asks to leave it unset when unsure. Django's
+      // ``Order.is_first_order`` is a lifetime check (account for
+      // signed-in orders, guest-only email for guests), so:
+      // - signed-in + ``isFirstOrder === true`` proves no prior order
+      //   ever, hence definitely ``'new'``;
+      // - signed-in + ``isFirstOrder === false`` has an older order but
+      //   no 540-day cutoff, so leave unset;
+      // - guest (``order.user == null``) cannot rule out an account or
+      //   another email, so leave unset.
+      const customerType = order.value.user != null && order.value.isFirstOrder
+        ? 'new' as const
+        : undefined
+      //
+      // The figures are Django's (``analyticsPurchase``), the ones the
+      // server-side purchase sends: net of VAT and after discounts, VAT in
+      // ``tax`` and shipping net, as Google's ``purchase`` reference asks.
+      // An order without them (its discounts cannot be split) is reported
+      // by neither side.
+      const figures = order.value.analyticsPurchase
+      if (figures) {
+        ga4.trackPurchase({
+          transaction_id: transactionId,
+          currency: figures.currency,
+          value: figures.value,
+          tax: figures.tax,
+          shipping: figures.shipping,
+          coupon: order.value.appliedCouponCodes?.length
+            ? order.value.appliedCouponCodes.join(',')
+            : undefined,
+          ...(customerType ? { customer_type: customerType } : {}),
+          items: purchaseGa4Items(figures, orderItems.value, locale.value),
+        })
+      }
       // Google Ads: the purchase conversion, with the real order value and
       // the order id as transaction_id (Google dedups on it across legs).
       // new_customer is the API's Order.isFirstOrder — computed, as Google
@@ -311,16 +322,37 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     }
   }
 
+  const checkoutErrorFired = ref(false)
+  function tryFireCheckoutError() {
+    if (import.meta.server || checkoutErrorFired.value) return
+    if (!fromCheckout.value || paymentStatus.value !== zPaymentStatusEnum.enum.FAILED) return
+    try {
+      ga4.trackCheckoutError({
+        error_code: paymentStatus.value,
+        step: 'payment_return',
+      })
+      checkoutErrorFired.value = true
+    }
+    catch (pixelErr) {
+      log.warn(
+        'success:ga4CheckoutError',
+        String((pixelErr as Error)?.message ?? pixelErr),
+      )
+    }
+  }
+
   watch(
-    () => [orderNumber.value, isPaid.value],
+    () => [orderNumber.value, isPaid.value, paymentStatus.value],
     () => {
       if (import.meta.server) return
       tryFirePurchaseEvent()
+      tryFireCheckoutError()
     },
   )
 
   onMounted(() => {
     tryFirePurchaseEvent()
+    tryFireCheckoutError()
   })
 
   // Poll order status when coming from a payment provider.

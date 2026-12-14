@@ -1,22 +1,66 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { setTenant } from '~~/test/helpers/tenant'
+import { googleTagIds } from '~/composables/useGoogleTag'
 
-const { gtagMock, scriptGoogleAnalyticsMock } = vi.hoisted(() => {
-  const gtagMock = vi.fn()
+const { gtag, googleTag } = vi.hoisted(() => {
+  const gtag = vi.fn()
   return {
-    gtagMock,
-    scriptGoogleAnalyticsMock: vi.fn(() => ({
-      proxy: { gtag: gtagMock },
-      consent: { update: vi.fn() },
-    })),
+    gtag,
+    googleTag: { gaId: 'G-TEST123456' as string },
   }
 })
-mockNuxtImport('useScriptGoogleAnalytics', () => scriptGoogleAnalyticsMock)
 
-const { useGA4 } = await import('~/composables/useGA4')
+mockNuxtImport('useGoogleTag', () => () => ({
+  gaId: googleTag.gaId,
+  gtag,
+}))
 
-const GA_ID = 'G-GGKMZ8YLNN'
+beforeEach(() => {
+  googleTag.gaId = 'G-TEST123456'
+})
+
+describe('useGA4', () => {
+  it('forwards trackCheckoutError to gtag as checkout_error when provisioned', () => {
+    const ga4 = useGA4()
+
+    ga4.trackCheckoutError({ error_code: 'total_changed', step: 'payment' })
+
+    expect(gtag).toHaveBeenCalledExactlyOnceWith('event', 'checkout_error', {
+      error_code: 'total_changed',
+      step: 'payment',
+    })
+  })
+
+  it('forwards trackAddShippingInfo to gtag as add_shipping_info when provisioned', () => {
+    const ga4 = useGA4()
+
+    ga4.trackAddShippingInfo({
+      currency: 'EUR',
+      value: 50,
+      shipping_tier: 'BOX NOW',
+      items: [{ item_id: '1', item_name: 'Product 1', price: 50, quantity: 1 }],
+    })
+
+    expect(gtag).toHaveBeenCalledExactlyOnceWith('event', 'add_shipping_info', {
+      currency: 'EUR',
+      value: 50,
+      shipping_tier: 'BOX NOW',
+      items: [{ item_id: '1', item_name: 'Product 1', price: 50, quantity: 1 }],
+    })
+  })
+
+  it('short-circuits when the store has no GA4 measurement id', () => {
+    googleTag.gaId = ''
+    const ga4 = useGA4()
+
+    ga4.trackCheckoutError({ error_code: 'FAILED', step: 'payment_return' })
+
+    expect(ga4.isProvisioned).toBe(false)
+    expect(gtag).not.toHaveBeenCalled()
+  })
+})
+
+const GA_ID = 'G-TEST123456'
 const CLIENT_ID = '1234567890.1700000000'
 const SESSION_ID = '1700000123'
 
@@ -27,7 +71,7 @@ function setConsent(given: boolean, ids: string[] = []) {
 }
 
 function stubGtagGet(values: Partial<Record<'client_id' | 'session_id', unknown>>) {
-  gtagMock.mockImplementation((cmd: unknown, target: unknown, field: unknown, cb: unknown) => {
+  gtag.mockImplementation((cmd: unknown, target: unknown, field: unknown, cb: unknown) => {
     if (cmd === 'get' && target === GA_ID && typeof cb === 'function' && (field === 'client_id' || field === 'session_id')) {
       cb(values[field])
     }
@@ -36,7 +80,6 @@ function stubGtagGet(values: Partial<Record<'client_id' | 'session_id', unknown>
 
 describe('useGA4.getClientContext', () => {
   beforeEach(() => {
-    setTenant({ gaTrackingId: GA_ID })
     setConsent(true, ['n', 'analytics_storage', 'ad_user_data', 'ad_personalization'])
   })
 
@@ -56,8 +99,8 @@ describe('useGA4.getClientContext', () => {
       adPersonalization: true,
     })
     expect(zGa4ContextRequest.safeParse(context).success).toBe(true)
-    expect(gtagMock).toHaveBeenCalledWith('get', GA_ID, 'client_id', expect.any(Function))
-    expect(gtagMock).toHaveBeenCalledWith('get', GA_ID, 'session_id', expect.any(Function))
+    expect(gtag).toHaveBeenCalledWith('get', GA_ID, 'client_id', expect.any(Function))
+    expect(gtag).toHaveBeenCalledWith('get', GA_ID, 'session_id', expect.any(Function))
   })
 
   it.each([
@@ -125,7 +168,7 @@ describe('useGA4.getClientContext', () => {
     const context = await useGA4().getClientContext()
 
     expect(context).toBeUndefined()
-    expect(gtagMock).not.toHaveBeenCalled()
+    expect(gtag).not.toHaveBeenCalled()
   })
 
   it('returns undefined without calling gtag when isConsentGiven is false', async () => {
@@ -134,7 +177,7 @@ describe('useGA4.getClientContext', () => {
     const context = await useGA4().getClientContext()
 
     expect(context).toBeUndefined()
-    expect(gtagMock).not.toHaveBeenCalled()
+    expect(gtag).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -142,17 +185,19 @@ describe('useGA4.getClientContext', () => {
     { gaTrackingId: 'G-XXXXXXXXXX', googleAdsConversionId: '' },
     { gaTrackingId: '', googleAdsConversionId: 'AW-18429554292' },
   ])('returns undefined without calling gtag when store has no GA4 id (%j)', async (tenant) => {
-    setTenant(tenant)
+    // The id the real tag reads from this store's ids (a placeholder or an
+    // Ads-only store has none).
+    googleTag.gaId = googleTagIds(tenant).gaId
 
     const context = await useGA4().getClientContext()
 
     expect(context).toBeUndefined()
-    expect(gtagMock).not.toHaveBeenCalled()
+    expect(gtag).not.toHaveBeenCalled()
   })
 
   it('times out after GA4_GET_TIMEOUT_MS when gtag is blocked and never invokes the callback', async () => {
     vi.useFakeTimers()
-    gtagMock.mockImplementation(() => {})
+    gtag.mockImplementation(() => {})
 
     const promise = useGA4().getClientContext()
     await vi.advanceTimersByTimeAsync(GA4_GET_TIMEOUT_MS)
@@ -162,7 +207,7 @@ describe('useGA4.getClientContext', () => {
 
   it('still returns clientId when session_id times out', async () => {
     vi.useFakeTimers()
-    gtagMock.mockImplementation((cmd: unknown, target: unknown, field: unknown, cb: unknown) => {
+    gtag.mockImplementation((cmd: unknown, target: unknown, field: unknown, cb: unknown) => {
       if (cmd === 'get' && target === GA_ID && field === 'client_id' && typeof cb === 'function') {
         cb(CLIENT_ID)
       }

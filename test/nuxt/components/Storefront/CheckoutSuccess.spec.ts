@@ -11,7 +11,7 @@ import { useCartStore } from '~/stores/cart'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 import { makeOrder, makeOrderItem } from '~~/test/fixtures/order'
 import { makeBoxNowLocker, makeBoxNowShipment } from '~~/test/fixtures/boxnow'
-import { fixtureUuid } from '~~/test/fixtures/product'
+import { fixtureUuid, makeProduct } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import payNowSource from '~/components/Order/PayNow.vue?raw'
@@ -56,10 +56,11 @@ const purchases = vi.hoisted(() => ({
   ga4: vi.fn(),
   googleAds: vi.fn(),
 }))
+const ga4CheckoutError = vi.hoisted(() => vi.fn())
 mockNuxtImport('useMetaPixel', () => () => ({ trackPurchase: purchases.meta }))
 mockNuxtImport('useTikTokPixel', () => () => ({ trackCompletePayment: purchases.tiktok }))
 mockNuxtImport('useOpenAIPixel', () => () => ({ trackOrderCreated: purchases.openai }))
-mockNuxtImport('useGA4', () => () => ({ trackPurchase: purchases.ga4 }))
+mockNuxtImport('useGA4', () => () => ({ trackPurchase: purchases.ga4, trackCheckoutError: ga4CheckoutError }))
 mockNuxtImport('useGoogleAds', () => () => ({ trackPurchase: purchases.googleAds }))
 
 const { session } = vi.hoisted(() => ({ session: { loggedIn: false } }))
@@ -295,31 +296,54 @@ describe.each([
       expect(purchases.googleAds).toHaveBeenCalledOnce()
     })
 
-    it('tells GA4 the VAT the order charged, as the server-side purchase does', async () => {
+    it('gives GA4 Django\'s purchase figures, the ones the server-side purchase sends', async () => {
       localStorage.clear()
       route.query = { placed: '1' }
-      serveOrders(order({ payWayKey: 'PAY_ON_DELIVERY', isCollectedOnDelivery: true, pricingBreakdown: { vatTotal: 7.42 } }))
-
-      await mount()
-      await flushPromises()
-
-      expect(purchases.ga4.mock.calls[0]?.[0]).toMatchObject({ tax: 7.42 })
-    })
-
-    it('gives GA4 the items\' value, without shipping or tax, as Google defines a purchase', async () => {
-      localStorage.clear()
-      route.query = { placed: '1' }
+      const figures = {
+        currency: 'EUR',
+        value: 36.61,
+        tax: 9.65,
+        shipping: 3.63,
+        items: [
+          { itemId: '1', itemName: 'Κούπα', quantity: 2, price: 15.24, discount: 3.06 },
+          { itemId: '2', itemName: 'Πετσέτα', quantity: 1, price: 6.13 },
+        ],
+      }
       serveOrders(order({
         payWayKey: 'PAY_ON_DELIVERY',
         isCollectedOnDelivery: true,
-        items: [makeOrderItem({ id: 1, price: 22.7, quantity: 2 }), makeOrderItem({ id: 2, price: 3.15, quantity: 1 })],
-        shippingPrice: 4.5,
+        items: [
+          makeOrderItem({ id: 1, product: makeProduct({ id: 1 }), price: 22.7, quantity: 2 }),
+          makeOrderItem({ id: 2, product: makeProduct({ id: 2 }), price: 7.6, quantity: 1 }),
+        ],
+        analyticsPurchase: figures,
       }))
 
       await mount()
       await flushPromises()
 
-      expect(purchases.ga4.mock.calls[0]?.[0]).toMatchObject({ value: 48.55, shipping: 4.5 })
+      expect(purchases.ga4.mock.calls[0]?.[0]).toMatchObject({
+        currency: 'EUR',
+        value: 36.61,
+        tax: 9.65,
+        shipping: 3.63,
+        items: [
+          expect.objectContaining({ item_id: '1', price: 15.24, discount: 3.06, quantity: 2 }),
+          expect.objectContaining({ item_id: '2', price: 6.13, quantity: 1 }),
+        ],
+      })
+    })
+
+    it('reports no GA4 purchase for an order Django has no figures for, as the server does not', async () => {
+      localStorage.clear()
+      route.query = { placed: '1' }
+      serveOrders(order({ payWayKey: 'PAY_ON_DELIVERY', isCollectedOnDelivery: true, analyticsPurchase: null }))
+
+      await mount()
+      await flushPromises()
+
+      expect(purchases.ga4).not.toHaveBeenCalled()
+      expect(purchases.googleAds).toHaveBeenCalledOnce()
     })
 
     // The Meta event id exists only with ad consent. A shopper who allowed
@@ -351,6 +375,93 @@ describe.each([
       await flushPromises()
 
       expect(Object.values(purchases).map(spy => spy.mock.calls.length)).toEqual([0, 0, 0, 0, 0])
+    })
+
+    it('sends GA4 purchase with shipping, named items, and customer_type="new" only for a signed-in first order', async () => {
+      localStorage.clear()
+      route.query = { placed: '1' }
+      serveOrders(order({
+        user: 7,
+        isFirstOrder: true,
+        payWayKey: 'PAY_ON_DELIVERY',
+        isCollectedOnDelivery: true,
+        shippingPrice: 3,
+        amountDue: 42,
+        items: [makeOrderItem({
+          id: 1,
+          product: makeProduct({ id: 1, brandName: 'Acme' }),
+          productName: 'Πληκτρολόγιο',
+          price: 39,
+          quantity: 1,
+        })],
+        // 39.00 and 3.00 shipping at 24% VAT, as Django reports them.
+        analyticsPurchase: {
+          currency: 'EUR',
+          value: 31.45,
+          tax: 8.13,
+          shipping: 2.42,
+          items: [{ itemId: '1', itemName: 'Πληκτρολόγιο', quantity: 1, price: 31.45 }],
+        },
+      }))
+
+      await mount()
+      await flushPromises()
+
+      expect(purchases.ga4).toHaveBeenCalledExactlyOnceWith({
+        transaction_id: '1001',
+        currency: 'EUR',
+        value: 31.45,
+        tax: 8.13,
+        shipping: 2.42,
+        coupon: undefined,
+        customer_type: 'new',
+        items: [{ item_id: '1', item_name: 'Πληκτρολόγιο', item_brand: 'Acme', price: 31.45, quantity: 1 }],
+      })
+    })
+
+    it.each([
+      ['a guest first order', { user: null, isFirstOrder: true }],
+      ['a signed-in repeat order (no 540-day cutoff)', { user: 7, isFirstOrder: false }],
+    ])('omits customer_type on GA4 purchase for %s', async (_label, overrides) => {
+      localStorage.clear()
+      route.query = { placed: '1' }
+      serveOrders(order({
+        payWayKey: 'PAY_ON_DELIVERY',
+        isCollectedOnDelivery: true,
+        ...overrides,
+      }))
+
+      await mount()
+      await flushPromises()
+
+      expect(purchases.ga4).toHaveBeenCalledOnce()
+      expect(purchases.ga4.mock.calls[0]?.[0]).not.toHaveProperty('customer_type')
+    })
+
+    it('reports GA4 checkout_error once when the provider answers FAILED on a checkout return', async () => {
+      route.query = { session_id: 'cs_test_1' }
+      serveOrders(order({ paymentStatus: 'PENDING' }), order({ paymentStatus: 'FAILED' }))
+
+      await mount()
+      await flushPromises()
+      expect(ga4CheckoutError).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL)
+      await flushPromises()
+
+      expect(ga4CheckoutError).toHaveBeenCalledExactlyOnceWith({
+        error_code: 'FAILED',
+        step: 'payment_return',
+      })
+    })
+
+    it('does not report GA4 checkout_error on a direct revisit of a failed order', async () => {
+      serveOrders(order({ paymentStatus: 'FAILED' }))
+
+      await mount()
+      await flushPromises()
+
+      expect(ga4CheckoutError).not.toHaveBeenCalled()
     })
 
     it('neither polls nor claims a payment state on a direct revisit', async () => {

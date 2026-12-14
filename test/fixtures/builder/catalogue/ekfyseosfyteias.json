@@ -1,5 +1,5 @@
 {
-  "hash": "a3724e8568c2faa1",
+  "hash": "bbb90868332e8f21",
   "blocks": [
     {
       "type": "alert",
@@ -1087,6 +1087,7 @@
                       "/gift-cards",
                       "/loyalty-program",
                       "/feedback",
+                      "/withdrawal",
                       "/account/login",
                       "/account/signup"
                     ]
@@ -2351,6 +2352,7 @@
                       "/gift-cards",
                       "/loyalty-program",
                       "/feedback",
+                      "/withdrawal",
                       "/account/login",
                       "/account/signup"
                     ]
@@ -2749,6 +2751,7 @@
                       "/gift-cards",
                       "/loyalty-program",
                       "/feedback",
+                      "/withdrawal",
                       "/account/login",
                       "/account/signup"
                     ]
@@ -3302,6 +3305,7 @@
                       "/gift-cards",
                       "/loyalty-program",
                       "/feedback",
+                      "/withdrawal",
                       "/account/login",
                       "/account/signup"
                     ]
@@ -3691,6 +3695,7 @@
                       "/gift-cards",
                       "/loyalty-program",
                       "/feedback",
+                      "/withdrawal",
                       "/account/login",
                       "/account/signup"
                     ]
@@ -5478,6 +5483,7 @@
                       "/gift-cards",
                       "/loyalty-program",
                       "/feedback",
+                      "/withdrawal",
                       "/account/login",
                       "/account/signup"
                     ]
@@ -6795,7 +6801,8 @@
     "feedback",
     "home",
     "products",
-    "vision"
+    "vision",
+    "withdrawal"
   ],
   "reservedSegments": [
     "about",
@@ -6835,7 +6842,8 @@
     "terms-of-use",
     "vision",
     "what-is-microlearning",
-    "why-microlearning"
+    "why-microlearning",
+    "withdrawal"
   ],
   "pageSlugPattern": "^[a-z0-9-]+$",
   "icons": [

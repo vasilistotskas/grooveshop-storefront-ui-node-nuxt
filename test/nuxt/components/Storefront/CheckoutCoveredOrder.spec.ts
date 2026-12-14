@@ -58,7 +58,9 @@ mockNuxtImport('useGoogleAds', () => () => ({ trackBeginCheckout: vi.fn(), track
 mockNuxtImport('useGA4', () => () => ({
   getClientContext: vi.fn(() => Promise.resolve(undefined)),
   trackBeginCheckout: vi.fn(),
+  trackAddShippingInfo: vi.fn(),
   trackAddPaymentInfo: vi.fn(),
+  trackCheckoutError: vi.fn(),
 }))
 // The quote the page shows and the order is placed at (its own spec is
 // `useCheckoutQuote.spec.ts`).

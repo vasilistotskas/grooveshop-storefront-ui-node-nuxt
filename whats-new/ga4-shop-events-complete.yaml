@@ -1,0 +1,12 @@
+kind: improved
+area: marketing
+audience: owner
+feature: null
+guide: null
+requires: []
+el:
+  title: Το Google Analytics βλέπει όλη τη διαδρομή της αγοράς
+  body: Κάθε προϊόν έχει πλέον όνομα, καταγράφεται η αποστολή και η πληρωμή, και μια αποτυχημένη αγορά στέλνει το checkout_error. Καταχωρίστε τα error_code και step ως προσαρμοσμένες διαστάσεις για να τα δείτε.
+en:
+  title: Google Analytics sees the whole way to a purchase
+  body: Every product now has a name, the delivery and payment steps are recorded, and a failed purchase sends checkout_error. Register error_code and step as custom dimensions to see them.

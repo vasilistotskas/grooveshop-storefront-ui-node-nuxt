@@ -40,6 +40,7 @@ type GA4EventName
     | 'search'
     | 'sign_up'
     | 'login'
+    | 'checkout_error'
 
 type GA4Payload = Record<string, unknown>
 
@@ -155,6 +156,9 @@ export function useGA4() {
 
   const trackLogin = (data?: GA4LoginData) => gtag('login', data ?? {})
 
+  const trackCheckoutError = (data: GA4CheckoutErrorData) =>
+    gtag('checkout_error', data)
+
   return {
     isProvisioned,
     getClientContext,
@@ -172,5 +176,6 @@ export function useGA4() {
     trackSearch,
     trackSignUp,
     trackLogin,
+    trackCheckoutError,
   }
 }

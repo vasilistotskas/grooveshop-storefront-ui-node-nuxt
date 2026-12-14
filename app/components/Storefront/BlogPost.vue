@@ -4,6 +4,7 @@ const localePath = useLocalePath()
 const { blogAuthorUrl, blogCategoryUrl } = useUrls()
 const img = useMediaStreamImage()
 const { screens } = useImage().options
+const articleEnd = useTemplateRef<HTMLElement>('articleEnd')
 
 const {
   canonicalUrl,
@@ -18,7 +19,7 @@ const {
   blogPostBody,
   relatedPosts,
   relatedPostsStatus,
-} = await useBlogPostPage({ articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH })
+} = await useBlogPostPage({ articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
 
 await useLikedBlogPost(blogPostId)
 
@@ -378,6 +379,10 @@ onReactivated(async () => {
           <LazyBlogArticle
             hydrate-never
             :html="article.html"
+          />
+          <div
+            ref="articleEnd"
+            aria-hidden="true"
           />
         </article>
 

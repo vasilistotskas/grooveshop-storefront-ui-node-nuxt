@@ -11,6 +11,7 @@ import { makeAcsShipment, makeAcsStation, makeAcsTrackingEvent } from '~~/test/f
 import { makeBoxNowLocker, makeBoxNowParcelEvent, makeBoxNowShipment } from '~~/test/fixtures/boxnow'
 import type { OrderDetail } from '~~/shared/openapi/types.gen'
 import { makeOrder, makeOrderItem } from '~~/test/fixtures/order'
+import { makeWithdrawalEligibility } from '~~/test/fixtures/withdrawal'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { failWith } from '~~/test/helpers/api'
 import { inlineCopy } from '~~/test/helpers/inlineCopy'
@@ -79,6 +80,17 @@ describe.each(trees(OrderDetailPage, WebsideOrderDetailPage))('$tree Storefront/
   const reorderLabel = () => defaultOnly
     ? 'Αγόρασέ τα ξανά'
     : inlineCopy('app/components/variants/webside/Storefront/Account/OrderDetail.vue').reorder.cta
+
+  // Art. 11a of Directive 2011/83/EU: the order's own page offers it.
+  it('offers the withdrawal function while something on the order is open to it', async () => {
+    registerEndpoint('/api/orders/3/withdrawal-eligibility', () => makeWithdrawalEligibility())
+    registerEndpoint('/api/orders/3/withdrawals', () => [])
+    clearNuxtData(['order-withdrawal-eligibility:3', 'order-withdrawals:3'])
+
+    const wrapper = await mountPage(C)
+
+    await vi.waitFor(() => expect(button(wrapper, 'Υπαναχώρηση από τη σύμβαση εδώ')).toBeDefined())
+  })
 
   it('reads the order once, in the page\'s language', async () => {
     await mountPage(C)

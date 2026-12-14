@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ref } from 'vue'
 import { mountSuspended, mockComponent, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
@@ -7,6 +7,7 @@ import BlogPost from '~/components/Storefront/BlogPost.vue'
 import WebsideBlogPost from '~/components/variants/webside/Storefront/BlogPost.vue'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { createViewportMock } from '~~/test/helpers/intersection'
 import { makeBlogAuthor, makeBlogPost } from '~~/test/fixtures/blog'
 import { makeBuilderPage, makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { ARTICLE_COLUMN_MAX_WIDTH, WEBSIDE_ARTICLE_COLUMN_MAX_WIDTH } from '~~/shared/utils/html'
@@ -19,6 +20,10 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 mockNuxtImport('useRequestApi', () => () => api)
+
+// The full surface: the cart store takes the pixel while the app boots.
+const { trackBlogRead } = vi.hoisted(() => ({ trackBlogRead: vi.fn() }))
+mockNuxtImport('useMetaPixel', () => () => ({ trackBlogRead }))
 
 // The full surface: the app's auth plugin reads it at boot.
 const session = vi.hoisted(() => ({ loggedIn: false }))
@@ -485,5 +490,56 @@ describe.each([
 
     expect(lines).toHaveLength(1)
     expect(lines[0]).toMatch(/^\S.* · 6 λεπτά ανάγνωσης · Ενημερώθηκε στις \S/)
+  })
+})
+
+/**
+ * Each tree marks where its post's text ends, and nothing else: the read is
+ * `useArticleRead`'s, through `useBlogPostPage`.
+ */
+describe.each([
+  ['default', BlogPost],
+  ['webside', WebsideBlogPost],
+])('BlogPost read event (%s tree)', (_tree, Component) => {
+  const viewport = createViewportMock()
+
+  beforeEach(() => {
+    viewport.reset()
+    vi.stubGlobal('IntersectionObserver', viewport.Observer)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    clearNuxtData()
+    clearCursorState()
+    setTenant({ blogEnabled: true })
+    setTenantFeatures({ blog: true, blogComments: true })
+    api.routes({
+      '/api/blog/posts/7': POST,
+      '/api/blog/categories/2': POST.category,
+      '/api/*': { count: 0, next: null, previous: null, results: [] },
+    })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('sends the read once the end of the text is on screen and the time has passed', async () => {
+    const wrapper = await mountSuspended(Component, { route: false })
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.find('article').text()).toContain('Κείμενο'))
+
+    // Links are observed too (prefetch); the mark is the hidden block.
+    const marks = viewport.observed().filter(element => element.matches('div[aria-hidden="true"]')
+      && wrapper.find('article').element.contains(element))
+    expect(marks).toHaveLength(1)
+    expect(marks[0]!.previousElementSibling!.textContent).toContain('Κείμενο')
+    expect(marks[0]!.nextElementSibling).toBeNull()
+
+    viewport.enter(marks[0]!)
+    await vi.advanceTimersByTimeAsync(BLOG_READ_MIN_TIME_MS)
+
+    expect(trackBlogRead.mock.calls).toEqual([
+      [{ contentName: 'Οδηγός άνοιξης', contentCategory: 'Οδηγοί', contentIds: ['7'] }],
+    ])
+    wrapper.unmount()
   })
 })

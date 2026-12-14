@@ -195,7 +195,7 @@ export async function useProductDetail(productId: string, t: ReturnType<typeof u
         currency: tenantStore.defaultCurrency,
         value: price,
         items: pid
-          ? [{ item_id: pid, item_name: reportedName, price, quantity: 1 }]
+          ? [ga4ItemFromProduct(productData, locale.value, { name: reportedName, price, quantity: 1 })]
           : [],
       })
       viewReported = true

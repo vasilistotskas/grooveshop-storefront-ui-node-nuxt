@@ -116,6 +116,10 @@
       "terms-of-use": {
         "label": "Terms of Use",
         "icon": "i-heroicons-document-text"
+      },
+      "withdrawal": {
+        "label": "Withdrawal",
+        "icon": "i-heroicons-arrow-uturn-left"
       }
     }
   }

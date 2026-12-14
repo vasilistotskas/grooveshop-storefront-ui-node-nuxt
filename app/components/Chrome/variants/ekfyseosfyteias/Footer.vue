@@ -308,6 +308,15 @@ const pages = computed(() =>
         <div class="flex flex-col gap-1">
           <p>© {{ year }} {{ tenantStore.storeName }}</p>
           <MerchantIdentity />
+          <WithdrawalLink
+            class="
+              inline-flex min-h-6 w-fit items-center rounded-sm
+              text-(--fy-on-ink) underline underline-offset-3
+              hover:text-(--fy-on-ink)
+              focus-visible:outline-3 focus-visible:outline-offset-2
+              focus-visible:outline-(--fy-on-ink)
+            "
+          />
         </div>
         <ul class="flex flex-wrap gap-x-5 gap-y-1">
           <li

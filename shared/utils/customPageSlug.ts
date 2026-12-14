@@ -43,6 +43,7 @@ const ROUTE_SEGMENTS: readonly string[] = [
   'vision',
   'what-is-microlearning',
   'why-microlearning',
+  'withdrawal',
   // server/routes and server/api
   'auth',
   'api',

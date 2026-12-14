@@ -49,6 +49,7 @@ export type PageKey
     | 'checkout-success'
     | 'contact'
     | 'feedback'
+    | 'withdrawal'
     | 'brand-page'
     | 'legal'
     | 'info'
@@ -147,6 +148,7 @@ const pageDefaults: Record<PageKey, Component> = {
   'checkout-success': lazy(() => import('~/components/Storefront/CheckoutSuccess.vue')),
   'contact': lazy(() => import('~/components/Storefront/Contact.vue')),
   'feedback': lazy(() => import('~/components/Storefront/Feedback.vue')),
+  'withdrawal': lazy(() => import('~/components/Storefront/Withdrawal.vue')),
   'brand-page': lazy(() => import('~/components/Storefront/BrandPage.vue')),
   'legal': lazy(() => import('~/components/Storefront/Legal.vue')),
   'info': lazy(() => import('~/components/Storefront/Info.vue')),
@@ -257,6 +259,7 @@ const variants: Record<string, Component> = {
   'page:checkout-success@webside': lazy(() => import('~/components/variants/webside/Storefront/CheckoutSuccess.vue')),
   'page:contact@webside': lazy(() => import('~/components/variants/webside/Storefront/Contact.vue')),
   'page:feedback@webside': lazy(() => import('~/components/variants/webside/Storefront/Feedback.vue')),
+  'page:withdrawal@webside': lazy(() => import('~/components/variants/webside/Storefront/Withdrawal.vue')),
   'page:brand-page@webside': lazy(() => import('~/components/variants/webside/Storefront/BrandPage.vue')),
   'page:legal@webside': lazy(() => import('~/components/variants/webside/Storefront/Legal.vue')),
   'page:info@webside': lazy(() => import('~/components/variants/webside/Storefront/Info.vue')),

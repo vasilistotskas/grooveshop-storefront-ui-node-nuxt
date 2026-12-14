@@ -159,6 +159,28 @@ export const zAgentProtocolEnum = z.enum([
 ])
 
 /**
+ * One line of ``analyticsPurchase.items`` (GA4 ``purchase`` shape).
+ */
+export const zAnalyticsPurchaseItem = z.object({
+  itemId: z.string(),
+  itemName: z.string(),
+  quantity: z.int(),
+  price: z.number(),
+  discount: z.number().optional(),
+})
+
+/**
+ * GA4 ``purchase`` figures shared by the storefront tag and server MP.
+ */
+export const zAnalyticsPurchase = z.object({
+  currency: z.string(),
+  value: z.number(),
+  tax: z.number(),
+  shipping: z.number(),
+  items: z.array(zAnalyticsPurchaseItem),
+})
+
+/**
  * A serializer that refuses a key it does not declare.
  */
 export const zAnnouncementBarOverride = z.object({
@@ -1621,25 +1643,6 @@ export const zGiftCard = z.object({
   createdAt: z.iso.datetime({ offset: true }).readonly(),
 })
 
-/**
- * The shopper's Google Ads click identifier and ad consent: the click id
- * the storefront read from the landing URL and kept with ad consent, as
- * Google's "capture and store the GCLID" guide describes.
- *
- * Refused when malformed, never trimmed or repaired: a wrong click id would
- * credit a click that never happened. The storefront sends the object only
- * for a shopper who accepted advertising cookies. Where more than one click
- * id arrives, the server sends the first of ``gclid``, ``gbraid``,
- * ``wbraid`` (``google_ads_dm.services``): a click carries one.
- */
-export const zGoogleAdsContextRequest = z.object({
-  gclid: z.string().min(1).max(512).regex(/^[A-Za-z0-9_-]{1,512}(?!\n)$/).optional(),
-  gbraid: z.string().min(1).max(512).regex(/^[A-Za-z0-9_-]{1,512}(?!\n)$/).optional(),
-  wbraid: z.string().min(1).max(512).regex(/^[A-Za-z0-9_-]{1,512}(?!\n)$/).optional(),
-  adUserData: z.boolean(),
-  adPersonalization: z.boolean(),
-})
-
 export const zHealthCheckResponse = z.object({
   database: z.boolean(),
   redis: z.boolean(),
@@ -2164,6 +2167,59 @@ export const zOrderTrackingItem = z.object({
   sku: z.string().readonly(),
   quantity: z.int().readonly(),
   totalPrice: z.number().gt(-1000000000).lt(1000000000).readonly(),
+})
+
+export const zOrderWithdrawalLine = z.object({
+  item: z.int().readonly(),
+  name: z.string().readonly(),
+  quantity: z.int().readonly(),
+})
+
+export const zOrderWithdrawalLineRequestRequest = z.object({
+  item: z.int().gte(1),
+  quantity: z.int().gte(1),
+})
+
+export const zOrderWithdrawalCreateRequest = z.object({
+  orderId: z.int().gte(1),
+  email: z.email().min(1).max(255).optional(),
+  key: z.uuid(),
+  fullName: z.string().min(1).max(255),
+  lines: z.array(zOrderWithdrawalLineRequestRequest),
+  reason: z.string().max(1000).optional().default(''),
+})
+
+export const zOrderWithdrawalLookupRequest = z.object({
+  orderId: z.int().gte(1),
+  email: z.email().min(1).max(255),
+})
+
+/**
+ * * `submitted` - Υποβλήθηκε
+ * * `accepted` - Έγινε δεκτή
+ * * `rejected` - Απορρίφθηκε
+ * * `refunded` - Επιστράφηκαν τα χρήματα
+ */
+export const zOrderWithdrawalStatusEnum = z.enum([
+  'submitted',
+  'accepted',
+  'rejected',
+  'refunded',
+])
+
+/**
+ * A statement as its sender reads it: no staff note.
+ */
+export const zOrderWithdrawal = z.object({
+  id: z.int().readonly(),
+  orderId: z.int().readonly(),
+  fullName: z.string().readonly(),
+  email: z.email().readonly(),
+  reason: z.string().readonly(),
+  status: zOrderWithdrawalStatusEnum,
+  statusDisplay: z.string().readonly(),
+  submittedAt: z.iso.datetime({ offset: true }).readonly(),
+  lines: z.array(zOrderWithdrawalLine).readonly(),
 })
 
 export const zOrderWriteRequest = z.object({
@@ -3818,6 +3874,7 @@ export const zRegion = z.object({
   }),
   alpha: z.string().max(10),
   country: z.string(),
+  postcodePrefixes: z.array(z.string().max(10)).readonly(),
   sortOrder: z.int().readonly().nullable(),
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   updatedAt: z.iso.datetime({ offset: true }).readonly(),
@@ -3851,6 +3908,7 @@ export const zRegionDetail = z.object({
   }),
   alpha: z.string().max(10),
   country: z.string(),
+  postcodePrefixes: z.array(z.string().max(10)).readonly(),
   sortOrder: z.int().readonly().nullable(),
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   updatedAt: z.iso.datetime({ offset: true }).readonly(),
@@ -6701,6 +6759,7 @@ export const zOrderDetail = z.object({
   paymentDecidedBy: z.iso.datetime({ offset: true }).readonly().nullable(),
   paymentAwaitsReview: z.boolean().readonly(),
   agentCheckout: z.uuid().readonly().nullable(),
+  analyticsPurchase: zAnalyticsPurchase.nullable(),
 })
 
 export const zPaginatedBoxNowLockerList = z.object({
@@ -7595,6 +7654,22 @@ export const zWhatsNewSummary = z.object({
 })
 
 /**
+ * One order line with units still open to a withdrawal
+ * (``order.withdrawals.service.WithdrawableLine``). Nothing else of the
+ * order: the public form answers with no more than it needs.
+ */
+export const zWithdrawableLine = z.object({
+  item: z.int(),
+  name: z.string(),
+  quantity: z.int(),
+})
+
+export const zOrderWithdrawalEligibility = z.object({
+  deadline: z.iso.date().nullable(),
+  lines: z.array(zWithdrawableLine),
+})
+
+/**
  * Serializer for zero-result query analytics.
  */
 export const zZeroResultQuery = z.object({
@@ -8170,7 +8245,6 @@ export const zOrderCreateFromCartRequestWritable = z.object({
   expectedCartDigest: z.string().min(1).max(64),
   meta: z.record(z.string(), z.unknown()).nullish(),
   ga4: zGa4ContextRequest.optional(),
-  googleAds: zGoogleAdsContextRequest.optional(),
   agentCheckout: z.uuid().optional(),
   attribution: zOrderAttributionInputRequest.optional(),
   termsAccepted: z.boolean(),
@@ -14875,6 +14949,24 @@ export const zUpdateOrderStatusPath = z.object({
 
 export const zUpdateOrderStatusResponse = zOrderDetail
 
+export const zRetrieveOrderWithdrawalEligibilityPath = z.object({
+  id: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]),
+})
+
+export const zRetrieveOrderWithdrawalEligibilityResponse = zOrderWithdrawalEligibility
+
+export const zListOrderWithdrawalsPath = z.object({
+  id: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]),
+})
+
+export const zListOrderWithdrawalsResponse = z.array(zOrderWithdrawal)
+
 export const zLookupOrderBody = zOrderLookupRequest
 
 export const zLookupOrderHeaders = z.object({
@@ -15149,6 +15241,14 @@ export const zVivaReturnLookupQuery = z.object({
 })
 
 export const zVivaReturnLookupResponse2 = zVivaReturnLookupResponse
+
+export const zCreateOrderWithdrawalBody = zOrderWithdrawalCreateRequest
+
+export const zCreateOrderWithdrawalResponse = zOrderWithdrawal
+
+export const zLookupOrderWithdrawalBody = zOrderWithdrawalLookupRequest
+
+export const zLookupOrderWithdrawalResponse = zOrderWithdrawalEligibility
 
 export const zListPayWayQuery = z.object({
   active: z.union([

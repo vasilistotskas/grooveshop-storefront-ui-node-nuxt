@@ -223,8 +223,8 @@ describe('Storefront/Cart', () => {
         currency: 'EUR',
         value: 70,
         items: [
-          { item_id: '1', quantity: 1, price: 30 },
-          { item_id: '2', quantity: 1, price: 40 },
+          { item_id: '1', item_name: 'Προϊόν 1', quantity: 1, price: 30 },
+          { item_id: '2', item_name: 'Προϊόν 2', quantity: 1, price: 40 },
         ],
       })
 
