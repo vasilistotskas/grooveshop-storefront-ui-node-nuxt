@@ -51,7 +51,7 @@ describe('useGoogleAdsClickId', () => {
     expect(useGoogleAdsClickId().getContext()).toBeUndefined()
   })
 
-  it.each([
+  it.each<{ label: string, query: Record<string, string> }>([
     { label: 'absent', query: { gclid: 'valid_1' } },
     { label: 'empty', query: { gclid: 'valid_2', gclsrc: '' } },
     { label: 'aw', query: { gclid: 'valid_3', gclsrc: 'aw' } },
