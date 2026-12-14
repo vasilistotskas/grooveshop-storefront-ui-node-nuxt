@@ -180,7 +180,6 @@ const sidebarCtaDisabled = computed(() =>
 const showSidebarCta = computed(() => !awaitsOnlinePayment.value)
 
 const onSidebarCta = async () => {
-  if (currentStep.value === 2 && isSubmitting.value) return
   await stepRef.value?.submit()
 }
 

@@ -491,13 +491,10 @@ describe('Place order (webside)', () => {
     expect(submit).toHaveBeenCalledTimes(1)
   })
 
-  it('does nothing while an order is already being placed', async () => {
+  it('locks the order button while an order is already being placed', async () => {
     const wrapper = await mountOnStep(2, { submitting: true })
 
-    await cta(wrapper).trigger('click')
-    await flushPromises()
-
-    expect(submit).not.toHaveBeenCalled()
+    expect(cta(wrapper).attributes('disabled')).toBeDefined()
   })
 })
 
