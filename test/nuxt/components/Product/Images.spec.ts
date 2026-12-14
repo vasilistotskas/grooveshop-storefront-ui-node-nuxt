@@ -1,4 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { nextTick } from 'vue'
+import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
+import { el as uiLocale } from '@nuxt/ui/locale'
 import type { Window as HappyDOMWindow } from 'happy-dom'
 import { mountSuspended, mockComponent, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
@@ -18,6 +20,41 @@ mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 mockNuxtImport('useRequestApi', () => () => api)
 mockComponent('UTooltip', { template: '<div><slot /></div>' })
+
+// happy-dom cannot measure slides, so Embla finds no snap points and Nuxt
+// UI's carousel draws no dots. A case that reads them sets `engine.create`,
+// which then stands in for Embla under every real `UCarousel`, one each.
+const { engine } = vi.hoisted(() => ({ engine: { create: undefined as (() => object) | undefined } }))
+vi.mock('embla-carousel-vue', async (importOriginal) => {
+  const { shallowRef } = await import('vue')
+  const { default: useEmblaCarousel } = await importOriginal<typeof import('embla-carousel-vue')>()
+  return {
+    default: (...args: Parameters<typeof useEmblaCarousel>) =>
+      engine.create ? [shallowRef(), shallowRef(engine.create())] : useEmblaCarousel(...args),
+  }
+})
+
+/** What `UCarousel` calls on Embla, over `count` slides one snap each. */
+function fakeEmbla(count: number) {
+  let current = 0
+  const listeners = new Map<string, Array<(api: unknown) => void>>()
+  const api = {
+    emit: (event: string) => listeners.get(event)?.forEach(listener => listener(api)),
+    on: (event: string, listener: (api: unknown) => void) => listeners.set(event, [...listeners.get(event) ?? [], listener]),
+    off: () => {},
+    reInit: () => {},
+    plugins: () => ({}),
+    scrollSnapList: () => Array.from({ length: count }, (_, index) => index / count),
+    selectedScrollSnap: () => current,
+    canScrollPrev: () => current > 0,
+    canScrollNext: () => current < count - 1,
+    scrollTo: vi.fn((index: number, _jump?: boolean) => {
+      current = index
+      api.emit('select')
+    }),
+  }
+  return api
+}
 
 const badgeOf = async (overrides: Parameters<typeof makeProduct>[0]) => {
   const wrapper = await mountSuspended(ProductImages, {
@@ -112,8 +149,8 @@ describe.each(trees(ProductImages, WebsideProductImages))('$tree Product/Images 
 
 /**
  * The default gallery's position on a phone: plain marks, not buttons. Nuxt
- * UI's carousel dots are 6px buttons 6px apart, which no finger can hit
- * (`product-page-targets.spec.ts` keeps them out). The marks are hidden from
+ * UI's carousel dots are 12px buttons, which no finger can hit
+ * (`product-page-targets.spec.ts` allows them only sized up). The marks are hidden from
  * assistive technology, which reads the position as words in each
  * photograph; swiping, the thumbnails and the zoom viewer move between them.
  */
@@ -222,59 +259,73 @@ describe('webside Product/Images phone gallery', () => {
     }
   }
 
+  /** A long gallery: more dots than one row of a 393px screen holds. */
+  const COUNT = 15
+
   beforeEach(() => {
     clearNuxtData()
     api.routes({
-      '/api/products/5/images': [1, 2, 3].map(id => ({ id, isMain: id === 1, mainImagePath: `media/uploads/products/${id}.png` })),
+      '/api/products/5/images': Array.from({ length: COUNT }, (_, i) => ({ id: i + 1, isMain: i === 0, mainImagePath: `media/uploads/products/${i + 1}.png` })),
     })
   })
 
-  it('renders no thumbnail strip below sm, renders accessible dots, and moves to each image on click', async () => {
-    const scrollTo = vi.fn()
-    const carouselStub = {
-      props: ['items'],
-      setup(_props: unknown, { expose }: { expose: (exposed: Record<string, unknown>) => void }) {
-        let current = 0
-        expose({
-          emblaApi: {
-            scrollTo: (index: number, jump?: boolean) => {
-              current = index
-              scrollTo(index, jump)
-            },
-            selectedScrollSnap: () => current,
-          },
-        })
-      },
-      template: '<div><template v-for="(item, index) in items" :key="index"><slot :item="item" :index="index" /></template></div>',
-    }
+  async function mountPhoneGallery() {
+    engine.create = () => fakeEmbla(COUNT)
+    onTestFinished(() => {
+      engine.create = undefined
+    })
+    const wrapper = await mountSuspended(WebsideProductImages, {
+      props: { product: makeProduct({ id: 5 }), productName: 'Προϊόν 5' },
+      global: { stubs: { ImgWithFallback: true } },
+      route: false,
+      attachTo: document.body,
+    })
+    await flushPromises()
+    const gallery = wrapper.findComponent({ name: 'UCarousel' })
+    const embla = (gallery.vm as unknown as { emblaApi: ReturnType<typeof fakeEmbla> }).emblaApi
+    // Embla announces itself after mounting; the carousel reads its snaps then.
+    embla.emit('init')
+    await nextTick()
+    const tabs = () => wrapper.get('[role="tablist"]').findAll('[role="tab"]')
+    const selected = () => tabs().flatMap((tab, i) => tab.attributes('aria-selected') === 'true' ? [i + 1] : [])
+    return { wrapper, embla, tabs, selected }
+  }
 
+  it('draws no thumbnail strip, and a labelled tab per photograph that moves to it', async () => {
     await atViewportWidth(393, async () => {
-      const wrapper = await mountSuspended(WebsideProductImages, {
-        props: { product: makeProduct({ id: 5 }), productName: 'Προϊόν 5' },
-        global: { stubs: { ImgWithFallback: true, UCarousel: carouselStub } },
-        route: false,
+      const { wrapper, embla, tabs, selected } = await mountPhoneGallery()
+
+      expect(wrapper.findAll('button[aria-pressed]')).toHaveLength(0)
+      expect(wrapper.get('[role="tablist"]').attributes('aria-label')).toBe(uiLocale.messages.carousel.dots)
+      expect(tabs().map(tab => tab.attributes('aria-label'))).toEqual(
+        Array.from({ length: COUNT }, (_, i) => uiLocale.messages.carousel.goto.replace('{slide}', String(i + 1))),
+      )
+      expect(selected()).toEqual([1])
+
+      await tabs()[11]!.trigger('click')
+      expect(embla.scrollTo.mock.calls).toEqual([[11]])
+      expect(selected()).toEqual([12])
+      wrapper.unmount()
+    })
+  })
+
+  it('jumps to the photograph the zoom viewer was left on', async () => {
+    const viewerT = inlineT('app/components/variants/webside/Product/ImageModal.vue')
+    await atViewportWidth(393, async () => {
+      const { wrapper, embla, selected } = await mountPhoneGallery()
+
+      const slide = wrapper.findAll('button').find(button => button.text().includes(galleryT('viewFullscreen')))!
+      await slide.trigger('click')
+      const thumb = await vi.waitFor(() => {
+        const found = document.body.querySelector<HTMLButtonElement>(`[role="dialog"] [aria-label="${viewerT('viewImage', { number: 3 })}"]`)
+        if (!found) throw new Error('the viewer has not opened')
+        return found
       })
+      thumb.click()
       await flushPromises()
 
-      // Thumbnail strip is not rendered below sm.
-      expect(wrapper.findAll('button[aria-pressed]')).toHaveLength(0)
-
-      // Position dots are rendered, each a button with an accessible name.
-      const dots = wrapper.get('[data-slot="dots"]').findAll('button')
-      expect(dots.map(dot => dot.attributes('aria-label'))).toEqual([
-        galleryT('selectImage', { number: 1 }),
-        galleryT('selectImage', { number: 2 }),
-        galleryT('selectImage', { number: 3 }),
-      ])
-      expect(dots.map(dot => dot.attributes('aria-current'))).toEqual(['true', undefined, undefined])
-
-      await dots[1]!.trigger('click')
-      expect(dots.map(dot => dot.attributes('aria-current'))).toEqual([undefined, 'true', undefined])
-      expect(scrollTo).toHaveBeenCalledWith(1, undefined)
-
-      await dots[2]!.trigger('click')
-      expect(dots.map(dot => dot.attributes('aria-current'))).toEqual([undefined, undefined, 'true'])
-      expect(scrollTo).toHaveBeenCalledWith(2, undefined)
+      expect(embla.scrollTo).toHaveBeenLastCalledWith(2, true)
+      expect(selected()).toEqual([3])
       wrapper.unmount()
     })
   })
@@ -288,8 +339,8 @@ describe('webside Product/Images phone gallery', () => {
       })
       await flushPromises()
 
-      expect(wrapper.find('[data-slot="dots"]').exists()).toBe(false)
-      expect(wrapper.findAll('button[aria-pressed]')).toHaveLength(3)
+      expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+      expect(wrapper.findAll('button[aria-pressed]')).toHaveLength(COUNT)
       wrapper.unmount()
     })
   })

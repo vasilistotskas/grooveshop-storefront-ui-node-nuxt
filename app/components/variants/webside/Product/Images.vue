@@ -73,14 +73,37 @@ const hasMultipleImages = computed(() => slides.value.length > 1)
       }"
     >
       <template v-if="isMobile && hasMultipleImages">
+        <!-- Each dot is a 28px button around an 8px mark (a 20px pill for
+             the photograph shown), in a pill that wraps for a long
+             gallery. The theme's own hit area (`after:`) would overlap
+             the neighbouring dot's, so it is off. -->
         <UCarousel
           ref="carousel"
           v-slot="{ item, index }"
           :items="slides"
           :aria-label="t('gallery')"
+          dots
           :ui="{
             container: 'ms-0',
             item: 'ps-0',
+            dots: `
+              bottom-2 z-10 mx-auto w-fit max-w-[calc(100%-1rem)] gap-1
+              rounded-[1.125rem] bg-white/80 px-2 py-1 backdrop-blur-sm
+              dark:bg-gray-900/80
+            `,
+            dot: `
+              flex size-7 items-center justify-center bg-transparent
+              before:size-2 before:rounded-full before:bg-neutral-900/35
+              before:transition-all before:duration-200
+              after:hidden
+              focus-visible:outline-2 focus-visible:outline-primary
+              data-[state=active]:bg-transparent
+              data-[state=active]:before:w-5
+              data-[state=active]:before:bg-neutral-900
+              motion-reduce:before:transition-none
+              dark:before:bg-white/40
+              dark:data-[state=active]:before:bg-white
+            `,
           }"
           @select="(index: number) => { selectedIndex = index }"
         >
@@ -122,46 +145,6 @@ const hasMultipleImages = computed(() => slides.value.length > 1)
             sm:top-3 sm:right-3
           "
         />
-
-        <div
-          data-slot="dots"
-          class="absolute inset-x-0 bottom-2 z-10 flex justify-center"
-        >
-          <div
-            class="
-              flex items-center gap-1 rounded-full bg-white/80 px-2 py-1
-              backdrop-blur-sm
-              dark:bg-gray-900/80
-            "
-          >
-            <button
-              v-for="(image, index) in slides"
-              :key="image.id"
-              type="button"
-              :aria-label="t('selectImage', { number: index + 1 })"
-              :aria-current="selectedIndex === index ? 'true' : undefined"
-              class="
-                flex size-7 cursor-pointer items-center justify-center
-                rounded-full
-                focus-visible:outline-2 focus-visible:outline-primary
-              "
-              @click="selectImage(index)"
-            >
-              <span
-                class="block h-2 rounded-full transition-all duration-200"
-                :class="selectedIndex === index
-                  ? `
-                    w-5 bg-neutral-900
-                    dark:bg-white
-                  `
-                  : `
-                    w-2 bg-neutral-900/35
-                    dark:bg-white/40
-                  `"
-              />
-            </button>
-          </div>
-        </div>
       </template>
 
       <UTooltip v-else :text="t('viewFullscreen')" :delay-duration="500">
