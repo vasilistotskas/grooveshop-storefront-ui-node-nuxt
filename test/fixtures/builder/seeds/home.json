@@ -135,10 +135,19 @@
         "settings": {}
       },
       "00000000-0000-4000-8000-5eed00000011": {
-        "type": "faq@2",
+        "type": "faq@3",
         "settings": {
           "surface": "muted"
-        }
+        },
+        "blocks": {
+          "00000000-0000-4000-8000-5eed00000011-contactButton": {
+            "type": "button@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "00000000-0000-4000-8000-5eed00000011-contactButton"
+        ]
       }
     },
     "order": [

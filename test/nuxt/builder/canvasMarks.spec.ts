@@ -33,6 +33,7 @@ const FILL: Record<string, Record<string, unknown>> = {
   image: { image: picture },
   gallery_image: { image: picture, caption: 'Λεζάντα' },
   hero_slide: { heading: 'Τίτλος' },
+  contact_panel: { heading: 'Επικοινωνία' },
   features_grid: { prompt: { title: 'Δεν το βρήκες;' } },
   trust_badge: { label: 'Εγγύηση', icon: 'i-lucide-shield-check' },
   testimonial: { name: 'Μαρία', text: 'Υπέροχη εξυπηρέτηση' },

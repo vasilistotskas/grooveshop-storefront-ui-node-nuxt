@@ -5,7 +5,7 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * The sage contact band: the phone as the headline, the email under it,
  * the address and the hours beside, and one button to the contact page.
  *
- * Nothing but the copy is a prop. The phone and email are the merchant's
+ * Nothing but the copy and the button is a prop. The phone and email are the merchant's
  * published identity (what `Contact/MethodsCard` prints), the address is
  * the first of the store's public offices (`STORE_OFFICES`, what the
  * footer prints) and the hours are the `BUSINESS_HOURS` setting, so the
@@ -13,6 +13,10 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * left out, with its label. `eyebrow`, `heading`, `body` and `hint` are
  * the section's own copy. `subjects` and `responseTime` belong to the
  * form variant and are not read.
+ *
+ * The button to the contact page is the `primaryButton` part
+ * (`useButtonElement`): the ink link with an arrow while the merchant
+ * chooses no colour, style, size or icon, as `MediaText` draws its own.
  *
  * Consecutive days with the same hours print as one range ("Δευτέρα –
  * Παρασκευή"), and a closed day prints nothing.
@@ -26,6 +30,8 @@ const props = defineProps<{
   heading?: string
   body?: string
   hint?: string
+  /** The `button` part (`contact_panel`'s `static`). */
+  primaryButton?: ButtonElementProps
 }>()
 
 const { t } = useStoreI18n('components/PageSection/variants/ekfyseosfyteias/ContactPanel')
@@ -33,6 +39,16 @@ const localePath = useLocalePath()
 const { identity } = useMerchantIdentity()
 const { offices } = useStoreOffices()
 const { schedule } = useBusinessHours()
+const buttonElement = useButtonElement()
+
+const write = computed(() => buttonElement(
+  props.primaryButton,
+  { color: 'neutral', variant: 'solid', size: 'xl' },
+  { label: t('write'), to: localePath('contact') },
+))
+
+/** The tenant's own link: the merchant chose neither colour, style, size nor icon. */
+const ownLink = computed(() => !!write.value && write.value.ownLook && write.value.ownSize && !write.value.icon)
 
 const phone = computed(() => identity.value?.phone?.trim() ?? '')
 const email = computed(() => identity.value?.email?.trim() ?? '')
@@ -178,12 +194,24 @@ const hasContent = computed(
         </p>
 
         <PageSectionVariantsEkfyseosfyteiasLink
-          :to="localePath('contact')"
+          v-if="write && ownLink"
+          v-bind="write.mark"
+          :to="write.to"
           look="ink"
           arrow
         >
-          {{ t('write') }}
+          {{ write.label }}
         </PageSectionVariantsEkfyseosfyteiasLink>
+        <UButton
+          v-else-if="write"
+          v-bind="write.mark"
+          :to="write.to"
+          :label="write.label"
+          :color="write.color"
+          :variant="write.variant"
+          :size="write.size"
+          :icon="write.icon"
+        />
       </div>
     </div>
   </section>

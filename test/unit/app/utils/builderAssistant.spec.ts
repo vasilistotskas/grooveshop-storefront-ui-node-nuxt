@@ -4,6 +4,7 @@ import { defineBlock } from '~~/shared/builder/defineBlock'
 import { builderField } from '~~/shared/builder/fields'
 import { parseDocument } from '~~/shared/builder/document'
 import { BUILDER_DOCUMENT_NODE_ID } from '~~/shared/constants/builder'
+import { staticChildId } from '~~/shared/builder/staticParts'
 import { builderEditorBlocks } from '~/utils/builderEditorBlocks'
 import {
   applyBuilderAssistantChanges,
@@ -17,6 +18,7 @@ import {
   builderAssistantRenewalDate,
   builderAssistantSliceDisplay,
   builderAssistantSnapshot,
+  builderAssistantWithDependents,
 } from '~/utils/builderAssistant'
 import { builderDocumentNodes, insertNode, removeNode, setNodeSetting } from '~/utils/builderWorkingCopy'
 import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
@@ -209,6 +211,88 @@ describe('the changes between the person\'s copy and the assistant\'s', () => {
     expect(builderAssistantChanges(current, proposed).map(change => change.id)).toEqual(['moved:q2'])
   })
 
+  describe('a section\'s static parts', () => {
+    /** A page with a FAQ as its block holds it now: a question and its contact part. */
+    const withParts = (): BuilderWorkingCopy => {
+      const current = page()
+      current.draft.sections.list = node('faq@3', { heading: 'Ερωτήσεις' }, {
+        q1: node('faq_item@1', { question: 'Α;' }),
+        [staticChildId('list', 'contactButton')]: node('button@1', {}),
+      })
+      return current
+    }
+    const part = staticChildId('list', 'contactButton')
+
+    it('never takes a part out of a section that stays', () => {
+      const current = withParts()
+      const proposed = structuredClone(current)
+      const { [part]: _dropped, ...questions } = proposed.draft.sections.list!.blocks!
+      proposed.draft.sections.list!.blocks = questions
+      proposed.draft.sections.list!.blockOrder = ['q1']
+
+      expect(builderAssistantChanges(current, proposed)).toEqual([])
+    })
+
+    it('still names what happens to a part of a section that stays: its text, its hiding', () => {
+      const current = withParts()
+      const proposed = structuredClone(current)
+      proposed.draft.sections.list!.blocks![part] = { ...node('button@1', { label: 'Γράψε μας' }), disabled: true }
+
+      expect(builderAssistantChanges(current, proposed).map(change => change.id)).toEqual([`setting:${part}:label`, `visibility:${part}`])
+    })
+
+    it('makes a section\'s parts with the section: they are no changes of their own', () => {
+      const current = withParts()
+      const proposed = structuredClone(current)
+      const extra = staticChildId('extra', 'contactButton')
+      proposed.draft.sections.extra = node('faq@3', { heading: 'Νέο' }, { [extra]: { ...node('button@1', { label: 'Γράψε μας' }), disabled: true } })
+      proposed.draft.order = [...proposed.draft.order, 'extra']
+      proposed.i18n.en = { ...proposed.i18n.en, [extra]: { '/label': 'Write to us' } }
+
+      const changes = builderAssistantChanges(current, proposed)
+      expect(changes.map(change => change.id)).toEqual(['added:extra'])
+
+      const kept = applyBuilderAssistantChanges(current, proposed, changes)
+      expect(kept.draft.sections.extra!.blockOrder).toEqual([extra])
+      expect(kept.draft.sections.extra!.blocks![extra]).toEqual({ ...node('button@1', { label: 'Γράψε μας' }), disabled: true })
+      expect(kept.i18n.en![extra]).toEqual({ '/label': 'Write to us' })
+    })
+  })
+
+  describe('an open slot of an added section', () => {
+    const extras = staticChildId('extra', 'extras')
+    /** A new banner whose `extras` part holds a button of its own, which has a translation. */
+    const withNewBanner = (): BuilderWorkingCopy => {
+      const proposed = structuredClone(page())
+      proposed.draft.sections.extra = node('cta_banner@5', { heading: 'Νέο' }, { [extras]: node('element_group@1', {}, { x: node('button@1', { label: 'Αγορά' }) }) })
+      proposed.draft.order = [...proposed.draft.order, 'extra']
+      proposed.i18n.en = { ...proposed.i18n.en, x: { '/label': 'Buy' } }
+      return proposed
+    }
+
+    it('offers the button as a change that waits for the section, through the part', () => {
+      const changes = builderAssistantChanges(page(), withNewBanner())
+      const button = changes.find(change => change.id === 'added:x')!
+
+      expect(changes.map(change => change.id)).toContain('added:extra')
+      expect(builderAssistantNeeds(button, changes)?.id).toBe('added:extra')
+      expect(builderAssistantNeeds(button, changes.filter(change => change.id !== 'added:extra'))).toBeUndefined()
+    })
+
+    it('makes the part empty with the section and brings only the buttons that are kept, with their translations', () => {
+      const proposed = withNewBanner()
+      const changes = builderAssistantChanges(page(), proposed)
+
+      const declined = applyBuilderAssistantChanges(page(), proposed, changes.filter(change => change.id !== 'added:x'))
+      expect(declined.draft.sections.extra!.blocks![extras]!.blockOrder ?? []).toEqual([])
+      expect(declined.i18n.en!.x).toBeUndefined()
+
+      const kept = applyBuilderAssistantChanges(page(), proposed, changes)
+      expect(kept.draft.sections.extra!.blocks![extras]!.blockOrder).toEqual(['x'])
+      expect(kept.i18n.en!.x).toEqual({ '/label': 'Buy' })
+    })
+  })
+
   it('lists the nodes the changes touch, for the preview to outline', () => {
     const current = page()
     const proposed = structuredClone(current)
@@ -314,6 +398,19 @@ describe('what a change waits for', () => {
     expect(builderAssistantNeeds(byId('setting:hero:heading'), changes)).toBeUndefined()
     // Once the addition is kept it is no longer among the changes, and nothing is waited for.
     expect(builderAssistantNeeds(byId('moved:q1'), changes.filter(change => change.id !== 'added:extra'))).toBeUndefined()
+  })
+
+  it('goes with an addition that is let go of: what is put under it, and what is put under that', () => {
+    const base = page()
+    const proposed = structuredClone(base)
+    proposed.draft.sections.extra = node('faq@1', { heading: 'Νέο' }, { g: node('faq_item@1', { question: 'Νέα;' }, { c: node('faq_item@1', { question: 'Β;' }) }) })
+    proposed.draft.order = [...proposed.draft.order, 'extra']
+    proposed.draft.sections.hero!.settings.heading = 'Άλλος'
+    const changes = builderAssistantChanges(base, proposed)
+
+    expect(builderAssistantWithDependents(['added:extra'], changes).toSorted()).toEqual(['added:c', 'added:extra', 'added:g'])
+    expect(builderAssistantWithDependents(['added:g'], changes).toSorted()).toEqual(['added:c', 'added:g'])
+    expect(builderAssistantWithDependents(['setting:hero:heading'], changes)).toEqual(['setting:hero:heading'])
   })
 })
 
@@ -498,9 +595,11 @@ describe('keeping any subset of the changes', () => {
   const sec = defineBlock({ type: 'sec', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: textSchema, translatable: ['/t'], children: { allowed: ['group', 'item'], maxDepth: 2 } })
   const group = defineBlock({ type: 'group', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: textSchema, translatable: ['/t'], children: { allowed: ['group', 'item'] } })
   const item = defineBlock({ type: 'item', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: textSchema, translatable: ['/t'] })
-  const registry = new Map<string, BlockDefinition>([sec, group, item].map(block => [block.type, block]))
+  /** A section with an open slot: its static `extras` part is a group that holds items. */
+  const slotted = defineBlock({ type: 'slotted', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: textSchema, translatable: ['/t'], static: { extras: 'group' } })
+  const registry = new Map<string, BlockDefinition>([sec, group, item, slotted].map(block => [block.type, block]))
 
-  const n = (type: 'sec' | 'group' | 'item', t: string, children?: Record<string, BuilderNode>, extra: Partial<BuilderNode> = {}): BuilderNode => ({
+  const n = (type: 'sec' | 'group' | 'item' | 'slotted', t: string, children?: Record<string, BuilderNode>, extra: Partial<BuilderNode> = {}): BuilderNode => ({
     type: `${type}@1`,
     settings: { t },
     ...(children && { blocks: children, blockOrder: Object.keys(children) }),
@@ -612,6 +711,14 @@ describe('keeping any subset of the changes', () => {
       proposed: copyOf({ a: n('sec', 'A', { q1: n('item', 'Q1'), x: n('item', 'X') }) }),
     },
     {
+      name: 'a new section with an open slot holding a new item and an item moved in from another section',
+      base: copyOf({ a: n('sec', 'A', { m: n('item', 'M'), q: n('item', 'Q') }) }, { en: { m: { '/t': 'M-en' } } }),
+      proposed: copyOf(
+        { a: n('sec', 'A', { q: n('item', 'Q') }), extra: n('slotted', 'Extra', { [staticChildId('extra', 'extras')]: n('group', 'Extras', { m: n('item', 'M'), w: n('item', 'W') }) }) },
+        { en: { m: { '/t': 'M-en' }, w: { '/t': 'W-en' } } },
+      ),
+    },
+    {
       name: 'an ask about one section, the proposal also touching another',
       scope: 'a',
       base: copyOf({ a: n('sec', 'A', { q1: n('item', 'Q1'), q2: n('item', 'Q2') }), note: n('sec', 'Note') }, { en: { a: { '/t': 'A-en' } } }),
@@ -663,7 +770,9 @@ describe('keeping any subset of the changes', () => {
       if (!removedWith && !has(result, id)) problems.push(`${label}: ${id} was lost`)
     }
     for (const id of ids(result)) {
-      if (!has(base, id) && !kept.has(`added:${id}`)) problems.push(`${label}: ${id} appeared`)
+      // A static part comes with its section (`staticChildId(<section>, <slot>)`): it appears with the kept addition of that section.
+      const comesWith = kept.has(`added:${parentOf(result, id)}`) && id.startsWith(`${parentOf(result, id)}-`)
+      if (!has(base, id) && !kept.has(`added:${id}`) && !comesWith) problems.push(`${label}: ${id} appeared`)
     }
     // A node nothing kept touches is the person's, as it was: its settings and its texts in every language, wherever it now sits.
     for (const id of ids(base)) {
@@ -724,7 +833,7 @@ describe('keeping any subset of the changes', () => {
         const subset = offered.filter((_, index) => (mask >> index) & 1)
         const kept = new Set(subset.map(({ id }) => id))
         const label = `{${subset.map(({ id }) => id).join(', ')}}`
-        const result = applyBuilderAssistantChanges(base, proposed, subset)
+        const result = applyBuilderAssistantChanges(base, proposed, subset, { blocks: registry })
 
         problems.push(...soundProblems(result, label), ...leakProblems(base, result, offered, kept, label))
       }
@@ -733,15 +842,15 @@ describe('keeping any subset of the changes', () => {
     })
 
     it('leaves the copy as it is when nothing is kept', () => {
-      expect(applyBuilderAssistantChanges(base, proposed, [])).toEqual(base)
+      expect(applyBuilderAssistantChanges(base, proposed, [], { blocks: registry })).toEqual(base)
     })
 
     it.runIf(!meanwhile && scope === undefined)('makes the proposal of keeping all of them', () => {
-      expect(applyBuilderAssistantChanges(base, proposed, offered)).toEqual(proposed)
+      expect(applyBuilderAssistantChanges(base, proposed, offered, { blocks: registry })).toEqual(proposed)
     })
 
     it.runIf(scope !== undefined)('leaves the nodes outside the ask as the copy has them, whatever the proposal said', () => {
-      const all = applyBuilderAssistantChanges(base, proposed, offered)
+      const all = applyBuilderAssistantChanges(base, proposed, offered, { blocks: registry })
 
       expect(nodeAt(all, 'note')).toEqual(nodeAt(base, 'note'))
       expect(nodeAt(all, 'a')!.settings).toEqual(nodeAt(proposed, 'a')!.settings)

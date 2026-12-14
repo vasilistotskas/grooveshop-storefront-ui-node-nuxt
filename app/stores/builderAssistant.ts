@@ -389,9 +389,11 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     if (changes.value.length === 0) dropResult()
   }
 
-  /** Lets go of the changes `ids` names (every one left when none are named): they are not applied. */
+  /** Lets go of the changes `ids` names (every one left when none are named), and of what waits for an addition among them: they are not applied. */
   function undo(ids?: readonly string[]): void {
-    const left = changes.value.filter(change => ids === undefined || ids.includes(change.id)).map(change => change.id)
+    const named = changes.value.filter(change => ids === undefined || ids.includes(change.id)).map(change => change.id)
+    // What waits for an addition that is let go of goes with it.
+    const left = builderAssistantWithDependents(named, changes.value)
     settled.value = new Set([...settled.value, ...left])
     if (changes.value.length === 0) dropResult()
   }

@@ -1,7 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest'
+import { defineComponent, h } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import Faq from '~/components/PageSection/Faq.vue'
+import faqSource from '~/components/PageSection/Faq.vue?raw'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+
+/** The component's own texts, as it formats them. */
+const texts = componentTexts(faqSource, 'Faq.vue')
 
 const ITEMS = [
   { question: 'Πόσο κοστίζει η αποστολή;', answer: 'Δωρεάν από 50 €.' },
@@ -9,7 +15,7 @@ const ITEMS = [
 ]
 
 const mountFaq = (props: Record<string, unknown> = {}) =>
-  mountSuspended(Faq, { route: false, props: { items: ITEMS, ...props } })
+  mountSuspended(Faq, { route: false, props: { items: ITEMS, contactButton: {}, ...props } })
 
 /**
  * The questions a store answers before it is asked, beside where to turn
@@ -34,9 +40,9 @@ describe('PageSection/Faq', () => {
   it('points to the contact page when the answer is not here', async () => {
     const wrapper = await mountFaq()
 
-    expect(wrapper.find('h2').text()).toBe('Συχνές ερωτήσεις')
+    expect(wrapper.find('h2').text()).toBe(texts.t('heading'))
     const help = wrapper.find('h2 + p')
-    expect(help.text()).toBe('Δεν το βρίσκεις; Επικοινώνησε μαζί μας.')
+    expect(help.text()).toBe(texts.t('help', { contact: texts.t('contact') }))
     expect(help.find('a').attributes('href')).toBe('/contact')
   })
 
@@ -45,7 +51,7 @@ describe('PageSection/Faq', () => {
 
     const wrapper = await mountFaq()
 
-    expect(wrapper.find('h2 + p').text()).toBe('Δεν το βρίσκεις; Επικοινώνησε μαζί μας ή ρώτα τον βοηθό αγορών.')
+    expect(wrapper.find('h2 + p').text()).toBe(texts.t('help_chat', { contact: texts.t('contact') }))
   })
 
   it('says the operator\'s own line instead, when there is one', async () => {
@@ -54,6 +60,49 @@ describe('PageSection/Faq', () => {
     expect(wrapper.find('h2').text()).toBe('Ερωτήσεις')
     expect(wrapper.find('h2 + p').text()).toBe('Γράψε μας στο chat.')
     expect(wrapper.find('h2 + p a').exists()).toBe(false)
+  })
+
+  it('draws the link\'s own text and address when the merchant sets them', async () => {
+    const wrapper = await mountFaq({ contactButton: { label: 'Μίλα μαζί μας', to: '/about' } })
+
+    const link = wrapper.find('h2 + p a')
+    expect([link.text(), link.attributes('href')]).toEqual(['Μίλα μαζί μας', '/about'])
+    expect(wrapper.find('h2 + p').text()).toBe(texts.t('help', { contact: 'Μίλα μαζί μας' }))
+  })
+
+  it('draws the link as a button once the merchant chooses its look, in the sentence\'s place', async () => {
+    const wrapper = await mountFaq({ contactButton: { variant: 'solid' } })
+
+    const button = wrapper.findComponent({ name: 'UButton' })
+    expect([button.props('label'), button.props('variant'), button.props('to')]).toEqual([texts.t('contact'), 'solid', '/contact'])
+    expect(wrapper.find('h2 + p').text()).toBe(texts.t('help', { contact: texts.t('contact') }))
+  })
+
+  it('draws no sentence while its part is hidden', async () => {
+    setTenantFeatures({ chatWidget: true })
+
+    const wrapper = await mountFaq({ contactButton: undefined })
+
+    expect(wrapper.find('h2').text()).toBe(texts.t('heading'))
+    expect(wrapper.find('h2 + p').exists()).toBe(false)
+    for (const fragment of texts.t('help_chat', { contact: '\u0000' }).split('\u0000').map(part => part.trim()).filter(Boolean)) {
+      expect(wrapper.text()).not.toContain(fragment)
+    }
+  })
+
+  it('marks the link as the section\'s part on the editor\'s preview only', async () => {
+    const props = { items: ITEMS, contactButton: { nodeId: 'faq-contactButton' } }
+    const OnCanvas = defineComponent({
+      setup() {
+        provideBuilderMark()
+        return () => h(Faq, props)
+      },
+    })
+    const onCanvas = await mountSuspended(OnCanvas, { route: false })
+    const offCanvas = await mountSuspended(Faq, { route: false, props })
+
+    expect(onCanvas.get('h2 + p a').attributes(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('faq-contactButton')
+    expect(offCanvas.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
   })
 
   it('renders nothing without questions', async () => {
