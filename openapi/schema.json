@@ -85534,6 +85534,16 @@
                         "type": "string",
                         "title": "Κωδικός Χώρας (Alpha 2)"
                     },
+                    "postcodePrefixes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 10
+                        },
+                        "readOnly": true,
+                        "title": "Αρχές ταχυδρομικών κωδικών",
+                        "description": "Οι αρχές των ταχυδρομικών κωδικών που καλύπτει αυτή η περιφέρεια. Ένας ταχυδρομικός κώδικας που ταιριάζει σε καταχωρίσεις δύο περιφερειών είναι διφορούμενος και δεν συμπληρώνεται αυτόματα."
+                    },
                     "sortOrder": {
                         "type": "integer",
                         "readOnly": true,
@@ -85562,6 +85572,7 @@
                     "alpha",
                     "country",
                     "createdAt",
+                    "postcodePrefixes",
                     "sortOrder",
                     "translations",
                     "updatedAt",
@@ -85602,6 +85613,16 @@
                         "type": "string",
                         "title": "Κωδικός Χώρας (Alpha 2)"
                     },
+                    "postcodePrefixes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 10
+                        },
+                        "readOnly": true,
+                        "title": "Αρχές ταχυδρομικών κωδικών",
+                        "description": "Οι αρχές των ταχυδρομικών κωδικών που καλύπτει αυτή η περιφέρεια. Ένας ταχυδρομικός κώδικας που ταιριάζει σε καταχωρίσεις δύο περιφερειών είναι διφορούμενος και δεν συμπληρώνεται αυτόματα."
+                    },
                     "sortOrder": {
                         "type": "integer",
                         "readOnly": true,
@@ -85630,6 +85651,7 @@
                     "alpha",
                     "country",
                     "createdAt",
+                    "postcodePrefixes",
                     "sortOrder",
                     "translations",
                     "updatedAt",
