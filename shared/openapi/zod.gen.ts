@@ -1643,6 +1643,25 @@ export const zGiftCard = z.object({
   createdAt: z.iso.datetime({ offset: true }).readonly(),
 })
 
+/**
+ * The shopper's Google Ads click identifier and ad consent: the click id
+ * the storefront read from the landing URL and kept with ad consent, as
+ * Google's "capture and store the GCLID" guide describes.
+ *
+ * Refused when malformed, never trimmed or repaired: a wrong click id would
+ * credit a click that never happened. The storefront sends the object only
+ * for a shopper who accepted advertising cookies. Where more than one click
+ * id arrives, the server sends the first of ``gclid``, ``gbraid``,
+ * ``wbraid`` (``google_ads_dm.services``): a click carries one.
+ */
+export const zGoogleAdsContextRequest = z.object({
+  gclid: z.string().min(1).max(512).regex(/^[A-Za-z0-9_-]{1,512}(?!\n)$/).optional(),
+  gbraid: z.string().min(1).max(512).regex(/^[A-Za-z0-9_-]{1,512}(?!\n)$/).optional(),
+  wbraid: z.string().min(1).max(512).regex(/^[A-Za-z0-9_-]{1,512}(?!\n)$/).optional(),
+  adUserData: z.boolean(),
+  adPersonalization: z.boolean(),
+})
+
 export const zHealthCheckResponse = z.object({
   database: z.boolean(),
   redis: z.boolean(),
@@ -8245,6 +8264,7 @@ export const zOrderCreateFromCartRequestWritable = z.object({
   expectedCartDigest: z.string().min(1).max(64),
   meta: z.record(z.string(), z.unknown()).nullish(),
   ga4: zGa4ContextRequest.optional(),
+  googleAds: zGoogleAdsContextRequest.optional(),
   agentCheckout: z.uuid().optional(),
   attribution: zOrderAttributionInputRequest.optional(),
   termsAccepted: z.boolean(),

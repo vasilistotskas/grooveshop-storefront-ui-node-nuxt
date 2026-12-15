@@ -43429,6 +43429,46 @@ components:
         * `REFUND_CREDIT` - Πίστωση επιστροφής
         * `ADJUST` - Προσαρμογή
         * `EXPIRE` - Λήξη
+    GoogleAdsContextRequest:
+      type: object
+      description: |-
+        The shopper's Google Ads click identifier and ad consent: the click id
+        the storefront read from the landing URL and kept with ad consent, as
+        Google's "capture and store the GCLID" guide describes.
+
+        Refused when malformed, never trimmed or repaired: a wrong click id would
+        credit a click that never happened. The storefront sends the object only
+        for a shopper who accepted advertising cookies. Where more than one click
+        id arrives, the server sends the first of ``gclid``, ``gbraid``,
+        ``wbraid`` (``google_ads_dm.services``): a click carries one.
+      properties:
+        gclid:
+          type: string
+          minLength: 1
+          description: Το αναγνωριστικό κλικ Google Ads της επίσκεψης (``gclid``). Παραλείψτε το όταν ο αγοραστής δεν ήρθε από διαφήμιση Google.
+          maxLength: 512
+          pattern: ^[A-Za-z0-9_-]{1,512}(?!\n)$
+        gbraid:
+          type: string
+          minLength: 1
+          description: Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από τον ιστότοπο προς εφαρμογή iOS (``gbraid``).
+          maxLength: 512
+          pattern: ^[A-Za-z0-9_-]{1,512}(?!\n)$
+        wbraid:
+          type: string
+          minLength: 1
+          description: Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από εφαρμογή iOS προς τον ιστότοπο (``wbraid``).
+          maxLength: 512
+          pattern: ^[A-Za-z0-9_-]{1,512}(?!\n)$
+        adUserData:
+          type: boolean
+          description: Αν ο αγοραστής συναίνεσε να σταλούν τα δεδομένα του στη Google για διαφήμιση (Consent Mode ``ad_user_data``).
+        adPersonalization:
+          type: boolean
+          description: Αν ο αγοραστής συναίνεσε σε εξατομικευμένη διαφήμιση (Consent Mode ``ad_personalization``).
+      required:
+        - adPersonalization
+        - adUserData
     HealthCheckResponse:
       type: object
       properties:
@@ -44950,6 +44990,11 @@ components:
             - $ref: '#/components/schemas/Ga4ContextRequest'
           writeOnly: true
           description: Η ταυτότητα του αγοραστή στο Google Analytics, που στέλνεται μόνο όταν αποδέχτηκε τα cookies αναλυτικών. Χωρίς αυτήν, η παραγγελία δεν αναφέρεται στο Google Analytics από τον διακομιστή.
+        googleAds:
+          allOf:
+            - $ref: '#/components/schemas/GoogleAdsContextRequest'
+          writeOnly: true
+          description: Το αναγνωριστικό κλικ Google Ads και η συγκατάθεση διαφήμισης του αγοραστή, που στέλνονται μόνο όταν αποδέχτηκε τα cookies διαφήμισης. Χωρίς αυτά, η παραγγελία δεν αναφέρεται στο Google Ads από τον διακομιστή.
         agentCheckout:
           type: string
           format: uuid

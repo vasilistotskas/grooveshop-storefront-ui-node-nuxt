@@ -4275,6 +4275,40 @@ export type GiftCardTransaction = {
  */
 export type GiftCardTransactionKindEnum = 'ISSUE' | 'REDEEM' | 'REFUND_CREDIT' | 'ADJUST' | 'EXPIRE'
 
+/**
+ * The shopper's Google Ads click identifier and ad consent: the click id
+ * the storefront read from the landing URL and kept with ad consent, as
+ * Google's "capture and store the GCLID" guide describes.
+ *
+ * Refused when malformed, never trimmed or repaired: a wrong click id would
+ * credit a click that never happened. The storefront sends the object only
+ * for a shopper who accepted advertising cookies. Where more than one click
+ * id arrives, the server sends the first of ``gclid``, ``gbraid``,
+ * ``wbraid`` (``google_ads_dm.services``): a click carries one.
+ */
+export type GoogleAdsContextRequest = {
+  /**
+     * Το αναγνωριστικό κλικ Google Ads της επίσκεψης (``gclid``). Παραλείψτε το όταν ο αγοραστής δεν ήρθε από διαφήμιση Google.
+     */
+  gclid?: string
+  /**
+     * Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από τον ιστότοπο προς εφαρμογή iOS (``gbraid``).
+     */
+  gbraid?: string
+  /**
+     * Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από εφαρμογή iOS προς τον ιστότοπο (``wbraid``).
+     */
+  wbraid?: string
+  /**
+     * Αν ο αγοραστής συναίνεσε να σταλούν τα δεδομένα του στη Google για διαφήμιση (Consent Mode ``ad_user_data``).
+     */
+  adUserData: boolean
+  /**
+     * Αν ο αγοραστής συναίνεσε σε εξατομικευμένη διαφήμιση (Consent Mode ``ad_personalization``).
+     */
+  adPersonalization: boolean
+}
+
 export type HealthCheckResponse = {
   database: boolean
   redis: boolean
@@ -13493,6 +13527,10 @@ export type OrderCreateFromCartRequestWritable = {
      * Η ταυτότητα του αγοραστή στο Google Analytics, που στέλνεται μόνο όταν αποδέχτηκε τα cookies αναλυτικών. Χωρίς αυτήν, η παραγγελία δεν αναφέρεται στο Google Analytics από τον διακομιστή.
      */
   ga4?: Ga4ContextRequest
+  /**
+     * Το αναγνωριστικό κλικ Google Ads και η συγκατάθεση διαφήμισης του αγοραστή, που στέλνονται μόνο όταν αποδέχτηκε τα cookies διαφήμισης. Χωρίς αυτά, η παραγγελία δεν αναφέρεται στο Google Ads από τον διακομιστή.
+     */
+  googleAds?: GoogleAdsContextRequest
   /**
      * Ορίζεται από το agent gateway: το αναγνωριστικό της ολοκλήρωσης αγοράς του. Μια ολοκλήρωση αγοράς δημιουργεί μία παραγγελία: μια επανάληψη με το ίδιο αναγνωριστικό απαντάται με την παραγγελία που δημιούργησε και δεν δημιουργεί τίποτα.
      */
