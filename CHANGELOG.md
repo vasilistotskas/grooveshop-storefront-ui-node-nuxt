@@ -1,3 +1,10 @@
+## [3.387.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.387.0...v3.387.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **cart:** every design shows Django's payable total ([#662](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/662)) ([9a06eee](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/9a06eee878dfaa3e9397e97a4dc2c95e948574dc))
+
 # [3.387.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.386.0...v3.387.0) (2026-12-15)
 
 
