@@ -97,12 +97,36 @@ describe('attribution plugin', () => {
     setAdConsent(true)
     const click = { kind: 'gclid', value: 'Cj0KCQjw_kept', at: Date.now() }
     window.localStorage.setItem('google-ads-click-id', JSON.stringify(click))
-    window.history.replaceState(null, '', '/checkout/success/order-uuid')
+    window.history.replaceState(null, '', '/checkout/success/order-uuid?gclid=Cj0KCQjw_private')
 
     run()
     await flushPromises()
 
+    // Kept, and the private address's own click is not captured.
     expect(JSON.parse(storedClickId()!)).toEqual(click)
+  })
+
+  it('captures the landing once per grant, never again over a newer click', async () => {
+    storeWithCart(true)
+    window.history.replaceState(null, '', '/products?gclid=Cj0KCQjw_landing')
+    setAdConsent(true)
+    run()
+    await flushPromises()
+    const newer = { kind: 'gclid', value: 'Cj0KCQjw_newer', at: Date.now() }
+    window.localStorage.setItem('google-ads-click-id', JSON.stringify(newer))
+
+    // Through a private address and out again: the landing is not captured
+    // a second time over the newer click.
+    const router = useRouter()
+    const secret = '/?next=%2Fcart%2Frecover%2Fabc'
+    window.history.replaceState(null, '', secret)
+    await router.push(secret)
+    await flushPromises()
+    window.history.replaceState(null, '', '/')
+    await router.push('/')
+    await flushPromises()
+
+    expect(JSON.parse(storedClickId()!)).toEqual(newer)
   })
 
   it('drops a click past its 90 days on any visit with ad consent', async () => {

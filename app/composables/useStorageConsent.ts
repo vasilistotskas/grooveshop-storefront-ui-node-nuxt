@@ -29,7 +29,8 @@ export function useStorageConsent(category: StorageConsentCategory) {
 /**
  * The shopper's choice alone, whatever the address: what decides whether
  * stored data may be KEPT. A private address (`useTrackingAllowed`) only
- * stops trackers and reads on that page; it withdraws nothing.
+ * stops trackers, and the reads that send data, on that page; it withdraws
+ * nothing.
  */
 export function useConsentGranted(category: StorageConsentCategory) {
   const { cookiesEnabledIds, isConsentGiven } = useCookieControl()

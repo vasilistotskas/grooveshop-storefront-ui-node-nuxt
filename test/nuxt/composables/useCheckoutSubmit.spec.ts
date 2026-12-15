@@ -28,30 +28,34 @@ import { setTenant } from '~~/test/helpers/tenant'
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 
-const m = vi.hoisted(() => ({
-  toastAdd: vi.fn(),
-  navigateTo: vi.fn(() => Promise.resolve()),
-  sessionFetch: vi.fn(() => Promise.resolve()),
-  reserveStock: vi.fn(() => Promise.resolve([42])),
-  releaseReservations: vi.fn(() => Promise.resolve()),
-  consent: { value: [] as string[] },
-  isConsentGiven: { value: false },
-  meta: {
-    newEventId: vi.fn(() => 'purchase-id'),
-    trackInitiateCheckout: vi.fn(() => 'initiate-id'),
-    trackAddPaymentInfo: vi.fn(() => 'payment-info-id'),
-  },
-  tiktok: { trackInitiateCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
-  openai: { trackCheckoutStarted: vi.fn() },
-  googleAds: { trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
-  ga4: {
-    getClientContext: vi.fn<() => Promise<Ga4ContextRequest | undefined>>(() => Promise.resolve(undefined)),
-    trackBeginCheckout: vi.fn(),
-    trackAddShippingInfo: vi.fn(),
-    trackAddPaymentInfo: vi.fn(),
-    trackCheckoutError: vi.fn(),
-  },
-}))
+const m = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return {
+    toastAdd: vi.fn(),
+    navigateTo: vi.fn(() => Promise.resolve()),
+    sessionFetch: vi.fn(() => Promise.resolve()),
+    reserveStock: vi.fn(() => Promise.resolve([42])),
+    releaseReservations: vi.fn(() => Promise.resolve()),
+    // Reactive like the real cookie-control state: the consent gates are computed from it.
+    consent: ref<string[]>([]),
+    isConsentGiven: ref(false),
+    meta: {
+      newEventId: vi.fn(() => 'purchase-id'),
+      trackInitiateCheckout: vi.fn(() => 'initiate-id'),
+      trackAddPaymentInfo: vi.fn(() => 'payment-info-id'),
+    },
+    tiktok: { trackInitiateCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
+    openai: { trackCheckoutStarted: vi.fn() },
+    googleAds: { trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
+    ga4: {
+      getClientContext: vi.fn<() => Promise<Ga4ContextRequest | undefined>>(() => Promise.resolve(undefined)),
+      trackBeginCheckout: vi.fn(),
+      trackAddShippingInfo: vi.fn(),
+      trackAddPaymentInfo: vi.fn(),
+      trackCheckoutError: vi.fn(),
+    },
+  }
+})
 
 mockNuxtImport('useToast', () => () => ({ add: m.toastAdd }))
 mockNuxtImport('navigateTo', () => m.navigateTo)
@@ -574,6 +578,7 @@ describe('useCheckoutSubmit', () => {
 
   describe('Meta dedup ids', () => {
     it('sends the ids of every Meta event fired so far, with ad-storage consent', async () => {
+      m.isConsentGiven.value = true
       m.consent.value = ['ad_storage']
       api.routes({ '/api/orders': orderCreated() })
       const { onSubmit, fireInitiateCheckout, nextStep } = setup(COD)
@@ -591,6 +596,16 @@ describe('useCheckoutSubmit', () => {
           purchase: 'purchase-id',
         },
       })
+    })
+
+    it('sends no ids while the banner was never answered, whatever ids the device kept', async () => {
+      m.isConsentGiven.value = false
+      m.consent.value = ['ad_storage']
+      api.routes({ '/api/orders': orderCreated() })
+
+      await setup(COD).onSubmit()
+
+      expect(orderBodies()[0]).not.toHaveProperty('meta')
     })
 
     it('sends no ids at all without consent', async () => {
@@ -645,6 +660,7 @@ describe('useCheckoutSubmit', () => {
     })
 
     it('reads ad consent for Meta once the GA4 tag answered', async () => {
+      m.isConsentGiven.value = true
       m.consent.value = ['ad_storage']
       api.routes({ '/api/orders': orderCreated() })
       const lookup = holdGa4Lookup()
@@ -1632,6 +1648,7 @@ describe('useCheckoutSubmit', () => {
     })
 
     it('is kept although every submit mints a fresh Meta Purchase id', async () => {
+      m.isConsentGiven.value = true
       m.consent.value = ['ad_storage']
       m.meta.newEventId.mockReturnValueOnce('purchase-1').mockReturnValueOnce('purchase-2')
       api.routes({ '/api/orders': inSequence(droppedConnection, orderCreated()) })

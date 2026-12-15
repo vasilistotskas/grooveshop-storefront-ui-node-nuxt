@@ -83,7 +83,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   const ga4 = useGA4()
   const googleAds = useGoogleAds()
   const { getPaymentMethodName } = usePaymentMethod()
-  const cookieControl = useCookieControl()
+  // The one consent rule the GA4 context and the Google Ads click follow too.
+  const adStorageConsent = useStorageConsent('ad_storage')
   let shippingInfoTracked = false
   let paymentInfoTracked = false
   const metaEventIds = reactive<{
@@ -100,10 +101,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
    * enriches this with fbp/fbc + UA + IP before forwarding.
    */
   const buildMetaPayload = () => {
-    const adsConsent = (cookieControl.cookiesEnabledIds.value ?? []).includes(
-      'ad_storage',
-    )
-    if (!adsConsent) return null
+    if (!adStorageConsent.value) return null
     // Fresh Purchase id every submit so retries don't dedup against
     // a previous (failed) attempt. The InitiateCheckout id is
     // sticky for the lifetime of the checkout page.

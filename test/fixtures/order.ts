@@ -92,17 +92,6 @@ export function makeOrder(overrides: Partial<OrderDetail> = {}): OrderDetail {
 }
 
 /**
- * An `Order` — the account order LIST serializer, a different shape
- * from `OrderDetail` (it carries the raw address and document fields,
- * none of the shipment, timeline or pricing ones) — valid against the
- * generated `zOrder` (proved by `test/unit/fixtures/order.spec.ts`).
- *
- * Defaults match `makeOrder()`: order 1, PENDING, unpaid, cancellable,
- * free cash on delivery, no items, all money 0 and not derived from
- * each other. `uuid` follows `id` (same scope as `makeOrder`, so an
- * order's list and detail rows agree).
- */
-/**
  * Django's purchase figures for GA4 (`OrderDetail.analyticsPurchase`), valid
  * against `zAnalyticsPurchase` (proved by `test/unit/fixtures/order.spec.ts`).
  *
@@ -120,6 +109,17 @@ export function makeAnalyticsPurchase(overrides: Partial<AnalyticsPurchase> = {}
   }
 }
 
+/**
+ * An `Order` — the account order LIST serializer, a different shape
+ * from `OrderDetail` (it carries the raw address and document fields,
+ * none of the shipment, timeline or pricing ones) — valid against the
+ * generated `zOrder` (proved by `test/unit/fixtures/order.spec.ts`).
+ *
+ * Defaults match `makeOrder()`: order 1, PENDING, unpaid, cancellable,
+ * free cash on delivery, no items, all money 0 and not derived from
+ * each other. `uuid` follows `id` (same scope as `makeOrder`, so an
+ * order's list and detail rows agree).
+ */
 export function makeOrderListItem(overrides: Partial<Order> = {}): Order {
   const id = overrides.id ?? 1
 

@@ -37,7 +37,8 @@ const decide = async (...categories: string[]) => {
 beforeEach(() => {
   enabled.value = undefined
   scope = effectScope()
-  vi.stubGlobal('location', { reload })
+  // A location the app can still read (the consent gates read its address).
+  vi.stubGlobal('location', { pathname: '/', search: '', reload })
 })
 
 afterEach(() => scope.stop())
