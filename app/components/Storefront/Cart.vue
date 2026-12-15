@@ -70,9 +70,7 @@ const breadcrumb = computed(() => [{ label: t('shopping_cart') }])
 // Free delivery: the cart's own progress, Django's cheapest route to it.
 const freeDeliveryUnlocked = computed(() => cart.value?.freeShippingProgress?.free === true)
 
-const total = computed(() =>
-  Math.max(0, (cart.value?.totalPrice ?? 0) - (cart.value?.promotionDiscount ?? 0)),
-)
+const total = computed(() => cart.value?.payableTotal ?? 0)
 
 const isConfirmingClear = ref(false)
 const clearing = ref(false)

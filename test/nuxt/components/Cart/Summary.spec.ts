@@ -96,10 +96,11 @@ describe('Cart/Summary', () => {
     expect(api.callsTo('/api/shipping/cart')).toHaveLength(0)
   })
 
-  it('takes the offers off the total, each as its own line with its own amount and code', async () => {
+  it('lists each offer with its amount and code and shows Django\'s payableTotal as the total', async () => {
     useCartStore().cart = makeCart({
       items: [{ id: 1, quantity: 2, product: { finalPrice: 50, price: 50 } }],
       promotionDiscount: 15,
+      payableTotal: 79.5,
       appliedPromotions: [
         { promotionId: 1, name: 'Καλοκαίρι', code: null, amount: 10 },
         { promotionId: 2, name: 'Κουπόνι', code: 'GAN20', amount: 5 },
@@ -110,7 +111,8 @@ describe('Cart/Summary', () => {
 
     expect(text).toContain(words(`Καλοκαίρι -${euro(10)}`))
     expect(text).toContain(words(`Κουπόνι GAN20 -${euro(5)}`))
-    expect(text).toContain(words(`${messages.total} ${euro(100 - 15)}`))
+    expect(text).toContain(words(`${messages.total} ${euro(79.5)}`))
+    expect(text).not.toContain(words(`${messages.total} ${euro(100 - 15)}`))
   })
 
   it('lists a free gift as free, by its product name', async () => {
