@@ -108,6 +108,21 @@ describe('Storefront/Cart', () => {
     expect(wrapper.findAll('a').find(link => link.text() === messages.continue_shopping)!.attributes('href')).toBe('/products')
   })
 
+  it('passes Django\'s payableTotal to the phone checkout bar rather than subtracting promotionDiscount', async () => {
+    useCartStore().cart = makeCart({
+      items: [{ id: 1, quantity: 1, product: { id: 1, price: 30, finalPrice: 30 } }, { id: 2, quantity: 1, product: { id: 2, price: 40, finalPrice: 40 } }],
+      promotionDiscount: 10,
+      payableTotal: 54.5,
+    })
+
+    const wrapper = await mountPage()
+
+    await vi.waitFor(() => expect(wrapper.find('[data-dock="bar"]').exists()).toBe(true))
+    const barText = words(wrapper.get('[data-dock="bar"]').text())
+    expect(barText).toContain(words(euro(54.5)))
+    expect(barText).not.toContain(words(euro(60)))
+  })
+
   it('says an empty cart is empty, with no summary and a way to keep shopping', async () => {
     useCartStore().cart = makeCart({ items: [] })
 
@@ -444,16 +459,20 @@ describe('Storefront/Cart (webside)', () => {
       expect(dock.get('a').text()).toBe(barMessages.checkout)
     })
 
-    it('shows the bar the total after the offer\'s discount, as the summary does', async () => {
+    it('shows Django\'s payableTotal in the summary and the phone bar rather than subtracting promotionDiscount', async () => {
       useCartStore().cart = makeCart({
         items: [{ id: 1, quantity: 1, product: { price: 30, finalPrice: 30 } }, { id: 2, quantity: 1, product: { price: 40, finalPrice: 40 } }],
         promotionDiscount: 10,
+        payableTotal: 54.5,
       })
 
       const wrapper = await mountWebside()
 
       await vi.waitFor(() => expect(bar(wrapper).exists()).toBe(true))
-      expect(words(bar(wrapper).text())).toContain(words(euro(60)))
+      expect(words(bar(wrapper).text())).toContain(words(euro(54.5)))
+      expect(words(bar(wrapper).text())).not.toContain(words(euro(60)))
+      expect(words(wrapper.text())).toContain(words(`${websideMessages.total}${euro(54.5)}`))
+      expect(words(wrapper.text())).not.toContain(words(`${websideMessages.total}${euro(60)}`))
     })
 
     it('asks to fix the stock problems instead, and holds checkout back', async () => {

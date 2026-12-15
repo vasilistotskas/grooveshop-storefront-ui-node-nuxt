@@ -41,9 +41,7 @@ const deliveryText = computed(() => {
   return t('delivery_next')
 })
 
-const total = computed(() =>
-  Math.max(0, (cart.value?.totalPrice ?? 0) - (cart.value?.promotionDiscount ?? 0)),
-)
+const total = computed(() => cart.value?.payableTotal ?? 0)
 
 /** "24%" when every line carries one rate; no rate when the lines differ. */
 const vatRate = computed(() => {

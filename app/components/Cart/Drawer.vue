@@ -28,7 +28,7 @@ const items = computed(() => cart.value?.items ?? [])
 const count = computed(() => Number(cart.value?.totalItems ?? 0))
 
 /** The subtotal after the cart's offers, as checkout starts from it. */
-const subtotal = computed(() => Math.max(0, (cart.value?.totalPrice ?? 0) - (cart.value?.promotionDiscount ?? 0)))
+const subtotal = computed(() => cart.value?.payableTotal ?? 0)
 
 // "Μεταφορικά από X" while the cart does not ship free.
 const { from: shippingFrom } = useCartShippingFrom()

@@ -65,10 +65,28 @@ describe('makeCart', () => {
       totalItems: 3,
       totalItemsUnique: 2,
       totalPrice: 29.8,
+      payableTotal: 29.8,
       totalVatValue: 4.8,
       totalWeightGrams: 1500,
     })
     expect(cart.items.map(item => item.cartId)).toEqual([cart.uuid, cart.uuid])
     expect(cart.items[0]!.uuid).not.toBe(cart.items[1]!.uuid)
+  })
+
+  it('carries payableTotal as a field Django sends rather than subtracting promotionDiscount', () => {
+    const withoutOverride = makeCart({
+      items: [{ id: 1, quantity: 1, product: { id: 1, price: 100, vatPercent: 0 } }],
+      promotionDiscount: 20,
+    })
+    const withOverride = makeCart({
+      items: [{ id: 1, quantity: 1, product: { id: 1, price: 100, vatPercent: 0 } }],
+      promotionDiscount: 20,
+      payableTotal: 73.5,
+    })
+
+    expect(problems(zCart, withoutOverride)).toEqual([])
+    expect(problems(zCart, withOverride)).toEqual([])
+    expect(withoutOverride.payableTotal).toBe(100)
+    expect(withOverride.payableTotal).toBe(73.5)
   })
 })

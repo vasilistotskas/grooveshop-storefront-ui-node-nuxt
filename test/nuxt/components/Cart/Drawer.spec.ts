@@ -157,11 +157,16 @@ describe('Cart/Drawer', () => {
     expect(text()).not.toContain('Προστέθηκε:')
   })
 
-  it('totals the lines after the offers and leads on to the cart and checkout', async () => {
-    useCartStore().cart = makeCart({ items: [{ id: 1, quantity: 1, product: { id: 1, price: 100, vatPercent: 0 } }], promotionDiscount: 20 })
+  it('shows Django\'s payableTotal rather than subtracting promotionDiscount, and leads on to the cart and checkout', async () => {
+    useCartStore().cart = makeCart({
+      items: [{ id: 1, quantity: 1, product: { id: 1, price: 100, vatPercent: 0 } }],
+      promotionDiscount: 20,
+      payableTotal: 73.5,
+    })
     await mountDrawer()
 
-    expect(text()).toContain(money(80))
+    expect(text()).toContain(money(73.5))
+    expect(text()).not.toContain(money(80))
     expect(link(messages.view_cart)!.getAttribute('href')).toBe('/cart')
     expect(link(messages.checkout)!.getAttribute('href')).toBe('/checkout')
   })

@@ -85,9 +85,7 @@ const breadcrumb = computed(() => [
 
 // What the shopper pays for the lines: the summary's total and the phone
 // bar's.
-const total = computed(() =>
-  Math.max(0, (cart.value?.totalPrice ?? 0) - (cart.value?.promotionDiscount ?? 0)),
-)
+const total = computed(() => cart.value?.payableTotal ?? 0)
 
 const cardConfig = {
   color: 'primary' as const,
