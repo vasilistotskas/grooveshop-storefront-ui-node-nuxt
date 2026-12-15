@@ -1,3 +1,10 @@
+# [3.387.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.386.0...v3.387.0) (2026-12-15)
+
+
+### Features
+
+* **analytics:** send the GA4 client context and Google's click id with the order ([#660](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/660)) ([a613c10](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a613c10b4cb744bddcf151a285535f7c2d671683))
+
 # [3.386.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.385.0...v3.386.0) (2026-12-14)
 
 
