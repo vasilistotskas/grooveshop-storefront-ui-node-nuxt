@@ -398,6 +398,10 @@ export interface OrderCreateBodyContext {
   giftCards: { code: string }[]
   /** Meta dedup ids, `null` without ad-storage consent. */
   meta: Record<string, unknown> | null
+  /** GA4 client context from `gtag('get', ...)`, `null` without analytics consent or client id. */
+  ga4: Ga4ContextRequest | null
+  /** Google Ads click id and consent flags, `null` without ad consent or a stored click id. */
+  googleAds: GoogleAdsContextRequest | null
   /** Where this tab's visit came from, `null` when nothing was captured. */
   attribution: Omit<OrderAttributionInputRequest, 'agentProtocol'> | null
 }
@@ -494,6 +498,8 @@ export function buildOrderCreateBody(
     shippingKind,
     ...carrierPayload,
     ...(ctx.meta ? { meta: ctx.meta } : {}),
+    ...(ctx.ga4 ? { ga4: ctx.ga4 } : {}),
+    ...(ctx.googleAds ? { googleAds: ctx.googleAds } : {}),
     ...(ctx.attribution ? { attribution: ctx.attribution } : {}),
   }
 }

@@ -82,6 +82,28 @@ export function ga4ItemFromOrderLine(
   })
 }
 
+/**
+ * GA4's `purchase` items: Django's figures (`analyticsPurchase`, the same the
+ * server-side purchase sends: net of VAT, discounted unit price, unit
+ * `discount`), described by the order line of the same product (category,
+ * brand, variant).
+ */
+export function purchaseGa4Items(
+  figures: AnalyticsPurchase,
+  lines: readonly OrderItemDetail[],
+  locale: string,
+): GA4Item[] {
+  const described = new Map(lines.map(line => [String(line.product?.id ?? ''), ga4ItemFromOrderLine(line, locale)]))
+  return figures.items.map(item => ({
+    ...described.get(item.itemId),
+    item_id: item.itemId,
+    item_name: item.itemName,
+    quantity: item.quantity,
+    price: item.price,
+    ...(item.discount ? { discount: item.discount } : {}),
+  }))
+}
+
 /** Meta's `content_ids`: the product ids in the cart, lines without one skipped. */
 export function cartContentIds(cart: AnalyticsCart): string[] {
   return cart?.items?.map(productId).filter(id => !!id) ?? []
@@ -99,11 +121,6 @@ export function cartTikTokContents(cart: AnalyticsCart) {
 /** GA4's `items` for a cart. */
 export function cartGa4Items(cart: AnalyticsCart, locale: string): GA4Item[] {
   return cart?.items?.map(item => ga4ItemFromCartLine(item, locale)) ?? []
-}
-
-/** GA4's `items` for an order. */
-export function orderGa4Items(items: readonly OrderItemDetail[], locale: string): GA4Item[] {
-  return items.map(item => ga4ItemFromOrderLine(item, locale))
 }
 
 /** OpenAI's `contents`: no price — the event's `amount` carries the value. */

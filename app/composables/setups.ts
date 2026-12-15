@@ -310,44 +310,6 @@ export function setupGoogleAnalyticsConsent() {
   )
 }
 
-/**
- * Reactive "the customer granted this category" gate: the user has
- * explicitly accepted the banner AND the category is enabled. Either gate
- * alone is insufficient:
- *
- * * isConsentGiven only flips true after the user clicks the banner
- *   so we don't fire pixel events for visitors who never made a
- *   choice.
- * * Even when the banner is acknowledged, the user can deselect the
- *   category via "Manage preferences" — we honour that choice.
- */
-function useStorageConsent(category: 'ad_storage' | 'analytics_storage') {
-  const { cookiesEnabledIds, isConsentGiven } = useCookieControl()
-  const trackingAllowed = useTrackingAllowed()
-  return computed(() =>
-    !!(
-      trackingAllowed.value
-      && isConsentGiven.value
-      && cookiesEnabledIds.value?.includes(category)
-    ),
-  )
-}
-
-/**
- * No tracker runs while the address holds a secret (`isPrivateUrl`): each sends
- * the address with its hits. Those pages are reached from outside, in a new
- * document, so a tracker has not loaded yet, and it loads once the visitor moves
- * on. The browser's address is read beside the router's because the router is
- * still at its start location while `app.vue` sets up.
- */
-function useTrackingAllowed() {
-  const router = useRouter()
-  return computed(() =>
-    !isPrivateUrl(router.currentRoute.value.fullPath)
-    && !isPrivateUrl(window.location.pathname + window.location.search),
-  )
-}
-
 /** The gate shared by the ad pixels (Meta, TikTok, OpenAI). */
 const useAdStorageConsent = () => useStorageConsent('ad_storage')
 

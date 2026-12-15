@@ -513,6 +513,28 @@ export type AgentProfile = {
 export type AgentProtocolEnum = 'ucp' | 'acp' | 'mcp'
 
 /**
+ * GA4 ``purchase`` figures shared by the storefront tag and server MP.
+ */
+export type AnalyticsPurchase = {
+  currency: string
+  value: number
+  tax: number
+  shipping: number
+  items: Array<AnalyticsPurchaseItem>
+}
+
+/**
+ * One line of ``analyticsPurchase.items`` (GA4 ``purchase`` shape).
+ */
+export type AnalyticsPurchaseItem = {
+  itemId: string
+  itemName: string
+  quantity: number
+  price: number
+  discount?: number
+}
+
+/**
  * The strip above the storefront header.
  *
  * ``text`` is the DEFAULT locale's wording, ``i18n`` overrides it per
@@ -4055,6 +4077,32 @@ export type FundingBannerOverride = {
   label?: string
 }
 
+/**
+ * The shopper's Google Analytics identity, from their own GA tag.
+ *
+ * Refused when malformed, never trimmed or repaired: a wrong id would send
+ * a purchase to a visitor who does not exist. The storefront sends the
+ * object only for a shopper who accepted analytics cookies.
+ */
+export type Ga4ContextRequest = {
+  /**
+     * Το αναγνωριστικό πελάτη GA όπως το χρησιμοποιεί η ετικέτα: δύο αριθμοί ενωμένοι με τελεία, π.χ. ``1234567890.1234567890`` (το cookie ``_ga`` χωρίς το πρόθεμα ``GA1.1.``).
+     */
+  clientId: string
+  /**
+     * Το αναγνωριστικό συνεδρίας GA της επίσκεψης, μόνο ψηφία. Παραλείψτε το όταν η ετικέτα δεν έχει συνεδρία: ο διακομιστής δεν επινοεί ποτέ κάποιο.
+     */
+  sessionId?: string
+  /**
+     * Αν ο αγοραστής συναίνεσε να σταλούν τα δεδομένα του στη Google για διαφήμιση (Consent Mode ``ad_user_data``).
+     */
+  adUserData: boolean
+  /**
+     * Αν ο αγοραστής συναίνεσε σε εξατομικευμένη διαφήμιση (Consent Mode ``ad_personalization``).
+     */
+  adPersonalization: boolean
+}
+
 export type GiftCard = {
   readonly id: number
   readonly uuid: string
@@ -4226,6 +4274,40 @@ export type GiftCardTransaction = {
  * * `EXPIRE` - Λήξη
  */
 export type GiftCardTransactionKindEnum = 'ISSUE' | 'REDEEM' | 'REFUND_CREDIT' | 'ADJUST' | 'EXPIRE'
+
+/**
+ * The shopper's Google Ads click identifier and ad consent: the click id
+ * the storefront read from the landing URL and kept with ad consent, as
+ * Google's "capture and store the GCLID" guide describes.
+ *
+ * Refused when malformed, never trimmed or repaired: a wrong click id would
+ * credit a click that never happened. The storefront sends the object only
+ * for a shopper who accepted advertising cookies. Where more than one click
+ * id arrives, the server sends the first of ``gclid``, ``gbraid``,
+ * ``wbraid`` (``google_ads_dm.services``): a click carries one.
+ */
+export type GoogleAdsContextRequest = {
+  /**
+     * Το αναγνωριστικό κλικ Google Ads της επίσκεψης (``gclid``). Παραλείψτε το όταν ο αγοραστής δεν ήρθε από διαφήμιση Google.
+     */
+  gclid?: string
+  /**
+     * Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από τον ιστότοπο προς εφαρμογή iOS (``gbraid``).
+     */
+  gbraid?: string
+  /**
+     * Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από εφαρμογή iOS προς τον ιστότοπο (``wbraid``).
+     */
+  wbraid?: string
+  /**
+     * Αν ο αγοραστής συναίνεσε να σταλούν τα δεδομένα του στη Google για διαφήμιση (Consent Mode ``ad_user_data``).
+     */
+  adUserData: boolean
+  /**
+     * Αν ο αγοραστής συναίνεσε σε εξατομικευμένη διαφήμιση (Consent Mode ``ad_personalization``).
+     */
+  adPersonalization: boolean
+}
 
 export type HealthCheckResponse = {
   database: boolean
@@ -5510,6 +5592,7 @@ export type OrderDetail = {
     currency?: string
     amountDue?: number
     remainingAmount?: number
+    vatTotal?: number
   }
   /**
      * Tracking and shipping details
@@ -5611,6 +5694,10 @@ export type OrderDetail = {
      * Η ολοκλήρωση αγοράς του agent gateway που δημιούργησε αυτή την παραγγελία. Μια ολοκλήρωση αγοράς δημιουργεί μία παραγγελία: μια επανάληψη της δημιουργίας της απαντάται με αυτή την παραγγελία.
      */
   readonly agentCheckout: string | null
+  /**
+     * GA4 purchase figures (net-of-VAT discounted item prices, unit discounts, value, tax, shipping and currency), shared with the server-side Measurement Protocol so the browser tag and server report the same numbers. Null only when the order's discount snapshots do not add up.
+     */
+  analyticsPurchase: AnalyticsPurchase | null
 }
 
 /**
@@ -5837,6 +5924,7 @@ export type OrderTracking = {
     currency?: string
     amountDue?: number
     remainingAmount?: number
+    vatTotal?: number
   }
   /**
      * Tracking and shipping details
@@ -13435,6 +13523,14 @@ export type OrderCreateFromCartRequestWritable = {
   meta?: {
     [key: string]: unknown
   } | null
+  /**
+     * Η ταυτότητα του αγοραστή στο Google Analytics, που στέλνεται μόνο όταν αποδέχτηκε τα cookies αναλυτικών. Χωρίς αυτήν, η παραγγελία δεν αναφέρεται στο Google Analytics από τον διακομιστή.
+     */
+  ga4?: Ga4ContextRequest
+  /**
+     * Το αναγνωριστικό κλικ Google Ads και η συγκατάθεση διαφήμισης του αγοραστή, που στέλνονται μόνο όταν αποδέχτηκε τα cookies διαφήμισης. Χωρίς αυτά, η παραγγελία δεν αναφέρεται στο Google Ads από τον διακομιστή.
+     */
+  googleAds?: GoogleAdsContextRequest
   /**
      * Ορίζεται από το agent gateway: το αναγνωριστικό της ολοκλήρωσης αγοράς του. Μια ολοκλήρωση αγοράς δημιουργεί μία παραγγελία: μια επανάληψη με το ίδιο αναγνωριστικό απαντάται με την παραγγελία που δημιούργησε και δεν δημιουργεί τίποτα.
      */

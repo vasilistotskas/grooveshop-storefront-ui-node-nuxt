@@ -9,7 +9,7 @@ import CheckoutSuccess from '~/components/Storefront/CheckoutSuccess.vue'
 import WebsideCheckoutSuccess from '~/components/variants/webside/Storefront/CheckoutSuccess.vue'
 import { useCartStore } from '~/stores/cart'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
-import { makeOrder, makeOrderItem } from '~~/test/fixtures/order'
+import { makeAnalyticsPurchase, makeOrder, makeOrderItem } from '~~/test/fixtures/order'
 import { makeBoxNowLocker, makeBoxNowShipment } from '~~/test/fixtures/boxnow'
 import { fixtureUuid, makeProduct } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
@@ -296,6 +296,55 @@ describe.each([
       expect(purchases.googleAds).toHaveBeenCalledOnce()
     })
 
+    it('gives GA4 Django\'s purchase figures, the ones the server-side purchase sends', async () => {
+      localStorage.clear()
+      route.query = { placed: '1' }
+      const figures = makeAnalyticsPurchase({
+        value: 36.61,
+        tax: 9.65,
+        shipping: 3.63,
+        items: [
+          { itemId: '1', itemName: 'Κούπα', quantity: 2, price: 15.24, discount: 3.06 },
+          { itemId: '2', itemName: 'Πετσέτα', quantity: 1, price: 6.13 },
+        ],
+      })
+      serveOrders(order({
+        payWayKey: 'PAY_ON_DELIVERY',
+        isCollectedOnDelivery: true,
+        items: [
+          makeOrderItem({ id: 1, product: makeProduct({ id: 1 }), price: 22.7, quantity: 2 }),
+          makeOrderItem({ id: 2, product: makeProduct({ id: 2 }), price: 7.6, quantity: 1 }),
+        ],
+        analyticsPurchase: figures,
+      }))
+
+      await mount()
+      await flushPromises()
+
+      expect(purchases.ga4.mock.calls[0]?.[0]).toMatchObject({
+        currency: 'EUR',
+        value: 36.61,
+        tax: 9.65,
+        shipping: 3.63,
+        items: [
+          expect.objectContaining({ item_id: '1', price: 15.24, discount: 3.06, quantity: 2 }),
+          expect.objectContaining({ item_id: '2', price: 6.13, quantity: 1 }),
+        ],
+      })
+    })
+
+    it('reports no GA4 purchase for an order Django has no figures for, as the server does not', async () => {
+      localStorage.clear()
+      route.query = { placed: '1' }
+      serveOrders(order({ payWayKey: 'PAY_ON_DELIVERY', isCollectedOnDelivery: true, analyticsPurchase: null }))
+
+      await mount()
+      await flushPromises()
+
+      expect(purchases.ga4).not.toHaveBeenCalled()
+      expect(purchases.googleAds).toHaveBeenCalledOnce()
+    })
+
     // The Meta event id exists only with ad consent. A shopper who allowed
     // analytics and declined ads is still counted by the trackers that need
     // no id; only Meta's browser leg, which dedups on it, is left out.
@@ -344,6 +393,8 @@ describe.each([
           price: 39,
           quantity: 1,
         })],
+        // 39.00 and 3.00 shipping at 24% VAT, as Django reports them.
+        analyticsPurchase: makeAnalyticsPurchase(),
       }))
 
       await mount()
@@ -352,11 +403,12 @@ describe.each([
       expect(purchases.ga4).toHaveBeenCalledExactlyOnceWith({
         transaction_id: '1001',
         currency: 'EUR',
-        value: 42,
-        shipping: 3,
+        value: 31.45,
+        tax: 8.13,
+        shipping: 2.42,
         coupon: undefined,
         customer_type: 'new',
-        items: [{ item_id: '1', item_name: 'Πληκτρολόγιο', item_brand: 'Acme', price: 39, quantity: 1 }],
+        items: [{ item_id: '1', item_name: 'Πληκτρολόγιο', item_brand: 'Acme', price: 31.45, quantity: 1 }],
       })
     })
 

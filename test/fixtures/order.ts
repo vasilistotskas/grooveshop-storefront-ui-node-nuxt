@@ -1,4 +1,4 @@
-import type { Order, OrderDetail, OrderItemDetail } from '~~/shared/openapi/types.gen'
+import type { AnalyticsPurchase, Order, OrderDetail, OrderItemDetail } from '~~/shared/openapi/types.gen'
 import { FIXTURE_TIMESTAMP, fixtureUuid, makeProduct } from './product'
 
 /**
@@ -65,6 +65,8 @@ export function makeOrder(overrides: Partial<OrderDetail> = {}): OrderDetail {
     attribution: null,
     orderTimeline: [],
     pricingBreakdown: {},
+    // Django's GA4 figures for an order with no lines.
+    analyticsPurchase: { currency: 'EUR', value: 0, tax: 0, shipping: 0, items: [] },
     trackingDetails: null,
     hasInvoice: false,
     hasSpecimenReceipt: false,
@@ -85,6 +87,24 @@ export function makeOrder(overrides: Partial<OrderDetail> = {}): OrderDetail {
     paymentDecidedBy: null,
     paymentAwaitsReview: false,
     agentCheckout: null,
+    ...overrides,
+  }
+}
+
+/**
+ * Django's purchase figures for GA4 (`OrderDetail.analyticsPurchase`), valid
+ * against `zAnalyticsPurchase` (proved by `test/unit/fixtures/order.spec.ts`).
+ *
+ * Defaults: one keyboard at 39.00 with 3.00 shipping, both at 24% VAT, in
+ * Django's figures: net of VAT and discounted, VAT in `tax`, shipping net.
+ */
+export function makeAnalyticsPurchase(overrides: Partial<AnalyticsPurchase> = {}): AnalyticsPurchase {
+  return {
+    currency: 'EUR',
+    value: 31.45,
+    tax: 8.13,
+    shipping: 2.42,
+    items: [{ itemId: '1', itemName: 'Πληκτρολόγιο', quantity: 1, price: 31.45 }],
     ...overrides,
   }
 }

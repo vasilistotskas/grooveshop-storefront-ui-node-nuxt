@@ -44,6 +44,32 @@ type GA4EventName
 
 type GA4Payload = Record<string, unknown>
 
+function gtagGetField(
+  tag: (...args: unknown[]) => void,
+  gaId: string,
+  field: 'client_id' | 'session_id',
+  timeoutMs: number,
+): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    let settled = false
+    const finish = (value: unknown) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      if (typeof value === 'string') resolve(value)
+      else if (typeof value === 'number' && Number.isFinite(value)) resolve(String(value))
+      else resolve(undefined)
+    }
+    const timer = setTimeout(() => finish(undefined), timeoutMs)
+    try {
+      tag('get', gaId, field, finish)
+    }
+    catch {
+      finish(undefined)
+    }
+  })
+}
+
 export function useGA4() {
   // The tag is owned by useGoogleTag: one registration shape, tenant-only
   // ids, `trigger: 'manual'` so this consumer never re-arms an early
@@ -54,11 +80,50 @@ export function useGA4() {
   // setupGoogleAnalyticsConsent, the latter contradicted the rule that
   // no store-facing id falls back to the platform's.
   const { gaId, gtag: tag } = useGoogleTag()
+  const { cookiesEnabledIds } = useCookieControl()
+  const analyticsConsent = useStorageConsent('analytics_storage')
   const isProvisioned = !!gaId
 
   const gtag = (name: GA4EventName, params?: GA4Payload): void => {
     if (!isProvisioned) return
     tag('event', name, params ?? {})
+  }
+
+  /**
+   * Reads the active `gtag.js` client and session ids for server-side GA4
+   * Measurement Protocol reporting at order submission.
+   *
+   * Returns `undefined` when analytics consent is not granted (before or
+   * after the tag answers), the store has no GA4 measurement id, the tag is
+   * blocked/unavailable within `GA4_GET_TIMEOUT_MS`, or `client_id` is
+   * missing/malformed. Never reads `_ga` cookies and never invents a
+   * `sessionId`.
+   */
+  const getClientContext = async (): Promise<Ga4ContextRequest | undefined> => {
+    if (!import.meta.client || !isProvisioned) return undefined
+    if (!analyticsConsent.value) return undefined
+
+    const [rawClientId, rawSessionId] = await Promise.all([
+      gtagGetField(tag, gaId, 'client_id', GA4_GET_TIMEOUT_MS),
+      gtagGetField(tag, gaId, 'session_id', GA4_GET_TIMEOUT_MS),
+    ])
+
+    // Consent as it stands once the tag answered: withdrawn meanwhile, the
+    // order carries nothing of it.
+    if (!analyticsConsent.value) return undefined
+    const enabled = cookiesEnabledIds.value ?? []
+    if (!rawClientId || !GA4_CLIENT_ID_PATTERN.test(rawClientId)) return undefined
+
+    const sessionId = rawSessionId && GA4_SESSION_ID_PATTERN.test(rawSessionId)
+      ? rawSessionId
+      : undefined
+
+    return {
+      clientId: rawClientId,
+      ...(sessionId ? { sessionId } : {}),
+      adUserData: enabled.includes('ad_user_data'),
+      adPersonalization: enabled.includes('ad_personalization'),
+    }
   }
 
   const trackViewItem = (data: GA4CommonData) => gtag('view_item', data)
@@ -100,6 +165,7 @@ export function useGA4() {
 
   return {
     isProvisioned,
+    getClientContext,
     trackViewItem,
     trackViewItemList,
     trackSelectItem,

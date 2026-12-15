@@ -28,28 +28,34 @@ import { setTenant } from '~~/test/helpers/tenant'
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 
-const m = vi.hoisted(() => ({
-  toastAdd: vi.fn(),
-  navigateTo: vi.fn(() => Promise.resolve()),
-  sessionFetch: vi.fn(() => Promise.resolve()),
-  reserveStock: vi.fn(() => Promise.resolve([42])),
-  releaseReservations: vi.fn(() => Promise.resolve()),
-  consent: { value: [] as string[] },
-  meta: {
-    newEventId: vi.fn(() => 'purchase-id'),
-    trackInitiateCheckout: vi.fn(() => 'initiate-id'),
-    trackAddPaymentInfo: vi.fn(() => 'payment-info-id'),
-  },
-  tiktok: { trackInitiateCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
-  openai: { trackCheckoutStarted: vi.fn() },
-  googleAds: { trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
-  ga4: {
-    trackBeginCheckout: vi.fn(),
-    trackAddShippingInfo: vi.fn(),
-    trackAddPaymentInfo: vi.fn(),
-    trackCheckoutError: vi.fn(),
-  },
-}))
+const m = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return {
+    toastAdd: vi.fn(),
+    navigateTo: vi.fn(() => Promise.resolve()),
+    sessionFetch: vi.fn(() => Promise.resolve()),
+    reserveStock: vi.fn(() => Promise.resolve([42])),
+    releaseReservations: vi.fn(() => Promise.resolve()),
+    // Reactive like the real cookie-control state: the consent gates are computed from it.
+    consent: ref<string[]>([]),
+    isConsentGiven: ref(false),
+    meta: {
+      newEventId: vi.fn(() => 'purchase-id'),
+      trackInitiateCheckout: vi.fn(() => 'initiate-id'),
+      trackAddPaymentInfo: vi.fn(() => 'payment-info-id'),
+    },
+    tiktok: { trackInitiateCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
+    openai: { trackCheckoutStarted: vi.fn() },
+    googleAds: { trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
+    ga4: {
+      getClientContext: vi.fn<() => Promise<Ga4ContextRequest | undefined>>(() => Promise.resolve(undefined)),
+      trackBeginCheckout: vi.fn(),
+      trackAddShippingInfo: vi.fn(),
+      trackAddPaymentInfo: vi.fn(),
+      trackCheckoutError: vi.fn(),
+    },
+  }
+})
 
 mockNuxtImport('useToast', () => () => ({ add: m.toastAdd }))
 mockNuxtImport('navigateTo', () => m.navigateTo)
@@ -59,7 +65,7 @@ mockNuxtImport('useCheckout', () => () => ({
   reserveStock: m.reserveStock,
   releaseReservations: m.releaseReservations,
 }))
-mockNuxtImport('useCookieControl', () => () => ({ cookiesEnabledIds: m.consent }))
+mockNuxtImport('useCookieControl', () => () => ({ cookiesEnabledIds: m.consent, isConsentGiven: m.isConsentGiven }))
 mockNuxtImport('useMetaPixel', () => () => m.meta)
 mockNuxtImport('useTikTokPixel', () => () => m.tiktok)
 mockNuxtImport('useOpenAIPixel', () => () => m.openai)
@@ -177,6 +183,7 @@ beforeEach(() => {
   cart = useCartStore()
   cart.cart = makeCart()
   m.consent.value = []
+  m.isConsentGiven.value = false
   q.shown = makeCartQuote()
   q.priced = makeCartQuote()
   q.error = null
@@ -571,6 +578,7 @@ describe('useCheckoutSubmit', () => {
 
   describe('Meta dedup ids', () => {
     it('sends the ids of every Meta event fired so far, with ad-storage consent', async () => {
+      m.isConsentGiven.value = true
       m.consent.value = ['ad_storage']
       api.routes({ '/api/orders': orderCreated() })
       const { onSubmit, fireInitiateCheckout, nextStep } = setup(COD)
@@ -590,6 +598,16 @@ describe('useCheckoutSubmit', () => {
       })
     })
 
+    it('sends no ids while the banner was never answered, whatever ids the device kept', async () => {
+      m.isConsentGiven.value = false
+      m.consent.value = ['ad_storage']
+      api.routes({ '/api/orders': orderCreated() })
+
+      await setup(COD).onSubmit()
+
+      expect(orderBodies()[0]).not.toHaveProperty('meta')
+    })
+
     it('sends no ids at all without consent', async () => {
       api.routes({ '/api/orders': orderCreated() })
 
@@ -597,6 +615,124 @@ describe('useCheckoutSubmit', () => {
 
       expect(orderBodies()[0]).not.toHaveProperty('meta')
       expect(m.meta.newEventId).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('GA4 and Google Ads order contexts', () => {
+    /** The GA4 lookup the next submit waits on, answered by the test. */
+    function holdGa4Lookup() {
+      let answer!: (context: Ga4ContextRequest | undefined) => void
+      m.ga4.getClientContext.mockImplementationOnce(() => new Promise((resolve) => {
+        answer = resolve
+      }))
+      return {
+        started: () => vi.waitFor(() => expect(m.ga4.getClientContext).toHaveBeenCalled()),
+        answer: (context?: Ga4ContextRequest) => answer(context),
+      }
+    }
+
+    it('a pay way picked while the GA4 tag answers is the one the flow and the order both use', async () => {
+      const cod = makePayWay({ id: 2 })
+      const card = makePayWay({ id: 3, providerCode: 'stripe', settlement: 'online' })
+      const formState = makeFormState({ payWay: cod.id, payWayId: cod.id })
+      current = useCheckoutSubmit({
+        formState,
+        selectedPayWay: ref<PayWay | null>(cod),
+        payWays: ref<Pagination<PayWay>>({ count: 2, results: [cod, card] }),
+        selectedCountry: ref(undefined),
+        refetchShippingOptions: undefined,
+        shippingOverWeight: undefined,
+      })
+      api.routes({ '/api/orders': orderCreated() })
+      const lookup = holdGa4Lookup()
+
+      const submitted = current.onSubmit()
+      await lookup.started()
+      formState.payWay = card.id
+      formState.payWayId = card.id
+      lookup.answer()
+      await submitted
+
+      expect(orderBodies()[0]).toMatchObject({ payWayId: card.id })
+      // The card flow asks for payment; the unpaid order is not shown as done.
+      expect(m.navigateTo).not.toHaveBeenCalled()
+      expect(current.createdOrder.value).not.toBeNull()
+    })
+
+    it('reads ad consent for Meta once the GA4 tag answered', async () => {
+      m.isConsentGiven.value = true
+      m.consent.value = ['ad_storage']
+      api.routes({ '/api/orders': orderCreated() })
+      const lookup = holdGa4Lookup()
+
+      const submitted = setup(COD).onSubmit()
+      await lookup.started()
+      m.consent.value = []
+      lookup.answer()
+      await submitted
+
+      expect(orderBodies()[0]).not.toHaveProperty('meta')
+    })
+
+    it('sends ga4 and googleAds matching the generated schemas when consent is granted', async () => {
+      const ga4Context: Ga4ContextRequest = {
+        clientId: '1234567890.1700000000',
+        sessionId: '1700000123',
+        adUserData: true,
+        adPersonalization: false,
+      }
+      m.ga4.getClientContext.mockResolvedValueOnce(ga4Context)
+      m.isConsentGiven.value = true
+      m.consent.value = ['ad_storage', 'ad_user_data', 'analytics_storage']
+      window.localStorage.setItem('google-ads-click-id', JSON.stringify({
+        kind: 'gclid',
+        value: 'Cj0KCQjw_order_123',
+        at: Date.now(),
+      }))
+      api.routes({ '/api/orders': orderCreated() })
+
+      await setup(COD).onSubmit()
+
+      const body = orderBodies()[0]
+      expect(body.ga4).toEqual(ga4Context)
+      expect(body.googleAds).toEqual({
+        gclid: 'Cj0KCQjw_order_123',
+        adUserData: true,
+        adPersonalization: false,
+      })
+      expect(zGa4ContextRequest.safeParse(body.ga4).success).toBe(true)
+      expect(zGoogleAdsContextRequest.safeParse(body.googleAds).success).toBe(true)
+    })
+
+    it('omits ga4 and googleAds without consent even when a click id is in storage', async () => {
+      m.isConsentGiven.value = false
+      m.consent.value = []
+      window.localStorage.setItem('google-ads-click-id', JSON.stringify({
+        kind: 'gclid',
+        value: 'Cj0KCQjw_no_consent',
+        at: Date.now(),
+      }))
+      api.routes({ '/api/orders': orderCreated() })
+
+      await setup(COD).onSubmit()
+
+      expect(orderBodies()[0]).not.toHaveProperty('ga4')
+      expect(orderBodies()[0]).not.toHaveProperty('googleAds')
+    })
+
+    it('omits googleAds when ad consent is granted but the stored click id is expired', async () => {
+      m.isConsentGiven.value = true
+      m.consent.value = ['ad_storage', 'ad_user_data', 'ad_personalization']
+      window.localStorage.setItem('google-ads-click-id', JSON.stringify({
+        kind: 'gbraid',
+        value: 'expired_click',
+        at: Date.now() - GOOGLE_ADS_CLICK_ID_TTL_MS - 1000,
+      }))
+      api.routes({ '/api/orders': orderCreated() })
+
+      await setup(COD).onSubmit()
+
+      expect(orderBodies()[0]).not.toHaveProperty('googleAds')
     })
   })
 
@@ -1512,6 +1648,7 @@ describe('useCheckoutSubmit', () => {
     })
 
     it('is kept although every submit mints a fresh Meta Purchase id', async () => {
+      m.isConsentGiven.value = true
       m.consent.value = ['ad_storage']
       m.meta.newEventId.mockReturnValueOnce('purchase-1').mockReturnValueOnce('purchase-2')
       api.routes({ '/api/orders': inSequence(droppedConnection, orderCreated()) })

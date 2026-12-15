@@ -10,7 +10,7 @@ import type { ProductFilters } from '~~/shared/types/product-filters'
  * themselves are table-tested in `test/unit/app/utils/productFilters.spec.ts`.
  */
 
-const mockRoute = ref({ query: {} as Record<string, any> })
+const mockRoute = ref({ path: '/products', fullPath: '/products', query: {} as Record<string, any> })
 
 const mockRouter = {
   // Navigating updates the route the composable holds, as the real router does.
@@ -43,7 +43,7 @@ mockNuxtImport('useRouter', () => () => mockRouter)
 
 describe('useProductFilters', () => {
   beforeEach(() => {
-    mockRoute.value = { query: {} }
+    mockRoute.value = { path: '/products', fullPath: '/products', query: {} }
   })
 
   it('counts the brand and availability filters and draws a chip for each', () => {

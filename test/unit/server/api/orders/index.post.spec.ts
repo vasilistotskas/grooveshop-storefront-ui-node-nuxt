@@ -164,6 +164,37 @@ describe('POST /api/orders', () => {
     expect(backend.lastRequest.body).toMatchObject({ payWayId: 1, email: 'maria@example.com' })
   })
 
+  it('forwards valid ga4 and googleAds contexts to Django', async () => {
+    backend.reply(createdOrder)
+    const ga4 = {
+      clientId: '1234567890.1700000000',
+      sessionId: '1700000123',
+      adUserData: true,
+      adPersonalization: false,
+    }
+    const googleAds = {
+      gclid: 'Cj0KCQjw_abc-123',
+      adUserData: true,
+      adPersonalization: true,
+    }
+
+    const response = await placeOrder({ body: { ...orderBody, ga4, googleAds } })
+
+    expect(response.status).toBe(200)
+    expect(backend.lastRequest.body.ga4).toEqual(ga4)
+    expect(backend.lastRequest.body.googleAds).toEqual(googleAds)
+  })
+
+  it.each([
+    ['malformed ga4 clientId', { ga4: { clientId: 'GA1.1.123.456', adUserData: true, adPersonalization: true } }],
+    ['malformed googleAds gclid', { googleAds: { gclid: 'bad.click/id', adUserData: true, adPersonalization: true } }],
+  ])('rejects %s without calling the backend', async (_label, extra) => {
+    const response = await placeOrder({ body: { ...orderBody, ...extra } })
+
+    expect(response.status).toBe(400)
+    expect(backend.requests).toEqual([])
+  })
+
   describe('the Idempotency-Key header', () => {
     const KEY = '3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c'
 

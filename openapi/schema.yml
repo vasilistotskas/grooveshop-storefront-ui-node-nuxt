@@ -37307,6 +37307,52 @@ components:
         * `ucp` - ucp
         * `acp` - acp
         * `mcp` - mcp
+    AnalyticsPurchase:
+      type: object
+      description: GA4 ``purchase`` figures shared by the storefront tag and server MP.
+      properties:
+        currency:
+          type: string
+        value:
+          type: number
+          format: double
+        tax:
+          type: number
+          format: double
+        shipping:
+          type: number
+          format: double
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsPurchaseItem'
+      required:
+        - currency
+        - items
+        - shipping
+        - tax
+        - value
+    AnalyticsPurchaseItem:
+      type: object
+      description: One line of ``analyticsPurchase.items`` (GA4 ``purchase`` shape).
+      properties:
+        itemId:
+          type: string
+        itemName:
+          type: string
+        quantity:
+          type: integer
+        price:
+          type: number
+          format: double
+        discount:
+          type: number
+          format: double
+      required:
+        - itemId
+        - itemName
+        - price
+        - quantity
     AnnouncementBar:
       type: object
       description: |-
@@ -43052,6 +43098,37 @@ components:
         label:
           type: string
           maxLength: 120
+    Ga4ContextRequest:
+      type: object
+      description: |-
+        The shopper's Google Analytics identity, from their own GA tag.
+
+        Refused when malformed, never trimmed or repaired: a wrong id would send
+        a purchase to a visitor who does not exist. The storefront sends the
+        object only for a shopper who accepted analytics cookies.
+      properties:
+        clientId:
+          type: string
+          minLength: 1
+          description: 'Το αναγνωριστικό πελάτη GA όπως το χρησιμοποιεί η ετικέτα: δύο αριθμοί ενωμένοι με τελεία, π.χ. ``1234567890.1234567890`` (το cookie ``_ga`` χωρίς το πρόθεμα ``GA1.1.``).'
+          maxLength: 31
+          pattern: ^[0-9]{1,15}\.[0-9]{1,15}(?!\n)$
+        sessionId:
+          type: string
+          minLength: 1
+          description: 'Το αναγνωριστικό συνεδρίας GA της επίσκεψης, μόνο ψηφία. Παραλείψτε το όταν η ετικέτα δεν έχει συνεδρία: ο διακομιστής δεν επινοεί ποτέ κάποιο.'
+          maxLength: 15
+          pattern: ^[1-9][0-9]{0,14}(?!\n)$
+        adUserData:
+          type: boolean
+          description: Αν ο αγοραστής συναίνεσε να σταλούν τα δεδομένα του στη Google για διαφήμιση (Consent Mode ``ad_user_data``).
+        adPersonalization:
+          type: boolean
+          description: Αν ο αγοραστής συναίνεσε σε εξατομικευμένη διαφήμιση (Consent Mode ``ad_personalization``).
+      required:
+        - adPersonalization
+        - adUserData
+        - clientId
     GiftCard:
       type: object
       properties:
@@ -43352,6 +43429,46 @@ components:
         * `REFUND_CREDIT` - Πίστωση επιστροφής
         * `ADJUST` - Προσαρμογή
         * `EXPIRE` - Λήξη
+    GoogleAdsContextRequest:
+      type: object
+      description: |-
+        The shopper's Google Ads click identifier and ad consent: the click id
+        the storefront read from the landing URL and kept with ad consent, as
+        Google's "capture and store the GCLID" guide describes.
+
+        Refused when malformed, never trimmed or repaired: a wrong click id would
+        credit a click that never happened. The storefront sends the object only
+        for a shopper who accepted advertising cookies. Where more than one click
+        id arrives, the server sends the first of ``gclid``, ``gbraid``,
+        ``wbraid`` (``google_ads_dm.services``): a click carries one.
+      properties:
+        gclid:
+          type: string
+          minLength: 1
+          description: Το αναγνωριστικό κλικ Google Ads της επίσκεψης (``gclid``). Παραλείψτε το όταν ο αγοραστής δεν ήρθε από διαφήμιση Google.
+          maxLength: 512
+          pattern: ^[A-Za-z0-9_-]{1,512}(?!\n)$
+        gbraid:
+          type: string
+          minLength: 1
+          description: Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από τον ιστότοπο προς εφαρμογή iOS (``gbraid``).
+          maxLength: 512
+          pattern: ^[A-Za-z0-9_-]{1,512}(?!\n)$
+        wbraid:
+          type: string
+          minLength: 1
+          description: Το αναγνωριστικό κλικ Google Ads μιας επίσκεψης από εφαρμογή iOS προς τον ιστότοπο (``wbraid``).
+          maxLength: 512
+          pattern: ^[A-Za-z0-9_-]{1,512}(?!\n)$
+        adUserData:
+          type: boolean
+          description: Αν ο αγοραστής συναίνεσε να σταλούν τα δεδομένα του στη Google για διαφήμιση (Consent Mode ``ad_user_data``).
+        adPersonalization:
+          type: boolean
+          description: Αν ο αγοραστής συναίνεσε σε εξατομικευμένη διαφήμιση (Consent Mode ``ad_personalization``).
+      required:
+        - adPersonalization
+        - adUserData
     HealthCheckResponse:
       type: object
       properties:
@@ -44868,6 +44985,16 @@ components:
           writeOnly: true
           nullable: true
           description: 'Πλαίσιο Meta Pixel: κλειδιά ``fbp``, ``fbc``, ``client_user_agent``, ``event_ids`` (dict με {purchase, initiate_checkout, add_payment_info}), ``consent`` (dict με boolean ``ads``). Ένα ``client_ip_address`` που σταλεί εδώ αγνοείται: ο server το ορίζει από την επαληθευμένη διεύθυνση του edge. Κενό dict / null όταν ο πελάτης αρνήθηκε τα cookies marketing· ο αποστολέας CAPI τότε παραλείπει την αποστολή.'
+        ga4:
+          allOf:
+            - $ref: '#/components/schemas/Ga4ContextRequest'
+          writeOnly: true
+          description: Η ταυτότητα του αγοραστή στο Google Analytics, που στέλνεται μόνο όταν αποδέχτηκε τα cookies αναλυτικών. Χωρίς αυτήν, η παραγγελία δεν αναφέρεται στο Google Analytics από τον διακομιστή.
+        googleAds:
+          allOf:
+            - $ref: '#/components/schemas/GoogleAdsContextRequest'
+          writeOnly: true
+          description: Το αναγνωριστικό κλικ Google Ads και η συγκατάθεση διαφήμισης του αγοραστή, που στέλνονται μόνο όταν αποδέχτηκε τα cookies διαφήμισης. Χωρίς αυτά, η παραγγελία δεν αναφέρεται στο Google Ads από τον διακομιστή.
         agentCheckout:
           type: string
           format: uuid
@@ -45235,6 +45362,8 @@ components:
               type: number
             remainingAmount:
               type: number
+            vatTotal:
+              type: number
           readOnly: true
           description: Detailed pricing breakdown
         trackingDetails:
@@ -45378,10 +45507,17 @@ components:
           nullable: true
           title: Ολοκλήρωση αγοράς πράκτορα AI
           description: 'Η ολοκλήρωση αγοράς του agent gateway που δημιούργησε αυτή την παραγγελία. Μια ολοκλήρωση αγοράς δημιουργεί μία παραγγελία: μια επανάληψη της δημιουργίας της απαντάται με αυτή την παραγγελία.'
+        analyticsPurchase:
+          allOf:
+            - $ref: '#/components/schemas/AnalyticsPurchase'
+          nullable: true
+          readOnly: true
+          description: GA4 purchase figures (net-of-VAT discounted item prices, unit discounts, value, tax, shipping and currency), shared with the server-side Measurement Protocol so the browser tag and server report the same numbers. Null only when the order's discount snapshots do not add up.
       required:
         - acsShipment
         - agentCheckout
         - amountDue
+        - analyticsPurchase
         - appliedCouponCodes
         - attribution
         - billingActivity
@@ -45814,6 +45950,8 @@ components:
             amountDue:
               type: number
             remainingAmount:
+              type: number
+            vatTotal:
               type: number
           readOnly: true
           description: Detailed pricing breakdown

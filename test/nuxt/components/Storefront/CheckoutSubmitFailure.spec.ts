@@ -48,12 +48,13 @@ mockNuxtImport('useCheckout', () => () => ({
   reserveStock: m.reserveStock,
   releaseReservations: m.releaseReservations,
 }))
-mockNuxtImport('useCookieControl', () => () => ({ cookiesEnabledIds: m.consent }))
+mockNuxtImport('useCookieControl', () => () => ({ cookiesEnabledIds: m.consent, isConsentGiven: ref(false) }))
 mockNuxtImport('useMetaPixel', () => () => ({ newEventId: () => 'e', trackInitiateCheckout: () => 'e', trackAddPaymentInfo: () => 'e' }))
 mockNuxtImport('useTikTokPixel', () => () => ({ trackInitiateCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() }))
 mockNuxtImport('useOpenAIPixel', () => () => ({ trackCheckoutStarted: vi.fn() }))
 mockNuxtImport('useGoogleAds', () => () => ({ trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() }))
 const ga4Spies = vi.hoisted(() => ({
+  getClientContext: vi.fn(() => Promise.resolve(undefined)),
   trackBeginCheckout: vi.fn(),
   trackAddShippingInfo: vi.fn(),
   trackAddPaymentInfo: vi.fn(),

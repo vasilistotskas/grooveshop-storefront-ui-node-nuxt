@@ -159,6 +159,28 @@ export const zAgentProtocolEnum = z.enum([
 ])
 
 /**
+ * One line of ``analyticsPurchase.items`` (GA4 ``purchase`` shape).
+ */
+export const zAnalyticsPurchaseItem = z.object({
+  itemId: z.string(),
+  itemName: z.string(),
+  quantity: z.int(),
+  price: z.number(),
+  discount: z.number().optional(),
+})
+
+/**
+ * GA4 ``purchase`` figures shared by the storefront tag and server MP.
+ */
+export const zAnalyticsPurchase = z.object({
+  currency: z.string(),
+  value: z.number(),
+  tax: z.number(),
+  shipping: z.number(),
+  items: z.array(zAnalyticsPurchaseItem),
+})
+
+/**
  * A serializer that refuses a key it does not declare.
  */
 export const zAnnouncementBarOverride = z.object({
@@ -1524,6 +1546,20 @@ export const zFundingBanner = z.object({
   i18n: z.record(z.string(), zFundingBannerOverride).optional(),
 })
 
+/**
+ * The shopper's Google Analytics identity, from their own GA tag.
+ *
+ * Refused when malformed, never trimmed or repaired: a wrong id would send
+ * a purchase to a visitor who does not exist. The storefront sends the
+ * object only for a shopper who accepted analytics cookies.
+ */
+export const zGa4ContextRequest = z.object({
+  clientId: z.string().min(1).max(31).regex(/^[0-9]{1,15}\.[0-9]{1,15}(?!\n)$/),
+  sessionId: z.string().min(1).max(15).regex(/^[1-9][0-9]{0,14}(?!\n)$/).optional(),
+  adUserData: z.boolean(),
+  adPersonalization: z.boolean(),
+})
+
 export const zGiftCardCheckRequestRequest = z.object({
   code: z.string().min(1).max(32),
 })
@@ -1605,6 +1641,25 @@ export const zGiftCard = z.object({
   deliveredAt: z.iso.datetime({ offset: true }).readonly().nullable(),
   transactions: z.array(zGiftCardTransaction).readonly(),
   createdAt: z.iso.datetime({ offset: true }).readonly(),
+})
+
+/**
+ * The shopper's Google Ads click identifier and ad consent: the click id
+ * the storefront read from the landing URL and kept with ad consent, as
+ * Google's "capture and store the GCLID" guide describes.
+ *
+ * Refused when malformed, never trimmed or repaired: a wrong click id would
+ * credit a click that never happened. The storefront sends the object only
+ * for a shopper who accepted advertising cookies. Where more than one click
+ * id arrives, the server sends the first of ``gclid``, ``gbraid``,
+ * ``wbraid`` (``google_ads_dm.services``): a click carries one.
+ */
+export const zGoogleAdsContextRequest = z.object({
+  gclid: z.string().min(1).max(512).regex(/^[A-Za-z0-9_-]{1,512}(?!\n)$/).optional(),
+  gbraid: z.string().min(1).max(512).regex(/^[A-Za-z0-9_-]{1,512}(?!\n)$/).optional(),
+  wbraid: z.string().min(1).max(512).regex(/^[A-Za-z0-9_-]{1,512}(?!\n)$/).optional(),
+  adUserData: z.boolean(),
+  adPersonalization: z.boolean(),
 })
 
 export const zHealthCheckResponse = z.object({
@@ -2889,6 +2944,7 @@ export const zOrderTracking = z.object({
     currency: z.string().optional(),
     amountDue: z.number().optional(),
     remainingAmount: z.number().optional(),
+    vatTotal: z.number().optional(),
   }).readonly(),
   trackingDetails: z.object({
     trackingNumber: z.string().nullish(),
@@ -6683,6 +6739,7 @@ export const zOrderDetail = z.object({
     currency: z.string().optional(),
     amountDue: z.number().optional(),
     remainingAmount: z.number().optional(),
+    vatTotal: z.number().optional(),
   }).readonly(),
   trackingDetails: z.object({
     trackingNumber: z.string().nullish(),
@@ -6721,6 +6778,7 @@ export const zOrderDetail = z.object({
   paymentDecidedBy: z.iso.datetime({ offset: true }).readonly().nullable(),
   paymentAwaitsReview: z.boolean().readonly(),
   agentCheckout: z.uuid().readonly().nullable(),
+  analyticsPurchase: zAnalyticsPurchase.nullable(),
 })
 
 export const zPaginatedBoxNowLockerList = z.object({
@@ -8205,6 +8263,8 @@ export const zOrderCreateFromCartRequestWritable = z.object({
   expectedTotal: zExpectedTotalRequest,
   expectedCartDigest: z.string().min(1).max(64),
   meta: z.record(z.string(), z.unknown()).nullish(),
+  ga4: zGa4ContextRequest.optional(),
+  googleAds: zGoogleAdsContextRequest.optional(),
   agentCheckout: z.uuid().optional(),
   attribution: zOrderAttributionInputRequest.optional(),
   termsAccepted: z.boolean(),

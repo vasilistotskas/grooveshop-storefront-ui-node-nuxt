@@ -280,17 +280,27 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
       const customerType = order.value.user != null && order.value.isFirstOrder
         ? 'new' as const
         : undefined
-      ga4.trackPurchase({
-        transaction_id: transactionId,
-        currency,
-        value,
-        shipping: Number(shippingPrice.value ?? 0),
-        coupon: order.value?.appliedCouponCodes?.length
-          ? order.value.appliedCouponCodes.join(',')
-          : undefined,
-        ...(customerType ? { customer_type: customerType } : {}),
-        items: orderGa4Items(orderItems.value, locale.value),
-      })
+      //
+      // The figures are Django's (``analyticsPurchase``), the ones the
+      // server-side purchase sends: net of VAT and after discounts, VAT in
+      // ``tax`` and shipping net, as Google's ``purchase`` reference asks.
+      // An order without them (its discounts cannot be split) is reported
+      // by neither side.
+      const figures = order.value.analyticsPurchase
+      if (figures) {
+        ga4.trackPurchase({
+          transaction_id: transactionId,
+          currency: figures.currency,
+          value: figures.value,
+          tax: figures.tax,
+          shipping: figures.shipping,
+          coupon: order.value.appliedCouponCodes?.length
+            ? order.value.appliedCouponCodes.join(',')
+            : undefined,
+          ...(customerType ? { customer_type: customerType } : {}),
+          items: purchaseGa4Items(figures, orderItems.value, locale.value),
+        })
+      }
       // Google Ads: the purchase conversion, with the real order value and
       // the order id as transaction_id (Google dedups on it across legs).
       // new_customer is the API's Order.isFirstOrder — computed, as Google

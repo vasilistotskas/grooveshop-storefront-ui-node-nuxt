@@ -56,6 +56,7 @@ mockNuxtImport('useTikTokPixel', () => () => ({ trackInitiateCheckout: vi.fn(), 
 mockNuxtImport('useOpenAIPixel', () => () => ({ trackCheckoutStarted: vi.fn() }))
 mockNuxtImport('useGoogleAds', () => () => ({ trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() }))
 mockNuxtImport('useGA4', () => () => ({
+  getClientContext: vi.fn(() => Promise.resolve(undefined)),
   trackBeginCheckout: vi.fn(),
   trackAddShippingInfo: vi.fn(),
   trackAddPaymentInfo: vi.fn(),

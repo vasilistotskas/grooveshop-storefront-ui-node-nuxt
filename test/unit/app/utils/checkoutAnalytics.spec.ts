@@ -6,10 +6,10 @@ import {
   cartTikTokContents,
   ga4ItemFromOrderLine,
   ga4ItemFromProduct,
-  orderGa4Items,
+  purchaseGa4Items,
 } from '~/utils/checkoutAnalytics'
 import { makeCart } from '~~/test/fixtures/cart'
-import { makeOrderItem } from '~~/test/fixtures/order'
+import { makeAnalyticsPurchase, makeOrderItem } from '~~/test/fixtures/order'
 import { makeProduct } from '~~/test/fixtures/product'
 
 /**
@@ -73,9 +73,20 @@ describe('checkout analytics item mappers', () => {
       price: 25,
       quantity: 3,
     })
-    expect(orderGa4Items([line1, line2], 'en')).toEqual([
-      { item_id: '10', item_name: 'Snapshotted Name', item_brand: 'GrooveBrand', price: 25, quantity: 3 },
-      { item_id: '11', item_name: 'Product 11', price: 15, quantity: 1 },
+    // A purchase's prices and discounts are Django's figures (net of VAT,
+    // discounted); the line of the same product describes the item.
+    const figures = makeAnalyticsPurchase({
+      value: 72.58,
+      tax: 17.42,
+      shipping: 0,
+      items: [
+        { itemId: '10', itemName: 'Snapshotted Name', quantity: 3, price: 20.16, discount: 4.03 },
+        { itemId: '11', itemName: 'Product 11', quantity: 1, price: 12.1 },
+      ],
+    })
+    expect(purchaseGa4Items(figures, [line1, line2], 'en')).toEqual([
+      { item_id: '10', item_name: 'Snapshotted Name', item_brand: 'GrooveBrand', price: 20.16, discount: 4.03, quantity: 3 },
+      { item_id: '11', item_name: 'Product 11', price: 12.1, quantity: 1 },
     ])
   })
 

@@ -323,6 +323,8 @@ describe('buildOrderCreateBody', () => {
     loyaltyDiscount: null,
     giftCards: [],
     meta: null,
+    ga4: null,
+    googleAds: null,
     attribution: null,
     ...overrides,
   })
@@ -471,13 +473,22 @@ describe('buildOrderCreateBody', () => {
     expect(buildOrderCreateBody(form({ phone: '6912345678' }), ctx({ selectedCountry: greece })).phone).toBe('+306912345678')
   })
 
-  it('carries the Meta dedup ids and the landing attribution only when there are some', () => {
+  it('carries the Meta dedup ids, GA4 context, Google Ads click id and landing attribution only when present', () => {
     const meta = { consent: { ads: true }, event_ids: { purchase: 'evt-1' } }
+    const ga4 = { clientId: '12345.67890', sessionId: '1700000123', adUserData: true, adPersonalization: false }
+    const googleAds = { gclid: 'Cj0KCQjw_abc', adUserData: true, adPersonalization: true }
     const attribution = { utmSource: 'ig', landingPath: '/products/42' }
 
-    expect(buildOrderCreateBody(form(), ctx({ meta, attribution }))).toMatchObject({ meta, attribution })
+    expect(buildOrderCreateBody(form(), ctx({ meta, ga4, googleAds, attribution }))).toMatchObject({
+      meta,
+      ga4,
+      googleAds,
+      attribution,
+    })
     const bare = buildOrderCreateBody(form(), ctx())
     expect(bare).not.toHaveProperty('meta')
+    expect(bare).not.toHaveProperty('ga4')
+    expect(bare).not.toHaveProperty('googleAds')
     expect(bare).not.toHaveProperty('attribution')
   })
 

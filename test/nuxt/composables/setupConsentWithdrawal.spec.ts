@@ -13,6 +13,8 @@ const { enabled, reload } = await vi.hoisted(async () => {
   return { enabled: ref<string[] | undefined>(undefined), reload: vi.fn() }
 })
 mockNuxtImport('useCookieControl', () => () => ({
+  // The visitor answered the banner; `enabled` says what they allowed.
+  isConsentGiven: ref(true),
   cookiesEnabledIds: enabled,
   moduleOptions: {
     cookies: {
@@ -35,7 +37,8 @@ const decide = async (...categories: string[]) => {
 beforeEach(() => {
   enabled.value = undefined
   scope = effectScope()
-  vi.stubGlobal('location', { reload })
+  // A location the app can still read (the consent gates read its address).
+  vi.stubGlobal('location', { pathname: '/', search: '', reload })
 })
 
 afterEach(() => scope.stop())

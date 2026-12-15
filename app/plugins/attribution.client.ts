@@ -15,6 +15,8 @@
  * is the `cart` feature (`TenantConfig.features`), read from the
  * tenant state: this plugin runs before the tenant store is filled.
  */
+let stopAdConsentWatch: (() => void) | undefined
+
 export default defineNuxtPlugin({
   name: 'attribution',
   parallel: true,
@@ -22,6 +24,7 @@ export default defineNuxtPlugin({
     // The page builder's pages are no shopper's landing (`useBuilderSurface`).
     if (useBuilderSurface()) return
     const { capture } = useOrderAttribution()
+    const googleAdsClickId = useGoogleAdsClickId()
     const { location } = window
     const landing = {
       query: Object.fromEntries(new URLSearchParams(location.search)),
@@ -30,6 +33,32 @@ export default defineNuxtPlugin({
       ownOrigin: location.origin,
     }
 
-    if (storeFeatureOn(useTenant().value, 'cart')) capture(landing)
+    const takesOrders = storeFeatureOn(useTenant().value, 'cart')
+    if (takesOrders) capture(landing)
+
+    // Google Ads click ids are persistent first-party storage gated on
+    // `ad_storage`: capture on landing when granted (or once the visitor
+    // accepts on the landing page), and clear immediately on withdrawal or
+    // when consent is absent. The landing is captured once per grant, and
+    // never from a private address (`/checkout/success/`...): leaving one
+    // later must not store the landing's click again over a newer one. The
+    // shopper's consent stands there, so the stored click is kept for their
+    // later orders. An expired one is dropped on every visit, not only at
+    // checkout.
+    const adConsentGranted = useConsentGranted('ad_storage')
+    const adStorageAllowed = useStorageConsent('ad_storage')
+    let landingCaptured = false
+    stopAdConsentWatch?.()
+    stopAdConsentWatch = watch(adConsentGranted, (granted) => {
+      if (!granted) {
+        googleAdsClickId.clear()
+        landingCaptured = false
+        return
+      }
+      googleAdsClickId.dropExpired()
+      if (landingCaptured) return
+      landingCaptured = true
+      if (adStorageAllowed.value && takesOrders) googleAdsClickId.capture(landing.query)
+    }, { immediate: true })
   },
 })
