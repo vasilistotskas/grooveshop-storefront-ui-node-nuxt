@@ -73,7 +73,7 @@ describe('makeCart', () => {
     expect(cart.items[0]!.uuid).not.toBe(cart.items[1]!.uuid)
   })
 
-  it('carries payableTotal as a field Django sends rather than subtracting promotionDiscount', () => {
+  it('derives payableTotal by Django\'s rule, and an override wins', () => {
     const withoutOverride = makeCart({
       items: [{ id: 1, quantity: 1, product: { id: 1, price: 100, vatPercent: 0 } }],
       promotionDiscount: 20,
@@ -86,7 +86,7 @@ describe('makeCart', () => {
 
     expect(problems(zCart, withoutOverride)).toEqual([])
     expect(problems(zCart, withOverride)).toEqual([])
-    expect(withoutOverride.payableTotal).toBe(100)
+    expect(withoutOverride.payableTotal).toBe(80)
     expect(withOverride.payableTotal).toBe(73.5)
   })
 })
