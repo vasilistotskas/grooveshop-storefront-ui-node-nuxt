@@ -195,6 +195,41 @@ describe('useGA4.getClientContext', () => {
     expect(gtag).not.toHaveBeenCalled()
   })
 
+  it('returns undefined when analytics consent is withdrawn while gtag answers', async () => {
+    vi.useFakeTimers()
+    gtag.mockImplementation((cmd: unknown, target: unknown, field: unknown, cb: unknown) => {
+      if (cmd === 'get' && target === GA_ID && typeof cb === 'function') {
+        setTimeout(() => cb(field === 'client_id' ? CLIENT_ID : SESSION_ID), 10)
+      }
+    })
+
+    const promise = useGA4().getClientContext()
+    setConsent(true, ['n'])
+    await vi.advanceTimersByTimeAsync(10)
+
+    await expect(promise).resolves.toBeUndefined()
+  })
+
+  it('reads the ad consent flags as they stand once gtag answered', async () => {
+    vi.useFakeTimers()
+    gtag.mockImplementation((cmd: unknown, target: unknown, field: unknown, cb: unknown) => {
+      if (cmd === 'get' && target === GA_ID && typeof cb === 'function') {
+        setTimeout(() => cb(field === 'client_id' ? CLIENT_ID : SESSION_ID), 10)
+      }
+    })
+
+    const promise = useGA4().getClientContext()
+    setConsent(true, ['n', 'analytics_storage'])
+    await vi.advanceTimersByTimeAsync(10)
+
+    await expect(promise).resolves.toEqual({
+      clientId: CLIENT_ID,
+      sessionId: SESSION_ID,
+      adUserData: false,
+      adPersonalization: false,
+    })
+  })
+
   it('times out after GA4_GET_TIMEOUT_MS when gtag is blocked and never invokes the callback', async () => {
     vi.useFakeTimers()
     gtag.mockImplementation(() => {})

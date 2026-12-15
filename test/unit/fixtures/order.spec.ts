@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { zOrder, zOrderDetail, zOrderItemDetail } from '~~/shared/openapi/zod.gen'
-import { makeOrder, makeOrderItem, makeOrderListItem } from '~~/test/fixtures/order'
+import { zAnalyticsPurchase, zOrder, zOrderDetail, zOrderItemDetail } from '~~/shared/openapi/zod.gen'
+import { makeAnalyticsPurchase, makeOrder, makeOrderItem, makeOrderListItem } from '~~/test/fixtures/order'
 import { problems } from '~~/test/unit/fixtures/strictSchema'
 
 /**
@@ -9,6 +9,23 @@ import { problems } from '~~/test/unit/fixtures/strictSchema'
  * schema change fails here, naming the field, rather than as a payment
  * spec passing against an order Django cannot send.
  */
+describe('makeAnalyticsPurchase', () => {
+  it('is a valid AnalyticsPurchase with a populated item', () => {
+    const purchase = makeAnalyticsPurchase()
+
+    expect(problems(zAnalyticsPurchase, purchase)).toEqual([])
+    expect(purchase.items).toHaveLength(1)
+  })
+
+  it('stays valid with a discounted item', () => {
+    const purchase = makeAnalyticsPurchase({
+      items: [{ itemId: '1', itemName: 'Κούπα', quantity: 2, price: 15.24, discount: 3.06 }],
+    })
+
+    expect(problems(zAnalyticsPurchase, purchase)).toEqual([])
+  })
+})
+
 describe('makeOrder', () => {
   it('builds a default order that parses through zOrderDetail', () => {
     expect(problems(zOrderDetail, makeOrder())).toEqual([])

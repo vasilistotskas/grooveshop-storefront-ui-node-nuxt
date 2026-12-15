@@ -123,10 +123,19 @@ export function useGoogleAdsClickId() {
     }
   }
 
+  /**
+   * Remove a stored click id past its 90 days, so none outlives them on the
+   * device of a shopper who does not check out (`readStored` removes an
+   * expired entry as it reads it).
+   */
+  const dropExpired = (): void => {
+    readStored()
+  }
+
   /** Remove any stored click id (called when ad consent is absent or withdrawn). */
   const clear = (): void => {
     removeStored()
   }
 
-  return { capture, read, getContext, clear }
+  return { capture, read, getContext, dropExpired, clear }
 }

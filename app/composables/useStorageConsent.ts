@@ -5,6 +5,8 @@
  * rule, so a tag and the data sent beside it can never disagree.
  */
 
+type StorageConsentCategory = 'ad_storage' | 'analytics_storage'
+
 /**
  * Reactive "the customer granted this category" gate: the user has
  * explicitly accepted the banner AND the category is enabled. Either gate
@@ -15,16 +17,24 @@
  *   choice.
  * * Even when the banner is acknowledged, the user can deselect the
  *   category via "Manage preferences" — we honour that choice.
+ *
+ * And the address holds no secret (`useTrackingAllowed`).
  */
-export function useStorageConsent(category: 'ad_storage' | 'analytics_storage') {
-  const { cookiesEnabledIds, isConsentGiven } = useCookieControl()
+export function useStorageConsent(category: StorageConsentCategory) {
+  const consentGranted = useConsentGranted(category)
   const trackingAllowed = useTrackingAllowed()
+  return computed(() => trackingAllowed.value && consentGranted.value)
+}
+
+/**
+ * The shopper's choice alone, whatever the address: what decides whether
+ * stored data may be KEPT. A private address (`useTrackingAllowed`) only
+ * stops trackers and reads on that page; it withdraws nothing.
+ */
+export function useConsentGranted(category: StorageConsentCategory) {
+  const { cookiesEnabledIds, isConsentGiven } = useCookieControl()
   return computed(() =>
-    !!(
-      trackingAllowed.value
-      && isConsentGiven.value
-      && cookiesEnabledIds.value?.includes(category)
-    ),
+    !!(isConsentGiven.value && cookiesEnabledIds.value?.includes(category)),
   )
 }
 

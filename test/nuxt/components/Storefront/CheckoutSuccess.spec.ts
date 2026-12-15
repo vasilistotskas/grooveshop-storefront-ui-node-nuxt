@@ -9,7 +9,7 @@ import CheckoutSuccess from '~/components/Storefront/CheckoutSuccess.vue'
 import WebsideCheckoutSuccess from '~/components/variants/webside/Storefront/CheckoutSuccess.vue'
 import { useCartStore } from '~/stores/cart'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
-import { makeOrder, makeOrderItem } from '~~/test/fixtures/order'
+import { makeAnalyticsPurchase, makeOrder, makeOrderItem } from '~~/test/fixtures/order'
 import { makeBoxNowLocker, makeBoxNowShipment } from '~~/test/fixtures/boxnow'
 import { fixtureUuid, makeProduct } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
@@ -299,8 +299,7 @@ describe.each([
     it('gives GA4 Django\'s purchase figures, the ones the server-side purchase sends', async () => {
       localStorage.clear()
       route.query = { placed: '1' }
-      const figures = {
-        currency: 'EUR',
+      const figures = makeAnalyticsPurchase({
         value: 36.61,
         tax: 9.65,
         shipping: 3.63,
@@ -308,7 +307,7 @@ describe.each([
           { itemId: '1', itemName: 'Κούπα', quantity: 2, price: 15.24, discount: 3.06 },
           { itemId: '2', itemName: 'Πετσέτα', quantity: 1, price: 6.13 },
         ],
-      }
+      })
       serveOrders(order({
         payWayKey: 'PAY_ON_DELIVERY',
         isCollectedOnDelivery: true,
@@ -395,13 +394,7 @@ describe.each([
           quantity: 1,
         })],
         // 39.00 and 3.00 shipping at 24% VAT, as Django reports them.
-        analyticsPurchase: {
-          currency: 'EUR',
-          value: 31.45,
-          tax: 8.13,
-          shipping: 2.42,
-          items: [{ itemId: '1', itemName: 'Πληκτρολόγιο', quantity: 1, price: 31.45 }],
-        },
+        analyticsPurchase: makeAnalyticsPurchase(),
       }))
 
       await mount()

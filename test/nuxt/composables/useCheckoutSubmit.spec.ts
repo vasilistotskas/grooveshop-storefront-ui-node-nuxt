@@ -604,6 +604,60 @@ describe('useCheckoutSubmit', () => {
   })
 
   describe('GA4 and Google Ads order contexts', () => {
+    /** The GA4 lookup the next submit waits on, answered by the test. */
+    function holdGa4Lookup() {
+      let answer!: (context: Ga4ContextRequest | undefined) => void
+      m.ga4.getClientContext.mockImplementationOnce(() => new Promise((resolve) => {
+        answer = resolve
+      }))
+      return {
+        started: () => vi.waitFor(() => expect(m.ga4.getClientContext).toHaveBeenCalled()),
+        answer: (context?: Ga4ContextRequest) => answer(context),
+      }
+    }
+
+    it('a pay way picked while the GA4 tag answers is the one the flow and the order both use', async () => {
+      const cod = makePayWay({ id: 2 })
+      const card = makePayWay({ id: 3, providerCode: 'stripe', settlement: 'online' })
+      const formState = makeFormState({ payWay: cod.id, payWayId: cod.id })
+      current = useCheckoutSubmit({
+        formState,
+        selectedPayWay: ref<PayWay | null>(cod),
+        payWays: ref<Pagination<PayWay>>({ count: 2, results: [cod, card] }),
+        selectedCountry: ref(undefined),
+        refetchShippingOptions: undefined,
+        shippingOverWeight: undefined,
+      })
+      api.routes({ '/api/orders': orderCreated() })
+      const lookup = holdGa4Lookup()
+
+      const submitted = current.onSubmit()
+      await lookup.started()
+      formState.payWay = card.id
+      formState.payWayId = card.id
+      lookup.answer()
+      await submitted
+
+      expect(orderBodies()[0]).toMatchObject({ payWayId: card.id })
+      // The card flow asks for payment; the unpaid order is not shown as done.
+      expect(m.navigateTo).not.toHaveBeenCalled()
+      expect(current.createdOrder.value).not.toBeNull()
+    })
+
+    it('reads ad consent for Meta once the GA4 tag answered', async () => {
+      m.consent.value = ['ad_storage']
+      api.routes({ '/api/orders': orderCreated() })
+      const lookup = holdGa4Lookup()
+
+      const submitted = setup(COD).onSubmit()
+      await lookup.started()
+      m.consent.value = []
+      lookup.answer()
+      await submitted
+
+      expect(orderBodies()[0]).not.toHaveProperty('meta')
+    })
+
     it('sends ga4 and googleAds matching the generated schemas when consent is granted', async () => {
       const ga4Context: Ga4ContextRequest = {
         clientId: '1234567890.1700000000',

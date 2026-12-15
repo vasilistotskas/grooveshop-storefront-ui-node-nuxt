@@ -250,14 +250,18 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     return { ...errorInfo, code, requestId }
   }
 
-  const buildOrderValues = async () => {
+  /**
+   * The order body, built without a wait: the pay way that chose the flow,
+   * the form and the shopper's consent are all read at this one moment
+   * (`onSubmit` reads the GA4 ids before it picks the flow).
+   */
+  const buildOrderValues = (ga4Context: Ga4ContextRequest | null) => {
     if (!formState.payWayId || !accepted) {
       failCheckout({ title: t('form.submit.error.general') })
       return
     }
 
     const metaPayload = buildMetaPayload()
-    const ga4Context = await ga4.getClientContext() ?? null
     const googleAdsContext = googleAdsClickId.getContext() ?? null
     // Where this tab's visit came from, captured on landing by
     // ``plugins/attribution.client.ts``; Django classifies the source.
@@ -530,8 +534,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
    * deductions (gift cards, a promotion, points) cover whole comes back
    * paid, so there is nothing to pay and it finishes like the offline flow.
    */
-  const handleOnlinePaymentFlow = async () => {
-    const orderBody = await buildOrderValues()
+  const handleOnlinePaymentFlow = async (ga4Context: Ga4ContextRequest | null) => {
+    const orderBody = buildOrderValues(ga4Context)
     if (!orderBody) return
 
     try {
@@ -572,8 +576,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     }
   }
 
-  const handleOfflinePaymentFlow = async () => {
-    const orderBody = await buildOrderValues()
+  const handleOfflinePaymentFlow = async (ga4Context: Ga4ContextRequest | null) => {
+    const orderBody = buildOrderValues(ga4Context)
     if (!orderBody) return
 
     try {
@@ -784,6 +788,11 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       }
       accepted = priced
 
+      // The GA4 tag's ids, the last wait before the order: from here to the
+      // order body nothing waits, so a pay way picked or consent withdrawn
+      // while the tag answered is what the flow and the body both see.
+      const ga4Context = await ga4.getClientContext() ?? null
+
       // Step 2c: Set selected payment way
       payWays.value?.results?.forEach((pw) => {
         if (pw.id === formState.payWay) {
@@ -795,11 +804,11 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       // same flag the template reads), the provider only picks the path.
       if (!isOnlinePayment.value) {
         trackGa4PaymentInfo()
-        await handleOfflinePaymentFlow()
+        await handleOfflinePaymentFlow(ga4Context)
       }
       else if (isStripePayment.value || isVivaWalletPayment.value) {
         trackGa4PaymentInfo()
-        await handleOnlinePaymentFlow()
+        await handleOnlinePaymentFlow(ga4Context)
       }
       else {
         log.error({

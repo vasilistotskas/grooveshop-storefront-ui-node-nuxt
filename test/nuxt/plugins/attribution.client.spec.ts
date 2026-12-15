@@ -92,6 +92,34 @@ describe('attribution plugin', () => {
     expect(storedClickId()).toBeNull()
   })
 
+  it('keeps a stored click on a private address while ad consent stands', async () => {
+    storeWithCart(true)
+    setAdConsent(true)
+    const click = { kind: 'gclid', value: 'Cj0KCQjw_kept', at: Date.now() }
+    window.localStorage.setItem('google-ads-click-id', JSON.stringify(click))
+    window.history.replaceState(null, '', '/checkout/success/order-uuid')
+
+    run()
+    await flushPromises()
+
+    expect(JSON.parse(storedClickId()!)).toEqual(click)
+  })
+
+  it('drops a click past its 90 days on any visit with ad consent', async () => {
+    storeWithCart(true)
+    setAdConsent(true)
+    window.localStorage.setItem('google-ads-click-id', JSON.stringify({
+      kind: 'gclid',
+      value: 'Cj0KCQjw_expired',
+      at: Date.now() - GOOGLE_ADS_CLICK_ID_TTL_MS - 1000,
+    }))
+
+    run()
+    await flushPromises()
+
+    expect(storedClickId()).toBeNull()
+  })
+
   it('does not store a Google Ads click id on a store with the cart off', () => {
     storeWithCart(false)
     setAdConsent(true)

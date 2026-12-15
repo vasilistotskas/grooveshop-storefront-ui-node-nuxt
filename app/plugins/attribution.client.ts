@@ -39,16 +39,20 @@ export default defineNuxtPlugin({
     // Google Ads click ids are persistent first-party storage gated on
     // `ad_storage`: capture on landing when granted (or once the visitor
     // accepts on the landing page), and clear immediately on withdrawal or
-    // when consent is absent.
-    const adConsent = useStorageConsent('ad_storage')
+    // when consent is absent. A private address (`/checkout/success/`...)
+    // only skips the capture: the shopper's consent stands, so the stored
+    // click is kept for their later orders. An expired one is dropped on
+    // every visit, not only at checkout.
+    const adConsentGranted = useConsentGranted('ad_storage')
+    const adStorageAllowed = useStorageConsent('ad_storage')
     stopAdConsentWatch?.()
-    stopAdConsentWatch = watch(adConsent, (allowed) => {
-      if (!allowed) {
+    stopAdConsentWatch = watch([adConsentGranted, adStorageAllowed], ([granted, allowed]) => {
+      if (!granted) {
         googleAdsClickId.clear()
+        return
       }
-      else if (takesOrders) {
-        googleAdsClickId.capture(landing.query)
-      }
+      googleAdsClickId.dropExpired()
+      if (allowed && takesOrders) googleAdsClickId.capture(landing.query)
     }, { immediate: true })
   },
 })
