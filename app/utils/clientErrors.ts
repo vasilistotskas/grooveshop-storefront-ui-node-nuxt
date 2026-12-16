@@ -201,6 +201,11 @@ export function levelOf(source: ClientErrorSource, error: SerializedClientError)
   return source === 'chunk-error' || isConnectionError(error) ? 'warn' : 'error'
 }
 
+/** Whether a report is the start of the app failing on the visitor's connection. */
+function followsConnection(source: ClientErrorSource, startupError: SerializedClientError | undefined): boolean {
+  return source === 'app-error' && startupError !== undefined && isConnectionError(startupError)
+}
+
 /** Whether the error is the visitor's connection failing. */
 function isConnectionError(error: SerializedClientError): boolean {
   return isChunkLoadError(error) || isNoResponseError(error)
@@ -254,11 +259,13 @@ function pageOf(page: (() => ClientErrorPage) | undefined): ClientErrorPage {
  * `page`, read when an error is reported, names the page it surfaced on.
  *
  * `startupError` is what broke the app's start, while it starts and after a
- * failed start. The errors after it follow from it, so each carries it, and
- * when it is the visitor's connection they go out at `warn` like it: a
+ * failed start. Every error after it carries it. When it is the visitor's
+ * connection, the start's own errors (`app-error`: a plugin, the first
+ * navigation, the guard) follow from it and go out at `warn` like it: a
  * chunk that would not download left i18n without its context, and the
  * middleware then reported "i18n context is not initialized" as an error of
- * ours (storefront#680).
+ * ours (storefront#680). An error from anywhere else may have a cause of its
+ * own, so it keeps its level.
  */
 export function createClientErrorReporter(
   send: (level: ClientErrorLevel, report: ClientErrorReport) => void,
@@ -282,6 +289,6 @@ export function createClientErrorReporter(
       ...pageOf(options.page),
     }
     if (options.unsupportedBrowser) send('warn', { ...report, unsupportedBrowser: true })
-    else send(startupError && isConnectionError(startupError) ? 'warn' : levelOf(source, serialized), report)
+    else send(followsConnection(source, startupError) ? 'warn' : levelOf(source, serialized), report)
   }
 }

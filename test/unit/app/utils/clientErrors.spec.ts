@@ -243,6 +243,20 @@ describe('createClientErrorReporter', () => {
     ])
   })
 
+  it('keeps an error from outside the start at its own level, naming what broke the start', () => {
+    const send = sender()
+    const chunk = new TypeError('Failed to fetch dynamically imported module: https://store.test/_nuxt/i18n.js')
+    const report = createClientErrorReporter(send, { startupError: () => chunk })
+
+    report('window-error', new TypeError('cart is undefined'))
+    report('unhandled-rejection', new Error('boom'))
+
+    expect(send.mock.calls.map(([level, entry]) => [level, entry.startupError?.message])).toEqual([
+      ['error', chunk.message],
+      ['error', chunk.message],
+    ])
+  })
+
   it('keeps what follows a start broken by our own code at error, naming what broke it', () => {
     const send = sender()
     const ours = new TypeError('cart is undefined')
