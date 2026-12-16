@@ -1,3 +1,10 @@
+## [3.387.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.387.1...v3.387.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **app:** product text on older phones, no invented price end date, empty checkout goes to the cart ([#686](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/686)) ([224e5ad](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/224e5ad0b8cca0d01be7220a5ace466a07ebd059)), closes [#679](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/679) [#680](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/680) [#681](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/681) [#682](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/682) [#685](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/685)
+
 ## [3.387.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.387.0...v3.387.1) (2026-12-15)
 
 
