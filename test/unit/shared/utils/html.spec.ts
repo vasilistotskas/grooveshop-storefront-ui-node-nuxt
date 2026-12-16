@@ -1,5 +1,5 @@
 import DOMPurify from 'isomorphic-dompurify'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { Window } from 'happy-dom'
 import {
   buildMediaStreamUrl,
@@ -277,6 +277,16 @@ describe('sanitizeRichHtml', () => {
       expect(linksOf('<a href="https://other.test/x">x</a><a href="http://Other2.test">y</a>', on)).toEqual([
         { href: 'https://other.test/x', target: '_blank', rel: 'noopener noreferrer' },
         { href: 'http://Other2.test', target: '_blank', rel: 'noopener noreferrer' },
+      ])
+    })
+
+    it('opens them in a browser without URL.canParse (Chrome before 120, Safari before 17)', () => {
+      vi.spyOn(URL, 'canParse').mockImplementation(() => {
+        throw new TypeError('URL.canParse is not a function')
+      })
+
+      expect(linksOf('<a href="https://other.test/x">x</a>', { ...OPTIONS, externalLinksNewTab: true })).toEqual([
+        { href: 'https://other.test/x', target: '_blank', rel: 'noopener noreferrer' },
       ])
     })
 

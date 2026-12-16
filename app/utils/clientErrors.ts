@@ -31,6 +31,8 @@ export type ClientErrorReport = {
   info?: string
   /** The browser cannot run this page at all (`browserCannotRunPage`). */
   unsupportedBrowser?: true
+  /** What broke the start of the app, on a report of an error that followed from it (`createStartupGuard`). */
+  startupError?: SerializedClientError
 } & ClientErrorPage
 
 /**
@@ -196,7 +198,12 @@ export function isBrowserNoise(error: SerializedClientError): boolean {
  * but stays visible; `error` for everything else, which pages the team.
  */
 export function levelOf(source: ClientErrorSource, error: SerializedClientError): ClientErrorLevel {
-  return source === 'chunk-error' || isChunkLoadError(error) || isNoResponseError(error) ? 'warn' : 'error'
+  return source === 'chunk-error' || isConnectionError(error) ? 'warn' : 'error'
+}
+
+/** Whether the error is the visitor's connection failing. */
+function isConnectionError(error: SerializedClientError): boolean {
+  return isChunkLoadError(error) || isNoResponseError(error)
 }
 
 /**
@@ -245,10 +252,17 @@ function pageOf(page: (() => ClientErrorPage) | undefined): ClientErrorPage {
  * and a failing render repeats. Browser noise is not handed over, and on
  * a browser that cannot run the page every report is a flagged `warn`.
  * `page`, read when an error is reported, names the page it surfaced on.
+ *
+ * `startupError` is what broke the app's start, while it starts and after a
+ * failed start. The errors after it follow from it, so each carries it, and
+ * when it is the visitor's connection they go out at `warn` like it: a
+ * chunk that would not download left i18n without its context, and the
+ * middleware then reported "i18n context is not initialized" as an error of
+ * ours (storefront#680).
  */
 export function createClientErrorReporter(
   send: (level: ClientErrorLevel, report: ClientErrorReport) => void,
-  options: { unsupportedBrowser?: boolean, page?: () => ClientErrorPage } = {},
+  options: { unsupportedBrowser?: boolean, page?: () => ClientErrorPage, startupError?: () => unknown } = {},
 ) {
   const seen = new Set<string>()
   return (source: ClientErrorSource, error: unknown, info?: string) => {
@@ -258,8 +272,16 @@ export function createClientErrorReporter(
     const signature = signatureOf(serialized)
     if (seen.has(signature)) return
     seen.add(signature)
-    const report: ClientErrorReport = { action: `client:${source}`, error: serialized, ...(info ? { info } : {}), ...pageOf(options.page) }
+    const broke = options.startupError?.()
+    const startupError = broke === undefined || broke === error ? undefined : serializeClientError(broke)
+    const report: ClientErrorReport = {
+      action: `client:${source}`,
+      error: serialized,
+      ...(info ? { info } : {}),
+      ...(startupError ? { startupError } : {}),
+      ...pageOf(options.page),
+    }
     if (options.unsupportedBrowser) send('warn', { ...report, unsupportedBrowser: true })
-    else send(levelOf(source, serialized), report)
+    else send(startupError && isConnectionError(startupError) ? 'warn' : levelOf(source, serialized), report)
   }
 }

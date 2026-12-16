@@ -28,6 +28,7 @@
  */
 export function createStartupGuard(renderedWithoutError: boolean) {
   let pluginsRan = false
+  let mounting = false
   let firstError: unknown
   return {
     /** The last plugin of the chain ran. */
@@ -38,9 +39,18 @@ export function createStartupGuard(renderedWithoutError: boolean) {
     onAppError(error: unknown) {
       firstError ??= error
     },
+    /**
+     * What broke the start, for the reports of the errors that follow from
+     * it: the first error while the app starts, and after a failed start,
+     * whose page never mounts. Nothing once the app mounts.
+     */
+    startupError(): unknown {
+      return mounting ? undefined : firstError
+    },
     /** `app:beforeMount`, told whether the client set `payload.error`: throws to keep the rendered page. */
     onBeforeMount(clientError: boolean) {
       if (renderedWithoutError && (!pluginsRan || clientError)) throw new StartupFailedError(firstError)
+      mounting = true
     },
   }
 }

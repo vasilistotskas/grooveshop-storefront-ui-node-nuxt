@@ -229,6 +229,39 @@ describe('createClientErrorReporter', () => {
     expect(send.mock.calls.map(([level, entry]) => [level, entry.unsupportedBrowser])).toEqual([['warn', true], ['warn', true]])
   })
 
+  it('reports what follows a start broken by the connection at warn, naming what broke it', () => {
+    const send = sender()
+    const chunk = new TypeError('Failed to fetch dynamically imported module: https://store.test/_nuxt/i18n.js')
+    const report = createClientErrorReporter(send, { startupError: () => chunk })
+
+    report('app-error', chunk)
+    report('app-error', new Error('i18n context is not initialized.'))
+
+    expect(send.mock.calls.map(([level, entry]) => [level, entry.error.message, entry.startupError?.message])).toEqual([
+      ['warn', chunk.message, undefined],
+      ['warn', 'i18n context is not initialized.', chunk.message],
+    ])
+  })
+
+  it('keeps what follows a start broken by our own code at error, naming what broke it', () => {
+    const send = sender()
+    const ours = new TypeError('cart is undefined')
+    const report = createClientErrorReporter(send, { startupError: () => ours })
+
+    report('app-error', new Error('The app could not start in this browser'))
+
+    expect(send.mock.calls.map(([level, entry]) => [level, entry.startupError?.message])).toEqual([['error', 'cart is undefined']])
+  })
+
+  it('names no cause once the app has started', () => {
+    const send = sender()
+    const report = createClientErrorReporter(send, { startupError: () => undefined })
+
+    report('vue-error', new Error('render failed'))
+
+    expect(send.mock.calls[0]).toEqual(['error', expect.not.objectContaining({ startupError: expect.anything() })])
+  })
+
   it('does not report browser noise at all', () => {
     const send = sender()
     const report = createClientErrorReporter(send)

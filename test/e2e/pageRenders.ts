@@ -642,6 +642,10 @@ export function describePageRenders(): void {
       expect(product?.additionalProperty).toEqual([{ '@type': 'PropertyValue', 'name': 'Χωρητικότητα', 'value': '5000 mAh' }])
       expect(product?.weight).toEqual({ '@type': 'QuantitativeValue', 'value': 105, 'unitCode': 'GRM' })
       expect(product?.color).toBe('Μαύρο')
+      // The schema.org module fills an Offer's empty end date with the end
+      // of next year; no store said its price holds until then (#682).
+      expect(product?.offers).toMatchObject({ '@type': 'Offer', 'priceCurrency': 'EUR' })
+      expect(body).not.toContain('priceValidUntil')
       expect(product?.isVariantOf).toMatchObject({
         '@type': 'ProductGroup',
         'name': 'Ομάδα',

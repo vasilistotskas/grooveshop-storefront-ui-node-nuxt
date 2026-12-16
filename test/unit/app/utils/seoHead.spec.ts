@@ -9,6 +9,7 @@ import {
   pointHeadAtDocument,
   pointHeadAtPage,
   rebaseLocaleHeadOrigins,
+  withoutPriceValidUntil,
 } from '~/utils/seoHead'
 
 // What useLocaleHead({ seo: true }) emits for a page on a platform
@@ -315,5 +316,27 @@ describe('isAddressTag', () => {
     ['a script', { tag: 'script', props: { property: 'og:url' } }],
   ])('does not in %s', (_name, tag) => {
     expect(isAddressTag(tag)).toBe(false)
+  })
+})
+
+// The page itself is held by test/e2e/pageRenders.ts, where the schema.org
+// module adds the date.
+describe('withoutPriceValidUntil', () => {
+  it('takes the end date out of every offer and keeps the rest', () => {
+    const graph = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        { '@type': 'Product', 'name': 'a "priceValidUntil" b', 'offers': { '@type': 'Offer', 'price': '39.58', 'priceValidUntil': '2027-12-30T00:00:00.000Z' } },
+        { '@type': 'Product', 'offers': [{ '@type': 'Offer', 'validFrom': '2026-09-21', 'priceValidUntil': '2027-12-30T00:00:00.000Z' }] },
+      ],
+    }
+
+    expect(JSON.parse(withoutPriceValidUntil(JSON.stringify(graph)))).toEqual({
+      '@context': 'https://schema.org',
+      '@graph': [
+        { '@type': 'Product', 'name': 'a "priceValidUntil" b', 'offers': { '@type': 'Offer', 'price': '39.58' } },
+        { '@type': 'Product', 'offers': [{ '@type': 'Offer', 'validFrom': '2026-09-21' }] },
+      ],
+    })
   })
 })

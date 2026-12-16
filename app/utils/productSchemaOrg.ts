@@ -147,7 +147,9 @@ export function productSchemaOrg(input: ProductSchemaInput) {
           }]
         : undefined,
       // The sale price holds from when the reduction started: never an
-      // invented end date, and nothing for a price that is not a sale.
+      // invented end date (the schema.org module adds one, which
+      // `dropInventedPriceEndDate` takes out), and nothing for a price that
+      // is not a sale.
       'validFrom': announcement ? product.reductionStartedAt ?? undefined : undefined,
       'availability': availability(product.stock ?? 0),
       'itemCondition': 'https://schema.org/NewCondition',

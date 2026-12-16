@@ -241,6 +241,36 @@ export function hideAddressTags(head: ReturnType<typeof injectHead>): void {
   })
 }
 
+/** The key of the one JSON-LD script the schema.org module renders. */
+const SCHEMA_ORG_GRAPH_KEY = 'schema-org-graph'
+
+/** `json` without the `priceValidUntil` of any object in it. */
+export function withoutPriceValidUntil(json: string): string {
+  return JSON.stringify(JSON.parse(json), (key, value) => key === 'priceValidUntil' ? undefined : value)
+}
+
+/**
+ * Takes `priceValidUntil` out of the structured data once it is rendered.
+ * The schema.org module gives every `Offer` without one the end of next
+ * year, which tells Google the price holds until then; no store agreed to
+ * that, and `productSchemaOrg` states no end date (storefront#682). The
+ * module has no option for it: its resolver fills the empty field, so this
+ * runs after it, on the head's `tags:afterResolve`.
+ */
+export function dropInventedPriceEndDate(head: ReturnType<typeof injectHead>): void {
+  head.use({
+    key: 'drop-invented-price-end-date',
+    hooks: {
+      'tags:afterResolve': ({ tags }) => {
+        for (const tag of tags) {
+          if (tag.key !== SCHEMA_ORG_GRAPH_KEY || typeof tag.innerHTML !== 'string') continue
+          if (tag.innerHTML.includes('"priceValidUntil"')) tag.innerHTML = withoutPriceValidUntil(tag.innerHTML)
+        }
+      },
+    },
+  })
+}
+
 /**
  * The length band a meta description has to land in to be useful.
  *

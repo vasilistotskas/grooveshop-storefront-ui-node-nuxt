@@ -12,6 +12,7 @@
  */
 
 import { EMBED_FRAME_ORIGINS } from './embeds'
+import { parseUrl } from './url'
 
 /**
  * SHA-256 of the one inline event handler @nuxt/image's ``NuxtImg`` and
@@ -207,7 +208,8 @@ export function buildCspDirectives(options: CspOptions): string[] {
   // and the vector tiles from it. The glyphs and the worker itself are
   // same-origin. A URL that does not parse adds nothing, and the map
   // then reports itself unavailable.
-  const mapsOrigin = URL.canParse(mapsTileJsonUrl) ? ` ${new URL(mapsTileJsonUrl).origin}` : ''
+  const mapsUrl = parseUrl(mapsTileJsonUrl)
+  const mapsOrigin = mapsUrl ? ` ${mapsUrl.origin}` : ''
 
   // Video-embed origins for admin-authored rich text (blog bodies,
   // product descriptions, CMS rich-text sections). Unconditional,
