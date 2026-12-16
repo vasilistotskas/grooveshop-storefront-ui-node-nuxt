@@ -33,6 +33,25 @@ describe('createStartupGuard', () => {
     expect(() => guard.onBeforeMount(false)).not.toThrow()
   })
 
+  it('names the first error as what broke the start, until the app mounts', () => {
+    const cause = new TypeError('Failed to fetch dynamically imported module')
+    const failed = createStartupGuard(true)
+    const started = createStartupGuard(true)
+
+    expect(failed.startupError()).toBeUndefined()
+    for (const guard of [failed, started]) {
+      guard.onAppError(cause)
+      guard.onAppError(new Error('i18n context is not initialized'))
+      guard.markPluginsRan()
+      expect(guard.startupError()).toBe(cause)
+    }
+
+    expect(() => failed.onBeforeMount(true)).toThrow(StartupFailedError)
+    expect(failed.startupError()).toBe(cause)
+    started.onBeforeMount(false)
+    expect(started.startupError()).toBeUndefined()
+  })
+
   it('leaves a page the server rendered as an error, or did not render, to Nuxt', () => {
     const guard = createStartupGuard(false)
 

@@ -220,6 +220,19 @@ export default withNuxt(
     },
   },
   {
+    // Newer than the browsers the page runs on (import maps, Chrome 89 and
+    // Safari 16.4): `URL.canParse` threw while a product's text rendered on
+    // Chrome before 120 and Safari before 17 (storefront#685).
+    files: ['app/**/*.{ts,vue}', 'shared/**/*.ts'],
+    rules: {
+      'no-restricted-properties': ['error', ...['canParse', 'parse'].map(property => ({
+        object: 'URL',
+        property,
+        message: 'Missing in browsers the page runs on. Use parseUrl() (shared/utils/url.ts).',
+      }))],
+    },
+  },
+  {
     // One set of fetchers for the storefront's own `/api`: `$api`,
     // `useApi`, `useLazyApi`, `useRequestApi` (app/utils/api.ts,
     // app/composables/useApi.ts). They state the PAGE's locale on every

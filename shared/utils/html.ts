@@ -8,6 +8,7 @@
 import DOMPurify, { type ElementHook } from 'isomorphic-dompurify'
 
 import { buildMediaStreamImageUrl, type MediaStreamVariant } from './mediaStream'
+import { parseUrl } from './url'
 
 import {
   EMBED_IFRAME_ATTRS,
@@ -334,8 +335,8 @@ const bareHost = (host: string): string => host.toLowerCase().replace(/^www\./, 
 
 /** True for an absolute http(s) link to a host that is not one of the store's own. */
 function linksElsewhere(href: string | null, storeHosts: ReadonlySet<string>): boolean {
-  if (!href || !URL.canParse(href)) return false
-  const url = new URL(href)
+  const url = href ? parseUrl(href) : undefined
+  if (!url) return false
   return (url.protocol === 'http:' || url.protocol === 'https:') && !storeHosts.has(bareHost(url.hostname))
 }
 
