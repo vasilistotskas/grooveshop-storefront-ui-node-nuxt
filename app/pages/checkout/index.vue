@@ -20,8 +20,8 @@ definePageMeta({
         // A shopper returning from a cancelled/failed hosted-checkout
         // redirect (?canceled / ?error) normally still has their cart: an
         // online order keeps it until the payment settles (django #839).
-        // When it is empty anyway (emptied elsewhere, expired), bouncing
-        // them home with "cart empty" hid WHY the payment didn't complete
+        // When it is empty anyway (emptied elsewhere, expired), sending
+        // them to the cart with "cart empty" hid WHY the payment didn't complete
         // (the onMounted toast never ran because this middleware bounced
         // first). Surface the real reason.
         if (to.query.canceled) {
@@ -44,7 +44,7 @@ definePageMeta({
             color: 'error',
           })
         }
-        return navigateTo(localePath('index'))
+        return navigateTo(localePath('cart'))
       }
     },
   ],
