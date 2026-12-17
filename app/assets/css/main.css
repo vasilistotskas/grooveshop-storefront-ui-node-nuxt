@@ -546,11 +546,38 @@
    "scrolling looks broken" feeling on the home + product pages. */
 html {
   overscroll-behavior-y: contain;
+  scroll-padding-top: var(--sticky-header-offset, 0px);
   -webkit-text-size-adjust: 100%;
   /* Make --font-sans authoritative for ALL text (Tailwind preflight
      otherwise resolves body copy through --default-font-family, which
      the per-tenant token can't reach). */
   font-family: var(--font-sans);
+}
+
+/* Only a sticky navbar reserves space. The static Fyteia navbar shares
+   Volt's theme, so the theme alone cannot tell us whether to offset. */
+html:has([data-sticky-header]) {
+  --sticky-header-height: var(--ui-header-height);
+  --sticky-header-offset: calc(var(--sticky-header-height) + 0.5rem);
+}
+
+/* The default navbar includes the announcement until UBanner hides it. */
+html[data-design="volt"]:has([data-banner-id]:not([style*="display: none"])) {
+  --announcement-height: 2.375rem;
+  --sticky-header-height: calc(var(--ui-header-height) + var(--announcement-height));
+}
+
+/* Webside's announcement scrolls away. Its 44px row and vertical padding
+   made a 56px bar (72px from md), plus the border added on scroll. */
+html:has([data-sticky-header="webside"]) {
+  --webside-bar-height: 3.5rem;
+  --sticky-header-height: calc(var(--webside-bar-height) + 1px);
+}
+
+@media (width >= 48rem) {
+  html:has([data-sticky-header="webside"]) {
+    --webside-bar-height: 4.5rem;
+  }
 }
 
 /* While the floating co-funding banner covers the bottom of the screen

@@ -169,14 +169,6 @@ useHead({
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
-  /* The sticky header must not cover a heading the contents list jumped to. */
-  scroll-margin-top: 7rem;
-}
-
-/* The contents list can also land on a <section id> (`buildLegalToc` uses
-   the id a document already carries), so that needs the same offset. */
-.legal-prose :deep(section[id]) {
-  scroll-margin-top: 7rem;
 }
 
 /* An editor's h1 is a section heading: the page has its own. */

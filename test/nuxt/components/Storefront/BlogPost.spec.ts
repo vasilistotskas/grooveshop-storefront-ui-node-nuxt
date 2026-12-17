@@ -426,6 +426,25 @@ describe.each([
     })
   })
 
+  it('only shows and announces positive comment counts', async () => {
+    const { t } = useNuxtApp().$i18n
+    const named = (count: number) => t('comments.count', { count }, count)
+    for (const [commentsCount, label, name] of [[3, '3', named(3)], [1, '1', named(1)], [0, '', t('comments.label')]] as const) {
+      clearNuxtData()
+      api.routes({
+        '/api/blog/posts/7': { ...POST, commentsCount },
+        '/api/blog/categories/2': POST.category,
+        '/api/*': { count: 0, next: null, previous: null, results: [] },
+      })
+      const wrapper = await mountSuspended(Component, { route: false })
+      await flushPromises()
+      const button = wrapper.get('button[title="' + name + '"]')
+      expect(button.text()).toBe(label)
+      expect(button.attributes('aria-label')).toBe(name)
+      wrapper.unmount()
+    }
+  })
+
   it('scrolls the comments section into view', async () => {
     const scrolled: Element[] = []
     vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {

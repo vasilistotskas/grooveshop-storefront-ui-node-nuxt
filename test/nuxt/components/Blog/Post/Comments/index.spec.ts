@@ -13,6 +13,7 @@ import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
+mockNuxtImport('useRequestApi', () => () => api)
 
 const { toastAdd } = vi.hoisted(() => ({
   toastAdd: vi.fn(),
@@ -58,10 +59,7 @@ const page = (results: ReturnType<typeof comment>[], next: string | null = null)
  */
 const COPY = {
   loadMore: 'Φόρτωσε περισσότερα',
-  guestPrompt: 'Συνδέσου για να σχολιάσεις',
-  guestTitle: 'Συνδέσου για να γράψεις ένα σχόλιο',
-  title: 'Γράψε ένα σχόλιο',
-  description: 'Γίνε ο πρώτος που θα σχολιάσει',
+  write: 'Γράψε σχόλιο',
 }
 
 /**
@@ -70,21 +68,9 @@ const COPY = {
  * imports load are mocked instead. The comments list renders the ids it
  * was handed, in order; the form is one button submitting a fixed value.
  */
-const { ListStub, FormStub, NoopStub, EmptyStub, emptyStatesCreated } = await vi.hoisted(async () => {
+const { ListStub, FormStub, ModalStub } = await vi.hoisted(async () => {
   const { defineComponent, h } = await import('vue')
-  // The title of every empty state, as each one is CREATED: hydration cannot be
-  // seen from a client mount, but a state that is created after mount, and not
-  // the guest's instance updated in place, is what cannot hydrate wrongly.
-  const created: string[] = []
   return {
-    emptyStatesCreated: created,
-    EmptyStub: defineComponent({
-      props: { title: { type: String, default: '' }, description: { type: String, default: '' } },
-      setup: (props, { slots }) => {
-        created.push(props.title)
-        return () => h('section', [h('h3', props.title), h('p', props.description), slots.actions?.()])
-      },
-    }),
     ListStub: defineComponent({
       props: { comments: { type: Array as () => { id: number }[], default: () => [] } },
       setup: props => () => h('ol', props.comments.map(c => h('li', { 'data-comment': c.id }))),
@@ -93,21 +79,22 @@ const { ListStub, FormStub, NoopStub, EmptyStub, emptyStatesCreated } = await vi
       emits: ['submit'],
       setup: (_, { emit }) => () => h('button', { 'data-test': 'submit', 'onClick': () => emit('submit', { content: 'Νέο σχόλιο' }) }),
     }),
-    NoopStub: defineComponent({ render: () => null }),
+    ModalStub: defineComponent({
+      props: { modelValue: Boolean },
+      setup: props => () => props.modelValue ? h('div', { role: 'dialog' }) : null,
+    }),
   }
 })
 vi.mock('~/components/Blog/Post/Comments/List.vue', () => ({ default: ListStub }))
 vi.mock('~/components/variants/webside/Blog/Post/Comments/List.vue', () => ({ default: ListStub }))
-vi.mock('~/components/Empty/State.vue', () => ({ default: EmptyStub }))
-vi.mock('~/components/variants/webside/Empty/State.vue', () => ({ default: EmptyStub }))
 vi.mock('~/components/DynamicForm/index.vue', () => ({ default: FormStub }))
-vi.mock('~/components/Account/Login/FormModal.vue', () => ({ default: NoopStub }))
-vi.mock('~/components/variants/webside/Account/Login/FormModal.vue', () => ({ default: NoopStub }))
+vi.mock('~/components/Account/Login/FormModal.vue', () => ({ default: ModalStub }))
+vi.mock('~/components/variants/webside/Account/Login/FormModal.vue', () => ({ default: ModalStub }))
 
 describe.each(trees(BlogPostComments, WebsideBlogPostComments))('$tree BlogPostComments', ({ tree, C }) => {
-  const mount = () => mountSuspended(C, {
+  const mount = (commentsCount = 2) => mountSuspended(C, {
     route: false,
-    props: { blogPostId: '42', commentsCount: 2, displayImageOf: 'user' },
+    props: { blogPostId: '42', commentsCount, displayImageOf: 'user' },
   })
 
   const renderedIds = (wrapper: Awaited<ReturnType<typeof mount>>) =>
@@ -183,9 +170,12 @@ describe.each(trees(BlogPostComments, WebsideBlogPostComments))('$tree BlogPostC
       '/api/blog/comments/liked-comments': { likedCommentIds: [2] },
     })
 
-    await mount()
+    const wrapper = await mount()
     await flushPromises()
 
+    expect(renderedIds(wrapper)).toEqual([1, 2])
+    expect(button(wrapper, COPY.write)).toBeUndefined()
+    expect(wrapper.get('[data-test="submit"]').attributes('id')).toBe('add-comment-form-with-comments')
     expect(api.callsTo('/api/blog/comments/liked-comments')).toEqual([{
       url: '/api/blog/comments/liked-comments',
       options: expect.objectContaining({ method: 'POST', body: { commentIds: [1, 2] } }),
@@ -249,8 +239,14 @@ describe.each(trees(BlogPostComments, WebsideBlogPostComments))('$tree BlogPostC
       [PROXY_URL]: page([]),
       '/api/blog/comments': created,
     })
-    const wrapper = await mount()
+    const wrapper = await mount(0)
     await flushPromises()
+    expect(wrapper.findAll('button').map(b => b.text())).toEqual([COPY.write])
+    expect(wrapper.findAll('[data-test="submit"]')).toHaveLength(0)
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(button(wrapper, COPY.write)).toBeUndefined()
+    expect(wrapper.get('[data-test="submit"]').attributes('id')).toBe('add-comment-form')
     const fetchesBefore = api.callsTo(PROXY_URL).length
 
     await wrapper.find('[data-test="submit"]').trigger('click')
@@ -272,8 +268,14 @@ describe.each(trees(BlogPostComments, WebsideBlogPostComments))('$tree BlogPostC
       [PROXY_URL]: page([]),
       '/api/blog/comments': failWith(400),
     })
-    const wrapper = await mount()
+    const wrapper = await mount(0)
     await flushPromises()
+    expect(wrapper.findAll('button').map(b => b.text())).toEqual([COPY.write])
+    expect(wrapper.findAll('[data-test="submit"]')).toHaveLength(0)
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(button(wrapper, COPY.write)).toBeUndefined()
+    expect(wrapper.get('[data-test="submit"]').attributes('id')).toBe('add-comment-form')
     const fetchesBefore = api.callsTo(PROXY_URL).length
 
     await wrapper.find('[data-test="submit"]').trigger('click')
@@ -285,34 +287,33 @@ describe.each(trees(BlogPostComments, WebsideBlogPostComments))('$tree BlogPostC
     expect(api.callsTo(PROXY_URL)).toHaveLength(fetchesBefore)
   })
 
-  it('offers a guest the sign-in prompt instead of the comment form', async () => {
+  it('opens sign-in for a guest writing the first comment', async () => {
     api.routes({ [PROXY_URL]: page([]) })
-
-    const wrapper = await mount()
+    const wrapper = await mount(0)
     await flushPromises()
 
-    expect(wrapper.find('[data-test="submit"]').exists()).toBe(false)
-    expect(button(wrapper, COPY.guestPrompt)).toBeTruthy()
+    expect(wrapper.findAll('button').map(b => b.text())).toEqual([COPY.write])
+    expect(wrapper.findAll('[role="dialog"]')).toHaveLength(0)
+    await wrapper.get('button').trigger('click')
+    await vi.waitFor(() => expect(wrapper.findAll('[role="dialog"]')).toHaveLength(1))
+    expect(wrapper.findAll('[data-test="submit"]')).toHaveLength(0)
   })
 
-  it('draws the guest empty state first for a signed-in reader and creates the signed-in one after mount', async () => {
-    session.loggedIn ??= ref(false)
-    session.user ??= ref(null)
+  it('creates a separate member button when the guest session changes', async () => {
+    api.routes({ [PROXY_URL]: page([]) })
+    const wrapper = await mount(0)
+    await flushPromises()
+    const guest = wrapper.get('button')
+    expect(guest.text()).toBe(COPY.write)
+
     session.loggedIn.value = true
     session.user.value = { id: 9 }
-    emptyStatesCreated.length = 0
-    api.routes({ [PROXY_URL]: page([]) })
-
-    const wrapper = await mount()
     await flushPromises()
 
-    // The guest state is what the cached page was sent and what hydrates; the
-    // signed-in one is a separate element that only exists once mounted.
-    expect(emptyStatesCreated).toEqual([COPY.guestTitle, COPY.title])
-    expect(wrapper.text()).toContain(COPY.title)
-    expect(wrapper.text()).toContain(COPY.description)
-    expect(wrapper.text()).not.toContain(COPY.guestTitle)
-    expect(wrapper.find('[data-test="submit"]').exists()).toBe(true)
+    const member = wrapper.get('button')
+    expect(member.element).not.toBe(guest.element)
+    expect(member.text()).toBe(COPY.write)
+    expect(wrapper.findAll('[data-test="submit"]')).toHaveLength(0)
   })
 
   it('renders nothing, and asks for no comments, when the merchant turned comments off', async () => {

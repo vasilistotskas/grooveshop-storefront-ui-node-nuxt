@@ -155,10 +155,7 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
           square
           color="neutral"
           variant="ghost"
-          :title="t('comments.count', {
-            count: post.commentsCount,
-          })"
-          :label="String(post.commentsCount)"
+          v-bind="blogCommentCount(post.commentsCount, t)"
           :to="localePath({ path: blogPostUrl(post.id, post.slug), hash: '#blog-post-comments' })"
           :ui="{
             base: `
@@ -205,12 +202,12 @@ el:
     # accessible name and dead weight in the alt text Google reads.
     of: "{title}"
   comments:
-    count: "{count} σχόλια"
+    count: "{count} σχόλια | {count} σχόλιο | {count} σχόλια"
   share: Κοινοποίηση
 en:
   image:
     of: "{title}"
   comments:
-    count: "{count} comments"
+    count: "{count} comments | {count} comment | {count} comments"
   share: Share
 </i18n>

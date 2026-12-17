@@ -82,6 +82,7 @@
   "out_of_stock": "Εκτός Αποθέματος",
   "limited_stock": "Διαθέσιμα μόνο {stock} τεμάχια (έχετε {quantity} στο καλάθι)",
   "comments": {
+    "label": "Σχόλια",
     "count": "Κανένα σχόλιο | 1 σχόλιο | {count} σχόλια"
   },
   "ordering": {

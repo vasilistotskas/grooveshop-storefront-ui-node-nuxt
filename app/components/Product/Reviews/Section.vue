@@ -6,8 +6,7 @@
  * it fits a full-width band and a narrower column alike) and stacked
  * below that.
  *
- * `id="reviews"` is what the rating beside the product's title links to;
- * `scroll-mt-24` keeps the heading clear of the sticky header.
+ * `id="reviews"` is what the rating beside the product's title links to.
  *
  * `#write-review` is the link the delivery e-mails carry: it scrolls to the
  * summary and the way to write, opens the review sheet for a signed-in
@@ -94,7 +93,7 @@ onMounted(() => {
   <section
     id="reviews"
     :aria-labelledby="headingId"
-    class="@container scroll-mt-24"
+    class="@container"
   >
     <div
       class="
@@ -104,7 +103,7 @@ onMounted(() => {
     >
       <div
         id="write-review"
-        class="flex scroll-mt-24 flex-col items-start gap-4"
+        class="flex flex-col items-start gap-4"
       >
         <h2
           :id="headingId"

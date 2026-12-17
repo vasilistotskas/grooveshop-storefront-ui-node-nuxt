@@ -95,13 +95,13 @@ beforeEach(() => {
 })
 
 describe('Product/Reviews/Section', () => {
-  it('is the target of the rating by the title, clear of the sticky header', async () => {
+  // Clearing the sticky header is the root scroller's padding, for every
+  // anchor at once: test/unit/shared/theme/scrollPadding.spec.ts.
+  it('is the target of the rating by the title', async () => {
     const wrapper = await mountSection()
 
     const section = wrapper.get('section#reviews')
     expect(section.attributes('aria-labelledby')).toBe(section.get('h2').attributes('id'))
-    // The class is the contract: the header is sticky, so `#reviews` scrolls to it.
-    expect(section.classes()).toContain('scroll-mt-24')
   })
 
   it('draws the summary and the list, and invites the first review when there are none', async () => {
@@ -123,11 +123,10 @@ describe('Product/Reviews/Section', () => {
       page.hash = '#write-review'
     })
 
-    it('is the summary and the way to write, clear of the sticky header', async () => {
+    it('is the summary and the way to write', async () => {
       const wrapper = await mountSection()
 
       const target = wrapper.get('#write-review')
-      expect(target.classes()).toContain('scroll-mt-24')
       expect(target.find('h2').exists()).toBe(true)
     })
 

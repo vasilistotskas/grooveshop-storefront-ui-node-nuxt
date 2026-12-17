@@ -62,13 +62,9 @@ onMounted(() => {
         lg:px-8
       "
     >
-      <!-- 56px on a phone and 72px on a desk, as webside's board draws
-           the bar: a 44px row of targets and its padding. -->
       <div
-        class="
-          flex gap-2 py-1.5
-          md:flex md:py-3.5
-        "
+        data-sticky-header="webside"
+        class="flex min-h-(--webside-bar-height) items-center gap-2"
       >
         <div
           class="

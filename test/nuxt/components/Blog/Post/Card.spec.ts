@@ -1,17 +1,24 @@
+import type { Component } from 'vue'
 import { describe, it, expect, beforeEach } from 'vitest'
-import { mountSuspended, mockComponent } from '@nuxt/test-utils/runtime'
+import { mountSuspended, mockComponent, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { resolve } from 'node:path'
 import YAML from 'yaml'
 import BlogPostCard from '~/components/Blog/Post/Card.vue'
+import Desktop from '~/components/variants/webside/Blog/Post/Card/Desktop.vue'
+import Mobile from '~/components/variants/webside/Blog/Post/Card/Mobile.vue'
 import { makeBlogPost } from '~~/test/fixtures/blog'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { componentTexts } from '~~/test/helpers/componentTexts'
+import cardSource from '~/components/Blog/Post/Card.vue?raw'
+import desktopSource from '~/components/variants/webside/Blog/Post/Card/Desktop.vue?raw'
 
 /**
  * One post wherever posts are listed: the picture, its category, when
  * and how long, the title as the one link that stretches over the card,
  * and the like and comment controls above it as their own targets.
  */
+mockNuxtImport('useRequestApi', () => () => async () => ({}))
 mockComponent('ButtonBlogPostLike', {
   props: ['blogPostId', 'likesCount'],
   emits: ['update'],
@@ -28,6 +35,34 @@ const mountCard = (props: Record<string, unknown> = {}) =>
 beforeEach(() => {
   setTenant()
   setTenantFeatures({ blogComments: true })
+})
+
+// Each card names its comment link with its own texts: the default card's
+// `comments`, webside's desktop card its `comments.count`, and the
+// mobile card the shared `comments.count`. With no comments it says only
+// the shared `comments.label`.
+const cards: [string, Component, (count: number) => string][] = [
+  ['default', BlogPostCard, count => componentTexts(cardSource, 'Card.vue').t('comments', { count }, count)],
+  ['webside desktop', Desktop, count => componentTexts(desktopSource, 'Desktop.vue').t('comments.count', { count }, count)],
+  ['webside mobile', Mobile, count => useNuxtApp().$i18n.t('comments.count', { count }, count)],
+]
+
+describe.each(cards)('%s post card', (_, Card, countName) => {
+  it('links to comments and only shows and announces positive counts', async () => {
+    const none = useNuxtApp().$i18n.t('comments.label')
+    for (const [commentsCount, label, name] of [[3, '3', countName(3)], [1, '1', countName(1)], [0, '', none]] as const) {
+      const wrapper = await mountSuspended(Card, {
+        route: false,
+        props: { post: makeBlogPost({ id: 7, slug: 'gan', commentsCount }) },
+        global: { stubs: { ImgWithFallback: true } },
+      })
+      const link = wrapper.get('a[href="/blog/post/7/gan#blog-post-comments"]')
+      expect(link.text()).toBe(label)
+      expect(link.attributes('aria-label')).toBe(name)
+      expect(link.attributes('title')).toBe(name)
+      wrapper.unmount()
+    }
+  })
 })
 
 describe('Blog/Post/Card', () => {
@@ -71,14 +106,6 @@ describe('Blog/Post/Card', () => {
 
     expect(wrapper.find('time').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('λεπτά')
-  })
-
-  it('links the comment count to the post\'s comments, named by how many', async () => {
-    const wrapper = await mountCard({ post: makeBlogPost({ id: 7, slug: 'gan', commentsCount: 3 }) })
-
-    const link = wrapper.get('a[href="/blog/post/7/gan#blog-post-comments"]')
-    expect(link.text()).toBe('3')
-    expect(link.attributes('aria-label')).toBe(messages.comments.split(' | ')[0].replace('{count}', '3'))
   })
 
   it('has no comment link when the store switched comments off', async () => {

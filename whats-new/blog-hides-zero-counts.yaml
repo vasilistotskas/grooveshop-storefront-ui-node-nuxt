@@ -1,0 +1,10 @@
+kind: improved
+area: content
+audience: admin
+feature: blog
+el:
+  title: Τα νέα άρθρα Blog δεν δείχνουν «0»
+  body: Ένα άρθρο χωρίς Likes ή Σχόλια δεν δείχνει πια «0» δίπλα στα κουμπιά, στο άρθρο και στις κάρτες του. Στη θέση του άδειου πλαισίου Σχολίων υπάρχει ένα κουμπί «Γράψε σχόλιο», που ζητά σύνδεση από τον επισκέπτη και ανοίγει τη φόρμα στο μέλος.
+en:
+  title: New blog posts no longer show «0»
+  body: A post with no likes or comments no longer shows «0» beside its buttons, on the post and on its cards. In place of the empty comments box there is a «Write a comment» button. It asks a visitor to sign in and opens the form for a signed-in customer.

@@ -109,17 +109,17 @@ export function describeBlogComments(): void {
       const html = markupWithoutScriptsAndStyles(page.body)
       for (const comment of COMMENTS) expect(html).toContain(`Σχόλιο του επισκέπτη ${comment.id}`)
       expect(html).toContain('3 σχόλια')
-      expect(html).not.toContain('Συνδέσου για να γράψεις ένα σχόλιο')
+      expect(html).not.toContain('Γράψε σχόλιο')
     }, 120000)
   })
 
   describe.each(DESIGNS)('a post with no comments in %s', (_name, host) => {
-    it('is sent with the guest empty state and no form: what a signed-in reader hydrates over', async () => {
+    it('is sent with the guest comment button and no form: what a signed-in reader hydrates over', async () => {
       const page = await requestWithHost(`/blog/post/${EMPTY_POST_ID}/${EMPTY_POST_SLUG}`, host, BROWSER_ACCEPT)
       const html = markupWithoutScriptsAndStyles(page.body)
 
       expect(page.statusCode).toBe(200)
-      expect(html).toContain('Συνδέσου για να γράψεις ένα σχόλιο')
+      expect(html).toContain('Γράψε σχόλιο')
       expect(html).not.toContain('add-comment-form')
     }, 120000)
   })

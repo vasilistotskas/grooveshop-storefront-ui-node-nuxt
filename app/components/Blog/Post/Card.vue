@@ -49,6 +49,11 @@ const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
 const blogCommentsEnabled = useStoreFeature('blogComments')
 
+const commentButton = computed(() => {
+  const count = props.post.commentsCount
+  return blogPostCount(count, t('comments.label'), t('comments', { count }, count))
+})
+
 const title = computed(() => extractTranslated(props.post, 'title', locale.value) ?? '')
 const subtitle = computed(() => extractTranslated(props.post, 'subtitle', locale.value) ?? '')
 const url = computed(() => localePath({ path: blogPostUrl(props.post.id, props.post.slug) }))
@@ -169,8 +174,7 @@ const startShare = async () => {
         <UButton
           v-if="blogCommentsEnabled"
           :to="`${url}#${BLOG_POST_COMMENTS_ID}`"
-          :label="String(post.commentsCount)"
-          :aria-label="t('comments', { count: post.commentsCount }, post.commentsCount)"
+          v-bind="commentButton"
           icon="i-lucide-message-circle"
           size="sm"
           color="neutral"
