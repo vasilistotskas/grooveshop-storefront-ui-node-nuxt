@@ -1,3 +1,9 @@
+## [3.387.5](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.387.4...v3.387.5) (2026-12-17)
+
+### Bug Fixes
+
+* **blog:** hide zero counts, offer a comment button, and keep jumped-to headings clear of the sticky header ([#692](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/692)) ([6d82941](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/6d8294192dda8a636082b222024fa9ba884f96ba))
+
 ## [3.387.4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.387.3...v3.387.4) (2026-12-17)
 
 ### Bug Fixes
