@@ -51,7 +51,6 @@ const sanitizedHtml = computed(() => sanitize(props.html))
   font-family: var(--font-display);
   font-weight: 700;
   line-height: 1.15;
-  scroll-margin-top: 7rem;
 }
 
 /* The page has its own h1: an editor's is a section heading here. */

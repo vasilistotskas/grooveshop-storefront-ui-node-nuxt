@@ -62,8 +62,6 @@ const sanitizedHtml = computed(() => sanitize(props.html))
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
-  /* The sticky header must not cover a heading a link jumped to. */
-  scroll-margin-top: 7rem;
 }
 
 .blog-article :deep(h1),
@@ -81,7 +79,6 @@ const sanitizedHtml = computed(() => sanitize(props.html))
   font-weight: 700;
   line-height: 1.3;
   margin-top: 1.75rem;
-  scroll-margin-top: 7rem;
 }
 
 .blog-article :deep(h4) {

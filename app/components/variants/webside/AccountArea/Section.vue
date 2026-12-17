@@ -25,7 +25,6 @@ const headingId = useId()
   <UCard
     as="section"
     :aria-labelledby="headingId"
-    class="scroll-mt-24"
   >
     <template #header>
       <div

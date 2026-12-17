@@ -25,8 +25,7 @@ const headingId = useId()
   <section
     :aria-labelledby="headingId"
     class="
-      flex scroll-mt-24 flex-col gap-5 rounded-[1.25rem] bg-default p-5 ring
-      ring-default
+      flex flex-col gap-5 rounded-[1.25rem] bg-default p-5 ring ring-default
       sm:p-6
     "
   >

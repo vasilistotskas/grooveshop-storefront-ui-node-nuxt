@@ -236,7 +236,7 @@ const appTitle = computed(() => tenantStore.storeName || '')
 </script>
 
 <template>
-  <div class="sticky top-0 z-50">
+  <div data-sticky-header class="sticky top-0 z-50">
     <ChromeAnnouncementBar />
 
     <header

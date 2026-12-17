@@ -28,7 +28,7 @@ const { bar, text, shortText, bannerId } = useAnnouncementBar()
     :close="bar.dismissible !== false"
     :ui="{
       root: 'z-40',
-      container: 'h-9.5 justify-center',
+      container: 'h-(--announcement-height) justify-center',
       center: 'justify-center',
       icon: 'size-4',
       // A 44px target on a phone (WCAG 2.5.5): 44px wide, and its hit area

@@ -100,8 +100,7 @@ describe('Product/Reviews/Section', () => {
 
     const section = wrapper.get('section#reviews')
     expect(section.attributes('aria-labelledby')).toBe(section.get('h2').attributes('id'))
-    // The class is the contract: the header is sticky, so `#reviews` scrolls to it.
-    expect(section.classes()).toContain('scroll-mt-24')
+    expect(section.classes()).not.toContain('scroll-mt-24')
   })
 
   it('draws the summary and the list, and invites the first review when there are none', async () => {
@@ -127,7 +126,7 @@ describe('Product/Reviews/Section', () => {
       const wrapper = await mountSection()
 
       const target = wrapper.get('#write-review')
-      expect(target.classes()).toContain('scroll-mt-24')
+      expect(target.classes()).not.toContain('scroll-mt-24')
       expect(target.find('h2').exists()).toBe(true)
     })
 
