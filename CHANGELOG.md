@@ -1,3 +1,9 @@
+## [3.387.4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.387.3...v3.387.4) (2026-12-17)
+
+### Bug Fixes
+
+* **deps:** Nuxt UI 4.13.3, @nuxt/scripts 1.4.1 and the rest of the December round ([#693](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/693)) ([08bb044](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/08bb044d100e65de5f3b6447a599a8158d258162))
+
 ## [3.387.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.387.2...v3.387.3) (2026-12-17)
 
 ### Bug Fixes
