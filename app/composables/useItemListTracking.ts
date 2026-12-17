@@ -11,7 +11,7 @@ export function useItemListTracking(
   products: () => readonly ListProduct[],
 ) {
   const section = useTrackingSection()
-  const { locale } = useI18n()
+  const { locale } = useI18n({ useScope: 'global' })
   const ga4 = useGA4()
   const listElement = useTemplateRef<HTMLElement | ComponentPublicInstance>('listElement')
   const context = () => ({ item_list_id: section?.().section.id ?? id(), item_list_name: name() })
