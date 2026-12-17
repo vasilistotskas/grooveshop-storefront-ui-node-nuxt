@@ -9,6 +9,9 @@ import Mobile from '~/components/variants/webside/Blog/Post/Card/Mobile.vue'
 import { makeBlogPost } from '~~/test/fixtures/blog'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { componentTexts } from '~~/test/helpers/componentTexts'
+import cardSource from '~/components/Blog/Post/Card.vue?raw'
+import desktopSource from '~/components/variants/webside/Blog/Post/Card/Desktop.vue?raw'
 
 /**
  * One post wherever posts are listed: the picture, its category, when
@@ -34,15 +37,20 @@ beforeEach(() => {
   setTenantFeatures({ blogComments: true })
 })
 
-const cards: [string, Component, string][] = [
-  ['default', BlogPostCard, '1 σχόλιο'],
-  ['webside desktop', Desktop, '1 σχόλια'],
-  ['webside mobile', Mobile, '1 σχόλιο'],
+// Each card names its comment link with its own texts: the default card's
+// `comments`, webside's desktop card its `comments.count`, and the
+// mobile card the shared `comments.count`. With no comments it says only
+// the shared `comments.label`.
+const cards: [string, Component, (count: number) => string][] = [
+  ['default', BlogPostCard, count => componentTexts(cardSource, 'Card.vue').t('comments', { count }, count)],
+  ['webside desktop', Desktop, count => componentTexts(desktopSource, 'Desktop.vue').t('comments.count', { count }, count)],
+  ['webside mobile', Mobile, count => useNuxtApp().$i18n.t('comments.count', { count }, count)],
 ]
 
-describe.each(cards)('%s post card', (_, Card, singular) => {
+describe.each(cards)('%s post card', (_, Card, countName) => {
   it('links to comments and only shows and announces positive counts', async () => {
-    for (const [commentsCount, label, name] of [[3, '3', '3 σχόλια'], [1, '1', singular], [0, '', 'Σχόλια']] as const) {
+    const none = useNuxtApp().$i18n.t('comments.label')
+    for (const [commentsCount, label, name] of [[3, '3', countName(3)], [1, '1', countName(1)], [0, '', none]] as const) {
       const wrapper = await mountSuspended(Card, {
         route: false,
         props: { post: makeBlogPost({ id: 7, slug: 'gan', commentsCount }) },

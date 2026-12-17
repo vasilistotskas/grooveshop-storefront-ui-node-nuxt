@@ -427,7 +427,9 @@ describe.each([
   })
 
   it('only shows and announces positive comment counts', async () => {
-    for (const [commentsCount, label, name] of [[3, '3', '3 σχόλια'], [1, '1', '1 σχόλιο'], [0, '', 'Σχόλια']] as const) {
+    const { t } = useNuxtApp().$i18n
+    const named = (count: number) => t('comments.count', { count }, count)
+    for (const [commentsCount, label, name] of [[3, '3', named(3)], [1, '1', named(1)], [0, '', t('comments.label')]] as const) {
       clearNuxtData()
       api.routes({
         '/api/blog/posts/7': { ...POST, commentsCount },

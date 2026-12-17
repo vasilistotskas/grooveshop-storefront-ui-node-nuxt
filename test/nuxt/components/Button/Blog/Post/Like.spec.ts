@@ -7,6 +7,9 @@ import WebsideButtonBlogPostLike from '~/components/variants/webside/Button/Blog
 import { failWith } from '~~/test/helpers/api'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
+import { componentTexts } from '~~/test/helpers/componentTexts'
+import likeSource from '~/components/Button/Blog/Post/Like.vue?raw'
+import websideLikeSource from '~/components/variants/webside/Button/Blog/Post/Like.vue?raw'
 
 /**
  * A reader likes or unlikes a post. The store's like state and the
@@ -120,11 +123,11 @@ describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Butto
 
   it.each([false, true])('names the like button with only a visible count (liked = %s)', async (liked) => {
     useUserStore().blogLikedPosts = liked ? [3] : []
-    const text = tree === 'default'
-      ? (liked ? 'Σου αρέσει' : 'Μου αρέσει')
-      : (liked ? 'Άρεσε' : 'Like')
+    const texts = tree === 'default' ? componentTexts(likeSource, 'Like.vue') : componentTexts(websideLikeSource, 'Like.vue')
+    const text = texts.t(liked ? 'liked' : 'like')
+    const withCount = (count: number) => texts.t('with_count', { text, count })
     const wrapper = await mount()
-    for (const [likesCount, label, name] of [[4, '4', text + ' (4)'], [1, '1', text + ' (1)'], [0, '', text]] as const) {
+    for (const [likesCount, label, name] of [[4, '4', withCount(4)], [1, '1', withCount(1)], [0, '', text]] as const) {
       await wrapper.setProps({ likesCount })
       const button = wrapper.get('button')
       expect(button.text()).toBe(label)
