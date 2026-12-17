@@ -4,9 +4,9 @@
  * Why wrap?
  * 1. **Consent gating.** ``setupGoogleAnalyticsConsent`` in
  *    ``setups.ts`` flips the SDK's per-storage consent state when
- *    the cookie banner toggle changes. The pixel SDK queues events
- *    until ``analytics_storage`` is granted; this composable
- *    short-circuits when the GA4 measurement id is missing.
+ *    the cookie banner toggle changes. A shared tag can load on ads
+ *    consent alone, so list and promotion events also check analytics
+ *    consent before queueing. Every event requires a measurement id.
  * 2. **Spec-correct event names.** GA4 silently drops unknown
  *    parameters, so we surface only the official Recommended Event
  *    catalogue (``view_item``, ``add_to_cart``, ``begin_checkout``,

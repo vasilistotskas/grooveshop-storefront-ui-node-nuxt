@@ -227,3 +227,27 @@ it('useItemListTracking reports the master ID and flat name of a search hit alre
   ])
   wrapper.unmount()
 })
+
+it('uses the block title for linked webside artwork without its own description', async () => {
+  setTenant({ schemaName: 'webside', storeName: 'Store' })
+  const wrapper = await mountSuspended(Renderer, {
+    route: false,
+    props: {
+      section: makeBuilderSection({
+        id: 'hero-sale',
+        componentType: 'hero_carousel',
+        props: { title: 'Εκπτώσεις', link: '/products', artworks: [makeResolvedImage('media/demo/uploads/sale.jpg')] },
+      }),
+    },
+  })
+  await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
+  const link = wrapper.get('a')
+  viewport.enter(link.element)
+  await link.trigger('click', { ctrlKey: true })
+  const payload = { promotion_id: 'hero-sale', promotion_name: 'Εκπτώσεις', creative_name: 'Εκπτώσεις', creative_slot: '0' }
+  expect(gtag.mock.calls).toEqual([
+    ['event', 'view_promotion', payload],
+    ['event', 'select_promotion', payload],
+  ])
+  wrapper.unmount()
+})

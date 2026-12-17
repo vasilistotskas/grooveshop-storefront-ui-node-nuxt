@@ -37,7 +37,7 @@ const drawn = (item: ResolvedImage): { src: string, provider: 'mediaStream', alt
   return {
     src: joinURL(mediaStreamBaseUrl.value, image.path),
     provider: 'mediaStream',
-    alt: image.alt || appTitle.value,
+    alt: image.alt,
   }
 }
 
@@ -79,7 +79,7 @@ const promotion = usePromotionTracking(() => props.title)
       class="block"
     >
       <NuxtImg
-        :alt="item.alt"
+        :alt="item.alt || appTitle"
         :src="item.src"
         :provider="item.provider"
         :height="bannerHeight"
@@ -99,7 +99,7 @@ const promotion = usePromotionTracking(() => props.title)
     <NuxtImg
       v-else
       v-bind="promotion(index, item.alt)"
-      :alt="item.alt"
+      :alt="item.alt || appTitle"
       :src="item.src"
       :provider="item.provider"
       :height="bannerHeight"
