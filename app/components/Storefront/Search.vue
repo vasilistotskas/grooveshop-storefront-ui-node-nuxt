@@ -252,8 +252,8 @@ useItemListTracking(() => 'search_results', () => 'Search results', () => produc
             :actions="[{ label: t('empty_page.first'), color: 'neutral', to: pageLink(1) }]"
           />
           <ol
-            ref="listElement"
             v-else
+            ref="listElement"
             class="
               grid grid-cols-2 gap-3.5
               lg:grid-cols-3 lg:gap-6

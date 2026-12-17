@@ -48,8 +48,8 @@ useItemListTracking(() => 'favourites', () => 'Favourites', () => favourites.val
     />
 
     <ul
-      ref="listElement"
       v-else-if="favourites?.results.length"
+      ref="listElement"
       class="
         grid grid-cols-2 gap-4
         lg:grid-cols-3

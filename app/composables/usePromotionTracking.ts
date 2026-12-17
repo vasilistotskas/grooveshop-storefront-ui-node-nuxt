@@ -15,7 +15,7 @@ export function useTrackingSection() {
 export function usePromotionTracking(title: () => string | undefined) {
   const section = useTrackingSection()
   const ga4 = useGA4()
-  const creatives = shallowReactive(new Map<number, { element: Element, payload: GA4PromotionData }>())
+  const creatives = shallowReactive(new Map<number, { element: HTMLElement, payload: GA4PromotionData }>())
   const viewed = reactive(new Set<number>())
 
   useGA4Visibility(ga4.canTrack, () => [...creatives].flatMap(([slot, creative]) =>
@@ -44,12 +44,12 @@ export function usePromotionTracking(title: () => string | undefined) {
 
     return {
       ref(target: Element | ComponentPublicInstance | null) {
-        const element = unrefElement(target)
-        if (element instanceof Element) creatives.set(slot, { element, payload })
+        const element = target instanceof Element ? target : unrefElement(target)
+        if (element instanceof HTMLElement) creatives.set(slot, { element, payload })
         else creatives.delete(slot)
       },
       onClickCapture() {
-        if (ga4.canTrack.value) ga4.trackSelectPromotion(payload)
+        ga4.trackSelectPromotion(payload)
       },
     }
   }

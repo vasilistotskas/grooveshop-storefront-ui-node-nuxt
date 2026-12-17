@@ -67,8 +67,8 @@ useItemListTracking(() => undefined, () => label.value, () => props.products.ite
 
 <template>
   <PageSectionBand
-    ref="listElement"
     v-if="products.items.length"
+    ref="listElement"
     :heading="label"
     :subheading="subheading"
     :button="seeAll"

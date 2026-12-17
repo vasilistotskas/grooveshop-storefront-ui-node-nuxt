@@ -175,3 +175,27 @@ it.each(['default', 'webside'])('tracks each %s slide separately and selects the
   ])
   wrapper.unmount()
 })
+
+it('refuses all four events at the GA4 boundary on ad consent alone and after withdrawal', () => {
+  const ga4 = useGA4()
+  const promotion = { promotion_id: 'hero', creative_slot: '0' }
+  const selection = { ...list, items: [second] }
+  function send() {
+    ga4.trackViewItemList(selection)
+    ga4.trackSelectItem(selection)
+    ga4.trackViewPromotion(promotion)
+    ga4.trackSelectPromotion(promotion)
+  }
+  consent(false)
+  send()
+  consent(true)
+  send()
+  consent(false)
+  send()
+  expect(gtag.mock.calls).toEqual([
+    ['event', 'view_item_list', selection],
+    ['event', 'select_item', selection],
+    ['event', 'view_promotion', promotion],
+    ['event', 'select_promotion', promotion],
+  ])
+})

@@ -125,17 +125,24 @@ export function useGA4() {
 
   const trackViewItem = (data: GA4CommonData) => gtag('view_item', data)
 
+  // Ads consent alone can load the shared tag. These events must never
+  // reach its queue until the shopper grants analytics consent.
+  const canTrack = computed(() => import.meta.client && isProvisioned && analyticsConsent.value)
+  function trackMerchandising(name: GA4EventName, data: GA4Payload) {
+    if (canTrack.value) gtag(name, data)
+  }
+
   const trackViewItemList = (data: GA4ItemListData) =>
-    gtag('view_item_list', data)
+    trackMerchandising('view_item_list', data)
 
   const trackSelectItem = (data: GA4SelectItemData) =>
-    gtag('select_item', data)
+    trackMerchandising('select_item', data)
 
   const trackViewPromotion = (data: GA4PromotionData) =>
-    gtag('view_promotion', data)
+    trackMerchandising('view_promotion', data)
 
   const trackSelectPromotion = (data: GA4PromotionData) =>
-    gtag('select_promotion', data)
+    trackMerchandising('select_promotion', data)
 
   const trackAddToCart = (data: GA4CommonData) => gtag('add_to_cart', data)
 
@@ -168,7 +175,7 @@ export function useGA4() {
 
   return {
     isProvisioned,
-    canTrack: computed(() => import.meta.client && isProvisioned && analyticsConsent.value),
+    canTrack,
     getClientContext,
     trackViewItem,
     trackViewItemList,
@@ -193,7 +200,7 @@ export function useGA4() {
 /** Start observing on consent, including content already on screen. Ignore stale deliveries. */
 export function useGA4Visibility(
   canTrack: Readonly<Ref<boolean>>,
-  targets: () => Element[],
+  targets: () => HTMLElement[],
   view: (element: Element) => void,
 ) {
   if (import.meta.server) return
@@ -201,7 +208,7 @@ export function useGA4Visibility(
   const active = computed(() => canTrack.value ? targets() : [])
   useIntersectionObserver(active, (entries) => {
     for (const entry of entries) {
-      if (entry.isIntersecting && entry.intersectionRatio >= threshold && active.value.includes(entry.target)) {
+      if (entry.isIntersecting && entry.intersectionRatio >= threshold && entry.target instanceof HTMLElement && active.value.includes(entry.target)) {
         view(entry.target)
       }
     }

@@ -111,7 +111,6 @@ const selectItem = useItemListTracking(() => 'recently_viewed', () => t('title')
         "
       >
         <NuxtLinkLocale
-          @click="selectItem(index)"
           :to="{ path: productUrl(item.id, item.slug ?? '') }"
           class="
             group flex h-full flex-col gap-2 rounded-lg border
@@ -126,6 +125,7 @@ const selectItem = useItemListTracking(() => 'recently_viewed', () => t('title')
               relative aspect-square overflow-hidden rounded-md bg-neutral-50
               dark:bg-neutral-800
             "
+          @click="selectItem(index)"
           >
             <ImgWithFallback
               :src="item.mainImagePath ?? undefined"

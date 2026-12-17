@@ -13,7 +13,7 @@ export function useItemListTracking(
   const section = useTrackingSection()
   const { locale } = useI18n()
   const ga4 = useGA4()
-  const listElement = useTemplateRef<Element | ComponentPublicInstance>('listElement')
+  const listElement = useTemplateRef<HTMLElement | ComponentPublicInstance>('listElement')
   const context = () => ({ item_list_id: section?.().section.id ?? id(), item_list_name: name() })
 
   function item(product: ListProduct, index: number) {
@@ -26,7 +26,6 @@ export function useItemListTracking(
   }
 
   function selectItem(index: number) {
-    if (!ga4.canTrack.value) return
     const product = products()[index]
     if (product) ga4.trackSelectItem({ ...context(), items: [item(product, index)] })
   }
@@ -38,7 +37,7 @@ export function useItemListTracking(
   const viewed = ref(false)
   useGA4Visibility(ga4.canTrack, () => {
     const element = unrefElement(listElement)
-    return !viewed.value && element instanceof Element && products().length ? [element] : []
+    return !viewed.value && element instanceof HTMLElement && products().length ? [element] : []
   }, () => {
     ga4.trackViewItemList({ ...context(), items: products().map(item) })
     viewed.value = true

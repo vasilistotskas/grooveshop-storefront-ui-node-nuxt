@@ -212,7 +212,6 @@ const selectItem = useItemListTracking(() => titleId, () => t(`title.${props.sur
         </p>
 
         <NuxtLinkLocale
-          @click="selectItem(index)"
           :to="{ path: productUrl(item.product.id, item.product.slug) }"
           class="group/link"
         >
@@ -224,6 +223,7 @@ const selectItem = useItemListTracking(() => titleId, () => t(`title.${props.sur
               dark:text-neutral-50
               dark:group-hover/link:text-primary-400
             "
+          @click="selectItem(index)"
           >
             {{ productName(item.product) }}
           </h3>

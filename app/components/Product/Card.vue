@@ -252,7 +252,6 @@ const onFavouriteDelete = () => emit('favourite-delete')
       </p>
 
       <NuxtLink
-        @click="selectProduct?.(product.id)"
         :to="to"
         :aria-label="`${t('view_product')}: ${productName}`"
         class="
@@ -269,6 +268,7 @@ const onFavouriteDelete = () => emit('favourite-delete')
             line-clamp-2 text-sm/[1.35] font-semibold text-pretty wrap-anywhere
             sm:text-[0.9375rem]
           "
+        @click="selectProduct?.(product.id)"
         >
           {{ productName }}
         </h3>
