@@ -1,3 +1,9 @@
+## [3.387.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.387.2...v3.387.3) (2026-12-17)
+
+### Bug Fixes
+
+* **deps:** update vite, vue-router and nine more packages; patch semver ([#690](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/690)) ([6de4d48](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/6de4d48a276daa81588b2b189b9313c6d1d96335))
+
 ## [3.387.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.387.1...v3.387.2) (2026-12-16)
 
 
