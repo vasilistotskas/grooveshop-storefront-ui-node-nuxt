@@ -82,6 +82,7 @@
   "out_of_stock": "Out of Stock",
   "limited_stock": "Only {stock} items available (you have {quantity} in your basket)",
   "comments": {
+    "label": "Comments",
     "count": "No comments | 1 comment | {count} comments"
   },
   "ordering": {

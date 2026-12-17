@@ -284,9 +284,7 @@ onReactivated(async () => {
 
           <UButton
             v-if="blogCommentsEnabled"
-            :label="String(blogPost.commentsCount)"
-            :aria-label="t('comments.count', { count: blogPost.commentsCount })"
-            :title="t('comments.count', { count: blogPost.commentsCount })"
+            v-bind="blogCommentCount(blogPost.commentsCount, t)"
             size="md"
             icon="i-lucide-message-circle"
             color="neutral"

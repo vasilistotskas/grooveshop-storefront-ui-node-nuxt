@@ -1,7 +1,4 @@
 <script lang="ts" setup>
-import type { PropType } from 'vue'
-import type { ButtonProps } from '#ui/types'
-
 const props = defineProps({
   blogPostId: {
     type: Number as PropType<number>,
@@ -68,9 +65,10 @@ const mergedUI = computed(() => ({
  * is added around the editable wording, never inside it: a store's own text
  * for `like` / `liked` keeps working without a placeholder.
  */
-const buttonAreaLabel = computed(() =>
-  t('with_count', { text: t(liked.value ? 'liked' : 'like'), count: props.likesCount }),
-)
+const buttonLabel = computed(() => {
+  const text = t(liked.value ? 'liked' : 'like')
+  return blogPostCount(props.likesCount, text, t('with_count', { text, count: props.likesCount }))
+})
 
 const getColor = computed(() => {
   if (liked.value) {
@@ -83,15 +81,12 @@ const getColor = computed(() => {
 <template>
   <UButton
     v-if="offered"
-    v-bind="attrs"
+    v-bind="{ ...attrs, ...buttonLabel }"
     :icon="liked ? 'i-heroicons-hand-thumb-up-solid' : 'i-heroicons-hand-thumb-up'"
     :size="size"
     :color="getColor"
     :variant="variant"
     square
-    :label="String(likesCount)"
-    :aria-label="buttonAreaLabel"
-    :title="buttonAreaLabel"
     :ui="mergedUI"
     @click="toggleFavourite"
   />

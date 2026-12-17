@@ -16,8 +16,9 @@ import { trees } from '~~/test/helpers/trees'
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
+mockNuxtImport('useRequestApi', () => () => api)
 
-const { toastAdd, loggedIn } = vi.hoisted(() => ({ toastAdd: vi.fn(), loggedIn: { value: true } }))
+const { toastAdd, loggedIn } = vi.hoisted(() => ({ toastAdd: vi.fn(), loggedIn: { value: false } }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 // The full surface: the app's auth plugin reads it at boot.
 mockNuxtImport('useUserSession', () => () => ({
@@ -40,7 +41,7 @@ vi.mock('~/components/variants/webside/Account/Login/FormModal.vue', () => ({ de
 
 const LIKES = '/api/blog/posts/3/update-likes'
 
-describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Button/Blog/Post/Like', ({ C }) => {
+describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Button/Blog/Post/Like', ({ C, tree }) => {
   beforeEach(() => {
     loggedIn.value = true
     useUserStore().blogLikedPosts = []
@@ -117,11 +118,18 @@ describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Butto
     expect(api.callsTo(LIKES)).toHaveLength(0)
   })
 
-  it('names the button with the count it shows (WCAG 2.5.3 Label in Name)', async () => {
+  it.each([false, true])('names the like button with only a visible count (liked = %s)', async (liked) => {
+    useUserStore().blogLikedPosts = liked ? [3] : []
+    const text = tree === 'default'
+      ? (liked ? 'Σου αρέσει' : 'Μου αρέσει')
+      : (liked ? 'Άρεσε' : 'Like')
     const wrapper = await mount()
-    const button = wrapper.find('button')
-
-    expect(button.text()).toContain('4')
-    expect(button.attributes('aria-label')).toContain('4')
+    for (const [likesCount, label, name] of [[4, '4', text + ' (4)'], [1, '1', text + ' (1)'], [0, '', text]] as const) {
+      await wrapper.setProps({ likesCount })
+      const button = wrapper.get('button')
+      expect(button.text()).toBe(label)
+      expect(button.attributes('aria-label')).toBe(name)
+      expect(button.attributes('title')).toBe(name)
+    }
   })
 })

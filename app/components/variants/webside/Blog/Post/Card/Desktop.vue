@@ -155,10 +155,7 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
           square
           color="neutral"
           variant="ghost"
-          :title="t('comments.count', {
-            count: post.commentsCount,
-          })"
-          :label="String(post.commentsCount)"
+          v-bind="blogCommentCount(post.commentsCount, t)"
           :to="localePath({ path: blogPostUrl(post.id, post.slug), hash: '#blog-post-comments' })"
           :ui="{
             base: `

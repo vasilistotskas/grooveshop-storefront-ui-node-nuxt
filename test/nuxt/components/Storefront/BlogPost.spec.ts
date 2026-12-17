@@ -426,6 +426,23 @@ describe.each([
     })
   })
 
+  it('only shows and announces positive comment counts', async () => {
+    for (const [commentsCount, label, name] of [[3, '3', '3 σχόλια'], [1, '1', '1 σχόλιο'], [0, '', 'Σχόλια']] as const) {
+      clearNuxtData()
+      api.routes({
+        '/api/blog/posts/7': { ...POST, commentsCount },
+        '/api/blog/categories/2': POST.category,
+        '/api/*': { count: 0, next: null, previous: null, results: [] },
+      })
+      const wrapper = await mountSuspended(Component, { route: false })
+      await flushPromises()
+      const button = wrapper.get('button[title="' + name + '"]')
+      expect(button.text()).toBe(label)
+      expect(button.attributes('aria-label')).toBe(name)
+      wrapper.unmount()
+    }
+  })
+
   it('scrolls the comments section into view', async () => {
     const scrolled: Element[] = []
     vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {

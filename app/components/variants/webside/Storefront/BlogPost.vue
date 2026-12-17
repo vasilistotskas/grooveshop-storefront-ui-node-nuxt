@@ -224,8 +224,7 @@ onReactivated(async () => {
 
             <UButton
               v-if="blogCommentsEnabled"
-              :label="String(blogPost.commentsCount)"
-              :title="t('comments.count', { count: blogPost.commentsCount })"
+              v-bind="blogCommentCount(blogPost.commentsCount, t)"
               size="xl"
               icon="i-heroicons-chat-bubble-oval-left"
               square
