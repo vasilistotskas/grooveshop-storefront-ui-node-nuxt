@@ -1,0 +1,12 @@
+kind: improved
+area: marketing
+audience: owner
+feature: null
+guide: null
+requires: []
+el:
+  title: Προβολές και κλικ σε λίστες προϊόντων και Banner στο Google Analytics
+  body: Με τη συγκατάθεση του επισκέπτη για στατιστικά, το Google Analytics καταγράφει μία προβολή όταν φαίνεται τουλάχιστον η μισή λίστα ή το μισό Banner. Δείτε ποιο προϊόν επέλεξε και σε ποια θέση ήταν ή σε ποιο Banner έκανε κλικ.
+en:
+  title: Product list and banner views and clicks in Google Analytics
+  body: With the shopper’s analytics consent, Google Analytics records one view when at least half the list or banner is visible. See which product the shopper selected and its position in the list, or which banner they clicked.
