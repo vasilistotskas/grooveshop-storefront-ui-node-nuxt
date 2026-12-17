@@ -1,3 +1,4 @@
+import type { Component } from 'vue'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { mountSuspended, mockComponent, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { resolve } from 'node:path'
@@ -33,11 +34,13 @@ beforeEach(() => {
   setTenantFeatures({ blogComments: true })
 })
 
-describe.each([
+const cards: [string, Component, string][] = [
   ['default', BlogPostCard, '1 σχόλιο'],
   ['webside desktop', Desktop, '1 σχόλια'],
   ['webside mobile', Mobile, '1 σχόλιο'],
-] as const)('%s post card', (_, Card, singular) => {
+]
+
+describe.each(cards)('%s post card', (_, Card, singular) => {
   it('links to comments and only shows and announces positive counts', async () => {
     for (const [commentsCount, label, name] of [[3, '3', '3 σχόλια'], [1, '1', singular], [0, '', 'Σχόλια']] as const) {
       const wrapper = await mountSuspended(Card, {

@@ -9,7 +9,7 @@ import { BROWSER_ACCEPT, requestWithHost, sendJson, markupWithoutScriptsAndStyle
  *
  * It was not: the section copied the fetched page into its list from a
  * watcher, and a server render never runs a watcher again once the request
- * resolves, so the HTML held the guest comment button and the browser replaced
+ * resolves, so the HTML held the guest empty state and the browser replaced
  * it after hydration (a mismatch). A client-side test cannot show it, since
  * the browser does run that watcher. Only a real SSR render does, in both
  * designs: the default one and webside's own.
