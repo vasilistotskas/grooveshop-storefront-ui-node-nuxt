@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
+import WebsideSectionsShell from '~/components/variants/webside/Page/SectionsShell.vue'
+import { createViewportMock } from '~~/test/helpers/intersection'
+import { makeProductSearchHit } from '~~/test/fixtures/productFilters'
 import Renderer from '~/components/PageSection/Renderer.vue'
 import SectionsShell from '~/components/Page/SectionsShell.vue'
 import { makeResolvedImage } from '~~/test/fixtures/media'
@@ -13,7 +16,8 @@ registerEndpoint('/api/texts/overrides', () => ({}))
 const gtag = vi.hoisted(() => vi.fn())
 mockNuxtImport('useGoogleTag', () => () => ({ gaId: 'G-TEST123456', gtag }))
 
-const observed = new Map<Element, (ratio: number) => void>()
+const viewport = createViewportMock()
+
 function consent(granted: boolean) {
   const { isConsentGiven, cookiesEnabledIds } = useCookieControl()
   isConsentGiven.value = true
@@ -24,21 +28,11 @@ beforeEach(() => {
   setTenant()
   setTenantFeatures({ catalogue: true })
   consent(true)
-  vi.stubGlobal('IntersectionObserver', class {
-    constructor(private callback: (entries: Partial<IntersectionObserverEntry>[]) => void, private options: IntersectionObserverInit) {}
-    observe(target: Element) {
-      if (this.options?.threshold === 0.5) {
-        observed.set(target, ratio => this.callback([{ target, isIntersecting: ratio > 0, intersectionRatio: ratio }]))
-      }
-    }
-
-    disconnect() {}
-    unobserve() {}
-  })
+  vi.stubGlobal('IntersectionObserver', viewport.Observer)
 })
 
 afterEach(() => {
-  observed.clear()
+  viewport.reset()
   vi.unstubAllGlobals()
   consent(false)
 })
@@ -85,11 +79,13 @@ it('views the indexed list once at half visibility after consent', async () => {
   const wrapper = await grid()
   await vi.waitFor(() => expect(wrapper.find('section').exists()).toBe(true))
   const section = wrapper.get('section').element
-  observed.get(section)?.(1)
+  viewport.enter(section)
   expect(gtag.mock.calls).toEqual([])
+  viewport.leave(section)
   consent(true)
   await nextTick()
-  const show = observed.get(section)!
+  expect(viewport.observedAt(0.5)).toContain(section)
+  const show = (ratio: number) => viewport.move(section, ratio)
   show(0.49)
   expect(gtag.mock.calls).toEqual([])
   show(0.5)
@@ -103,12 +99,13 @@ it.each([
   ['default', 'hero_banner', undefined],
   ['default', 'hero_showcase', undefined],
   ['default', 'hero_showcase', 'bold'],
+  ['webside', 'hero_showcase', 'bold'],
   ['default', 'cta_banner', undefined],
   ['ekfyseosfyteias', 'hero_banner', undefined],
   ['ekfyseosfyteias', 'cta_banner', undefined],
 ])('tracks %s %s %s at its page position', async (schemaName, componentType, look) => {
   setTenant({ schemaName })
-  const wrapper = await mountSuspended(SectionsShell, {
+  const wrapper = await mountSuspended(schemaName === 'webside' ? WebsideSectionsShell : SectionsShell, {
     route: false,
     props: {
       sections: [
@@ -122,12 +119,14 @@ it.each([
   const section = heading.element.closest('section')!
   const payload = { promotion_id: 'hero', promotion_name: 'Χειμώνας', creative_name: 'Χειμώνας', creative_slot: '1' }
   consent(false)
-  observed.get(section)?.(1)
+  viewport.enter(section)
   await heading.trigger('click')
   expect(gtag.mock.calls).toEqual([])
+  viewport.leave(section)
   consent(true)
   await nextTick()
-  const show = observed.get(section)!
+  expect(viewport.observedAt(0.5)).toContain(section)
+  const show = (ratio: number) => viewport.move(section, ratio)
   show(0.49)
   expect(gtag.mock.calls).toEqual([])
   show(0.5)
@@ -159,13 +158,14 @@ it.each(['default', 'webside'])('tracks each %s slide separately and selects the
     },
   })
   await vi.waitFor(() => expect(wrapper.findAll(schemaName === 'webside' ? 'img' : 'h1, h2')).toHaveLength(2))
-  const [a, b] = [...observed.entries()].filter(([element]) => wrapper.element.contains(element))
-  expect([a?.[0], b?.[0]].filter(Boolean)).toHaveLength(2)
-  a![1](1)
-  b![1](0.5)
-  a![1](0)
-  a![1](1)
-  b![0].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  const targets = viewport.observedAt(0.5).filter(element => wrapper.element.contains(element))
+  expect(targets).toHaveLength(2)
+  const [a, b] = targets
+  viewport.enter(a!)
+  viewport.move(b!, 0.5)
+  viewport.leave(a!)
+  viewport.enter(a!)
+  b!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   const promotion = { promotion_id: 'carousel', promotion_name: 'Νέα' }
   const slideB = { ...promotion, creative_name: 'Β', creative_slot: '1' }
   expect(gtag.mock.calls).toEqual([
@@ -198,4 +198,32 @@ it('refuses all four events at the GA4 boundary on ad consent alone and after wi
     ['event', 'view_promotion', promotion],
     ['event', 'select_promotion', promotion],
   ])
+})
+
+it('useItemListTracking reports the master ID and flat name of a search hit already visible on consent', async () => {
+  const hit = makeProductSearchHit({ id: 33, master: 8, name: 'Προϊόν 8' })
+  const results = defineComponent({
+    setup() {
+      const select = useItemListTracking(() => 'search_results', () => 'Search results', () => [hit])
+      return () => h('ol', { ref: 'listElement', onClick: () => select(0) })
+    },
+  })
+  consent(false)
+  const wrapper = await mountSuspended(results, { route: false })
+  viewport.enter(wrapper.get('ol').element)
+  await wrapper.get('ol').trigger('click')
+  expect(gtag.mock.calls).toEqual([])
+  consent(true)
+  await nextTick()
+  await wrapper.get('ol').trigger('click')
+  const payload = {
+    item_list_id: 'search_results',
+    item_list_name: 'Search results',
+    items: [{ ...second, index: 0 }],
+  }
+  expect(gtag.mock.calls).toEqual([
+    ['event', 'view_item_list', payload],
+    ['event', 'select_item', payload],
+  ])
+  wrapper.unmount()
 })

@@ -7,13 +7,13 @@
  * `beforeEach`, and `viewport.reset()` beside it.
  */
 export function createViewportMock() {
-  const onScreen = new Set<Element>()
+  const onScreen = new Map<Element, number>()
   const observers = new Set<Observer>()
 
   class Observer {
     readonly targets = new Set<Element>()
 
-    constructor(private readonly callback: IntersectionObserverCallback) {}
+    constructor(private readonly callback: IntersectionObserverCallback, readonly options?: IntersectionObserverInit) {}
 
     observe(target: Element) {
       this.targets.add(target)
@@ -33,14 +33,14 @@ export function createViewportMock() {
     report(target: Element) {
       if (!this.targets.has(target)) return
       this.callback(
-        [{ target, isIntersecting: onScreen.has(target) } as IntersectionObserverEntry],
+        [{ target, isIntersecting: onScreen.has(target), intersectionRatio: onScreen.get(target) ?? 0 } as IntersectionObserverEntry],
         this as unknown as IntersectionObserver,
       )
     }
   }
 
-  const move = (target: Element, visible: boolean) => {
-    if (visible) onScreen.add(target)
+  const move = (target: Element, ratio: number) => {
+    if (ratio > 0) onScreen.set(target, ratio)
     else onScreen.delete(target)
     for (const observer of observers) observer.report(target)
   }
@@ -49,8 +49,10 @@ export function createViewportMock() {
     Observer,
     /** Every element something is watching. */
     observed: () => [...observers].flatMap(observer => [...observer.targets]),
-    enter: (target: Element) => move(target, true),
-    leave: (target: Element) => move(target, false),
+    observedAt: (threshold: number) => [...observers].filter(observer => observer.options?.threshold === threshold).flatMap(observer => [...observer.targets]),
+    move,
+    enter: (target: Element) => move(target, 1),
+    leave: (target: Element) => move(target, 0),
     reset: () => {
       onScreen.clear()
       observers.clear()
