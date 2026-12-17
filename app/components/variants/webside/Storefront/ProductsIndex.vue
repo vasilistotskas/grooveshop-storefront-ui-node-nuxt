@@ -65,9 +65,10 @@ const { sections: brandSections } = await useBuilderPage('products')
       "
     >
       <PageSectionRenderer
-        v-for="section in brandSections"
+        v-for="(section, position) in brandSections"
         :key="section.id"
         :section="section"
+        :position="position"
       />
     </div>
 

@@ -39,11 +39,14 @@ const button = computed(() => buttonElement(props.primaryButton, { color: 'secon
 
 /** The tenant's own pill: the merchant chose neither colour, style, size nor icon. */
 const pill = computed(() => !!button.value?.ownLook && button.value.ownSize && !button.value.icon)
+
+const promotion = usePromotionTracking(() => props.heading || props.description)
 </script>
 
 <template>
   <section
     v-if="heading || description || button || hasExtras"
+    v-bind="promotion()"
     class="
       bg-(--fy-ground) pt-[clamp(64px,8vw,112px)]
       [[data-fy-surface=ground]+&]:pt-0

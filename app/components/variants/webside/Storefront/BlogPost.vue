@@ -403,9 +403,10 @@ onReactivated(async () => {
         "
       >
         <PageSectionRenderer
-          v-for="section in bandSections"
+          v-for="(section, position) in bandSections"
           :key="section.id"
           :section="section"
+          :position="position"
           placement="below-content"
         />
       </div>

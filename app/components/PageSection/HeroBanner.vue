@@ -78,6 +78,8 @@ const centred = computed(() => props.align === 'center')
 const hasContent = computed(
   () => hasImage.value || !!props.heading || !!props.subheading,
 )
+
+const promotion = usePromotionTracking(() => props.heading || props.subheading || alt.value)
 </script>
 
 <template>
@@ -87,6 +89,7 @@ const hasContent = computed(
        desk 12:5) and the artwork (`mobileImage`). -->
   <section
     v-if="hasContent"
+    v-bind="promotion()"
     :class="[
       'relative isolate w-full overflow-hidden',
       hasImage ? 'bg-inverted' : 'bg-muted',

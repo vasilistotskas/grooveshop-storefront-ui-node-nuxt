@@ -15,11 +15,6 @@
  *    proxy that's a noop in those contexts; we lean on it so call
  *    sites don't have to ``import.meta.client``-guard.
  *
- * Pairing with Meta Pixel: every method here has a Meta equivalent
- * fired from the same call site. Both run side-by-side — they target
- * different ad/analytics ecosystems and don't dedup against each
- * other.
- *
  * Reference:
  * https://developers.google.com/analytics/devguides/collection/ga4/reference/events
  */
@@ -29,6 +24,8 @@ type GA4EventName
     | 'view_item'
     | 'view_item_list'
     | 'select_item'
+    | 'view_promotion'
+    | 'select_promotion'
     | 'add_to_cart'
     | 'remove_from_cart'
     | 'view_cart'
@@ -134,6 +131,12 @@ export function useGA4() {
   const trackSelectItem = (data: GA4SelectItemData) =>
     gtag('select_item', data)
 
+  const trackViewPromotion = (data: GA4PromotionData) =>
+    gtag('view_promotion', data)
+
+  const trackSelectPromotion = (data: GA4PromotionData) =>
+    gtag('select_promotion', data)
+
   const trackAddToCart = (data: GA4CommonData) => gtag('add_to_cart', data)
 
   const trackRemoveFromCart = (data: GA4CommonData) =>
@@ -170,6 +173,8 @@ export function useGA4() {
     trackViewItem,
     trackViewItemList,
     trackSelectItem,
+    trackViewPromotion,
+    trackSelectPromotion,
     trackAddToCart,
     trackRemoveFromCart,
     trackViewCart,

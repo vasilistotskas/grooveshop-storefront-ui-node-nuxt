@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { nextTick } from 'vue'
 import Renderer from '~/components/PageSection/Renderer.vue'
+import SectionsShell from '~/components/Page/SectionsShell.vue'
+import { makeResolvedImage } from '~~/test/fixtures/media'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { makeProductCard } from '~~/test/fixtures/product'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
@@ -94,5 +96,82 @@ it('views the indexed list once at half visibility after consent', async () => {
   show(0)
   show(1)
   expect(gtag.mock.calls).toEqual([['event', 'view_item_list', { ...list, items: [first, second] }]])
+  wrapper.unmount()
+})
+
+it.each([
+  ['default', 'hero_banner', undefined],
+  ['default', 'hero_showcase', undefined],
+  ['default', 'hero_showcase', 'bold'],
+  ['default', 'cta_banner', undefined],
+  ['ekfyseosfyteias', 'hero_banner', undefined],
+  ['ekfyseosfyteias', 'cta_banner', undefined],
+])('tracks %s %s %s at its page position', async (schemaName, componentType, look) => {
+  setTenant({ schemaName })
+  const wrapper = await mountSuspended(SectionsShell, {
+    route: false,
+    props: {
+      sections: [
+        makeBuilderSection(),
+        makeBuilderSection({ id: 'hero', componentType, props: { heading: 'Χειμώνας', look } }),
+      ],
+    },
+  })
+  await vi.waitFor(() => expect(wrapper.find('h1, h2').exists()).toBe(true))
+  const heading = wrapper.get('h1, h2')
+  const section = heading.element.closest('section')!
+  const payload = { promotion_id: 'hero', promotion_name: 'Χειμώνας', creative_name: 'Χειμώνας', creative_slot: '1' }
+  consent(false)
+  observed.get(section)?.(1)
+  await heading.trigger('click')
+  expect(gtag.mock.calls).toEqual([])
+  consent(true)
+  await nextTick()
+  const show = observed.get(section)!
+  show(0.49)
+  expect(gtag.mock.calls).toEqual([])
+  show(0.5)
+  show(0)
+  show(1)
+  await heading.trigger('click')
+  expect(gtag.mock.calls).toEqual([
+    ['event', 'view_promotion', payload],
+    ['event', 'select_promotion', payload],
+  ])
+  wrapper.unmount()
+})
+
+it.each(['default', 'webside'])('tracks each %s slide separately and selects the clicked creative', async (schemaName) => {
+  setTenant({ schemaName })
+  const wrapper = await mountSuspended(Renderer, {
+    route: false,
+    props: {
+      section: makeBuilderSection({
+        id: 'carousel',
+        componentType: 'hero_carousel',
+        props: {
+          title: 'Νέα',
+          ...(schemaName === 'webside'
+            ? { artworks: ['Α', 'Β'].map((alt, index) => makeResolvedImage(`media/demo/uploads/hero-${index}.jpg`, alt)) }
+            : { slides: [{ heading: 'Α' }, { heading: 'Β' }] }),
+        },
+      }),
+    },
+  })
+  await vi.waitFor(() => expect(wrapper.findAll(schemaName === 'webside' ? 'img' : 'h1, h2')).toHaveLength(2))
+  const [a, b] = [...observed.entries()].filter(([element]) => wrapper.element.contains(element))
+  expect([a?.[0], b?.[0]].filter(Boolean)).toHaveLength(2)
+  a![1](1)
+  b![1](0.5)
+  a![1](0)
+  a![1](1)
+  b![0].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  const promotion = { promotion_id: 'carousel', promotion_name: 'Νέα' }
+  const slideB = { ...promotion, creative_name: 'Β', creative_slot: '1' }
+  expect(gtag.mock.calls).toEqual([
+    ['event', 'view_promotion', { ...promotion, creative_name: 'Α', creative_slot: '0' }],
+    ['event', 'view_promotion', slideB],
+    ['event', 'select_promotion', slideB],
+  ])
   wrapper.unmount()
 })

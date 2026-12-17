@@ -65,6 +65,8 @@ const { picture, shown, alt, linkName, pictureLink, spotlight, search, buttons, 
 const pictureFrame = computed(() => (pictureLink.value ? resolveComponent('NuxtLink') : 'div'))
 /** The store's own search field: the header's search, in every design. */
 const searchField = useSearchFieldPart()
+
+const promotion = usePromotionTracking(() => [props.heading, props.headingAccent].filter(Boolean).join(' ') || props.subheading)
 </script>
 
 <template>
@@ -74,6 +76,7 @@ const searchField = useSearchFieldPart()
   />
   <section
     v-else-if="hasContent"
+    v-bind="promotion()"
     :class="[
       `
         relative isolate w-full bg-muted bg-(image:--ds-lattice)

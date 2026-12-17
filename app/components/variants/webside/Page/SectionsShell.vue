@@ -52,9 +52,10 @@ const endsWithBand = computed(() => runs.value.at(-1)?.bands === true)
         "
       >
         <PageSectionRenderer
-          v-for="section in sections"
+          v-for="(section, position) in sections"
           :key="section.id"
           :section="section"
+          :position="position"
         />
       </div>
       <slot name="after" />
@@ -73,6 +74,7 @@ const endsWithBand = computed(() => runs.value.at(-1)?.bands === true)
       <WebsidePageBandRun
         v-if="run.bands"
         :sections="run.sections"
+        :page-sections="sections"
       />
       <!-- A frame whose every section draws nothing (`recently_viewed` on a
            first visit) takes no room: its margins were a blank band. -->
@@ -99,6 +101,7 @@ const endsWithBand = computed(() => runs.value.at(-1)?.bands === true)
             <PageSectionRenderer
               v-for="section in run.sections"
               :key="section.id"
+              :position="sections.indexOf(section)"
               :section="section"
             />
           </div>

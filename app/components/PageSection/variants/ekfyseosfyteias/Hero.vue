@@ -77,11 +77,14 @@ const secondary = computed(() => buttonElement(props.secondaryButton, { color: '
 
 /** The tenant's own link: the merchant chose neither colour, style, size nor icon. */
 const ownLink = (button: ButtonElement) => button.ownLook && button.ownSize && !button.icon
+
+const promotion = usePromotionTracking(() => props.heading || props.subheading || alt.value)
 </script>
 
 <template>
   <section
     v-if="hasContent && presentation === 'seal'"
+    v-bind="promotion()"
     class="
       hero-glyph relative isolate overflow-hidden bg-(--fy-sage)
       text-(--fy-text)
@@ -257,6 +260,7 @@ const ownLink = (button: ButtonElement) => button.ownLook && button.ownSize && !
 
   <section
     v-else-if="hasContent && presentation === 'overlap'"
+    v-bind="promotion()"
     class="relative bg-(--fy-ground) pb-[clamp(48px,5vw,72px)]"
     data-fy-surface="ground"
   >
@@ -332,6 +336,7 @@ const ownLink = (button: ButtonElement) => button.ownLook && button.ownSize && !
 
   <section
     v-else-if="hasContent"
+    v-bind="promotion()"
     class="bg-(--fy-ground) text-(--fy-text)"
   >
     <div

@@ -1,12 +1,13 @@
 <script lang="ts" setup>
 const props = withDefaults(defineProps<{
   section: BuilderSection
+  position?: number
   /** Where the page is drawn; a hero hints its image as the LCP only when it leads the page. */
   placement?: PageSectionPlacement
-}>(), { placement: 'top' })
+}>(), { placement: 'top', position: 0 })
 
 providePageSectionPlacement(props.placement)
-provideSectionId(props.section.id)
+provideTrackingSection(() => props)
 
 const tenantStore = useTenantStore()
 

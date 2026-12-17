@@ -1,15 +1,6 @@
 import type { ComponentPublicInstance, InjectionKey } from 'vue'
 
-const SECTION_ID: InjectionKey<string> = Symbol('section-id')
 const SELECT_PRODUCT: InjectionKey<(id: number) => void> = Symbol('select-product')
-
-export function provideSectionId(id: string) {
-  provide(SECTION_ID, id)
-}
-
-export function useSectionId() {
-  return inject(SECTION_ID, undefined)
-}
 
 type ListProduct = Product | ProductCard | ProductMeiliSearchResult | RecentlyViewedProduct
 
@@ -19,11 +10,11 @@ export function useItemListTracking(
   name: () => string,
   products: () => readonly ListProduct[],
 ) {
-  const sectionId = useSectionId()
+  const section = useTrackingSection()
   const { locale } = useI18n()
   const ga4 = useGA4()
   const listElement = useTemplateRef<Element | ComponentPublicInstance>('listElement')
-  const context = () => ({ item_list_id: sectionId ?? id(), item_list_name: name() })
+  const context = () => ({ item_list_id: section?.().section.id ?? id(), item_list_name: name() })
 
   function item(product: ListProduct, index: number) {
     // Meilisearch's id identifies a translation. The card links to its master.

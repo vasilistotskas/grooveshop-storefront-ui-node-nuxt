@@ -54,12 +54,14 @@ const slides = computed(() => {
 
 const bannerWidth = computed(() => isMobileOrTablet.value ? 510 : 1194)
 const bannerHeight = computed(() => isMobileOrTablet.value ? 638 : 418)
+
+const promotion = usePromotionTracking(() => props.title)
 </script>
 
 <template>
   <UCarousel
     v-if="slides.length"
-    v-slot="{ item }"
+    v-slot="{ item, index }"
     :items="slides"
     :ui="{ item: 'basis-full place-items-center justify-center' }"
     :aria-label="t('carousel.banner')"
@@ -71,6 +73,7 @@ const bannerHeight = computed(() => isMobileOrTablet.value ? 638 : 418)
   >
     <NuxtLink
       v-if="link"
+      v-bind="promotion(index, item.alt)"
       :to="link"
       :aria-label="t('carousel.bannerLink')"
       class="block"
@@ -95,6 +98,7 @@ const bannerHeight = computed(() => isMobileOrTablet.value ? 638 : 418)
     </NuxtLink>
     <NuxtImg
       v-else
+      v-bind="promotion(index, item.alt)"
       :alt="item.alt"
       :src="item.src"
       :provider="item.provider"
