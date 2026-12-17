@@ -69,6 +69,8 @@ const carouselUI = {
     lg:basis-1/5
   `,
 }
+
+const selectItem = useItemListTracking(() => 'recently_viewed', () => t('title'), () => visibleItems.value)
 </script>
 
 <template>
@@ -92,7 +94,8 @@ const carouselUI = {
       </header>
 
       <LazyUCarousel
-        v-slot="{ item }"
+        ref="listElement"
+        v-slot="{ item, index }"
         :items="visibleItems"
         :ui="carouselUI"
         :arrows="false"
@@ -105,6 +108,7 @@ const carouselUI = {
         "
       >
         <NuxtLinkLocale
+          @click="selectItem(index)"
           :to="{ path: productUrl(item.id, item.slug ?? '') }"
           class="
             group flex h-full flex-col gap-2 rounded-lg border

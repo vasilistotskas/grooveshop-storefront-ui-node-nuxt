@@ -32,6 +32,12 @@ const {
 const emit = defineEmits<{
   'toggle-filters': []
 }>()
+
+useItemListTracking(
+  () => props.categoryId ? 'category_products' : 'products',
+  () => props.categoryId ? 'Category products' : 'Products',
+  () => products.value?.results ?? [],
+)
 </script>
 
 <template>
@@ -94,6 +100,7 @@ const emit = defineEmits<{
     <!-- Product grid -->
     <template v-else>
       <TransitionGroup
+        ref="listElement"
         name="product-fade"
         tag="ol"
         class="

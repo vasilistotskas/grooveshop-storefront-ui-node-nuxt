@@ -15,6 +15,8 @@ const localePath = useLocalePath()
 const PAGE_SIZE = 12
 
 const { favourites, status, refresh, page, onRemoved } = await useFavouriteProductsPage({ pageSize: PAGE_SIZE })
+
+useItemListTracking(() => 'favourites', () => 'Favourites', () => favourites.value?.results.map(row => row.product) ?? [])
 </script>
 
 <template>
@@ -46,6 +48,7 @@ const { favourites, status, refresh, page, onRemoved } = await useFavouriteProdu
     />
 
     <ul
+      ref="listElement"
       v-else-if="favourites?.results.length"
       class="
         grid grid-cols-2 gap-4

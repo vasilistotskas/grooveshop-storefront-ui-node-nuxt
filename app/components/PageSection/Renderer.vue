@@ -6,6 +6,7 @@ const props = withDefaults(defineProps<{
 }>(), { placement: 'top' })
 
 providePageSectionPlacement(props.placement)
+provideSectionId(props.section.id)
 
 const tenantStore = useTenantStore()
 

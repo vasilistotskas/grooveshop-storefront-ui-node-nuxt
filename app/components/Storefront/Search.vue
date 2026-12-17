@@ -54,6 +54,8 @@ const limitOptions = computed(() => [12, 24, 48].map(value => ({ label: t('per_p
 useHead({
   title: () => query.value ? t('title_query', { query: query.value }) : t('title'),
 })
+
+useItemListTracking(() => 'search_results', () => 'Search results', () => products.value?.results ?? [])
 </script>
 
 <template>
@@ -250,6 +252,7 @@ useHead({
             :actions="[{ label: t('empty_page.first'), color: 'neutral', to: pageLink(1) }]"
           />
           <ol
+            ref="listElement"
             v-else
             class="
               grid grid-cols-2 gap-3.5

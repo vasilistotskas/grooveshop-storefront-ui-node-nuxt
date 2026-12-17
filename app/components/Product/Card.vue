@@ -78,6 +78,7 @@ const { getFavouriteIdByProductId } = userStore
 const productAlertsEnabled = useStoreFeature('productAlerts')
 
 const { product } = toRefs(props)
+const selectProduct = useProductSelection()
 
 // Search results (`ProductMeiliSearchResult`) carry the product's id in
 // `master`; everything else carries it in `id`.
@@ -251,6 +252,7 @@ const onFavouriteDelete = () => emit('favourite-delete')
       </p>
 
       <NuxtLink
+        @click="selectProduct?.(product.id)"
         :to="to"
         :aria-label="`${t('view_product')}: ${productName}`"
         class="

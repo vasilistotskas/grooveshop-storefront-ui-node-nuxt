@@ -165,6 +165,7 @@ export function useGA4() {
 
   return {
     isProvisioned,
+    canTrack: computed(() => import.meta.client && isProvisioned && analyticsConsent.value),
     getClientContext,
     trackViewItem,
     trackViewItemList,
@@ -182,4 +183,22 @@ export function useGA4() {
     trackLogin,
     trackCheckoutError,
   }
+}
+
+/** Start observing on consent, including content already on screen. Ignore stale deliveries. */
+export function useGA4Visibility(
+  canTrack: Readonly<Ref<boolean>>,
+  targets: () => Element[],
+  view: (element: Element) => void,
+) {
+  if (import.meta.server) return
+  const threshold = 0.5
+  const active = computed(() => canTrack.value ? targets() : [])
+  useIntersectionObserver(active, (entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting && entry.intersectionRatio >= threshold && active.value.includes(entry.target)) {
+        view(entry.target)
+      }
+    }
+  }, { threshold })
 }

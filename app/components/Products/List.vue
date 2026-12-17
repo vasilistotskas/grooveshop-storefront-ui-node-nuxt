@@ -45,6 +45,12 @@ const emit = defineEmits<{
 }>()
 
 watch(totalResults, total => emit('update:totalResults', total), { immediate: true })
+
+useItemListTracking(
+  () => props.categoryId ? 'category_products' : 'products',
+  () => props.categoryId ? 'Category products' : 'Products',
+  () => products.value?.results ?? [],
+)
 </script>
 
 <template>
@@ -101,6 +107,7 @@ watch(totalResults, total => emit('update:totalResults', total), { immediate: tr
 
     <template v-else>
       <TransitionGroup
+        ref="listElement"
         name="product-fade"
         tag="ol"
         :class="GRID_CLASS"

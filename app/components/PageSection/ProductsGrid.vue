@@ -74,10 +74,13 @@ const seeAll = computed(() => buttonElement(props.seeAllButton, bandButtonLook(p
 const label = computed(
   () => props.heading || t(`heading.${productRailKind(props.products.descriptor)}`),
 )
+
+useItemListTracking(() => undefined, () => label.value, () => props.products.items)
 </script>
 
 <template>
   <PageSectionBand
+    ref="listElement"
     v-if="products.items.length"
     :eyebrow="eyebrow"
     :heading="label"

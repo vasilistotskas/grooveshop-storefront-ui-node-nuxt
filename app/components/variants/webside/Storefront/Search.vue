@@ -39,7 +39,10 @@ function onResultClick(index: number) {
   const post = tab.value === 'guides' ? guides.value?.results[index] : undefined
   const product = tab.value === 'products' ? products.value?.results[index] : undefined
   if (post) onGuideClick(post, index)
-  if (product) onProductClick(product, index)
+  if (product) {
+    selectItem(index)
+    onProductClick(product, index)
+  }
 }
 
 const tabItems = computed(() => [
@@ -98,6 +101,12 @@ useHead({
       : t('page.title'),
   ),
 })
+
+const selectItem = useItemListTracking(
+  () => 'search_results',
+  () => 'Search results',
+  () => tab.value === 'products' ? products.value?.results ?? [] : [],
+)
 </script>
 
 <template>
@@ -398,7 +407,7 @@ useHead({
         v-else
         class="space-y-6"
       >
-        <div class="space-y-4">
+        <div ref="listElement" class="space-y-4">
           <UCard
             v-for="(result, index) in openResults"
             :key="`${result.contentType}-${result.id}`"

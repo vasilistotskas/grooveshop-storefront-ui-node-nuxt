@@ -61,10 +61,13 @@ const seeAll = computed(() => {
     to: listing,
   })
 })
+
+useItemListTracking(() => undefined, () => label.value, () => props.products.items)
 </script>
 
 <template>
   <PageSectionBand
+    ref="listElement"
     v-if="products.items.length"
     :heading="label"
     :subheading="subheading"
