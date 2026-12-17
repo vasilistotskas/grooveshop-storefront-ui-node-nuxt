@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { ButtonProps } from '#ui/types'
+
 const props = defineProps({
   blogPostId: {
     type: Number as PropType<number>,

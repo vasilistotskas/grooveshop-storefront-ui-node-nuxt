@@ -1,5 +1,3 @@
-export type { ButtonProps } from '#ui/types'
-
 /** Keep the visible count in the accessible name (WCAG 2.5.3, Label in Name). */
 export function blogPostCount(count: number, text: string, withCount: string) {
   const name = count > 0 ? withCount : text
