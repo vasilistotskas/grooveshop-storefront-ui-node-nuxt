@@ -149,6 +149,11 @@ overrides:
   # 0.28; the build proves it. Capped <0.29.
   'esbuild@>=0.27.3 <0.28.1': '>=0.28.1 <0.29'
 
+  # GHSA-rfgr-cjwv-66j6 — semver, ReDoS in range parsing, fixed in 7.8.6.
+  # @hey-api/shared (under @hey-api/openapi-ts, the API code generator)
+  # pins 7.8.4 exactly. Same minor, patch bump.
+  'semver@>=7.0.0 <7.8.6': '>=7.8.6 <8'
+
   # GHSA-3g3m-2fjr-6pw4 — glob's AbortSignal cancellation bypass, fixed
   # only on the 14 line (14.0.2). @vercel/nft (Nitro's file tracer, build
   # time) declares ^13; the build's trace proves 14 works. Capped <15.
@@ -200,29 +205,3 @@ permissions:
 # `${NODE_OPTIONS:- }` keeps what the environment already sets, such as
 # the network-family timeout CI's Build and the Dockerfile give.
 nodeOptions: '${NODE_OPTIONS:- } --max-old-space-size=8192'
-minimumReleaseAgeExclude:
-  - '@intlify/core-base@11.4.29'
-  - '@intlify/core@11.4.29'
-  - '@intlify/devtools-types@11.4.29'
-  - '@intlify/message-compiler@11.4.29'
-  - '@intlify/shared@11.4.29'
-  - '@nuxt/test-utils@4.5.0'
-  - '@nuxt/ui@4.13.2'
-  - '@nuxtjs/robots@7.2.1'
-  - '@nuxtjs/seo@6.2.0'
-  - '@nuxtjs/sitemap@9.4.0'
-  - '@types/node@26.6.12'
-  - evlog@2.40.1
-  - maplibre-gl@6.22.0
-  - nuxt-ai-ready@3.7.0
-  - nuxt-link-checker@6.1.0
-  - nuxt-og-image@7.4.0
-  - nuxt-schema-org@7.2.0
-  - nuxt-seo-utils@9.2.0
-  - nuxt-site-config-kit@5.2.0
-  - nuxt-site-config@5.2.0
-  - nuxt-skew-protection@2.1.0
-  - nuxtseo-shared@6.0.7
-  - site-config-stack@5.2.0
-  - vue-i18n@11.4.29
-  - vue-router@5.7.0
