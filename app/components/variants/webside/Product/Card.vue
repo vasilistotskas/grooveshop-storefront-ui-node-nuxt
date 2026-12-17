@@ -144,6 +144,7 @@ const onFavouriteDelete = () => emit('favourite-delete')
           :to="{ path: productUrl(productId, product.slug) }"
           :aria-label="`${t('view_product')}: ${alt}`"
           class="block size-full"
+          @click="selectProduct?.(product.id)"
         >
           <ImgWithFallback
             :loading="imgLoading"
@@ -182,7 +183,6 @@ const onFavouriteDelete = () => emit('favourite-delete')
             variant="soft"
             size="lg"
             class="w-fit rounded-full font-bold"
-          @click="selectProduct?.(product.id)"
           >
             -{{ announcement.percent }}%
           </UBadge>
@@ -243,6 +243,7 @@ const onFavouriteDelete = () => emit('favourite-delete')
           :to="{ path: productUrl(productId, product.slug) }"
           class="group/link"
           :aria-label="`${t('view_product')}: ${productName}`"
+          @click="selectProduct?.(product.id)"
         >
           <h3
             class="
@@ -252,7 +253,6 @@ const onFavouriteDelete = () => emit('favourite-delete')
               @max-3xs/card:text-sm/[1.3]
               dark:text-white
             "
-          @click="selectProduct?.(product.id)"
           >
             {{ productName }}
           </h3>

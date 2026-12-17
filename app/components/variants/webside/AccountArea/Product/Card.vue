@@ -265,6 +265,7 @@ const onFavouriteDelete = () => emit('favourite-delete')
           after:absolute after:inset-0
           focus-visible:outline-2 focus-visible:outline-secondary
         "
+        @click="selectProduct?.(product.id)"
       >
         <!-- The link stretches over the whole card, so the card is one
              target instead of three. The controls above it sit on a
@@ -274,7 +275,6 @@ const onFavouriteDelete = () => emit('favourite-delete')
             line-clamp-2 text-sm font-medium text-pretty wrap-anywhere
             md:text-base
           "
-        @click="selectProduct?.(product.id)"
         >
           {{ productName }}
         </h3>

@@ -119,13 +119,13 @@ const selectItem = useItemListTracking(() => 'recently_viewed', () => t('title')
             focus-visible:outline-2 focus-visible:outline-primary-500
             dark:border-neutral-800 dark:bg-neutral-900
           "
+          @click="selectItem(index)"
         >
           <div
             class="
               relative aspect-square overflow-hidden rounded-md bg-neutral-50
               dark:bg-neutral-800
             "
-          @click="selectItem(index)"
           >
             <ImgWithFallback
               :src="item.mainImagePath ?? undefined"

@@ -145,10 +145,10 @@ const selectItem = useItemListTracking(() => titleId, () => t(`title.${props.sur
           "
         >
           <NuxtLinkLocale
-            @click="selectItem(index)"
             :to="{ path: productUrl(item.product.id, item.product.slug) }"
             :aria-label="`${t('view_product')}: ${productName(item.product)}`"
             class="block size-full"
+            @click="selectItem(index)"
           >
             <ImgWithFallback
               :src="item.product.mainImagePath || undefined"
@@ -214,6 +214,7 @@ const selectItem = useItemListTracking(() => titleId, () => t(`title.${props.sur
         <NuxtLinkLocale
           :to="{ path: productUrl(item.product.id, item.product.slug) }"
           class="group/link"
+          @click="selectItem(index)"
         >
           <h3
             class="
@@ -223,7 +224,6 @@ const selectItem = useItemListTracking(() => titleId, () => t(`title.${props.sur
               dark:text-neutral-50
               dark:group-hover/link:text-primary-400
             "
-          @click="selectItem(index)"
           >
             {{ productName(item.product) }}
           </h3>
