@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import type { PropType } from 'vue'
-
 const props = defineProps({
   blogPostId: {
     type: String,
@@ -38,6 +36,8 @@ const { blogPostId, paginationType, pageSize }
   = toRefs(props)
 
 const { t } = useStoreI18n('components/variants/webside/Blog/Post/Comments/index')
+
+const writingFirstComment = ref(false)
 
 const {
   blogCommentsEnabled,
@@ -110,52 +110,38 @@ const {
       />
     </div>
 
-    <!-- Two elements, not one whose text and body follow the session: this
-         block hydrates lazily and so do these, after the session has arrived,
-         so a signed-in branch chosen by a prop would hydrate over the guest
-         HTML. The guest state is the one the server sent; the signed-in one
-         only exists once the block has mounted, and is created, not hydrated
-         (`useSessionAfterHydration`). -->
-    <LazyWebsideEmptyState
-      v-if="showEmptyState && !loggedIn"
-      :title="t('empty.title_guest')"
-      class="w-full"
-    >
-      <template #actions>
-        <UButton
-          :label="t('empty.description_guest')"
-          block
-          size="xl"
-          type="button"
-          color="secondary"
-          variant="solid"
-          :ui="{
-            base: 'w-auto',
-          }"
-          @click="() => { isOpen = true }"
-        />
-        <LazyWebsideAccountLoginFormModal
-          v-if="isOpen"
-          v-model="isOpen"
-        />
-      </template>
-    </LazyWebsideEmptyState>
-    <LazyWebsideEmptyState
-      v-else-if="showEmptyState"
-      :title="t('empty.title')"
-      :description="t('empty.description')"
-      class="w-full"
-    >
-      <template #actions>
-        <LazyDynamicForm
-          id="add-comment-form"
-          :button-label="t('submit')"
-          :schema="addCommentFormSchema"
-          class="container mx-auto"
-          @submit="onAddCommentSubmit"
-        />
-      </template>
-    </LazyWebsideEmptyState>
+    <!-- The server sends the guest button. Keep the two branches separate
+         so useSessionAfterHydration creates the member button after mount,
+         even when this section hydrates after the session arrives. -->
+    <template v-if="showEmptyState && !loggedIn">
+      <UButton
+        :label="t('write')"
+        size="sm"
+        color="secondary"
+        @click="() => { isOpen = true }"
+      />
+      <LazyWebsideAccountLoginFormModal
+        v-if="isOpen"
+        v-model="isOpen"
+      />
+    </template>
+    <template v-else-if="showEmptyState">
+      <UButton
+        v-if="!writingFirstComment"
+        :label="t('write')"
+        size="sm"
+        color="secondary"
+        @click="() => { writingFirstComment = true }"
+      />
+      <LazyDynamicForm
+        v-else
+        id="add-comment-form"
+        :button-label="t('submit')"
+        :schema="addCommentFormSchema"
+        class="container mx-auto w-full"
+        @submit="onAddCommentSubmit"
+      />
+    </template>
 
     <div v-if="showCommentsList && loggedIn" class="w-full">
       <LazyDynamicForm
@@ -210,11 +196,7 @@ el:
   title: Σχόλια
   summary:
     comments: Κανένα σχόλιο | 1 σχόλιο | {count} Σχόλια
-  empty:
-    title: Γράψε ένα σχόλιο
-    title_guest: Συνδέσου για να γράψεις ένα σχόλιο
-    description: Γίνε ο πρώτος που θα σχολιάσει
-    description_guest: Συνδέσου για να σχολιάσεις
+  write: Γράψε σχόλιο
   add:
     error: Σφάλμα δημιουργίας σχολίου
     success: Το σχόλιο δημιουργήθηκε με επιτυχία και θα εμφανιστεί μόλις εγκριθεί
@@ -229,11 +211,7 @@ en:
   title: Comments
   summary:
     comments: No comments | 1 comment | {count} comments
-  empty:
-    title: Write a comment
-    title_guest: Sign in to write a comment
-    description: Be the first to comment
-    description_guest: Sign in to comment
+  write: Write a comment
   add:
     error: The comment could not be created
     success: Your comment was created and will appear once approved
