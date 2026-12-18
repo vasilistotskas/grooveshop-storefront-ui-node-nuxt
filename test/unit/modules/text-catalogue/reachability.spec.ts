@@ -226,6 +226,23 @@ describe('what the walk cannot place', () => {
     expect(rendered(source, 'default')).toContain('components/Chrome/Extra.vue')
   })
 
+  it('reaches a component a plugin imports from every view: a plugin runs in every store', () => {
+    const source = appWith({
+      'plugins/viewer.client.ts': 'export default defineNuxtPlugin(() => {\n  const viewer = defineAsyncComponent(() => import(\'~/components/Chrome/Viewer.vue\'))\n  return { provide: { viewer } }\n})\n',
+      'components/Chrome/Viewer.vue': '<template><p /></template>',
+    })
+
+    for (const name of ['default', 'ekfyseosfyteias', 'webside']) expect(rendered(source, name)).toContain('components/Chrome/Viewer.vue')
+  })
+
+  it('fails on a plugin import() of a computed path', () => {
+    const source = appWith({
+      'plugins/viewer.client.ts': 'const name = \'Viewer\'\nexport default defineNuxtPlugin(() => import(`~/components/Chrome/${name}.vue`))\n',
+    })
+
+    expect(() => reachableFiles(source)).toThrow('plugins/viewer.client.ts: an import() of a computed path')
+  })
+
   it('places a tag that names a script-setup binding', () => {
     const source = appWith({
       'components/Chrome/Footer.vue': '<script setup lang="ts">\nimport Local from \'./Local.vue\'\n</script>\n<template><footer><Local /></footer></template>',
