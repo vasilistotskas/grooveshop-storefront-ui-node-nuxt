@@ -24,7 +24,7 @@ const emit = defineEmits([
 
 const { t } = useStoreI18n('components/variants/webside/Product/Favourites/List')
 
-useItemListTracking(() => 'favourites', () => 'Favourites', () => props.favourites?.map(row => row.product) ?? [])
+useItemListTracking(() => 'favourites', () => 'Favourites', () => props.favourites?.map(row => row.product) ?? [], () => 0)
 </script>
 
 <template>

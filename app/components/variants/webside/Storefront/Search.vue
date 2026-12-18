@@ -30,6 +30,7 @@ const {
   changeLimit,
   onProductClick,
   onGuideClick,
+  productsOffset,
 } = await useStorefrontSearch({ asideGuides: 0 })
 
 const totalPages = computed(() => Math.ceil(openCount.value / limit.value))
@@ -106,6 +107,7 @@ const selectItem = useItemListTracking(
   () => 'search_results',
   () => 'Search results',
   () => tab.value === 'products' ? products.value?.results ?? [] : [],
+  () => productsOffset.value,
 )
 </script>
 

@@ -197,6 +197,20 @@ export function useGA4() {
   }
 }
 
+/** Seen: half of the element is on screen, or half of the screen is the element when it is bigger than the screen (a long product list never shows half of itself). */
+const SEEN_SHARE = 0.5
+/** The ratios the observer reports at. A list many screens long only crosses small ones. */
+const VISIBILITY_STEPS = Array.from({ length: 101 }, (_, step) => step / 100)
+
+function area(rect: { width: number, height: number }) {
+  return rect.width * rect.height
+}
+
+function seen(entry: IntersectionObserverEntry) {
+  const screen = entry.rootBounds ?? { width: window.innerWidth, height: window.innerHeight }
+  return area(entry.intersectionRect) >= SEEN_SHARE * Math.min(area(entry.boundingClientRect), area(screen))
+}
+
 /** Start observing on consent, including content already on screen. Ignore stale deliveries. */
 export function useGA4Visibility(
   canTrack: Readonly<Ref<boolean>>,
@@ -204,13 +218,12 @@ export function useGA4Visibility(
   view: (element: Element) => void,
 ) {
   if (import.meta.server) return
-  const threshold = 0.5
   const active = computed(() => canTrack.value ? targets() : [])
   useIntersectionObserver(active, (entries) => {
     for (const entry of entries) {
-      if (entry.isIntersecting && entry.intersectionRatio >= threshold && entry.target instanceof HTMLElement && active.value.includes(entry.target)) {
+      if (entry.isIntersecting && seen(entry) && entry.target instanceof HTMLElement && active.value.includes(entry.target)) {
         view(entry.target)
       }
     }
-  }, { threshold })
+  }, { threshold: VISIBILITY_STEPS })
 }

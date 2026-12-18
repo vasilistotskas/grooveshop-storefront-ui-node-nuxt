@@ -4,11 +4,15 @@ const SELECT_PRODUCT: InjectionKey<(id: number) => void> = Symbol('select-produc
 
 type ListProduct = Product | ProductCard | ProductMeiliSearchResult | RecentlyViewedProduct
 
-/** One list owns the impression and the order, including cards rendered through design slots. */
+/**
+ * One list owns the impression and the order, including cards rendered through design slots.
+ * `offset` is how many products earlier pages hold, so an item's index is its place in the whole list.
+ */
 export function useItemListTracking(
   id: () => string | undefined,
   name: () => string,
   products: () => readonly ListProduct[],
+  offset: () => number,
 ) {
   const section = useTrackingSection()
   const { locale } = useI18n({ useScope: 'global' })
@@ -21,7 +25,7 @@ export function useItemListTracking(
     const source = 'master' in product ? { ...product, id: product.master } : product
     return {
       ...ga4ItemFromProduct(source, locale.value, { name: 'name' in product ? product.name : undefined }),
-      index,
+      index: offset() + index,
     }
   }
 
@@ -35,11 +39,15 @@ export function useItemListTracking(
   })
 
   const viewed = ref(false)
+  // Another page, sort or search keeps the list mounted: its new products are a new impression.
+  watch(() => products().map(product => product.id).join(), () => {
+    viewed.value = false
+  })
   useGA4Visibility(ga4.canTrack, () => {
     const element = unrefElement(listElement)
     return !viewed.value && element instanceof HTMLElement && products().length ? [element] : []
   }, () => {
-    ga4.trackViewItemList({ ...context(), items: products().map(item) })
+    ga4.trackViewItemList({ ...context(), items: products().map((product, index) => item(product, index)) })
     viewed.value = true
   })
   return selectItem

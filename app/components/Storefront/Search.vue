@@ -37,6 +37,7 @@ const {
   changeLimit,
   onProductClick,
   onGuideClick,
+  productsOffset,
 } = await useStorefrontSearch({ asideGuides: ASIDE_GUIDES })
 
 const trending = useLazyApi<TrendingSearchResponse>('/api/search/trending', {
@@ -55,7 +56,7 @@ useHead({
   title: () => query.value ? t('title_query', { query: query.value }) : t('title'),
 })
 
-useItemListTracking(() => 'search_results', () => 'Search results', () => products.value?.results ?? [])
+useItemListTracking(() => 'search_results', () => 'Search results', () => products.value?.results ?? [], () => productsOffset.value)
 </script>
 
 <template>

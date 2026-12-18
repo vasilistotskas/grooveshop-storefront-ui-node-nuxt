@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { googleTagIds } from '~/composables/useGoogleTag'
+import { setAnalyticsConsent } from '~~/test/helpers/consent'
 
 const { gtag, googleTag } = vi.hoisted(() => {
   const gtag = vi.fn()
@@ -256,5 +257,35 @@ describe('useGA4.getClientContext', () => {
       adUserData: true,
       adPersonalization: true,
     })
+  })
+})
+
+describe('merchandising events', () => {
+  it('refuses all four at the GA4 boundary on ad consent alone and after withdrawal', () => {
+    const ga4 = useGA4()
+    const promotion = { promotion_id: 'hero', creative_slot: '0' }
+    const selection = {
+      item_list_id: 'grid-42',
+      item_list_name: 'Προσφορές',
+      items: [{ item_id: '8', item_name: 'Προϊόν 8', price: 62, quantity: 1, index: 1 }],
+    }
+    function send() {
+      ga4.trackViewItemList(selection)
+      ga4.trackSelectItem(selection)
+      ga4.trackViewPromotion(promotion)
+      ga4.trackSelectPromotion(promotion)
+    }
+    setAnalyticsConsent(false)
+    send()
+    setAnalyticsConsent(true)
+    send()
+    setAnalyticsConsent(false)
+    send()
+    expect(gtag.mock.calls).toEqual([
+      ['event', 'view_item_list', selection],
+      ['event', 'select_item', selection],
+      ['event', 'view_promotion', promotion],
+      ['event', 'select_promotion', promotion],
+    ])
   })
 })

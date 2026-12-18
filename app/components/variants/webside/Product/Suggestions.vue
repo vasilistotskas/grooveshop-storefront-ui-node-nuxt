@@ -100,7 +100,7 @@ const arrowButton = {
   square: true,
 } as const
 
-const selectItem = useItemListTracking(() => titleId, () => t(`title.${props.surface}`), () => tiles.value.map(tile => tile.product))
+const selectItem = useItemListTracking(() => titleId, () => 'Product suggestions', () => tiles.value.map(tile => tile.product), () => 0)
 </script>
 
 <template>

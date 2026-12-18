@@ -54,7 +54,7 @@ const titleId = `product-suggestions-${props.surface}`
  */
 const root = computed(() => (props.band ? resolveComponent('PageSectionBand') : 'section'))
 
-useItemListTracking(() => titleId, () => title.value, () => products.value)
+useItemListTracking(() => titleId, () => 'Product suggestions', () => products.value, () => 0)
 </script>
 
 <template>

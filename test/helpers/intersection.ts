@@ -6,8 +6,20 @@
  * `vi.stubGlobal('IntersectionObserver', viewport.Observer)` in a
  * `beforeEach`, and `viewport.reset()` beside it.
  */
+
+/** A target `element` px tall with `visible` px of it on a `screen` px tall viewport, all one px wide. */
+interface Placement {
+  element: number
+  visible: number
+  screen: number
+}
+
+function rect(height: number) {
+  return { x: 0, y: 0, top: 0, left: 0, right: 1, bottom: height, width: 1, height } as DOMRectReadOnly
+}
+
 export function createViewportMock() {
-  const onScreen = new Map<Element, number>()
+  const onScreen = new Map<Element, Placement>()
   const observers = new Set<Observer>()
 
   class Observer {
@@ -32,25 +44,39 @@ export function createViewportMock() {
 
     report(target: Element) {
       if (!this.targets.has(target)) return
+      const placement = onScreen.get(target)
       this.callback(
-        [{ target, isIntersecting: onScreen.has(target), intersectionRatio: onScreen.get(target) ?? 0 } as IntersectionObserverEntry],
+        [{
+          target,
+          isIntersecting: !!placement,
+          intersectionRatio: placement ? placement.visible / placement.element : 0,
+          boundingClientRect: rect(placement?.element ?? 1),
+          intersectionRect: rect(placement?.visible ?? 0),
+          rootBounds: rect(placement?.screen ?? 1),
+        } as IntersectionObserverEntry],
         this as unknown as IntersectionObserver,
       )
     }
   }
 
-  const move = (target: Element, ratio: number) => {
-    if (ratio > 0) onScreen.set(target, ratio)
+  const place = (target: Element, placement: Placement) => {
+    if (placement.visible > 0) onScreen.set(target, placement)
     else onScreen.delete(target)
     for (const observer of observers) observer.report(target)
   }
+  /** `ratio` of a target as tall as the screen is on it. */
+  const move = (target: Element, ratio: number) => place(target, { element: 1, visible: ratio, screen: 1 })
 
   return {
     Observer,
     /** Every element something is watching. */
     observed: () => [...observers].flatMap(observer => [...observer.targets]),
-    observedAt: (threshold: number) => [...observers].filter(observer => observer.options?.threshold === threshold).flatMap(observer => [...observer.targets]),
+    /** The elements watched by an observer that reports `threshold` among its ratios. */
+    observedAt: (threshold: number) => [...observers]
+      .filter(observer => [observer.options?.threshold].flat().includes(threshold))
+      .flatMap(observer => [...observer.targets]),
     move,
+    place,
     enter: (target: Element) => move(target, 1),
     leave: (target: Element) => move(target, 0),
     reset: () => {

@@ -73,7 +73,7 @@ const carouselUI = {
   `,
 }
 
-const selectItem = useItemListTracking(() => 'recently_viewed', () => t('title'), () => visibleItems.value)
+const selectItem = useItemListTracking(() => 'recently_viewed', () => 'Recently viewed', () => visibleItems.value, () => 0)
 </script>
 
 <template>

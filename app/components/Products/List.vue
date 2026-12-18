@@ -50,6 +50,7 @@ useItemListTracking(
   () => props.categoryId ? 'category_products' : 'products',
   () => props.categoryId ? 'Category products' : 'Products',
   () => products.value?.results ?? [],
+  () => (page.value - 1) * limit.value,
 )
 </script>
 

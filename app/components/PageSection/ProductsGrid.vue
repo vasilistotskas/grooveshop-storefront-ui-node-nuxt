@@ -75,7 +75,7 @@ const label = computed(
   () => props.heading || t(`heading.${productRailKind(props.products.descriptor)}`),
 )
 
-useItemListTracking(() => undefined, () => label.value, () => props.products.items)
+useItemListTracking(() => undefined, () => label.value, () => props.products.items, () => 0)
 </script>
 
 <template>

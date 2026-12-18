@@ -62,7 +62,7 @@ const seeAll = computed(() => {
   })
 })
 
-useItemListTracking(() => undefined, () => label.value, () => props.products.items)
+useItemListTracking(() => undefined, () => label.value, () => props.products.items, () => 0)
 </script>
 
 <template>

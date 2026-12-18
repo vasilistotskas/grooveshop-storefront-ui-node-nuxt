@@ -11,7 +11,10 @@ export function useTrackingSection() {
   return inject(TRACKING_SECTION, undefined)
 }
 
-/** Bind to the creative itself so the carousel's navigation controls never count as a selection. */
+/**
+ * Bind to the creative itself so the carousel's navigation controls never count as a selection,
+ * and count only a followed link: a click on its text or on the hero's search field is no selection.
+ */
 export function usePromotionTracking(title: () => string | undefined) {
   const section = useTrackingSection()
   const ga4 = useGA4()
@@ -48,8 +51,8 @@ export function usePromotionTracking(title: () => string | undefined) {
         if (element instanceof HTMLElement) creatives.set(slot, { element, payload })
         else creatives.delete(slot)
       },
-      onClickCapture() {
-        ga4.trackSelectPromotion(payload)
+      onClickCapture(event: MouseEvent) {
+        if (event.target instanceof Element && event.target.closest('a[href]')) ga4.trackSelectPromotion(payload)
       },
     }
   }

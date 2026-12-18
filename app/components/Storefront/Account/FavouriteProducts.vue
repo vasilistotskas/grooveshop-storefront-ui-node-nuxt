@@ -16,7 +16,7 @@ const PAGE_SIZE = 12
 
 const { favourites, status, refresh, page, onRemoved } = await useFavouriteProductsPage({ pageSize: PAGE_SIZE })
 
-useItemListTracking(() => 'favourites', () => 'Favourites', () => favourites.value?.results.map(row => row.product) ?? [])
+useItemListTracking(() => 'favourites', () => 'Favourites', () => favourites.value?.results.map(row => row.product) ?? [], () => (page.value - 1) * PAGE_SIZE)
 </script>
 
 <template>
