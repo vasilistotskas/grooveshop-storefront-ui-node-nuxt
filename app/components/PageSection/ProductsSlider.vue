@@ -61,11 +61,15 @@ const seeAll = computed(() => {
     to: listing,
   })
 })
+
+// The store's own heading, else the rail's kind: a translated fallback would split one list by language.
+useItemListTracking(() => undefined, () => props.heading || kind.value, () => props.products.items, () => 0)
 </script>
 
 <template>
   <PageSectionBand
     v-if="products.items.length"
+    ref="listElement"
     :heading="label"
     :subheading="subheading"
     :button="seeAll"

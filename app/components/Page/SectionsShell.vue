@@ -27,9 +27,10 @@ defineSlots<{
   <div>
     <slot name="title" />
     <PageSectionRenderer
-      v-for="section in sections"
+      v-for="(section, position) in sections"
       :key="section.id"
       :section="section"
+      :position="position"
     />
     <slot name="after" />
   </div>

@@ -74,11 +74,15 @@ const seeAll = computed(() => buttonElement(props.seeAllButton, bandButtonLook(p
 const label = computed(
   () => props.heading || t(`heading.${productRailKind(props.products.descriptor)}`),
 )
+
+// The store's own heading, else the rail's kind: a translated fallback would split one list by language.
+useItemListTracking(() => undefined, () => props.heading || productRailKind(props.products.descriptor), () => props.products.items, () => 0)
 </script>
 
 <template>
   <PageSectionBand
     v-if="products.items.length"
+    ref="listElement"
     :eyebrow="eyebrow"
     :heading="label"
     :subheading="subheading"

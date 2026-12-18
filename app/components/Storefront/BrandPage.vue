@@ -73,9 +73,10 @@ if (error.value || !page.value) {
       "
     >
       <PageSectionRenderer
-        v-for="section in sections"
+        v-for="(section, position) in sections"
         :key="section.id"
         :section="section"
+        :position="position"
       />
     </div>
   </PageWrapper>

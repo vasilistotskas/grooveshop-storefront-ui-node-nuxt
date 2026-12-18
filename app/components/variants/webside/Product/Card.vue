@@ -59,6 +59,7 @@ const userStore = useUserStore()
 const { getFavouriteIdByProductId } = userStore
 
 const { product } = toRefs(props)
+const selectProduct = useProductSelection()
 
 // Get the correct product ID for URLs and API calls
 // For search results (ProductMeiliSearchResult), use 'master' field
@@ -143,6 +144,7 @@ const onFavouriteDelete = () => emit('favourite-delete')
           :to="{ path: productUrl(productId, product.slug) }"
           :aria-label="`${t('view_product')}: ${alt}`"
           class="block size-full"
+          @click="selectProduct?.(product.id)"
         >
           <ImgWithFallback
             :loading="imgLoading"
@@ -241,6 +243,7 @@ const onFavouriteDelete = () => emit('favourite-delete')
           :to="{ path: productUrl(productId, product.slug) }"
           class="group/link"
           :aria-label="`${t('view_product')}: ${productName}`"
+          @click="selectProduct?.(product.id)"
         >
           <h3
             class="

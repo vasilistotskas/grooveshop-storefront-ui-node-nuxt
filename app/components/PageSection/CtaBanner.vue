@@ -64,11 +64,14 @@ const button = computed(() => buttonElement(props.primaryButton, {
   variant: 'solid',
   size: 'xl',
 }))
+
+const promotion = usePromotionTracking(() => props.heading || props.description)
 </script>
 
 <template>
   <PageSectionBand
     v-if="heading || description || button || hasExtras"
+    v-bind="promotion()"
     :surface="surface"
     :style="backgroundColor ? { backgroundColor, color: copyColor } : undefined"
   >

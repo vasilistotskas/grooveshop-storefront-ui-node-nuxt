@@ -62,6 +62,7 @@ const { getFavouriteIdByProductId } = userStore
 const { contentShorten } = useText()
 
 const { product } = toRefs(props)
+const selectProduct = useProductSelection()
 
 // Search results (`ProductMeiliSearchResult`) carry the product's id in
 // `master`; everything else carries it in `id`.
@@ -264,6 +265,7 @@ const onFavouriteDelete = () => emit('favourite-delete')
           after:absolute after:inset-0
           focus-visible:outline-2 focus-visible:outline-secondary
         "
+        @click="selectProduct?.(product.id)"
       >
         <!-- The link stretches over the whole card, so the card is one
              target instead of three. The controls above it sit on a

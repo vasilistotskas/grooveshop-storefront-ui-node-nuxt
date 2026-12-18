@@ -184,6 +184,7 @@ export async function useStorefrontSearch(options: { asideGuides: number }) {
     linkTo,
     hasQuery,
     products,
+    productsOffset,
     guides,
     productCount,
     guideCount,

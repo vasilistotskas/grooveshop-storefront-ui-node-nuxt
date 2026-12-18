@@ -69,6 +69,8 @@ const carouselUI = {
     lg:basis-1/5
   `,
 }
+
+const selectItem = useItemListTracking(() => 'recently_viewed', () => 'Recently viewed', () => visibleItems.value, () => 0)
 </script>
 
 <template>
@@ -92,7 +94,8 @@ const carouselUI = {
       </header>
 
       <LazyUCarousel
-        v-slot="{ item }"
+        ref="listElement"
+        v-slot="{ item, index }"
         :items="visibleItems"
         :ui="carouselUI"
         :arrows="false"
@@ -113,6 +116,7 @@ const carouselUI = {
             focus-visible:outline-2 focus-visible:outline-primary-500
             dark:border-neutral-800 dark:bg-neutral-900
           "
+          @click="selectItem(index)"
         >
           <div
             class="

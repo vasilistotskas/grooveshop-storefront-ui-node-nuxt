@@ -5,7 +5,7 @@
  * Each section learns whether a band of the run is right above it
  * (`WebsidePageBandRunItem`).
  */
-defineProps<{ sections: BuilderSection[] }>()
+defineProps<{ sections: BuilderSection[], pageSections: BuilderSection[] }>()
 
 provideBandFlow('open')
 </script>
@@ -17,7 +17,10 @@ provideBandFlow('open')
       :key="section.id"
       :follows-band="index > 0"
     >
-      <PageSectionRenderer :section="section" />
+      <PageSectionRenderer
+        :section="section"
+        :position="pageSections.indexOf(section)"
+      />
     </WebsidePageBandRunItem>
   </div>
 </template>

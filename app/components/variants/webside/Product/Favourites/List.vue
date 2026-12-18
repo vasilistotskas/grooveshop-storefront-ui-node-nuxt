@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { PropType } from 'vue'
 
-defineProps({
+const props = defineProps({
   displayTotal: {
     type: Boolean,
     required: false,
@@ -16,6 +16,11 @@ defineProps({
     required: false,
     default: 0,
   },
+  /** How many favourites earlier pages hold. */
+  offset: {
+    type: Number,
+    required: true,
+  },
 })
 
 const emit = defineEmits([
@@ -23,6 +28,8 @@ const emit = defineEmits([
 ])
 
 const { t } = useStoreI18n('components/variants/webside/Product/Favourites/List')
+
+useItemListTracking(() => 'favourites', () => 'Favourites', () => props.favourites?.map(row => row.product) ?? [], () => props.offset)
 </script>
 
 <template>
@@ -38,6 +45,7 @@ const { t } = useStoreI18n('components/variants/webside/Product/Favourites/List'
       </span>
     </div>
     <ul
+      ref="listElement"
       class="
         grid grid-cols-2 gap-4
         md:grid-cols-3

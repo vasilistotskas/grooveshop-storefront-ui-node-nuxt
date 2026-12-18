@@ -82,3 +82,10 @@ export type GA4CheckoutErrorData = {
   error_code: string
   step: string
 }
+
+export type GA4PromotionData = {
+  promotion_id: string
+  promotion_name?: string
+  creative_name?: string
+  creative_slot: string
+}

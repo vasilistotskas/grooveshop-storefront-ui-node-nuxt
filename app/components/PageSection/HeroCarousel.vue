@@ -304,6 +304,8 @@ const ON_CARD_OUTLINE = `
 /** A chip that is not the current slide reads a step quieter than a button. */
 const ON_CARD_CHIP = `${ON_CARD_OUTLINE} text-inverted/80`
 const ON_CARD_CURRENT = 'bg-default text-highlighted hover:bg-default active:bg-default'
+
+const promotion = usePromotionTracking(() => props.title)
 </script>
 
 <template>
@@ -327,7 +329,7 @@ const ON_CARD_CURRENT = 'bg-default text-highlighted hover:bg-default active:bg-
           @select="onSelect"
         >
           <div
-            v-bind="mark(item)"
+            v-bind="{ ...mark(item), ...promotion(index, item.heading || item.eyebrow || imagePartAlt(item.picture, item.shown, title || '')) }"
             :class="[
               'grid size-full grid-rows-[auto_1fr]',
               item.hasCopy && artwork(item) && `

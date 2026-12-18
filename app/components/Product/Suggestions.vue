@@ -53,6 +53,8 @@ const titleId = `product-suggestions-${props.surface}`
  * not a native tag renders as an unknown element (see PageSection/Band).
  */
 const root = computed(() => (props.band ? resolveComponent('PageSectionBand') : 'section'))
+
+useItemListTracking(() => titleId, () => 'Product suggestions', () => products.value, () => 0)
 </script>
 
 <template>
@@ -75,6 +77,7 @@ const root = computed(() => (props.band ? resolveComponent('PageSectionBand') : 
       {{ title }}
     </h2>
     <UPageGrid
+      ref="listElement"
       as="ul"
       class="
         grid-cols-2 gap-3.5

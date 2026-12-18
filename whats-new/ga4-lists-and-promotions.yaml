@@ -1,0 +1,12 @@
+kind: improved
+area: marketing
+audience: owner
+feature: null
+guide: null
+requires: []
+el:
+  title: Προβολές και κλικ σε λίστες προϊόντων και Banner στο Google Analytics
+  body: Με τη συγκατάθεση του επισκέπτη για στατιστικά, το Google Analytics καταγράφει προβολή όταν μια λίστα προϊόντων ή ένα Banner φαίνεται στην οθόνη, χωριστά για κάθε σελίδα αποτελεσμάτων και κάθε διαφάνεια Καρουζέλ. Δείτε ποιο προϊόν επέλεξε και σε ποια θέση ή ποιο Banner άνοιξε.
+en:
+  title: Product list and banner views and clicks in Google Analytics
+  body: With the shopper’s analytics consent, Google Analytics records a view when a product list or banner is on screen, once per page of results and per carousel slide. See which product the shopper selected and its position in the list, or which banner link they followed.

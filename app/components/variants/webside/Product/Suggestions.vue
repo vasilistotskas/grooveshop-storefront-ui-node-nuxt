@@ -99,6 +99,8 @@ const arrowButton = {
   size: 'lg',
   square: true,
 } as const
+
+const selectItem = useItemListTracking(() => titleId, () => 'Product suggestions', () => tiles.value.map(tile => tile.product), () => 0)
 </script>
 
 <template>
@@ -121,6 +123,7 @@ const arrowButton = {
     </header>
 
     <LazyUCarousel
+      ref="listElement"
       v-slot="{ item, index }"
       :items="tiles"
       :ui="carouselUI"
@@ -145,6 +148,7 @@ const arrowButton = {
             :to="{ path: productUrl(item.product.id, item.product.slug) }"
             :aria-label="`${t('view_product')}: ${productName(item.product)}`"
             class="block size-full"
+            @click="selectItem(index)"
           >
             <ImgWithFallback
               :src="item.product.mainImagePath || undefined"
@@ -210,6 +214,7 @@ const arrowButton = {
         <NuxtLinkLocale
           :to="{ path: productUrl(item.product.id, item.product.slug) }"
           class="group/link"
+          @click="selectItem(index)"
         >
           <h3
             class="

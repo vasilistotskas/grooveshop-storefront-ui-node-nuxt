@@ -24,7 +24,7 @@ const entityOrdering = ref<EntityOrdering<any>>([
   },
 ])
 
-const { favourites, status, error, onRemoved: refreshFavourites } = await useFavouriteProductsPage({
+const { favourites, status, error, page, onRemoved: refreshFavourites } = await useFavouriteProductsPage({
   pageSize: pageSize.value,
   ordering: () => String(ordering.value),
 })
@@ -68,6 +68,7 @@ const orderingOptions = computed(() => {
       v-if="status === 'success' && favourites?.count"
       :favourites="favourites?.results"
       :favourites-total="favourites?.count"
+      :offset="(page - 1) * pageSize"
       @refresh-favourites="refreshFavourites"
     />
     <div

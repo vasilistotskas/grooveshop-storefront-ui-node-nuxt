@@ -38,9 +38,10 @@ const { sections: brandSections } = await useBuilderPage('products')
     <!-- The store's own branded sections, under the crumb and above the
          listing; their heading, when they carry one, is the page's. -->
     <PageSectionRenderer
-      v-for="section in brandSections"
+      v-for="(section, position) in brandSections"
       :key="section.id"
       :section="section"
+      :position="position"
     />
 
     <UContainer
