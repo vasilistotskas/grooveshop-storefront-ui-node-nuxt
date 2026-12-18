@@ -137,6 +137,25 @@ it('views each page of a list that stays mounted, indexed from its place in the 
   wrapper.unmount()
 })
 
+it('measures a list again when it grows while partly seen', async () => {
+  const wrapper = await grid()
+  await vi.waitFor(() => expect(wrapper.find('section').exists()).toBe(true))
+  const section = wrapper.get('section').element
+  const screen = window.innerHeight
+  await nextTick()
+  viewport.place(section, { element: screen * 3, visible: screen * 3 / 8, screen })
+  await vi.waitFor(() => expect(viewport.observedAt(1 / 6)).toContain(section))
+  // More cards load below: the list doubles, the same part of it on screen.
+  viewport.place(section, { element: screen * 6, visible: screen * 3 / 8, screen })
+  vi.spyOn(section, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ width: 1, height: screen * 6 }))
+  window.dispatchEvent(new Event('resize'))
+  await vi.waitFor(() => expect(viewport.observedAt(1 / 12)).toContain(section))
+  expect(gtag.mock.calls).toEqual([])
+  viewport.place(section, { element: screen * 6, visible: screen / 2, screen })
+  expect(gtag.mock.calls).toEqual([['event', 'view_item_list', { ...list, items: [first, second] }]])
+  wrapper.unmount()
+})
+
 it('keeps the shown page\'s places while the next page loads', async () => {
   const products = ref([makeProductCard({ id: 7 })])
   const offset = ref(0)
