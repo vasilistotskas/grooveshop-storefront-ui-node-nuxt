@@ -14,7 +14,7 @@ const busy = defineModel<boolean>('busy', { default: false })
 const { t } = useStoreI18n('components/Withdrawal/Flow')
 const localePath = useLocalePath()
 const customerAccounts = useStoreFeature('customerAccounts')
-const { step, order, eligibility, details, statement, pending, error, identify, review, back, confirm } = useWithdrawal(props.owner)
+const { step, order, acknowledgementEmail, eligibility, details, statement, pending, error, identify, review, back, confirm } = useWithdrawal(props.owner)
 
 watch(pending, (value) => {
   busy.value = value
@@ -72,8 +72,9 @@ const showAccountHint = computed(() =>
       @review="review"
     />
     <WithdrawalConfirm
-      v-else-if="step === 'confirm' && order && details"
+      v-else-if="step === 'confirm' && order && details && acknowledgementEmail"
       :order-id="order.orderId"
+      :email="acknowledgementEmail"
       :details="details"
       :pending="pending"
       @confirm="confirm"

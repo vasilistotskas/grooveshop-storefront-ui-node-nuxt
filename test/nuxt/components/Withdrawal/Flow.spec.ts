@@ -6,6 +6,7 @@ import WithdrawalFlow from '~/components/Withdrawal/Flow.vue'
 import flowSource from '~/components/Withdrawal/Flow.vue?raw'
 import identifySource from '~/components/Withdrawal/Identify.vue?raw'
 import linesSource from '~/components/Withdrawal/Lines.vue?raw'
+import confirmSource from '~/components/Withdrawal/Confirm.vue?raw'
 import statementSource from '~/components/Withdrawal/Statement.vue?raw'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import { failWith } from '~~/test/helpers/api'
@@ -28,6 +29,7 @@ const CONFIRM_LABEL = 'Επιβεβαίωση υπαναχώρησης'
 const flowTexts = componentTexts(flowSource, 'Flow.vue')
 const identifyTexts = componentTexts(identifySource, 'Identify.vue')
 const linesTexts = componentTexts(linesSource, 'Lines.vue')
+const confirmTexts = componentTexts(confirmSource, 'Confirm.vue')
 const statementTexts = componentTexts(statementSource, 'Statement.vue')
 const ACCOUNT_HINT = flowTexts.t('account_hint')
 /** A message of the global catalogue, as the app formats it. */
@@ -93,6 +95,18 @@ describe('WithdrawalFlow', () => {
       lines: [{ item: 11, quantity: 2 }],
       reason: '',
     })
+  })
+
+  it('names the address the acknowledgement goes to on the confirmation, the one the guest entered', async () => {
+    const wrapper = await mountGuest()
+    await identify(wrapper)
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Κεραμική κούπα'))
+
+    await choose(wrapper)
+
+    await vi.waitFor(() => expect(button(wrapper, CONFIRM_LABEL)).toBeDefined())
+    expect(wrapper.text()).toContain('Θα σας στείλουμε βεβαίωση παραλαβής στο maria@example.com.')
+    expect(wrapper.text()).toContain(confirmTexts.t('acknowledgement', { email: 'maria@example.com' }))
   })
 
   it('asks for nothing from Django until the order number is one', async () => {
@@ -187,11 +201,13 @@ describe('WithdrawalFlow', () => {
     api.routes({ [SEND]: failWith(404, { code: 'withdrawal_not_available' }) })
     const wrapper = await mountSuspended(WithdrawalFlow, {
       route: false,
-      props: { owner: { orderId: 3, eligibility: makeWithdrawalEligibility() } },
+      props: { owner: { orderId: 3, email: 'owner@example.com', eligibility: makeWithdrawalEligibility() } },
     })
 
     await choose(wrapper)
     await vi.waitFor(() => expect(button(wrapper, CONFIRM_LABEL)).toBeDefined())
+    // No email was typed: the order's own is the address named.
+    expect(wrapper.text()).toContain('Θα σας στείλουμε βεβαίωση παραλαβής στο owner@example.com.')
     await confirm(wrapper)
 
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').text()).toContain(message('errors.codes.withdrawal_not_available')))

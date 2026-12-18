@@ -1,0 +1,12 @@
+kind: improved
+area: sales
+audience: owner
+feature: null
+guide: null
+requires: []
+el:
+  title: Η Ολοκλήρωση αγοράς λέει την προθεσμία υπαναχώρησης
+  body: Πριν την παραγγελία ο πελάτης βλέπει την προθεσμία υπαναχώρησης και ποιος πληρώνει τα έξοδα επιστροφής, από τις ρυθμίσεις του καταστήματος. Στο κινητό το σύνολο φαίνεται πάνω από το κουμπί. Το banner των cookies λέει για τρίτους παρόχους, με ισοδύναμα κουμπιά.
+en:
+  title: The checkout states the withdrawal period
+  body: Before ordering, the customer sees the withdrawal period and who pays the cost of the return, from the store's settings. On phones the total shows above the button. The cookie banner names third-party providers, with equal buttons.

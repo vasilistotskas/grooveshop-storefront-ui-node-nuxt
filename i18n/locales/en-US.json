@@ -557,6 +557,9 @@
   "withdrawal": {
     "entry": "Withdraw from contract here",
     "confirm": "Confirm withdrawal",
+    "period": "You may withdraw within {days} days of receipt, without giving a reason.",
+    "return_fees_customer": "You pay the cost of returning the goods.",
+    "return_fees_free": "We pay the cost of returning the goods.",
     "notice": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages and, for an account's order, from the order's page.",
     "notice_no_accounts": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages."
   }

@@ -42,7 +42,7 @@ async function guestAtConfirmation() {
 describe('useWithdrawal', () => {
   it('starts a guest on the order\'s identity and an owner on its lines', () => {
     expect(useWithdrawal().step.value).toBe('identify')
-    expect(useWithdrawal({ orderId: 3, eligibility: makeWithdrawalEligibility() }).step.value).toBe('lines')
+    expect(useWithdrawal({ orderId: 3, email: 'owner@example.com', eligibility: makeWithdrawalEligibility() }).step.value).toBe('lines')
   })
 
   it('sends a guest\'s statement with the email, the key and the chosen units', async () => {
@@ -63,12 +63,24 @@ describe('useWithdrawal', () => {
   })
 
   it('sends an owner\'s statement with no email', async () => {
-    const flow = useWithdrawal({ orderId: 3, eligibility: makeWithdrawalEligibility() })
+    const flow = useWithdrawal({ orderId: 3, email: 'owner@example.com', eligibility: makeWithdrawalEligibility() })
     flow.review(DETAILS)
 
     await flow.confirm()
 
     expect(sent()[0]).toEqual(expect.objectContaining({ orderId: 3, email: undefined }))
+  })
+
+  // Django mails the acknowledgement to the order's own address
+  // (`order.withdrawals.service`), which the confirmation names.
+  it('names the guest\'s entered email, and the owner\'s order email, as where the acknowledgement goes', async () => {
+    const guest = useWithdrawal()
+    expect(guest.acknowledgementEmail.value).toBeNull()
+    await guest.identify(3, 'maria@example.com')
+    expect(guest.acknowledgementEmail.value).toBe('maria@example.com')
+
+    expect(useWithdrawal({ orderId: 3, email: 'owner@example.com', eligibility: makeWithdrawalEligibility() }).acknowledgementEmail.value)
+      .toBe('owner@example.com')
   })
 
   it('makes no key before the confirmation step', async () => {
@@ -182,7 +194,7 @@ describe('useWithdrawal', () => {
   it('reads an owner\'s lines again from the eligibility of the order', async () => {
     const left = makeWithdrawalEligibility({ lines: [{ item: 12, name: 'Λινή πετσέτα', quantity: 1 }] })
     api.routes({ [SEND]: failWith(400, { code: 'withdrawal_line_unavailable' }), [ELIGIBILITY]: left })
-    const flow = useWithdrawal({ orderId: 3, eligibility: makeWithdrawalEligibility() })
+    const flow = useWithdrawal({ orderId: 3, email: 'owner@example.com', eligibility: makeWithdrawalEligibility() })
     flow.review(DETAILS)
 
     await flow.confirm()
@@ -193,7 +205,7 @@ describe('useWithdrawal', () => {
 
   it('stays on the confirmation with the second failure when the lines cannot be read again', async () => {
     api.routes({ [SEND]: failWith(400, { code: 'withdrawal_quantity_exceeded' }), [ELIGIBILITY]: failWith(404, { code: 'withdrawal_not_available' }) })
-    const flow = useWithdrawal({ orderId: 3, eligibility: makeWithdrawalEligibility() })
+    const flow = useWithdrawal({ orderId: 3, email: 'owner@example.com', eligibility: makeWithdrawalEligibility() })
     flow.review(DETAILS)
 
     await flow.confirm()

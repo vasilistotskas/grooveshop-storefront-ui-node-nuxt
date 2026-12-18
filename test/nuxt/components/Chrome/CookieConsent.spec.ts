@@ -58,6 +58,24 @@ describe('Chrome/CookieConsent', () => {
     expect(wrapper.find('a').attributes('href')).toBe('/cookies-policy')
   })
 
+  it('says the cookies and similar technologies are for analytics and ads, through third parties that transfer data outside the EU, and that the choice can be withdrawn', async () => {
+    setTenant({ gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: '123', tiktokPixelId: '', openaiPixelId: '' })
+
+    const wrapper = await mountBanner()
+
+    expect(wrapper.find('p').text()).toContain('Χρησιμοποιούμε τα απαραίτητα cookies για να λειτουργεί το κατάστημα. Αν συμφωνείς, χρησιμοποιούμε και cookies και παρόμοιες τεχνολογίες για στατιστικά και για τη μέτρηση και εξατομίκευση διαφημίσεων, μέσω τρίτων παρόχων (Google Analytics, Meta), ορισμένοι από τους οποίους διαβιβάζουν δεδομένα εκτός ΕΕ. Μπορείς να αλλάξεις ή να ανακαλέσεις την επιλογή σου οποτεδήποτε από το κάτω μέρος κάθε σελίδας.')
+  })
+
+  // HDPA 1/2020 §Γ7: refusing is as easy to see as accepting.
+  it('draws "necessary only" and "accept all" with the same colour and variant', async () => {
+    const wrapper = await mountBanner()
+
+    const weight = (key: string) => button(wrapper, key)!.classes().filter(name => name !== 'flex-auto' && name !== 'justify-center').sort()
+    expect(weight('necessary_only')).toEqual(weight('accept_all'))
+    expect(weight('necessary_only')).toContain('ring-inset')
+    expect(weight('necessary_only')).not.toContain('bg-primary')
+  })
+
   it('names only the services this store has switched on', async () => {
     setTenant({ gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: '', tiktokPixelId: 'T-1', openaiPixelId: 'O-1' })
 

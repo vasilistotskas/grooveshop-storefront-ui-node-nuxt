@@ -79,6 +79,17 @@ describe('Cookie/Preferences', () => {
       ])
   })
 
+  // Google Analytics sets a device identifier and Clarity records sessions:
+  // the group is never called anonymous.
+  it('describes the analytics group as device-identified statistics and recordings, not anonymous ones', async () => {
+    const wrapper = await open()
+
+    const dialog = document.querySelector('[role="dialog"]')!.textContent!
+    expect(own(wrapper, 'groups.analytics.description')).toBe('Στατιστικά επισκεψιμότητας με αναγνωριστικό της συσκευής σου και, όπου χρησιμοποιείται, καταγραφή των επισκέψεων για τη βελτίωση των σελίδων.')
+    expect(dialog).toContain(own(wrapper, 'groups.analytics.description'))
+    expect(dialog).not.toContain('Ανώνυμα')
+  })
+
   it('shows a group on when the decision on record holds all of its categories', async () => {
     consentGiven([...NECESSARY, 'analytics_storage', 'ad_storage'])
 

@@ -87,6 +87,22 @@ export function returnWindowDays(days: number | undefined): number | null {
   return days !== undefined && days > 0 ? days : null
 }
 
+/**
+ * The shortest withdrawal period the law gives (Directive 2011/83/EU art. 9,
+ * 14 days), Django's `LEGAL_WITHDRAWAL_DAYS` (`order/models/withdrawal.py`).
+ */
+export const LEGAL_WITHDRAWAL_DAYS = 14
+
+/**
+ * The days a shopper has to withdraw from an order placed now: the legal
+ * minimum, lengthened (never shortened) by the store's return window. The
+ * rule Django freezes on every order (`Order.snapshot_placement_terms`), and
+ * what the store's legal pages state.
+ */
+export function withdrawalPeriodDays(storeWindowDays: number): number {
+  return Math.max(LEGAL_WITHDRAWAL_DAYS, storeWindowDays)
+}
+
 /** `RETURN_FEES` (`''` when the store has not said); `null` when unreadable or unsaid. */
 export function returnFees(fees: ReturnFeesEnum | BlankEnum | undefined): ReturnFees | null {
   return fees || null

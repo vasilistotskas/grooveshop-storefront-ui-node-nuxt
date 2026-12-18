@@ -61,6 +61,14 @@ describe('Cookie/Control', () => {
     expect(wrapper.text()).toContain('Google Analytics, Microsoft Clarity')
   })
 
+  it('says the cookies and similar technologies are for analytics and ads, through third parties that transfer data outside the EU, and that the choice can be withdrawn', async () => {
+    setTenant({ gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: '1', tiktokPixelId: '', openaiPixelId: '', clarityProjectId: '' })
+
+    const wrapper = await mountBanner()
+
+    expect(wrapper.text()).toContain('Χρησιμοποιούμε τα απαραίτητα cookies για να λειτουργεί το κατάστημα. Αν συμφωνείς, χρησιμοποιούμε και cookies και παρόμοιες τεχνολογίες για στατιστικά και για τη μέτρηση και εξατομίκευση διαφημίσεων, μέσω τρίτων παρόχων (Google Analytics, Meta), ορισμένοι από τους οποίους διαβιβάζουν δεδομένα εκτός ΕΕ. Μπορείς να αλλάξεις ή να ανακαλέσεις την επιλογή σου οποτεδήποτε από το κάτω μέρος κάθε σελίδας.')
+  })
+
   it('names only the services the store uses, in the page\'s language', async () => {
     setTenant({ availableLocales: ['el', 'en'], gaTrackingId: '', googleAdsConversionId: '', metaPixelId: '1', tiktokPixelId: '', openaiPixelId: '', clarityProjectId: '' })
     const { $i18n } = useNuxtApp()
@@ -69,7 +77,7 @@ describe('Cookie/Control', () => {
     try {
       const text = (await mountBanner()).text()
 
-      expect(text).toContain('Services we use with your consent: Meta.')
+      expect(text).toContain('through third-party providers (Meta), some of which transfer data outside the EU.')
       expect(text).not.toContain('Google')
       expect(text).not.toContain('Clarity')
     }

@@ -119,7 +119,7 @@ el:
       description: Θυμούνται τη γλώσσα και τις προτιμήσεις σου.
     analytics:
       label: Στατιστικά
-      description: Ανώνυμα στατιστικά για το πώς χρησιμοποιείται το κατάστημα.
+      description: Στατιστικά επισκεψιμότητας με αναγνωριστικό της συσκευής σου και, όπου χρησιμοποιείται, καταγραφή των επισκέψεων για τη βελτίωση των σελίδων.
     advertising:
       label: Διαφήμιση
       description: Μέτρηση και εξατομίκευση διαφημίσεων.
@@ -144,7 +144,7 @@ en:
       description: Remember your language and preferences.
     analytics:
       label: Analytics
-      description: Anonymised statistics on how the shop is used.
+      description: Visit statistics using an identifier for your device and, where used, recordings of visits to improve the pages.
     advertising:
       label: Advertising
       description: Measuring and personalising ads.

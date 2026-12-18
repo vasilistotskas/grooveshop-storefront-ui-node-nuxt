@@ -13,6 +13,8 @@ export interface WithdrawalDetails {
 /** A signed-in owner's order, with what is open on it as the caller read it. */
 export interface WithdrawalOwner {
   orderId: number
+  /** The order's email: where Django sends the acknowledgement of receipt. */
+  email: string
   eligibility: OrderWithdrawalEligibility
 }
 
@@ -36,6 +38,12 @@ export interface WithdrawalOwner {
 export function useWithdrawal(owner?: WithdrawalOwner) {
   const step = ref<WithdrawalStep>(owner ? 'lines' : 'identify')
   const order = shallowRef<{ orderId: number, email?: string } | null>(owner ? { orderId: owner.orderId } : null)
+  /**
+   * The address the acknowledgement of receipt goes to: what a guest typed
+   * for the order, or the signed-in owner's order's own email (Django mails
+   * the order's address in both cases, `order.withdrawals.service`).
+   */
+  const acknowledgementEmail = computed(() => owner?.email ?? order.value?.email ?? null)
   const eligibility = shallowRef<OrderWithdrawalEligibility | null>(owner?.eligibility ?? null)
   const details = shallowRef<WithdrawalDetails | null>(null)
   const statement = shallowRef<OrderWithdrawal | null>(null)
@@ -142,5 +150,5 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
     }
   }
 
-  return { step, order, eligibility, details, statement, key, pending, error, identify, review, back, confirm }
+  return { step, order, acknowledgementEmail, eligibility, details, statement, key, pending, error, identify, review, back, confirm }
 }

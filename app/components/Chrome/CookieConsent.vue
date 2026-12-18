@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * The cookie banner: what the shop uses cookies for, the two answers at
- * equal weight — necessary only, or all — and the way into the choices.
+ * equal weight (the same colour and variant, HDPA 1/2020 §Γ7) — necessary
+ * only, or all — and the way into the choices.
  * It stays until the visitor decides. A store with no optional service
  * (`tenantStore.hasOptionalServices`) sets nothing optional, so it asks
  * nothing and draws no banner. The preferences
@@ -80,7 +81,8 @@ useCookieConsentSync()
             @click="necessaryOnly"
           />
           <UButton
-            color="primary"
+            color="neutral"
+            variant="outline"
             class="flex-auto justify-center"
             :label="t('accept_all')"
             @click="acceptAll"
@@ -104,14 +106,14 @@ useCookieConsentSync()
 <i18n lang="yaml">
 el:
   title: Τα cookies, με δυο λόγια
-  body: "Χρησιμοποιούμε τα απαραίτητα cookies για να λειτουργεί το κατάστημα. Με τη συγκατάθεσή σου χρησιμοποιούμε και cookies στατιστικών και διαφημίσεων ({services}), για να το βελτιώνουμε."
+  body: "Χρησιμοποιούμε τα απαραίτητα cookies για να λειτουργεί το κατάστημα. Αν συμφωνείς, χρησιμοποιούμε και cookies και παρόμοιες τεχνολογίες για στατιστικά και για τη μέτρηση και εξατομίκευση διαφημίσεων, μέσω τρίτων παρόχων ({services}), ορισμένοι από τους οποίους διαβιβάζουν δεδομένα εκτός ΕΕ. Μπορείς να αλλάξεις ή να ανακαλέσεις την επιλογή σου οποτεδήποτε από το κάτω μέρος κάθε σελίδας."
   policy: Πολιτική cookies
   necessary_only: Μόνο τα απαραίτητα
   accept_all: Αποδοχή όλων
   customise: Προσαρμογή
 en:
   title: Cookies, briefly
-  body: "We use necessary cookies to run the shop. With your OK we also use analytics and ad cookies ({services}) to improve it."
+  body: "We use necessary cookies to run the shop. If you agree, we also use cookies and similar technologies for analytics and to measure and personalise ads, through third-party providers ({services}), some of which transfer data outside the EU. You can change or withdraw your choice at any time from the bottom of every page."
   policy: Cookie policy
   necessary_only: Necessary only
   accept_all: Accept all

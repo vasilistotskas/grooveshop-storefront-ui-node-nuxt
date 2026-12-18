@@ -270,6 +270,45 @@ describe('Checkout page (default)', () => {
       expect(cta(wrapper).text()).toBe(t('place_order'))
     })
 
+    // Below `lg` the summary with the total sits after the button, so a
+    // buy-now button shows no amount; the total is stated above it
+    // (art. 8(2) of Directive 2011/83/EU).
+    describe('total to pay', () => {
+      it('states the total, with what it includes, above the button when payment happens off-line', async () => {
+        const wrapper = await mountOnStep(2, { payWay: 3, online: false, quote: makeCartQuote({ amountDue: 63.5 }) })
+
+        const line = wrapper.get('[data-testid="checkout-total-to-pay"]')
+        expect(line.text()).toBe(`Σύνολο προς πληρωμή: ${useNuxtApp().$i18n.n(63.5, 'currency')} (με ΦΠΑ, μεταφορικά και τυχόν έξοδα αντικαταβολής)`)
+        expect(line.element.compareDocumentPosition(cta(wrapper).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        // The sticky summary sits beside the button from `lg`: no second total there.
+        expect(line.classes()).toContain('lg:hidden')
+      })
+
+      it('states it for an online payment too', async () => {
+        const wrapper = await mountOnStep(2, { payWay: 3, online: true, quote: makeCartQuote({ amountDue: 63.5 }) })
+
+        expect(wrapper.get('[data-testid="checkout-total-to-pay"]').text()).toContain(useNuxtApp().$i18n.n(63.5, 'currency'))
+      })
+
+      it('states none before the payment step, where the button only moves on', async () => {
+        const wrapper = await mountOnStep(1, { quote: makeCartQuote({ amountDue: 63.5 }) })
+
+        expect(wrapper.find('[data-testid="checkout-total-to-pay"]').exists()).toBe(false)
+      })
+
+      it('states none while no total was quoted', async () => {
+        const wrapper = await mountOnStep(2, { payWay: 3, quote: null })
+
+        expect(wrapper.find('[data-testid="checkout-total-to-pay"]').exists()).toBe(false)
+      })
+
+      it('states none once the order exists and the online payment view owns the column', async () => {
+        const wrapper = await mountOnStep(2, { payWay: 3, online: true, orderCreated: true, quote: makeCartQuote({ amountDue: 63.5 }) })
+
+        expect(wrapper.find('[data-testid="checkout-total-to-pay"]').exists()).toBe(false)
+      })
+    })
+
     it('submits the active step', async () => {
       const wrapper = await mountOnStep(1)
 
@@ -457,7 +496,7 @@ describe('Place order (webside)', () => {
     const sidebar = wrapper.get('[data-sidebar]')
     expect(sidebar.find('[role="checkbox"]').exists()).toBe(false)
     const notice = sidebar.get('p')
-    expect(notice.text()).toBe(`Με την παραγγελία αποδέχεστε τους Όρους χρήσης και την Πολιτική απορρήτου. ${t('withdrawal.notice')}`)
+    expect(notice.text()).toBe(`Με την παραγγελία αποδέχεστε τους Όρους χρήσης. Για το πώς επεξεργαζόμαστε τα στοιχεία σας, δείτε την Πολιτική απορρήτου. ${t('withdrawal.notice')}`)
     const links = notice.findAll('a').map(link => [link.text(), link.attributes('href'), link.attributes('target')])
     expect(links).toEqual([
       ['Όρους χρήσης', '/terms-of-use', '_blank'],

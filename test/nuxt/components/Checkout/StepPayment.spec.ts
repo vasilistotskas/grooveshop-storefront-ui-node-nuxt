@@ -453,7 +453,7 @@ describe('Checkout/StepPayment submit()', () => {
     const wrapper = await mountStep()
 
     expect(wrapper.find('[role="checkbox"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('Με την παραγγελία αποδέχεστε τους Όρους χρήσης και την Πολιτική απορρήτου.')
+    expect(wrapper.text()).toContain('Με την παραγγελία αποδέχεστε τους Όρους χρήσης. Για το πώς επεξεργαζόμαστε τα στοιχεία σας, δείτε την Πολιτική απορρήτου.')
     const links = wrapper.findAll('a[target="_blank"]').map(link => [link.text(), link.attributes('href')])
     expect(links).toEqual([
       ['Όρους χρήσης', '/terms-of-use'],
