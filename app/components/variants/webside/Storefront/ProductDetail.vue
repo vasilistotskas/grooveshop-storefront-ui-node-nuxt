@@ -137,7 +137,7 @@ const shareOptions = reactive({
   title: productName.value,
   text: extractTranslated(product.value, 'description', locale.value) || '',
   url: import.meta.client
-    ? new URL(productUrl(product.value!.id, product.value!.slug), window.location.origin).href
+    ? new URL(localePath({ path: productUrl(product.value!.id, product.value!.slug) }), window.location.origin).href
     : '',
 })
 
