@@ -16,6 +16,11 @@ const props = defineProps({
     required: false,
     default: 0,
   },
+  /** How many favourites earlier pages hold. */
+  offset: {
+    type: Number,
+    required: true,
+  },
 })
 
 const emit = defineEmits([
@@ -24,7 +29,7 @@ const emit = defineEmits([
 
 const { t } = useStoreI18n('components/variants/webside/Product/Favourites/List')
 
-useItemListTracking(() => 'favourites', () => 'Favourites', () => props.favourites?.map(row => row.product) ?? [], () => 0)
+useItemListTracking(() => 'favourites', () => 'Favourites', () => props.favourites?.map(row => row.product) ?? [], () => props.offset)
 </script>
 
 <template>
