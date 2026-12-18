@@ -85,7 +85,7 @@ const shareOptions = reactive({
   title: productName.value,
   text: extractTranslated(product.value, 'description', locale.value) || '',
   url: import.meta.client
-    ? `/products/${product.value?.id}/${product.value?.slug}`
+    ? new URL(productUrl(product.value!.id, product.value!.slug), window.location.origin).href
     : '',
 })
 
@@ -491,6 +491,13 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
                 size="sm"
                 class="max-sm:min-h-11"
                 @click="startShare"
+              />
+              <ShareLinks
+                v-else
+                :title="shareOptions.title"
+                :url="shareOptions.url"
+                size="sm"
+                variant="ghost"
               />
             </ClientOnly>
             <!-- Price-drop alerts are opt-in per product: the merchant

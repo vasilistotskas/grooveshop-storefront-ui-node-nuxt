@@ -247,6 +247,13 @@ onReactivated(async () => {
                 variant="soft"
                 @click="startShare"
               />
+              <ShareLinks
+                v-else
+                :title="shareOptions.title"
+                :url="shareOptions.url"
+                size="xl"
+                variant="soft"
+              />
 
               <template #fallback>
                 <USkeleton class="size-10" />

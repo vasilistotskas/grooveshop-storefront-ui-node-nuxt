@@ -304,6 +304,13 @@ onReactivated(async () => {
               variant="outline"
               @click="startShare"
             />
+            <ShareLinks
+              v-else
+              :title="shareOptions.title"
+              :url="shareOptions.url"
+              size="md"
+              variant="outline"
+            />
 
             <template #fallback>
               <USkeleton class="size-9 rounded-md" />

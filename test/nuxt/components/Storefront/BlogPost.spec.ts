@@ -12,6 +12,9 @@ import { makeBlogAuthor, makeBlogPost } from '~~/test/fixtures/blog'
 import { makeBuilderPage, makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { ARTICLE_COLUMN_MAX_WIDTH, WEBSIDE_ARTICLE_COLUMN_MAX_WIDTH } from '~~/shared/utils/html'
 
+const sharing = vi.hoisted(() => ({ supported: false, share: vi.fn() }))
+mockNuxtImport('useShare', () => () => ({ isSupported: sharing.supported, share: sharing.share }))
+
 /**
  * A blog post page counts one view of the post in its route, once it
  * has mounted (so a server render never counts one).
@@ -87,6 +90,27 @@ describe.each([
       '/api/blog/categories/2': POST.category,
       '/api/*': empty,
     })
+  })
+
+  it('offers the two share links only without native sharing', async () => {
+    const label = useNuxtApp().$i18n.t('share')
+    const links = 'a[href^="https://wa.me/"], a[href^="viber://"]'
+    for (const supported of [true, false]) {
+      sharing.supported = supported
+      const wrapper = await mountSuspended(Component, { route: false })
+      await flushPromises()
+      const native = wrapper.findAll('button').filter(button => button.attributes('title') === label)
+      expect(native).toHaveLength(supported ? 1 : 0)
+      if (supported) {
+        await native[0]!.trigger('click')
+      }
+      expect(sharing.share).toHaveBeenCalledOnce()
+      const text = encodeURIComponent(`${POST.translations.el.title} ${window.location.href}`)
+      expect(wrapper.findAll(links).map(link => link.attributes('href'))).toEqual(supported
+        ? []
+        : [`https://wa.me/?text=${text}`, `viber://forward?text=${text}`])
+      wrapper.unmount()
+    }
   })
 
   it('draws the own bands of the store under the post from its blog-post page', async () => {

@@ -15,6 +15,11 @@ import { makeCategory } from '~~/test/fixtures/productFilters'
 import { setTenant, setTenantFeatures, setTenantPreferences } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { inlineCopy, inlineT } from '~~/test/helpers/inlineCopy'
+import productSource from '~/components/Storefront/ProductDetail.vue?raw'
+import { componentTexts } from '~~/test/helpers/componentTexts'
+
+const sharing = vi.hoisted(() => ({ supported: false, share: vi.fn() }))
+mockNuxtImport('useShare', () => () => ({ isSupported: sharing.supported, share: sharing.share }))
 
 // The wholesale price is hydrated on the client for a signed-in business
 // customer (useB2BPricing's own spec covers how); here it is what the
@@ -105,6 +110,27 @@ describe.each([
       '/api/shipping/policy': [],
       '/api/*': empty,
     })
+  })
+
+  it('offers the two share links only without native sharing', async () => {
+    const label = componentTexts(_tree === 'default' ? productSource : websideProductDetailSource, 'ProductDetail.vue').t('share')
+    const links = 'a[href^="https://wa.me/"], a[href^="viber://"]'
+    for (const supported of [true, false]) {
+      sharing.supported = supported
+      const wrapper = await mountSuspended(Component, { route: false })
+      await flushPromises()
+      const native = wrapper.findAll('button').filter(button => button.text() === label)
+      expect(native).toHaveLength(supported ? 1 : 0)
+      if (supported) {
+        await native[0]!.trigger('click')
+      }
+      expect(sharing.share).toHaveBeenCalledOnce()
+      const text = encodeURIComponent(`${makeProduct({ id: 123 }).translations.el?.name} ${window.location.origin + '/products/123/product-123'}`)
+      expect(wrapper.findAll(links).map(link => link.attributes('href'))).toEqual(supported
+        ? []
+        : [`https://wa.me/?text=${text}`, `viber://forward?text=${text}`])
+      wrapper.unmount()
+    }
   })
 
   it('posts one view for the product in the route', async () => {
