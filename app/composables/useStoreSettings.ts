@@ -31,7 +31,7 @@ export const STORE_SETTINGS_KEY = 'store-settings'
 
 // The fail-soft payload: nothing configured. A disabled funding banner is
 // how Django itself spells "none".
-const EMPTY: Omit<PublicSettings, 'settings' | 'values'> = {
+const EMPTY: Omit<PublicSettings, 'settings' | 'values' | 'withdrawalPeriodDays'> = {
   announcementBar: null,
   authPanel: null,
   fundingBanner: { enabled: false },
@@ -61,6 +61,10 @@ export function useStoreSettings() {
   // `null` when the lookup failed: no scalar is guessed in its place, and
   // each reader renders nothing for the figure it needs.
   const values = computed(() => data.value?.values ?? null)
+  // The withdrawal period an order placed now gets, which Django computes
+  // (the legal minimum, lengthened by the store's return window); `null`
+  // when the lookup failed, like `values`.
+  const withdrawalPeriodDays = computed(() => data.value?.withdrawalPeriodDays ?? null)
   const announcementBar = computed(() => data.value?.announcementBar ?? EMPTY.announcementBar)
   const authPanel = computed(() => data.value?.authPanel ?? EMPTY.authPanel)
   const fundingBanner = computed(() => data.value?.fundingBanner ?? EMPTY.fundingBanner)
@@ -77,6 +81,7 @@ export function useStoreSettings() {
   const unavailable = computed(() => !!error.value)
   return {
     values,
+    withdrawalPeriodDays,
     announcementBar,
     authPanel,
     fundingBanner,

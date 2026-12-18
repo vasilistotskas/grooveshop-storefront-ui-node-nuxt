@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeShippingPolicyRow } from '~~/test/fixtures/shippingPolicy'
-import { LEGAL_WITHDRAWAL_DAYS, merchantReturnPolicySchema, returnFees, returnWindowDays, shippingServicesSchema, withdrawalPeriodDays } from '~/utils/organizationPolicies'
+import { merchantReturnPolicySchema, returnFees, returnWindowDays, shippingServicesSchema } from '~/utils/organizationPolicies'
 
 describe('shippingServicesSchema', () => {
   it('is one service per carrier and kind, a locker as a collection point', () => {
@@ -118,17 +118,6 @@ describe('merchantReturnPolicySchema', () => {
 
   it('is nothing for a store with neither a published page nor terms', () => {
     expect(merchantReturnPolicySchema({ ...unstated, link: undefined })).toBeUndefined()
-  })
-})
-
-describe('withdrawalPeriodDays', () => {
-  it('is the legal fourteen days, however short or unstated the store\'s return window', () => {
-    expect(LEGAL_WITHDRAWAL_DAYS).toBe(14)
-    expect([0, 7, 13, 14].map(withdrawalPeriodDays)).toEqual([14, 14, 14, 14])
-  })
-
-  it('is lengthened by a longer return window, never shortened', () => {
-    expect([15, 30, 60].map(withdrawalPeriodDays)).toEqual([15, 30, 60])
   })
 })
 

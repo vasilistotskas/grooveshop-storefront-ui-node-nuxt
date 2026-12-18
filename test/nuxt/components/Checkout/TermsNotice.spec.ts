@@ -16,8 +16,11 @@ import type { PublicValues } from '~~/shared/openapi/types.gen'
  * the withdrawal information: the period, who pays the return, where the
  * function is.
  */
-const store = vi.hoisted(() => ({ values: null as PublicValues | null }))
-mockNuxtImport('useStoreSettings', () => () => ({ values: computed(() => store.values) }))
+const store = vi.hoisted(() => ({ values: null as PublicValues | null, withdrawalPeriodDays: null as number | null }))
+mockNuxtImport('useStoreSettings', () => () => ({
+  values: computed(() => store.values),
+  withdrawalPeriodDays: computed(() => store.withdrawalPeriodDays),
+}))
 
 const TERMS = 'Με την παραγγελία αποδέχεστε τους Όρους χρήσης. Για το πώς επεξεργαζόμαστε τα στοιχεία σας, δείτε την Πολιτική απορρήτου.'
 /** Art. 6(1)(h): where the withdrawal function is, in its locked words. */
@@ -27,6 +30,7 @@ const NOTICE = `${WHERE} και, για παραγγελία λογαριασμ�
 describe.each(trees(TermsNotice, WebsideTermsNotice))('$tree Checkout/TermsNotice', ({ C }) => {
   beforeEach(() => {
     store.values = makePublicValues()
+    store.withdrawalPeriodDays = 14
   })
 
   it('shows the notice and links the terms of use and the privacy policy in a new tab', async () => {
@@ -50,13 +54,10 @@ describe.each(trees(TermsNotice, WebsideTermsNotice))('$tree Checkout/TermsNotic
     expect(wrapper.text()).toBe(`${TERMS} Έχετε δικαίωμα υπαναχώρησης εντός 14 ημερών από την παραλαβή, χωρίς αιτιολογία. ${WHERE}.`)
   })
 
-  it.each([
-    { window: 30, days: 30 },
-    { window: 14, days: 14 },
-    { window: 7, days: 14 },
-    { window: 0, days: 14 },
-  ])('states $days days for a store return window of $window', async ({ window, days }) => {
-    store.values = makePublicValues({ returnWindowDays: window })
+  // The period is Django's own computation (the legal minimum, lengthened by
+  // the store's return window): the notice states it as served.
+  it.each([14, 30, 60])('states the %i days Django serves as the withdrawal period', async (days) => {
+    store.withdrawalPeriodDays = days
     const wrapper = await mountSuspended(C, { route: false })
 
     expect(wrapper.text()).toContain(`Έχετε δικαίωμα υπαναχώρησης εντός ${days} ημερών από την παραλαβή, χωρίς αιτιολογία. ${WHERE}`)
@@ -79,8 +80,9 @@ describe.each(trees(TermsNotice, WebsideTermsNotice))('$tree Checkout/TermsNotic
     expect(wrapper.text()).not.toContain('Τα έξοδα επιστροφής')
   })
 
-  it('states no period when the store\'s settings could not be read', async () => {
+  it('states no period and no fees when the store\'s settings could not be read', async () => {
     store.values = null
+    store.withdrawalPeriodDays = null
     setTenantFeatures({ customerAccounts: true })
     const wrapper = await mountSuspended(C, { route: false })
 
@@ -95,6 +97,7 @@ describe('Checkout/TermsNotice in English', () => {
   ])('reads in English in the $tree tree, with the English withdrawal information', async ({ C }) => {
     const { $i18n } = useNuxtApp()
     store.values = makePublicValues({ returnWindowDays: 30, returnFees: 'free' })
+    store.withdrawalPeriodDays = 30
     setTenant({ availableLocales: ['el', 'en'] })
     setTenantFeatures({ customerAccounts: false })
 
