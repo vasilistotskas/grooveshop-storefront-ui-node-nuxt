@@ -1,4 +1,4 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { UOverlayProvider } from '#components'
@@ -6,6 +6,11 @@ import Article from '~/components/Blog/Article.vue'
 import WebsideContent from '~/components/variants/webside/Blog/BlogContent.vue'
 import Prose from '~/components/variants/ekfyseosfyteias/Blog/Prose.vue'
 import { setTenant } from '~~/test/helpers/tenant'
+import articleImagePlugin from '~/plugins/article-image.client'
+
+const { surface } = vi.hoisted(() => ({ surface: vi.fn<() => BuilderSurface | null>(() => null) }))
+mockNuxtImport('useBuilderSurface', () => surface)
+const run = () => (articleImagePlugin as unknown as () => void)()
 
 const source = 'https://api.store.test/media/blog/chart.png'
 const full = 'https://assets.store.test/media_stream-image/media/blog/chart.png/1200/0/inside/entropy/transparent/0/100.avif'
@@ -40,5 +45,19 @@ describe.each([
     viewer()!.click()
     await flushPromises()
     expect(viewer()).toBeNull()
+  })
+})
+
+describe('on the page editor\'s canvas', () => {
+  it('opens no viewer, since a click there selects the section', () => {
+    const viewers = () => useOverlay().overlays.length
+    surface.mockReturnValue('canvas')
+    const before = viewers()
+    run()
+    expect(viewers()).toBe(before)
+
+    surface.mockReturnValue(null)
+    run()
+    expect(viewers()).toBe(before + 1)
   })
 })
