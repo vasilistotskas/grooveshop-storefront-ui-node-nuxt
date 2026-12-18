@@ -95,7 +95,8 @@ function close() {
         @click="() => { necessaryOnly(); close() }"
       />
       <UButton
-        color="primary"
+        color="neutral"
+        variant="outline"
         :label="t('save')"
         @click="() => { save([...chosen]); close() }"
       />

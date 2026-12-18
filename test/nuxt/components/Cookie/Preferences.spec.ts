@@ -90,6 +90,15 @@ describe('Cookie/Preferences', () => {
     expect(dialog).not.toContain('Ανώνυμα')
   })
 
+  // HDPA 1/2020 §Γ7: no answer is drawn heavier than another.
+  it('draws "reject optional" and "save choices" with the same colour and variant', async () => {
+    const wrapper = await open()
+
+    const weight = (key: string) => footerButton(wrapper, key).className.split(/\s+/).filter(Boolean).sort()
+    expect(weight('save')).toEqual(weight('reject_optional'))
+    expect(weight('reject_optional')).toContain('ring-inset')
+  })
+
   it('shows a group on when the decision on record holds all of its categories', async () => {
     consentGiven([...NECESSARY, 'analytics_storage', 'ad_storage'])
 

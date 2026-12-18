@@ -250,8 +250,8 @@ const isUnSaved = computed(() =>
           />
           <UButton
             :label="t('save')"
-            color="secondary"
-            variant="solid"
+            color="neutral"
+            variant="outline"
             size="lg"
             @click="() => { acceptPartial(); isModalActive = false }"
           />

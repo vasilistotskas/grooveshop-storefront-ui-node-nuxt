@@ -224,8 +224,8 @@ defineExpose({
             <UButton
               type="button"
               :label="t('manage_cookies')"
-              color="secondary"
-              variant="solid"
+              color="neutral"
+              variant="outline"
               size="lg"
               @click="() => { isModalActive = true }"
             />

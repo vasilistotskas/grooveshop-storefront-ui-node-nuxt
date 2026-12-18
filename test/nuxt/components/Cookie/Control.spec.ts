@@ -53,6 +53,17 @@ describe('Cookie/Control', () => {
   })
   afterEach(resetConsent)
 
+  // HDPA 1/2020 §Γ7: no answer is drawn heavier than another.
+  it('draws the settings, accept and decline buttons with the same colour and variant', async () => {
+    const wrapper = await mountBanner()
+
+    const weight = (label: string) => button(wrapper, label)!.classes().sort()
+    expect(weight(COPY.accept)).toEqual(weight(COPY.decline))
+    expect(weight(COPY.settings)).toEqual(weight(COPY.decline))
+    expect(weight(COPY.decline)).toContain('ring-inset')
+    expect(weight(COPY.decline)).not.toContain('bg-secondary')
+  })
+
   it('names the services the consent is for', async () => {
     setTenant({ gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: '', tiktokPixelId: '', openaiPixelId: '', clarityProjectId: 'c' })
 
