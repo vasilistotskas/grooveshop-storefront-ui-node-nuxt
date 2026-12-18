@@ -1,0 +1,10 @@
+kind: improved
+area: marketing
+audience: owner
+feature: null
+el:
+  title: Το Google Analytics μετρά κάθε εγγραφή και σύνδεση
+  body: Το Google Analytics του καταστήματος καταγράφει πλέον την εγγραφή και τη σύνδεση πελατών με κάθε τρόπο (email, Google, Facebook, κωδικός, passkey) και κάθε εγγραφή στο newsletter, μαζί με το σημείο όπου έγινε. Μετρά μόνο όταν ο πελάτης έχει δεχτεί τα cookies στατιστικών.
+en:
+  title: Google Analytics counts every sign-up and sign-in
+  body: The store's Google Analytics now records customer sign-ups and sign-ins by every method (email, Google, Facebook, code, passkey) and every newsletter sign-up, with where it happened. It counts only when the customer has accepted analytics cookies.

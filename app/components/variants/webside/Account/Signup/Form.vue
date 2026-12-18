@@ -15,7 +15,7 @@ const config = useRuntimeConfig()
 
 const selected = ref(false)
 
-const newsletter = await useSignupNewsletterOptIn({ failureTitle: () => t('newsletter_failed') })
+const newsletter = await useSignupNewsletterOptIn({ source: 'signup', failureTitle: () => t('newsletter_failed') })
 
 const { email, password, isSubmitting, signup } = useSignup({
   messages: {

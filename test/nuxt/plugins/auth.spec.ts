@@ -3,6 +3,10 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
 import authPlugin from '~/plugins/auth'
 import { setTenant } from '~~/test/helpers/tenant'
+import { setAnalyticsConsent } from '~~/test/helpers/consent'
+
+const { gtag } = vi.hoisted(() => ({ gtag: vi.fn() }))
+mockNuxtImport('useGoogleTag', () => () => ({ gaId: 'G-TEST123456', gtag }))
 
 /**
  * The auth plugin turns every allauth response into ONE navigation:
@@ -52,6 +56,8 @@ vi.mock('~/pages/account/reauthenticate/index.vue', () => ({ default: PageStub }
 vi.mock('~/pages/account/reauthenticate/code/index.vue', () => ({ default: PageStub }))
 vi.mock('~/pages/account/2fa/reauthenticate/totp.vue', () => ({ default: PageStub }))
 vi.mock('~/pages/account/settings/index.vue', () => ({ default: PageStub }))
+vi.mock('~/pages/account/verify-email/[key].vue', () => ({ default: PageStub }))
+vi.mock('~/pages/account/index.vue', () => ({ default: PageStub }))
 
 type AuthChange = (detail: unknown, explicit?: boolean) => Promise<void>
 
@@ -105,6 +111,76 @@ describe('auth plugin', () => {
     useState('auth-state').value = undefined
     useState('auth:userInitiatedLogout').value = false
     await visit('/')
+  })
+
+  describe('analytics', () => {
+    const google = {
+      ...SIGNED_IN,
+      data: { ...SIGNED_IN.data, methods: [{ method: 'socialaccount', at: 1, provider: 'google', uid: '123' }] },
+      meta: { ...SIGNED_IN.meta, signed_up: true },
+    }
+    // An e-mail sign-up: its answer is a pending verification without
+    // `signed_up` (enumeration protection keeps it identical for a taken
+    // address); the verification, the session's first signed-in answer, has it.
+    const pending = {
+      ...SIGNED_OUT,
+      data: { flows: [{ id: 'verify_email', is_pending: true }] },
+    }
+    const verified = { ...SIGNED_IN, meta: { ...SIGNED_IN.meta, signed_up: true } }
+
+    beforeEach(() => setAnalyticsConsent(true))
+
+    it.each([
+      [google, 'sign_up', 'google'],
+      [SIGNED_IN, 'login', 'email'],
+      [verified, 'sign_up', 'email'],
+    ] as const)('reports %j once as %s', async (answer, event, method) => {
+      const change = await install()
+      await change(answer)
+      await change(answer)
+      expect(gtag.mock.calls).toEqual([['event', event, { method }]])
+    })
+
+    it('reports nothing on an answer that is not signed in, whatever its meta says', async () => {
+      const change = await install()
+      await change(pending)
+      await change({ ...pending, meta: { ...pending.meta, signed_up: true } })
+      expect(gtag).not.toHaveBeenCalled()
+    })
+
+    it('checks consent at the time of each answer', async () => {
+      const change = await install()
+      setAnalyticsConsent(false)
+      await change(verified)
+      await change(SIGNED_OUT)
+      expect(gtag).not.toHaveBeenCalled()
+      setAnalyticsConsent(true)
+      await change({ ...verified })
+      expect(gtag.mock.calls).toEqual([['event', 'sign_up', { method: 'email' }]])
+    })
+
+    it('holds an answer that arrives on the verification link until the visitor has left it', async () => {
+      const change = await install()
+      await visit('/account/verify-email/secret-key')
+      await change(verified)
+      expect(gtag).not.toHaveBeenCalled()
+      await visit('/account/verify-email/another-key')
+      expect(gtag).not.toHaveBeenCalled()
+      await visit('/account')
+      expect(gtag.mock.calls).toEqual([['event', 'sign_up', { method: 'email' }]])
+      await visit('/')
+      expect(gtag).toHaveBeenCalledOnce()
+    })
+
+    it('still navigates if the tag throws', async () => {
+      const change = await install()
+      gtag.mockImplementationOnce(() => {
+        throw new Error()
+      })
+      await change(SIGNED_IN)
+      expect(gtag).toHaveBeenCalledOnce()
+      expect(navigatedTo().path).toBe('/account')
+    })
   })
 
   describe('on sign-in', () => {

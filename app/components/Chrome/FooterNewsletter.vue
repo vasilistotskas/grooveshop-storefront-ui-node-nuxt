@@ -15,7 +15,7 @@ const localePath = useLocalePath()
 const pitchId = useId()
 
 const { available, consent, schema, state, submitting, outcome, failure, subscribe }
-  = await useNewsletterSignup({ consentRequired: () => t('consent_required') })
+  = await useNewsletterSignup({ source: 'footer', consentRequired: () => t('consent_required') })
 
 const errorMessage = computed(() => {
   const value = failure.value

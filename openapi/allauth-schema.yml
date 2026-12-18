@@ -3321,6 +3321,12 @@ components:
           is_authenticated:
             type: boolean
             nullable: true
+          signed_up:
+            type: boolean
+            enum:
+            - true
+            description: Present once, on the first signed-in answer of the session
+              that created the account.
         required:
         - is_authenticated
     AuthenticatedMeta:
@@ -3535,7 +3541,6 @@ components:
             $ref: '#/components/schemas/ProviderAccountID'
         required:
         - method
-        - reauthenticated
         - at
         - provider
         - uid

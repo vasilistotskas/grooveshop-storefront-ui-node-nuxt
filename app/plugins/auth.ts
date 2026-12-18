@@ -43,6 +43,34 @@ export default defineNuxtPlugin({
       if (id !== undefined && previous !== undefined && id !== previous) clearAccountState()
     })
 
+    const reportedSignups = new WeakSet<object>()
+    // An answer that arrives on a page whose address holds a secret (the
+    // e-mail verification link, where an e-mail sign-up ends) is reported
+    // once the visitor has left it: no tracker runs there
+    // (`useTrackingAllowed`), and every hit carries the address.
+    const trackingAllowed = useTrackingAllowed()
+    let heldAuthEvent: { signedUp: boolean, method: GA4SignUpData['method'] } | null = null
+    async function reportAuthEvent(event: { signedUp: boolean, method: GA4SignUpData['method'] }) {
+      try {
+        // The tenant store gets its measurement id after plugin setup.
+        await nuxtApp.runWithContext(() => {
+          const ga4 = useGA4()
+          if (event.signedUp) ga4.trackSignUp({ method: event.method })
+          else ga4.trackLogin({ method: event.method })
+        })
+      }
+      catch {
+        log.warn('auth', 'Could not report authentication to GA4')
+      }
+    }
+    if (import.meta.client) {
+      useRouter().afterEach(async () => {
+        if (!heldAuthEvent || !trackingAllowed.value) return
+        const event = heldAuthEvent
+        heldAuthEvent = null
+        await reportAuthEvent(event)
+      })
+    }
     nuxtApp.hook('auth:change', async ({ detail: newAuthState, explicit }) => {
       authState.value = newAuthState
 
@@ -54,8 +82,25 @@ export default defineNuxtPlugin({
         await fetch()
       }
 
-      const newEvent = determineAuthChangeEvent(authState.value, previousAuthState.value)
+      const newEvent = determineAuthChangeEvent(newAuthState, previousAuthState.value)
       previousAuthState.value = newAuthState
+
+      // Django says `signed_up` once, on the first signed-in answer of the
+      // session that made the account (an e-mail sign-up's verification, a
+      // provider sign-in), never on the sign-up answer itself, which
+      // enumeration protection keeps identical for a taken address. Mark the
+      // answer even without consent so replaying it cannot backfill a hit.
+      const signedUp = newAuthState.status === 200
+        && 'signed_up' in newAuthState.meta && newAuthState.meta.signed_up === true
+      if (import.meta.client && (signedUp ? !reportedSignups.has(newAuthState) : newEvent === AuthChangeEvent.LOGGED_IN)) {
+        if (signedUp) reportedSignups.add(newAuthState)
+        const methods = 'data' in newAuthState && 'methods' in newAuthState.data
+          ? newAuthState.data.methods
+          : undefined
+        const event = { signedUp, method: authMethod(methods) }
+        if (trackingAllowed.value) await reportAuthEvent(event)
+        else heldAuthEvent = event
+      }
 
       if (newEvent === null) {
         // Equivalent steady state — nothing actionable. Don't write to

@@ -4,6 +4,11 @@ import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { failWith } from '~~/test/helpers/api'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { setAnalyticsConsent } from '~~/test/helpers/consent'
+
+const { gtag } = vi.hoisted(() => ({ gtag: vi.fn() }))
+mockNuxtImport('useGoogleTag', () => () => ({ gaId: 'G-TEST123456', gtag }))
+beforeEach(() => setAnalyticsConsent(true))
 
 /**
  * `useNewsletterSignup` turns what Django answered an accepted request with
@@ -27,7 +32,7 @@ async function setup(topic?: MaybeRefOrGetter<number | undefined>) {
   let signup!: Awaited<ReturnType<typeof useNewsletterSignup>>
   await mountSuspended(defineComponent({
     async setup() {
-      signup = await useNewsletterSignup({ consentRequired: () => 'tick the box', topic })
+      signup = await useNewsletterSignup({ source: topic === undefined ? 'footer' : 'band', consentRequired: vi.fn(), topic })
       return () => null
     },
   }), { route: false })
@@ -38,6 +43,35 @@ describe('useNewsletterSignup', () => {
   beforeEach(() => {
     setTenant()
     setTenantFeatures({ newsletter: true })
+  })
+
+  it.each([
+    [undefined, 'footer'],
+    [7, 'band'],
+  ] as const)('reports only an accepted request for topic %s from %s', async (topic, source) => {
+    const signup = await setup(topic)
+    api.routes({ [NEWSLETTER_URL]: failWith(429, {}) })
+    await signup.subscribe(BODY)
+    expect(gtag).not.toHaveBeenCalled()
+
+    api.routes({ [NEWSLETTER_URL]: { status: 'pending_confirmation' } })
+    setAnalyticsConsent(false)
+    await signup.subscribe(BODY)
+    expect(gtag).not.toHaveBeenCalled()
+
+    setAnalyticsConsent(true)
+    await signup.subscribe(BODY)
+    expect(gtag.mock.calls).toEqual([['event', 'newsletter_subscribe', { source }]])
+  })
+
+  it('reports nothing when the account is subscribed already', async () => {
+    api.routes({ [NEWSLETTER_URL]: { detail: 'You are already subscribed.', status: 'already_subscribed' } })
+    setAnalyticsConsent(true)
+    const signup = await setup()
+    await signup.subscribe(BODY)
+    await flushPromises()
+    expect(signup.outcome.value).toBe('already_subscribed')
+    expect(gtag).not.toHaveBeenCalled()
   })
 
   it('has no outcome before a request', async () => {
@@ -178,15 +212,21 @@ describe('useSignupNewsletterOptIn', () => {
     let optIn!: Awaited<ReturnType<typeof useSignupNewsletterOptIn>>
     await mountSuspended(defineComponent({
       async setup() {
-        optIn = await useSignupNewsletterOptIn({ failureTitle: () => 'failed' })
+        optIn = await useSignupNewsletterOptIn({ source: 'signup', failureTitle: vi.fn() })
         return () => null
       },
     }), { route: false })
     const [, options] = useApiMock.mock.lastCall!
 
+    await optIn.subscribeIfAsked(BODY.email)
+    expect(gtag).not.toHaveBeenCalled()
     optIn.wants.value = true
     await optIn.subscribeIfAsked('visitor@example.com')
 
+    expect(gtag.mock.calls).toEqual([['event', 'newsletter_subscribe', { source: 'signup' }]])
+    api.routes({ [NEWSLETTER_URL]: failWith(429, {}) })
+    await optIn.subscribeIfAsked(BODY.email)
+    expect(gtag).toHaveBeenCalledOnce()
     expect([toValue(options.key), toValue(options.query)]).toEqual(['newsletter-availability', {}])
     expect(api.callsTo(NEWSLETTER_URL)[0]!.options.body).toEqual({ email: 'visitor@example.com', consent: true })
   })

@@ -155,12 +155,12 @@ describe('useAllAuthAuthentication', () => {
   })
 
   describe('login', () => {
-    it('reports the login to GA4 once allauth has signed the user in', async () => {
+    it('leaves login tracking to the auth plugin', async () => {
       respondWith(OK)
 
       await useAllAuthAuthentication().login({ email: 'shopper@example.com', password: 'secret' })
 
-      expect(ga4.trackLogin).toHaveBeenCalledExactlyOnceWith({ method: 'email' })
+      expect(ga4.trackLogin).not.toHaveBeenCalled()
     })
 
     it('does not report a login that still needs the second factor', async () => {
@@ -170,17 +170,6 @@ describe('useAllAuthAuthentication', () => {
 
       expect(ga4.trackLogin).not.toHaveBeenCalled()
       expect(hooks.onResponseError).toHaveBeenCalledWith(MFA_PENDING)
-    })
-
-    it('still signs the user in when GA4 throws', async () => {
-      respondWith(OK)
-      ga4.trackLogin.mockImplementationOnce(() => {
-        throw new Error('gtag missing')
-      })
-
-      await expect(useAllAuthAuthentication().login({ email: 'shopper@example.com', password: 'secret' }))
-        .resolves.toEqual(OK._data)
-      expect(hooks.onResponse).toHaveBeenCalledWith(OK)
     })
   })
 
@@ -243,14 +232,14 @@ describe('useAllAuthAuthentication', () => {
       consent.ids = []
     })
 
-    it('fires the registration events of every provider once the account exists', async () => {
+    it('fires the registration pixels and leaves GA4 to the auth plugin', async () => {
       respondWith(OK)
 
       await useAllAuthAuthentication().signup(credentials)
 
       expect(metaPixel.trackCompleteRegistration).toHaveBeenCalledExactlyOnceWith({ status: 'completed' }, { eventID: expect.any(String) })
       expect(tiktokPixel.trackCompleteRegistration).toHaveBeenCalledOnce()
-      expect(ga4.trackSignUp).toHaveBeenCalledExactlyOnceWith({ method: 'email' })
+      expect(ga4.trackSignUp).not.toHaveBeenCalled()
     })
 
     /**
@@ -264,7 +253,7 @@ describe('useAllAuthAuthentication', () => {
 
       expect(metaPixel.trackCompleteRegistration).toHaveBeenCalledExactlyOnceWith({ status: 'completed' }, { eventID: expect.any(String) })
       expect(tiktokPixel.trackCompleteRegistration).toHaveBeenCalledOnce()
-      expect(ga4.trackSignUp).toHaveBeenCalledExactlyOnceWith({ method: 'email' })
+      expect(ga4.trackSignUp).not.toHaveBeenCalled()
     })
 
     it('fires no registration event for a 401 that is not a created account', async () => {
