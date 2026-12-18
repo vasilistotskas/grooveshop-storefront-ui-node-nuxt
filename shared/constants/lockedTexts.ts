@@ -90,6 +90,11 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Consent wording',
   },
   {
+    namespace: component('Account/Provider/List'),
+    key: /^terms\./,
+    reason: 'Consent wording',
+  },
+  {
     namespace: component('Account/Signup/Form'),
     key: /^terms\./,
     reason: 'Consent wording',

@@ -21,6 +21,8 @@ describe('isLockedText', () => {
     ['the order terms notice', 'components/Checkout/TermsNotice', 'before'],
     ['the order terms notice in the webside tree', 'components/variants/webside/Checkout/TermsNotice', 'privacy'],
     ['the sign-up terms consent', 'components/Account/Signup/Form', 'terms.privacy'],
+    ['the social sign-in terms consent', 'components/Account/Provider/List', 'terms.before'],
+    ['the webside social sign-in privacy link', 'components/variants/webside/Account/Provider/List', 'terms.privacy'],
     ['the contact form data consent', 'components/ContactForm', 'consent'],
     ['a tenant contact panel data consent', 'components/PageSection/variants/ekfyseosfyteias/ContactPanel', 'panel.consent'],
   ])('locks %s', (_label, namespace, key) => {
