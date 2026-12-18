@@ -1,11 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { mountSuspended, mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
-import { defineComponent, h, reactive } from 'vue'
+import { defineComponent, effectScope, h, reactive } from 'vue'
 import { UForm } from '#components'
 import DeliveryAddress from '~/components/Checkout/DeliveryAddress.vue'
 import WebsideDeliveryAddress from '~/components/variants/webside/Checkout/DeliveryAddress.vue'
 import { makeCountry } from '~~/test/fixtures/country'
+import { makeRegion } from '~~/test/fixtures/shippingPolicy'
 import { trees } from '~~/test/helpers/trees'
 
 /**
@@ -19,6 +20,12 @@ import { trees } from '~~/test/helpers/trees'
  * trees gate the ACS address chip on Greece and on `acsEnabled` (a
  * tenant without an ACS contract only ever gets 503s from the proxy).
  */
+
+registerEndpoint('/api/texts/overrides', () => ({}))
+const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+mockNuxtImport('$api', () => api)
+mockNuxtImport('$fetch', () => api)
+mockNuxtImport('useRequestApi', () => () => api)
 
 const GREECE = makeCountry()
 /** A country without regions: the region field reads `hasRegions`. */
@@ -98,6 +105,41 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
   }
 
   describe('address fields', () => {
+    it('fills the region in checkout and carries its alpha into the order state', async () => {
+      const region = makeRegion()
+      clearNuxtData()
+      api.routes({
+        '/api/countries': { count: 1, results: [GREECE] },
+        '/api/regions': { count: 1, results: [region] },
+        '/api/pay-way': { count: 0, results: [] },
+        '/api/settings/public': { settings: {} },
+        '/api/shipping/options': [],
+      })
+      const scope = effectScope()
+      try {
+        const { formState, regionOptions } = await scope.run(() => useCheckoutForm())!
+        const wrapper = await mount({ formState, selectedCountry: GREECE, regionOptions: regionOptions.value })
+        await wrapper.get('input[autocomplete="postal-code"]').setValue(GREECE.postalCodeExample)
+        expect(formState.region).toBe(region.alpha)
+        expect(formState.regionId).toBe(region.alpha)
+        expect(wrapper.get('button[aria-haspopup="listbox"]').text()).toBe(region.translations.el?.name)
+      }
+      finally {
+        scope.stop()
+      }
+    })
+
+    it('opens a searchable region list', async () => {
+      const region = makeRegion()
+      const wrapper = await mount({
+        selectedCountry: GREECE,
+        regionOptions: [{ label: region.translations.el?.name, value: region.alpha }],
+      })
+      await wrapper.get('button[aria-haspopup="listbox"]').trigger('click')
+      await vi.waitFor(() => expect(document.querySelector('[data-slot="input"] input[aria-controls]')).toBeInstanceOf(HTMLInputElement))
+      wrapper.unmount()
+    })
+
     it('the street-number input is neither an address line nor a keypad', async () => {
       const wrapper = await mount()
 
@@ -152,7 +194,7 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
       })
 
       const regionLabel = wrapper.findAll('label').find(l => l.text() === t('form.region'))
-      const regionSelect = wrapper.find(`[role="combobox"]#${regionLabel!.attributes('for')}`)
+      const regionSelect = wrapper.find(`button[aria-haspopup="listbox"]#${regionLabel!.attributes('for')}`)
       expect(regionSelect.exists()).toBe(true)
       expect(regionSelect.attributes('disabled')).toBeUndefined()
     })
@@ -161,7 +203,7 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
       const wrapper = await mount({ selectedCountry: GREECE, regionOptions: [] })
 
       const regionLabel = wrapper.findAll('label').find(l => l.text() === t('form.region'))
-      expect(wrapper.find(`[role="combobox"]#${regionLabel!.attributes('for')}`).attributes()).toHaveProperty('disabled')
+      expect(wrapper.find(`button[aria-haspopup="listbox"]#${regionLabel!.attributes('for')}`).attributes()).toHaveProperty('disabled')
     })
 
     it('is not rendered at all for a country without regions', async () => {

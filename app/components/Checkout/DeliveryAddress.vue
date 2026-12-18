@@ -148,10 +148,9 @@ const canOfferSave = computed(() => loggedIn.value && props.mode !== 'saved')
         name="region"
         required
       >
-        <USelect
+        <RegionPicker
           v-model="formState.region"
           :items="regionOptions"
-          autocomplete="address-level1"
           size="lg"
           class="w-full"
           :disabled="!regionOptions.length"

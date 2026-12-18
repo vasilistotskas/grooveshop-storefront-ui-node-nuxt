@@ -2241,12 +2241,15 @@ exports[`webside design render > signed in > account settings 1`] = `
           </div>
           <!--v-if-->
         </div>
-        <div class="relative mt-1"><button id="ID" data-slot="base" class="relative group rounded-md inline-flex items-center disabled:cursor-not-allowed disabled:opacity-75 transition-colors px-2.5 py-1.5 text-base/5 gap-1.5 text-highlighted bg-default ring ring-inset ring-accented hover:bg-elevated disabled:bg-default outline-inverted/25 focus-visible:outline-3 focus-visible:ring-inverted pe-9 md:text-sm w-full" aria-invalid="false" role="combobox" type="button" aria-expanded="false" aria-required="false" aria-autocomplete="none" dir="ltr" data-state="closed">
-            <!--v-if--><span style="pointer-events: none;" data-slot="value" class="truncate pointer-events-none">Επέλεξε</span><span data-slot="trailing" class="absolute inset-y-0 end-0 flex items-center pe-2.5"><span class="iconify i-lucide:chevron-down shrink-0 text-dimmed size-5" aria-hidden="true" data-slot="trailingIcon"></span></span>
+        <div class="relative mt-1">
+          <!---->
+          <!----><button type="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-controls="select-menu-listbox-v-0-0-0-16" data-state="closed" aria-disabled="false" dir="ltr" id="ID" data-slot="base" class="relative group rounded-md inline-flex items-center disabled:cursor-not-allowed disabled:opacity-75 transition-colors px-2.5 py-1.5 text-base/5 gap-1.5 text-highlighted bg-default ring ring-inset ring-accented hover:bg-elevated disabled:bg-default outline-inverted/25 focus-visible:outline-3 focus-visible:ring-inverted pe-9 md:text-sm w-full" aria-invalid="false">
+            <!--v-if--><span data-slot="value" class="truncate pointer-events-none">Επέλεξε</span><span data-slot="trailing" class="absolute inset-y-0 end-0 flex items-center pe-2.5"><span class="iconify i-lucide:chevron-down shrink-0 text-dimmed size-5" aria-hidden="true" data-slot="trailingIcon"></span></span>
           </button>
           <!--teleport start-->
-          <!--teleport end--><select aria-hidden="true" tabindex="-1" style="position: absolute; border: 0px; width: 1px; height: 1px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; word-wrap: normal; top: -1px; left: -1px;" name="region" autocomplete="address-level1" value="choose">
-            <!--v-if-->
+          <!--teleport end-->
+          <!--v-if--><select name="region" autocomplete="address-level1" class="sr-only" tabindex="-1" aria-hidden="true">
+            <option value=""></option>
             <option disabled="" value="choose">Επέλεξε</option>
           </select>
           <!--v-if-->

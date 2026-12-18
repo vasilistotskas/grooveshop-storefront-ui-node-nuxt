@@ -215,6 +215,7 @@ watch(editingSavedAddress, markSavedAddressErrors, { flush: 'post' })
              regions). The address itself is the delivery step's: a
              pickup order is delivered to the point and takes none. -->
         <UFormField
+          v-if="countryOptions.length !== 1"
           :label="t('form.country')"
           name="country"
           required

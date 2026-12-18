@@ -178,14 +178,13 @@ const {
           name="region"
           required
         >
-          <USelect
+          <RegionPicker
             v-model="state.region"
             :aria-label="t('form.region')"
             icon="i-heroicons-map"
             :items="regionOptions"
             :placeholder="t('form.select_placeholder')"
             :disabled="!state.country"
-            autocomplete="address-level1"
             class="w-full"
           />
         </UFormField>

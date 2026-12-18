@@ -190,14 +190,11 @@ const label = computed(() => {
         :label="t('form.region')"
         name="region"
       >
-        <USelect
+        <RegionPicker
           v-model="state.region"
-          name="region"
-          autocomplete="address-level1"
           :items="regionOptions"
           color="neutral"
           class="w-full"
-          value-key="value"
         />
       </UFormField>
 

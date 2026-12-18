@@ -1,0 +1,10 @@
+kind: improved
+area: sales
+audience: admin
+feature: cart
+el:
+  title: Η περιοχή συμπληρώνεται από τον ταχυδρομικό κώδικα
+  body: Στην ολοκλήρωση αγοράς και στις διευθύνσεις του λογαριασμού, η περιοχή επιλέγεται μόνη της από τον ταχυδρομικό κώδικα και η λίστα έχει αναζήτηση. Ένα κατάστημα που στέλνει σε μία μόνο χώρα δεν ζητά πια χώρα στην ολοκλήρωση αγοράς.
+en:
+  title: The region fills in from the postcode
+  body: At checkout and in account addresses, the region is picked from the postcode and the list can be searched. A store that ships to one country no longer asks for the country at checkout.
