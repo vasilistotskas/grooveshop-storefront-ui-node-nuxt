@@ -1,3 +1,9 @@
+## [3.388.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.388.0...v3.388.1) (2026-12-18)
+
+### Bug Fixes
+
+* **storefront:** keep the server's page when a section's script fails to download ([#695](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/695)) ([e7ddebf](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/e7ddebfb4f3caca716e1e09815e318bcd3d30598))
+
 # [3.388.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.387.5...v3.388.0) (2026-12-18)
 
 ### Features
