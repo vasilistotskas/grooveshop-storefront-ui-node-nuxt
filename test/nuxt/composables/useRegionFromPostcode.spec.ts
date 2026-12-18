@@ -55,6 +55,29 @@ describe('useRegionFromPostcode', () => {
     expect(state.region).toBe('')
   })
 
+  it('takes an automatic choice back when the postcode names no single region', async () => {
+    const { state } = setup()
+    state.zipcode = '15124'
+    await nextTick()
+    expect(state.region).toBe(first.alpha)
+    state.zipcode = '17123'
+    await nextTick()
+    expect(state.region).toBe('')
+    state.zipcode = '54123'
+    await nextTick()
+    expect(state.region).toBe(second.alpha)
+  })
+
+  it('keeps a manual choice when the postcode names no single region', async () => {
+    const { state } = setup()
+    state.zipcode = '15124'
+    await nextTick()
+    state.region = second.alpha
+    state.zipcode = '17123'
+    await nextTick()
+    expect(state.region).toBe(second.alpha)
+  })
+
   it('waits for the selected country’s regions and replaces the profile placeholder', async () => {
     const { state, regions } = setup()
     state.region = defaultSelectOptionChoose
