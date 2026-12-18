@@ -1,3 +1,9 @@
+# [3.391.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.390.0...v3.391.0) (2026-12-18)
+
+### Features
+
+* **builder:** a band inside the article, before the heading nearest its middle ([#701](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/701)) ([a8b99dd](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a8b99dd40c62bb63c32b4fd4d079fb00b4e9a9eb)), references [#670](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/670)
+
 # [3.390.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.389.0...v3.390.0) (2026-12-18)
 
 ### Features
