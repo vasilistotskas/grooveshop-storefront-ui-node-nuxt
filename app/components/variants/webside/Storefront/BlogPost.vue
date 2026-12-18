@@ -29,6 +29,8 @@ await useLikedBlogPost(blogPostId)
 // the published 'blog-post' builder page. Fallback is EMPTY, so a store
 // without a layout renders the post as it always did.
 const { sections: bandSections } = await useBuilderPage('blog-post', { placement: 'below-content' })
+const { sections: middleSections } = await useBuilderPage('blog-post-middle', { placement: 'below-content' })
+const split = computed(() => middleSections.value.length ? splitBlogArticle(blogPostBody.value) : null)
 
 // An "updated" line only earns its place when the post really changed
 // after going live. `updatedAt` is set on every save, so a
@@ -347,8 +349,22 @@ onReactivated(async () => {
             <LazyWebsideBlogContent
               class="article-lg"
               hydrate-never
-              :html="blogPostBody"
+              :html="split?.before ?? blogPostBody"
             />
+            <template v-if="split">
+              <PageSectionRenderer
+                v-for="(section, position) in middleSections"
+                :key="section.id"
+                :section="section"
+                :position="position"
+                placement="below-content"
+              />
+              <LazyWebsideBlogContent
+                class="article-lg"
+                hydrate-never
+                :html="split.after"
+              />
+            </template>
             <div
               ref="articleEnd"
               aria-hidden="true"

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { anchorHeadings } from '~/utils/blogHeadings'
+import { anchorHeadings, splitBlogArticle } from '~/utils/blogHeadings'
 
 /**
  * The "On this page" list of a post: every `<h2>` and `<h3>` gets an id
@@ -65,5 +65,35 @@ describe('anchorHeadings', () => {
     const { links } = anchorHeadings('<h2>\n  Δύο\n  γραμμές\n</h2>')
 
     expect(links[0]!.text).toBe('Δύο γραμμές')
+  })
+})
+
+describe('splitBlogArticle', () => {
+  it('keeps the exact markup on both sides of the nearest of three headings', () => {
+    const before = '<p>Intro<br></p><h2>A</h2><img src="a">'
+    const after = '<h2 id="section-2">B</h2><p>Body</p><h2>C</h2>'
+    expect(splitBlogArticle(before + after)).toEqual({ before, after })
+  })
+
+  it('uses character offsets even when the last heading is closest', () => {
+    const before = '<h2>A</h2><h2>B</h2>'
+    const after = '<h2>C</h2><p>The longest section in this article.</p>'
+    expect(splitBlogArticle(before + after)).toEqual({ before, after })
+  })
+
+  it('never splits at a paragraph or lower heading', () => {
+    expect(splitBlogArticle('<p>A</p><h3>B</h3><p>C</p>')).toBeNull()
+  })
+
+  it('keeps a leading heading with its body', () => {
+    expect(splitBlogArticle('  <h2>First</h2><p>Text</p>')).toBeNull()
+  })
+
+  it('refuses a nested nearest heading even with another heading available', () => {
+    expect(splitBlogArticle('<p>A</p><h2>B</h2><div><h2>C</h2><p>Text</p></div>')).toBeNull()
+  })
+
+  it('requires content after the split', () => {
+    expect(splitBlogArticle('<p>Text</p><h2></h2>')).toBeNull()
   })
 })

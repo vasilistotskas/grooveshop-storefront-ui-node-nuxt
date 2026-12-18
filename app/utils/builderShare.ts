@@ -1,16 +1,16 @@
 /**
  * The storefront body that draws each page type with a route of its own
  * (`STATIC_LAYOUT_ROUTES`), so a share-preview link shows a page in the very
- * component the store serves it with, in the store's design. `blog-post` is
- * the bands under every article; the editor's preview draws it on the blog
- * index, and so does a share link. Typed on the page types, so a new static
- * page type cannot be added without saying how a link draws it.
+ * component the store serves it with, in the store's design. Both article
+ * templates use the blog index for previews and share links. The map
+ * must cover every static page type.
  */
 const SHARE_BODIES = {
   'home': 'home',
   'products': 'products',
   'blog': 'blog',
   'blog-post': 'blog',
+  'blog-post-middle': 'blog',
   'contact': 'contact',
   'feedback': 'feedback',
   'withdrawal': 'withdrawal',

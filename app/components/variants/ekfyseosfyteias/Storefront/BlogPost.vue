@@ -28,6 +28,10 @@ const {
   relatedPosts,
 } = await useBlogPostPage({ articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
 
+const { sections: bandSections } = await useBuilderPage('blog-post', { placement: 'below-content' })
+const { sections: middleSections } = await useBuilderPage('blog-post-middle', { placement: 'below-content' })
+const split = computed(() => middleSections.value.length ? splitBlogArticle(blogPostBody.value) : null)
+
 onReactivated(async () => {
   await refresh()
 })
@@ -150,8 +154,21 @@ const CARD_FOCUS = `
         <!-- Static HTML: hydrated never. -->
         <LazyVariantsEkfyseosfyteiasBlogProse
           hydrate-never
-          :html="blogPostBody"
+          :html="split?.before ?? blogPostBody"
         />
+        <template v-if="split">
+          <PageSectionRenderer
+            v-for="(section, position) in middleSections"
+            :key="section.id"
+            :section="section"
+            :position="position"
+            placement="below-content"
+          />
+          <LazyVariantsEkfyseosfyteiasBlogProse
+            hydrate-never
+            :html="split.after"
+          />
+        </template>
         <div
           ref="articleEnd"
           aria-hidden="true"
@@ -222,6 +239,21 @@ const CARD_FOCUS = `
       </div>
     </nav>
   </article>
+  <div
+    v-if="blogPost && bandSections.length"
+    class="
+      mx-auto grid max-w-[1280px] gap-6 px-6
+      md:gap-10
+    "
+  >
+    <PageSectionRenderer
+      v-for="(section, position) in bandSections"
+      :key="section.id"
+      :section="section"
+      :position="position"
+      placement="below-content"
+    />
+  </div>
 </template>
 
 <i18n lang="yaml">

@@ -5,6 +5,7 @@ import { flushPromises } from '@vue/test-utils'
 import { injectHead } from '#imports'
 import BlogPost from '~/components/Storefront/BlogPost.vue'
 import WebsideBlogPost from '~/components/variants/webside/Storefront/BlogPost.vue'
+import FyteiaBlogPost from '~/components/variants/ekfyseosfyteias/Storefront/BlogPost.vue'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { createViewportMock } from '~~/test/helpers/intersection'
@@ -560,5 +561,48 @@ describe.each([
       [{ contentName: 'Οδηγός άνοιξης', contentCategory: 'Οδηγοί', contentIds: ['7'] }],
     ])
     wrapper.unmount()
+  })
+})
+
+describe.each([
+  ['default', BlogPost, '.blog-article'],
+  ['webside', WebsideBlogPost, '.article-lg'],
+  ['ekfyseosfyteias', FyteiaBlogPost, '.fy-prose'],
+] as const)('BlogPost article bands (%s)', (schemaName, Component, prose) => {
+  async function render(withMiddle: boolean) {
+    clearNuxtData()
+    clearCursorState()
+    setTenant({ schemaName, blogEnabled: true })
+    setTenantFeatures({ blog: true })
+    const body = '<h2>First</h2><p>Opening</p><h2>Second</h2><p>Closing</p>'
+    const band = (content: string) => makeBuilderSection({ componentType: 'rich_text', props: { content } })
+    api.routes({
+      '/api/blog/posts/7': { ...POST, translations: { el: { ...POST.translations.el, body } } },
+      '/api/blog/categories/2': POST.category,
+      '/api/builder/pages/blog-post-middle': { page: makeBuilderPage({ sections: withMiddle ? [band('Middle')] : [] }) },
+      '/api/builder/pages/blog-post': { page: makeBuilderPage({ sections: [band('End')] }) },
+      '/api/*': { count: 0, next: null, previous: null, results: [] },
+    })
+    const wrapper = await mountSuspended(Component, { route: false })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('draws the middle band between the two halves and the end band below', async () => {
+    const wrapper = await render(true)
+    await vi.waitFor(() => {
+      expect(wrapper.findAll(`${prose}, .article.max-w-none`).map(node => node.text()))
+        .toEqual(['FirstOpening', 'Middle', 'SecondClosing', 'End'])
+    })
+    expect(wrapper.findAll(`${prose} h2`).map(node => node.element.id))
+      .toEqual(schemaName === 'default' ? ['section-1', 'section-2'] : ['', ''])
+    expect(wrapper.get(`${prose} + [aria-hidden="true"]`).element.previousElementSibling?.textContent).toBe('SecondClosing')
+  })
+
+  it('keeps one body when there are no middle sections', async () => {
+    const wrapper = await render(false)
+    await vi.waitFor(() => {
+      expect(wrapper.findAll(prose).map(node => node.text())).toEqual(['FirstOpeningSecondClosing'])
+    })
   })
 })

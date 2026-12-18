@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: blog
+guide: /admin/content/page-builder
+el:
+  title: Ενότητες μέσα στα άρθρα
+  body: Στο Page Builder μπορείτε να προσθέσετε ενότητες πριν από την επικεφαλίδα H2 που βρίσκεται πιο κοντά στη μέση κάθε άρθρου. Αν δεν υπάρχει H2 ή αν η επικεφαλίδα βρίσκεται μέσα σε άλλο στοιχείο ή λείπει περιεχόμενο από τη μία πλευρά, το άρθρο μένει ενιαίο.
+en:
+  title: Add sections inside articles
+  body: In the Page Builder, you can add sections before the H2 heading nearest the middle of each article. If there is no H2, the heading is nested or either side has no content, the article stays in one piece.

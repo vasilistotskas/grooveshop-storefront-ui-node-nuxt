@@ -27,6 +27,7 @@ await useLikedBlogPost(blogPostId)
 // the published 'blog-post' builder page. Fallback is EMPTY, so a store
 // without a layout renders the post as it always did.
 const { sections: bandSections } = await useBuilderPage('blog-post', { placement: 'below-content' })
+const { sections: middleSections } = await useBuilderPage('blog-post-middle', { placement: 'below-content' })
 
 // An "updated" line only earns its place when the post really changed
 // after going live. `updatedAt` is set on every save, so a
@@ -116,6 +117,7 @@ useHead({
 
 // The headings get anchors, and the table of contents links to them.
 const article = computed(() => anchorHeadings(blogPostBody.value))
+const split = computed(() => middleSections.value.length ? splitBlogArticle(article.value.html) : null)
 
 // Home is the crumb's own. The category links to its page, and the post
 // is the current page — the last crumb always is (PageBreadcrumb), so
@@ -376,8 +378,21 @@ onReactivated(async () => {
           <!-- Static HTML: hydrated never. -->
           <LazyBlogArticle
             hydrate-never
-            :html="article.html"
+            :html="split?.before ?? article.html"
           />
+          <template v-if="split">
+            <PageSectionRenderer
+              v-for="(section, position) in middleSections"
+              :key="section.id"
+              :section="section"
+              :position="position"
+              placement="below-content"
+            />
+            <LazyBlogArticle
+              hydrate-never
+              :html="split.after"
+            />
+          </template>
           <div
             ref="articleEnd"
             aria-hidden="true"

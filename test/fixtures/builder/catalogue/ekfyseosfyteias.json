@@ -1,5 +1,5 @@
 {
-  "hash": "bbb90868332e8f21",
+  "hash": "5b978b366be42e2e",
   "blocks": [
     {
       "type": "alert",
@@ -6797,6 +6797,7 @@
     "about",
     "blog",
     "blog-post",
+    "blog-post-middle",
     "contact",
     "feedback",
     "home",
@@ -6813,6 +6814,7 @@
     "auth",
     "blog",
     "blog-post",
+    "blog-post-middle",
     "cart",
     "chat",
     "checkout",

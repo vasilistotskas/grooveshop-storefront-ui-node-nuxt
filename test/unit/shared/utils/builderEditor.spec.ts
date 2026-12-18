@@ -86,6 +86,7 @@ describe('builderDocumentPath', () => {
   it.each([
     ['template:home', '/'],
     ['template:products', '/products'],
+    ['template:blog-post-middle', '/blog'],
     ['template:about', '/about'],
     ['page:summer-sale', '/summer-sale'],
     ['template:unknown-type', undefined],
@@ -97,7 +98,7 @@ describe('builderDocumentPath', () => {
 })
 
 describe('builderDocumentAt', () => {
-  const keys = ['group:header', 'template:home', 'template:blog', 'template:blog-post', 'template:about', 'page:summer-sale', 'page:about']
+  const keys = ['group:header', 'template:home', 'template:blog', 'template:blog-post', 'template:blog-post-middle', 'template:about', 'page:summer-sale', 'page:about']
 
   it.each([
     ['/', 'template:home'],

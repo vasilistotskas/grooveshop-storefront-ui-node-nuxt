@@ -146,7 +146,7 @@ describe('buildBlockCatalogue', () => {
       const { reservedSegments } = buildBlockCatalogue([])
 
       expect(reservedSegments).toEqual(reservedSegments.toSorted())
-      expect(reservedSegments).toEqual(expect.arrayContaining(['cart', 'api', 'mcp', 'el', 'en', 'home', 'blog-post', 'what-is-microlearning']))
+      expect(reservedSegments).toEqual(expect.arrayContaining(['cart', 'api', 'mcp', 'el', 'en', 'home', 'blog-post', 'blog-post-middle', 'what-is-microlearning']))
     })
 
     it('changes when the reserved segments do', () => {
@@ -227,7 +227,7 @@ describe('buildBlockCatalogue', () => {
 
   describe('templates', () => {
     it('lists the page types of the static routes, sorted: a layout of one is a template, any other a custom page', () => {
-      expect(buildBlockCatalogue([]).templates).toEqual(['about', 'blog', 'blog-post', 'contact', 'feedback', 'home', 'products', 'vision', 'what-is-microlearning', 'why-microlearning', 'withdrawal'])
+      expect(buildBlockCatalogue([]).templates).toEqual(['about', 'blog', 'blog-post', 'blog-post-middle', 'contact', 'feedback', 'home', 'products', 'vision', 'what-is-microlearning', 'why-microlearning', 'withdrawal'])
     })
 
     it('is a top-level field, and the template kind keeps only its root settings; it is part of the hash', () => {

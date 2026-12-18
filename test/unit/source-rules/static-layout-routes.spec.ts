@@ -103,6 +103,15 @@ describe('static routes and the custom pages beside them', () => {
     expect(isCustomPageSlug(segment)).toBe(false)
   })
 
+  it('draws both article templates in every post design', () => {
+    const posts = vueFiles(COMPONENTS).filter(file => appLabel(file).endsWith('/Storefront/BlogPost.vue'))
+    expect(posts.length).toBeGreaterThanOrEqual(3)
+    for (const file of posts) {
+      expect(rendered.filter(entry => entry.file === file).map(entry => entry.pageType).sort())
+        .toEqual(['blog-post', 'blog-post-middle'])
+    }
+  })
+
   it('names every page type a static page renders, and no other', () => {
     const unknown = rendered
       .filter(({ pageType }) => !Object.hasOwn(STATIC_LAYOUT_ROUTES, pageType))
