@@ -157,13 +157,20 @@ const CARD_FOCUS = `
           :html="split?.before ?? blogPostBody"
         />
         <template v-if="split">
-          <PageSectionRenderer
-            v-for="(section, position) in middleSections"
-            :key="section.id"
-            :section="section"
-            :position="position"
-            placement="below-content"
-          />
+          <div
+            class="
+              grid gap-6
+              md:gap-10
+            "
+          >
+            <PageSectionRenderer
+              v-for="(section, position) in middleSections"
+              :key="section.id"
+              :section="section"
+              :position="position"
+              placement="below-content"
+            />
+          </div>
           <LazyVariantsEkfyseosfyteiasBlogProse
             hydrate-never
             :html="split.after"
@@ -241,18 +248,22 @@ const CARD_FOCUS = `
   </article>
   <div
     v-if="blogPost && bandSections.length"
-    class="
-      mx-auto grid max-w-[1280px] gap-6 px-6
-      md:gap-10
-    "
+    class="bg-(--fy-ground) py-[clamp(48px,6vw,80px)] text-(--fy-text)"
   >
-    <PageSectionRenderer
-      v-for="(section, position) in bandSections"
-      :key="section.id"
-      :section="section"
-      :position="position"
-      placement="below-content"
-    />
+    <div
+      class="
+        mx-auto grid max-w-[1280px] gap-6 px-6
+        md:gap-10
+      "
+    >
+      <PageSectionRenderer
+        v-for="(section, position) in bandSections"
+        :key="section.id"
+        :section="section"
+        :position="position"
+        placement="below-content"
+      />
+    </div>
   </div>
 </template>
 

@@ -53,10 +53,11 @@ export function splitBlogArticle(html: string): { before: string, after: string 
   let balanced = false
 
   for (const match of html.matchAll(MARKUP_TOKEN)) {
-    const [, closing, name] = match
+    const [, closing, name, attributes = ''] = match
     if (!name) continue
     const tag = name.toLowerCase()
-    if (VOID_ELEMENTS.has(tag)) continue
+    // `<x/>` opens and closes at once, as `hasVisibleContent` reads it
+    if (VOID_ELEMENTS.has(tag) || (!closing && attributes.trimEnd().endsWith('/'))) continue
     if (closing) {
       if (open.pop() !== tag) return null
       continue

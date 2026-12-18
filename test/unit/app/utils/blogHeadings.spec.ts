@@ -93,6 +93,12 @@ describe('splitBlogArticle', () => {
     expect(splitBlogArticle('<p>A</p><h2>B</h2><div><h2>C</h2><p>Text</p></div>')).toBeNull()
   })
 
+  it('reads a self-closed element as opened and closed at once', () => {
+    const before = '<p>Intro text here</p>'
+    const after = '<h2>Mid</h2><p>After <svg><path d="M0"/></svg></p>'
+    expect(splitBlogArticle(before + after)).toEqual({ before, after })
+  })
+
   it('requires content after the split', () => {
     expect(splitBlogArticle('<p>Text</p><h2></h2>')).toBeNull()
   })

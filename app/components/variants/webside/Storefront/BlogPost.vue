@@ -352,13 +352,20 @@ onReactivated(async () => {
               :html="split?.before ?? blogPostBody"
             />
             <template v-if="split">
-              <PageSectionRenderer
-                v-for="(section, position) in middleSections"
-                :key="section.id"
-                :section="section"
-                :position="position"
-                placement="below-content"
-              />
+              <div
+                class="
+                  grid gap-6
+                  md:gap-10
+                "
+              >
+                <PageSectionRenderer
+                  v-for="(section, position) in middleSections"
+                  :key="section.id"
+                  :section="section"
+                  :position="position"
+                  placement="below-content"
+                />
+              </div>
               <LazyWebsideBlogContent
                 class="article-lg"
                 hydrate-never
