@@ -205,3 +205,5 @@ permissions:
 # `${NODE_OPTIONS:- }` keeps what the environment already sets, such as
 # the network-family timeout CI's Build and the Dockerfile give.
 nodeOptions: '${NODE_OPTIONS:- } --max-old-space-size=8192'
+minimumReleaseAgeExclude:
+  - vue-router@5.7.5
