@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, nextTick, reactive, ref } from 'vue'
+import { getQuery } from 'h3'
 import * as z from 'zod'
 import StepPersonalInfo from '~/components/Checkout/StepPersonalInfo.vue'
 import WebsideStepPersonalInfo from '~/components/variants/webside/Checkout/StepPersonalInfo.vue'
@@ -42,7 +43,15 @@ const CYPRUS = makeCountry({
   sortOrder: 2,
   translations: { el: { name: 'Κύπρος' }, en: { name: 'Cyprus' } },
 })
-registerEndpoint('/api/countries', () => ({ count: 2, results: [GREECE, CYPRUS] }))
+registerEndpoint('/api/texts/overrides', () => ({}))
+registerEndpoint('/api/countries', (event) => {
+  const results = getQuery(event).shippable ? [CYPRUS] : [GREECE, CYPRUS]
+  return { count: results.length, results }
+})
+registerEndpoint('/api/regions', () => ({ count: 0, results: [] }))
+registerEndpoint('/api/pay-way', () => ({ count: 0, results: [] }))
+registerEndpoint('/api/shipping/options', () => [])
+registerEndpoint('/api/settings/public', () => ({ settings: {} }))
 
 // The bootstrap plugin chain calls useUserSession too, so the mock
 // carries its whole surface.
@@ -93,7 +102,7 @@ function makeProps(overrides: Record<string, unknown> = {}) {
   return {
     formState: makeFormState(),
     schema: null,
-    countryOptions: [{ label: 'Ελλάδα', value: 'GR' }],
+    countryOptions: [GREECE, CYPRUS].map(country => ({ label: country.translations.el?.name, value: country.alpha2 })),
     mode: 'new' as const,
     ...overrides,
   }
@@ -113,8 +122,35 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
   const mount = (overrides: Record<string, unknown> = {}, stubs: Record<string, boolean> = {}) =>
     mountSuspended(C, { route: false, props: makeProps(overrides), global: { stubs } })
 
+  it('omits the sole shipping country but sends it with the order', async () => {
+    clearNuxtData()
+    let checkout!: Awaited<ReturnType<typeof useCheckoutForm>>
+    const Page = defineComponent({
+      async setup() {
+        checkout = await useCheckoutForm()
+        return () => h(C, makeProps({ formState: checkout.formState, countryOptions: checkout.countryOptions.value }))
+      },
+    })
+    const wrapper = await mountSuspended(Page, { route: false })
+    const { formState, countryOptions, selectedCountry } = checkout
+
+    expect(countryOptions.value.map(option => option.value)).toEqual([CYPRUS.alpha2])
+    expect(hasField(wrapper, 'country')).toBe(false)
+    expect(wrapper.findAll('label').map(label => label.text())).not.toContain(t('form.country'))
+    expect(formState.country).toBe(CYPRUS.alpha2)
+    expect(buildOrderCreateBody(formState, {
+      selectedCountry: selectedCountry.value,
+      loyaltyDiscount: null,
+      giftCards: [],
+      meta: null,
+      ga4: null,
+      googleAds: null,
+      attribution: null,
+    }).countryId).toBe(CYPRUS.alpha2)
+  })
+
   // #767: nothing of the address is asked before the delivery is chosen.
-  it('asks for the country and no address', async () => {
+  it('asks for the country when two are offered and no address', async () => {
     const wrapper = await mount()
 
     expect(wrapper.find('select[autocomplete="country"]').exists()).toBe(true)

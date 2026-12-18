@@ -178,7 +178,7 @@ watch(() => props.serverErrors, applyServerErrors)
           <!-- The country the order goes to: it sets the delivery
                options (and, for a home delivery, the postcode format
                and the regions). -->
-          <UFormField :label="t('form.country')" name="country" required>
+          <UFormField v-if="countryOptions.length !== 1" :label="t('form.country')" name="country" required>
             <USelect
               v-model="formState.country"
               autocomplete="country"
