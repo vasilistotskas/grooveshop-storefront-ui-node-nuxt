@@ -117,18 +117,21 @@ describe('auth plugin', () => {
       data: { ...SIGNED_IN.data, methods: [{ method: 'socialaccount', at: 1, provider: 'google', uid: '123' }] },
       meta: { ...SIGNED_IN.meta, signed_up: true },
     }
+    // An e-mail sign-up: its answer is a pending verification without
+    // `signed_up` (enumeration protection keeps it identical for a taken
+    // address); the verification, the session's first signed-in answer, has it.
     const pending = {
       ...SIGNED_OUT,
       data: { flows: [{ id: 'verify_email', is_pending: true }] },
-      meta: { ...SIGNED_OUT.meta, signed_up: true },
     }
+    const verified = { ...SIGNED_IN, meta: { ...SIGNED_IN.meta, signed_up: true } }
 
     beforeEach(() => setAnalyticsConsent(true))
 
     it.each([
       [google, 'sign_up', 'google'],
       [SIGNED_IN, 'login', 'email'],
-      [pending, 'sign_up', 'email'],
+      [verified, 'sign_up', 'email'],
     ] as const)('reports %j once as %s', async (answer, event, method) => {
       const change = await install()
       await change(answer)
@@ -136,14 +139,21 @@ describe('auth plugin', () => {
       expect(gtag.mock.calls).toEqual([['event', event, { method }]])
     })
 
+    it('reports nothing on an answer that is not signed in, whatever its meta says', async () => {
+      const change = await install()
+      await change(pending)
+      await change({ ...pending, meta: { ...pending.meta, signed_up: true } })
+      expect(gtag).not.toHaveBeenCalled()
+    })
+
     it('checks consent at the time of each answer', async () => {
       const change = await install()
       setAnalyticsConsent(false)
-      await change(pending)
-      await change(SIGNED_IN)
+      await change(verified)
+      await change(SIGNED_OUT)
       expect(gtag).not.toHaveBeenCalled()
       setAnalyticsConsent(true)
-      await change({ ...pending })
+      await change({ ...verified })
       expect(gtag.mock.calls).toEqual([['event', 'sign_up', { method: 'email' }]])
     })
 

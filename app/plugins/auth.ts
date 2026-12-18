@@ -58,10 +58,13 @@ export default defineNuxtPlugin({
       const newEvent = determineAuthChangeEvent(newAuthState, previousAuthState.value)
       previousAuthState.value = newAuthState
 
-      // A signup awaiting verification has no login transition. Mark the
+      // Django says `signed_up` once, on the first signed-in answer of the
+      // session that made the account (an e-mail sign-up's verification, a
+      // provider sign-in), never on the sign-up answer itself, which
+      // enumeration protection keeps identical for a taken address. Mark the
       // answer even without consent so replaying it cannot backfill a hit.
-      const signedUp = (newAuthState.status === 200 || newAuthState.status === 401)
-        && newAuthState.meta && 'signed_up' in newAuthState.meta && newAuthState.meta.signed_up === true
+      const signedUp = newAuthState.status === 200
+        && 'signed_up' in newAuthState.meta && newAuthState.meta.signed_up === true
       if (import.meta.client && (signedUp ? !reportedSignups.has(newAuthState) : newEvent === AuthChangeEvent.LOGGED_IN)) {
         if (signedUp) reportedSignups.add(newAuthState)
         try {

@@ -120,7 +120,7 @@ export type AllAuthBaseAuthenticationMeta = {
 export type AllAuthAuthenticationMeta = AllAuthBaseAuthenticationMeta & {
   is_authenticated: boolean | null
   /**
-     * Present when this request created the account.
+     * Present once, on the first signed-in answer of the session that created the account.
      */
   signed_up?: true
 }
