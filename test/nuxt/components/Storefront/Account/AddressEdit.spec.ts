@@ -193,10 +193,7 @@ describe.each(trees(EditAddressPage, WebsideEditAddressPage))('$tree address edi
 
       expect(regionRequests.at(-1)).toBe('CY')
       expect(regionSelect(wrapper).element.value).toBe('')
-      // The dropdown's items, as the select is handed them: its hidden
-      // native <select> only lists the options it has seen selected.
-      const region = wrapper.findAllComponents({ name: 'USelect' }).find(select => select.props('autocomplete') === 'address-level1')!
-      await vi.waitFor(() => expect(region.props('items')).toEqual([{ label: 'Λευκωσία', value: 'CY-01' }]))
+      await vi.waitFor(() => expect(Array.from(regionSelect(wrapper).element.options, option => option.value)).toEqual(['', 'CY-01']))
       // One request per country: the reactive query refetches by itself,
       // and a manual fetch beside it asked twice.
       expect(regionRequests).toEqual(['GR', 'CY'])

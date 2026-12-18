@@ -249,6 +249,8 @@ export async function useSettingsForm(options: {
     }
   }
 
+  useRegionFromPostcode(state, () => formCountry.value, () => regions.value?.results)
+
   const regionOptions = computed(() => {
     const options = regions.value?.results?.map((region) => {
       const regionName = extractTranslated(region, 'name', locale.value)

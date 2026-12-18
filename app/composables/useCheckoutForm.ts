@@ -127,6 +127,7 @@ export async function useCheckoutForm() {
   const selectedCountry = computed(() =>
     countries.value?.results?.find(c => c.alpha2 === formState.country))
   const postcodeExample = computed(() => selectedCountry.value?.postalCodeExample || '')
+  const resetRegionFill = useRegionFromPostcode(formState, () => selectedCountry.value, () => regions.value?.results)
 
   // useRequestFetch forwards the incoming host during SSR. fetchRegions
   // is awaited in the SSR init path below, and a bare $fetch there
@@ -219,6 +220,7 @@ export async function useCheckoutForm() {
    */
   const applyAddressToFormState = (address: UserAddressDetail) => {
     Object.assign(formState, savedAddressFields(address))
+    resetRegionFill()
     if (user.value?.email && !formState.email) {
       formState.email = user.value.email
     }

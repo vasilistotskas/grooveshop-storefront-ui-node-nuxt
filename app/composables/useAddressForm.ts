@@ -145,6 +145,8 @@ export async function useAddressForm(options: {
   // The countries the store delivers to at home, listed first in the phone picker.
   const shippableCountryCodes = computed(() => countryOptions.value.map(option => option.value))
 
+  useRegionFromPostcode(state, () => selectedCountry(state.country), () => regions.value?.results)
+
   const regionOptions = computed(() => {
     return (
       regions.value?.results?.map(region => ({
