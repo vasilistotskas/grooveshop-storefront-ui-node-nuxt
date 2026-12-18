@@ -29,14 +29,14 @@ afterEach(() => {
   setAnalyticsConsent(false)
 })
 
-const grid = () => mountSuspended(Renderer, {
+const grid = (heading = 'Προσφορές') => mountSuspended(Renderer, {
   route: false,
   props: {
     section: makeBuilderSection({
       id: 'grid-42',
       componentType: 'products_grid',
       props: {
-        heading: 'Προσφορές',
+        heading,
         products: {
           status: 'ok',
           items: [7, 8].map(id => makeProductCard({ id })),
@@ -87,12 +87,22 @@ it('views the indexed list once at half visibility after consent', async () => {
   wrapper.unmount()
 })
 
+it('names a section without a heading by its kind, in every language', async () => {
+  const wrapper = await grid('')
+  await vi.waitFor(() => expect(wrapper.findAll('li h3')).toHaveLength(2))
+  await wrapper.findAll('li h3')[1]!.trigger('click', { ctrlKey: true })
+  expect(gtag.mock.calls).toEqual([['event', 'select_item', { item_list_id: 'grid-42', item_list_name: 'newest', items: [second] }]])
+  wrapper.unmount()
+})
+
 it('views a list taller than two screens once it covers half the screen', async () => {
   const wrapper = await grid()
   await vi.waitFor(() => expect(wrapper.find('section').exists()).toBe(true))
   const section = wrapper.get('section').element
   await nextTick()
   viewport.place(section, { element: 2400, visible: 399, screen: 800 })
+  // The first report teaches the list its share: half the screen of a list three screens tall.
+  await vi.waitFor(() => expect(viewport.observedAt(1 / 6)).toContain(section))
   expect(gtag.mock.calls).toEqual([])
   viewport.place(section, { element: 2400, visible: 400, screen: 800 })
   expect(gtag.mock.calls).toEqual([['event', 'view_item_list', { ...list, items: [first, second] }]])
@@ -123,6 +133,31 @@ it('views each page of a list that stays mounted, indexed from its place in the 
     ['event', 'view_item_list', { ...products2, items: [card(7, 0), card(8, 1)] }],
     ['event', 'view_item_list', { ...products2, items: [card(9, 2), card(10, 3)] }],
     ['event', 'select_item', { ...products2, items: [card(10, 3)] }],
+  ])
+  wrapper.unmount()
+})
+
+it('keeps the shown page\'s places while the next page loads', async () => {
+  const products = ref([makeProductCard({ id: 7 })])
+  const offset = ref(0)
+  const results = defineComponent({
+    setup() {
+      const select = useItemListTracking(() => 'products', () => 'Products', () => products.value, () => offset.value)
+      return () => h('ol', { ref: 'listElement', onClick: () => select(0) })
+    },
+  })
+  const wrapper = await mountSuspended(results, { route: false })
+  offset.value = 12
+  await nextTick()
+  await wrapper.get('ol').trigger('click')
+  products.value = [makeProductCard({ id: 9 })]
+  await nextTick()
+  await wrapper.get('ol').trigger('click')
+  const list = { item_list_id: 'products', item_list_name: 'Products' }
+  const card = (id: number, index: number) => ({ item_id: String(id), item_name: `Προϊόν ${id}`, price: 62, quantity: 1, index })
+  expect(gtag.mock.calls).toEqual([
+    ['event', 'select_item', { ...list, items: [card(7, 0)] }],
+    ['event', 'select_item', { ...list, items: [card(9, 12)] }],
   ])
   wrapper.unmount()
 })

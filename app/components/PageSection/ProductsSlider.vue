@@ -62,7 +62,8 @@ const seeAll = computed(() => {
   })
 })
 
-useItemListTracking(() => undefined, () => label.value, () => props.products.items, () => 0)
+// The store's own heading, else the rail's kind: a translated fallback would split one list by language.
+useItemListTracking(() => undefined, () => props.heading || kind.value, () => props.products.items, () => 0)
 </script>
 
 <template>

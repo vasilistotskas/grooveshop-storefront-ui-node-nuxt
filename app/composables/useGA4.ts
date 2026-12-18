@@ -197,19 +197,8 @@ export function useGA4() {
   }
 }
 
-/** Seen: half of the element is on screen, or half of the screen is the element when it is bigger than the screen (a long product list never shows half of itself). */
+/** GA4's reading of "seen": half of the creative or list is on screen. */
 const SEEN_SHARE = 0.5
-/** The ratios the observer reports at. A list many screens long only crosses small ones. */
-const VISIBILITY_STEPS = Array.from({ length: 101 }, (_, step) => step / 100)
-
-function area(rect: { width: number, height: number }) {
-  return rect.width * rect.height
-}
-
-function seen(entry: IntersectionObserverEntry) {
-  const screen = entry.rootBounds ?? { width: window.innerWidth, height: window.innerHeight }
-  return area(entry.intersectionRect) >= SEEN_SHARE * Math.min(area(entry.boundingClientRect), area(screen))
-}
 
 /** Start observing on consent, including content already on screen. Ignore stale deliveries. */
 export function useGA4Visibility(
@@ -221,9 +210,46 @@ export function useGA4Visibility(
   const active = computed(() => canTrack.value ? targets() : [])
   useIntersectionObserver(active, (entries) => {
     for (const entry of entries) {
-      if (entry.isIntersecting && seen(entry) && entry.target instanceof HTMLElement && active.value.includes(entry.target)) {
+      if (entry.isIntersecting && entry.intersectionRatio >= SEEN_SHARE && entry.target instanceof HTMLElement && active.value.includes(entry.target)) {
         view(entry.target)
       }
     }
-  }, { threshold: VISIBILITY_STEPS })
+  }, { threshold: SEEN_SHARE })
+}
+
+/**
+ * The share of a list that must be on screen: half of it, or as much of it as fills half the
+ * screen when it is taller than the screen (a 12-card listing on a phone never shows half of itself).
+ */
+function listSeenShare(entry: IntersectionObserverEntry) {
+  const list = entry.boundingClientRect.height
+  const screen = entry.rootBounds?.height ?? window.innerHeight
+  return list > screen ? SEEN_SHARE * screen / list : SEEN_SHARE
+}
+
+/**
+ * `useGA4Visibility` for one list. The observer is told only when a threshold is crossed, so its
+ * threshold is the list's own share, learnt from each report: a list whose size or screen changed
+ * is observed again at its new share.
+ */
+export function useGA4ListVisibility(
+  canTrack: Readonly<Ref<boolean>>,
+  target: () => HTMLElement | undefined,
+  view: () => void,
+) {
+  if (import.meta.server) return
+  const element = computed(() => canTrack.value ? target() : undefined)
+  const share = ref(SEEN_SHARE)
+  watch([element, share], ([list, at], _, onCleanup) => {
+    if (!list) return
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1)
+      if (!entry || element.value !== list) return
+      const needed = listSeenShare(entry)
+      if (entry.isIntersecting && entry.intersectionRatio >= needed) view()
+      else share.value = needed
+    }, { threshold: [0, at] })
+    observer.observe(list)
+    onCleanup(() => observer.disconnect())
+  }, { immediate: true, flush: 'post' })
 }

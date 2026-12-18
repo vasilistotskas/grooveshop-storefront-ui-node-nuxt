@@ -1,7 +1,7 @@
 /**
  * An `IntersectionObserver` a spec scrolls by hand. Like the browser's, a new
  * observer is told where its target is (after `observe`, asynchronously),
- * and every observer of a target is told when that changes.
+ * and an observer is told of a move only when it crosses one of its thresholds.
  *
  * `vi.stubGlobal('IntersectionObserver', viewport.Observer)` in a
  * `beforeEach`, and `viewport.reset()` beside it.
@@ -24,13 +24,15 @@ export function createViewportMock() {
 
   class Observer {
     readonly targets = new Set<Element>()
+    /** Per target, how many thresholds its last report had reached (the browser's threshold index). */
+    private readonly reached = new Map<Element, number>()
 
     constructor(private readonly callback: IntersectionObserverCallback, readonly options?: IntersectionObserverInit) {}
 
     observe(target: Element) {
       this.targets.add(target)
       observers.add(this)
-      queueMicrotask(() => this.report(target))
+      queueMicrotask(() => this.report(target, true))
     }
 
     unobserve(target: Element) {
@@ -42,14 +44,18 @@ export function createViewportMock() {
       observers.delete(this)
     }
 
-    report(target: Element) {
+    report(target: Element, first = false) {
       if (!this.targets.has(target)) return
       const placement = onScreen.get(target)
+      const ratio = placement ? placement.visible / placement.element : 0
+      const reached = placement ? [this.options?.threshold ?? 0].flat().filter(threshold => ratio >= threshold).length : 0
+      if (!first && this.reached.get(target) === reached) return
+      this.reached.set(target, reached)
       this.callback(
         [{
           target,
           isIntersecting: !!placement,
-          intersectionRatio: placement ? placement.visible / placement.element : 0,
+          intersectionRatio: ratio,
           boundingClientRect: rect(placement?.element ?? 1),
           intersectionRect: rect(placement?.visible ?? 0),
           rootBounds: rect(placement?.screen ?? 1),

@@ -116,6 +116,23 @@ it.each(['default', 'webside'])('tracks each %s slide separately and selects the
   wrapper.unmount()
 })
 
+it('views a banner taller than the screen only once half of it is on screen', async () => {
+  const wrapper = await mountSuspended(SectionsShell, {
+    route: false,
+    props: { sections: [makeBuilderSection({ id: 'hero', componentType: 'hero_banner', props: { heading: 'Χειμώνας' } })] },
+  })
+  await vi.waitFor(() => expect(wrapper.find('h1, h2').exists()).toBe(true))
+  const section = wrapper.get('h1, h2').element.closest('section')!
+  await nextTick()
+  viewport.place(section, { element: 1600, visible: 799, screen: 800 })
+  expect(gtag.mock.calls).toEqual([])
+  viewport.place(section, { element: 1600, visible: 800, screen: 800 })
+  expect(gtag.mock.calls).toEqual([
+    ['event', 'view_promotion', { promotion_id: 'hero', promotion_name: 'Χειμώνας', creative_name: 'Χειμώνας', creative_slot: '0' }],
+  ])
+  wrapper.unmount()
+})
+
 it('uses the block title for linked webside artwork without its own description', async () => {
   setTenant({ schemaName: 'webside', storeName: 'Store' })
   const wrapper = await mountSuspended(Renderer, {
