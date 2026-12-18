@@ -1,3 +1,9 @@
+# [3.390.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.389.0...v3.390.0) (2026-12-18)
+
+### Features
+
+* **checkout:** the region fills in from the postcode ([#697](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/697)) ([d1d9975](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d1d9975e77e261558c4421c70dda8ed098e7a1f2))
+
 # [3.389.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.388.1...v3.389.0) (2026-12-18)
 
 ### Features
