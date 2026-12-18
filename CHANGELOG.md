@@ -1,3 +1,9 @@
+# [3.392.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.391.0...v3.392.0) (2026-12-18)
+
+### Features
+
+* **analytics:** sign-up, sign-in and newsletter events for every method ([#698](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/698)) ([bf1133e](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/bf1133e5f8ba0bdcd0d8c4e7118774e6f093581c))
+
 # [3.391.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.390.0...v3.391.0) (2026-12-18)
 
 ### Features
