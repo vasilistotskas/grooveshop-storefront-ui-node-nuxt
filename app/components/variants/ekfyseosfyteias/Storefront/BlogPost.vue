@@ -59,6 +59,23 @@ const related = computed(() => {
     : undefined
 })
 
+const shareOptions = computed(() => ({
+  title: blogPostTitle.value,
+  text: blogPostSubtitle.value || '',
+  url: import.meta.client ? window.location.href : '',
+}))
+
+const { share, isSupported } = useShare(shareOptions)
+
+const startShare = async () => {
+  try {
+    await share()
+  }
+  catch (error) {
+    log.error({ action: 'share:failed', error })
+  }
+}
+
 const CARD_FOCUS = `
   focus-visible:outline-3 focus-visible:outline-offset-3
   focus-visible:outline-(color:--fy-focus)
@@ -119,6 +136,30 @@ const CARD_FOCUS = `
         >
           {{ blogPostSubtitle }}
         </p>
+        <ClientOnly>
+          <UButton
+            v-if="isSupported"
+            :title="t('share')"
+            :aria-label="t('share')"
+            size="md"
+            icon="i-lucide-share-2"
+            square
+            color="neutral"
+            variant="outline"
+            @click="startShare"
+          />
+          <ShareLinks
+            v-else
+            :title="shareOptions.title"
+            :url="shareOptions.url"
+            size="md"
+            variant="outline"
+          />
+
+          <template #fallback>
+            <USkeleton class="size-9 rounded-md" />
+          </template>
+        </ClientOnly>
       </div>
 
       <ImgWithFallback

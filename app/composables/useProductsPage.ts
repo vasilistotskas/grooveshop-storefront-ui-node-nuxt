@@ -82,7 +82,7 @@ export async function useProductCategoryPage(categoryId: string | undefined, t: 
   // Before the first await, like every composable here: it reads Pinia
   // stores (see useBlogPostPage).
   const { declare, canonicalUrl } = useDocumentLocales()
-  const { sanitize } = useHtmlContent()
+  const { sanitizeArticle } = useHtmlContent()
 
   // Started before the category is awaited: it needs only the id, and a
   // request a composable starts after an await has no component instance,
@@ -189,7 +189,7 @@ export async function useProductCategoryPage(categoryId: string | undefined, t: 
   // it wrote; `categoryDescription` is the plain text of the head.
   // An editor saves an emptied field as `<p></p>`, which draws nothing.
   const richText = (field: 'description' | 'footerText') => {
-    const html = sanitize(extractTranslated(category.value, field, locale.value))
+    const html = sanitizeArticle(extractTranslated(category.value, field, locale.value))
     return hasVisibleContent(html) ? html : ''
   }
   const categoryIntro = computed(() => richText('description'))

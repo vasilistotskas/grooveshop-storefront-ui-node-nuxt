@@ -1,11 +1,8 @@
 <script lang="ts" setup>
 import type { NavigationMenuItem } from '@nuxt/ui'
 
-const cartStore = useCartStore()
-const { cleanCartState, refreshCart } = cartStore
-
 const { user, loggedIn } = useUserSession()
-const { deleteSession } = useAllAuthAuthentication()
+const { signOut } = useSignOut()
 const route = useRoute()
 const { t } = useStoreI18n('components/variants/webside/Page/Navbar')
 const tenantStore = useTenantStore()
@@ -220,22 +217,6 @@ const barItems = computed(() => withDropdownToggles(withCurrentPage(navItems.val
   open: openSection.value,
 }))
 
-const onClickLogout = async () => {
-  if (!routeName.value) return
-  if (isRouteProtected(String(routeName.value)))
-    await navigateTo(localePath('index'))
-
-  await cleanCartState()
-
-  try {
-    await deleteSession({ explicit: true })
-    await refreshCart()
-  }
-  catch (error) {
-    log.error({ action: 'auth:logout', error })
-  }
-}
-
 const items = computed(() => [
   [
     {
@@ -261,7 +242,7 @@ const items = computed(() => [
     {
       label: t('logout'),
       icon: 'i-heroicons-arrow-left-on-rectangle',
-      onSelect: async () => await onClickLogout(),
+      onSelect: () => signOut(),
     },
   ],
 ])

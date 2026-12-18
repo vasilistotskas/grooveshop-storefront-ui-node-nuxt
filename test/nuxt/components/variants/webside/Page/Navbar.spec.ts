@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import { DOMWrapper, flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import type { NavigationMenuItem } from '@nuxt/ui'
+import { makeUserDetails } from '~~/test/fixtures/user'
+import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
 import type { NavLink } from '~~/shared/types/navigation'
 import type { CategoryMenuEntry } from '~/composables/useCategoryMenu'
 import type { BlogCategoryMenuEntry } from '~/composables/useBlogCategoryMenu'
@@ -16,7 +17,7 @@ import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
  * catalogue, so a store with the catalogue off links to a 404 otherwise.
  * Its markup is pinned by `design-render.spec.ts`.
  */
-const { state } = vi.hoisted(() => ({ state: { header: null as NavLink[] | null } }))
+const { state } = vi.hoisted(() => ({ state: { member: false, header: null as NavLink[] | null } }))
 mockNuxtImport('useNavigation', () => () => ({
   headerItems: computed(() => state.header),
   footerColumns: computed(() => null),
@@ -33,8 +34,8 @@ mockNuxtImport('useBlogCategoryMenu', () => () => ({
   hasBlogCategories: computed(() => topics.value.length > 0),
 }))
 mockNuxtImport('useUserSession', () => () => ({
-  loggedIn: ref(false),
-  user: ref(null),
+  loggedIn: ref(state.member),
+  user: ref(state.member ? makeUserDetails() : null),
   session: ref({}),
   ready: ref(true),
   fetch: () => Promise.resolve(),
@@ -552,4 +553,23 @@ describe('webside Page/Navbar links follow the gated pages', () => {
 
     expect([link.attributes('target'), link.attributes('rel')]).toEqual(['_blank', 'noopener noreferrer'])
   })
+})
+
+const { api, add, log, checkSignOut } = await vi.hoisted(async () =>
+  (await import('~~/test/helpers/signOut')).signOutMocks())
+mockNuxtImport('$api', () => api)
+mockNuxtImport('useToast', () => () => ({ add }))
+mockNuxtImport('log', () => log)
+
+it.each([401, 500])('handles the sign-out response %i through the shared flow', async (status) => {
+  await checkSignOut(status, async () => {
+    state.member = true
+    const wrapper = await mountSuspended(Navbar, { route: '/', global: { stubs: { UserAvatar: true } } })
+    state.member = false
+    const items = wrapper.getComponent({ name: 'UDropdownMenu' }).props('items') as DropdownMenuItem[][]
+    await items.flat().find(item => item.label === useNuxtApp().$i18n.t('logout'))!.onSelect!(new Event('select'))
+    await flushPromises()
+    wrapper.unmount()
+  })
+  expect(useState('auth:userInitiatedLogout').value).toBe(status === 401)
 })

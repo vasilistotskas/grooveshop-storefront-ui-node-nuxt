@@ -19,7 +19,7 @@ export async function useBlogAuthorPage(options: {
   const ogImageOf = useOgImage()
   const tenantStore = useTenantStore()
   const { blogAuthorUrl } = useUrls()
-  const { sanitize } = useHtmlContent()
+  const { sanitizeArticle } = useHtmlContent()
   const { declare, canonicalUrl } = useDocumentLocales()
 
   const paginationType = PaginationTypeEnum.PAGE_NUMBER
@@ -77,7 +77,7 @@ export async function useBlogAuthorPage(options: {
   // The bio is rich text (a Django `RichTextField`, like a post body):
   // sanitised for the page, reduced to plain text for meta and schema.org.
   const authorBioHtml = computed(() =>
-    sanitize(extractTranslated(author.value, 'bio', locale.value)),
+    sanitizeArticle(extractTranslated(author.value, 'bio', locale.value)),
   )
   const authorBioText = computed(() => htmlToPlainText(authorBioHtml.value))
 

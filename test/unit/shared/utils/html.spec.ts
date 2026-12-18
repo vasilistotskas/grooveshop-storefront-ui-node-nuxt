@@ -18,6 +18,7 @@ const OPTIONS = {
   mediaStreamBaseUrl: 'https://assets.example.gr/media_stream-image',
   externalLinksNewTab: false,
   storeHosts: ['example.gr', 'api.example.gr', 'assets.example.gr', 'static.example.gr'],
+  imageZoomLabel: null,
 }
 
 /** The text a reader gets from sanitised HTML. */
@@ -801,5 +802,36 @@ describe('transformHtmlImages', () => {
     for (const tag of [external, svg, data, optimized]) {
       expect(transformHtmlImages(tag, config)).toBe(tag)
     }
+  })
+})
+
+describe('sanitizeRichHtml: images that open large', () => {
+  const zoomLabel = (alt: string) => (alt ? `Μεγέθυνση εικόνας: ${alt}` : 'Μεγέθυνση εικόνας')
+  const images = (html: string, imageZoomLabel: ((alt: string) => string) | null) => {
+    const root = new Window().document.createElement('div')
+    root.innerHTML = sanitizeRichHtml(html, { ...OPTIONS, imageZoomLabel })
+    return [...root.querySelectorAll('img')].map(image => ({
+      src: image.getAttribute('src'),
+      tabindex: image.getAttribute('tabindex'),
+      role: image.getAttribute('role'),
+      haspopup: image.getAttribute('aria-haspopup'),
+      label: image.getAttribute('aria-label'),
+    }))
+  }
+  const HTML = '<p><img src="/media/a.png" alt=" Ο κήπος "><img src="/media/b.png"></p>'
+    + '<a href="/x"><img src="/media/c.png" alt="linked"></a><img alt="no source">'
+
+  it('makes each unlinked image with a source a named button that opens a dialog', () => {
+    expect(images(HTML, zoomLabel)).toEqual([
+      { src: '/media/a.png', tabindex: '0', role: 'button', haspopup: 'dialog', label: 'Μεγέθυνση εικόνας: Ο κήπος' },
+      { src: '/media/b.png', tabindex: '0', role: 'button', haspopup: 'dialog', label: 'Μεγέθυνση εικόνας' },
+      { src: '/media/c.png', tabindex: null, role: null, haspopup: null, label: null },
+      { src: null, tabindex: null, role: null, haspopup: null, label: null },
+    ])
+  })
+
+  it('leaves every image as it is without a label', () => {
+    expect(images(HTML, null).map(({ tabindex, role, haspopup, label }) => [tabindex, role, haspopup, label]))
+      .toEqual(Array.from({ length: 4 }, () => [null, null, null, null]))
   })
 })

@@ -3,6 +3,7 @@ import {
   buildMediaStreamImageUrl,
   extractMediaStreamPath,
   mediaStreamBaseUrl,
+  mediaStreamSourcePath,
   MEDIA_STREAM_AVIF_QUALITY,
   SEARCH_IMAGE_VARIANT,
 } from '~~/shared/utils/mediaStream'
@@ -94,5 +95,18 @@ describe('SEARCH_IMAGE_VARIANT', () => {
   it('matches the catalogue feeds\' image variant', () => {
     expect(buildMediaStreamImageUrl(BASE, 'media/acme/uploads/x.jpg', SEARCH_IMAGE_VARIANT))
       .toBe(`${BASE}/media/acme/uploads/x.jpg/1000/1000/contain/center/FFFFFF/5/85.jpeg`)
+  })
+})
+
+describe('mediaStreamSourcePath', () => {
+  it('reads back the image path a rendition URL was built from', () => {
+    const path = '/media/blog/Διάγραμμα ροής.png'
+    expect(mediaStreamSourcePath(buildMediaStreamImageUrl(BASE, path, VARIANT), BASE))
+      .toBe('/media/blog/%CE%94%CE%B9%CE%AC%CE%B3%CF%81%CE%B1%CE%BC%CE%BC%CE%B1%20%CF%81%CE%BF%CE%AE%CF%82.png')
+  })
+
+  it('answers nothing for a URL that is not a rendition on that base', () => {
+    expect(mediaStreamSourcePath('https://elsewhere.test/media/blog/chart.png', BASE)).toBeUndefined()
+    expect(mediaStreamSourcePath(`${BASE}/440/247/cover/attention/transparent/0/80.webp`, BASE)).toBeUndefined()
   })
 })

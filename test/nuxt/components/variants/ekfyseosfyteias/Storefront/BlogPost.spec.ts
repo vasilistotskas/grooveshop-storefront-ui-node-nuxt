@@ -13,7 +13,7 @@ import { createViewportMock } from '~~/test/helpers/intersection'
  * platform post's (`useBlogPostPage`, covered with it); what is worth
  * pinning here is the drawing: the trail, the title and the lead, the
  * body, and the sage band at the foot with the way back and the related
- * activity. No comments, likes or share controls.
+ * activity, and the share controls every store's post has. No comments or likes.
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
@@ -22,6 +22,8 @@ mockNuxtImport('useRequestApi', () => () => api)
 
 const { trackBlogRead } = vi.hoisted(() => ({ trackBlogRead: vi.fn() }))
 mockNuxtImport('useMetaPixel', () => () => ({ trackBlogRead }))
+const sharing = vi.hoisted(() => ({ supported: false, share: vi.fn() }))
+mockNuxtImport('useShare', () => () => ({ isSupported: sharing.supported, share: sharing.share }))
 const viewport = createViewportMock()
 
 const { route } = vi.hoisted(() => ({ route: { params: { id: '7', slug: 'to-rozo-chorafi' } } }))
@@ -182,10 +184,30 @@ describe('ekfyseosfyteias Storefront/BlogPost', () => {
     expect(links.map(link => link.attributes('href'))).toEqual(['/blog'])
   })
 
-  it('has no like, comment or share controls', async () => {
+  it('has no like or comment controls: its one button is the native share', async () => {
+    sharing.supported = true
     const wrapper = await mountPost()
 
-    expect(wrapper.findAll('button')).toHaveLength(0)
+    expect(wrapper.findAll('button').map(button => button.attributes('title'))).toEqual([useNuxtApp().$i18n.t('share')])
+  })
+
+  it('offers the two share links only without native sharing', async () => {
+    const links = 'a[href^="https://wa.me/"], a[href^="viber://"]'
+    for (const supported of [true, false]) {
+      sharing.supported = supported
+      const wrapper = await mountPost()
+      const native = wrapper.findAll('button').filter(button => button.attributes('title') === useNuxtApp().$i18n.t('share'))
+      expect(native).toHaveLength(supported ? 1 : 0)
+      if (supported) {
+        await native[0]!.trigger('click')
+      }
+      expect(sharing.share).toHaveBeenCalledOnce()
+      const text = encodeURIComponent(`${POST.translations.el.title} ${window.location.href}`)
+      expect(wrapper.findAll(links).map(link => link.attributes('href'))).toEqual(supported
+        ? []
+        : [`https://wa.me/?text=${text}`, `viber://forward?text=${text}`])
+      wrapper.unmount()
+    }
   })
 
   describe('the read event', () => {

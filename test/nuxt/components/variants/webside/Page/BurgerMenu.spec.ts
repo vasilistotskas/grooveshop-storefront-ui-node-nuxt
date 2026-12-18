@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
 import type { Ref } from 'vue'
-import { DOMWrapper } from '@vue/test-utils'
+import { DOMWrapper, flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import type { NavLink } from '~~/shared/types/navigation'
 import type { CategoryMenuEntry } from '~/composables/useCategoryMenu'
@@ -330,4 +330,22 @@ describe('webside Page/BurgerMenu', () => {
 
     expect(short).toEqual([])
   })
+})
+
+const { api, add, log, checkSignOut } = await vi.hoisted(async () =>
+  (await import('~~/test/helpers/signOut')).signOutMocks())
+mockNuxtImport('$api', () => api)
+mockNuxtImport('useToast', () => () => ({ add }))
+mockNuxtImport('log', () => log)
+
+it.each([401, 500])('handles the sign-out response %i through the shared flow', async (status) => {
+  await checkSignOut(status, async () => {
+    session.loggedIn.value = true
+    session.user.value = makeUserDetails()
+    const wrapper = await openMenu()
+    await dialog().findAll('button').find(button => button.text() === t('logout'))!.trigger('click')
+    await flushPromises()
+    wrapper.unmount()
+  })
+  expect(useState('auth:userInitiatedLogout').value).toBe(status === 401)
 })

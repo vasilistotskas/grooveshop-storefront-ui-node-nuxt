@@ -18,12 +18,9 @@ const route = useRoute()
 const { loggedIn, user } = useUserSession()
 const userStore = useUserStore()
 const { account } = storeToRefs(userStore)
-const cartStore = useCartStore()
-const { cleanCartState, refreshCart } = cartStore
 const { menus: accountMenus } = useAccountMenus()
-const { deleteSession } = useAllAuthAuthentication()
+const { signOut } = useSignOut()
 const { isModalActive: isCookieModalActive } = useCookieControl()
-const { $routeBaseName } = useNuxtApp()
 const tenantStore = useTenantStore()
 
 // Gift-card purchase page discoverability, matching the desktop navbar.
@@ -122,20 +119,7 @@ const accountAccordionItems = computed(() => [
 
 const onClickLogout = async () => {
   open.value = false
-  const routeName = $routeBaseName(route)
-
-  if (routeName && isRouteProtected(String(routeName)))
-    await navigateTo(localePath('index'))
-
-  await cleanCartState()
-
-  try {
-    await deleteSession({ explicit: true })
-    await refreshCart()
-  }
-  catch (error) {
-    log.error({ action: 'auth:logout', error })
-  }
+  await signOut()
 }
 
 const loginTo = computed(() => localePath(signIn.value))

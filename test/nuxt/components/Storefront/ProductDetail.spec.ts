@@ -15,6 +15,11 @@ import { makeCategory } from '~~/test/fixtures/productFilters'
 import { setTenant, setTenantFeatures, setTenantPreferences } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { inlineCopy, inlineT } from '~~/test/helpers/inlineCopy'
+import productSource from '~/components/Storefront/ProductDetail.vue?raw'
+import { componentTexts } from '~~/test/helpers/componentTexts'
+
+const sharing = vi.hoisted(() => ({ supported: false, share: vi.fn() }))
+mockNuxtImport('useShare', () => () => ({ isSupported: sharing.supported, share: sharing.share }))
 
 // The wholesale price is hydrated on the client for a signed-in business
 // customer (useB2BPricing's own spec covers how); here it is what the
@@ -97,7 +102,8 @@ describe.each([
     setTenant()
     const empty = { count: 0, next: null, previous: null, results: [] }
     api.routes({
-      '/api/products/123': makeProduct({ id: 123 }),
+      // The product page reads the product's own record, which has its ratings too.
+      '/api/products/123': { ...makeProduct({ id: 123 }), ratingDistribution: [] },
       '/api/products/123/images': [],
       '/api/products/categories/all': [],
       '/api/products/123/recommendations': NO_SUGGESTIONS,
@@ -105,6 +111,44 @@ describe.each([
       '/api/shipping/policy': [],
       '/api/*': empty,
     })
+  })
+
+  it('offers the two share links only without native sharing', async () => {
+    const label = componentTexts(_tree === 'default' ? productSource : websideProductDetailSource, 'ProductDetail.vue').t('share')
+    const links = 'a[href^="https://wa.me/"], a[href^="viber://"]'
+    for (const supported of [true, false]) {
+      sharing.supported = supported
+      const wrapper = await mountSuspended(Component, { route: false })
+      await flushPromises()
+      const native = wrapper.findAll('button').filter(button => button.text() === label)
+      expect(native).toHaveLength(supported ? 1 : 0)
+      if (supported) {
+        await native[0]!.trigger('click')
+      }
+      expect(sharing.share).toHaveBeenCalledOnce()
+      const text = encodeURIComponent(`${makeProduct({ id: 123 }).translations.el?.name} ${window.location.origin + '/products/123/product-123'}`)
+      expect(wrapper.findAll(links).map(link => link.attributes('href'))).toEqual(supported
+        ? []
+        : [`https://wa.me/?text=${text}`, `viber://forward?text=${text}`])
+      wrapper.unmount()
+    }
+  })
+
+  it('shares the page in the language it is read in', async () => {
+    sharing.supported = false
+    // A store that serves English, read in it.
+    setTenant({ availableLocales: ['el', 'en'] })
+    const { locale } = useNuxtApp().$i18n
+    locale.value = 'en'
+    try {
+      const wrapper = await mountSuspended(Component, { route: false })
+      await flushPromises()
+      const hrefs = wrapper.findAll('a[href^="https://wa.me/"], a[href^="viber://"]').map(link => decodeURIComponent(link.attributes('href')!))
+      expect(hrefs.map(href => href.endsWith(` ${window.location.origin}/en/products/123/product-123`))).toEqual([true, true])
+    }
+    finally {
+      locale.value = 'el'
+    }
   })
 
   it('posts one view for the product in the route', async () => {
@@ -1099,7 +1143,8 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail p
     clearNuxtData(['shipping-policy', 'shipping:free-shipping-info', 'shipping:product:123', 'footer-pay-ways', 'store-settings'])
     const empty = { count: 0, next: null, previous: null, results: [] }
     api.routes({
-      '/api/products/123': makeProduct({ id: 123 }),
+      // The product page reads the product's own record, which has its ratings too.
+      '/api/products/123': { ...makeProduct({ id: 123 }), ratingDistribution: [] },
       '/api/products/123/images': [],
       '/api/products/categories/all': [],
       '/api/products/123/recommendations': NO_SUGGESTIONS,

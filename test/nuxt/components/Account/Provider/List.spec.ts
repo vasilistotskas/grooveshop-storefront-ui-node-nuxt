@@ -3,6 +3,9 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import ProviderList from '~/components/Account/Provider/List.vue'
 import WebsideProviderList from '~/components/variants/webside/Account/Provider/List.vue'
+import defaultSource from '~/components/Account/Provider/List.vue?raw'
+import websideSource from '~/components/variants/webside/Account/Provider/List.vue?raw'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 import type { AllAuthProvider } from '~~/shared/openapi-allauth/types.gen'
 import { makeAllAuthConfig, makeSocialProvider } from '~~/test/fixtures/allauth'
 import { trees } from '~~/test/helpers/trees'
@@ -20,6 +23,9 @@ const { providerRedirect, browserProviderRedirect } = vi.hoisted(() => ({
 }))
 mockNuxtImport('useAllAuthAuthentication', () => () => ({ providerRedirect, browserProviderRedirect }))
 
+const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+mockNuxtImport('useRequestApi', () => () => api)
+
 const GOOGLE = makeSocialProvider()
 const GITHUB = makeSocialProvider({ id: 'github', name: 'GitHub', client_id: 'github-client-id', flows: ['provider_redirect'] })
 const UNUSABLE = makeSocialProvider({ id: 'facebook', name: 'Facebook', client_id: '' })
@@ -28,7 +34,7 @@ function offer(...providers: AllAuthProvider[]) {
   useAuthStore().config = makeAllAuthConfig({ socialaccount: { providers } }).data
 }
 
-describe.each(trees(ProviderList, WebsideProviderList))('$tree Account/Provider/List', ({ C }) => {
+describe.each(trees(ProviderList, WebsideProviderList))('$tree Account/Provider/List', ({ C, tree }) => {
   async function mountList() {
     const wrapper = await mountSuspended(C, { route: false })
     await flushPromises()
@@ -37,6 +43,24 @@ describe.each(trees(ProviderList, WebsideProviderList))('$tree Account/Provider/
 
   beforeEach(() => {
     offer(GOOGLE, GITHUB, UNUSABLE)
+  })
+
+  it('links the terms and privacy notice below the buttons only while a provider is usable', async () => {
+    const wrapper = await mountList()
+    const notice = wrapper.get('ul + p')
+    const { t } = componentTexts(tree === 'default' ? defaultSource : websideSource, 'List.vue')
+    const localePath = useLocalePath()
+
+    expect(notice.text()).toBe(['before', 'terms', 'middle', 'privacy', 'after']
+      .map(key => t(`terms.${key}`)).join(''))
+    expect(notice.findAll('a').map(link => [link.text(), link.attributes('href'), link.attributes('target')])).toEqual([
+      [t('terms.terms'), localePath('terms-of-use'), '_blank'],
+      [t('terms.privacy'), localePath('privacy-policy'), '_blank'],
+    ])
+
+    offer(UNUSABLE)
+    await flushPromises()
+    expect(wrapper.findAll('ul, p')).toHaveLength(0)
   })
 
   it('draws a button for each provider that can sign someone in, and none for one without credentials', async () => {

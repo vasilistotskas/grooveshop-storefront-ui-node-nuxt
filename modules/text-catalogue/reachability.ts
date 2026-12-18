@@ -17,6 +17,9 @@ import { componentName } from './componentName.ts'
  * `app/utils/componentRegistry.ts`: page-builder sections
  * `<type>@<schema>`, and the elements any section may hold, which every
  * design draws). Their ROOTS are read from the registries' source,
+ * beside the app shell, the pages, the layouts and every component a
+ * plugin under `app/plugins/` imports (a plugin runs in every store,
+ * whatever its design),
  * so a registered variant is a root of its schema and of no other, and
  * the walk follows every component reference from there: template tags,
  * `<component :is="'Name'">`, `resolveComponent('Name')`, and `.vue`
@@ -286,6 +289,30 @@ function readRegistries(appDir: string): Registries {
   return { chromeDefaults, pageDefaults, partDefaults, chromeVariants, pageVariants, partVariants, sectionBase, sectionVariants, elements, designLayouts: layouts }
 }
 
+/** The `.vue` files the plugins under `app/plugins/` import, statically or lazily. */
+function pluginComponents(appDir: string): string[] {
+  const found: string[] = []
+  const visit = (dir: string) => {
+    if (!existsSync(dir)) return
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        visit(path)
+        continue
+      }
+      if (!entry.name.endsWith('.ts')) continue
+      const program = parseModule(readFileSync(path, 'utf8'))
+      for (const node of nodesIn(program, n => n.type === 'ImportDeclaration' || (n.type === 'CallExpression' && isNode(n.callee) && n.callee.type === 'Import'))) {
+        const specifier = importSource(node)
+        if (specifier === undefined) throw new Error(`${relative(appDir, path)}: an import() of a computed path; the walk cannot place it`)
+        if (specifier.endsWith('.vue')) found.push(resolveVue(specifier, path, appDir))
+      }
+    }
+  }
+  visit(join(appDir, 'plugins'))
+  return found
+}
+
 function* vueFilesUnder(dir: string): Generator<string> {
   if (!existsSync(dir)) return
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
@@ -432,6 +459,7 @@ export function reachableFiles(source: ReachabilitySource): Map<string, Readonly
     join(appDir, 'app.vue'),
     join(appDir, 'error.vue'),
     ...vueFilesUnder(join(appDir, 'pages')),
+    ...pluginComponents(appDir),
   ].filter(file => existsSync(file))
 
   const layoutFiles = (designed: boolean) =>

@@ -5,12 +5,12 @@ const props = defineProps<{
 
 const { t } = useStoreI18n('components/Product/DescriptionPanel')
 
-const { sanitize } = useHtmlContent()
+const { sanitizeArticle } = useHtmlContent()
 
 // Shares the blog body's sanitiser: product descriptions are the
 // same admin-authored TinyMCE HTML and had the same silent
 // iframe-stripping bug.
-const sanitizedHtml = computed(() => sanitize(props.html))
+const sanitizedHtml = computed(() => sanitizeArticle(props.html))
 
 const hasHtml = computed(() => sanitizedHtml.value.trim().length > 0)
 </script>

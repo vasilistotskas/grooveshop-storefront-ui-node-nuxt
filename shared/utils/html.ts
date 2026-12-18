@@ -70,6 +70,12 @@ export interface RichHtmlOptions {
   externalLinksNewTab: boolean
   /** The store's own hosts (``TenantConfig`` domains); a link to one keeps the editor's choice. */
   storeHosts: readonly string[]
+  /**
+   * The accessible name of an image the visitor can open large, from its
+   * alt text, in the page's language; ``null`` where no image opens
+   * (``markZoomableImages``). Supplied by ``useHtmlContent()``.
+   */
+  imageZoomLabel: ((alt: string) => string) | null
 }
 
 /** YouTube's poster, the 480x360 frame every video has, as it fills a facade. */
@@ -160,6 +166,29 @@ function replaceEmbeds(root: PurifiedElement, options: RichHtmlOptions): void {
     if (src) frame.replaceWith(buildEmbedFacade(frame, src, options))
   }
 }
+
+/**
+ * Make every image the visitor can open large a button of its own: in the
+ * tab order, named from its alt text, announced as opening a dialog. The
+ * markup is static and never hydrated, so the keyboard reaches it only
+ * through these attributes; ``app/plugins/article-image.client.ts`` opens
+ * the images that carry ``aria-haspopup="dialog"`` (``ZOOMABLE_IMAGE``) on a
+ * click, Enter or Space. An image inside a link follows the link.
+ */
+function markZoomableImages(root: PurifiedElement, options: RichHtmlOptions): void {
+  const label = options.imageZoomLabel
+  if (!label) return
+  for (const image of root.querySelectorAll('img')) {
+    if (!image.getAttribute('src') || image.closest('a')) continue
+    image.setAttribute('tabindex', '0')
+    image.setAttribute('role', 'button')
+    image.setAttribute('aria-haspopup', 'dialog')
+    image.setAttribute('aria-label', label(image.getAttribute('alt')?.trim() ?? ''))
+  }
+}
+
+/** An image ``markZoomableImages`` made a button that opens it large. */
+export const ZOOMABLE_IMAGE = 'img[aria-haspopup="dialog"]'
 
 /**
  * Inline declarations a body may not keep: the typeface (``font-family``
@@ -432,6 +461,7 @@ export function sanitizeRichHtml(
   cleanAnchors(body)
   setLinkTargets(body, options)
   replaceEmbeds(body, options)
+  markZoomableImages(body, options)
   return body.innerHTML
 }
 

@@ -17,9 +17,9 @@ const props = defineProps<{
   surface?: 'default' | 'muted'
 }>()
 
-const { sanitize } = useHtmlContent()
+const { sanitizeArticle } = useHtmlContent()
 
-const sanitizedContent = computed(() => sanitize(props.content))
+const sanitizedContent = computed(() => sanitizeArticle(props.content))
 </script>
 
 <template>

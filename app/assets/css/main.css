@@ -909,7 +909,7 @@ button:disabled:active,
    h6 14px). Left alone they would render SMALLER than 20px body copy
    here, so they are pulled up to keep the hierarchy monotonic. */
 .article-lg {
-  @apply text-lg md:text-xl;
+  @apply text-lg leading-[1.6] md:text-xl;
 
   h5 {
     @apply text-lg md:text-xl;

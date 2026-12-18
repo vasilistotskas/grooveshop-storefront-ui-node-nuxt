@@ -125,6 +125,22 @@ export function buildMediaStreamImageUrl(
   return origin + encodePathSegments(url.slice(origin.length))
 }
 
+/** The segments `buildMediaStreamImageUrl` writes after the image's path. */
+const MEDIA_STREAM_VARIANT_SEGMENTS = 7
+
+/**
+ * The image path inside a rendition URL `buildMediaStreamImageUrl` built
+ * on `baseUrl`: its inverse, for asking the service for another rendition
+ * of the same image. `undefined` for a URL that is not one.
+ */
+export function mediaStreamSourcePath(url: string, baseUrl: string): string | undefined {
+  const base = baseUrl.replace(/\/$/, '')
+  if (!url.startsWith(`${base}/`)) return undefined
+  const segments = url.slice(base.length + 1).split('/')
+  if (segments.length <= MEDIA_STREAM_VARIANT_SEGMENTS) return undefined
+  return `/${segments.slice(0, -MEDIA_STREAM_VARIANT_SEGMENTS).join('/')}`
+}
+
 function encodePathSegments(path: string): string {
   return path
     .split('/')

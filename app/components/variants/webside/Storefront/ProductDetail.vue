@@ -137,7 +137,7 @@ const shareOptions = reactive({
   title: productName.value,
   text: extractTranslated(product.value, 'description', locale.value) || '',
   url: import.meta.client
-    ? `/products/${product.value?.id}/${product.value?.slug}`
+    ? new URL(localePath({ path: productUrl(product.value!.id, product.value!.slug) }), window.location.origin).href
     : '',
 })
 
@@ -469,6 +469,13 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
                 >
                   {{ t('share') }}
                 </UButton>
+                <ShareLinks
+                  v-else
+                  :title="shareOptions.title"
+                  :url="shareOptions.url"
+                  size="lg"
+                  variant="ghost"
+                />
                 <template #fallback>
                   <USkeleton class="h-9 w-full max-w-34" />
                 </template>
