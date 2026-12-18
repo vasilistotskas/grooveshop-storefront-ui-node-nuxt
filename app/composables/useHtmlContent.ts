@@ -128,9 +128,14 @@ export function useHtmlContent() {
    * Sanitise admin-authored rich text for ``v-html`` (``sanitizeRichHtml``),
    * naming a video facade's play button in the page's language, and
    * opening links to other sites in a new tab where the store asks for it.
+   * Images that open large get their name from ``imageZoomLabel``.
    */
-  const sanitize = (html: string | null | undefined): string => {
+  const richHtml = (
+    html: string | null | undefined,
+    imageZoomLabel: RichHtmlOptions['imageZoomLabel'],
+  ): string => {
     return sanitizeRichHtml(html, {
+      imageZoomLabel,
       videoPlayLabel: $i18n.t('a11y.play_video'),
       mediaStreamBaseUrl: mediaStreamBaseUrl(
         tenantStore.assetsDomain,
@@ -145,6 +150,17 @@ export function useHtmlContent() {
       ],
     })
   }
+
+  /** Rich text whose images stay as they are (a pay way's instructions). */
+  const sanitize = (html: string | null | undefined): string => richHtml(html, null)
+
+  /**
+   * Rich text read as an article (a post, a description, a store's page):
+   * each unlinked image is a button that opens it large
+   * (``app/plugins/article-image.client.ts``), by mouse or keyboard.
+   */
+  const sanitizeArticle = (html: string | null | undefined): string => richHtml(html, alt =>
+    alt ? $i18n.t('a11y.enlarge_image_named', { alt }) : $i18n.t('a11y.enlarge_image'))
 
   /**
    * Extract image sources from HTML for preloading
@@ -180,6 +196,7 @@ export function useHtmlContent() {
 
   return {
     sanitize,
+    sanitizeArticle,
     transformImages,
     optimizedHtml,
     transformImagesFromDomains,

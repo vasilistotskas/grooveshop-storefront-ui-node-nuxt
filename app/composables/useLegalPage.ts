@@ -29,7 +29,7 @@ export async function useLegalPage(routeName: LegalRouteName) {
   const slug = LEGAL_ROUTE_SLUGS[routeName]
   const { locale } = useI18n({ useScope: 'global' })
   const tenantStore = useTenantStore()
-  const { transformImages } = useHtmlContent()
+  const { transformImages, sanitizeArticle } = useHtmlContent()
   const { declare } = useDocumentLocales()
 
   // AWAITED, and that is load-bearing: the caller reads `hasDocument`
@@ -85,8 +85,10 @@ export async function useLegalPage(routeName: LegalRouteName) {
       ?? '',
   )
 
+  // The store's rich text, sanitised as every article is (its images open
+  // large), before the contents give its headings their anchors.
   const document = computed(() =>
-    buildLegalToc(transformImages(resolved.value?.value ?? '')),
+    buildLegalToc(sanitizeArticle(transformImages(resolved.value?.value ?? ''))),
   )
   const body = computed(() => document.value.html)
   const tocLinks = computed(() => document.value.links)

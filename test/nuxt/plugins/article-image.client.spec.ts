@@ -46,6 +46,25 @@ describe.each([
     await flushPromises()
     expect(viewer()).toBeNull()
   })
+
+  it('is a named button the keyboard opens with Enter or Space', async () => {
+    const html = useHtmlContent().transformImages(`<img src="${source}" alt="αβ" width="300" height="200">`)
+    const body = await mountSuspended(Body, { route: false, attachTo: document.body, props: { html } })
+    const image = body.get('img')
+    expect([image.attributes('tabindex'), image.attributes('role'), image.attributes('aria-haspopup'), image.attributes('aria-label')])
+      .toEqual(['0', 'button', 'dialog', useNuxtApp().$i18n.t('a11y.enlarge_image_named', { alt: 'αβ' })])
+
+    await image.trigger('keydown', { key: 'a' })
+    await flushPromises()
+    expect(useOverlay().overlays.filter(overlay => overlay.isOpen)).toEqual([])
+
+    for (const key of ['Enter', ' ']) {
+      await image.trigger('keydown', { key })
+      await vi.waitFor(() => expect(viewer()?.src).toBe(full))
+      viewer()!.click()
+      await vi.waitFor(() => expect(viewer()).toBeNull())
+    }
+  })
 })
 
 describe('on the page editor\'s canvas', () => {
