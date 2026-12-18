@@ -1,3 +1,9 @@
+# [3.389.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.388.1...v3.389.0) (2026-12-18)
+
+### Features
+
+* **storefront:** webside P1 small items: share links, article image viewer, sign-in terms line, shared sign-out ([#696](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/696)) ([e69a514](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/e69a514e10ac829a1107a4584b44340189c01f34)), references [vasilistotskas/grooveshop-django-api#1121](https://github.com/vasilistotskas/grooveshop-django-api/issues/1121)
+
 ## [3.388.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.388.0...v3.388.1) (2026-12-18)
 
 ### Bug Fixes
