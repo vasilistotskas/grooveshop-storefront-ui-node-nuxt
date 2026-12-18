@@ -3,6 +3,10 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
 import authPlugin from '~/plugins/auth'
 import { setTenant } from '~~/test/helpers/tenant'
+import { setAnalyticsConsent } from '~~/test/helpers/consent'
+
+const { gtag } = vi.hoisted(() => ({ gtag: vi.fn() }))
+mockNuxtImport('useGoogleTag', () => () => ({ gaId: 'G-TEST123456', gtag }))
 
 /**
  * The auth plugin turns every allauth response into ONE navigation:
@@ -105,6 +109,53 @@ describe('auth plugin', () => {
     useState('auth-state').value = undefined
     useState('auth:userInitiatedLogout').value = false
     await visit('/')
+  })
+
+  describe('analytics', () => {
+    const google = {
+      ...SIGNED_IN,
+      data: { ...SIGNED_IN.data, methods: [{ method: 'socialaccount', at: 1, provider: 'google', uid: '123' }] },
+      meta: { ...SIGNED_IN.meta, signed_up: true },
+    }
+    const pending = {
+      ...SIGNED_OUT,
+      data: { flows: [{ id: 'verify_email', is_pending: true }] },
+      meta: { ...SIGNED_OUT.meta, signed_up: true },
+    }
+
+    beforeEach(() => setAnalyticsConsent(true))
+
+    it.each([
+      [google, 'sign_up', 'google'],
+      [SIGNED_IN, 'login', 'email'],
+      [pending, 'sign_up', 'email'],
+    ] as const)('reports %j once as %s', async (answer, event, method) => {
+      const change = await install()
+      await change(answer)
+      await change(answer)
+      expect(gtag.mock.calls).toEqual([['event', event, { method }]])
+    })
+
+    it('checks consent at the time of each answer', async () => {
+      const change = await install()
+      setAnalyticsConsent(false)
+      await change(pending)
+      await change(SIGNED_IN)
+      expect(gtag).not.toHaveBeenCalled()
+      setAnalyticsConsent(true)
+      await change({ ...pending })
+      expect(gtag.mock.calls).toEqual([['event', 'sign_up', { method: 'email' }]])
+    })
+
+    it('still navigates if the tag throws', async () => {
+      const change = await install()
+      gtag.mockImplementationOnce(() => {
+        throw new Error()
+      })
+      await change(SIGNED_IN)
+      expect(gtag).toHaveBeenCalledOnce()
+      expect(navigatedTo().path).toBe('/account')
+    })
   })
 
   describe('on sign-in', () => {

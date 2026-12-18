@@ -3321,6 +3321,11 @@ components:
           is_authenticated:
             type: boolean
             nullable: true
+          signed_up:
+            type: boolean
+            enum:
+            - true
+            description: Present when this request created the account.
         required:
         - is_authenticated
     AuthenticatedMeta:

@@ -49,6 +49,7 @@ export const zAllAuthConflictResponse = z.object({
 
 export const zAllAuthAuthenticationMeta = zAllAuthBaseAuthenticationMeta.and(z.object({
   is_authenticated: z.boolean().nullable(),
+  signed_up: z.literal(true).optional(),
 }))
 
 /**

@@ -5,7 +5,7 @@
  * 1. **Consent gating.** ``setupGoogleAnalyticsConsent`` in
  *    ``setups.ts`` flips the SDK's per-storage consent state when
  *    the cookie banner toggle changes. A shared tag can load on ads
- *    consent alone, so list and promotion events also check analytics
+ *    consent alone, so auth, list and promotion events also check analytics
  *    consent before queueing. Every event requires a measurement id.
  * 2. **Spec-correct event names.** GA4 silently drops unknown
  *    parameters, so we surface only the official Recommended Event
@@ -128,21 +128,21 @@ export function useGA4() {
   // Ads consent alone can load the shared tag. These events must never
   // reach its queue until the shopper grants analytics consent.
   const canTrack = computed(() => import.meta.client && isProvisioned && analyticsConsent.value)
-  function trackMerchandising(name: GA4EventName, data: GA4Payload) {
+  function trackWithConsent(name: GA4EventName, data: GA4Payload) {
     if (canTrack.value) gtag(name, data)
   }
 
   const trackViewItemList = (data: GA4ItemListData) =>
-    trackMerchandising('view_item_list', data)
+    trackWithConsent('view_item_list', data)
 
   const trackSelectItem = (data: GA4SelectItemData) =>
-    trackMerchandising('select_item', data)
+    trackWithConsent('select_item', data)
 
   const trackViewPromotion = (data: GA4PromotionData) =>
-    trackMerchandising('view_promotion', data)
+    trackWithConsent('view_promotion', data)
 
   const trackSelectPromotion = (data: GA4PromotionData) =>
-    trackMerchandising('select_promotion', data)
+    trackWithConsent('select_promotion', data)
 
   const trackAddToCart = (data: GA4CommonData) => gtag('add_to_cart', data)
 
@@ -166,9 +166,9 @@ export function useGA4() {
 
   const trackSearch = (data: GA4SearchData) => gtag('search', data)
 
-  const trackSignUp = (data?: GA4SignUpData) => gtag('sign_up', data ?? {})
+  const trackSignUp = (data?: GA4SignUpData) => trackWithConsent('sign_up', data ?? {})
 
-  const trackLogin = (data?: GA4LoginData) => gtag('login', data ?? {})
+  const trackLogin = (data?: GA4LoginData) => trackWithConsent('login', data ?? {})
 
   const trackCheckoutError = (data: GA4CheckoutErrorData) =>
     gtag('checkout_error', data)

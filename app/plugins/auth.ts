@@ -43,6 +43,7 @@ export default defineNuxtPlugin({
       if (id !== undefined && previous !== undefined && id !== previous) clearAccountState()
     })
 
+    const reportedSignups = new WeakSet<object>()
     nuxtApp.hook('auth:change', async ({ detail: newAuthState, explicit }) => {
       authState.value = newAuthState
 
@@ -54,8 +55,31 @@ export default defineNuxtPlugin({
         await fetch()
       }
 
-      const newEvent = determineAuthChangeEvent(authState.value, previousAuthState.value)
+      const newEvent = determineAuthChangeEvent(newAuthState, previousAuthState.value)
       previousAuthState.value = newAuthState
+
+      // A signup awaiting verification has no login transition. Mark the
+      // answer even without consent so replaying it cannot backfill a hit.
+      const signedUp = (newAuthState.status === 200 || newAuthState.status === 401)
+        && newAuthState.meta && 'signed_up' in newAuthState.meta && newAuthState.meta.signed_up === true
+      if (import.meta.client && (signedUp ? !reportedSignups.has(newAuthState) : newEvent === AuthChangeEvent.LOGGED_IN)) {
+        if (signedUp) reportedSignups.add(newAuthState)
+        try {
+          // The tenant store gets its measurement id after plugin setup.
+          await nuxtApp.runWithContext(() => {
+            const ga4 = useGA4()
+            const methods = 'data' in newAuthState && 'methods' in newAuthState.data
+              ? newAuthState.data.methods
+              : undefined
+            const method = authMethod(methods)
+            if (signedUp) ga4.trackSignUp({ method })
+            else ga4.trackLogin({ method })
+          })
+        }
+        catch {
+          log.warn('auth', 'Could not report authentication to GA4')
+        }
+      }
 
       if (newEvent === null) {
         // Equivalent steady state — nothing actionable. Don't write to
