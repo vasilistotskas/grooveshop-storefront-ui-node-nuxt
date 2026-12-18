@@ -1,3 +1,9 @@
+# [3.388.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.387.5...v3.388.0) (2026-12-18)
+
+### Features
+
+* **analytics:** send list and promotion events to GA4 in every design ([#694](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/694)) ([2d55da7](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/2d55da7990eb6db6c9db2767be0f838a5e4f0742))
+
 ## [3.387.5](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.387.4...v3.387.5) (2026-12-17)
 
 ### Bug Fixes
