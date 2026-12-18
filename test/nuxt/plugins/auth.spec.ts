@@ -164,6 +164,8 @@ describe('auth plugin', () => {
       await visit('/account/verify-email/secret-key')
       await change(verified)
       expect(gtag).not.toHaveBeenCalled()
+      await visit('/account/verify-email/another-key')
+      expect(gtag).not.toHaveBeenCalled()
       await visit('/account')
       expect(gtag.mock.calls).toEqual([['event', 'sign_up', { method: 'email' }]])
       await visit('/')
