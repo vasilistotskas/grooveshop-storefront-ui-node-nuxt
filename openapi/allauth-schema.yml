@@ -3541,7 +3541,6 @@ components:
             $ref: '#/components/schemas/ProviderAccountID'
         required:
         - method
-        - reauthenticated
         - at
         - provider
         - uid
