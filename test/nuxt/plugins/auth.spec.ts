@@ -56,6 +56,8 @@ vi.mock('~/pages/account/reauthenticate/index.vue', () => ({ default: PageStub }
 vi.mock('~/pages/account/reauthenticate/code/index.vue', () => ({ default: PageStub }))
 vi.mock('~/pages/account/2fa/reauthenticate/totp.vue', () => ({ default: PageStub }))
 vi.mock('~/pages/account/settings/index.vue', () => ({ default: PageStub }))
+vi.mock('~/pages/account/verify-email/[key].vue', () => ({ default: PageStub }))
+vi.mock('~/pages/account/index.vue', () => ({ default: PageStub }))
 
 type AuthChange = (detail: unknown, explicit?: boolean) => Promise<void>
 
@@ -155,6 +157,17 @@ describe('auth plugin', () => {
       setAnalyticsConsent(true)
       await change({ ...verified })
       expect(gtag.mock.calls).toEqual([['event', 'sign_up', { method: 'email' }]])
+    })
+
+    it('holds an answer that arrives on the verification link until the visitor has left it', async () => {
+      const change = await install()
+      await visit('/account/verify-email/secret-key')
+      await change(verified)
+      expect(gtag).not.toHaveBeenCalled()
+      await visit('/account')
+      expect(gtag.mock.calls).toEqual([['event', 'sign_up', { method: 'email' }]])
+      await visit('/')
+      expect(gtag).toHaveBeenCalledOnce()
     })
 
     it('still navigates if the tag throws', async () => {

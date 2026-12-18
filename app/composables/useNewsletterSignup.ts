@@ -103,7 +103,8 @@ export async function useNewsletterAvailability(topic?: MaybeRefOrGetter<number 
  * locale on the request (`pageLocaleHeader`) — the locale the consent
  * label was rendered in — so the server stores the same sentence. A
  * `topic` names the newsletter; a body without one subscribes to the
- * store's default.
+ * store's default. GA4 hears of a request that asked for a subscription,
+ * never of one Django answers as `already_subscribed`.
  */
 function useNewsletterRequest(source: GA4NewsletterSubscribeData['source']) {
   const { trackNewsletterSubscribe } = useGA4()
@@ -112,6 +113,9 @@ function useNewsletterRequest(source: GA4NewsletterSubscribeData['source']) {
       method: 'POST',
       body,
     })
+    // `already_subscribed`: the account's subscription is confirmed already,
+    // nothing new was asked for and no email goes out.
+    if (response.status === 'already_subscribed') return response
     try {
       trackNewsletterSubscribe({ source })
     }

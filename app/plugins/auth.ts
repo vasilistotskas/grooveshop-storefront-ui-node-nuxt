@@ -44,6 +44,33 @@ export default defineNuxtPlugin({
     })
 
     const reportedSignups = new WeakSet<object>()
+    // An answer that arrives on a page whose address holds a secret (the
+    // e-mail verification link, where an e-mail sign-up ends) is reported
+    // once the visitor has left it: no tracker runs there
+    // (`useTrackingAllowed`), and every hit carries the address.
+    const trackingAllowed = useTrackingAllowed()
+    let heldAuthEvent: { signedUp: boolean, method: GA4SignUpData['method'] } | null = null
+    async function reportAuthEvent(event: { signedUp: boolean, method: GA4SignUpData['method'] }) {
+      try {
+        // The tenant store gets its measurement id after plugin setup.
+        await nuxtApp.runWithContext(() => {
+          const ga4 = useGA4()
+          if (event.signedUp) ga4.trackSignUp({ method: event.method })
+          else ga4.trackLogin({ method: event.method })
+        })
+      }
+      catch {
+        log.warn('auth', 'Could not report authentication to GA4')
+      }
+    }
+    if (import.meta.client) {
+      useRouter().afterEach(async () => {
+        if (!heldAuthEvent || !trackingAllowed.value) return
+        const event = heldAuthEvent
+        heldAuthEvent = null
+        await reportAuthEvent(event)
+      })
+    }
     nuxtApp.hook('auth:change', async ({ detail: newAuthState, explicit }) => {
       authState.value = newAuthState
 
@@ -67,21 +94,12 @@ export default defineNuxtPlugin({
         && 'signed_up' in newAuthState.meta && newAuthState.meta.signed_up === true
       if (import.meta.client && (signedUp ? !reportedSignups.has(newAuthState) : newEvent === AuthChangeEvent.LOGGED_IN)) {
         if (signedUp) reportedSignups.add(newAuthState)
-        try {
-          // The tenant store gets its measurement id after plugin setup.
-          await nuxtApp.runWithContext(() => {
-            const ga4 = useGA4()
-            const methods = 'data' in newAuthState && 'methods' in newAuthState.data
-              ? newAuthState.data.methods
-              : undefined
-            const method = authMethod(methods)
-            if (signedUp) ga4.trackSignUp({ method })
-            else ga4.trackLogin({ method })
-          })
-        }
-        catch {
-          log.warn('auth', 'Could not report authentication to GA4')
-        }
+        const methods = 'data' in newAuthState && 'methods' in newAuthState.data
+          ? newAuthState.data.methods
+          : undefined
+        const event = { signedUp, method: authMethod(methods) }
+        if (trackingAllowed.value) await reportAuthEvent(event)
+        else heldAuthEvent = event
       }
 
       if (newEvent === null) {

@@ -64,6 +64,16 @@ describe('useNewsletterSignup', () => {
     expect(gtag.mock.calls).toEqual([['event', 'newsletter_subscribe', { source }]])
   })
 
+  it('reports nothing when the account is subscribed already', async () => {
+    api.routes({ [NEWSLETTER_URL]: { detail: 'You are already subscribed.', status: 'already_subscribed' } })
+    setAnalyticsConsent(true)
+    const signup = await setup()
+    await signup.subscribe(BODY)
+    await flushPromises()
+    expect(signup.outcome.value).toBe('already_subscribed')
+    expect(gtag).not.toHaveBeenCalled()
+  })
+
   it('has no outcome before a request', async () => {
     const signup = await setup()
 
