@@ -39,6 +39,7 @@ export const STATIC_LAYOUT_ROUTES = {
   'products': { path: '/products', requiresLayout: false },
   'blog': { path: '/blog', requiresLayout: false },
   'blog-post': { path: '/blog', requiresLayout: false },
+  'blog-post-middle': { path: '/blog', requiresLayout: false },
   'contact': { path: '/contact', requiresLayout: false },
   'feedback': { path: '/feedback', requiresLayout: false },
   'withdrawal': { path: '/withdrawal', requiresLayout: false },

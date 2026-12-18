@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: blog
+guide: /admin/content/page-builder
+el:
+  title: Ενότητες μέσα στα άρθρα
+  body: Στο Page Builder μπορείτε να βάλετε ενότητες, όπως την εγγραφή στο newsletter, στη μέση κάθε άρθρου, πριν από τον κύριο τίτλο ενότητας που βρίσκεται πιο κοντά στη μέση. Σε άρθρο χωρίς τέτοιον τίτλο εμφανίζονται μόνο οι ενότητες κάτω από το άρθρο.
+en:
+  title: Add sections inside articles
+  body: In the Page Builder you can place sections, such as the newsletter signup, in the middle of every article, before the section heading nearest the middle. An article without such a heading shows only the sections below it.

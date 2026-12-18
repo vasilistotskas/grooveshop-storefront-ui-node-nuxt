@@ -8,6 +8,7 @@ describe('builderShareBody', () => {
     ['products', 'products'],
     ['blog', 'blog'],
     ['blog-post', 'blog'],
+    ['blog-post-middle', 'blog'],
     ['contact', 'contact'],
     ['feedback', 'feedback'],
     ['withdrawal', 'withdrawal'],
