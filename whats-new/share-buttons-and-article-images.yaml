@@ -1,0 +1,10 @@
+kind: new
+area: content
+audience: admin
+feature: null
+el:
+  title: Κοινοποίηση σε WhatsApp και Viber, μεγάλες εικόνες στα άρθρα
+  body: Όπου ο browser δεν έχει δικό του μενού κοινοποίησης, τα άρθρα και τα προϊόντα δείχνουν κουμπιά για WhatsApp και Viber. Με ένα πάτημα, μια εικόνα του άρθρου ανοίγει σε πλήρη οθόνη. Κάτω από τα κουμπιά σύνδεσης με Google και άλλους λογαριασμούς γράφει ότι η συνέχεια σημαίνει αποδοχή των όρων.
+en:
+  title: Share to WhatsApp and Viber, large images in posts
+  body: Where the browser has no share menu of its own, posts and products show WhatsApp and Viber buttons. A tap opens a post's image full screen. Under the buttons that sign in with Google and other accounts, a line says that continuing accepts the terms.
