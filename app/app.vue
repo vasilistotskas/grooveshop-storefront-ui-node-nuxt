@@ -4,6 +4,7 @@ import type { SupportedLocale } from '~~/i18n/locales'
 
 setupPageHeader()
 setupCursorState()
+useChunkFailureBoundary()
 
 // The page builder's own pages, the editor and the store page it shows as
 // its preview, are no shopper's visit (`useBuilderSurface`): no analytics,
