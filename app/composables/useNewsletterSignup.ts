@@ -17,6 +17,7 @@ export type NewsletterFailure
     | { kind: 'failed' }
 
 interface NewsletterSignupOptions {
+  source: Exclude<GA4NewsletterSubscribeData['source'], 'signup'>
   /** The form's own wording for an unticked consent box. */
   consentRequired: () => string
   /**
@@ -104,11 +105,22 @@ export async function useNewsletterAvailability(topic?: MaybeRefOrGetter<number 
  * `topic` names the newsletter; a body without one subscribes to the
  * store's default.
  */
-export function requestNewsletterSubscription(body: { email: string, consent: boolean, topic?: number }) {
-  return $api('/api/subscriptions/newsletter', {
-    method: 'POST',
-    body,
-  })
+function useNewsletterRequest(source: GA4NewsletterSubscribeData['source']) {
+  const { trackNewsletterSubscribe } = useGA4()
+  return async (body: { email: string, consent: boolean, topic?: number }) => {
+    const response = await $api('/api/subscriptions/newsletter', {
+      method: 'POST',
+      body,
+    })
+    try {
+      trackNewsletterSubscribe({ source })
+    }
+    catch {
+      // A tag failure must never invite a second subscription request.
+      log.warn('newsletter', 'Could not report subscription to GA4')
+    }
+    return response
+  }
 }
 
 /**
@@ -148,6 +160,7 @@ export async function useNewsletterSignup(options: NewsletterSignupOptions) {
   })
   useKeepTypedBeforeHydration(state)
 
+  const requestNewsletterSubscription = useNewsletterRequest(options.source)
   const { available, consent } = await useNewsletterAvailability(options.topic)
 
   const submitting = ref(false)
@@ -191,8 +204,9 @@ export async function useNewsletterSignup(options: NewsletterSignupOptions) {
  * consent sentence. A failure there is a warning toast worded by the form
  * (`failureTitle`) and never undoes the account.
  */
-export async function useSignupNewsletterOptIn(options: { failureTitle: () => string }) {
+export async function useSignupNewsletterOptIn(options: { source: 'signup', failureTitle: () => string }) {
   const toast = useToast()
+  const requestNewsletterSubscription = useNewsletterRequest(options.source)
   const { available, consent } = await useNewsletterAvailability()
 
   const wants = ref(false)

@@ -45,7 +45,7 @@ const { t } = useStoreI18n('components/PageSection/NewsletterSignup')
 const localePath = useLocalePath()
 
 const { available, consent, schema, state, submitting, outcome, failure, subscribe }
-  = await useNewsletterSignup({ consentRequired: () => t('consent_required'), topic: () => props.topic })
+  = await useNewsletterSignup({ source: 'band', consentRequired: () => t('consent_required'), topic: () => props.topic })
 
 const errorMessage = computed(() => {
   const value = failure.value

@@ -23,7 +23,7 @@ const localePath = useLocalePath()
 // Links between auth pages keep the destination the shopper came with.
 const { authLink } = useAuthLinks()
 
-const newsletter = await useSignupNewsletterOptIn({ failureTitle: () => t('newsletter_failed') })
+const newsletter = await useSignupNewsletterOptIn({ source: 'signup', failureTitle: () => t('newsletter_failed') })
 
 const acceptedTerms = ref(false)
 

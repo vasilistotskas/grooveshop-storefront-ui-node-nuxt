@@ -5,10 +5,10 @@
  * 1. **Consent gating.** ``setupGoogleAnalyticsConsent`` in
  *    ``setups.ts`` flips the SDK's per-storage consent state when
  *    the cookie banner toggle changes. A shared tag can load on ads
- *    consent alone, so auth, list and promotion events also check analytics
+ *    consent alone, so auth, newsletter, list and promotion events also check analytics
  *    consent before queueing. Every event requires a measurement id.
  * 2. **Spec-correct event names.** GA4 silently drops unknown
- *    parameters, so we surface only the official Recommended Event
+ *    parameters, so we surface custom events alongside the Recommended Event
  *    catalogue (``view_item``, ``add_to_cart``, ``begin_checkout``,
  *    ``purchase`` …) with typed parameter shapes.
  * 3. **No-op posture in dev / SSR.** Nuxt Scripts already returns a
@@ -37,6 +37,7 @@ type GA4EventName
     | 'search'
     | 'sign_up'
     | 'login'
+    | 'newsletter_subscribe'
     | 'checkout_error'
 
 type GA4Payload = Record<string, unknown>
@@ -170,6 +171,9 @@ export function useGA4() {
 
   const trackLogin = (data?: GA4LoginData) => trackWithConsent('login', data ?? {})
 
+  const trackNewsletterSubscribe = (data: GA4NewsletterSubscribeData) =>
+    trackWithConsent('newsletter_subscribe', data)
+
   const trackCheckoutError = (data: GA4CheckoutErrorData) =>
     gtag('checkout_error', data)
 
@@ -193,6 +197,7 @@ export function useGA4() {
     trackSearch,
     trackSignUp,
     trackLogin,
+    trackNewsletterSubscribe,
     trackCheckoutError,
   }
 }
