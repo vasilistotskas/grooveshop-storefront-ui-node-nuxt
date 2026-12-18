@@ -1662,9 +1662,19 @@ describe('editing the structure of a page', () => {
       const row = wrapper.get('#theme-rule-accent-text-light')
       expect(row.text()).toContain(rule.label.el)
       expect(row.text()).toContain('Χαμηλή')
-      await row.get('button').trigger('pointermove', { pointerType: 'mouse' })
+      // The tooltip opens after reka-ui's delay (TooltipProvider's
+      // delayDuration, 700 ms); waiting for it in real time raced a busy CI.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        await row.get('button').trigger('pointermove', { pointerType: 'mouse' })
+        await vi.advanceTimersByTimeAsync(700)
+      }
+      finally {
+        vi.useRealTimers()
+      }
+      await flushPromises()
 
-      await vi.waitFor(() => expect(document.body.textContent).toContain(rule.fix.el))
+      expect(document.body.textContent).toContain(rule.fix.el)
       await row.get('button').trigger('click')
       await saveNow()
       expect(evaluateContrastRules(savedTheme(), [rule])[0]!.pass).toBe(true)
