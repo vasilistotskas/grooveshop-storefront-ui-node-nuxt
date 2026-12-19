@@ -7,7 +7,7 @@ import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fix
 const route = '/api/builder/preview-links'
 
 const created = {
-  token: 'aGVsbG8td29ybGQtdG9rZW4tMTIzNDU2Nzg5MA',
+  token: 'share-token-for-tests-0000',
   id: 5,
   documents: ['group:header', 'template:home'],
   note: 'For Maria',

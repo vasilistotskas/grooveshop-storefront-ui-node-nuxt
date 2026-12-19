@@ -105,7 +105,7 @@ describe('useDocumentLocales().declare', () => {
   ])('leaves %s drawn on a share link at the link', async (_entity, own) => {
     surface.current = 'share'
 
-    await declareAt('/_builder/preview/aGVsbG8td29ybGQ?page=blog-post', own)
+    await declareAt('/_builder/preview/share-token-for-tests-0000?page=blog-post', own)
 
     expect(redirects()).toEqual([])
   })
