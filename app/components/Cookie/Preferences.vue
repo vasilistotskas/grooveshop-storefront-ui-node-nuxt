@@ -2,7 +2,7 @@
 /**
  * The cookie preferences: one row per group (`utils/cookieGroups.ts`) with
  * its switch, the necessary groups "always on" without one, and under the
- * statistics and advertising rows the providers this store uses. Switches
+ * every row whose categories load one of the providers this store uses. Switches
  * only change the working choice; nothing is decided until "Save choices",
  * "Reject all" or "Accept all" (the last two at equal weight): a switch
  * flipped and abandoned must not grant anything.
@@ -51,7 +51,7 @@ function toggle(group: CookieGroup, on: boolean) {
 
 const label = (group: CookieGroup) => group.cookie ? t(group.cookie.name) : t(`groups.${group.key}.label`)
 const description = (group: CookieGroup) => group.cookie ? t(group.cookie.description ?? '') : t(`groups.${group.key}.description`)
-const providers = (group: CookieGroup) => cookieGroupServices(group.key, tenantStore.optionalServices).join(', ')
+const providers = (group: CookieGroup) => tenantStore.servicesLoadedBy(group.ids).join(', ')
 
 function close() {
   isModalActive.value = false

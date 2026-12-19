@@ -6,8 +6,7 @@ import type { Cookie } from '#cookie-control/types'
  * stand for (`ad_storage`, `ad_user_data`, `ad_personalization`).
  *
  * Grouping is presentation only. The categories, and which of them are
- * necessary, are `cookieControl` in nuxt.config.ts, which webside's
- * banner reads too.
+ * necessary, are `cookieControl` in nuxt.config.ts.
  */
 export interface CookieGroup {
   /** The group's i18n key, or the category's own id for an ungrouped one. */
@@ -50,21 +49,4 @@ export function cookieGroups(cookies: { necessary: readonly Cookie[], optional: 
       .filter(cookie => !grouped.has(cookie.id))
       .map(cookie => ({ key: cookie.id, ids: [cookie.id], locked: necessaryIds.has(cookie.id), cookie })),
   ]
-}
-
-/**
- * The optional services a group's switch governs, as the shopper reads
- * them: the ones among `services` (the store's own, `tenantStore.optionalServices`)
- * that load behind that group's consent. Only statistics and advertising
- * name any (`setups.ts` registers each behind `analytics_storage` or
- * `ad_storage`).
- */
-const GROUP_SERVICES: Readonly<Record<string, readonly string[]>> = {
-  analytics: ['Google Analytics', 'Microsoft Clarity'],
-  advertising: ['Google Ads', 'Meta', 'TikTok', 'OpenAI'],
-}
-
-export function cookieGroupServices(groupKey: string, services: readonly string[]): string[] {
-  const named = GROUP_SERVICES[groupKey] ?? []
-  return services.filter(service => named.includes(service))
 }

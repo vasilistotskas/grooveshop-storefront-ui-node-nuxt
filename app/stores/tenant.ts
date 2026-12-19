@@ -67,22 +67,29 @@ export const useTenantStore = defineStore('tenant', () => {
     () => config.value?.googleAdsPageViewLabel ?? '',
   )
 
-  // The consent-gated services this store has provisioned, by name. The
-  // single answer to "does this store use anything optional": the
-  // cookie banner, its preferences and the footer's cookie entry all
-  // read it, and a store with none sets no optional cookie or storage
-  // and loads no third-party script, so there is nothing to ask. Each
-  // name here is a service ``setups.ts`` registers behind consent.
-  const optionalServices = computed(() =>
-    [
-      gaTrackingId.value && 'Google Analytics',
-      googleAdsConversionId.value && 'Google Ads',
-      metaPixelId.value && 'Meta',
-      tiktokPixelId.value && 'TikTok',
-      openaiPixelId.value && 'OpenAI',
-      clarityProjectId.value && 'Microsoft Clarity',
-    ].filter((name): name is string => Boolean(name)),
-  )
+  // The consent-gated services this store has provisioned, by name, each
+  // with the consent categories that load it. The single answer to "does
+  // this store use anything optional": the cookie banner, its preferences
+  // and the footer's cookie entry all read it, and a store with none sets
+  // no optional cookie or storage and loads no third-party script, so
+  // there is nothing to ask. Each name here is a service ``setups.ts``
+  // registers behind consent. Google's one tag serves GA4 and Ads and loads
+  // once EITHER ``analytics_storage`` or ``ad_storage`` is granted
+  // (``setupGoogleAnalyticsConsent``), so both of its services list both.
+  const optionalServiceTable = computed(() => [
+    { name: 'Google Analytics', id: gaTrackingId.value, loadedBy: ['analytics_storage', 'ad_storage'] },
+    { name: 'Google Ads', id: googleAdsConversionId.value, loadedBy: ['analytics_storage', 'ad_storage'] },
+    { name: 'Meta', id: metaPixelId.value, loadedBy: ['ad_storage'] },
+    { name: 'TikTok', id: tiktokPixelId.value, loadedBy: ['ad_storage'] },
+    { name: 'OpenAI', id: openaiPixelId.value, loadedBy: ['ad_storage'] },
+    { name: 'Microsoft Clarity', id: clarityProjectId.value, loadedBy: ['analytics_storage'] },
+  ].filter(service => service.id))
+  const optionalServices = computed(() => optionalServiceTable.value.map(service => service.name))
+  /** The provisioned services that load once any of these consent categories is granted. */
+  const servicesLoadedBy = (categories: readonly string[]) =>
+    optionalServiceTable.value
+      .filter(service => service.loadedBy.some(category => categories.includes(category)))
+      .map(service => service.name)
   const hasOptionalServices = computed(() => optionalServices.value.length > 0)
 
   // MFA — empty string means Django uses its own default issuer
@@ -153,6 +160,7 @@ export const useTenantStore = defineStore('tenant', () => {
     gaTrackingId,
     googleAdsConversionId,
     optionalServices,
+    servicesLoadedBy,
     hasOptionalServices,
     googleAdsPurchaseLabel,
     googleAdsAddToCartLabel,

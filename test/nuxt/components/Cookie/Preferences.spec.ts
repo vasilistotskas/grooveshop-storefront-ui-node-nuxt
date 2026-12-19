@@ -114,10 +114,19 @@ describe('Cookie/Preferences', () => {
     const wrapper = await open()
 
     expect(groupRow(wrapper, 'analytics').textContent).toContain('Google Analytics, Microsoft Clarity')
-    expect(groupRow(wrapper, 'advertising').textContent).toContain('Meta')
-    expect(groupRow(wrapper, 'advertising').textContent).not.toContain('Google')
+    // Google's one tag loads on either category, so advertising names it too.
+    expect(groupRow(wrapper, 'advertising').textContent).toContain('Google Analytics, Meta')
+    expect(groupRow(wrapper, 'advertising').textContent).not.toContain('Clarity')
     for (const group of ['necessary', 'functionality', 'personalization', 'security'])
       expect(groupRow(wrapper, group).textContent).not.toMatch(/Google|Meta|Clarity|TikTok|OpenAI/)
+  })
+
+  it('names Google Ads under statistics too for a store whose Google tag has only an Ads id', async () => {
+    setTenant({ ...SERVICES, gaTrackingId: '', googleAdsConversionId: 'AW-1', metaPixelId: '', clarityProjectId: '' })
+    const wrapper = await open()
+
+    expect(groupRow(wrapper, 'analytics').textContent).toContain('Google Ads')
+    expect(groupRow(wrapper, 'advertising').textContent).toContain('Google Ads')
   })
 
   it('says some providers transfer data outside the EU, that the choice can be changed from the bottom of every page, and links the policy', async () => {
