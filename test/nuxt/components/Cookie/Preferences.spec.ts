@@ -174,7 +174,7 @@ describe('Cookie/Preferences', () => {
 
     const weight = (key: string) => footerButton(wrapper, key).className.split(/\s+/).filter(Boolean).sort()
     expect(weight('reject_all')).toEqual(weight('accept_all'))
-    expect(weight('reject_all')).toContain('bg-primary')
+    expect(weight('reject_all')).toContain('bg-(--ui-secondary)')
     expect(weight('reject_all')).not.toContain('ring-inset')
   })
 

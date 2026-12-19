@@ -617,7 +617,7 @@ export function describePageRenders(): void {
     // was served to visitors who had already answered, who then watched
     // it flash on every reload until hydration read their cookie.
     it('never renders the cookie banner on the server', async () => {
-      const BANNER = 'Αυτός ο ιστότοπος χρησιμοποιεί Cookies'
+      const BANNER = 'Τα απαραίτητα cookies κρατούν το κατάστημα σε λειτουργία'
       const anonymous = await request('/')
       expect(anonymous.statusCode, anonymous.body.slice(0, 900)).toBe(200)
       expect(anonymous.body).not.toContain(BANNER)

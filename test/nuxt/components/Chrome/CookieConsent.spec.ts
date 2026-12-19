@@ -92,7 +92,7 @@ describe('Chrome/CookieConsent', () => {
 
     const weight = (key: string) => button(wrapper, key)!.classes().filter(name => !name.startsWith('lg:col-start')).sort()
     expect(weight('reject')).toEqual(weight('accept'))
-    expect(weight('reject')).toContain('bg-primary')
+    expect(weight('reject')).toContain('bg-(--ui-secondary)')
     expect(weight('reject')).toContain('min-h-11')
   })
 
