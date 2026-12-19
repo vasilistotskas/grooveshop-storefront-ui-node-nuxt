@@ -209,7 +209,6 @@ const items = computed(() => [
         <WebsideBlogPostCardSkeleton
           v-for="i in 6"
           :key="i"
-          desktop-class="h-[400px]"
         />
       </div>
 

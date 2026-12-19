@@ -10,7 +10,7 @@ const props = defineProps({
     required: false,
     default() {
       const { isMobileOrTablet } = useDevice()
-      return isMobileOrTablet.value ? 480 : 376
+      return isMobileOrTablet.value ? 480 : WEBSIDE_DESKTOP_CARD_PICTURE.width
     },
   },
   imgHeight: {
@@ -18,7 +18,7 @@ const props = defineProps({
     required: false,
     default() {
       const { isMobileOrTablet } = useDevice()
-      return isMobileOrTablet.value ? 315 : 247
+      return isMobileOrTablet.value ? 315 : WEBSIDE_DESKTOP_CARD_PICTURE.height
     },
   },
   showShareButton: { type: Boolean, required: false, default: true },

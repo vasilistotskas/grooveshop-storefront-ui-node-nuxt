@@ -137,7 +137,6 @@ const BlogPostCard = computed(() =>
           <WebsideBlogPostCardSkeleton
             v-for="i in 3"
             :key="i"
-            desktop-class="h-[461px]"
           />
         </div>
         <!-- A blog with no published posts previously rendered a blank

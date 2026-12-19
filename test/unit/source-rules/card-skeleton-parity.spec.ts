@@ -95,9 +95,10 @@ describe('product card / skeleton parity', () => {
 /**
  * Webside's blog lists draw one of two cards, a phone's or a desktop's. The
  * block they show while the posts load must be the shared one, which follows
- * the phone card's own picture ratio. A skeleton with a pixel height of its
- * own was 670px beside a phone card that became 180 to 249px (#669), and the
- * list jumped when the posts arrived.
+ * the card's own picture ratio and rows. A skeleton with a pixel height of its
+ * own was 670px beside a phone card that became 180 to 249px (#669), and 400 to
+ * 461px beside a desktop card of 436 to 510px: the list jumped when the posts
+ * arrived.
  */
 describe('webside blog list skeletons', () => {
   const LISTS = [
@@ -107,16 +108,68 @@ describe('webside blog list skeletons', () => {
     'Storefront/BlogPost.vue',
   ].map(file => resolve(WEBSIDE_DESIGN, file))
 
-  it.each(LISTS)('%s stands in for its cards with the shared block, not a fixed height', (file) => {
+  /** A block as tall as a card, in px: `h-[461px]`, or a spacing step from 50 (200px) up. */
+  const cardHeight = (token: string) => {
+    const arbitrary = /^h-\[(\d+)px\]$/.exec(token)
+    if (arbitrary) return Number(arbitrary[1]) >= 200
+    const step = /^h-(\d+)$/.exec(token)
+    return step ? Number(step[1]) >= 50 : false
+  }
+
+  it.each(LISTS)('%s stands in for its cards with the shared block, not a height of its own', (file) => {
     const tags: string[] = []
-    const fixedHeights: string[] = []
+    const cardHeights: string[] = []
+    const given: string[] = []
     walkElements(sfcTemplate(file), (node) => {
       tags.push(node.tag)
-      const fixed = [...tokens(classesOf(node))].filter(token => /^h-\[\d+px\]$/.test(token))
-      if (node.tag === 'USkeleton' && fixed.length) fixedHeights.push(...fixed)
+      if (node.tag === 'USkeleton') cardHeights.push(...[...tokens(classesOf(node))].filter(cardHeight))
+      // The shared block takes nothing: not a class, not a height.
+      if (node.tag === 'WebsideBlogPostCardSkeleton') {
+        for (const prop of node.props) {
+          const isRepeat = prop.type === 7 && prop.name === 'for'
+          const isKey = prop.type === 7 && prop.name === 'bind' && prop.arg && 'content' in prop.arg && prop.arg.content === 'key'
+          if (!isRepeat && !isKey) given.push(prop.name)
+        }
+      }
     })
 
     expect(tags).toContain('WebsideBlogPostCardSkeleton')
-    expect(fixedHeights).toEqual([])
+    expect(cardHeights).toEqual([])
+    expect(given).toEqual([])
+  })
+})
+
+/**
+ * The desktop skeleton is the desktop card's own layout, so what the card
+ * reserves under its picture is the same numbers on both: the gap between the
+ * picture and the body, the body's padding and gap, the title's `h-20` and
+ * the buttons' `pt-5`.
+ */
+describe('webside desktop blog card / skeleton parity', () => {
+  const DESKTOP = resolve(WEBSIDE_DESIGN, 'Blog/Post/Card/Desktop.vue')
+  const SKELETON_FILE = resolve(WEBSIDE_DESIGN, 'Blog/Post/Card/Skeleton.vue')
+
+  /** The classes, by element, that carry any of the `wanted` spacing tokens. */
+  function spacing(file: string, wanted: RegExp): string[] {
+    const found: string[] = []
+    walkElements(sfcTemplate(file), (node) => {
+      const own = [...tokens(classesOf(node))].filter(token => wanted.test(token))
+      if (own.length) found.push(own.sort().join(' '))
+    })
+    return found.sort()
+  }
+
+  it.each([
+    ['the gap between the picture and the body', /^gap-6$/],
+    ['the body padding and its gap', /^(p-4|gap-2)$/],
+    ['the title row', /^h-20$/],
+    ['the row of buttons', /^pt-5$/],
+  ])('reserves %s alike', (_, wanted) => {
+    const card = spacing(DESKTOP, wanted)
+    expect(card.length).toBeGreaterThan(0)
+    // The card's buttons row also has `gap-6` between its buttons: only the
+    // root's is the picture's, and the skeleton has the one.
+    const expected = wanted.source === '^gap-6$' ? ['gap-6'] : card
+    expect(spacing(SKELETON_FILE, wanted)).toEqual(expected)
   })
 })
