@@ -99,13 +99,11 @@ describe('what a store renders, over the real tree', () => {
   })
 
   it('still reaches the shared components the webside design uses', () => {
-    // The webside design registers the shared consent banner and assistant as its chrome.
-    expect(reaches('webside', 'components/Cookie/Control.vue')).toBe(true)
+    // The webside design registers the shared assistant as its chrome, and draws the consent banner every design draws.
     expect(reaches('webside', 'components/Chat/Widget.vue')).toBe(true)
     expect(reaches('webside', 'components/Anchor.vue')).toBe(true)
-    // ...and not the redesign's own consent banner.
-    expect(reaches('webside', 'components/Chrome/CookieConsent.vue')).toBe(false)
-    expect(reaches('default', 'components/Cookie/Control.vue')).toBe(false)
+    expect(reaches('webside', 'components/Chrome/CookieConsent.vue')).toBe(true)
+    expect(reaches('default', 'components/Chat/Widget.vue')).toBe(false)
   })
 
   it('reaches every element from every view', () => {

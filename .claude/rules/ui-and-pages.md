@@ -195,7 +195,7 @@ Components in `app/components/` organized by domain:
 - **Blog** — Post lists/carousels, comments (with likes), categories, tags, content renderer
 - **Cart** — Cart button (with item count), item cards
 - **Checkout** — Items list
-- **Cookie** — GDPR consent modal/control
+- **Cookie** — The consent preferences (`Preferences.vue`: a bottom sheet on a phone, a modal from `sm`); the banner itself is `Chrome/CookieConsent.vue`, one for every design
 - **DynamicForm** — Multi-step form system
 - **Loyalty** — PointsBadge, RewardsCard (the account overview's), Summary, TierSystem, ProgressHero, Transactions, Redemption
 - **Order** — Progress (the five-step strip), StatusBadge, Thumbs — the account's order rows and order page (`app/utils/orderStatus.ts` holds the flow and the status tints)

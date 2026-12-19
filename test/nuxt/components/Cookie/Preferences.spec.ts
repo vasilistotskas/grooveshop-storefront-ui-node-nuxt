@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import type { Window as HappyDOMWindow } from 'happy-dom'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import CookiePreferences from '~/components/Cookie/Preferences.vue'
+import { setTenant } from '~~/test/helpers/tenant'
 
 /**
  * The platform's cookie preferences: one switch per group, the
@@ -14,6 +16,7 @@ import CookiePreferences from '~/components/Cookie/Preferences.vue'
  * teleports its content to `document.body`, outside the wrapper.
  */
 const NECESSARY = ['n', 'functionality_storage']
+const SERVICES = { gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: '1', tiktokPixelId: '', openaiPixelId: '', clarityProjectId: 'c' }
 
 const state = () => useCookieControl()
 
@@ -61,22 +64,97 @@ function footerButton(wrapper: VueWrapper, key: string) {
   return button
 }
 
+/** A group's row in the open dialog, found by its label. */
+function groupRow(wrapper: VueWrapper, group: string): HTMLElement {
+  const name = own(wrapper, `groups.${group}.label`)
+  const row = [...document.querySelectorAll<HTMLElement>('[role="dialog"] li')].find(node => node.textContent?.includes(name))
+  if (!row) throw new Error(`no row for ${group}`)
+  return row
+}
+
+async function atViewportWidth(width: number, run: () => Promise<void>) {
+  const { happyDOM } = window as unknown as HappyDOMWindow
+  const before = window.innerWidth
+  const height = window.innerHeight
+  happyDOM.setViewport({ width, height })
+  try {
+    await run()
+  }
+  finally {
+    happyDOM.setViewport({ width: before, height })
+  }
+}
+
 describe('Cookie/Preferences', () => {
-  beforeEach(resetConsent)
+  beforeEach(() => {
+    resetConsent()
+    setTenant(SERVICES)
+  })
   afterEach(resetConsent)
 
-  it('opens on a first visit with the necessary groups on and locked, every optional group off', async () => {
+  it('opens on a first visit with the necessary groups always on, without a switch, and every optional group off', async () => {
     const wrapper = await open()
 
-    expect(['necessary', 'functionality', 'analytics', 'advertising', 'personalization', 'security'].map(group => [group, isOn(wrapper, group), groupSwitch(wrapper, group).disabled]))
+    expect(['necessary', 'functionality'].map(group => [group, groupRow(wrapper, group).querySelector('[role="switch"]'), groupRow(wrapper, group).textContent!.includes(own(wrapper, 'always_on'))]))
       .toEqual([
-        ['necessary', true, true],
-        ['functionality', true, true],
+        ['necessary', null, true],
+        ['functionality', null, true],
+      ])
+    expect(['analytics', 'advertising', 'personalization', 'security'].map(group => [group, isOn(wrapper, group), groupSwitch(wrapper, group).disabled]))
+      .toEqual([
         ['analytics', false, false],
         ['advertising', false, false],
         ['personalization', false, false],
         ['security', false, false],
       ])
+  })
+
+  it('names the store\'s providers under statistics and advertising, and under no other group', async () => {
+    const wrapper = await open()
+
+    expect(groupRow(wrapper, 'analytics').textContent).toContain('Google Analytics, Microsoft Clarity')
+    expect(groupRow(wrapper, 'advertising').textContent).toContain('Meta')
+    expect(groupRow(wrapper, 'advertising').textContent).not.toContain('Google')
+    for (const group of ['necessary', 'functionality', 'personalization', 'security'])
+      expect(groupRow(wrapper, group).textContent).not.toMatch(/Google|Meta|Clarity|TikTok|OpenAI/)
+  })
+
+  it('says some providers transfer data outside the EU, that the choice can be changed from the bottom of every page, and links the policy', async () => {
+    const wrapper = await open()
+
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(own(wrapper, 'transfer')).toBe('Ορισμένοι πάροχοι διαβιβάζουν δεδομένα εκτός ΕΕ. Αλλάζεις την επιλογή σου οποτεδήποτε από το κάτω μέρος κάθε σελίδας.')
+    expect(dialog.textContent).toContain(own(wrapper, 'transfer'))
+    expect(dialog.querySelector('a')!.getAttribute('href')).toBe('/cookies-policy')
+  })
+
+  it('draws a bottom sheet on a phone and a modal on a wide screen, with the same answers', async () => {
+    await atViewportWidth(390, async () => {
+      const wrapper = await open()
+      expect(document.querySelector('[data-vaul-drawer]')).not.toBeNull()
+      expect(footerButton(wrapper, 'reject_all')).toBeTruthy()
+      wrapper.unmount()
+      state().isModalActive.value = false
+      await flushPromises()
+    })
+    await atViewportWidth(1280, async () => {
+      const wrapper = await open()
+      expect(document.querySelector('[data-vaul-drawer]')).toBeNull()
+      expect(footerButton(wrapper, 'reject_all')).toBeTruthy()
+      wrapper.unmount()
+    })
+  })
+
+  it('enables every category on "accept all", whatever was switched, and closes', async () => {
+    const wrapper = await open()
+
+    footerButton(wrapper, 'accept_all').click()
+    await flushPromises()
+
+    expect(state().isConsentGiven.value).toBe(true)
+    expect([...state().cookiesEnabledIds.value!].sort())
+      .toEqual([...NECESSARY, 'ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage', 'personalization_storage', 'security_storage'].sort())
+    expect(state().isModalActive.value).toBe(false)
   })
 
   // Google Analytics sets a device identifier and Clarity records sessions:
@@ -91,12 +169,13 @@ describe('Cookie/Preferences', () => {
   })
 
   // HDPA 1/2020 §Γ7: no answer is drawn heavier than another.
-  it('draws "reject optional" and "save choices" with the same colour and variant', async () => {
+  it('draws "reject all" and "accept all" with the same colour, variant and size', async () => {
     const wrapper = await open()
 
     const weight = (key: string) => footerButton(wrapper, key).className.split(/\s+/).filter(Boolean).sort()
-    expect(weight('save')).toEqual(weight('reject_optional'))
-    expect(weight('reject_optional')).toContain('ring-inset')
+    expect(weight('reject_all')).toEqual(weight('accept_all'))
+    expect(weight('reject_all')).toContain('bg-(--ui-secondary)')
+    expect(weight('reject_all')).not.toContain('ring-inset')
   })
 
   it('shows a group on when the decision on record holds all of its categories', async () => {
@@ -126,13 +205,13 @@ describe('Cookie/Preferences', () => {
     expect(state().isModalActive.value).toBe(false)
   })
 
-  it('keeps only the necessary categories on "reject optional", whatever was switched', async () => {
+  it('keeps only the necessary categories on "reject all", whatever was switched', async () => {
     consentGiven([...NECESSARY, 'analytics_storage'])
     const wrapper = await open()
     groupSwitch(wrapper, 'personalization').click()
     await flushPromises()
 
-    footerButton(wrapper, 'reject_optional').click()
+    footerButton(wrapper, 'reject_all').click()
     await flushPromises()
 
     expect(state().cookiesEnabledIds.value).toEqual(NECESSARY)

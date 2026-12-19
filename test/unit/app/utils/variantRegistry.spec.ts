@@ -69,7 +69,13 @@ describe('variantRegistry', () => {
     expect(resolvePage(key, 'webside')).toBe(resolvePage('account-security', 'webside'))
   })
 
-  it.each(CHROME_KEYS)('resolves webside chrome for %s', (key) => {
+  // One banner for every design: the consent choice is the platform's, not a store's look.
+  it('draws the same cookie banner in every design', () => {
+    expect(resolveChrome('cookie_consent', 'webside')).toBe(resolveChrome('cookie_consent', 'ekfyseosfyteias'))
+    expect(resolveChrome('cookie_consent', 'webside')).toBe(resolveChrome('cookie_consent', null))
+  })
+
+  it.each(CHROME_KEYS.filter(key => key !== 'cookie_consent'))('resolves webside chrome for %s', (key) => {
     const platform = resolveChrome(key, 'ekfyseosfyteias')
     const webside = resolveChrome(key, 'webside')
     expect(platform).toBeDefined()

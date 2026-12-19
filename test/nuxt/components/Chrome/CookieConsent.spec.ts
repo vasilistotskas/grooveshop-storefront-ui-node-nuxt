@@ -50,55 +50,71 @@ describe('Chrome/CookieConsent', () => {
   })
   afterEach(resetConsent)
 
-  it('asks a visitor who has not decided yet, with both answers and a way into the choices', async () => {
+  it('asks a visitor who has not decided yet, with both answers, the disclosure and a way into the choices', async () => {
     const wrapper = await mountBanner()
 
     expect(wrapper.find('section h2').text()).toBe(own(wrapper, 'title'))
-    expect(['necessary_only', 'accept_all', 'customise'].map(key => button(wrapper, key)?.exists())).toEqual([true, true, true])
-    expect(wrapper.find('a').attributes('href')).toBe('/cookies-policy')
+    expect(['reject', 'accept', 'settings', 'providers'].map(key => button(wrapper, key)?.exists())).toEqual([true, true, true, true])
   })
 
-  it('says the cookies and similar technologies are for analytics and ads, through third parties that transfer data outside the EU, and that the choice can be withdrawn', async () => {
-    setTenant({ gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: '123', tiktokPixelId: '', openaiPixelId: '' })
-
+  it('says in the first layer what necessary cookies do and that, with consent, third-party statistics and advertising cookies are added', async () => {
     const wrapper = await mountBanner()
 
-    expect(wrapper.find('p').text()).toContain('Χρησιμοποιούμε τα απαραίτητα cookies για να λειτουργεί το κατάστημα. Αν συμφωνείς, χρησιμοποιούμε και cookies και παρόμοιες τεχνολογίες για στατιστικά και για τη μέτρηση και εξατομίκευση διαφημίσεων, μέσω τρίτων παρόχων (Google Analytics, Meta), ορισμένοι από τους οποίους διαβιβάζουν δεδομένα εκτός ΕΕ. Μπορείς να αλλάξεις ή να ανακαλέσεις την επιλογή σου οποτεδήποτε από το κάτω μέρος κάθε σελίδας.')
+    expect(wrapper.find('section > div p').text()).toBe('Τα απαραίτητα cookies κρατούν το κατάστημα σε λειτουργία. Αν συμφωνείς, προσθέτουμε και cookies στατιστικών και διαφημίσεων από τρίτους παρόχους.')
+  })
+
+  // The disclosure is a real button, closed until it is pressed, and
+  // everything the banner used to say in one block is behind it.
+  it('keeps the providers, the transfer outside the EU, the withdrawal line and the policy behind a disclosure button', async () => {
+    setTenant({ gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: '123', tiktokPixelId: '', openaiPixelId: '' })
+    const wrapper = await mountBanner()
+    const toggle = button(wrapper, 'providers')!
+
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.text()).not.toContain('διαβιβάζουν')
+
+    await toggle.trigger('click')
+
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    const region = wrapper.get(`#${toggle.attributes('aria-controls')}`)
+    expect(region.find('p').text()).toBe('Αν συμφωνείς, χρησιμοποιούμε cookies και παρόμοιες τεχνολογίες για στατιστικά και για τη μέτρηση και εξατομίκευση διαφημίσεων, μέσω τρίτων παρόχων (Google Analytics, Meta), ορισμένοι από τους οποίους διαβιβάζουν δεδομένα εκτός ΕΕ. Μπορείς να αλλάξεις ή να ανακαλέσεις την επιλογή σου οποτεδήποτε από το κάτω μέρος κάθε σελίδας.')
+    expect(region.find('a').attributes('href')).toBe('/cookies-policy')
+
+    await toggle.trigger('click')
+
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.text()).not.toContain('διαβιβάζουν')
   })
 
   // HDPA 1/2020 §Γ7: refusing is as easy to see as accepting.
-  it('draws "necessary only" and "accept all" with the same colour and variant', async () => {
+  it('draws "reject" and "accept" with the same colour, variant and size', async () => {
     const wrapper = await mountBanner()
 
-    const weight = (key: string) => button(wrapper, key)!.classes().filter(name => name !== 'flex-auto' && name !== 'justify-center').sort()
-    expect(weight('necessary_only')).toEqual(weight('accept_all'))
-    expect(weight('necessary_only')).toContain('ring-inset')
-    expect(weight('necessary_only')).not.toContain('bg-primary')
+    const weight = (key: string) => button(wrapper, key)!.classes().filter(name => !name.startsWith('lg:col-start')).sort()
+    expect(weight('reject')).toEqual(weight('accept'))
+    expect(weight('reject')).toContain('bg-(--ui-secondary)')
+    expect(weight('reject')).toContain('min-h-11')
   })
 
-  // On a short screen the longer text must not push the title off it, or
-  // the buttons with it: the text scrolls inside the card, the answers stay.
+  // On a short screen the disclosure must not push the answers off it:
+  // the card caps its height to the screen above the dock and scrolls.
   // jsdom has no layout, so the classes are the contract.
-  it('scrolls its title and text and keeps the buttons outside the scrolling part', async () => {
+  it('stands on the bottom dock and scrolls inside its own height cap', async () => {
     const wrapper = await mountBanner()
 
-    const card = wrapper.get('section')
-    expect(card.classes()).toContain('flex-col')
-    expect(card.classes().some(name => name.startsWith('max-h-'))).toBe(true)
-    expect(card.classes()).not.toContain('overflow-y-auto')
-    const scroller = wrapper.get('h2').element.parentElement!.parentElement!
-    expect(scroller.classList).toContain('overflow-y-auto')
-    for (const key of ['necessary_only', 'accept_all', 'customise'])
-      expect(scroller.contains(button(wrapper, key)!.element)).toBe(false)
-    expect(button(wrapper, 'accept_all')!.element.parentElement!.classList).toContain('shrink-0')
+    const card = wrapper.get('section').classes()
+    expect(card).toContain('bottom-(--dock-stack)')
+    expect(card).toContain('max-h-[calc(100dvh-var(--dock-stack)-var(--dock-gap))]')
+    expect(card).toContain('overflow-y-auto')
   })
 
-  it('names only the services this store has switched on', async () => {
+  it('names only the services this store has switched on, in the disclosure', async () => {
     setTenant({ gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: '', tiktokPixelId: 'T-1', openaiPixelId: 'O-1' })
 
     const wrapper = await mountBanner()
+    await button(wrapper, 'providers')!.trigger('click')
 
-    expect(wrapper.find('p').text()).toContain(own(wrapper, 'body', { services: 'Google Analytics, TikTok, OpenAI' }))
+    expect(wrapper.text()).toContain(own(wrapper, 'details', { services: 'Google Analytics, TikTok, OpenAI' }))
   })
 
   it('asks nothing of a store with no optional service', async () => {
@@ -109,10 +125,10 @@ describe('Chrome/CookieConsent', () => {
     expect(wrapper.find('section').exists()).toBe(false)
   })
 
-  it('enables every category on "accept all", remembers it, and goes away', async () => {
+  it('enables every category on "accept", remembers it, and goes away', async () => {
     const wrapper = await mountBanner()
 
-    await button(wrapper, 'accept_all')!.trigger('click')
+    await button(wrapper, 'accept')!.trigger('click')
     await flushPromises()
 
     expect(state().isConsentGiven.value).toBe(true)
@@ -123,10 +139,10 @@ describe('Chrome/CookieConsent', () => {
     expect(wrapper.find('section').exists()).toBe(false)
   })
 
-  it('keeps only the necessary categories on "necessary only" — a decision, so the banner goes', async () => {
+  it('keeps only the necessary categories on "reject" — a decision, so the banner goes', async () => {
     const wrapper = await mountBanner()
 
-    await button(wrapper, 'necessary_only')!.trigger('click')
+    await button(wrapper, 'reject')!.trigger('click')
     await flushPromises()
 
     expect(state().isConsentGiven.value).toBe(true)
@@ -139,7 +155,7 @@ describe('Chrome/CookieConsent', () => {
   it('opens the preferences in place of the banner', async () => {
     const wrapper = await mountBanner()
 
-    await button(wrapper, 'customise')!.trigger('click')
+    await button(wrapper, 'settings')!.trigger('click')
 
     expect(state().isModalActive.value).toBe(true)
     await vi.waitFor(() => expect(wrapper.find('[data-test="preferences"]').exists()).toBe(true))

@@ -235,9 +235,6 @@ const variants: Record<string, Component> = {
   'chrome:checkout_header@webside': lazy(() => import('~/components/variants/webside/Chrome/CheckoutHeader.vue')),
   'chrome:account_shell@webside': lazy(() => import('~/components/variants/webside/Chrome/AccountShell.vue')),
   'chrome:auth_frame@webside': lazy(() => import('~/components/variants/webside/Chrome/AuthFrame.vue')),
-  // The consent banner webside has always shown, at its old path: it is
-  // shared chrome that predates webside's own design (`Cookie/*`).
-  'chrome:cookie_consent@webside': lazy(() => import('~/components/Cookie/Control.vue')),
   // Likewise the shopping assistant: the shared `Chat/*` widget.
   'chrome:assistant@webside': lazy(() => import('~/components/Chat/Widget.vue')),
   'page:home@webside': lazy(() => import('~/components/variants/webside/Storefront/Home.vue')),

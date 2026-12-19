@@ -1,0 +1,10 @@
+kind: improved
+area: marketing
+audience: owner
+feature: null
+el:
+  title: Μικρότερο μήνυμα για τα cookies, σε κινητό και υπολογιστή
+  body: Το μήνυμα για τα cookies πιάνει πλέον λιγότερο από το ένα τρίτο της οθόνης στο κινητό, και στον υπολογιστή είναι μια λεπτή γραμμή. Η Απόρριψη και η Αποδοχή έχουν το ίδιο βάρος. Το «Πάροχοι και διαβιβάσεις» δείχνει τους παρόχους και τη διαβίβαση εκτός ΕΕ.
+en:
+  title: A smaller cookie notice, on phones and computers
+  body: The cookie notice now takes less than a third of a phone's screen, and on a computer it is a slim bar. Reject and Accept carry the same weight. "Providers and transfers" shows the providers and the transfer outside the EU.
