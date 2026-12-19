@@ -4,7 +4,8 @@
  * agrees to and the store's phone, on one quiet line. The checkout has
  * no site footer, and these are what a shopper looks for before paying.
  * With no site footer it links the withdrawal function itself, which is on
- * every page.
+ * every page, and the cookie settings, which the banner says are at the
+ * bottom of every page.
  *
  * Terms and privacy are seeded for every store, so they are always
  * linked, like the site footer does; the return policy only when the
@@ -18,6 +19,7 @@ const { t } = useStoreI18n('components/Checkout/LegalFooter')
 const localePath = useLocalePath()
 const { published } = useFooterContentPages()
 const { identity } = useMerchantIdentity()
+const tenantStore = useTenantStore()
 
 const links = computed(() => [
   { label: t('terms'), to: localePath('terms-of-use') },
@@ -55,6 +57,9 @@ const phone = computed(() => identity.value?.phone?.trim() || null)
             class="hover:text-highlighted"
             target="_blank"
           />
+        </li>
+        <li v-if="tenantStore.hasOptionalServices">
+          <CookieSettingsButton class="hover:text-highlighted" />
         </li>
         <li v-if="phone">
           <ULink

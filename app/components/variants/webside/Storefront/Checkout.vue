@@ -450,11 +450,20 @@ useSeoMeta({
       </div>
     </div>
 
-    <!-- The checkout has no site footer; the withdrawal function's link is
-         on every page. A new tab, so the checkout keeps what was typed. -->
-    <div class="mt-8 flex justify-center">
+    <!-- The checkout has no site footer; the withdrawal function's link and
+         the cookie settings (the banner says they are at the bottom of every
+         page) are on it. A new tab for the withdrawal, so the checkout keeps
+         what was typed. -->
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-x-6">
       <WithdrawalLink
         target="_blank"
+        class="
+          flex min-h-11 items-center text-sm text-muted underline
+          underline-offset-4
+          hover:text-default
+        "
+      />
+      <CookieSettingsButton
         class="
           flex min-h-11 items-center text-sm text-muted underline
           underline-offset-4

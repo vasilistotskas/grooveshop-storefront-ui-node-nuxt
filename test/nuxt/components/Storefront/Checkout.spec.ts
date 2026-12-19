@@ -8,7 +8,7 @@ import WebsideCheckout from '~/components/variants/webside/Storefront/Checkout.v
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
 import { makeCartQuote } from '~~/test/fixtures/checkoutQuote'
-import { setTenantFeatures } from '~~/test/helpers/tenant'
+import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
 /**
  * The checkout page drives its three steps. Every forward move — the
@@ -512,6 +512,26 @@ describe('Place order (webside)', () => {
 
     const link = wrapper.findAll('a').find(a => a.text() === t('withdrawal.entry'))
     expect(link?.attributes('href')).toBe('/withdrawal')
+  })
+
+  // The banner says the choice can be withdrawn from the bottom of every
+  // page, and this checkout draws no site footer.
+  it('offers the cookie settings at the foot of the page for a store with an optional service', async () => {
+    setTenant({ metaPixelId: '123456789' })
+    useCookieControl().isModalActive.value = false
+    const wrapper = await mountOnStep(2)
+
+    const button = wrapper.findAll('button').find(b => b.text() === 'Ρυθμίσεις cookies')!
+    await button.trigger('click')
+
+    expect(useCookieControl().isModalActive.value).toBe(true)
+  })
+
+  it('offers no cookie settings for a store with no optional service', async () => {
+    setTenant({ metaPixelId: '', gaTrackingId: '', googleAdsConversionId: '', tiktokPixelId: '', openaiPixelId: '', clarityProjectId: '' })
+    const wrapper = await mountOnStep(2)
+
+    expect(wrapper.findAll('button').some(b => b.text() === 'Ρυθμίσεις cookies')).toBe(false)
   })
 
   it('says buy now when payment happens off-line', async () => {

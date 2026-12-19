@@ -34,5 +34,16 @@ const appTitle = computed(() => tenantStore.storeName || (config.public.appTitle
         <slot />
       </section>
     </main>
+    <!-- No site footer here: the cookie settings, which the banner says are
+         at the bottom of every page, sit under the form. -->
+    <footer class="flex justify-center">
+      <CookieSettingsButton
+        class="
+          my-6 flex min-h-11 items-center text-sm text-muted underline
+          underline-offset-4
+          hover:text-default
+        "
+      />
+    </footer>
   </div>
 </template>

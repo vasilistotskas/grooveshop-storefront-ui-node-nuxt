@@ -1,12 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import LegalFooter from '~/components/Checkout/LegalFooter.vue'
+import { setTenant } from '~~/test/helpers/tenant'
 
 /**
  * The checkout's foot: terms, privacy (every store is seeded them) and the
  * withdrawal function always, the return policy only when the store
- * published one, and the merchant's phone when it has one.
+ * published one, the merchant's phone when it has one, and the cookie
+ * settings when the store sets an optional service (the banner says the choice
+ * can be withdrawn from the bottom of every page, and this page has no site
+ * footer).
  */
+const NO_SERVICE = { gaTrackingId: '', googleAdsConversionId: '', metaPixelId: '', tiktokPixelId: '', openaiPixelId: '', clarityProjectId: '' }
+
 const { state } = vi.hoisted(() => ({
   state: { slugs: [] as string[], phone: '' },
 }))
@@ -27,6 +34,8 @@ describe('Checkout/LegalFooter', () => {
   beforeEach(() => {
     state.slugs = []
     state.phone = ''
+    setTenant({ ...NO_SERVICE, metaPixelId: '123456789' })
+    useCookieControl().isModalActive.value = false
   })
 
   it('links the terms, the privacy policy and the withdrawal function on every store', async () => {
@@ -53,5 +62,24 @@ describe('Checkout/LegalFooter', () => {
     const wrapper = await mount()
 
     expect(links(wrapper)).toContainEqual({ text: 'Βοήθεια: +30 2310 000000', href: 'tel:+302310000000' })
+  })
+
+  it('opens the cookie preferences from a button on the foot', async () => {
+    const wrapper = await mount()
+    await flushPromises()
+
+    const button = wrapper.findAll('button').find(candidate => candidate.text() === 'Ρυθμίσεις cookies')!
+    await button.trigger('click')
+
+    expect(useCookieControl().isModalActive.value).toBe(true)
+  })
+
+  it('has no cookie settings for a store with no optional service', async () => {
+    setTenant(NO_SERVICE)
+
+    const wrapper = await mount()
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Ρυθμίσεις cookies')
   })
 })
