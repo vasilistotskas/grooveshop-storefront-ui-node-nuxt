@@ -46,16 +46,7 @@ export function useLogin() {
   const performLogin = async (email: string, password: string) => {
     isSubmitting.value = true
     try {
-      const current = router.currentRoute.value
-
-      // Signing in from a page (the sign-in sheet over an article) comes
-      // back to it: the page's path, its query only where the page marks it
-      // view state (`returnTarget`). On the sign-in page itself the guard
-      // drops it again (`returnPath`).
-      const back = returnTarget(current)
-      if (!current.query.next && back) {
-        await router.replace({ query: { ...current.query, next: back } })
-      }
+      await rememberSignInReturn(router)
 
       const response = await login({ email, password })
 
