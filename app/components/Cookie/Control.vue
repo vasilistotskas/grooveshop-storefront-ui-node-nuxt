@@ -176,24 +176,28 @@ defineExpose({
       <div
         v-if="tenantStore.hasOptionalServices && !isConsentGiven && !moduleOptions.isModalForced"
         class="
-          fixed inset-x-0 bottom-(--dock-stack) z-50 mx-auto
+          fixed inset-x-0 bottom-(--dock-stack) z-50 mx-auto flex
           max-h-[calc(100dvh-var(--dock-stack)-var(--dock-gap))] max-w-sm
-          overflow-y-auto rounded-md border border-primary-200 bg-primary-50 p-4
+          flex-col rounded-md border border-primary-200 bg-primary-50 p-4
           text-primary-600 shadow-xl
           sm:max-w-xl
           md:px-6
           lg:max-w-4xl
           dark:border-primary-700 dark:bg-primary-800 dark:text-primary-100
+          short:p-2
         "
       >
         <div
           class="
-            flex flex-col items-center justify-between text-xs text-primary-700
+            flex min-h-0 flex-col items-center justify-between text-xs
+            text-primary-700
             lg:flex-row
             dark:text-primary-100
           "
         >
-          <div>
+          <!-- The text scrolls when a short screen cannot hold it, so the
+               answers below stay on screen and every word stays reachable. -->
+          <div class="max-lg:min-h-0 max-lg:overflow-y-auto">
             <slot name="bar">
               <h2
                 class="mb-1 font-semibold"
@@ -215,7 +219,7 @@ defineExpose({
                and stack its buttons. -->
           <div
             class="
-              mt-4 ml-auto flex items-center gap-2
+              mt-4 ml-auto flex shrink-0 items-center gap-2
               max-md:flex-wrap max-md:justify-end
               md:flex-row-reverse md:space-y-0
               lg:mt-0

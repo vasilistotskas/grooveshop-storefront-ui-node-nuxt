@@ -32,47 +32,55 @@ useCookieConsentSync()
         aria-labelledby="cookie-consent-title"
         class="
           fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))]
-          z-60 flex flex-col gap-3.5 rounded-[1.5rem] bg-default p-5.5 shadow-xl
-          ring ring-default
-          sm:inset-x-auto sm:inset-s-8 sm:bottom-8 sm:w-115
+          z-60 flex max-h-[calc(100dvh-1.5rem-env(safe-area-inset-bottom))]
+          flex-col gap-3.5 rounded-[1.5rem] bg-default p-5.5 shadow-xl ring
+          ring-default
+          sm:inset-x-auto sm:inset-s-8 sm:bottom-8 sm:max-h-[calc(100dvh-4rem)]
+          sm:w-115
+          short:gap-2 short:p-3
         "
       >
-        <div class="flex items-center gap-3">
-          <span
-            class="
-              grid size-10 shrink-0 place-items-center rounded-[0.75rem] bg-volt
-              text-on-volt
-            "
-          >
-            <UIcon
-              name="i-lucide-cookie"
-              class="size-5"
-            />
-          </span>
-          <h2
-            id="cookie-consent-title"
-            class="text-[1.0625rem] font-bold text-highlighted"
-          >
-            {{ t('title') }}
-          </h2>
-        </div>
+        <!-- The text scrolls when a short screen cannot hold it, so the
+             answers below stay on screen and every word stays reachable. -->
+        <div class="flex min-h-0 flex-col gap-3.5 overflow-y-auto">
+          <div class="flex items-center gap-3">
+            <span
+              class="
+                grid size-10 shrink-0 place-items-center rounded-[0.75rem]
+                bg-volt text-on-volt
+                short:hidden
+              "
+            >
+              <UIcon
+                name="i-lucide-cookie"
+                class="size-5"
+              />
+            </span>
+            <h2
+              id="cookie-consent-title"
+              class="text-[1.0625rem] font-bold text-highlighted"
+            >
+              {{ t('title') }}
+            </h2>
+          </div>
 
-        <p class="text-sm text-muted">
-          {{ t('body', { services: tenantStore.optionalServices.join(', ') }) }}
-          <ULink
-            :to="localePath('cookies-policy')"
-            class="
-              font-semibold text-accent
-              hover:underline
-            "
-          >
-            {{ t('policy') }}
-          </ULink>
-        </p>
+          <p class="text-sm text-muted">
+            {{ t('body', { services: tenantStore.optionalServices.join(', ') }) }}
+            <ULink
+              :to="localePath('cookies-policy')"
+              class="
+                font-semibold text-accent
+                hover:underline
+              "
+            >
+              {{ t('policy') }}
+            </ULink>
+          </p>
+        </div>
 
         <!-- Side by side while both labels fit, one above the other when
              they do not — never a truncated answer. -->
-        <div class="flex flex-wrap gap-2">
+        <div class="flex shrink-0 flex-wrap gap-2">
           <UButton
             color="neutral"
             variant="outline"
@@ -92,7 +100,7 @@ useCookieConsentSync()
           color="neutral"
           variant="ghost"
           size="sm"
-          class="justify-center"
+          class="shrink-0 justify-center"
           :label="t('customise')"
           @click="() => { isModalActive = true }"
         />

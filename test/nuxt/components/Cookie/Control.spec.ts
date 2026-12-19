@@ -161,6 +161,23 @@ describe('Cookie/Control', () => {
     expect(row.classList).not.toContain('flex-wrap')
   })
 
+  // On a short screen the longer text must not push the title off it, or
+  // the buttons with it: the text scrolls inside the card, the answers stay.
+  // jsdom has no layout, so the classes are the contract.
+  it('scrolls its text and keeps the buttons outside the scrolling part', async () => {
+    const wrapper = await mountBanner()
+
+    const card = wrapper.get('aside > div')
+    expect(card.classes()).toContain('flex')
+    expect(card.classes()).toContain('flex-col')
+    expect(card.classes().some(name => name.startsWith('max-h-'))).toBe(true)
+    expect(card.classes()).not.toContain('overflow-y-auto')
+    const scroller = wrapper.get('h2').element.parentElement!
+    expect(scroller.classList).toContain('max-lg:overflow-y-auto')
+    expect(scroller.contains(button(wrapper, COPY.decline)!.element)).toBe(false)
+    expect(button(wrapper, COPY.decline)!.element.parentElement!.classList).toContain('shrink-0')
+  })
+
   it('does not ask again once the visitor has decided', async () => {
     state().isConsentGiven.value = true
 
