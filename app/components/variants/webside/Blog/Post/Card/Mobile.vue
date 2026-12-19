@@ -116,19 +116,22 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
           :background="'transparent'"
           alt=""
         />
+        <!-- The title keeps clear of the button column on its right
+             (`right-28`: the 48px icons, a count beside them and the
+             column's own 16px inset), and stops at five lines, so a long
+             title stays on the 16:10 picture of a 320px phone. -->
         <h2
           class="
-            absolute right-0 bottom-4 grid w-full justify-center
-            justify-items-start wrap-anywhere
+            absolute right-28 bottom-4 left-4 grid justify-items-start
+            wrap-anywhere
           "
         >
           <span
             class="
-              m-auto block w-[70%] text-start text-xl font-bold tracking-tight
+              line-clamp-5 text-start text-xl font-bold tracking-tight
               text-primary-50
-              sm:w-3/5 sm:text-2xl
-              md:w-[66%] md:text-3xl
-              lg:w-[76%]
+              sm:text-2xl
+              md:text-3xl
               dark:text-primary-50
             "
           >
@@ -136,11 +139,15 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
           </span>
         </h2>
       </Anchor>
+      <!-- Each count sits beside its icon, not under it, so the column is
+           three 48px buttons tall whatever the counts: it fits the 16:10
+           picture of a 320px phone (180px) with its 16px inset. -->
       <div class="absolute right-4 bottom-4 grid items-end gap-2">
         <WebsideButtonBlogPostLike
           :blog-post-id="post.id"
           :likes-count="localLikesCount"
           size="3xl"
+          :ui="{ base: 'flex-row-reverse' }"
           @update="likeClicked"
         />
         <UButton
@@ -153,7 +160,8 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
           :to="localePath({ path: blogPostUrl(post.id, post.slug), hash: '#blog-post-comments' })"
           :ui="{
             base: `
-              flex cursor-pointer flex-col items-center gap-1 p-0 text-white
+              flex cursor-pointer flex-row-reverse items-center gap-1 p-0
+              text-white
               hover:bg-transparent
               md:text-black
               dark:text-white
@@ -174,7 +182,8 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
             :aria-label="t('share')"
             :ui="{
               base: `
-                flex cursor-pointer flex-col items-center gap-1 p-0 text-white
+                flex cursor-pointer flex-row-reverse items-center gap-1 p-0
+                text-white
                 hover:bg-transparent
                 md:text-black
                 dark:text-white
