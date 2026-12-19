@@ -327,7 +327,7 @@ useSeoMeta({
             >
               {{ t('total_to_pay', { total: n(quote.amountDue, 'currency') }) }}
             </p>
-            <div class="flex items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
               <UButton
                 v-if="currentStep > 0"
                 :label="t('back')"
