@@ -284,6 +284,29 @@ function installWordCleanupHooks(): void {
   })
 }
 
+/**
+ * The attribute that marks an element as a place for the store's builder
+ * sections (`<div data-builder-slot="blog-post-middle">` in a blog post).
+ * `splitBlogArticle` reads it; `sanitizeRichHtml` removes every element that
+ * carries it, so no marker reaches a page.
+ */
+export const BUILDER_SLOT_ATTRIBUTE = 'data-builder-slot'
+
+let slotMarkerHookInstalled = false
+
+function installSlotMarkerHook(): void {
+  if (slotMarkerHookInstalled) return
+  slotMarkerHookInstalled = true
+
+  // ``beforeSanitizeElements`` may detach the node it is called for:
+  // DOMPurify then stops processing it, and its children go with it.
+  DOMPurify.addHook('beforeSanitizeElements', (node) => {
+    if (cleaningRichText && node.nodeType === 1 && (node as PurifiedElement).hasAttribute(BUILDER_SLOT_ATTRIBUTE)) {
+      (node as PurifiedElement).remove()
+    }
+  })
+}
+
 const hasText = (value: string | null | undefined): boolean => Boolean(value?.trim())
 
 const isHiddenFromReaders = (element: PurifiedElement): boolean =>
@@ -425,6 +448,9 @@ function setLinkTargets(root: PurifiedElement, options: RichHtmlOptions): void {
  * store's typeface (``FORBIDDEN_STYLE_PROPERTY_RE``), its ``Mso*``
  * classes and its comment links; every body also loses its empty links
  * and keeps the text of a link with no ``href`` (``cleanAnchors``).
+ *
+ * An element carrying ``BUILDER_SLOT_ATTRIBUTE`` is removed with its
+ * contents: it is a marker for the page builder, never content.
  */
 export function sanitizeRichHtml(
   html: string | null | undefined,
@@ -434,6 +460,7 @@ export function sanitizeRichHtml(
 
   installEmbedOriginHook()
   installWordCleanupHooks()
+  installSlotMarkerHook()
 
   // ``RETURN_DOM`` hands back the sanitised ``<body>``, so the facades
   // are built on the clean tree, after every hook has run, rather than

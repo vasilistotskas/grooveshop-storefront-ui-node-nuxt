@@ -102,4 +102,73 @@ describe('splitBlogArticle', () => {
   it('requires content after the split', () => {
     expect(splitBlogArticle('<p>Text</p><h2></h2>')).toBeNull()
   })
+
+  describe('with the post\'s own marker', () => {
+    const MARKER = '<div data-builder-slot="blog-post-middle"></div>'
+
+    it('splits at a top-level marker and leaves the marker in neither half', () => {
+      const before = '<p>Intro</p><h2>A</h2><p>Text</p>'
+      const after = '<p>Outro</p>'
+      expect(splitBlogArticle(before + MARKER + after)).toEqual({ before, after })
+    })
+
+    it('decides before the heading nearest the middle', () => {
+      const before = '<p>Intro</p>'
+      const after = '<h2>A</h2><p>The longest section in this article, well past the marker.</p><h2>B</h2><p>More</p>'
+      expect(splitBlogArticle(before + MARKER + after)).toEqual({ before, after })
+    })
+
+    it.each([
+      ['&nbsp;', '<div data-builder-slot="blog-post-middle">&nbsp;</div>'],
+      ['a line break', '<div data-builder-slot="blog-post-middle"><br></div>'],
+      ['a nested paragraph', '<div data-builder-slot="blog-post-middle"><p>&nbsp;</p></div>'],
+    ])('drops a marker holding %s whole', (_label, marker) => {
+      const before = '<p>Intro</p>'
+      const after = '<p>Outro</p>'
+      expect(splitBlogArticle(before + marker + after)).toEqual({ before, after })
+    })
+
+    it('matches single quotes, extra attributes and any letter case of the tag', () => {
+      const before = '<p>Intro</p>'
+      const after = '<p>Outro</p>'
+      expect(splitBlogArticle(`${before}<DIV class="x" data-builder-slot='blog-post-middle' id="m"></DIV>${after}`)).toEqual({ before, after })
+    })
+
+    it('does not read another slot value as the marker', () => {
+      const before = '<p>Intro</p><h2>A</h2>'
+      const after = '<h2>B</h2><p>Text</p>'
+      expect(splitBlogArticle(`${before}<div data-builder-slot="other"></div>${after}`)).toEqual({
+        before: `${before}<div data-builder-slot="other"></div>`,
+        after,
+      })
+    })
+
+    it('does not read the attribute inside another attribute\'s value', () => {
+      expect(splitBlogArticle('<p>A</p><div title=\'data-builder-slot="blog-post-middle"\'></div><p>B</p>')).toBeNull()
+    })
+
+    it('ignores a nested marker and falls back to the heading', () => {
+      const before = '<p>Intro</p><h2>A</h2>'
+      const after = `<h2>B</h2><div>${MARKER}<p>Text</p></div>`
+      expect(splitBlogArticle(before + after)).toEqual({ before, after })
+    })
+
+    it('keeps a second top-level marker in the second half', () => {
+      const before = '<p>Intro</p>'
+      const after = `<p>Middle</p>${MARKER}<p>Outro</p>`
+      expect(splitBlogArticle(before + MARKER + after)).toEqual({ before, after })
+    })
+
+    it('gives null when nothing visible comes before the marker', () => {
+      expect(splitBlogArticle(`<p>&nbsp;</p>${MARKER}<p>Outro</p><h2>A</h2><p>Text</p>`)).toBeNull()
+    })
+
+    it('gives null when nothing visible comes after the marker', () => {
+      expect(splitBlogArticle(`<h2>A</h2><p>Intro</p>${MARKER}<p><br></p>`)).toBeNull()
+    })
+
+    it('gives null for a marker that is never closed', () => {
+      expect(splitBlogArticle('<p>Intro</p><div data-builder-slot="blog-post-middle"><p>Outro</p>')).toBeNull()
+    })
+  })
 })
