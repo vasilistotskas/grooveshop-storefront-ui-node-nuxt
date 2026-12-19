@@ -8,25 +8,38 @@
  * contract (art. 6(1)(h) and (i) of Directive 2011/83/EU: the period, who
  * pays the return, where the function is): the locked global texts, the
  * same in every design (`useWithdrawalInformation`).
+ *
+ * A legal text that changed while the shopper was completing the order
+ * (`changed`: read again before the order was sent, or refused by Django
+ * as no longer in force) is linked above the notice, for the shopper to
+ * read before placing the order again (`Checkout/LegalTextsChanged`).
  */
+withDefaults(defineProps<{
+  /** The legal texts that changed since the shopper was shown them. */
+  changed?: readonly CheckoutLegalDocumentEnum[]
+}>(), { changed: () => [] })
+
 const { t } = useStoreI18n('components/Checkout/TermsNotice')
 const localePath = useLocalePath()
 const withdrawalInformation = useWithdrawalInformation()
 </script>
 
 <template>
-  <p class="text-sm text-toned">
-    {{ t('before') }}<ULink
-      :to="localePath('terms-of-use')"
-      target="_blank"
-      class="font-medium text-accent underline"
-    >{{ t('terms') }}</ULink>{{ t('middle') }}<ULink
-      :to="localePath('privacy-policy')"
-      target="_blank"
-      class="font-medium text-accent underline"
-    >{{ t('privacy') }}</ULink>{{ t('after') }}
-    {{ withdrawalInformation }}
-  </p>
+  <div class="flex flex-col gap-3">
+    <CheckoutLegalTextsChanged :changed="changed" />
+    <p class="text-sm text-toned">
+      {{ t('before') }}<ULink
+        :to="localePath('terms-of-use')"
+        target="_blank"
+        class="font-medium text-accent underline"
+      >{{ t('terms') }}</ULink>{{ t('middle') }}<ULink
+        :to="localePath('privacy-policy')"
+        target="_blank"
+        class="font-medium text-accent underline"
+      >{{ t('privacy') }}</ULink>{{ t('after') }}
+      {{ withdrawalInformation }}
+    </p>
+  </div>
 </template>
 
 <i18n lang="yaml">

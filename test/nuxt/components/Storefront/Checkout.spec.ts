@@ -31,6 +31,7 @@ const { state, submit, prevStep } = vi.hoisted(() => ({
     quote: null as CheckoutQuote | null,
     quotePending: false,
     quoteRefusal: null as string | null,
+    legalTextsChanged: [] as CheckoutLegalDocumentEnum[],
   },
   submit: vi.fn(() => Promise.resolve()),
   prevStep: vi.fn(),
@@ -107,6 +108,7 @@ mockNuxtImport('useCheckoutSubmit', () => () => {
     onGiftCardApplied: vi.fn(),
     onGiftCardRemoved: vi.fn(),
     fireInitiateCheckout: vi.fn(),
+    legalTextsChanged: ref(state.legalTextsChanged),
   }
 })
 
@@ -125,13 +127,23 @@ const Part = (name: string) => defineComponent({
   setup: () => () => h('div', { 'data-part': name }),
 })
 
+/** The payment step, showing the legal texts the page tells it changed. */
+const PaymentStepStub = defineComponent({
+  name: 'CheckoutStepPayment',
+  props: { legalTextsChanged: { type: Array, default: () => [] } },
+  setup(props, { expose }) {
+    expose({ submit })
+    return () => h('div', { 'data-step': 'CheckoutStepPayment', 'data-legal-changed': props.legalTextsChanged.join(',') })
+  },
+})
+
 const STEPS = ['CheckoutStepPersonalInfo', 'CheckoutStepShipping', 'CheckoutStepPayment']
 const PARTS = ['CheckoutItems', 'CheckoutCouponInput', 'CheckoutGiftCardInput', 'CheckoutPointsEarned', 'CheckoutGuestLoyaltyCTA', 'CheckoutPointsPanel', 'LoyaltyRedemption']
 
 const shownStep = (wrapper: VueWrapper) => wrapper.find('[data-step]').attributes('data-step')
 
 beforeEach(() => {
-  Object.assign(state, { step: 0, payWay: null, online: false, orderCreated: false, submitting: false, loggedIn: false, redemption: null, quote: makeCartQuote(), quotePending: false, quoteRefusal: null })
+  Object.assign(state, { step: 0, payWay: null, online: false, orderCreated: false, submitting: false, loggedIn: false, redemption: null, quote: makeCartQuote(), quotePending: false, quoteRefusal: null, legalTextsChanged: [] })
 })
 
 describe('Checkout page (default)', () => {
@@ -159,6 +171,7 @@ describe('Checkout page (default)', () => {
       global: {
         stubs: {
           ...Object.fromEntries(STEPS.map(name => [name, StepStub(name)])),
+          CheckoutStepPayment: PaymentStepStub,
           ...Object.fromEntries(PARTS.map(name => [name, Part(name)])),
           CheckoutSidebar: SidebarStub,
           CheckoutPointsPanel: PointsPanelStub,
@@ -358,6 +371,12 @@ describe('Checkout page (default)', () => {
     expect(parts(wrapper)).toEqual(['CheckoutCouponInput', 'CheckoutGiftCardInput', 'CheckoutItems', 'CheckoutPointsEarned'])
   })
 
+  it('tells the payment step which legal texts changed, for its terms notice', async () => {
+    const wrapper = await mountOnStep(2, { legalTextsChanged: ['terms', 'privacy'] })
+
+    expect(wrapper.get('[data-step="CheckoutStepPayment"]').attributes('data-legal-changed')).toBe('terms,privacy')
+  })
+
   it('invites a guest to the points on the payment step instead', async () => {
     const wrapper = await mountOnStep(2)
 
@@ -504,6 +523,13 @@ describe('Place order (webside)', () => {
     ])
     // The notice comes before the button in the document.
     expect(notice.element.compareDocumentPosition(cta(wrapper).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('links a legal text that changed above the notice, in the sidebar', async () => {
+    const wrapper = await mountOnStep(2, { legalTextsChanged: ['terms'] })
+
+    const alert = wrapper.get('[data-sidebar]').get('[data-testid="checkout-legal-changed"]')
+    expect(alert.findAll('a').map(link => [link.text(), link.attributes('href')])).toEqual([['Όροι χρήσης', '/terms-of-use']])
   })
 
   // This checkout draws no site footer, and the function is on every page.

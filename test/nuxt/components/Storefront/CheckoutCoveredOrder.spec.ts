@@ -7,6 +7,7 @@ import Checkout from '~/components/Storefront/Checkout.vue'
 import WebsideCheckout from '~/components/variants/webside/Storefront/Checkout.vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
+import { makeContentPage } from '~~/test/fixtures/contentPage'
 import { makeOrder } from '~~/test/fixtures/order'
 import { makePayWay } from '~~/test/fixtures/payWay'
 import { setTenant } from '~~/test/helpers/tenant'
@@ -160,6 +161,17 @@ const OnlinePaymentView = defineComponent({
 
 const t = (key: string, params: Record<string, unknown> = {}) => useNuxtApp().$i18n.t(key, params)
 
+/**
+ * The legal texts the order is placed under, as Django serves them: each
+ * with its version in the order's language (`useCheckoutLegalTexts`).
+ */
+const TERMS_VERSION = 'a'.repeat(64)
+const PRIVACY_VERSION = 'b'.repeat(64)
+const legalPages = {
+  '/api/content-pages/terms': () => ({ page: makeContentPage({ id: 1, slug: 'terms', contentHashes: { el: TERMS_VERSION } }) }),
+  '/api/content-pages/privacy': () => ({ page: makeContentPage({ id: 2, slug: 'privacy', contentHashes: { el: PRIVACY_VERSION } }) }),
+}
+
 describe.each([
   ['default', Checkout, ''],
   ['webside', WebsideCheckout, 'Webside'],
@@ -175,6 +187,7 @@ describe.each([
   async function placeOrder(order: ReturnType<typeof makeOrder>): Promise<VueWrapper> {
     api.routes({
       '/api/orders': () => order,
+      ...legalPages,
       '/api/*': () => ({}),
     })
     const wrapper = await mountSuspended(Page, {

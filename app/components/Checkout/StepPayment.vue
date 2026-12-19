@@ -31,6 +31,8 @@ const props = defineProps<{
     freeThresholdHint?: string
   }>
   isSubmitting: boolean
+  /** The legal texts that changed since the shopper was shown them (`useCheckoutSubmit`). */
+  legalTextsChanged?: readonly CheckoutLegalDocumentEnum[]
 }>()
 
 const emit = defineEmits<{
@@ -304,7 +306,7 @@ defineExpose({ submit })
 
       <CheckoutReviewSummary :form-state="formState" />
 
-      <CheckoutTermsNotice />
+      <CheckoutTermsNotice :changed="legalTextsChanged" />
     </section>
   </div>
 </template>

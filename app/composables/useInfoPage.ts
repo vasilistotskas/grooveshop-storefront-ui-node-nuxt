@@ -31,9 +31,7 @@ export async function useInfoPage() {
   // the footer links and what the sitemap lists, so this one redirects to
   // it permanently rather than advertising a second address for the same
   // text.
-  const canonicalLegalRoute = (
-    Object.keys(LEGAL_ROUTE_SLUGS) as LegalRouteName[]
-  ).find(name => LEGAL_ROUTE_SLUGS[name] === slug.value)
+  const canonicalLegalRoute = legalRouteNameOf(slug.value)
 
   if (canonicalLegalRoute) {
     await navigateTo(localePath(canonicalLegalRoute), {

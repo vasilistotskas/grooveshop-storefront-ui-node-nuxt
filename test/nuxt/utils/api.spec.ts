@@ -42,6 +42,14 @@ describe('pageLocaleHeader', () => {
     expect(headersAfter('/api/products/1', 'en').get('X-Language')).toBe('en')
   })
 
+  // The checkout's order is placed in the language its legal texts were
+  // read in, whatever the page switched to meanwhile.
+  it('keeps the language a call names itself', async () => {
+    setLocale('en')
+
+    expect(await $api('/api/_test/locale-echo', { headers: { 'X-Language': 'el' } })).toEqual({ language: 'el' })
+  })
+
   it('leaves any other request alone', () => {
     expect(headersAfter('https://example.com/api/x', 'en').has('X-Language')).toBe(false)
     expect(headersAfter('/_nuxt/entry.js', 'en').has('X-Language')).toBe(false)
