@@ -25,10 +25,20 @@ mockNuxtImport('$fetch', () => api)
 mockNuxtImport('useRequestApi', () => () => api)
 
 // The shopper's session: the summary is theirs alone, so it is asked for
-// only while `loggedIn`. Signed in unless a test signs out.
+// only while `loggedIn`. Signed in unless a test signs out. The whole
+// surface, as the auth plugin reads it while the app boots
+// (`.claude/rules/testing.md`); `loggedIn` is a real ref so the gating
+// test can sign in on the page.
 const session = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return { loggedIn: ref(true) }
+  return {
+    loggedIn: ref(true),
+    user: ref(null),
+    session: ref(null),
+    ready: ref(true),
+    fetch: vi.fn(() => Promise.resolve()),
+    clear: vi.fn(() => Promise.resolve()),
+  }
 })
 mockNuxtImport('useUserSession', () => () => session)
 
