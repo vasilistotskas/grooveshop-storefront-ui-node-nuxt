@@ -141,13 +141,19 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
       </Anchor>
       <!-- Each count sits beside its icon, not under it, so the column is
            three 48px buttons tall whatever the counts: it fits the 16:10
-           picture of a 320px phone (180px) with its 16px inset. -->
+           picture of a 320px phone (180px) with its 16px inset. The icons
+           are white at every width: this card is a tablet's too, and its
+           buttons always lie on the picture (the like button's own
+           `md:text-black` is for the desktop card's plain row). -->
       <div class="absolute right-4 bottom-4 grid items-end gap-2">
         <WebsideButtonBlogPostLike
           :blog-post-id="post.id"
           :likes-count="localLikesCount"
           size="3xl"
-          :ui="{ base: 'flex-row-reverse' }"
+          :ui="{ base: `
+            flex-row-reverse
+            md:text-white
+          ` }"
           @update="likeClicked"
         />
         <UButton
@@ -163,9 +169,6 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
               flex cursor-pointer flex-row-reverse items-center gap-1 p-0
               text-white
               hover:bg-transparent
-              md:text-black
-              dark:text-white
-              dark:md:text-white
             `,
           }"
         />
@@ -185,9 +188,6 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
                 flex cursor-pointer flex-row-reverse items-center gap-1 p-0
                 text-white
                 hover:bg-transparent
-                md:text-black
-                dark:text-white
-                dark:md:text-white
               `,
             }"
             @click="startShare"
