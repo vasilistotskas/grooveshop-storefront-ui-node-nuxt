@@ -4,6 +4,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
 import { UApp } from '#components'
 import BuilderCanvas from '~/components/Builder/Canvas.vue'
+import { failWith } from '~~/test/helpers/api'
 
 /**
  * The editor's canvas draws a document on the store page that shows it. A
@@ -42,6 +43,24 @@ describe('the canvas of a template every blog post draws', () => {
 
     expect(wrapper.find('iframe').exists()).toBe(false)
     expect(wrapper.text()).toContain('Δεν υπάρχει άρθρο για προεπισκόπηση')
+    expect(wrapper.text()).not.toContain('δεν φορτώθηκε')
+  })
+
+  it('says the posts did not load when the list cannot be read, and draws the post once a retry reads it', async () => {
+    api.routes({ '/api/blog/posts': failWith(503) })
+
+    const wrapper = await mount('template:blog-post')
+    await flushPromises()
+
+    expect(wrapper.find('iframe').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Το άρθρο για την προεπισκόπηση δεν φορτώθηκε')
+    expect(wrapper.text()).not.toContain('Δεν υπάρχει άρθρο για προεπισκόπηση')
+
+    api.routes({ '/api/blog/posts': posts({ id: 41, slug: 'spring-guide' }) })
+    await wrapper.findAll('button').find(button => button.text() === 'Δοκιμή ξανά')!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('iframe').attributes('src')).toBe(`/blog/post/41/spring-guide?${BUILDER_CANVAS_QUERY}`)
   })
 })
 

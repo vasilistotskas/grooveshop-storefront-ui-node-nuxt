@@ -85,7 +85,25 @@ describe('a share link opened', () => {
       await flushPromises()
 
       expect(wrapper.text()).toContain('Δεν υπάρχει άρθρο για προεπισκόπηση')
+      expect(wrapper.text()).not.toContain('δεν φορτώθηκε')
       expect(wrapper.find('[data-body]').exists()).toBe(false)
+    })
+
+    it('says the posts did not load when the list cannot be read, and draws the post once a retry reads it', async () => {
+      api.routes({ [`/api/builder/shared/${TOKEN}`]: PREVIEW, '/api/blog/posts': failWith(503) })
+
+      const wrapper = await mount('?page=blog-post')
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('Το άρθρο για την προεπισκόπηση δεν φορτώθηκε')
+      expect(wrapper.text()).not.toContain('Δεν υπάρχει άρθρο για προεπισκόπηση')
+      expect(wrapper.find('[data-body]').exists()).toBe(false)
+
+      api.routes({ [`/api/builder/shared/${TOKEN}`]: PREVIEW, '/api/blog/posts': posts(NEWEST) })
+      await wrapper.findAll('button').find(button => button.text() === 'Δοκιμή ξανά')!.trigger('click')
+      await flushPromises()
+
+      expect(wrapper.get('[data-body]').attributes('data-post-id')).toBe('41')
     })
 
     it('asks for no post for any other page', async () => {

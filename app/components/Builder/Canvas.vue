@@ -32,7 +32,7 @@ const state = ref<'loading' | 'drawn' | 'failed'>('loading')
  * the store's newest post (`useBuilderPreviewPost`), where a visitor sees it.
  */
 const onBlogPosts = computed(() => builderDocumentOnBlogPosts(props.documentKey))
-const { post: previewPost, status: previewPostStatus } = useBuilderPreviewPost(onBlogPosts)
+const { post: previewPost, status: previewPostStatus, refresh: refreshPreviewPost } = useBuilderPreviewPost(onBlogPosts)
 
 /**
  * The store page that draws the document, asked for as the preview
@@ -46,10 +46,15 @@ const src = computed(() => {
   return path ? `${localePath(pathLocation(path), locale.value)}?${BUILDER_CANVAS_QUERY}` : undefined
 })
 
-/** Why there is no preview: the template's post is still being found, the store has no post to draw it on, or the document draws on no page. */
-const missing = computed<'finding' | 'noPost' | 'none'>(() => {
+/**
+ * Why there is no preview: the template's post is still being found, could
+ * not be read, or the store has no post to draw it on; or the document draws
+ * on no page.
+ */
+const missing = computed<'finding' | 'postFailed' | 'noPost' | 'none'>(() => {
   if (!onBlogPosts.value) return 'none'
-  return previewPostStatus.value === 'pending' || previewPostStatus.value === 'idle' ? 'finding' : 'noPost'
+  if (previewPostStatus.value === 'error') return 'postFailed'
+  return previewPostStatus.value === 'success' ? 'noPost' : 'finding'
 })
 watch(src, () => {
   state.value = 'loading'
@@ -477,6 +482,7 @@ const pageName = computed(() => documentLabel(props.documentKey))
         class="h-full"
         :title="t(`${missing}.title`)"
         :description="t(`${missing}.description`)"
+        :actions="missing === 'postFailed' ? [{ label: t('postFailed.retry'), color: 'neutral', variant: 'outline', onClick: refreshPreviewPost }] : undefined"
       />
     </div>
   </section>
@@ -515,6 +521,10 @@ el:
   noPost:
     title: Δεν υπάρχει άρθρο για προεπισκόπηση
     description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog. Δημοσιεύστε ένα άρθρο για να τη δείτε εδώ.
+  postFailed:
+    title: Το άρθρο για την προεπισκόπηση δεν φορτώθηκε
+    description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και τα άρθρα του καταστήματος δεν φορτώθηκαν.
+    retry: Δοκιμή ξανά
 en:
   label: Preview
   insert:
@@ -547,4 +557,8 @@ en:
   noPost:
     title: No post to preview on
     description: This page is shown inside every blog post. Publish a post to see it here.
+  postFailed:
+    title: The post to preview on didn't load
+    description: This page is shown inside every blog post, and the store's posts couldn't be loaded.
+    retry: Try again
 </i18n>

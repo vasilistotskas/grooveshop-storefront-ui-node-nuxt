@@ -26,7 +26,7 @@ const page = typeof route.query[BUILDER_SHARE_PAGE_QUERY] === 'string' ? route.q
 // A template every blog post draws is drawn on the store's newest post, by
 // the store's own post body, which asks for the post it draws.
 const onBlogPosts = isBlogPostLayoutTemplate(page)
-const { post, loaded } = useBuilderPreviewPost(onBlogPosts)
+const { post, failed: postReadFailed, refresh: refreshPost, loaded } = useBuilderPreviewPost(onBlogPosts)
 
 // The answer is what `POST /api/builder/preview` gives the editor's canvas, so
 // it goes where the canvas puts it: `useBuilderPage` and `useNavigation` read
@@ -53,9 +53,12 @@ const component = computed(() => resolvePage(body.value.key, tenantStore.schemaN
 // Asked for beside the link, before either is awaited.
 await loaded
 const bodyProps = computed(() => onBlogPosts && post.value ? { ...body.value.props, postId: post.value.id } : body.value.props)
-const noPost = computed(() => onBlogPosts && !post.value)
+// The post a template every blog post draws is shown on could not be read,
+// or the store has none: a failure says so and offers another try.
+const postFailed = computed(() => onBlogPosts && postReadFailed.value)
+const noPost = computed(() => onBlogPosts && !postReadFailed.value && !post.value)
 
-if (import.meta.server && gone.value) {
+if (import.meta.server && (gone.value || postFailed.value)) {
   setResponseStatus(useRequestEvent()!, refused.value ? 404 : 503)
 }
 </script>
@@ -79,7 +82,15 @@ if (import.meta.server && gone.value) {
         class="rounded-none"
       />
       <UEmpty
-        v-if="noPost"
+        v-if="postFailed"
+        class="min-h-96"
+        icon="i-lucide-newspaper"
+        :title="t('postFailed.title')"
+        :description="t('postFailed.description')"
+        :actions="[{ label: t('postFailed.retry'), color: 'neutral', variant: 'outline', onClick: refreshPost }]"
+      />
+      <UEmpty
+        v-else-if="noPost"
         class="min-h-96"
         icon="i-lucide-newspaper"
         :title="t('noPost.title')"
@@ -108,6 +119,10 @@ el:
   noPost:
     title: Δεν υπάρχει άρθρο για προεπισκόπηση
     description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και το κατάστημα δεν έχει δημοσιεύσει ακόμη άρθρο.
+  postFailed:
+    title: Το άρθρο για την προεπισκόπηση δεν φορτώθηκε
+    description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και τα άρθρα του καταστήματος δεν φορτώθηκαν.
+    retry: Δοκιμή ξανά
 en:
   banner:
     title: Shared preview
@@ -121,4 +136,8 @@ en:
   noPost:
     title: No post to preview on
     description: This page is shown inside every blog post, and the store hasn't published a post yet.
+  postFailed:
+    title: The post to preview on didn't load
+    description: This page is shown inside every blog post, and the store's posts couldn't be loaded.
+    retry: Try again
 </i18n>
