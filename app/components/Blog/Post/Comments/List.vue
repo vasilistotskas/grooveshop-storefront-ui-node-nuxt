@@ -2,6 +2,11 @@
 import type { PropType } from 'vue'
 
 const props = defineProps({
+  /** The post the comments are under (`Blog/Post/Comments`'s). */
+  blogPostId: {
+    type: String,
+    required: true,
+  },
   commentsCount: {
     type: Number,
     required: false,
@@ -44,6 +49,7 @@ const onReplyAdd = (data: BlogComment) => {
         v-for="comment in sortedComments"
         :key="comment.id"
         :comment="comment"
+        :blog-post-id="blogPostId"
         :display-image-of="displayImageOf"
         :class="userHasCommented(comment) ? 'ring-secondary' : 'ring-default'"
         class="rounded-[1.25rem] bg-default p-4 ring"

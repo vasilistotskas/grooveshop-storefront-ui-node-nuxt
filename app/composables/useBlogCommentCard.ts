@@ -5,17 +5,20 @@ import * as z from 'zod'
  * page at a time (fetched on first open, then by the replies' own cursor),
  * their like state, and the reply form. Shared by every drawing of the
  * card (`Blog/Post/Comments/Card` and the tenants' own); each passes its
- * own `t`, so the words stay in its own messages.
+ * own `t`, so the words stay in its own messages. The post is the one the
+ * comment list was given (`blogPostId`), not the route's: a share link
+ * draws a post at an address of its own.
  */
 export function useBlogCommentCard(options: {
   comment: Ref<BlogComment>
+  blogPostId: Ref<string>
   paginationType: Ref<PaginationType>
   pageSize: Ref<number>
   t: ReturnType<typeof useI18n>['t']
   onReplyAdd: (comment: BlogComment) => void
   onShowMoreReplies: (commentId: number) => void
 }) {
-  const { comment, paginationType, pageSize, t } = options
+  const { comment, blogPostId, paginationType, pageSize, t } = options
 
   const toast = useToast()
   const { notify } = useApiError()
@@ -49,9 +52,6 @@ export function useBlogCommentCard(options: {
   cursorState.value[cursorKey.value] = ''
 
   const cursor = computed(() => cursorState.value[cursorKey.value] ?? '')
-
-  const route = useRoute()
-  const blogPostId = computed(() => (route.params as Record<string, string>).id)
 
   const likeClicked = (event: { blogCommentId: number, liked: boolean }) => {
     if (event.liked) {
@@ -242,7 +242,6 @@ export function useBlogCommentCard(options: {
     isLineHovered,
     likes,
     cursorKey,
-    blogPostId,
     likeClicked,
     replyCommentFormSchema,
     onReplySubmit,

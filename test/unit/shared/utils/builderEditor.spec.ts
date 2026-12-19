@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   builderDocumentAt,
+  builderDocumentOnBlogPosts,
   builderDocumentKey,
   builderDocumentPath,
   builderLinkingDocuments,
@@ -86,7 +87,9 @@ describe('builderDocumentPath', () => {
   it.each([
     ['template:home', '/'],
     ['template:products', '/products'],
-    ['template:blog-post-middle', '/blog'],
+    ['template:blog', '/blog'],
+    ['template:blog-post', undefined],
+    ['template:blog-post-middle', undefined],
     ['template:about', '/about'],
     ['page:summer-sale', '/summer-sale'],
     ['template:unknown-type', undefined],
@@ -94,6 +97,19 @@ describe('builderDocumentPath', () => {
     ['theme', undefined],
   ])('draws %j at %j', (key, path) => {
     expect(builderDocumentPath(key)).toBe(path)
+  })
+})
+
+describe('builderDocumentOnBlogPosts', () => {
+  it.each([
+    ['template:blog-post', true],
+    ['template:blog-post-middle', true],
+    ['template:blog', false],
+    ['page:blog-post', false],
+    ['template:unknown-type', false],
+    ['theme', false],
+  ])('%j is drawn on every blog post: %j', (key, onPosts) => {
+    expect(builderDocumentOnBlogPosts(key)).toBe(onPosts)
   })
 })
 
@@ -105,6 +121,8 @@ describe('builderDocumentAt', () => {
     ['/en', 'template:home'],
     ['/en/', 'template:home'],
     ['/blog', 'template:blog'],
+    ['/en/blog', 'template:blog'],
+    ['/blog/post/12/my-slug', undefined],
     ['/about', 'template:about'],
     ['/summer-sale', 'page:summer-sale'],
     ['/en/summer-sale/?utm_source=x#top', 'page:summer-sale'],

@@ -1,16 +1,16 @@
 /**
- * The storefront body that draws each page type with a route of its own
- * (`STATIC_LAYOUT_ROUTES`), so a share-preview link shows a page in the very
- * component the store serves it with, in the store's design. Both article
- * templates use the blog index for previews and share links. The map
- * must cover every static page type.
+ * The storefront body that draws each page type of the storefront's own
+ * routes (`STATIC_LAYOUT_ROUTES`), so a share-preview link shows a page in
+ * the very component the store serves it with, in the store's design. Both
+ * article templates are drawn by the blog post body, on a post of the store
+ * (`useBuilderPreviewPost`). The map must cover every static page type.
  */
 const SHARE_BODIES = {
   'home': 'home',
   'products': 'products',
   'blog': 'blog',
-  'blog-post': 'blog',
-  'blog-post-middle': 'blog',
+  'blog-post': 'blog-post',
+  'blog-post-middle': 'blog-post',
   'contact': 'contact',
   'feedback': 'feedback',
   'withdrawal': 'withdrawal',

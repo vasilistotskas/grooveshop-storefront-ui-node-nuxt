@@ -19,8 +19,8 @@ const resolved = vi.hoisted(() => ({ keys: [] as string[] }))
 mockNuxtImport('resolvePage', () => (key: string) => {
   resolved.keys.push(key)
   return defineComponent({
-    props: { pageType: { type: String, default: '' }, slug: { type: String, default: '' } },
-    setup: props => () => h('div', { 'data-body': key, 'data-page-type': props.pageType, 'data-slug': props.slug }),
+    props: { pageType: { type: String, default: '' }, slug: { type: String, default: '' }, postId: { type: Number, default: 0 } },
+    setup: props => () => h('div', { 'data-body': key, 'data-page-type': props.pageType, 'data-slug': props.slug, 'data-post-id': props.postId }),
   })
 })
 
@@ -60,6 +60,42 @@ describe('a share link opened', () => {
     expect(drawn.attributes('data-body')).toBe(body.key)
     expect(drawn.attributes('data-page-type')).toBe(body.pageType)
     expect(drawn.attributes('data-slug')).toBe(body.slug)
+  })
+
+  describe('a template every blog post draws', () => {
+    const NEWEST = { id: 41, slug: 'spring-guide' }
+    const posts = (...results: { id: number, slug: string }[]) => ({ count: results.length, results })
+
+    it.each(['blog-post', 'blog-post-middle'])('draws %s with the store\'s post body, on its newest published post', async (page) => {
+      api.routes({ [`/api/builder/shared/${TOKEN}`]: PREVIEW, '/api/blog/posts': posts(NEWEST) })
+
+      const wrapper = await mount(`?page=${page}`)
+      await flushPromises()
+
+      expect(api.callsTo('/api/blog/posts')[0]!.options.query).toEqual({ paginationType: 'pageNumber', pageSize: 1, ordering: '-publishedAt' })
+      const drawn = wrapper.find('[data-body]')
+      expect(drawn.attributes('data-body')).toBe('blog-post')
+      expect(drawn.attributes('data-post-id')).toBe('41')
+    })
+
+    it('says there is no post to draw it on, and draws no body, for a store without a published post', async () => {
+      api.routes({ [`/api/builder/shared/${TOKEN}`]: PREVIEW, '/api/blog/posts': posts() })
+
+      const wrapper = await mount('?page=blog-post')
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('Δεν υπάρχει άρθρο για προεπισκόπηση')
+      expect(wrapper.find('[data-body]').exists()).toBe(false)
+    })
+
+    it('asks for no post for any other page', async () => {
+      api.routes({ [`/api/builder/shared/${TOKEN}`]: PREVIEW })
+
+      await mount('?page=blog')
+      await flushPromises()
+
+      expect(api.callsTo('/api/blog/posts')).toEqual([])
+    })
   })
 
   it('says the link is no longer valid, and draws no page, when Django has none to show', async () => {

@@ -181,6 +181,9 @@ function visit(path: string, name: string, params: Record<string, string>) {
 }
 
 describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($tree tree)', ({ C: Component }) => {
+  /** The body as its page shell mounts it, for the post in the route. */
+  const Post = () => h(Component, { postId: 7 })
+
   beforeEach(async () => {
     clearNuxtData()
     navigateToMock.mockClear()
@@ -208,7 +211,7 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
     serve(GREEK_AND_ENGLISH)
     visit('/en/blog/post/7/spring-guide', 'blog-post-id-slug___en', { id: '7', slug: 'spring-guide' })
 
-    const head = await headOf(Component)
+    const head = await headOf(Post)
 
     expect(head.canonicals).toEqual(['/en/blog/post/7/spring-guide'])
     expect(head.alternates).toEqual({
@@ -222,7 +225,7 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
     serve(GREEK_AND_ENGLISH)
     visit('/en/blog/post/7/an-old-slug', 'blog-post-id-slug___en', { id: '7', slug: 'an-old-slug' })
 
-    const head = await headOf(Component)
+    const head = await headOf(Post)
 
     expect(head.canonicals).toEqual(['/en/blog/post/7/spring-guide'])
     expect(head.alternates.en).toBe('/en/blog/post/7/spring-guide')
@@ -236,7 +239,7 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
     serve(GREEK_AND_ENGLISH)
     visit('/en/blog/post/7/spring-guide', 'blog-post-id-slug___en', { id: '7', slug: 'spring-guide' })
 
-    await headOf(Component)
+    await headOf(Post)
 
     expect(redirects()).toEqual([])
   })
@@ -253,7 +256,7 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
     })
     visit('/en/blog/post/7/spring-guide', 'blog-post-id-slug___en', { id: '7', slug: 'spring-guide' })
 
-    const head = await headOf(Component)
+    const head = await headOf(Post)
 
     expect(head.title).toContain('Spring guide SEO')
     expect(head.title).not.toContain('Page title')
@@ -265,7 +268,7 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
     serve(GREEK_AND_ENGLISH)
     visit('/en/blog/post/7/spring-guide', 'blog-post-id-slug___en', { id: '7', slug: 'spring-guide' })
 
-    const head = await headOf(Component)
+    const head = await headOf(Post)
 
     const { firstName, lastName } = post({}).author.user
     expect(head.author).toBe(`${firstName} ${lastName}`.trim())
@@ -288,7 +291,7 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
     })
     visit('/en/blog/post/7/spring-guide', 'blog-post-id-slug___en', { id: '7', slug: 'spring-guide' })
 
-    const head = await headOf(Component)
+    const head = await headOf(Post)
 
     // The cover in Google's three shapes, each one ImageObject cut where
     // the page's cover is, stating the size the media service serves it at
@@ -337,7 +340,7 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
     })
     visit('/en/blog/post/7/spring-guide', 'blog-post-id-slug___en', { id: '7', slug: 'spring-guide' })
 
-    const head = await headOf(Component)
+    const head = await headOf(Post)
 
     const covers = head.graph.filter(node => node['@type'] === 'ImageObject' && String(node.url).includes('/cover.svg/'))
     expect(covers).toHaveLength(ARTICLE_IMAGE_SIZES.length)
@@ -357,7 +360,7 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
     api.routes(routes('old-cover.jpg'))
     visit('/en/blog/post/7/spring-guide', 'blog-post-id-slug___en', { id: '7', slug: 'spring-guide' })
 
-    const head = await headOf(Component, async () => {
+    const head = await headOf(Post, async () => {
       api.routes(routes('new-cover.jpg'))
       await refreshNuxtData('blogPost7')
     })
@@ -372,7 +375,7 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
     serve(GREEK_ONLY)
     visit('/en/blog/post/7/spring-guide', 'blog-post-id-slug___en', { id: '7', slug: 'spring-guide' })
 
-    const head = await headOf(Component)
+    const head = await headOf(Post)
 
     expect(head.canonicals).toEqual(['/blog/post/7/spring-guide'])
     expect(head.alternates).toEqual({})

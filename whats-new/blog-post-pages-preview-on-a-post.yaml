@@ -1,0 +1,11 @@
+kind: fixed
+area: content
+audience: staff
+feature: blog
+guide: /admin/content/page-builder
+el:
+  title: Οι σελίδες των άρθρων Blog φαίνονται πάνω σε άρθρο
+  body: Στο Page Builder, η Προεπισκόπηση των σελίδων «Άρθρο Blog» και «Μέσα στο άρθρο Blog» και ο σύνδεσμος κοινής προεπισκόπησής τους δείχνουν πλέον το πιο πρόσφατο άρθρο σας, όχι τη λίστα του Blog. Αν δεν έχετε δημοσιεύσει άρθρο, το λένε.
+en:
+  title: Blog post pages now preview on a post
+  body: In the Page Builder, the Preview of the "Blog post" and "Inside a blog post" pages, and their share links, now show your newest post instead of the Blog list. If you haven't published a post yet, they say so.

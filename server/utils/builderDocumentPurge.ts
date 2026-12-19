@@ -77,6 +77,10 @@ export function builderRecordDataMatchers(documents: readonly string[]): PurgeMa
  * `theme`); the storefront knows its own routes, so it alone turns a
  * document into keys (`builderDocumentPath`, every locale's prefix).
  *
+ * A template every blog post draws (`builderDocumentOnBlogPosts`) purges
+ * every post page: each key whose segment starts with the post route's
+ * (`BLOG_POST_ROUTE`), in every locale.
+ *
  * Takes more, never less: a document that no page draws alone (a section
  * group, the theme, a template of no route) is drawn by every page, so it
  * purges them all. A page's segment is cut to 16 characters, so two long
@@ -84,7 +88,8 @@ export function builderRecordDataMatchers(documents: readonly string[]): PurgeMa
  * caller (`host`), so none of this reaches another store.
  */
 export function builderDocumentMatchers(documents: readonly string[]): PurgeMatcher[] {
-  const paths = documents.map(builderDocumentPath)
+  const onPosts = documents.some(builderDocumentOnBlogPosts)
+  const paths = documents.filter(key => !builderDocumentOnBlogPosts(key)).map(builderDocumentPath)
   const matchers: PurgeMatcher[] = []
   if (documents.some(key => parseBuilderDocumentKey(key).kind === 'group')) {
     matchers.push({ prefix: 'nitro:handlers:builderChrome' })
@@ -93,8 +98,15 @@ export function builderDocumentMatchers(documents: readonly string[]): PurgeMatc
     return [...matchers, { prefix: PAGE_KEY_PREFIX }]
   }
   const segments = new Set(paths.flatMap(path => withLocalePrefixes(path!)).map(pageSegment))
-  if (segments.size > 0) {
-    matchers.push({ prefix: PAGE_KEY_PREFIX, accepts: key => segments.has(segmentOfKey(key) ?? '') })
+  const postPrefixes = onPosts ? withLocalePrefixes(BLOG_POST_ROUTE).map(pageSegment) : []
+  if (segments.size > 0 || postPrefixes.length > 0) {
+    matchers.push({
+      prefix: PAGE_KEY_PREFIX,
+      accepts: (key) => {
+        const segment = segmentOfKey(key) ?? ''
+        return segments.has(segment) || postPrefixes.some(prefix => segment.startsWith(prefix))
+      },
+    })
   }
   return matchers
 }

@@ -23,6 +23,11 @@ const tenantStore = useTenantStore()
 const token = String(route.params.token)
 const page = typeof route.query[BUILDER_SHARE_PAGE_QUERY] === 'string' ? route.query[BUILDER_SHARE_PAGE_QUERY] : 'home'
 
+// A template every blog post draws is drawn on the store's newest post, by
+// the store's own post body, which asks for the post it draws.
+const onBlogPosts = isBlogPostLayoutTemplate(page)
+const { post, loaded } = useBuilderPreviewPost(onBlogPosts)
+
 // The answer is what `POST /api/builder/preview` gives the editor's canvas, so
 // it goes where the canvas puts it: `useBuilderPage` and `useNavigation` read
 // it from there. It is set before the body is set up (this awaits), and it
@@ -44,6 +49,11 @@ const LINK_REFUSALS: ReadonlySet<number> = new Set([400, 404])
 const refused = computed(() => LINK_REFUSALS.has(error.value?.status ?? 0))
 const body = computed(() => builderShareBody(page))
 const component = computed(() => resolvePage(body.value.key, tenantStore.schemaName))
+
+// Asked for beside the link, before either is awaited.
+await loaded
+const bodyProps = computed(() => onBlogPosts && post.value ? { ...body.value.props, postId: post.value.id } : body.value.props)
+const noPost = computed(() => onBlogPosts && !post.value)
 
 if (import.meta.server && gone.value) {
   setResponseStatus(useRequestEvent()!, refused.value ? 404 : 503)
@@ -68,9 +78,17 @@ if (import.meta.server && gone.value) {
         :description="t('banner.description')"
         class="rounded-none"
       />
+      <UEmpty
+        v-if="noPost"
+        class="min-h-96"
+        icon="i-lucide-newspaper"
+        :title="t('noPost.title')"
+        :description="t('noPost.description')"
+      />
       <component
         :is="component"
-        v-bind="body.props"
+        v-else
+        v-bind="bodyProps"
       />
     </template>
   </div>
@@ -87,6 +105,9 @@ el:
   unavailable:
     title: Η προεπισκόπηση δεν φορτώθηκε
     description: Δεν ήταν δυνατή η σύνδεση με το κατάστημα. Δοκιμάστε ξανά σε λίγο.
+  noPost:
+    title: Δεν υπάρχει άρθρο για προεπισκόπηση
+    description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και το κατάστημα δεν έχει δημοσιεύσει ακόμη άρθρο.
 en:
   banner:
     title: Shared preview
@@ -97,4 +118,7 @@ en:
   unavailable:
     title: The preview didn't load
     description: The store couldn't be reached. Try again in a moment.
+  noPost:
+    title: No post to preview on
+    description: This page is shown inside every blog post, and the store hasn't published a post yet.
 </i18n>

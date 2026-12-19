@@ -1,5 +1,5 @@
 import { splitLocale } from '~~/shared/i18n/localeFromPath'
-import { isStaticLayoutPageType, STATIC_LAYOUT_ROUTES } from './staticLayoutRoutes'
+import { isBlogPostLayoutTemplate, isStaticLayoutPageType, staticLayoutPath } from './staticLayoutRoutes'
 import { BUILDER_CANVAS_QUERY, BUILDER_EDITOR_GROUPS, BUILDER_EDITOR_ROUTE, BUILDER_SHARE_PAGE_QUERY, BUILDER_SHARE_ROUTE } from '../constants/builderEditor'
 import type { BuilderDocumentKind } from '../types/builder'
 import type { BuilderEditorGroup, BuilderSurface } from '../types/builderEditor'
@@ -53,23 +53,34 @@ export function builderDocumentKey(kind: Exclude<BuilderDocumentKind, 'theme'>, 
 }
 
 /**
- * Where the store draws a page document, the address its preview loads: a
- * template at the route of its page type (`STATIC_LAYOUT_ROUTES`), a page the
- * store made at its own slug. `undefined` for a document no page draws
- * alone (the theme, a section group, a template of no route).
+ * Where the store draws a page document alone, the address its preview
+ * loads: a template at the route of its page type (`staticLayoutPath`), a
+ * page the store made at its own slug. `undefined` for a document no page
+ * draws alone (the theme, a section group, a template every blog post draws,
+ * `builderDocumentOnBlogPosts`, a template of no route).
  */
 export function builderDocumentPath(key: string): string | undefined {
   const { kind, name } = parseBuilderDocumentKey(key)
   if (!name) return undefined
-  if (kind === 'template') return isStaticLayoutPageType(name) ? STATIC_LAYOUT_ROUTES[name].path : undefined
+  if (kind === 'template') return isStaticLayoutPageType(name) ? staticLayoutPath(name) : undefined
   return kind === 'page' ? `/${name}` : undefined
 }
 
 /**
+ * Whether a document is a template every blog post draws around its article
+ * (`BlogPostLayoutTemplate`): it is previewed on a post of the store and
+ * reaches every post page.
+ */
+export function builderDocumentOnBlogPosts(key: string): boolean {
+  const { kind, name } = parseBuilderDocumentKey(key)
+  return kind === 'template' && name !== undefined && isBlogPostLayoutTemplate(name)
+}
+
+/**
  * The page document of `keys` a store address draws, in any language: the
- * template of the route's page type (the first of a route several share),
- * else a page the store made at that slug; `undefined` for an address no
- * document of `keys` draws (a product, the cart).
+ * template of the route's page type, else a page the store made at that
+ * slug; `undefined` for an address no document of `keys` draws alone (a
+ * product, a blog post, the cart).
  */
 export function builderDocumentAt(path: string, keys: readonly string[]): string | undefined {
   const route = splitLocale(path.split(/[?#]/, 1)[0] ?? '').route.replace(/(.)\/+$/, '$1')

@@ -88,7 +88,7 @@ function serve(post: Record<string, unknown> = POST, related: unknown[] = [RELAT
 }
 
 async function mountPost() {
-  const wrapper = await mountSuspended(BlogPost, { route: false })
+  const wrapper = await mountSuspended(BlogPost, { route: false, props: { postId: 7 } })
   await flushPromises()
   return wrapper
 }

@@ -380,6 +380,10 @@ describe('POST /api/admin/cache/purge, builderDocuments', () => {
   const ABOUT = pageKey('about')
   const SUMMER_SALE = pageKey('summersale')
   const SUMMER_SALE_EN = pageKey('ensummersale')
+  const BLOG = pageKey('blog')
+  // `/blog/post/12/my-slug` and `/en/blog/post/12/my-slug`, cut to Nitro's 16 characters.
+  const POST = pageKey('blogpost12myslug')
+  const POST_EN = pageKey('enblogpost12mysl')
   const DEMO_HOME = 'nitro:routes:_:index.il7asoJjJE:host.uGk9nD1HSf:xdeviceclass.aGk9AqtPuy.json'
   const CHROME = () => handlerKey('builderChrome', WEBSIDE, 'builder:chrome')
   const DEMO_CHROME = () => handlerKey('builderChrome', DEMO, 'builder:chrome')
@@ -390,7 +394,7 @@ describe('POST /api/admin/cache/purge, builderDocuments', () => {
     setRuntimeConfig({ cachePurgeToken: TOKEN })
     chrome = CHROME()
     const cache = useStorage('cache')
-    for (const key of [HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, DEMO_HOME, chrome, DEMO_CHROME()]) {
+    for (const key of [HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, BLOG, POST, POST_EN, DEMO_HOME, chrome, DEMO_CHROME()]) {
       await cache.setItem(key, { value: 1 })
     }
   })
@@ -424,19 +428,31 @@ describe('POST /api/admin/cache/purge, builderDocuments', () => {
   it('purges every page, and the menus, for a section group: every page draws the chrome', async () => {
     const { purged } = await purgedBy(['group:header'])
 
-    expect(purged).toEqual([HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, chrome].sort())
+    expect(purged).toEqual([HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, BLOG, POST, POST_EN, chrome].sort())
   })
 
   it('purges every page, but not the menus, for the theme', async () => {
     const { purged } = await purgedBy(['theme'])
 
-    expect(purged).toEqual([HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN].sort())
+    expect(purged).toEqual([HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, BLOG, POST, POST_EN].sort())
+  })
+
+  it.each(['template:blog-post', 'template:blog-post-middle'])('purges every blog post page for %s, which every post draws, and not the blog', async (document) => {
+    const { purged } = await purgedBy([document])
+
+    expect(purged).toEqual([POST, POST_EN].sort())
+  })
+
+  it('purges the blog, and no post, for the blog index template', async () => {
+    const { purged } = await purgedBy(['template:blog'])
+
+    expect(purged).toEqual([BLOG])
   })
 
   it('purges every page for a template no route draws, instead of none', async () => {
     const { purged } = await purgedBy(['template:no-such-page-type'])
 
-    expect(purged).toEqual([HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN].sort())
+    expect(purged).toEqual([HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, BLOG, POST, POST_EN].sort())
   })
 
   it('never reaches another store', async () => {

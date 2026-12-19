@@ -11,13 +11,18 @@
  * Call it from a body's `<script setup>`, before the first `await`.
  */
 export async function useBlogPostPage(options: {
+  /**
+   * The post: the one the route names (`app/pages/blog/post/[id]/[slug].vue`),
+   * or the one a builder preview draws its article templates on
+   * (`useBuilderPreviewPost`). Not a positive integer is a 404.
+   */
+  postId: number
   /** The article column's width: inline images are requested no wider. */
   articleMaxWidth: number
   /** The element the drawing puts right after the post's text. */
   articleEnd: Readonly<Ref<HTMLElement | null>>
 }) {
   const { t, locale } = useI18n({ useScope: 'global' })
-  const route = useRoute(`blog-post-id-slug___${locale.value}`)
   const siteConfig = useSiteConfig()
   const img = useMediaStreamImage()
   const ogImageOf = useOgImage()
@@ -29,7 +34,7 @@ export async function useBlogPostPage(options: {
   const { declare, canonicalUrl } = useDocumentLocales()
   const { blogPostUrl } = useUrls()
 
-  const blogPostId = computed(() => Number(route.params.id) || null)
+  const blogPostId = computed(() => (Number.isInteger(options.postId) && options.postId > 0 ? options.postId : null))
 
   if (!blogPostId.value) {
     throw createError({
