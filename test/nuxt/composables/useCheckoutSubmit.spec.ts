@@ -1472,6 +1472,27 @@ describe('useCheckoutSubmit', () => {
       expect(legal.versionsFor).toHaveBeenCalledExactlyOnceWith('en')
     })
 
+    // Django judges each version in the order's language: a switch of the
+    // page's language while the texts are read must not send them as
+    // another language's.
+    it('places the order in the language its texts were read in, after a language switch meanwhile', async () => {
+      api.routes({ '/api/orders': orderCreated() })
+      const { $i18n } = useNuxtApp()
+      legal.versionsFor.mockImplementationOnce(async () => {
+        $i18n.locale.value = 'en'
+        return legal.shown
+      })
+      try {
+        await setup(COD).onSubmit()
+      }
+      finally {
+        $i18n.locale.value = 'el'
+      }
+
+      expect(legal.versionsFor).toHaveBeenCalledExactlyOnceWith('el')
+      expect(api.callsTo('/api/orders').map(call => call.options.headers['X-Language'])).toEqual(['el'])
+    })
+
     it('places no order and holds no stock when a text changed since it was shown, and says so', async () => {
       legal.versionsFor.mockResolvedValueOnce({ outcome: 'changed', documents: ['terms'] })
       const { onSubmit, isSubmitting } = setup(COD)

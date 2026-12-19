@@ -74,8 +74,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   // at it, never at a quote reached since without a click.
   let retryAccepted: AcceptedQuote | null = null
   // The version of each legal text the submit in progress places its order
-  // under (`onSubmit`, step 0).
-  let acceptedLegal: ShownLegalDocumentRequest[] | null = null
+  // under, and the language they were read in, which the order is placed in
+  // (`onSubmit`, step 0).
+  let acceptedLegal: { language: string, documents: ShownLegalDocumentRequest[] } | null = null
 
   // Meta Pixel event_ids for browser↔server deduplication. Minted at
   // the moment the customer enters checkout (InitiateCheckout) and
@@ -260,7 +261,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   /**
    * The order body, built without a wait: the pay way that chose the flow,
    * the form and the shopper's consent are all read at this one moment
-   * (`onSubmit` reads the GA4 ids before it picks the flow).
+   * (`onSubmit` reads the GA4 ids before it picks the flow). With it, the
+   * language it is placed in: the one its legal texts were read in.
    */
   const buildOrderValues = (ga4Context: Ga4ContextRequest | null) => {
     if (!formState.payWayId || !accepted || !acceptedLegal) {
@@ -274,15 +276,18 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // ``plugins/attribution.client.ts``; Django classifies the source.
     const attribution = orderAttribution.read()
 
-    return placeOrderAt(buildOrderCreateBody(formState, {
-      selectedCountry: selectedCountry.value,
-      loyaltyDiscount: loyaltyDiscount.value,
-      giftCards: giftCards.value,
-      meta: metaPayload,
-      ga4: ga4Context,
-      googleAds: googleAdsContext,
-      attribution,
-    }), accepted, acceptedLegal)
+    return {
+      body: placeOrderAt(buildOrderCreateBody(formState, {
+        selectedCountry: selectedCountry.value,
+        loyaltyDiscount: loyaltyDiscount.value,
+        giftCards: giftCards.value,
+        meta: metaPayload,
+        ga4: ga4Context,
+        googleAds: googleAdsContext,
+        attribution,
+      }), accepted, acceptedLegal.documents),
+      language: acceptedLegal.language,
+    }
   }
 
   /**
@@ -505,7 +510,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   })
 
   /**
-   * Posts the order and answers it, or `null` when Django refused it: the
+   * Posts the order, in the language its legal texts were read in (Django
+   * judges each version in the order's `X-Language`), and answers it, or
+   * `null` when Django refused it: the
    * refusal is then classified for the shopper (`handleOrderError`), ends
    * the attempt when it settles it, and is retried when retryable.
    * `onRefused` runs first, for what the caller's flow drops on a refusal.
@@ -516,14 +523,14 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
    * flag to keep the catch from reporting the same failure twice.
    */
   const postOrder = async (
-    body: OrderCreateFromCartRequestWritable,
+    { body, language }: { body: OrderCreateFromCartRequestWritable, language: string },
     fingerprint: string,
     onRefused?: () => void,
   ): Promise<OrderDetail | null> => {
     try {
       return await $api<OrderDetail>('/api/orders', {
         method: 'POST',
-        headers: orderRequestHeaders(fingerprint),
+        headers: { ...orderRequestHeaders(fingerprint), 'X-Language': language },
         body,
       })
     }
@@ -544,11 +551,11 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
    * paid, so there is nothing to pay and it finishes like the offline flow.
    */
   const handleOnlinePaymentFlow = async (ga4Context: Ga4ContextRequest | null) => {
-    const orderBody = buildOrderValues(ga4Context)
-    if (!orderBody) return
+    const placement = buildOrderValues(ga4Context)
+    if (!placement) return
 
     try {
-      const order = await postOrder(orderBody, orderFingerprint(orderBody))
+      const order = await postOrder(placement, orderFingerprint(placement.body))
       if (!order) return
 
       createdOrder.value = order
@@ -586,11 +593,11 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   }
 
   const handleOfflinePaymentFlow = async (ga4Context: Ga4ContextRequest | null) => {
-    const orderBody = buildOrderValues(ga4Context)
-    if (!orderBody) return
+    const placement = buildOrderValues(ga4Context)
+    if (!placement) return
 
     try {
-      const order = await postOrder(orderBody, orderFingerprint(orderBody))
+      const order = await postOrder(placement, orderFingerprint(placement.body))
       if (!order) return
 
       createdOrder.value = order
@@ -698,15 +705,17 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
 
     try {
       // Step 0: the legal texts the order is placed under, in the page's
-      // language, which is the order's (`X-Language`). Judged first, as
+      // language, read once here: the order is placed in it (`X-Language`),
+      // even if the shopper switches language meanwhile. Judged first, as
       // Django judges them, so no stock is held for an order that cannot be
       // placed. A text read again since the shopper was shown it in another
       // version (or in no text in their language) is linked by the notice
       // and accepted by their next submit; one the store has no text of in
       // that language refuses the order, as Django would.
+      const language = $i18n.locale.value
       let legal: ShownLegalTexts
       try {
-        legal = await legalTexts.versionsFor($i18n.locale.value)
+        legal = await legalTexts.versionsFor(language)
       }
       catch (error: unknown) {
         // The texts could not be read: no order without the version of each.
@@ -718,7 +727,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         return
       }
       if (legal.outcome === 'unavailable') {
-        log.error({ action: 'checkout:legalTextUnavailable', document: legal.document, locale: $i18n.locale.value })
+        log.error({ action: 'checkout:legalTextUnavailable', document: legal.document, locale: language })
         failCheckout({ ...describeLegalTextUnavailable(t), code: 'legal_document_unavailable' })
         return
       }
@@ -726,7 +735,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         failCheckout({ ...describeLegalTextsChanged(t), code: 'legal_document_changed' })
         return
       }
-      acceptedLegal = legal.documents
+      acceptedLegal = { language, documents: legal.documents }
 
       // Step 1: Reserve stock before order creation (if not already reserved)
       if (!reservationIds.value.length) {
