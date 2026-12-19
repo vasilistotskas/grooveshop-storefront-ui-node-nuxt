@@ -29,19 +29,27 @@ export const useLoyalty = () => {
   // (range, if-none-match) and the hop-by-hop ones.
   const requestFetch = useRequestApi()
   const loyaltyOn = useStoreFeature('loyalty')
+  const { loggedIn } = useUserSession()
 
   /**
-   * Fetch the user's loyalty summary (balance, level, tier, XP progress)
+   * Fetch the signed-in shopper's loyalty summary (balance, level, tier,
+   * XP progress)
    *
-   * Uses useAsyncData for SSR support and automatic caching.
+   * Uses useAsyncData for SSR support and automatic caching. A visitor who
+   * is not signed in has no summary (Django answers 401), so none is asked
+   * for: the data stays `undefined`, as every reader treats an unconfigured
+   * programme.
    */
   const fetchSummary = () => {
+    const ask = () => loyaltyOn.value && loggedIn.value
     return useAsyncData<LoyaltySummary>(
       'loyalty-summary',
       () => requestFetch<LoyaltySummary>('/api/loyalty/summary', {
         method: 'GET',
       }),
-      { enabled: loyaltyOn },
+      // `enabled` blocks a fetch but never starts one when it turns
+      // true; the watch does (a sign-in on the same page).
+      { enabled: ask, watch: [ask] },
     )
   }
 

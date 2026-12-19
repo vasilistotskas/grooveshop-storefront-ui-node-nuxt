@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { ref } from 'vue'
+import { effectScope, ref } from 'vue'
 import { useLoyalty } from '~/composables/useLoyalty'
 import { setTenantFeatures } from '~~/test/helpers/tenant'
 import { failWith } from '~~/test/helpers/api'
@@ -24,10 +24,55 @@ mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 mockNuxtImport('useRequestApi', () => () => api)
 
+// The shopper's session: the summary is theirs alone, so it is asked for
+// only while `loggedIn`. Signed in unless a test signs out. The whole
+// surface, as the auth plugin reads it while the app boots
+// (`.claude/rules/testing.md`); `loggedIn` is a real ref so the gating
+// test can sign in on the page.
+const session = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return {
+    loggedIn: ref(true),
+    user: ref(null),
+    session: ref(null),
+    ready: ref(true),
+    fetch: vi.fn(() => Promise.resolve()),
+    clear: vi.fn(() => Promise.resolve()),
+  }
+})
+mockNuxtImport('useUserSession', () => () => session)
+
 describe('useLoyalty', () => {
   beforeEach(() => {
     clearNuxtData()
+    session.loggedIn.value = true
     setTenantFeatures({ loyalty: true })
+  })
+
+  // Django answers 401 to a summary asked for without a session, so a
+  // signed-out visitor is not asked at all, and is asked once they sign in.
+  describe('fetchSummary gating', () => {
+    it('asks nothing for a visitor who is not signed in, and asks once they sign in', async () => {
+      const body = { pointsBalance: 100, totalXp: 500, level: 5, tier: null, pointsToNextTier: 200 }
+      api.routes({ '/api/loyalty/summary': body })
+      session.loggedIn.value = false
+
+      // In a scope that ends with the test: the key's watcher must not
+      // outlive it and refetch while a later test flips the feature.
+      const scope = effectScope()
+      const { data, status } = scope.run(() => useLoyalty().fetchSummary())!
+      await flushPromises()
+      expect(api.callsTo('/api/loyalty/summary')).toEqual([])
+      expect(data.value).toBeUndefined()
+      expect(status.value).toBe('idle')
+
+      session.loggedIn.value = true
+      await flushPromises()
+
+      expect(api.callsTo('/api/loyalty/summary')).toHaveLength(1)
+      expect(data.value).toEqual(body)
+      scope.stop()
+    })
   })
 
   describe('fetchTransactions', () => {
@@ -154,6 +199,7 @@ describe('useLoyalty', () => {
       // live on, and refetched while the feature flipped back on for the
       // outer `beforeEach`: count only what this test asks.
       await flushPromises()
+      clearNuxtData()
       api.mockClear()
     })
 
