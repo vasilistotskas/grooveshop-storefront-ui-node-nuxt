@@ -57,7 +57,6 @@ const PURGED_HANDLERS = [
 ] as const
 
 const PURGED_FUNCTIONS = [
-  'LoyaltySummaryAnon',
   'builderPageDocument',
   'builderDataTargets',
   'builderDataMedia',

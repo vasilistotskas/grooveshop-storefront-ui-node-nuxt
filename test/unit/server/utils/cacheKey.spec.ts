@@ -228,8 +228,8 @@ describe('cacheKeyBelongsToHost', () => {
       expect(cacheKeyBelongsToHost(WEBSIDE_SITEMAP, 'side.gr')).toBe(false)
     })
 
-    it('matches a host that is the final segment (loyalty summary)', () => {
-      expect(cacheKeyBelongsToHost('nitro:functions:LoyaltySummaryAnon:loyalty:summary:anon:webside.gr.json', HOST)).toBe(true)
+    it('matches a host that is the final segment (a function keyed by host alone)', () => {
+      expect(cacheKeyBelongsToHost('nitro:functions:builderTheme:webside.gr.json', HOST)).toBe(true)
     })
 
     it('matches a hashed function key that keeps its query string', () => {
