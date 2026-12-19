@@ -1,3 +1,9 @@
+# [3.396.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.395.0...v3.396.0) (2026-12-19)
+
+### Features
+
+* **consent:** a compact, layered cookie banner for every design ([#718](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/718)) ([c449ff9](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c449ff905620fcf94ed144e3a46a38c466c584a1))
+
 # [3.395.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.394.0...v3.395.0) (2026-12-19)
 
 ### Features
