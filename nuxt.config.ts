@@ -914,7 +914,7 @@ export default defineNuxtConfig({
     // render-blocking entry.css (36%, found 2026-08-29). Constrain to
     // what the platform can actually render: normal style only (italic
     // was 224 of the 472 faces; the rare .italic usage synthesizes
-    // fine) and the subsets our locales (el/en/de) can produce —
+    // fine) and the subsets our locales (el/en) can produce —
     // cyrillic/vietnamese/greek-ext were dead weight on every page.
     // @nuxt/fonts 1.x hoists the global faces out of entry.css into an
     // inline <style> in every HTML response (nuxt/fonts#875: no stylesheet

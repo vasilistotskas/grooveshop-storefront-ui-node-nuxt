@@ -186,7 +186,7 @@ export default defineNuxtPlugin({
 
             // Resolve the active locale's copy with graceful fallback
             // so a missing translation doesn't crash the toast (the
-            // backend ships ``{el, en, de}`` but an older schema or a
+            // backend ships ``{el, en}`` but an older schema or a
             // hand-authored admin broadcast might miss the active one).
             const translations = data?.translations as Record<string, { title: string, message: string }> | undefined
             const localized = translations?.[locale.value]
