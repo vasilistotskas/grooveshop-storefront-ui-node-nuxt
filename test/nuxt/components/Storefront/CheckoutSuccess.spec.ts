@@ -435,6 +435,45 @@ describe.each([
       expect(purchases.ga4.mock.calls[0]?.[0]).not.toHaveProperty('customer_type')
     })
 
+    // How many times each tracker reported a purchase: Meta, TikTok, OpenAI,
+    // GA4, Google Ads, Clarity.
+    const purchaseCounts = () => Object.values(purchases).map(spy => spy.mock.calls.length)
+
+    // An online payment is a sale once the provider confirmed it: the moment
+    // Django's server-side purchase reports it (`order_paid`). A payment that
+    // fails is no tracker's purchase.
+    it('reports an online payment\'s purchase once the provider confirmed it', async () => {
+      route.query = { session_id: 'cs_test_1' }
+      serveOrders(
+        order({ paymentStatus: 'PENDING', metaEventIds: { purchase: 'event-1' } }),
+        order({ paymentStatus: 'COMPLETED', isPaid: true, metaEventIds: { purchase: 'event-1' } }),
+      )
+
+      await mount()
+      await flushPromises()
+      expect(purchaseCounts()).toEqual([0, 0, 0, 0, 0, 0])
+
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL)
+      await flushPromises()
+
+      expect(purchaseCounts()).toEqual([1, 1, 1, 1, 1, 1])
+    })
+
+    it('reports no purchase for an online payment the provider answered as failed', async () => {
+      route.query = { session_id: 'cs_test_1' }
+      serveOrders(
+        order({ paymentStatus: 'PENDING', metaEventIds: { purchase: 'event-1' } }),
+        order({ paymentStatus: 'FAILED', metaEventIds: { purchase: 'event-1' } }),
+      )
+
+      await mount()
+      await flushPromises()
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL)
+      await flushPromises()
+
+      expect(purchaseCounts()).toEqual([0, 0, 0, 0, 0, 0])
+    })
+
     it('reports GA4 checkout_error once when the provider answers FAILED on a checkout return', async () => {
       route.query = { session_id: 'cs_test_1' }
       serveOrders(order({ paymentStatus: 'PENDING' }), order({ paymentStatus: 'FAILED' }))
