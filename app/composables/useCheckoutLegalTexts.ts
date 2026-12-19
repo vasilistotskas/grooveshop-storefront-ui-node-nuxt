@@ -77,8 +77,8 @@ export function useCheckoutLegalTexts() {
   const announced = new Set<CheckoutLegalDocumentEnum>()
   // Texts read in another version than the one the shopper was shown, which
   // the notice has not linked yet: the read that found them may also have
-  // found another text missing (`unavailable`), and the submit after it
-  // still links them.
+  // found another text missing (`unavailable`), and the first later
+  // submit that holds every text links them.
   const unannounced = new Set<CheckoutLegalDocumentEnum>()
   // The texts that changed since the shopper was shown them, which the terms
   // notice links until the shopper submits the order again.
