@@ -1,3 +1,6 @@
+/** What the shopper asked for: whichever the heart is not (`toggle`), or the favourite (`add`, after a sign-in). */
+type Intent = 'toggle' | 'add'
+
 /**
  * Save a product to the shopper's favourites, or take it off them: the
  * heart button's behaviour, apart from its drawing
@@ -28,8 +31,11 @@
  *
  * A favourite is created by product and deleted by its own id, so the
  * button says which one it holds (`favouriteId`, `null` for none yet);
- * `toggle` does the other. A guest gets "sign in first" and no request.
- * One request at a time (`isLoading`). The user store follows the
+ * `toggle` does the other. A guest's tap sends no request: it opens the
+ * heart's sign-in (`signInOpen`, the drawing's `v-model` on its login
+ * modal), and the favourite is ADDED once, the moment the shopper has
+ * signed in (never a toggle: the account may already hold it). Closing the
+ * modal without signing in drops the intent. One request at a time (`isLoading`). The user store follows the
  * server's answer, and `onDeleted` tells the drawing the product's
  * favourite went (the favourites lists drop its card). A failure is one toast with
  * Django's reason, behind the headline `t('error_occurred')`.
@@ -80,7 +86,28 @@ export function useProductFavouriteToggle(options: {
     toast.add({ title: t(change), color: change === 'added' ? 'success' : 'error' })
   }
 
-  async function toggle() {
+  /**
+   * A guest tapped the heart: their sign-in is open, and `resumeAfterSignIn`
+   * says that a sign-in is to add the favourite.
+   */
+  const signInOpen = ref(false)
+  let resumeAfterSignIn = false
+
+  // Closed with the session in place is a sign-in (the modal closes itself
+  // after the session arrives); closed without one is a cancel.
+  watch(signInOpen, (open) => {
+    if (!open && !loggedIn.value) resumeAfterSignIn = false
+  })
+
+  watch(loggedIn, async (signedIn) => {
+    if (!signedIn || !resumeAfterSignIn) return
+    resumeAfterSignIn = false
+    // The caller's `userId` follows the session on its next render.
+    await nextTick()
+    await run('add')
+  })
+
+  async function run(intent: Intent) {
     if (isLoading.value) {
       return
     }
@@ -93,22 +120,23 @@ export function useProductFavouriteToggle(options: {
     }
     if (!loggedIn.value || !options.userId()) {
       isLoading.value = false
-      toast.add({
-        title: t('not_authenticated'),
-        color: 'error',
-      })
+      resumeAfterSignIn = true
+      signInOpen.value = true
       return
     }
 
     const productId = options.productId()
     const favouriteId = options.favouriteId()
+    // An add holds even when the account already has the favourite: the
+    // server answers `already_favourited`, handled below.
+    const adding = intent === 'add' || !favouriteId
     const askedIn = userStore.favouriteSession()
     /** Whether the shopper who clicked is still the one signed in. */
     const sameSession = () => userStore.favouriteSession() === askedIn
     // The favourite a removal deletes, once known.
     let removing: number | undefined
     try {
-      if (!favouriteId) {
+      if (adding) {
         const favourite = await $api('/api/products/favourites', {
           method: 'POST',
           body: {
@@ -135,7 +163,7 @@ export function useProductFavouriteToggle(options: {
     catch (error) {
       if (!sameSession()) return
       const { code, status } = describeApiError(error)
-      if (!favouriteId && code === 'already_favourited') {
+      if (adding && code === 'already_favourited') {
         markFavouriteProduct(productId)
         announce('added')
         return
@@ -156,5 +184,7 @@ export function useProductFavouriteToggle(options: {
     }
   }
 
-  return { isLoading, drawnFavouriteId, toggle }
+  const toggle = () => run('toggle')
+
+  return { isLoading, drawnFavouriteId, toggle, signInOpen }
 }

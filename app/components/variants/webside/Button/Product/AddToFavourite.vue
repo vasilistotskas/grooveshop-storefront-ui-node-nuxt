@@ -34,6 +34,10 @@ const props = defineProps({
   },
 })
 
+// A guest's tap opens this design's sign-in (`signInOpen`); the favourite
+// is added once they have signed in.
+defineOptions({ inheritAttrs: false })
+
 const emit = defineEmits<{
   (e: 'favourite-delete'): void
 }>()
@@ -43,7 +47,7 @@ const { t } = useStoreI18n('components/variants/webside/Button/Product/AddToFavo
 // What the heart draws comes from the toggle, which holds it at the
 // guest's until mount (the server's render); `props.favouriteId` is the
 // store's state, for the click.
-const { isLoading, drawnFavouriteId, toggle: toggleFavourite } = useProductFavouriteToggle({
+const { isLoading, drawnFavouriteId, toggle: toggleFavourite, signInOpen } = useProductFavouriteToggle({
   productId: () => props.productId,
   userId: () => props.userId,
   favouriteId: () => props.favouriteId,
@@ -62,6 +66,7 @@ const action = computed(() => (drawnFavouriteId.value ? t('remove') : t('add')))
 <template>
   <UButton
     v-if="favouritesEnabled"
+    v-bind="$attrs"
     :size="size"
     :icon="drawnFavouriteId ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'"
     :color="drawnFavouriteId ? 'error' : 'neutral'"
@@ -79,18 +84,20 @@ const action = computed(() => (drawnFavouriteId.value ? t('remove') : t('add')))
     }"
     @click="toggleFavourite"
   />
+  <LazyWebsideAccountLoginFormModal
+    v-if="signInOpen"
+    v-model="signInOpen"
+  />
 </template>
 
 <i18n lang="yaml">
 el:
-  not_authenticated: Πρέπει να είσαι συνδεδεμένος για να προσθέσεις στα αγαπημένα
   added: Προστέθηκε στα αγαπημένα
   removed: Αφαιρέθηκε από τα αγαπημένα
   add: Προσθήκη στα αγαπημένα
   remove: Αφαίρεση από τα αγαπημένα
   name: 'Αγαπημένο: {name}'
 en:
-  not_authenticated: You have to be signed in to add favourites
   added: Added to your favourites
   removed: Removed from your favourites
   add: Add to favourites
