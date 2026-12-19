@@ -1,3 +1,9 @@
+# [3.393.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.392.3...v3.393.0) (2026-12-19)
+
+### Features
+
+* **checkout:** send the legal-text versions the shopper was shown ([#712](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/712)) ([31ffa53](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/31ffa53dc8e40027a18a23438b08506ed646a747))
+
 ## [3.392.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.392.2...v3.392.3) (2026-12-19)
 
 ### Bug Fixes
