@@ -60,7 +60,7 @@ describe('Chrome/CookieConsent', () => {
   it('says in the first layer what necessary cookies do and every purpose Accept grants: third-party statistics and advertising cookies, and remembering the products viewed and the searches', async () => {
     const wrapper = await mountBanner()
 
-    expect(wrapper.find('section > div p').text()).toBe('Τα απαραίτητα cookies κρατούν το κατάστημα σε λειτουργία. Αν συμφωνείς, προσθέτουμε cookies τρίτων για στατιστικά, διαφημίσεις και εξατομίκευση.')
+    expect(wrapper.find('section > div p').text()).toBe('Τα απαραίτητα cookies κρατούν το κατάστημα σε λειτουργία. Αν συμφωνείς, προσθέτουμε εξατομίκευση και cookies τρίτων για στατιστικά και διαφημίσεις.')
   })
 
   // The disclosure is a real button, closed until it is pressed, and
