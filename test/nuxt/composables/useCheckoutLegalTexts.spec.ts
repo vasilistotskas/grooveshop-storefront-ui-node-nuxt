@@ -123,6 +123,30 @@ describe('useCheckoutLegalTexts', () => {
     expect(freshReads).toEqual(['privacy'])
   })
 
+  // The read that found privacy missing also found a terms text the
+  // shopper was never shown: once privacy has a text again, the notice
+  // links both, not privacy alone.
+  it('links a text that changed in the read that found another missing, on the submit after it', async () => {
+    held.terms = legalPage('terms', { el: OLD })
+    held.privacy = legalPage('privacy', { el: PRIVACY })
+    inForce.terms = legalPage('terms', { el: OLD, en: NEW })
+    inForce.privacy = legalPage('privacy', { el: PRIVACY })
+    const texts = await legalTexts()
+
+    expect(await texts.versionsFor('en')).toEqual({ outcome: 'unavailable', document: 'privacy' })
+    expect(freshReads).toEqual(['terms', 'privacy'])
+
+    inForce.privacy = legalPage('privacy', { el: PRIVACY, en: PRIVACY_EN })
+    expect(await texts.versionsFor('en')).toEqual({ outcome: 'changed', documents: ['terms', 'privacy'] })
+    expect(texts.changed.value).toEqual(['terms', 'privacy'])
+    expect(freshReads).toEqual(['terms', 'privacy', 'privacy'])
+
+    expect(await texts.versionsFor('en')).toEqual({
+      outcome: 'shown',
+      documents: [{ slug: 'terms', contentHash: NEW }, { slug: 'privacy', contentHash: PRIVACY_EN }],
+    })
+  })
+
   it('refuses the order when the store has no such page at all', async () => {
     held.terms = { page: null }
     inForce.terms = { page: null }

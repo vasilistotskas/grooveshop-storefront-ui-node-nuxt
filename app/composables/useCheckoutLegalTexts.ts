@@ -75,6 +75,11 @@ export function useCheckoutLegalTexts() {
   // version read for it is sent, never compared again with the one the
   // page held. A read of them that succeeds ends this.
   const announced = new Set<CheckoutLegalDocumentEnum>()
+  // Texts read in another version than the one the shopper was shown, which
+  // the notice has not linked yet: the read that found them may also have
+  // found another text missing (`unavailable`), and the submit after it
+  // still links them.
+  const unannounced = new Set<CheckoutLegalDocumentEnum>()
   // The texts that changed since the shopper was shown them, which the terms
   // notice links until the shopper submits the order again.
   const changed = ref<CheckoutLegalDocumentEnum[]>([])
@@ -122,13 +127,17 @@ export function useCheckoutLegalTexts() {
         .filter(slug => held(slug) && !announced.has(slug))
         .map(slug => [slug, versionOf(slug, locale)]))
       await readFresh(toRead)
+      toRead
+        .filter(slug => shown.has(slug) && shown.get(slug) !== versionOf(slug, locale))
+        .forEach(slug => unannounced.add(slug))
       const missing = slugs.find(slug => !versionOf(slug, locale))
       if (missing) return { outcome: 'unavailable', document: missing }
-      const moved = toRead.filter(slug => shown.has(slug) && shown.get(slug) !== versionOf(slug, locale))
-      if (moved.length) {
-        changed.value = moved
-        return { outcome: 'changed', documents: moved }
-      }
+    }
+    if (unannounced.size) {
+      const moved = slugs.filter(slug => unannounced.has(slug))
+      unannounced.clear()
+      changed.value = moved
+      return { outcome: 'changed', documents: moved }
     }
     changed.value = []
     return {
