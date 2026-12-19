@@ -12,7 +12,7 @@ import { REPO, withoutComments } from '../../helpers/sourceText'
  * The names below are the ones Django's cache surfaces purge, copied from
  * `src/core/cache/surfaces.py` and each app's `src/<app>/cache_surfaces.py`
  * in grooveshop-django-api (`nuxt_handlers`, `nuxt_handlers_matching`,
- * `nuxt_functions`), as of its commit 991d1676e. Django does
+ * `nuxt_functions`), as of grooveshop-django-api#1144. Django does
  * not publish them in `api-contract/`, so this list is the mirror: change it
  * with the Django surface.
  *
@@ -35,6 +35,8 @@ const PURGED_HANDLERS = [
   'product-price-history',
   'ProductAttributeViewSet',
   'ProductAttributeValueViewSet',
+  'ProductVariantsViewSet',
+  'ProductBrandAll',
   'SearchProductViewSet',
   'shipping.product',
   'ProductCategoryViewSet',
@@ -85,17 +87,6 @@ const TTL_ONLY: Record<string, string> = {
   SwrTenantProbe: 'a development-only diagnostic route that always 404s in a built image',
 }
 
-/**
- * Store data a store can edit that no Django surface purges yet: each is a
- * gap to close in Django (and then move to the purged lists above), never a
- * decision.
- */
-const UNPURGED_STORE_DATA = [
-  'ProductBrandAll',
-  'ProductVariantsViewSet',
-  'SettingsViewSet',
-] as const
-
 const SERVER = resolve(REPO, 'server')
 
 function serverFiles(): string[] {
@@ -133,7 +124,7 @@ const covered = (kind: 'handlers' | 'functions', name: string): boolean =>
   kind === 'handlers'
     ? (PURGED_HANDLERS as readonly string[]).includes(name) || PURGED_HANDLER_FRAGMENTS.some(fragment => name.includes(fragment))
     : (PURGED_FUNCTIONS as readonly string[]).includes(name) || PURGED_FUNCTION_PREFIXES.some(prefix => name.startsWith(prefix))
-const decided = new Set<string>([...Object.keys(TTL_ONLY), ...UNPURGED_STORE_DATA])
+const decided = new Set<string>(Object.keys(TTL_ONLY))
 
 describe('the Nitro cache names Django purges', () => {
   it('finds the declared names (the rule has not gone blind)', () => {
@@ -161,7 +152,7 @@ describe('the Nitro cache names Django purges', () => {
     ).toEqual([])
   })
 
-  it('decides every cached name in server/: purged, TTL only, or a known gap', () => {
+  it('decides every cached name in server/: purged or TTL only', () => {
     const undecided = [
       ...[...declared.handlers].map(name => ['handler', name, covered('handlers', name)] as const),
       ...[...declared.functions].map(name => ['function', name, covered('functions', name)] as const),
@@ -169,7 +160,7 @@ describe('the Nitro cache names Django purges', () => {
     expect(undecided).toEqual([])
   })
 
-  it('keeps TTL_ONLY and the known gaps to names that exist and are not purged', () => {
+  it('keeps TTL_ONLY to names that exist and are not purged', () => {
     const all = new Set([...declared.handlers, ...declared.functions])
     const stale = [...decided].filter(name =>
       !all.has(name) || covered('handlers', name) || covered('functions', name))
