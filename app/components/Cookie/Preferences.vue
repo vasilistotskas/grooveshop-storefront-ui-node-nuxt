@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
  * The cookie preferences: one row per group (`utils/cookieGroups.ts`) with
- * its switch, the necessary groups "always on" without one, and under the
- * every row whose categories load one of the providers this store uses. Switches
- * only change the working choice; nothing is decided until "Save choices",
+ * its switch, the necessary groups "always on" without one, and under every
+ * row the providers of this store that its categories load. Switches only
+ * change the working choice; nothing is decided until "Save choices",
  * "Reject all" or "Accept all" (the last two at equal weight): a switch
  * flipped and abandoned must not grant anything.
  *
