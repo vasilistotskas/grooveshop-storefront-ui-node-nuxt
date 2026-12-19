@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { effectScope } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import type { Window as HappyDOMWindow } from 'happy-dom'
@@ -203,6 +204,30 @@ describe('Cookie/Preferences', () => {
     expect([...state().cookiesEnabledIds.value!].sort())
       .toEqual([...NECESSARY, 'ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage'].sort())
     expect(state().isModalActive.value).toBe(false)
+  })
+
+  // A record the old per-category modal could write: one of advertising's
+  // three categories. The switch reads off, so saving must not keep it.
+  it('drops a partly granted group on "save choices", as its switch shows, and the withdrawal reloads', async () => {
+    consentGiven([...NECESSARY, 'ad_storage'])
+    const reload = vi.fn()
+    vi.stubGlobal('location', { pathname: '/', search: '', reload })
+    const scope = effectScope()
+    scope.run(() => setupConsentWithdrawal())
+    try {
+      const wrapper = await open()
+      expect(isOn(wrapper, 'advertising')).toBe(false)
+
+      footerButton(wrapper, 'save').click()
+      await flushPromises()
+
+      expect(state().cookiesEnabledIds.value).toEqual(NECESSARY)
+      await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce())
+    }
+    finally {
+      scope.stop()
+      vi.unstubAllGlobals()
+    }
   })
 
   it('keeps only the necessary categories on "reject all", whatever was switched', async () => {

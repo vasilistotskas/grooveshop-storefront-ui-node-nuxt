@@ -25,9 +25,18 @@ const [DefineActions, ReuseActions] = createReusableTemplate()
 const groups = cookieGroups(moduleOptions.cookies)
 const optionalIds = new Set(moduleOptions.cookies.optional.map(cookie => cookie.id))
 
-// The working choice starts from the decision on record; a first visit
-// has none, so every optional group starts off.
-const chosen = ref(new Set((cookiesEnabledIds.value ?? []).filter(id => optionalIds.has(id))))
+// The working choice starts from the decision on record, group by group:
+// a group counts only when every category of it is on, which is what its
+// switch shows. A partial record (one ad category, from the old per-category
+// modal) must not survive "Save choices" under a switch that reads off. A
+// first visit has no record, so every optional group starts off.
+const recorded = new Set(cookiesEnabledIds.value ?? [])
+const chosen = ref(new Set(
+  groups
+    .filter(group => !group.locked && group.ids.every(id => recorded.has(id)))
+    .flatMap(group => group.ids)
+    .filter(id => optionalIds.has(id)),
+))
 
 const isOn = (group: CookieGroup) => group.locked || group.ids.every(id => chosen.value.has(id))
 
