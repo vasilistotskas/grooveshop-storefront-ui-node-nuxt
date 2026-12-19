@@ -18,7 +18,7 @@ const ratio = ({ width, height }: { width: number, height: number }) => `${width
   <USkeleton
     v-if="isMobileOrTablet"
     class="w-full rounded-lg"
-    :style="{ aspectRatio: ratio(WEBSIDE_PHONE_CARD_PICTURE) }"
+    :style="{ aspectRatio: ratio(WEBSIDE_PHONE_CARD_PICTURE), maxWidth: `${WEBSIDE_PHONE_CARD_PICTURE.width}px` }"
   />
   <!-- One block, so one `role="alert"` for a screen reader: the card's rows
        are only the room it takes. -->

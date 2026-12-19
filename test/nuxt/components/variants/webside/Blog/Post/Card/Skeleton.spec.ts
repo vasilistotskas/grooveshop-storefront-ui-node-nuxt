@@ -9,7 +9,7 @@ import { setTenant } from '~~/test/helpers/tenant'
 /**
  * The block a list shows while its posts load holds the room of the card that
  * replaces it, so a list does not jump when the posts arrive (#669). A phone's
- * card is its picture, 16:10 at the width of the column. A desktop's is its
+ * card is its picture, 16:10 up to its intrinsic width. A desktop's is its
  * picture (376:247) and the rows under it, and the block has the same ratio and
  * the same rows. Neither has a pixel height of its own.
  */
@@ -29,11 +29,14 @@ beforeEach(() => {
 })
 
 describe('webside blog card skeleton', () => {
-  it('on a phone has the picture ratio of the phone card, and no height of its own', async () => {
+  it('on a phone matches the picture ratio and width limit of the phone card', async () => {
     device.mobile.value = true
     const card = await mountSuspended(Mobile, { route: false, props: { post } })
     const skeleton = await mountSuspended(Skeleton, { route: false })
 
+    const width = card.get('img').attributes('width')
+    expect(width).toBe('576')
+    expect(skeleton.element instanceof HTMLElement && skeleton.element.style.maxWidth).toBe(`${width}px`)
     expect(ratioOf(card.get('img').attributes('style'))).toBe('576 / 360')
     expect(ratioOf(skeleton.attributes('style'))).toBe('576 / 360')
     expect(skeleton.html()).not.toMatch(/\bh-\[\d+px\]/)
