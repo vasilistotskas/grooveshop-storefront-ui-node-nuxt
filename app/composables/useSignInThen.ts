@@ -7,7 +7,8 @@
  * it. The dialog closes itself once the session arrives (`useCloseOnSignIn`),
  * so a close WITH a session is the sign-in and a close WITHOUT one is a
  * cancel, which drops the intent: a sign-in some other way later does not
- * run it.
+ * run it. Leaving the page for two-step verification or a social provider
+ * also drops the pending action by design.
  *
  * `resume` runs after the next render, so what the caller derives from the
  * session (a user id passed down as a prop) has caught up.

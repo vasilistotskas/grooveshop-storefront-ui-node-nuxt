@@ -54,7 +54,7 @@ export function useLogin() {
       // drops it again (`returnPath`).
       const back = returnTarget(current)
       if (!current.query.next && back) {
-        await router.replace({ query: { next: back } })
+        await router.replace({ query: { ...current.query, next: back } })
       }
 
       const response = await login({ email, password })
