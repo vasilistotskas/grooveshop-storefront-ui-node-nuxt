@@ -44,6 +44,8 @@ const m = await vi.hoisted(async () => {
       trackInitiateCheckout: vi.fn(() => 'initiate-id'),
       trackAddPaymentInfo: vi.fn(() => 'payment-info-id'),
     },
+    // Clarity's `checkout_step` tag (`useClarity` has its own spec).
+    clarity: { canTrack: ref(true), setCheckoutStep: vi.fn() },
     tiktok: { trackInitiateCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
     openai: { trackCheckoutStarted: vi.fn() },
     googleAds: { trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
@@ -71,6 +73,7 @@ mockNuxtImport('useTikTokPixel', () => () => m.tiktok)
 mockNuxtImport('useOpenAIPixel', () => () => m.openai)
 mockNuxtImport('useGoogleAds', () => () => m.googleAds)
 mockNuxtImport('useGA4', () => () => m.ga4)
+mockNuxtImport('useClarity', () => () => m.clarity)
 
 /**
  * The checkout quote (`useCheckoutQuote` has its own spec): `shown` is
@@ -184,6 +187,8 @@ beforeEach(() => {
   cart.cart = makeCart()
   m.consent.value = []
   m.isConsentGiven.value = false
+  // A ref of its own per test: a watcher a test leaves behind never sees the next one's.
+  m.clarity.canTrack = ref(true)
   q.shown = makeCartQuote()
   q.priced = makeCartQuote()
   q.error = null
@@ -772,6 +777,47 @@ describe('useCheckoutSubmit', () => {
           { item_id: '1', item_name: 'Προϊόν 1', quantity: 2, price: 50 },
           { item_id: '2', item_name: 'Προϊόν 2', quantity: 1, price: 30 },
         ],
+      })
+    })
+
+    describe('the Clarity checkout_step tag', () => {
+      it('names the step the shopper is on, from the first one, wherever it changes', async () => {
+        api.routes({
+          '/api/orders': orderRejected(400, { countryId: ['Select a valid country.'] }),
+        })
+        const { nextStep, prevStep, onSubmit, currentStep } = setup(COD)
+        expect(m.clarity.setCheckoutStep.mock.calls).toEqual([['details']])
+
+        await nextStep()
+        await nextStep()
+        prevStep()
+        await nextTick()
+        await nextStep()
+        // A refused order sends the shopper back to the step with the error.
+        await onSubmit()
+        await nextTick()
+
+        expect(currentStep.value).toBe(0)
+        expect(m.clarity.setCheckoutStep.mock.calls).toEqual([
+          ['details'],
+          ['delivery'],
+          ['payment'],
+          ['delivery'],
+          ['payment'],
+          ['details'],
+        ])
+      })
+
+      it('sets the step again once analytics are allowed after the page opened', async () => {
+        m.clarity.canTrack.value = false
+        const { nextStep } = setup(COD)
+        await nextStep()
+        m.clarity.setCheckoutStep.mockClear()
+
+        m.clarity.canTrack.value = true
+        await nextTick()
+
+        expect(m.clarity.setCheckoutStep.mock.calls).toEqual([['delivery']])
       })
     })
 

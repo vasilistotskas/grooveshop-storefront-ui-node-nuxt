@@ -55,6 +55,7 @@ const purchases = vi.hoisted(() => ({
   openai: vi.fn(),
   ga4: vi.fn(),
   googleAds: vi.fn(),
+  clarity: vi.fn(),
 }))
 const ga4CheckoutError = vi.hoisted(() => vi.fn())
 mockNuxtImport('useMetaPixel', () => () => ({ trackPurchase: purchases.meta }))
@@ -62,6 +63,7 @@ mockNuxtImport('useTikTokPixel', () => () => ({ trackCompletePayment: purchases.
 mockNuxtImport('useOpenAIPixel', () => () => ({ trackOrderCreated: purchases.openai }))
 mockNuxtImport('useGA4', () => () => ({ trackPurchase: purchases.ga4, trackCheckoutError: ga4CheckoutError }))
 mockNuxtImport('useGoogleAds', () => () => ({ trackPurchase: purchases.googleAds }))
+mockNuxtImport('useClarity', () => () => ({ trackPurchase: purchases.clarity }))
 
 const { session } = vi.hoisted(() => ({ session: { loggedIn: false } }))
 mockNuxtImport('useUserSession', () => () => ({
@@ -294,6 +296,7 @@ describe.each([
       expect(purchases.openai).toHaveBeenCalledOnce()
       expect(purchases.ga4).toHaveBeenCalledOnce()
       expect(purchases.googleAds).toHaveBeenCalledOnce()
+      expect(purchases.clarity).toHaveBeenCalledExactlyOnceWith()
     })
 
     it('gives GA4 Django\'s purchase figures, the ones the server-side purchase sends', async () => {
@@ -343,6 +346,7 @@ describe.each([
 
       expect(purchases.ga4).not.toHaveBeenCalled()
       expect(purchases.googleAds).toHaveBeenCalledOnce()
+      expect(purchases.clarity).toHaveBeenCalledExactlyOnceWith()
     })
 
     // The Meta event id exists only with ad consent. A shopper who allowed
@@ -373,7 +377,7 @@ describe.each([
       await mount()
       await flushPromises()
 
-      expect(Object.values(purchases).map(spy => spy.mock.calls.length)).toEqual([0, 0, 0, 0, 0])
+      expect(Object.values(purchases).map(spy => spy.mock.calls.length)).toEqual([0, 0, 0, 0, 0, 0])
     })
 
     it('sends GA4 purchase with shipping, named items, and customer_type="new" only for a signed-in first order', async () => {

@@ -176,6 +176,7 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
   const tiktokPixel = useTikTokPixel()
   const openaiPixel = useOpenAIPixel()
   const ga4 = useGA4()
+  const clarity = useClarity()
   const googleAds = useGoogleAds()
   const purchaseEventFired = ref(false)
   function tryFirePurchaseEvent() {
@@ -311,6 +312,9 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
         transactionId,
         newCustomer: order.value.isFirstOrder,
       })
+      // Clarity: the purchase, so recordings of shoppers who bought can be
+      // filtered. No figures: it is a marker on the recording, not a conversion.
+      clarity.trackPurchase()
       purchaseEventFired.value = true
       markPurchaseReported(orderUUID)
     }

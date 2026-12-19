@@ -138,6 +138,16 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     [CHECKOUT_STEP.delivery]: 'delivery',
     [CHECKOUT_STEP.payment]: 'payment',
   }
+  // Clarity's `checkout_step` tag follows the step the shopper is on, wherever
+  // it changes (the buttons, a field error that sends them back, a refused
+  // delivery), and is set again once analytics are allowed after the page
+  // opened.
+  const clarity = useClarity()
+  watch(
+    [currentStep, clarity.canTrack],
+    ([step]) => clarity.setCheckoutStep(CHECKOUT_STEP_NAMES[step as CheckoutStep]),
+    { immediate: true },
+  )
   const trackCheckoutFailure = (code: string | undefined) => {
     try {
       ga4.trackCheckoutError({
