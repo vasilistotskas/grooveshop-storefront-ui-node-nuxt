@@ -31,7 +31,7 @@ vi.mock('#builder-blocks', async () => {
 
 const route = '/api/builder/shared/:token'
 const API = 'http://backend.test/api/v1'
-const TOKEN = 'aGVsbG8td29ybGQtdG9rZW4tMTIzNDU2Nzg5MA'
+const TOKEN = 'share-token-for-tests-0000'
 
 const RESOLVED = {
   release: 4,

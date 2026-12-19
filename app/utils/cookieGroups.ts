@@ -6,8 +6,7 @@ import type { Cookie } from '#cookie-control/types'
  * stand for (`ad_storage`, `ad_user_data`, `ad_personalization`).
  *
  * Grouping is presentation only. The categories, and which of them are
- * necessary, are `cookieControl` in nuxt.config.ts, which webside's
- * banner reads too.
+ * necessary, are `cookieControl` in nuxt.config.ts.
  */
 export interface CookieGroup {
   /** The group's i18n key, or the category's own id for an ungrouped one. */

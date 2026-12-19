@@ -24,7 +24,7 @@ mockNuxtImport('resolvePage', () => (key: string) => {
   })
 })
 
-const TOKEN = 'aGVsbG8td29ybGQtdG9rZW4tMTIzNDU2Nzg5MA'
+const TOKEN = 'share-token-for-tests-0000'
 const PREVIEW = { pages: { 'page:about': { sections: [] } }, navigation: {} }
 
 const mount = (query: string) => mountSuspended(SharePreviewPage, { route: `/_builder/preview/${TOKEN}${query}` })

@@ -14,17 +14,15 @@ import { COMPONENTS, boundAttribute, classesOf, readSource, relativeLabel, sfcTe
  *
  * Every design, webside's included: its tab bar and sticky add-to-cart
  * bar dock edge to edge (`data-dock-flush`), and its assistant and cookie
- * notice (`chrome:assistant@webside`, `chrome:cookie_consent@webside` in
- * `app/utils/variantRegistry.ts`) stack on them. Between 768 and 1023px
+ * notice (`chrome:assistant@webside` in `app/utils/variantRegistry.ts`,
+ * `Chrome/CookieConsent.vue`) stack on them. Between 768 and 1023px
  * its tab bar used to cover its sticky bar, each with a number of its own.
  *
  * Not covered: the dock's edges rather than its layers, the floating
- * funding strip (the bottom edge itself, `bottom-0`) and the default
- * design's cookie notice (a transient overlay above everything).
+ * funding strip (the bottom edge itself, `bottom-0`).
  */
 const EDGES = new Set([
   'Chrome/FundingBanner.vue',
-  'Chrome/CookieConsent.vue',
 ])
 
 const FIXED = /(^|[\s'"`])fixed(?=[\s'"`]|$)/
@@ -51,7 +49,7 @@ describe('fixed bottom elements stack through the bottom dock', () => {
 
   it('finds the docked elements', () => {
     // Both designs' tab bars and product sticky bars, the cart's bar, the
-    // corner buttons and webside's cookie notice: a rule that matched none
+    // corner buttons and the cookie notice: a rule that matched none
     // of them would pass for the wrong reason.
     const docked = files.filter(file => readSource(file).includes('--dock-'))
     expect(docked.map(file => relativeLabel(COMPONENTS, file))).toEqual(expect.arrayContaining([
@@ -64,7 +62,7 @@ describe('fixed bottom elements stack through the bottom dock', () => {
       'variants/webside/MobileBottomNav.vue',
       'variants/webside/Storefront/ProductDetail.vue',
       'Chat/Widget.vue',
-      'Cookie/Control.vue',
+      'Chrome/CookieConsent.vue',
     ]))
   })
 
@@ -164,9 +162,9 @@ describe('a docked element that caps its height leaves room for its offset', () 
   const files = vueFiles(COMPONENTS)
 
   it('finds the capped ones', () => {
-    // The assistant's panel and webside's cookie notice.
+    // The assistant's panel and the cookie notice.
     const capped = files.filter(file => /100dvh/.test(readSource(file)) && /--dock-/.test(readSource(file)))
-    expect(capped.map(file => relativeLabel(COMPONENTS, file))).toEqual(expect.arrayContaining(['Chat/Widget.vue', 'Cookie/Control.vue']))
+    expect(capped.map(file => relativeLabel(COMPONENTS, file))).toEqual(expect.arrayContaining(['Chat/Widget.vue', 'Chrome/CookieConsent.vue']))
   })
 
   it('subtracts the offset it stands on', () => {

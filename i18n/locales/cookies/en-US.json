@@ -1,9 +1,5 @@
 {
   "cookies": {
-    "optional": "Optional cookies",
-    "optional_links": {
-      "privacy_policy": "Privacy Policy"
-    },
     "necessary": "Necessary Cookies",
     "necessary_description": "Necessary cookies help make a website usable by enabling basic functions such as page navigation and access to secure areas of the site. The website cannot function properly without these cookies.",
     "ad_storage": "Advertising Cookies",

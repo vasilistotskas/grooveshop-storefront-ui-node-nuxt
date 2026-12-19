@@ -42,7 +42,7 @@ mockNuxtImport('useUserSession', () => () => ({
 // UTooltip needs UApp's TooltipProvider, which a bare mount does not have.
 mockComponent('UTooltip', { template: '<div><slot /></div>' })
 
-const TOKEN = 'aGVsbG8td29ybGQtdG9rZW4tMTIzNDU2Nzg5MA'
+const TOKEN = 'share-token-for-tests-0000'
 
 /** The store's newest post, its address not the share link's. */
 const POST = {

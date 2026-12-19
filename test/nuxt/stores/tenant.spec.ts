@@ -210,5 +210,19 @@ describe('useTenantStore', () => {
       expect(store.optionalServices).toEqual(names)
       expect(store.hasOptionalServices).toBe(true)
     })
+
+    // Google's one tag loads once either category is granted, so an Ads-only
+    // store's tag runs with analytics alone: the analytics row must name it.
+    it.each<[string, Partial<TenantConfig>, string[], string[]]>([
+      ['an Ads-only store', { googleAdsConversionId: 'AW-1' }, ['Google Ads'], ['Google Ads']],
+      ['GA4 and Clarity', { gaTrackingId: 'G-1', clarityProjectId: 'C' }, ['Google Analytics', 'Microsoft Clarity'], ['Google Analytics']],
+      ['the ad pixels', { metaPixelId: '1', tiktokPixelId: 'T', openaiPixelId: 'O' }, [], ['Meta', 'TikTok', 'OpenAI']],
+    ])('names the services each consent category loads for %s', (_label, overrides, analytics, advertising) => {
+      const store = useTenantStore()
+      store.setConfig(config({ ...NONE, ...overrides }))
+      expect(store.servicesLoadedBy(['analytics_storage'])).toEqual(analytics)
+      expect(store.servicesLoadedBy(['ad_storage', 'ad_user_data', 'ad_personalization'])).toEqual(advertising)
+      expect(store.servicesLoadedBy(['functionality_storage'])).toEqual([])
+    })
   })
 })
