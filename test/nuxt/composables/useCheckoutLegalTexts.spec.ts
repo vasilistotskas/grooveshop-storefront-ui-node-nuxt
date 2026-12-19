@@ -169,7 +169,7 @@ describe('useCheckoutLegalTexts', () => {
       expect(texts.changed.value).toEqual([])
     })
 
-    it('reads them again on the next submit when the read after the refusal failed', async () => {
+    it('reads them on the next submit when the read after the refusal failed, and sends what it reads', async () => {
       inForce.privacy = 'fails'
       const texts = await legalTexts()
       await texts.refusedAsChanged(['privacy'])
@@ -177,8 +177,13 @@ describe('useCheckoutLegalTexts', () => {
       inForce.privacy = legalPage('privacy', { el: NEW })
       const versions = await texts.versionsFor('el')
 
-      // Read again, it is in another version than the one shown.
-      expect(versions).toEqual({ outcome: 'changed', documents: ['privacy'] })
+      // The notice already links it as changed: this submit accepts the
+      // version it reads, and is not refused a second time.
+      expect(versions).toEqual({
+        outcome: 'shown',
+        documents: [{ slug: 'terms', contentHash: OLD }, { slug: 'privacy', contentHash: NEW }],
+      })
+      expect(texts.changed.value).toEqual([])
     })
 
     it('reads every text again when Django named none it knows', async () => {

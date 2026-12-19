@@ -15,9 +15,12 @@
  * their bodies in the payload. It reads them from the same cached route
  * the links' new tab renders, so the two hold the same version, kept
  * current by Django's `page_config` purge about ten seconds after an edit.
- * If that purge fails, a link can show the old text for up to the route's
- * ten-minute `maxAge` while the order sends the version it last read, and
- * Django judges that version against the one in force.
+ * If that purge fails, the page a link opens (`/terms-of-use`,
+ * `/privacy-policy`) can show the old text for an hour or more: its route
+ * is cached with `swr: 3600`, which serves an expired copy once more while
+ * it refreshes, and Cloudflare keeps its own copy on top. The order sends
+ * the version the checkout last read, and Django judges that version
+ * against the one in force.
  */
 export type ShownLegalTexts
   /** Send these: the version of each text, as the page served it. */
@@ -67,6 +70,11 @@ export function useCheckoutLegalTexts() {
   // Texts whose version held here Django refused: read again before an
   // order sends one.
   const stale = new Set<CheckoutLegalDocumentEnum>()
+  // Texts Django refused as changed, which the notice already links as
+  // changed: the shopper's next submit is the new acceptance, so the
+  // version read for it is sent, never compared again with the one the
+  // page held. A read of them that succeeds ends this.
+  const announced = new Set<CheckoutLegalDocumentEnum>()
   // The texts that changed since the shopper was shown them, which the terms
   // notice links until the shopper submits the order again.
   const changed = ref<CheckoutLegalDocumentEnum[]>([])
@@ -84,6 +92,7 @@ export function useCheckoutLegalTexts() {
       documents.forEach((slug, index) => {
         fresh.set(slug, versionsOf(pages[index]!))
         stale.delete(slug)
+        announced.delete(slug)
       })
     }).finally(() => {
       if (reading === pending) reading = null
@@ -107,8 +116,11 @@ export function useCheckoutLegalTexts() {
     if (toRead.length) {
       // What the shopper was shown: a text whose versions were read, in the
       // one held (none when it had no text in their language). One never
-      // read showed nothing the read could differ from.
-      const shown = new Map(toRead.filter(held).map(slug => [slug, versionOf(slug, locale)]))
+      // read showed nothing the read could differ from, and one the notice
+      // already links as changed is accepted as it reads now.
+      const shown = new Map(toRead
+        .filter(slug => held(slug) && !announced.has(slug))
+        .map(slug => [slug, versionOf(slug, locale)]))
       await readFresh(toRead)
       const missing = slugs.find(slug => !versionOf(slug, locale))
       if (missing) return { outcome: 'unavailable', document: missing }
@@ -139,7 +151,10 @@ export function useCheckoutLegalTexts() {
    */
   const refusedAsChanged = (documents: readonly string[]): Promise<void> => {
     const refused = refusedTexts(documents)
-    refused.forEach(slug => stale.add(slug))
+    refused.forEach((slug) => {
+      stale.add(slug)
+      announced.add(slug)
+    })
     changed.value = refused
     return readFresh(refused).catch((error: unknown) => {
       log.warn({ action: 'checkout:legalTexts:freshRead', documents: refused, error })
