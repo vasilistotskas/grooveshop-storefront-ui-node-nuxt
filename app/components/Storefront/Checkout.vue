@@ -76,6 +76,7 @@ const {
   giftCards,
   stockError,
   submitError,
+  legalTextsChanged,
   isStripePayment,
   isVivaWalletPayment,
   isOnlinePayment,
@@ -290,6 +291,7 @@ useSeoMeta({
               :schema="step3Schema"
               :pay-way-options="quotedPayWayOptions"
               :is-submitting="isSubmitting"
+              :legal-texts-changed="legalTextsChanged"
               @submit="onSubmit"
             />
 

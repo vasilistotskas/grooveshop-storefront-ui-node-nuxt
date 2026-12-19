@@ -461,6 +461,13 @@ describe('Checkout/StepPayment submit()', () => {
     ])
   })
 
+  it('links the legal texts that changed above the terms notice', async () => {
+    const wrapper = await mountStep({ legalTextsChanged: ['privacy'] })
+
+    const alert = wrapper.get('[data-testid="checkout-legal-changed"]')
+    expect(alert.findAll('a').map(link => [link.text(), link.attributes('href')])).toEqual([['Πολιτική απορρήτου', '/privacy-policy']])
+  })
+
   it('emits submit for a valid pay way without a terms checkbox', async () => {
     const wrapper = await mountStep()
 
