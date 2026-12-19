@@ -42,6 +42,15 @@ export default defineCachedRoute(async (event): Promise<ContentPageResponse> => 
   maxAge: 60 * 10,
   staleMaxAge: 60 * 60 * 2,
   swr: true,
+  // `?fresh=1` reads the page from Django past the cache. The checkout
+  // asks it for a legal text whose version may have moved since it was
+  // read (`useCheckoutLegalTexts`): the cached copy, served for up to
+  // ten minutes and then stale while it revalidates, may still be the
+  // version the shopper was shown. A bypassed read is neither looked up
+  // nor stored (nitropack `defineCachedFunction`); Django's purge of the
+  // content pages (its `page_config` cache surface) refreshes the copy
+  // the legal routes serve.
+  shouldBypassCache: event => event.url.searchParams.get('fresh') === '1',
   getKey: (event) => {
     const params = getRouterParams(event, { decode: true })
     return tenantCacheKey(event, `content-page:${params.slug}`)

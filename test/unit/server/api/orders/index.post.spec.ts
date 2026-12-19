@@ -260,6 +260,40 @@ describe('POST /api/orders', () => {
     expect(response.error).toBeUndefined()
   })
 
+  // Django judges the legal texts the shopper was shown by these hashes;
+  // the route's schema must keep them, or every order goes without.
+  it('forwards the versions of the legal texts the shopper was shown', async () => {
+    backend.reply(createdOrder)
+    const legalDocuments = [
+      { slug: 'terms', contentHash: 'a'.repeat(64) },
+      { slug: 'privacy', contentHash: 'b'.repeat(64) },
+    ]
+
+    await placeOrder({ body: { ...orderBody, legalDocuments } })
+
+    expect(backend.lastRequest.body.legalDocuments).toEqual(legalDocuments)
+  })
+
+  it.each([
+    ['changed', {
+      detail: 'The terms changed.',
+      error: { type: 'invalid_order_data', documents: ['terms'] },
+      code: 'legal_document_changed',
+    }],
+    ['missing in the order\'s language', {
+      detail: 'The privacy policy is not available.',
+      error: { type: 'legal_document_unavailable', document: 'privacy' },
+      code: 'legal_document_unavailable',
+    }],
+  ])('returns Django\'s 409 for a legal text %s as it came', async (_label, refusal) => {
+    backend.reply(jsonResponse(refusal, 409))
+
+    const response = await placeOrder()
+
+    expect(response.status).toBe(409)
+    expect(response.body).toEqual(refusal)
+  })
+
   it('throws a 5xx without forwarding Django\'s body', async () => {
     backend.reply(jsonResponse({ detail: 'stripe.error.APIConnectionError at /internal' }, 500))
 

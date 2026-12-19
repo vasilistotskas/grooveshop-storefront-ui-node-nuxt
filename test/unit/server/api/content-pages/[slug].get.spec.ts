@@ -84,4 +84,15 @@ describe('GET /api/content-pages/[slug]', () => {
     expect(await keyFor('about-us')).not.toBe(await keyFor('faq'))
     expect((await keyFor('about-us')).startsWith('shop.test__el__content-page:about-us')).toBe(true)
   })
+
+  // The checkout reads a legal text past the cache when its version may
+  // have moved (`useCheckoutLegalTexts`); every other read stays cached.
+  it('reads past the cache for `?fresh=1` only', async () => {
+    const { shouldBypassCache } = cacheOptionsOf(handler)
+    const bypasses = (url: string) => shouldBypassCache!(createTestEvent({ url }))
+
+    expect(await bypasses('/api/content-pages/terms?fresh=1')).toBe(true)
+    expect(await bypasses('/api/content-pages/terms')).toBe(false)
+    expect(await bypasses('/api/content-pages/terms?fresh=true')).toBe(false)
+  })
 })

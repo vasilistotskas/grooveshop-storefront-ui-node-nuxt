@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { acceptedQuoteChange, acceptedQuoteOf, billingSharesDelivery, buildOrderCreateBody, CHECKOUT_STEP, classifyOrderError, clearPickupPoint, describeCartChange, describeTotalChange, describeTotalToConfirm, failedStatusOf, paymentOrderCtaLabel, placeOrderAt, quoteRequestOf, refusedResponseOf, rejectionSettlesAttempt, sameExpectedTotal, setDocumentType } from '~/utils/checkoutOrder'
+import { acceptedQuoteChange, acceptedQuoteOf, billingSharesDelivery, buildOrderCreateBody, CHECKOUT_STEP, classifyOrderError, clearPickupPoint, describeCartChange, describeLegalTextsChanged, describeLegalTextUnavailable, describeTotalChange, describeTotalToConfirm, failedStatusOf, paymentOrderCtaLabel, placeOrderAt, quoteRequestOf, refusedResponseOf, rejectionSettlesAttempt, sameExpectedTotal, setDocumentType } from '~/utils/checkoutOrder'
 import type { OrderCreateBodyContext } from '~/utils/checkoutOrder'
 import { PICKUP_POINT_CHECK_UNAVAILABLE } from '~~/shared/constants/orderRefusals'
 import { CART_DIGEST, makeCheckoutQuote, unpricedQuote } from '~~/test/fixtures/checkoutQuote'
 import { makeCountry } from '~~/test/fixtures/country'
+import type { ShownLegalDocumentRequest } from '~~/shared/openapi/types.gen'
+import { zOrderCreateFromCartRequestWritable } from '~~/shared/openapi/zod.gen'
 
 /** Echoes the key and its params, so a text names the translation it came from. */
 const t = (key: string, params?: Record<string, unknown>) => params ? `${key} ${JSON.stringify(params)}` : key
@@ -11,6 +13,52 @@ const t = (key: string, params?: Record<string, unknown>) => params ? `${key} ${
 const n = (value: number, format: string) => `${format}:${value.toFixed(2)}`
 
 describe('classifyOrderError', () => {
+  // Django's 409 when a version of the terms of use or the privacy policy
+  // the order names is no longer in force: told by its code, as
+  // total_changed is, with the texts that changed.
+  it('tells the shopper the legal texts changed, naming the ones Django named', () => {
+    const info = classifyOrderError({
+      detail: 'The store\'s terms of use or privacy policy changed after you read them.',
+      error: { type: 'invalid_order_data', documents: ['privacy'] },
+      code: 'legal_document_changed',
+    }, t, n)
+
+    expect(info).toEqual({
+      title: 'form.submit.error.legal_document_changed',
+      description: 'form.submit.error.legal_document_changed_description',
+      shouldRetry: false,
+      stepErrors: {},
+      quoteChanged: false,
+      pickupPointRefused: false,
+      legalDocumentsChanged: ['privacy'],
+    })
+  })
+
+  it('names no text when Django\'s legal_document_changed names none it can read', () => {
+    const info = classifyOrderError({ error: { type: 'invalid_order_data', documents: [7] }, code: 'legal_document_changed' }, t, n)
+
+    expect(info.legalDocumentsChanged).toEqual([])
+  })
+
+  // A store fault: the order cannot be placed in this language, and saying
+  // try again would loop. Django's English-or-Greek detail is not shown.
+  it('tells the shopper a legal text cannot be shown, without a retry', () => {
+    const info = classifyOrderError({
+      detail: 'The store\'s terms of use or privacy policy cannot be shown right now.',
+      error: { type: 'legal_document_unavailable', document: 'terms' },
+      code: 'legal_document_unavailable',
+    }, t, n)
+
+    expect(info).toEqual({
+      title: 'form.submit.error.legal_document_unavailable',
+      description: 'form.submit.error.legal_document_unavailable_description',
+      shouldRetry: false,
+      stepErrors: {},
+      quoteChanged: false,
+      pickupPointRefused: false,
+    })
+  })
+
   it('makes an expired stock hold the one retryable error', () => {
     expect(classifyOrderError({ error: { type: 'reservation_unavailable' }, detail: 'ignored' }, t, n)).toEqual({
       title: 'form.submit.error.reservation_expired',
@@ -492,21 +540,33 @@ describe('buildOrderCreateBody', () => {
     expect(bare).not.toHaveProperty('attribution')
   })
 
-  it('leaves the quote it is placed at to placeOrderAt', () => {
+  it('leaves the quote and the legal texts it is placed at to placeOrderAt', () => {
     const body = buildOrderCreateBody(form(), ctx())
 
     expect(body).not.toHaveProperty('expectedTotal')
     expect(body).not.toHaveProperty('expectedCartDigest')
+    expect(body).not.toHaveProperty('legalDocuments')
   })
 
   describe('placeOrderAt', () => {
     const expectedTotal = { amount: 6300, currency: 'EUR' }
+    const legalDocuments: ShownLegalDocumentRequest[] = [
+      { slug: 'terms', contentHash: 'a'.repeat(64) },
+      { slug: 'privacy', contentHash: 'b'.repeat(64) },
+    ]
 
     it('sends the expected total and the cart digest exactly as the quote stated them', () => {
-      const body = placeOrderAt(buildOrderCreateBody(form(), ctx()), { expectedTotal, cartDigest: CART_DIGEST })
+      const body = placeOrderAt(buildOrderCreateBody(form(), ctx()), { expectedTotal, cartDigest: CART_DIGEST }, legalDocuments)
 
       expect(body.expectedTotal).toBe(expectedTotal)
       expect(body.expectedCartDigest).toBe(CART_DIGEST)
+    })
+
+    it('sends the version of each legal text the shopper was shown, as given, in the shape of Django\'s schema', () => {
+      const body = placeOrderAt(buildOrderCreateBody(form(), ctx()), { expectedTotal, cartDigest: CART_DIGEST }, legalDocuments)
+
+      expect(body.legalDocuments).toBe(legalDocuments)
+      expect(zOrderCreateFromCartRequestWritable.shape.legalDocuments.parse(body.legalDocuments)).toEqual(legalDocuments)
     })
   })
 
@@ -632,6 +692,24 @@ describe('describeCartChange', () => {
   })
 })
 
+describe('describeLegalTextsChanged', () => {
+  it('says the texts changed and that submitting again accepts them', () => {
+    expect(describeLegalTextsChanged(t)).toEqual({
+      title: 'form.submit.error.legal_document_changed',
+      description: 'form.submit.error.legal_document_changed_description',
+    })
+  })
+})
+
+describe('describeLegalTextUnavailable', () => {
+  it('says no order can be placed and to contact the store', () => {
+    expect(describeLegalTextUnavailable(t)).toEqual({
+      title: 'form.submit.error.legal_document_unavailable',
+      description: 'form.submit.error.legal_document_unavailable_description',
+    })
+  })
+})
+
 describe('describeTotalToConfirm', () => {
   it('names the total the page had not shown, for the shopper to accept', () => {
     expect(describeTotalToConfirm(12.5, t, n)).toEqual({
@@ -688,7 +766,7 @@ describe('rejectionSettlesAttempt', () => {
     expect(rejectionSettlesAttempt(refused(status))).toBe(true)
   })
 
-  it.each(['total_changed', 'legal_document_unavailable'])('settles the attempt on a 409 %s, a refusal Django replays too', (code) => {
+  it.each(['total_changed', 'legal_document_unavailable', 'legal_document_changed'])('settles the attempt on a 409 %s, a refusal Django replays too', (code) => {
     expect(rejectionSettlesAttempt(refused(409, { code }))).toBe(true)
   })
 

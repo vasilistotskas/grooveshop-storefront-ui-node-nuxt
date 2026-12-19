@@ -27,6 +27,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   const tenantStore = useTenantStore()
 
   const { reserveStock, releaseReservations } = useCheckout()
+  // The terms of use and the privacy policy the notice beside the order
+  // button links: the order names the version of each it was placed under.
+  const legalTexts = useCheckoutLegalTexts()
   const orderAttribution = useOrderAttribution()
   const googleAdsClickId = useGoogleAdsClickId()
 
@@ -70,6 +73,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   // retry of an expired stock hold: the retry may only place the order
   // at it, never at a quote reached since without a click.
   let retryAccepted: AcceptedQuote | null = null
+  // The version of each legal text the submit in progress places its order
+  // under (`onSubmit`, step 0).
+  let acceptedLegal: ShownLegalDocumentRequest[] | null = null
 
   // Meta Pixel event_ids for browser↔server deduplication. Minted at
   // the moment the customer enters checkout (InitiateCheckout) and
@@ -229,6 +235,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // the cart's lines at their prices now and the quote the shopper's
     // next submit accepts.
     if (errorInfo.quoteChanged) void reloadCartAndQuote()
+    // Django refused the order for a legal text no longer in force: the
+    // notice links it, read again, and the next submit sends that version.
+    if (errorInfo.legalDocumentsChanged) void legalTexts.refusedAsChanged(errorInfo.legalDocumentsChanged)
     // A refused pickup point cannot take the order: it is dropped, and the
     // message under the picker asks for another.
     if (errorInfo.pickupPointRefused) clearPickupPoint(formState, formState.shippingMethod)
@@ -254,7 +263,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
    * (`onSubmit` reads the GA4 ids before it picks the flow).
    */
   const buildOrderValues = (ga4Context: Ga4ContextRequest | null) => {
-    if (!formState.payWayId || !accepted) {
+    if (!formState.payWayId || !accepted || !acceptedLegal) {
       failCheckout({ title: t('form.submit.error.general') })
       return
     }
@@ -273,7 +282,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       ga4: ga4Context,
       googleAds: googleAdsContext,
       attribution,
-    }), accepted)
+    }), accepted, acceptedLegal)
   }
 
   /**
@@ -379,14 +388,15 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   /**
    * What an order submit is made of: the order body and the cart it is
    * priced from. Left out: the Meta ``meta`` ids (a fresh Purchase id is
-   * minted per submit), the ``expectedTotal`` and the
-   * ``expectedCartDigest``, which guard the order rather than make it. While an attempt's outcome is unknown (no
+   * minted per submit), the ``expectedTotal``, the
+   * ``expectedCartDigest`` and the ``legalDocuments``, which guard the
+   * order rather than make it. While an attempt's outcome is unknown (no
    * answer, a 5xx, the same key still in flight) its retry must reuse its
    * key, so Django answers with the order if the first request made one:
    * a quote refreshed meanwhile must not mint a new key and place a second
    * order. A refusal settles the attempt (``rejectionSettlesAttempt``),
-   * so a ``total_changed`` or ``cart_changed`` 409 still sends the revised
-   * quote under a new key.
+   * so a ``total_changed``, ``cart_changed`` or ``legal_document_changed``
+   * 409 still sends the revised quote or texts under a new key.
    */
   const orderFingerprint = (orderValues: OrderCreateFromCartRequestWritable) => JSON.stringify({
     order: {
@@ -396,6 +406,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       googleAds: undefined,
       expectedTotal: undefined,
       expectedCartDigest: undefined,
+      legalDocuments: undefined,
     },
     ...cartPricedFrom(),
   })
@@ -673,6 +684,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       : acceptedQuoteOf(checkoutQuote.quote.value)
     accepted = null
     retryAccepted = null
+    acceptedLegal = null
 
     if (!wasRetry) retryCount.value = 0
 
@@ -685,6 +697,37 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     })
 
     try {
+      // Step 0: the legal texts the order is placed under, in the page's
+      // language, which is the order's (`X-Language`). Judged first, as
+      // Django judges them, so no stock is held for an order that cannot be
+      // placed. A text read again since the shopper was shown it in another
+      // version (or in no text in their language) is linked by the notice
+      // and accepted by their next submit; one the store has no text of in
+      // that language refuses the order, as Django would.
+      let legal: ShownLegalTexts
+      try {
+        legal = await legalTexts.versionsFor($i18n.locale.value)
+      }
+      catch (error: unknown) {
+        // The texts could not be read: no order without the version of each.
+        log.error({ action: 'checkout:legalTextsUnread', error })
+        failCheckoutWith(error, {
+          title: t('form.submit.error.legal_texts_unread'),
+          fallback: t('form.submit.error.legal_texts_unread_description'),
+        })
+        return
+      }
+      if (legal.outcome === 'unavailable') {
+        log.error({ action: 'checkout:legalTextUnavailable', document: legal.document, locale: $i18n.locale.value })
+        failCheckout({ ...describeLegalTextUnavailable(t), code: 'legal_document_unavailable' })
+        return
+      }
+      if (legal.outcome === 'changed') {
+        failCheckout({ ...describeLegalTextsChanged(t), code: 'legal_document_changed' })
+        return
+      }
+      acceptedLegal = legal.documents
+
       // Step 1: Reserve stock before order creation (if not already reserved)
       if (!reservationIds.value.length) {
         try {
@@ -1090,6 +1133,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // and the summary says why when Django refuses one.
     quotePending: computed(() => checkoutQuote.pending.value || cartReload.value !== null),
     quoteRefusal: checkoutQuote.refusal,
+    // The legal texts that changed since the shopper was shown them: the
+    // terms notice links them until the next submit.
+    legalTextsChanged: legalTexts.changed,
     submitError,
     createdOrder,
     isSubmitting,

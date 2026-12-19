@@ -1,0 +1,187 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { createError, getQuery } from 'h3'
+import { makeContentPage } from '~~/test/fixtures/contentPage'
+
+/**
+ * The version of each checkout legal text an order names
+ * (`legalDocuments`, django #1140): the terms of use and the privacy
+ * policy, read through the `legal-page-<slug>` key the legal routes read.
+ *
+ * The route is the real `/api/content-pages/<slug>` contract
+ * (`registerEndpoint`): `held` is what a cached read answers, `inForce`
+ * what a read past the cache (`?fresh=1`) answers, which is Django's text
+ * in force.
+ */
+const OLD = 'a'.repeat(64)
+const NEW = 'c'.repeat(64)
+const PRIVACY = 'b'.repeat(64)
+const PRIVACY_EN = 'd'.repeat(64)
+
+type Answer = ContentPageResponse | 'fails'
+
+const legalPage = (slug: CheckoutLegalDocumentEnum, contentHashes: Record<string, string>): ContentPageResponse => ({
+  page: makeContentPage({ id: slug === 'terms' ? 1 : 2, slug, contentHashes }),
+})
+
+const held: Record<CheckoutLegalDocumentEnum, Answer> = { terms: 'fails', privacy: 'fails' }
+const inForce: Record<CheckoutLegalDocumentEnum, Answer> = { terms: 'fails', privacy: 'fails' }
+const freshReads: CheckoutLegalDocumentEnum[] = []
+
+for (const slug of ['terms', 'privacy'] as const) {
+  registerEndpoint(`/api/content-pages/${slug}`, (event) => {
+    const fresh = getQuery(event).fresh === '1'
+    if (fresh) freshReads.push(slug)
+    const answer = fresh ? inForce[slug] : held[slug]
+    if (answer === 'fails') throw createError({ status: 503 })
+    return answer
+  })
+}
+
+/** The composable in a component, once each text's first read settled. */
+async function legalTexts() {
+  let texts!: ReturnType<typeof useCheckoutLegalTexts>
+  await mountSuspended(defineComponent({
+    setup() {
+      texts = useCheckoutLegalTexts()
+      return () => null
+    },
+  }), { route: false })
+  await vi.waitFor(() => {
+    for (const slug of ['terms', 'privacy']) {
+      expect(['success', 'error']).toContain(useNuxtApp()._asyncData[`legal-page-${slug}`]?.status.value)
+    }
+  })
+  return texts
+}
+
+beforeEach(() => {
+  clearNuxtData(key => key.startsWith('legal-page-'))
+  held.terms = legalPage('terms', { el: OLD, en: OLD })
+  held.privacy = legalPage('privacy', { el: PRIVACY, en: PRIVACY_EN })
+  inForce.terms = legalPage('terms', { el: OLD, en: OLD })
+  inForce.privacy = legalPage('privacy', { el: PRIVACY, en: PRIVACY_EN })
+  freshReads.length = 0
+})
+
+describe('useCheckoutLegalTexts', () => {
+  it('names the version held of each text in the order\'s language, reading nothing again', async () => {
+    const texts = await legalTexts()
+
+    expect(await texts.versionsFor('el')).toEqual({
+      outcome: 'shown',
+      documents: [{ slug: 'terms', contentHash: OLD }, { slug: 'privacy', contentHash: PRIVACY }],
+    })
+    expect(await texts.versionsFor('en')).toEqual({
+      outcome: 'shown',
+      documents: [{ slug: 'terms', contentHash: OLD }, { slug: 'privacy', contentHash: PRIVACY_EN }],
+    })
+    expect(freshReads).toEqual([])
+    expect(texts.changed.value).toEqual([])
+  })
+
+  // The shopper was shown the Greek text in place of an English one; the
+  // store has since written one: they have not read it, so no order yet.
+  it('reads again a text held with none in the order\'s language, and says it changed when it now has one', async () => {
+    held.terms = legalPage('terms', { el: OLD })
+    inForce.terms = legalPage('terms', { el: OLD, en: NEW })
+    const texts = await legalTexts()
+
+    expect(await texts.versionsFor('en')).toEqual({ outcome: 'changed', documents: ['terms'] })
+    expect(texts.changed.value).toEqual(['terms'])
+    expect(freshReads).toEqual(['terms'])
+
+    // The notice links it; the shopper's next submit accepts it as it is.
+    expect(await texts.versionsFor('en')).toEqual({
+      outcome: 'shown',
+      documents: [{ slug: 'terms', contentHash: NEW }, { slug: 'privacy', contentHash: PRIVACY_EN }],
+    })
+    expect(texts.changed.value).toEqual([])
+    expect(freshReads).toEqual(['terms'])
+  })
+
+  it('refuses the order when the store has no text in its language, read past the cache', async () => {
+    held.privacy = legalPage('privacy', { el: PRIVACY })
+    inForce.privacy = legalPage('privacy', { el: PRIVACY })
+    const texts = await legalTexts()
+
+    expect(await texts.versionsFor('en')).toEqual({ outcome: 'unavailable', document: 'privacy' })
+    expect(freshReads).toEqual(['privacy'])
+  })
+
+  it('refuses the order when the store has no such page at all', async () => {
+    held.terms = { page: null }
+    inForce.terms = { page: null }
+    const texts = await legalTexts()
+
+    expect(await texts.versionsFor('el')).toEqual({ outcome: 'unavailable', document: 'terms' })
+  })
+
+  // The checkout's first read failed: the page showed no version the one
+  // read now could differ from, and the links lead to the text read now.
+  it('sends the version read past the cache of a text whose first read failed', async () => {
+    held.terms = 'fails'
+    inForce.terms = legalPage('terms', { el: NEW })
+    const texts = await legalTexts()
+
+    expect(await texts.versionsFor('el')).toEqual({
+      outcome: 'shown',
+      documents: [{ slug: 'terms', contentHash: NEW }, { slug: 'privacy', contentHash: PRIVACY }],
+    })
+  })
+
+  it('rejects when a text cannot be read past the cache either', async () => {
+    held.terms = 'fails'
+    inForce.terms = 'fails'
+    const texts = await legalTexts()
+
+    await expect(texts.versionsFor('el')).rejects.toMatchObject({ statusCode: 503 })
+  })
+
+  describe('after Django refused the order for a text no longer in force', () => {
+    it('links the texts it named and sends their version in force on the next submit', async () => {
+      inForce.privacy = legalPage('privacy', { el: NEW, en: PRIVACY_EN })
+      const texts = await legalTexts()
+
+      await texts.refusedAsChanged(['privacy'])
+
+      expect(texts.changed.value).toEqual(['privacy'])
+      expect(freshReads).toEqual(['privacy'])
+      expect(await texts.versionsFor('el')).toEqual({
+        outcome: 'shown',
+        documents: [{ slug: 'terms', contentHash: OLD }, { slug: 'privacy', contentHash: NEW }],
+      })
+      expect(freshReads).toEqual(['privacy'])
+      expect(texts.changed.value).toEqual([])
+    })
+
+    it('reads them again on the next submit when the read after the refusal failed', async () => {
+      inForce.privacy = 'fails'
+      const texts = await legalTexts()
+      await texts.refusedAsChanged(['privacy'])
+
+      inForce.privacy = legalPage('privacy', { el: NEW })
+      const versions = await texts.versionsFor('el')
+
+      // Read again, it is in another version than the one shown.
+      expect(versions).toEqual({ outcome: 'changed', documents: ['privacy'] })
+    })
+
+    it('reads every text again when Django named none it knows', async () => {
+      const texts = await legalTexts()
+
+      await texts.refusedAsChanged(['cookies'])
+
+      expect(texts.changed.value).toEqual(['terms', 'privacy'])
+      expect([...freshReads].sort()).toEqual(['privacy', 'terms'])
+    })
+  })
+
+  it('reads the legal routes\' own key, so the version held is the one their links show', async () => {
+    inForce.terms = legalPage('terms', { el: NEW })
+    const texts = await legalTexts()
+    await texts.refusedAsChanged(['terms'])
+
+    expect(useNuxtData<ContentPageResponse>('legal-page-terms').data.value).toEqual(inForce.terms)
+  })
+})
