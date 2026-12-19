@@ -48,8 +48,8 @@ const detailsId = useId()
         class="
           fixed inset-x-3 bottom-(--dock-stack) z-60 grid
           max-h-[calc(100dvh-var(--dock-stack)-var(--dock-gap))] grid-cols-2
-          gap-x-3 gap-y-2.5 overflow-y-auto rounded-xl bg-default p-4 shadow-xl
-          ring ring-default
+          gap-x-3 gap-y-1.5 overflow-y-auto rounded-xl bg-default p-3.5
+          shadow-xl ring ring-default
           sm:inset-x-auto sm:inset-s-8 sm:w-115
           lg:inset-x-8 lg:mx-auto lg:w-auto lg:max-w-304
           lg:grid-cols-[1fr_auto_auto_auto] lg:items-center lg:gap-x-3 lg:px-5
@@ -71,11 +71,11 @@ const detailsId = useId()
           >
             <UIcon
               name="i-lucide-cookie"
-              class="size-5 shrink-0 text-primary"
+              class="size-5 shrink-0 text-accent"
             />
             <h2
               id="cookie-consent-title"
-              class="text-[0.9375rem] font-bold text-highlighted"
+              class="text-[0.9375rem]/5 font-bold text-highlighted"
             >
               {{ t('title') }}
             </h2>
@@ -95,8 +95,9 @@ const detailsId = useId()
             variant="link"
             size="sm"
             class="
-              min-h-11 justify-self-start px-0 font-semibold text-highlighted
-              lg:ms-1 lg:inline-flex lg:min-h-0 lg:align-baseline
+              -my-2 min-h-11 justify-self-start px-0 font-semibold
+              text-highlighted
+              lg:m-0 lg:ms-1 lg:inline-flex lg:min-h-0 lg:align-baseline
             "
             trailing-icon="i-lucide-chevron-down"
             :label="t('providers')"
@@ -112,9 +113,9 @@ const detailsId = useId()
           variant="link"
           size="sm"
           class="
-            min-h-11 justify-self-end px-0 font-semibold text-highlighted
+            -my-2 min-h-11 justify-self-end px-0 font-semibold text-highlighted
             underline
-            lg:col-start-2 lg:row-start-1 lg:px-3.5
+            lg:col-start-2 lg:row-start-1 lg:my-0 lg:px-3.5
           "
           :label="t('settings')"
           @click="() => { isModalActive = true }"
@@ -142,8 +143,8 @@ const detailsId = useId()
         </div>
 
         <UButton
-          color="primary"
-          size="lg"
+          color="secondary"
+          size="md"
           class="
             min-h-11 justify-center
             lg:col-start-3 lg:row-start-1 lg:w-35
@@ -152,8 +153,8 @@ const detailsId = useId()
           @click="necessaryOnly"
         />
         <UButton
-          color="primary"
-          size="lg"
+          color="secondary"
+          size="md"
           class="
             min-h-11 justify-center
             lg:col-start-4 lg:row-start-1 lg:w-35

@@ -68,7 +68,7 @@ function decide(decision: () => void) {
         <USwitch
           v-if="!group.locked"
           :model-value="isOn(group)"
-          color="primary"
+          color="secondary"
           :label="label(group)"
           :description="description(group)"
           :ui="{
@@ -123,23 +123,23 @@ function decide(decision: () => void) {
   <DefineActions>
     <div class="grid w-full grid-cols-2 gap-2">
       <UButton
-        color="primary"
-        size="lg"
-        class="min-h-11 justify-center"
+        color="secondary"
+        size="md"
+        class="min-h-11 justify-center px-2"
         :label="t('reject_all')"
         @click="() => decide(necessaryOnly)"
       />
       <UButton
-        color="primary"
-        size="lg"
-        class="min-h-11 justify-center"
+        color="secondary"
+        size="md"
+        class="min-h-11 justify-center px-2"
         :label="t('accept_all')"
         @click="() => decide(acceptAll)"
       />
       <UButton
         color="neutral"
         variant="outline"
-        size="lg"
+        size="md"
         class="col-span-2 min-h-11 justify-center"
         :label="t('save')"
         @click="() => decide(() => save([...chosen]))"
