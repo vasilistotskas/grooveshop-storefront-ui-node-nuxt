@@ -19,8 +19,9 @@ import payNowSource from '~/components/Order/PayNow.vue?raw'
 /**
  * The order-confirmation page. Arriving from a payment provider it
  * polls the order until the provider's webhook lands — 5 tries for
- * Stripe, 15 for Viva (whose webhooks are slow), 2s apart — and stops
- * early on a paid or terminal status. An offline order (`?placed=1`,
+ * Stripe, 15 for Viva (whose webhooks are slow), 2s apart, then every
+ * 10s until five minutes after arrival — and stops early on a paid or
+ * terminal status. An offline order (`?placed=1`,
  * COD) is final on arrival and never polls. The local cart is cleared
  * once per order, whatever the URL is reopened with.
  *
@@ -78,6 +79,8 @@ mockNuxtImport('useUserSession', () => () => ({
 const UUID = fixtureUuid(7, 1)
 const ORDER_URL = `/api/orders/uuid/${UUID}`
 const POLL_INTERVAL = 2000
+const SLOW_POLL_INTERVAL = 10_000
+const PAYMENT_WAIT = 5 * 60_000
 
 /** A Stripe order of 42€ (39€ of items + 3€ shipping), not yet paid. */
 function order(overrides: Partial<OrderDetail> = {}): OrderDetail {
@@ -149,7 +152,7 @@ describe.each([
     localStorage.clear()
     route.params = { uuid: UUID }
     route.query = {}
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
   })
 
   afterEach(() => {
@@ -157,13 +160,13 @@ describe.each([
   })
 
   describe('payment verification', () => {
-    it('stops polling a Stripe order after 5 attempts and says the payment is processing', async () => {
+    it('gives a Stripe order 5 attempts and then says the payment is processing', async () => {
       route.query = { session_id: 'cs_test_1' }
       serveOrders(order())
       const wrapper = await mount()
 
       expect(wrapper.text()).toContain(messages.verifying.payment)
-      await vi.advanceTimersByTimeAsync(POLL_INTERVAL * 10)
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL * 5 + SLOW_POLL_INTERVAL - 1)
 
       expect(refreshes()).toBe(5)
       expect(wrapper.text()).not.toContain(messages.verifying.payment)
@@ -216,6 +219,41 @@ describe.each([
       },
     )
 
+    // A webhook can land after the fast attempts: the page goes on asking,
+    // slower, saying the payment is processing, until five minutes after
+    // the shopper arrived.
+    it('then asks every 10s until five minutes after arrival', async () => {
+      route.query = { session_id: 'cs_test_1' }
+      serveOrders(order())
+      const wrapper = await mount()
+
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL * 5 + SLOW_POLL_INTERVAL - 1)
+      expect(refreshes()).toBe(5)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(refreshes()).toBe(6)
+      expect(wrapper.text()).not.toContain(messages.verifying.payment)
+      expect(wrapper.text()).toContain(messages.payment.processing.title)
+
+      await vi.advanceTimersByTimeAsync(PAYMENT_WAIT - POLL_INTERVAL * 5 - SLOW_POLL_INTERVAL)
+      expect(refreshes()).toBe(5 + (PAYMENT_WAIT - POLL_INTERVAL * 5) / SLOW_POLL_INTERVAL)
+      await vi.advanceTimersByTimeAsync(PAYMENT_WAIT)
+      expect(refreshes()).toBe(5 + (PAYMENT_WAIT - POLL_INTERVAL * 5) / SLOW_POLL_INTERVAL)
+      expect(wrapper.text()).toContain(messages.payment.processing.title)
+    })
+
+    it('stops the slower asking once the page is left', async () => {
+      route.query = { session_id: 'cs_test_1' }
+      serveOrders(order())
+      const wrapper = await mount()
+
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL * 5 + SLOW_POLL_INTERVAL)
+      expect(refreshes()).toBe(6)
+      wrapper.unmount()
+      await vi.advanceTimersByTimeAsync(PAYMENT_WAIT)
+
+      expect(refreshes()).toBe(6)
+    })
+
     it('stops polling once the page is left', async () => {
       route.query = { session_id: 'cs_test_1' }
       serveOrders(order())
@@ -234,7 +272,7 @@ describe.each([
       serveOrders(order(), failWith(502))
       const wrapper = await mount()
 
-      await vi.advanceTimersByTimeAsync(POLL_INTERVAL * 10)
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL * 5)
 
       expect(refreshes()).toBe(5)
       expect(wrapper.text()).not.toContain(messages.verifying.payment)
@@ -456,6 +494,30 @@ describe.each([
       await vi.advanceTimersByTimeAsync(POLL_INTERVAL)
       await flushPromises()
 
+      expect(purchaseCounts()).toEqual([1, 1, 1, 1, 1, 1])
+    })
+
+    // Past the fast attempts the page still asks, and a confirmation then is
+    // reported as one: once, with no read after it.
+    it('reports an online payment confirmed after the fast attempts, once, and stops asking', async () => {
+      route.query = { session_id: 'cs_test_1' }
+      const pending = order({ paymentStatus: 'PENDING', metaEventIds: { purchase: 'event-1' } })
+      const paid = order({ paymentStatus: 'COMPLETED', isPaid: true, metaEventIds: { purchase: 'event-1' } })
+      // The load, the 5 fast reads and the first slow one see it pending.
+      serveOrders(...Array.from({ length: 7 }, () => pending), paid)
+      const wrapper = await mount()
+
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL * 5)
+      expect(refreshes()).toBe(5)
+      expect(purchaseCounts()).toEqual([0, 0, 0, 0, 0, 0])
+
+      await vi.advanceTimersByTimeAsync(SLOW_POLL_INTERVAL * 2)
+      expect(refreshes()).toBe(7)
+      expect(wrapper.text()).toContain(messages.payment.completed.title)
+      expect(purchaseCounts()).toEqual([1, 1, 1, 1, 1, 1])
+
+      await vi.advanceTimersByTimeAsync(PAYMENT_WAIT)
+      expect(refreshes()).toBe(7)
       expect(purchaseCounts()).toEqual([1, 1, 1, 1, 1, 1])
     })
 
