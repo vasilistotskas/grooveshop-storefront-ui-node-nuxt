@@ -148,13 +148,36 @@ watch(isModalActive, async (open) => {
           @click="openPreferences"
         />
 
+        <UButton
+          color="secondary"
+          size="md"
+          class="
+            order-2 min-h-11 justify-center
+            lg:order-0 lg:col-start-3 lg:row-start-1 lg:w-35
+          "
+          :label="t('reject')"
+          @click="necessaryOnly"
+        />
+        <UButton
+          color="secondary"
+          size="md"
+          class="
+            order-2 min-h-11 justify-center
+            lg:order-0 lg:col-start-4 lg:row-start-1 lg:w-35
+          "
+          :label="t('accept')"
+          @click="acceptAll"
+        />
+
+        <!-- Last in the DOM, so Tab follows what a wide screen draws (below the
+             answers); a phone draws it above them (`order-1`). -->
         <div
           v-if="detailsOpen"
           :id="detailsId"
           class="
-            col-span-2 flex flex-col gap-1.5 rounded-lg bg-muted px-3 py-2.5
-            text-[0.8125rem]/[1.1875rem] text-toned
-            lg:col-span-4 lg:row-start-2 lg:mt-3
+            order-1 col-span-2 flex flex-col gap-1.5 rounded-lg bg-muted px-3
+            py-2.5 text-[0.8125rem]/[1.1875rem] text-toned
+            lg:order-0 lg:col-span-4 lg:row-start-2 lg:mt-3
           "
         >
           <p>{{ t('details', { services: tenantStore.optionalServices.join(', ') }) }}</p>
@@ -168,27 +191,6 @@ watch(isModalActive, async (open) => {
             {{ t('policy') }}
           </ULink>
         </div>
-
-        <UButton
-          color="secondary"
-          size="md"
-          class="
-            min-h-11 justify-center
-            lg:col-start-3 lg:row-start-1 lg:w-35
-          "
-          :label="t('reject')"
-          @click="necessaryOnly"
-        />
-        <UButton
-          color="secondary"
-          size="md"
-          class="
-            min-h-11 justify-center
-            lg:col-start-4 lg:row-start-1 lg:w-35
-          "
-          :label="t('accept')"
-          @click="acceptAll"
-        />
       </section>
     </ClientOnly>
 

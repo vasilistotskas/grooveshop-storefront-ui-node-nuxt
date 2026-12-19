@@ -108,6 +108,23 @@ describe('Chrome/CookieConsent', () => {
     expect(card).toContain('overflow-y-auto')
   })
 
+  // Tab follows the DOM: the open disclosure is drawn below the answers on a
+  // wide screen, so its policy link comes after them; a phone draws it above
+  // them with `order`.
+  it('puts the open disclosure after Reject and Accept in the DOM, and above them on a phone', async () => {
+    const wrapper = await mountBanner()
+    await button(wrapper, 'providers')!.trigger('click')
+
+    const focusable = [...wrapper.get('section').element.querySelectorAll('button, a')].map(node => node.textContent?.trim())
+    expect(focusable).toEqual([
+      own(wrapper, 'providers'), own(wrapper, 'settings'), own(wrapper, 'reject'), own(wrapper, 'accept'), own(wrapper, 'policy'),
+    ])
+    const region = wrapper.get(`#${button(wrapper, 'providers')!.attributes('aria-controls')}`).classes()
+    expect(region).toContain('order-1')
+    expect(button(wrapper, 'reject')!.classes()).toContain('order-2')
+    expect(region).toContain('lg:order-0')
+  })
+
   // The corner buttons stand on the same dock at the end of the screen.
   it('keeps the bar clear of the corner buttons from lg', async () => {
     const card = (await mountBanner()).get('section').classes()
