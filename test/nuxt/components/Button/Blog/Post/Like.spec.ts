@@ -209,15 +209,34 @@ describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Butto
 
     // Django's endpoint toggles: a like sent for a post the account already
     // likes would remove it.
-    it('confirms a post the account already likes without unliking it', async () => {
+    it.each([
+      ['knew nothing of it', []],
+      ['already held it', [3]],
+    ])('confirms a post the account already likes without unliking it: the store %s', async (_, stored) => {
       api.routes({ [LOOKUP]: { postIds: [3] }, [LIKES]: null })
       const wrapper = await tapAsGuest()
+      useUserStore().blogLikedPosts = stored
 
       await signIn()
 
       expect(api.callsTo(LIKES)).toEqual([])
       expect(useUserStore().blogLikedPosts).toEqual([3])
       expect(wrapper.emitted('update')).toBeUndefined()
+      expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: 'Προστέθηκε στα αγαπημένα', color: 'success' })
+    })
+
+    // The store held the post as liked (an earlier answer, before the
+    // reader unliked it elsewhere): the lookup is the account's word now.
+    it('likes a post the store held as liked when the account says it does not', async () => {
+      api.routes({ [LOOKUP]: { postIds: [] }, [LIKES]: null })
+      const wrapper = await tapAsGuest()
+      useUserStore().blogLikedPosts = [3]
+
+      await signIn()
+
+      expect(api.callsTo(LIKES)).toEqual([{ url: LIKES, options: expect.objectContaining({ method: 'POST' }) }])
+      expect(useUserStore().blogLikedPosts).toEqual([3])
+      expect(wrapper.emitted('update')).toEqual([[{ blogPostId: 3, liked: true }]])
       expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: 'Προστέθηκε στα αγαπημένα', color: 'success' })
     })
 

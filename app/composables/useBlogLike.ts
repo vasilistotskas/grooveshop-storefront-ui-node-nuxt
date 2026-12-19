@@ -70,7 +70,8 @@ function oneAtATime() {
  * the shopper has signed in (`useSignInThen`). Django's endpoint TOGGLES,
  * so that like first asks whether the account already likes the post and,
  * if it does, only confirms it, sending no toggle: a sign-in must never
- * unlike. That like and the shopper's taps go one at a time (`oneAtATime`),
+ * unlike. The answer decides, not what the store held before it. That like
+ * and the shopper's taps go one at a time (`oneAtATime`),
  * and a lookup answered after the account changed does nothing.
  *
  * `offered`: a like is an account's, so a store without customer
@@ -86,7 +87,7 @@ export function useBlogPostLike(options: {
   const toast = useToast()
   const { notify } = useApiError()
   const { loggedIn } = useUserSession()
-  const { blogPostLiked, addLikedPost, removeLikedPost, updateLikedPosts, accountSession } = useUserStore()
+  const { blogPostLiked, addLikedPost, removeLikedPost, accountSession } = useUserStore()
 
   const offered = useStoreFeature('customerAccounts')
   const liked = computed(() => blogPostLiked(blogPostId.value))
@@ -134,9 +135,17 @@ export function useBlogPostLike(options: {
       return
     }
     if (accountSession() !== askedIn) return
-    updateLikedPosts(postIds)
-    if (liked.value) confirmLike()
-    else await toggleLikeOfPost()
+    // The lookup is the account's word on this post: the store takes it
+    // exactly, a positive it held from an earlier answer included (the
+    // others only add), and the like follows it.
+    if (postIds.includes(blogPostId.value)) {
+      if (!liked.value) addLikedPost(blogPostId.value)
+      confirmLike()
+    }
+    else {
+      removeLikedPost(blogPostId.value)
+      await toggleLikeOfPost()
+    }
   }))
 
   const toggle = async () => {
