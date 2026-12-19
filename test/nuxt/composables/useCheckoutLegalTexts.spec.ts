@@ -191,6 +191,19 @@ describe('useCheckoutLegalTexts', () => {
     })
   })
 
+  // Django found no text of it in the order's language, though one was
+  // held: the next submit reads it again and refuses in the page while
+  // there is still none, rather than send the held version to be refused.
+  it('reads again a text Django found unavailable, and refuses the order in the page while it still is', async () => {
+    inForce.privacy = legalPage('privacy', { en: PRIVACY_EN })
+    const texts = await legalTexts()
+
+    texts.refusedAsUnavailable(['privacy'])
+
+    expect(await texts.versionsFor('el')).toEqual({ outcome: 'unavailable', document: 'privacy' })
+    expect(freshReads).toEqual(['privacy'])
+  })
+
   // The checkout's payload carries no legal text: the versions alone, read
   // in the browser (`server: false`), so its server render waits for
   // neither page.

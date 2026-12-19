@@ -56,7 +56,14 @@ describe('classifyOrderError', () => {
       stepErrors: {},
       quoteChanged: false,
       pickupPointRefused: false,
+      legalDocumentsUnavailable: ['terms'],
     })
+  })
+
+  it('names no text when Django\'s legal_document_unavailable names none it can read', () => {
+    const info = classifyOrderError({ error: { type: 'legal_document_unavailable', document: 7 }, code: 'legal_document_unavailable' }, t, n)
+
+    expect(info.legalDocumentsUnavailable).toEqual([])
   })
 
   it('makes an expired stock hold the one retryable error', () => {

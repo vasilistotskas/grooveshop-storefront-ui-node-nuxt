@@ -125,6 +125,12 @@ export function useCheckoutLegalTexts() {
     }
   }
 
+  /** The texts of `documents` Django named, or all when it named none known. */
+  const refusedTexts = (documents: readonly string[]): CheckoutLegalDocumentEnum[] => {
+    const named = slugs.filter(slug => documents.includes(slug))
+    return named.length ? named : [...slugs]
+  }
+
   /**
    * Django refused the order because `documents` are no longer the version
    * in force (`legal_document_changed`): the notice links them, and they are
@@ -132,8 +138,7 @@ export function useCheckoutLegalTexts() {
    * version in force. A failed read leaves them to be read by that submit.
    */
   const refusedAsChanged = (documents: readonly string[]): Promise<void> => {
-    const named = slugs.filter(slug => documents.includes(slug))
-    const refused = named.length ? named : [...slugs]
+    const refused = refusedTexts(documents)
     refused.forEach(slug => stale.add(slug))
     changed.value = refused
     return readFresh(refused).catch((error: unknown) => {
@@ -141,9 +146,21 @@ export function useCheckoutLegalTexts() {
     })
   }
 
+  /**
+   * Django refused the order because the store has no text of `documents`
+   * in the order's language (`legal_document_unavailable`): the shopper's
+   * next submit reads them again past the cache, and refuses the order in
+   * the page while there is still none, rather than send the version held
+   * for Django to refuse again.
+   */
+  const refusedAsUnavailable = (documents: readonly string[]): void => {
+    refusedTexts(documents).forEach(slug => stale.add(slug))
+  }
+
   return {
     changed: readonly(changed),
     versionsFor,
     refusedAsChanged,
+    refusedAsUnavailable,
   }
 }

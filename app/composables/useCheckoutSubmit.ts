@@ -239,6 +239,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // Django refused the order for a legal text no longer in force: the
     // notice links it, read again, and the next submit sends that version.
     if (errorInfo.legalDocumentsChanged) void legalTexts.refusedAsChanged(errorInfo.legalDocumentsChanged)
+    // Django has no text of one in the order's language: the next submit
+    // reads it again rather than send the version held for the same refusal.
+    if (errorInfo.legalDocumentsUnavailable) legalTexts.refusedAsUnavailable(errorInfo.legalDocumentsUnavailable)
     // A refused pickup point cannot take the order: it is dropped, and the
     // message under the picker asks for another.
     if (errorInfo.pickupPointRefused) clearPickupPoint(formState, formState.shippingMethod)

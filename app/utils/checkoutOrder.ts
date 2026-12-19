@@ -164,6 +164,14 @@ export interface OrderErrorInfo {
    */
   legalDocumentsChanged?: string[]
   /**
+   * Django refused the order because the store has no text of this legal
+   * text in the order's language (`legal_document_unavailable`, by slug as
+   * Django named it, none when unreadable): the caller reads it again before
+   * the next submit sends a version, rather than ask Django for the same
+   * refusal.
+   */
+  legalDocumentsUnavailable?: string[]
+  /**
    * Django refused the loyalty points the order redeems
    * (`loyaltyPointsToRedeem`): the caller drops the local redemption, so the
    * next attempt prices without it.
@@ -366,12 +374,14 @@ export function classifyOrderError(errorData: any, t: Translate, n: FormatNumber
     }
   }
   if (errorType === 'legal_document_unavailable') {
+    const document: unknown = errorData?.error?.document
     return {
       ...describeLegalTextUnavailable(t),
       shouldRetry: false,
       stepErrors,
       quoteChanged: false,
       pickupPointRefused: false,
+      legalDocumentsUnavailable: typeof document === 'string' ? [document] : [],
     }
   }
   if (errorType === 'reservation_unavailable') {

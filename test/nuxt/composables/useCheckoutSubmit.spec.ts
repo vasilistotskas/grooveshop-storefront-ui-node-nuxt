@@ -120,6 +120,7 @@ const legal = await vi.hoisted(async () => {
     shown,
     versionsFor: vi.fn<(locale: string) => Promise<ShownLegalTexts>>(() => Promise.resolve(shown)),
     refusedAsChanged: vi.fn<(documents: readonly string[]) => Promise<void>>(() => Promise.resolve()),
+    refusedAsUnavailable: vi.fn<(documents: readonly string[]) => void>(),
     changed: ref<CheckoutLegalDocumentEnum[]>([]),
   }
 })
@@ -127,6 +128,7 @@ mockNuxtImport('useCheckoutLegalTexts', () => () => ({
   changed: legal.changed,
   versionsFor: legal.versionsFor,
   refusedAsChanged: legal.refusedAsChanged,
+  refusedAsUnavailable: legal.refusedAsUnavailable,
 }))
 
 const t = (key: string) => useNuxtApp().$i18n.t(key)
@@ -1588,6 +1590,9 @@ describe('useCheckoutSubmit', () => {
 
       expect(orderBodies()).toHaveLength(1)
       expect(legal.refusedAsChanged).not.toHaveBeenCalled()
+      // The next submit reads it again rather than ask Django for the same
+      // refusal.
+      expect(legal.refusedAsUnavailable).toHaveBeenCalledExactlyOnceWith(['terms'])
       expect(lastFailure()).toMatchObject({
         title: t('form.submit.error.legal_document_unavailable'),
         code: 'legal_document_unavailable',
