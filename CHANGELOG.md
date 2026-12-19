@@ -1,3 +1,9 @@
+# [3.395.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.394.0...v3.395.0) (2026-12-19)
+
+### Features
+
+* **analytics:** Clarity purchase and checkout step events, with guest sign-in, blog card and robots fixes ([#713](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/713)) ([117423c](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/117423c84fb20f5ac8cbc0bc137b48ed12601d39)), closes [#700](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/700) [#676](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/676) [#665](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/665) [#669](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/669) [#711](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/711), references [#676](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/676)
+
 # [3.394.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.393.0...v3.394.0) (2026-12-19)
 
 ### Features
