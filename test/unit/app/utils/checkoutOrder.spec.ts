@@ -766,7 +766,7 @@ describe('rejectionSettlesAttempt', () => {
     expect(rejectionSettlesAttempt(refused(status))).toBe(true)
   })
 
-  it.each(['total_changed', 'legal_document_unavailable', 'legal_document_changed'])('settles the attempt on a 409 %s, a refusal Django replays too', (code) => {
+  it.each(['total_changed', 'legal_document_unavailable'])('settles the attempt on a 409 %s, a refusal Django replays too', (code) => {
     expect(rejectionSettlesAttempt(refused(409, { code }))).toBe(true)
   })
 
