@@ -118,6 +118,26 @@ describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Butto
     expect(wrapper.emitted('update')).toBeUndefined()
   })
 
+  // Django's endpoint toggles: a second tap sent while the first is out
+  // would undo it.
+  it('sends one toggle for a double tap', async () => {
+    const likes = held()
+    api.routes({ [LIKES]: likes.handler })
+    const wrapper = await mount()
+
+    const first = click(wrapper)
+    const second = click(wrapper)
+    await flushPromises()
+    likes.answer(null)
+    await Promise.all([first, second])
+    await flushPromises()
+
+    expect(api.callsTo(LIKES)).toHaveLength(1)
+    expect(useUserStore().blogLikedPosts).toEqual([3])
+    expect(wrapper.emitted('update')).toEqual([[{ blogPostId: 3, liked: true }]])
+    expect(toastAdd).toHaveBeenCalledTimes(1)
+  })
+
   // A shared device: the reader signs out while their click is out. Its
   // answer is theirs, not the next session's.
   it.each([
@@ -210,6 +230,30 @@ describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Butto
       expect(api.callsTo(LIKES)).toEqual([])
       expect(toastAdd).toHaveBeenCalledTimes(1)
       expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: useNuxtApp().$i18n.t('error_occurred'), color: 'error' }))
+    })
+
+    // Django's endpoint toggles: a tap the reader makes while the sign-in's
+    // own like is on its way would undo it.
+    it('sends one like when they tap again while the sign-in\'s like is on its way', async () => {
+      const lookup = held()
+      const likes = held()
+      api.routes({ [LOOKUP]: lookup.handler, [LIKES]: likes.handler })
+      const wrapper = await tapAsGuest()
+      await signIn()
+
+      const tapped = click(wrapper)
+      await flushPromises()
+      lookup.answer({ postIds: [] })
+      await flushPromises()
+      likes.answer(null)
+      await tapped
+      await flushPromises()
+
+      expect(api.callsTo(LIKES)).toHaveLength(1)
+      expect(useUserStore().blogLikedPosts).toEqual([3])
+      expect(wrapper.emitted('update')).toEqual([[{ blogPostId: 3, liked: true }]])
+      expect(toastAdd).toHaveBeenCalledTimes(1)
+      expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'success' }))
     })
 
     // A shared device: the reader signs out while the sign-in's lookup is

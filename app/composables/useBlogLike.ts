@@ -41,6 +41,26 @@ async function toggleLike(options: {
 }
 
 /**
+ * One like action at a time per button. Django's endpoint TOGGLES, so a
+ * second one sent while the first is out (a double tap, or a tap while the
+ * sign-in's own like is on its way) would undo it. A run asked for while
+ * one is going is dropped: the one going does what the shopper asked.
+ */
+function oneAtATime() {
+  let running = false
+  return async (work: () => Promise<void>) => {
+    if (running) return
+    running = true
+    try {
+      await work()
+    }
+    finally {
+      running = false
+    }
+  }
+}
+
+/**
  * The like button of a blog post. Shared by every drawing of it
  * (`Button/Blog/Post/Like.vue` and the tenants' own), each passing its
  * own `t` so the words stay in its own messages.
@@ -50,7 +70,8 @@ async function toggleLike(options: {
  * the shopper has signed in (`useSignInThen`). Django's endpoint TOGGLES,
  * so that like first asks whether the account already likes the post and,
  * if it does, only confirms it, sending no toggle: a sign-in must never
- * unlike. A lookup answered after the account changed does nothing.
+ * unlike. That like and the shopper's taps go one at a time (`oneAtATime`),
+ * and a lookup answered after the account changed does nothing.
  *
  * `offered`: a like is an account's, so a store without customer
  * accounts (`customerAccounts`) offers none. The drawing draws nothing
@@ -69,6 +90,7 @@ export function useBlogPostLike(options: {
 
   const offered = useStoreFeature('customerAccounts')
   const liked = computed(() => blogPostLiked(blogPostId.value))
+  const exclusively = oneAtATime()
 
   const confirmLike = () => toast.add({ title: t('added'), color: 'success' })
 
@@ -96,7 +118,7 @@ export function useBlogPostLike(options: {
     },
   })
 
-  const { open: signInOpen, ask: askToSignIn } = useSignInThen(async () => {
+  const { open: signInOpen, ask: askToSignIn } = useSignInThen(() => exclusively(async () => {
     const askedIn = accountSession()
     let postIds: number[]
     try {
@@ -115,14 +137,14 @@ export function useBlogPostLike(options: {
     updateLikedPosts(postIds)
     if (liked.value) confirmLike()
     else await toggleLikeOfPost()
-  })
+  }))
 
   const toggle = async () => {
     if (!loggedIn.value) {
       askToSignIn()
       return
     }
-    await toggleLikeOfPost()
+    await exclusively(toggleLikeOfPost)
   }
 
   return { offered, liked, toggle, signInOpen }
@@ -144,6 +166,7 @@ export function useBlogCommentLike(options: {
   const { blogCommentLiked, addLikedComment, removeLikedComment, accountSession } = useUserStore()
 
   const liked = computed(() => blogCommentLiked(blogCommentId.value))
+  const exclusively = oneAtATime()
 
   const toggle = async () => {
     if (!loggedIn.value) {
@@ -154,7 +177,7 @@ export function useBlogCommentLike(options: {
       return
     }
 
-    await toggleLike({
+    await exclusively(() => toggleLike({
       endpoint: `/api/blog/comments/${blogCommentId.value}/update-likes`,
       action: 'Comment-Like',
       logAction: 'blog:commentLike',
@@ -167,7 +190,7 @@ export function useBlogCommentLike(options: {
         if (nowLiked) addLikedComment(blogCommentId.value)
         else removeLikedComment(blogCommentId.value)
       },
-    })
+    }))
   }
 
   return { liked, toggle }

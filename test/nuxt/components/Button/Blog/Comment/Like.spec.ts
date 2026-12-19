@@ -87,6 +87,25 @@ describe.each(trees(ButtonBlogCommentLike, WebsideButtonBlogCommentLike))('$tree
     expect(wrapper.emitted('update')).toBeUndefined()
   })
 
+  // Django's endpoint toggles: a second tap sent while the first is out
+  // would undo it.
+  it('sends one toggle for a double tap', async () => {
+    const likes = held()
+    api.routes({ [LIKES]: likes.handler })
+    const wrapper = await mount()
+
+    const first = click(wrapper)
+    const second = click(wrapper)
+    await flushPromises()
+    likes.answer()
+    await Promise.all([first, second])
+    await flushPromises()
+
+    expect(api.callsTo(LIKES)).toHaveLength(1)
+    expect(useUserStore().blogLikedComments).toEqual([8])
+    expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true }]])
+  })
+
   // A shared device: the reader signs out while their click is out. Its
   // answer is theirs, not the next session's.
   it('writes nothing when the reader signed out before the toggle was answered', async () => {
