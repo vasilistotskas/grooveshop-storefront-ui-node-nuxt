@@ -136,6 +136,7 @@ export interface CacheOptions<E = H3Event> {
   varies?: string[]
   getKey?: (...args: any[]) => string | Promise<string>
   shouldBypassCache?: (event: E) => boolean | Promise<boolean>
+  shouldInvalidateCache?: (event: E) => boolean | Promise<boolean>
   [key: string]: unknown
 }
 

@@ -5,8 +5,14 @@ const localLikesCount = ref(0)
 
 const props = defineProps({
   post: { type: Object as PropType<BlogPost>, required: true },
-  imgWidth: { type: Number, required: false, default: 575 },
-  imgHeight: { type: Number, required: false, default: 670 },
+  // The picture's shape is 16:10 (landscape, see `WEBSIDE_PHONE_CARD_PICTURE`).
+  // The portrait 575x670 it replaced made a card 1.17 times as tall as it is
+  // wide, and the list ran far down a phone. The two sizes set the rendition
+  // Media Stream is asked for (every srcset candidate keeps this ratio) and
+  // the element's `aspect-ratio`, so the layout holds the room before the
+  // image loads.
+  imgWidth: { type: Number, required: false, default: WEBSIDE_PHONE_CARD_PICTURE.width },
+  imgHeight: { type: Number, required: false, default: WEBSIDE_PHONE_CARD_PICTURE.height },
   showShareButton: { type: Boolean, required: false, default: true },
   imgLoading: {
     type: String as PropType<ImageLoading>,
@@ -77,12 +83,16 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
 </script>
 
 <template>
+  <!-- The card is no wider than its picture, which stops at its own width:
+       in a single column wider than that (640px to 767px) the buttons and
+       the title, placed in the card, would fall off the picture. -->
   <Component
     :is="as"
     class="
-      container grid min-h-60 w-full gap-4 rounded-lg bg-primary-100 p-0!
+      container grid w-full gap-4 rounded-lg bg-primary-100 p-0!
       dark:bg-primary-900 dark:text-primary-950
     "
+    :style="{ maxWidth: `${imgWidth}px` }"
   >
     <div class="relative grid">
       <Anchor
@@ -110,19 +120,22 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
           :background="'transparent'"
           alt=""
         />
+        <!-- The title keeps clear of the button column on its right
+             (`right-28`: the 48px icons, a count beside them and the
+             column's own 16px inset), and stops at five lines, so a long
+             title stays on the 16:10 picture of a 320px phone. -->
         <h2
           class="
-            absolute right-0 bottom-12 grid w-full justify-center
-            justify-items-start wrap-anywhere
+            absolute right-28 bottom-4 left-4 grid justify-items-start
+            wrap-anywhere
           "
         >
           <span
             class="
-              m-auto block w-[70%] text-start text-3xl font-bold tracking-tight
+              line-clamp-5 text-start text-xl font-bold tracking-tight
               text-primary-50
-              sm:w-3/5
-              md:w-[66%] md:text-4xl
-              lg:w-[76%]
+              sm:text-2xl
+              md:text-3xl
               dark:text-primary-50
             "
           >
@@ -130,11 +143,22 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
           </span>
         </h2>
       </Anchor>
+      <!-- Each count sits beside its icon, not under it, so the column is
+           three 48px buttons tall whatever the counts: it fits the 16:10
+           picture of a 320px phone (180px) with its 16px inset. The icons
+           are white at every width: this card is a tablet's too, and the
+           card is as wide as its picture, so its buttons lie on the picture
+           (the like button's own `md:text-black` is for the desktop card's
+           plain row). -->
       <div class="absolute right-4 bottom-4 grid items-end gap-2">
         <WebsideButtonBlogPostLike
           :blog-post-id="post.id"
           :likes-count="localLikesCount"
           size="3xl"
+          :ui="{ base: `
+            flex-row-reverse
+            md:text-white
+          ` }"
           @update="likeClicked"
         />
         <UButton
@@ -147,11 +171,9 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
           :to="localePath({ path: blogPostUrl(post.id, post.slug), hash: '#blog-post-comments' })"
           :ui="{
             base: `
-              flex cursor-pointer flex-col items-center gap-1 p-0 text-white
+              flex cursor-pointer flex-row-reverse items-center gap-1 p-0
+              text-white
               hover:bg-transparent
-              md:text-black
-              dark:text-white
-              dark:md:text-white
             `,
           }"
         />
@@ -168,11 +190,9 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
             :aria-label="t('share')"
             :ui="{
               base: `
-                flex cursor-pointer flex-col items-center gap-1 p-0 text-white
+                flex cursor-pointer flex-row-reverse items-center gap-1 p-0
+                text-white
                 hover:bg-transparent
-                md:text-black
-                dark:text-white
-                dark:md:text-white
               `,
             }"
             @click="startShare"

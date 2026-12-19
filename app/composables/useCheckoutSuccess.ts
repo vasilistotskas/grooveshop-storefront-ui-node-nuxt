@@ -15,6 +15,26 @@ export interface CheckoutSuccessOptions {
   guideCount: number
 }
 
+/**
+ * How the page waits for an online payment's confirmation, which the
+ * provider's webhook writes on the order. First every `PAYMENT_POLL_MS`, as
+ * many times as that webhook usually takes (`PAYMENT_POLLS`: Viva's can be
+ * slow, Stripe's is typically fast), while the page says it is verifying.
+ * Then the page says the payment is processing ("can take a few minutes")
+ * and asks every `PAYMENT_SLOW_POLL_MS` until `PAYMENT_WAIT_MS` after it
+ * began, so a webhook that lands later still turns the page to paid and
+ * reports the purchase to the browser's trackers. Ten seconds is soon
+ * enough for a shopper reading the page and costs Django one read of one
+ * order, at most 29 more per arrival; five minutes covers the few the text
+ * promises, and a reload past them starts again (the arrival is kept).
+ */
+const PAYMENT_POLL_MS = 2000
+const PAYMENT_POLLS = { viva: 15, stripe: 5 } as const
+const PAYMENT_SLOW_POLL_MS = 10_000
+const PAYMENT_WAIT_MS = 5 * 60_000
+/** Payment statuses the page stops asking on, paid or not. */
+const SETTLED_PAYMENT_STATUSES = ['completed', 'failed', 'canceled', 'refunded']
+
 export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions) {
   const { t, locale } = useI18n({ useScope: 'global' })
   // Every store and composable is read, and every hook registered, before
@@ -126,8 +146,15 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     blogEnabled.value ? (recommendedPosts.value?.results ?? []) : [],
   )
 
+  /** The wait before the next read of the order; leaving the page ends it. */
+  let pendingWait: { timer: ReturnType<typeof setTimeout>, end: () => void } | null = null
+
   onBeforeUnmount(() => {
     isActive.value = false
+    if (pendingWait) {
+      clearTimeout(pendingWait.timer)
+      pendingWait.end()
+    }
   })
 
   // An order that no longer waits for its payment (paid, closed) is no
@@ -168,14 +195,16 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
   // ``order.metaEventIds.purchase`` at order creation (it exists only with
   // ad consent), so Meta dedups it against the server-side Conversions API
   // event for the same order. ``onMounted`` ensures we never fire during
-  // prerender / SSR. The watcher is keyed on ``orderNumber`` to handle the
-  // live re-fetch flow (Stripe webhook flips status after a 2s poll); the
-  // events must NOT fire twice for the same order, so a guard ref tracks
-  // whether we already sent them.
+  // prerender / SSR. The watcher is keyed on ``orderNumber`` and the payment
+  // to handle the live re-fetch flow (the provider's webhook marks an online
+  // order paid, seen by the poll below), which is when an online purchase is
+  // reported; the events must NOT fire twice for the same order, so a guard
+  // ref tracks whether we already sent them.
   const metaPixel = useMetaPixel()
   const tiktokPixel = useTikTokPixel()
   const openaiPixel = useOpenAIPixel()
   const ga4 = useGA4()
+  const clarity = useClarity()
   const googleAds = useGoogleAds()
   const purchaseEventFired = ref(false)
   function tryFirePurchaseEvent() {
@@ -185,6 +214,14 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     // Gate on ``fromCheckout`` so direct revisits don't
     // re-fire the event.
     if (!fromCheckout.value) return
+    // And only on a sale: an order placed offline (cash on delivery) when it
+    // is placed, an online payment once the provider confirmed it (``isPaid``,
+    // which the poll below refreshes and the watcher re-checks). That is the
+    // moment Django's server-side purchase reports it (``ga4_mp/signals.py``:
+    // ``order_created`` for an order placed offline, ``order_paid`` for one
+    // paid online), so both sides count the same sales, and a payment that
+    // fails is counted by no tracker.
+    if (!placedOffline.value && !isPaid.value) return
     // Without an event_id the dedup pair is broken, so the Meta pixel's
     // Purchase waits on it: better to skip that browser leg than
     // double-count. The other trackers have no such pair.
@@ -311,6 +348,9 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
         transactionId,
         newCustomer: order.value.isFirstOrder,
       })
+      // Clarity: the purchase, so recordings of shoppers who bought can be
+      // filtered. No figures: it is a marker on the recording, not a conversion.
+      clarity.trackPurchase()
       purchaseEventFired.value = true
       markPurchaseReported(orderUUID)
     }
@@ -390,28 +430,34 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     }
 
     verifyingSession.value = true
-    // Viva webhooks can be slow; Stripe is typically fast
-    const maxAttempts = fromViva.value ? 15 : 5
-    const interval = 2000
-
-    for (let i = 0; i < maxAttempts; i++) {
-      if (!isActive.value) break
-      await new Promise(resolve => setTimeout(resolve, interval))
-      if (!isActive.value) break
-      // A missed poll keeps the last answer on screen and the next one
-      // tries again.
-      if (!await reloadOrder()) continue
-
+    const waitUntil = performance.now() + PAYMENT_WAIT_MS
+    /**
+     * Waits `ms`, then reads the order again, and says whether to go on
+     * asking: not once the page is left or the payment is settled. A missed
+     * read keeps the last answer on screen and the next one tries again.
+     */
+    const askAgainAfter = async (ms: number) => {
+      await new Promise<void>((end) => {
+        pendingWait = { timer: setTimeout(end, ms), end }
+      })
+      pendingWait = null
+      if (!isActive.value) return false
+      if (!await reloadOrder()) return true
       const status = order.value?.paymentStatus?.toLowerCase() || ''
-      if (
-        order.value?.isPaid
-        || ['completed', 'failed', 'canceled', 'refunded'].includes(status)
-      ) {
-        break
-      }
+      return !order.value?.isPaid && !SETTLED_PAYMENT_STATUSES.includes(status)
+    }
+
+    let waiting = true
+    const polls = fromViva.value ? PAYMENT_POLLS.viva : PAYMENT_POLLS.stripe
+    for (let i = 0; waiting && isActive.value && i < polls; i++) {
+      waiting = await askAgainAfter(PAYMENT_POLL_MS)
     }
     sessionVerified.value = true
     verifyingSession.value = false
+
+    while (waiting && isActive.value && performance.now() + PAYMENT_SLOW_POLL_MS <= waitUntil) {
+      waiting = await askAgainAfter(PAYMENT_SLOW_POLL_MS)
+    }
   })
 
   await orderRequest

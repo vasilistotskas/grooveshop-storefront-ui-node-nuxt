@@ -20,20 +20,29 @@ import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 
-const { toastAdd, loggedIn } = vi.hoisted(() => ({ toastAdd: vi.fn(), loggedIn: { value: true } }))
+const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }))
+// One session every caller shares (the heart and the sign-in dialog read
+// the same one), so a test can sign the shopper in while the dialog is open.
+const { loggedIn } = await vi.hoisted(async () => ({ loggedIn: (await import('vue')).ref(true) }))
 // Whether the client has the session yet (nuxt-auth-utils `ready`): one ref
 // every caller shares, so a test can let the session arrive.
 const { ready } = await vi.hoisted(async () => ({ ready: (await import('vue')).ref(true) }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 // The full surface: the app's auth plugin reads it at boot.
 mockNuxtImport('useUserSession', () => () => ({
-  loggedIn: ref(loggedIn.value),
+  loggedIn,
   user: ref({ id: 7 }),
   session: ref({}),
   ready,
   fetch: () => Promise.resolve(),
   clear: () => Promise.resolve(),
 }))
+
+// The sign-in dialog of each design, as its own: the real dialog closes
+// itself through `useCloseOnSignIn`, so the stand-in does the same and shows
+// whether it is open. Its form is not under test here.
+vi.mock('~/components/Account/Login/FormModal.vue', async () => (await import('~~/test/helpers/signInDialog')).signInDialog('default-sign-in'))
+vi.mock('~/components/variants/webside/Account/Login/FormModal.vue', async () => (await import('~~/test/helpers/signInDialog')).signInDialog('webside-sign-in'))
 
 const FAVOURITE: ProductFavouriteWrite = { id: 11, product: 5 }
 const NAME = 'Γλάστρα'
@@ -140,6 +149,18 @@ describe.each(trees(ButtonProductAddToFavourite, WebsideButtonProductAddToFavour
     expect(button.attributes('aria-label')).toBe(COPY.name.replace('{name}', NAME))
     expect(button.attributes('aria-pressed')).toBe(pressed)
     expect(button.attributes('title')).toBe(COPY[action])
+  })
+
+  // The product page draws the heart `outline`. The heart passes its
+  // attributes on itself (it has a second root, its sign-in), and the
+  // caller's still win over its own, as when they fell through.
+  it.each([
+    [{}, 'subtle'],
+    [{ variant: 'outline' }, 'outline'],
+  ])('draws the variant its caller asks for: %o', async (attrs, variant) => {
+    const wrapper = await mountSuspended(C, { route: false, props: { productId: 5, productName: NAME, userId: 7, favouriteId: null }, attrs })
+
+    expect(control(wrapper).props('variant')).toBe(variant)
   })
 
   /** The heart as a card draws it: its favourite read from the store, so a click shows. */
@@ -315,13 +336,72 @@ describe.each(trees(ButtonProductAddToFavourite, WebsideButtonProductAddToFavour
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'success' }))
   })
 
-  it('asks a guest to sign in instead of calling Django', async () => {
-    loggedIn.value = false
-    const wrapper = await mount()
+  describe('a guest taps the heart', () => {
+    const DIALOG = tree === 'default' ? '[data-test="default-sign-in"]' : '[data-test="webside-sign-in"]'
+    const dialog = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.find(DIALOG)
 
-    await click(wrapper)
+    /** A guest taps the heart: the sign-in opens. */
+    const tapAsGuest = async (favouriteId: number | null = null) => {
+      loggedIn.value = false
+      const wrapper = await mount(favouriteId)
+      await click(wrapper)
+      await vi.waitFor(() => expect(dialog(wrapper).exists()).toBe(true))
+      return wrapper
+    }
 
-    expect(api.callsTo('/api/products/*')).toHaveLength(0)
-    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'error' }))
+    it('opens its design\'s sign-in, with no request and no error toast', async () => {
+      const wrapper = await tapAsGuest()
+
+      expect(api.callsTo('/api/products/*')).toHaveLength(0)
+      expect(toastAdd).not.toHaveBeenCalled()
+      expect(control(wrapper).props('loading')).toBe(false)
+    })
+
+    it('adds the product once they have signed in, with one toast, and closes the sign-in', async () => {
+      api.routes({ [LOOKUP]: [], '/api/products/favourites': FAVOURITE })
+      const wrapper = await tapAsGuest()
+
+      loggedIn.value = true
+      await flushPromises()
+
+      expect(api.callsTo('/api/products/favourites')).toEqual([{
+        url: '/api/products/favourites',
+        options: expect.objectContaining({ method: 'POST', body: { product: 5 } }),
+      }])
+      expect(toastAdd).toHaveBeenCalledTimes(1)
+      expect(toastAdd).toHaveBeenCalledWith({ title: COPY.added, color: 'success' })
+      expect(useUserStore().favouriteProductIds).toEqual({ 5: 11 })
+      expect(dialog(wrapper).exists()).toBe(false)
+    })
+
+    it('adds, never removes, when the account already holds the favourite', async () => {
+      api.routes({ [LOOKUP]: HELD, '/api/products/favourites': failWith(400, { code: 'already_favourited' }) })
+      const wrapper = await tapAsGuest()
+      // The sign-in's own lookup found the favourite before the add went out.
+      await wrapper.setProps({ favouriteId: 11 })
+
+      loggedIn.value = true
+      await flushPromises()
+
+      expect(api.callsTo('/api/products/favourites')).toHaveLength(1)
+      expect(api.callsTo('/api/products/favourites/11')).toEqual([])
+      expect(toastAdd).toHaveBeenCalledTimes(1)
+      expect(toastAdd).toHaveBeenCalledWith({ title: COPY.added, color: 'success' })
+    })
+
+    it('adds nothing when they close the sign-in without signing in, nor when they sign in later', async () => {
+      api.routes({ [LOOKUP]: [], '/api/products/favourites': FAVOURITE })
+      const wrapper = await tapAsGuest()
+
+      await dialog(wrapper).trigger('click')
+      await flushPromises()
+      expect(dialog(wrapper).exists()).toBe(false)
+
+      loggedIn.value = true
+      await flushPromises()
+
+      expect(api.callsTo('/api/products/favourites')).toEqual([])
+      expect(toastAdd).not.toHaveBeenCalled()
+    })
   })
 })

@@ -23,16 +23,7 @@ export function usePasskeyLogin(options: {
   async function login() {
     try {
       loading.value = true
-      const current = router.currentRoute.value
-
-      // Signing in from a page (the sign-in sheet over an article) comes
-      // back to it: the page's path, its query only where the page marks it
-      // view state (`returnTarget`). On the sign-in page itself the guard
-      // drops it again (`returnPath`).
-      const back = returnTarget(current)
-      if (!current.query.next && back) {
-        await router.replace({ query: { next: back } })
-      }
+      await rememberSignInReturn(router)
 
       await clear()
 

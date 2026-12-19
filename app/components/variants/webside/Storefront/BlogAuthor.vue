@@ -206,10 +206,9 @@ const items = computed(() => [
           md:grid-cols-3
         "
       >
-        <USkeleton
+        <WebsideBlogPostCardSkeleton
           v-for="i in 6"
           :key="i"
-          class="h-[400px] w-full"
         />
       </div>
 

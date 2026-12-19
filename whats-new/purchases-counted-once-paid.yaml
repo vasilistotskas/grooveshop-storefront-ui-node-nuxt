@@ -1,0 +1,12 @@
+kind: fixed
+area: marketing
+audience: owner
+feature: null
+guide: /admin/settings/store-profile
+requires: []
+el:
+  title: Οι ηλεκτρονικές πληρωμές που αποτυγχάνουν δεν μετρούν πια ως αγορές
+  body: Μια ηλεκτρονική πληρωμή μετρούσε ως αγορά στα Google Analytics, Google Ads, Meta και TikTok μόλις ο πελάτης γύριζε από τη σελίδα πληρωμής, ακόμη κι αν αποτύγχανε. Τώρα μετρά μόνο όταν επιβεβαιωθεί. Η αντικαταβολή μετρά όπως πριν, με την παραγγελία.
+en:
+  title: Failed online payments no longer count as purchases
+  body: An online payment counted as a purchase in Google Analytics, Google Ads, Meta and TikTok as soon as the customer came back from the payment page, even if it then failed. Now it counts only once confirmed. Cash on delivery counts as before, when the order is placed.
