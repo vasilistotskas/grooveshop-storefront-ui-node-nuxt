@@ -254,6 +254,21 @@ describe.each([
       expect(refreshes()).toBe(6)
     })
 
+    it('leaves no wait behind once the page is left', async () => {
+      route.query = { session_id: 'cs_test_1' }
+      serveOrders(order())
+      const setTimer = vi.spyOn(globalThis, 'setTimeout')
+      const clearTimer = vi.spyOn(globalThis, 'clearTimeout')
+      const wrapper = await mount()
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL * 5 + SLOW_POLL_INTERVAL / 2)
+      const slowWait = setTimer.mock.calls.findLastIndex(([, ms]) => ms === SLOW_POLL_INTERVAL)
+      expect(slowWait).toBeGreaterThanOrEqual(0)
+
+      wrapper.unmount()
+
+      expect(clearTimer).toHaveBeenCalledWith(setTimer.mock.results[slowWait]!.value)
+    })
+
     it('stops polling once the page is left', async () => {
       route.query = { session_id: 'cs_test_1' }
       serveOrders(order())

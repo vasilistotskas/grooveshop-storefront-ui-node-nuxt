@@ -146,8 +146,15 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     blogEnabled.value ? (recommendedPosts.value?.results ?? []) : [],
   )
 
+  /** The wait before the next read of the order; leaving the page ends it. */
+  let pendingWait: { timer: ReturnType<typeof setTimeout>, end: () => void } | null = null
+
   onBeforeUnmount(() => {
     isActive.value = false
+    if (pendingWait) {
+      clearTimeout(pendingWait.timer)
+      pendingWait.end()
+    }
   })
 
   // An order that no longer waits for its payment (paid, closed) is no
@@ -430,7 +437,10 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
      * read keeps the last answer on screen and the next one tries again.
      */
     const askAgainAfter = async (ms: number) => {
-      await new Promise(resolve => setTimeout(resolve, ms))
+      await new Promise<void>((end) => {
+        pendingWait = { timer: setTimeout(end, ms), end }
+      })
+      pendingWait = null
       if (!isActive.value) return false
       if (!await reloadOrder()) return true
       const status = order.value?.paymentStatus?.toLowerCase() || ''
