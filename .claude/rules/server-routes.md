@@ -50,7 +50,12 @@ Nuxt 5 runs Nitro v3, which has no server auto-imports and no global
   and the store and locale from the context (`tenantCacheKey`). Its
   `shouldBypassCache` gets the portable event, like the handler, so it can
   ask the same `server/utils` the handler does (`shipping/options.get.ts`
-  skips the cache for a request that names a cart). A cached handler sees
+  skips the cache for a request that names a cart). A bypassed request is
+  answered by the handler and neither reads nor writes the cache, so a route
+  that lets ops evict an entry (`shipping/lockers/[provider].get.ts`,
+  `?refresh=1`) uses `shouldInvalidateCache`, which gets h3's event like
+  `getKey` (read the query with h3's `getQuery`): the request refills the
+  entry, and with swr it may itself still get the stale answer. A cached handler sees
   only the request headers its `varies` names, even on a bypassed request;
   with a custom `getKey`, `varies` does not key the entry.
 - **evlog's wide-event logger is `event.context.log`** (typed in

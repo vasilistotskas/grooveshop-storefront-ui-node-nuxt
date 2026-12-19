@@ -20,6 +20,7 @@
  */
 import type { $Fetch } from 'ofetch'
 import * as z from 'zod'
+import { getQuery } from 'h3'
 import { createError, getRouterParam, getValidatedQuery, useRuntimeConfig } from 'nuxt/server'
 
 const zQuery = z.object({
@@ -233,11 +234,16 @@ export default defineCachedRoute(
     maxAge: 60 * 60, // 1h fresh
     staleMaxAge: 60 * 60 * 6, // up to 6h stale-while-revalidate
     name: 'shipping.lockers',
-    // Allow callers to force a fresh upstream hit via ``?refresh=1``.
-    // Useful when ops needs to evict a stale empty cache from prod
-    // without rolling the SSR replicas — curl the URL once and the
-    // next non-bypass request fills with the fresh data.
-    shouldBypassCache: event => event.url.searchParams.get('refresh') === '1',
+    // ``?refresh=1`` evicts a stale entry (for example an empty one) from
+    // prod without rolling the SSR replicas: Nitro marks the entry expired,
+    // asks Django again and writes the answer over it. With swr on, the
+    // refreshing request may itself still get the stale answer while the
+    // refill runs; the next request gets the fresh one. A refill that fails
+    // (the empty-catalogue guard above) leaves the entry as it was.
+    // It must not be `shouldBypassCache`: Nitro answers a bypassed request
+    // from the handler and neither reads nor writes the cache, so the stale
+    // entry would stay until its `maxAge`.
+    shouldInvalidateCache: event => getQuery(event).refresh === '1',
     getKey: (event) => {
       const provider = getRouterParam(event, 'provider', { decode: true }) ?? 'unknown'
       const url = new URL(event.node.req.url ?? '/', 'http://internal')
