@@ -8,8 +8,9 @@ export type ProviderCard
  * offers that are not linked yet. A provider the store has since stopped
  * offering keeps its linked accounts, so the shopper can still unlink them.
  * Connecting runs the storefront's own OAuth route with `process=connect`
- * and the provider callback page brings the shopper back; providers it
- * cannot link are not offered (`canConnectSocialProvider`).
+ * and the provider callback page brings the shopper back. Every provider
+ * the store offers can be linked: it signs in through the same token flow
+ * (`usableSocialProviders`).
  *
  * Disconnecting answers with the shopper's remaining accounts (allauth's
  * `ManageProvidersView.delete`, `headless/socialaccount/views.py`), which
@@ -42,9 +43,7 @@ export async function useProviderAccounts(options: {
     const offered = providers.value.flatMap((provider): ProviderCard[] => {
       const own = accounts.value.filter(account => account.provider.id === provider.id)
       if (own.length) return own.map(linkedCard)
-      return canConnectSocialProvider(provider)
-        ? [{ kind: 'connect', key: provider.id, providerId: provider.id, name: provider.name, provider }]
-        : []
+      return [{ kind: 'connect', key: provider.id, providerId: provider.id, name: provider.name, provider }]
     })
     const offeredIds = new Set(providers.value.map(provider => provider.id))
     const withdrawn = accounts.value.filter(account => !offeredIds.has(account.provider.id)).map(linkedCard)

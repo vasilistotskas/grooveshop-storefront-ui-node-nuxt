@@ -15,6 +15,9 @@ mockNuxtImport('navigateTo', () => navigateToMock)
 /** The permanent redirects asked for; the i18n module's own language-switch navigations are not them. */
 const redirects = () => navigateToMock.mock.calls.filter(([, options]) => options?.redirectCode === 301)
 
+const surface = vi.hoisted(() => ({ current: null as BuilderSurface | null }))
+mockNuxtImport('useBuilderSurface', () => () => surface.current)
+
 const route = vi.hoisted(() => ({
   path: '',
   query: {} as Record<string, string>,
@@ -49,6 +52,7 @@ async function declareAt(url: string, path: string | undefined, locales: string[
 describe('useDocumentLocales().declare', () => {
   beforeEach(async () => {
     navigateToMock.mockClear()
+    surface.current = null
     setTenant({ availableLocales: ['el', 'en'] })
     await useNuxtApp().$i18n.setLocale('el')
   })
@@ -88,6 +92,33 @@ describe('useDocumentLocales().declare', () => {
     await declareAt('/products/2/mini-power-bank?page=2', '/products/2/mini-power-bank')
 
     expect(redirects()).toEqual([])
+  })
+
+  // A share link draws the entity at its own address; a 301 would send the
+  // reviewer to the live page and stay cached in their browser.
+  it.each([
+    ['a product', '/products/2/mini-power-bank'],
+    ['a product category', '/products/category/4/power-banks'],
+    ['a blog post', '/blog/post/52/spring-guide'],
+    ['a blog category', '/blog/category/3/news'],
+    ['a blog author', '/blog/author/3'],
+  ])('leaves %s drawn on a share link at the link', async (_entity, own) => {
+    surface.current = 'share'
+
+    await declareAt('/_builder/preview/aGVsbG8td29ybGQ?page=blog-post', own)
+
+    expect(redirects()).toEqual([])
+  })
+
+  it('still moves the editor\'s canvas, which draws the entity at its own address, to the current slug', async () => {
+    surface.current = 'canvas'
+
+    await declareAt('/blog/post/52/an-old-slug?builder-canvas', '/blog/post/52/spring-guide')
+
+    expect(redirects()).toEqual([[
+      { path: '/blog/post/52/spring-guide', query: { 'builder-canvas': '' }, hash: '' },
+      { redirectCode: 301, replace: true },
+    ]])
   })
 
   it('has nothing to redirect to for a document that names no path of its own', async () => {

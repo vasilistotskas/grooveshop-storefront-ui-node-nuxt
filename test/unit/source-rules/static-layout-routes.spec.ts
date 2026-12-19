@@ -2,7 +2,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isCustomPageSlug } from '~~/shared/utils/customPageSlug'
-import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
+import { STATIC_LAYOUT_ROUTES, isBlogPostLayoutTemplate, staticLayoutPath } from '~~/shared/utils/staticLayoutRoutes'
+import { BLOG_POST_ROUTE } from '~~/shared/utils/entityPaths'
 import type { StaticLayoutPageType } from '~~/shared/utils/staticLayoutRoutes'
 import {
   APP,
@@ -121,11 +122,24 @@ describe('static routes and the custom pages beside them', () => {
       .toEqual(Object.keys(STATIC_LAYOUT_ROUTES).sort())
   })
 
-  it.each(Object.entries(STATIC_LAYOUT_ROUTES).map(([pageType, { path }]) => [pageType, path]))('%s is rendered by a page at %s', (_pageType, path) => {
+  const pageTypes = Object.keys(STATIC_LAYOUT_ROUTES) as StaticLayoutPageType[]
+
+  it.each(pageTypes.flatMap((pageType) => {
+    const path = staticLayoutPath(pageType)
+    return path ? [[pageType, path]] : []
+  }))('%s is rendered by a page at %s', (_pageType, path) => {
     const page = path === '/' ? 'index' : path.slice(1)
     expect(
       existsSync(resolve(PAGES, `${page}.vue`)) || existsSync(resolve(PAGES, page, 'index.vue')),
     ).toBe(true)
+  })
+
+  // An article template has no address of its own: every post draws it, so
+  // the editor and a share link preview it on a post, under the post route.
+  it('draws exactly the article templates on the post page, and gives them no address', () => {
+    expect(pageTypes.filter(isBlogPostLayoutTemplate)).toEqual(['blog-post', 'blog-post-middle'])
+    expect(pageTypes.filter(pageType => staticLayoutPath(pageType) === undefined)).toEqual(['blog-post', 'blog-post-middle'])
+    expect(existsSync(resolve(PAGES, BLOG_POST_ROUTE.slice(1), '[id]', '[slug].vue'))).toBe(true)
   })
 
   // The brand pages hand their page type to one shared body, so the page
@@ -133,7 +147,7 @@ describe('static routes and the custom pages beside them', () => {
   it('gives each brand page the page type of its own route', () => {
     const mismatched = rendered
       .filter(({ file }) => file.startsWith(PAGES))
-      .filter(({ pageType, file }) => STATIC_LAYOUT_ROUTES[pageType as StaticLayoutPageType].path !== `/${routeName(appLabel(file).slice('pages/'.length))}`)
+      .filter(({ pageType, file }) => staticLayoutPath(pageType as StaticLayoutPageType) !== `/${routeName(appLabel(file).slice('pages/'.length))}`)
       .map(({ pageType, file }) => `${pageType} in ${appLabel(file)}`)
     expect(mismatched).toEqual([])
   })

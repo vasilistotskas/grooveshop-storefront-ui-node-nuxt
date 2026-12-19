@@ -51,8 +51,6 @@ const ALLOWED: Record<string, string> = {
   'components/Storefront/Auth/Reauthenticate.vue \'account-password-reset\'': 'a reset from re-authentication keeps no sign-in destination',
   // The other writer of `next`: it builds the link itself through `returnTarget`.
   'middleware/auth.global.ts RedirectToURLs.LOGIN_URL': 'writes `next` through `returnTarget`',
-  // Django's callback for a social sign-in, not a link of the storefront.
-  'composables/useSocialProviders.ts /account/provider': 'the provider\'s callback address Django is given',
 }
 
 /** Every `.vue` and `.ts` file under `app/`, sorted. */

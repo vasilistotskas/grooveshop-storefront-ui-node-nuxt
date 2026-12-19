@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+/** The post drawn (`useBlogPostPage`'s `postId`). */
+const props = defineProps<{ postId: number }>()
+
 const { t, locale } = useStoreI18n('components/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogAuthorUrl, blogCategoryUrl } = useUrls()
@@ -19,7 +22,7 @@ const {
   blogPostBody,
   relatedPosts,
   relatedPostsStatus,
-} = await useBlogPostPage({ articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
+} = await useBlogPostPage({ postId: props.postId, articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
 
 await useLikedBlogPost(blogPostId)
 

@@ -2,6 +2,9 @@
 // Webside's drawing of the post page. The post, its category and author,
 // the 404/503, the head and the view count are `useBlogPostPage`'s, the
 // same as the default page's; only webside's own column width differs.
+/** The post drawn (`useBlogPostPage`'s `postId`). */
+const props = defineProps<{ postId: number }>()
+
 const { t, locale } = useStoreI18n('components/variants/webside/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogAuthorUrl, blogCategoryUrl } = useUrls()
@@ -21,7 +24,7 @@ const {
   blogPostBody,
   relatedPosts,
   relatedPostsStatus,
-} = await useBlogPostPage({ articleMaxWidth: WEBSIDE_ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
+} = await useBlogPostPage({ postId: props.postId, articleMaxWidth: WEBSIDE_ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
 
 await useLikedBlogPost(blogPostId)
 

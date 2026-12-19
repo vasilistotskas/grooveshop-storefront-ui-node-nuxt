@@ -8,8 +8,9 @@
  * A provider the store has since stopped offering keeps its linked
  * accounts' cards, so the shopper can still unlink them. Connecting runs
  * the storefront's own OAuth route with `process=connect`, and the
- * provider callback page brings the shopper back here; providers it
- * cannot link are not offered (`canConnectSocialProvider`).
+ * provider callback page brings the shopper back here. Every provider
+ * the store offers can be linked: it signs in through the same token
+ * flow (`usableSocialProviders`).
  */
 const { t } = useStoreI18n('components/Account/ProvidersManage')
 

@@ -94,7 +94,10 @@ answers a 301 to `path` when the URL asked for is not it: same language prefix,
 query and hash kept, from the entity the page already fetched
 (`navigateTo(..., { redirectCode: 301, replace: true })`: the response on the
 server, a `replace` on a client navigation). A new id+slug page declares its own
-path and gets the redirect; never write one by hand.
+path and gets the redirect; never write one by hand. A share link
+(`useBuilderSurface()` is `share`) never redirects: it draws the entity at its
+own address, `/_builder/preview/<token>`, and a 301 would leave for the live
+page and stay in the browser's cache.
 
 **`localePath` takes a route name or a location, never a path string.** With
 typed pages, `@nuxtjs/i18n` types its argument as a name from `RouteMapI18n`

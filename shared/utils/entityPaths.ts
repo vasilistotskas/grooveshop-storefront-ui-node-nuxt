@@ -1,5 +1,5 @@
 import { LEGAL_ROUTE_BY_SLUG } from './legalPages.ts'
-import { STATIC_LAYOUT_ROUTES, isStaticLayoutPageType } from './staticLayoutRoutes.ts'
+import { isStaticLayoutPageType, staticLayoutAddress } from './staticLayoutRoutes.ts'
 
 /**
  * Where a record of the store is served, before the locale prefix: the one
@@ -12,17 +12,21 @@ export const productPath = (id: number, slug: string): string => `/products/${id
 
 export const categoryPath = (id: number, slug: string): string => `/products/category/${id}/${slug}`
 
-export const blogPostPath = (id: number, slug: string): string => `/blog/post/${id}/${slug}`
+/** The route every blog post is served under, before its id and slug. */
+export const BLOG_POST_ROUTE = '/blog/post'
+
+export const blogPostPath = (id: number, slug: string): string => `${BLOG_POST_ROUTE}/${id}/${slug}`
 
 export const blogCategoryPath = (id: number, slug: string): string => `/blog/category/${id}/${slug}`
 
 /**
  * A page of the store by its page type. A page type a static route renders is
- * served at that route (`home` at `/`, not `/home`, which only redirects);
+ * served at that route (`home` at `/`, not `/home`, which only redirects), a
+ * template every blog post draws leads to the blog (`staticLayoutAddress`);
  * any other is a custom page at `/<pageType>`.
  */
 export const pagePath = (pageType: string): string =>
-  isStaticLayoutPageType(pageType) ? STATIC_LAYOUT_ROUTES[pageType].path : `/${pageType}`
+  isStaticLayoutPageType(pageType) ? staticLayoutAddress(pageType) : `/${pageType}`
 
 /**
  * A content page by slug. A legal page is served at its own route

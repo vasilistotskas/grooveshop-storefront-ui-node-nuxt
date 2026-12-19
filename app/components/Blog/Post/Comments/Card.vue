@@ -6,6 +6,11 @@ const props = defineProps({
     type: Object as PropType<BlogComment>,
     required: true,
   },
+  /** The post the comment is under, as the comment list was given it. */
+  blogPostId: {
+    type: String,
+    required: true,
+  },
   depth: {
     type: Number,
     required: false,
@@ -42,7 +47,7 @@ const emit = defineEmits<{
 
 const { t, locale } = useStoreI18n('components/Blog/Post/Comments/Card')
 
-const { comment, depth, paginationType, pageSize } = toRefs(props)
+const { comment, blogPostId, depth, paginationType, pageSize } = toRefs(props)
 
 const {
   commenterName,
@@ -54,7 +59,6 @@ const {
   isLineHovered,
   likes,
   cursorKey,
-  blogPostId,
   likeClicked,
   replyCommentFormSchema,
   onReplySubmit,
@@ -65,6 +69,7 @@ const {
   pagination,
 } = useBlogCommentCard({
   comment,
+  blogPostId,
   paginationType,
   pageSize,
   t,
@@ -75,7 +80,6 @@ const {
 
 <template>
   <details
-    v-show="blogPostId"
     class="relative z-30 grid gap-2"
     open
   >
@@ -269,6 +273,7 @@ const {
           <BlogPostCommentsCard
             v-show="showReplies"
             :comment="reply"
+            :blog-post-id="blogPostId"
             :display-image-of="displayImageOf"
             :depth="depth + 1"
           />
