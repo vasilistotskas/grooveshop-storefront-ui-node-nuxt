@@ -1,3 +1,9 @@
+## [3.392.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.392.0...v3.392.1) (2026-12-19)
+
+### Bug Fixes
+
+* **legal:** withdrawal terms before the order, truthful cookie texts and equal-weight cookie choices ([#707](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/707)) ([9d1c5ab](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/9d1c5aba0c7dd7da9a520b02bc0ed2e45bf59159)), closes [#706](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/706)
+
 # [3.392.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.391.0...v3.392.0) (2026-12-18)
 
 ### Features
