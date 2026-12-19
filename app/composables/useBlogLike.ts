@@ -60,6 +60,8 @@ export function useBlogPostLike(options: {
   const offered = useStoreFeature('customerAccounts')
   const liked = computed(() => blogPostLiked(blogPostId.value))
 
+  const confirmLike = () => toast.add({ title: t('added'), color: 'success' })
+
   const toggleLikeOfPost = () => toggleLike({
     endpoint: `/api/blog/posts/${blogPostId.value}/update-likes`,
     action: 'Post-Like',
@@ -71,10 +73,7 @@ export function useBlogPostLike(options: {
       options.onToggled({ blogPostId: blogPostId.value, liked: nowLiked })
       if (nowLiked) {
         addLikedPost(blogPostId.value)
-        toast.add({
-          title: t('added'),
-          color: 'success',
-        })
+        confirmLike()
       }
       else {
         removeLikedPost(blogPostId.value)
@@ -99,7 +98,8 @@ export function useBlogPostLike(options: {
       notify('Post-Like', error, { title: t('error_occurred') })
       return
     }
-    if (!liked.value) await toggleLikeOfPost()
+    if (liked.value) confirmLike()
+    else await toggleLikeOfPost()
   })
 
   const toggle = async () => {

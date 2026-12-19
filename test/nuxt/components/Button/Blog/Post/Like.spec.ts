@@ -142,7 +142,7 @@ describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Butto
 
     // Django's endpoint toggles: a like sent for a post the account already
     // likes would remove it.
-    it('never unlikes a post the account already likes', async () => {
+    it('confirms a post the account already likes without unliking it', async () => {
       api.routes({ [LOOKUP]: { postIds: [3] }, [LIKES]: null })
       const wrapper = await tapAsGuest()
 
@@ -151,7 +151,7 @@ describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Butto
       expect(api.callsTo(LIKES)).toEqual([])
       expect(useUserStore().blogLikedPosts).toEqual([3])
       expect(wrapper.emitted('update')).toBeUndefined()
-      expect(toastAdd).not.toHaveBeenCalled()
+      expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: 'Προστέθηκε στα αγαπημένα', color: 'success' })
     })
 
     it('says so once and likes nothing when it cannot ask whether the account likes the post', async () => {
