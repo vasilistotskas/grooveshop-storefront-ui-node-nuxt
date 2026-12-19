@@ -106,6 +106,29 @@ describe('a share link opened', () => {
       expect(wrapper.get('[data-body]').attributes('data-post-id')).toBe('41')
     })
 
+    it('says it is loading, not that there is no post, while a retry is on its way', async () => {
+      api.routes({ [`/api/builder/shared/${TOKEN}`]: PREVIEW, '/api/blog/posts': failWith(503) })
+      const wrapper = await mount('?page=blog-post')
+      await flushPromises()
+
+      let answer!: (value: unknown) => void
+      api.routes({ [`/api/builder/shared/${TOKEN}`]: PREVIEW, '/api/blog/posts': () => new Promise((resolve) => {
+        answer = resolve
+      }) })
+      await wrapper.findAll('button').find(button => button.text() === 'Δοκιμή ξανά')!.trigger('click')
+      await flushPromises()
+
+      expect(wrapper.get('[role="status"]').text()).toBe('Φορτώνεται το άρθρο της προεπισκόπησης…')
+      expect(wrapper.text()).not.toContain('Δεν υπάρχει άρθρο για προεπισκόπηση')
+      expect(wrapper.text()).not.toContain('δεν φορτώθηκε')
+      expect(wrapper.find('[data-body]').exists()).toBe(false)
+
+      answer(posts(NEWEST))
+      await flushPromises()
+
+      expect(wrapper.get('[data-body]').attributes('data-post-id')).toBe('41')
+    })
+
     it('asks for no post for any other page', async () => {
       api.routes({ [`/api/builder/shared/${TOKEN}`]: PREVIEW })
 
