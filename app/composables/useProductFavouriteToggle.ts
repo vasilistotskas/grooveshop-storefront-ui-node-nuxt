@@ -86,26 +86,9 @@ export function useProductFavouriteToggle(options: {
     toast.add({ title: t(change), color: change === 'added' ? 'success' : 'error' })
   }
 
-  /**
-   * A guest tapped the heart: their sign-in is open, and `resumeAfterSignIn`
-   * says that a sign-in is to add the favourite.
-   */
-  const signInOpen = ref(false)
-  let resumeAfterSignIn = false
-
-  // Closed with the session in place is a sign-in (the modal closes itself
-  // after the session arrives); closed without one is a cancel.
-  watch(signInOpen, (open) => {
-    if (!open && !loggedIn.value) resumeAfterSignIn = false
-  })
-
-  watch(loggedIn, async (signedIn) => {
-    if (!signedIn || !resumeAfterSignIn) return
-    resumeAfterSignIn = false
-    // The caller's `userId` follows the session on its next render.
-    await nextTick()
-    await run('add')
-  })
+  // A guest's tap opens the heart's sign-in (`signInOpen`) and, once they
+  // have signed in, adds the favourite.
+  const { open: signInOpen, ask: askToSignIn } = useSignInThen(() => run('add'))
 
   async function run(intent: Intent) {
     if (isLoading.value) {
@@ -120,8 +103,7 @@ export function useProductFavouriteToggle(options: {
     }
     if (!loggedIn.value || !options.userId()) {
       isLoading.value = false
-      resumeAfterSignIn = true
-      signInOpen.value = true
+      askToSignIn()
       return
     }
 

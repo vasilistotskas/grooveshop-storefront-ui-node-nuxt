@@ -36,8 +36,11 @@ async function toggleLike(options: {
  * (`Button/Blog/Post/Like.vue` and the tenants' own), each passing its
  * own `t` so the words stay in its own messages.
  *
- * `onLoggedOut` runs for a visitor who is not signed in, in place of the
- * request (the drawing opens its sign-in).
+ * A guest's tap sends no request: it opens the drawing's sign-in
+ * (`signInOpen`, its `v-model` on the dialog), and the post is liked once
+ * the shopper has signed in (`useSignInThen`). Django's endpoint TOGGLES,
+ * so that like first asks whether the account already likes the post and
+ * leaves it alone if it does: a sign-in must never unlike.
  *
  * `offered`: a like is an account's, so a store without customer
  * accounts (`customerAccounts`) offers none. The drawing draws nothing
@@ -47,55 +50,67 @@ export function useBlogPostLike(options: {
   blogPostId: Ref<number>
   t: Translate
   onToggled: (payload: { blogPostId: number, liked: boolean }) => void
-  onLoggedOut: () => void
 }) {
   const { blogPostId, t } = options
   const toast = useToast()
   const { notify } = useApiError()
   const { loggedIn } = useUserSession()
-  const { blogPostLiked, addLikedPost, removeLikedPost } = useUserStore()
+  const { blogPostLiked, addLikedPost, removeLikedPost, updateLikedPosts } = useUserStore()
 
   const offered = useStoreFeature('customerAccounts')
   const liked = computed(() => blogPostLiked(blogPostId.value))
 
-  const toggle = async () => {
-    if (!loggedIn.value) {
-      options.onLoggedOut()
-      toast.add({
-        title: t('not_authenticated'),
-        color: 'error',
+  const toggleLikeOfPost = () => toggleLike({
+    endpoint: `/api/blog/posts/${blogPostId.value}/update-likes`,
+    action: 'Post-Like',
+    logAction: 'blog:postLike',
+    t,
+    notify,
+    liked: liked.value,
+    apply: (nowLiked) => {
+      options.onToggled({ blogPostId: blogPostId.value, liked: nowLiked })
+      if (nowLiked) {
+        addLikedPost(blogPostId.value)
+        toast.add({
+          title: t('added'),
+          color: 'success',
+        })
+      }
+      else {
+        removeLikedPost(blogPostId.value)
+        toast.add({
+          title: t('removed'),
+          color: 'error',
+        })
+      }
+    },
+  })
+
+  const { open: signInOpen, ask: askToSignIn } = useSignInThen(async () => {
+    try {
+      const { postIds } = await $api('/api/blog/posts/liked-posts', {
+        method: 'POST',
+        body: { postIds: [blogPostId.value] },
       })
+      updateLikedPosts(postIds)
+    }
+    catch (error) {
+      log.error({ action: 'blog:postLikeLookup', error })
+      notify('Post-Like', error, { title: t('error_occurred') })
       return
     }
+    if (!liked.value) await toggleLikeOfPost()
+  })
 
-    await toggleLike({
-      endpoint: `/api/blog/posts/${blogPostId.value}/update-likes`,
-      action: 'Post-Like',
-      logAction: 'blog:postLike',
-      t,
-      notify,
-      liked: liked.value,
-      apply: (nowLiked) => {
-        options.onToggled({ blogPostId: blogPostId.value, liked: nowLiked })
-        if (nowLiked) {
-          addLikedPost(blogPostId.value)
-          toast.add({
-            title: t('added'),
-            color: 'success',
-          })
-        }
-        else {
-          removeLikedPost(blogPostId.value)
-          toast.add({
-            title: t('removed'),
-            color: 'error',
-          })
-        }
-      },
-    })
+  const toggle = async () => {
+    if (!loggedIn.value) {
+      askToSignIn()
+      return
+    }
+    await toggleLikeOfPost()
   }
 
-  return { offered, liked, toggle }
+  return { offered, liked, toggle, signInOpen }
 }
 
 /**

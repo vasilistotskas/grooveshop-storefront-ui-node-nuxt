@@ -21,11 +21,14 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
 mockNuxtImport('$api', () => api)
 mockNuxtImport('useRequestApi', () => () => api)
 
-const { toastAdd, loggedIn } = vi.hoisted(() => ({ toastAdd: vi.fn(), loggedIn: { value: false } }))
+const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }))
+// One session every caller shares (the button and the sign-in dialog read the
+// same one), so a test can sign the reader in while the dialog is open.
+const { loggedIn } = await vi.hoisted(async () => ({ loggedIn: (await import('vue')).ref(false) }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 // The full surface: the app's auth plugin reads it at boot.
 mockNuxtImport('useUserSession', () => () => ({
-  loggedIn: ref(loggedIn.value),
+  loggedIn,
   user: ref({ id: 7 }),
   session: ref({}),
   ready: ref(true),
@@ -33,16 +36,14 @@ mockNuxtImport('useUserSession', () => () => ({
   clear: () => Promise.resolve(),
 }))
 
-// A guest's click opens the lazy sign-in modal: a module that loads after
-// the test ends fails the environment teardown, so it is mocked.
-const { ModalStub } = await vi.hoisted(async () => {
-  const { defineComponent, h } = await import('vue')
-  return { ModalStub: defineComponent({ render: () => h('div', { 'data-test': 'login-modal' }) }) }
-})
-vi.mock('~/components/Account/Login/FormModal.vue', () => ({ default: ModalStub }))
-vi.mock('~/components/variants/webside/Account/Login/FormModal.vue', () => ({ default: ModalStub }))
+// A guest's click opens the design's lazy sign-in dialog: a module that
+// loads after the test ends fails the environment teardown, so it is mocked
+// by a stand-in that closes itself on sign-in, as the real one does.
+vi.mock('~/components/Account/Login/FormModal.vue', async () => (await import('~~/test/helpers/signInDialog')).signInDialog('login-modal'))
+vi.mock('~/components/variants/webside/Account/Login/FormModal.vue', async () => (await import('~~/test/helpers/signInDialog')).signInDialog('login-modal'))
 
 const LIKES = '/api/blog/posts/3/update-likes'
+const LOOKUP = '/api/blog/posts/liked-posts'
 
 describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Button/Blog/Post/Like', ({ C, tree }) => {
   beforeEach(() => {
@@ -102,15 +103,80 @@ describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Butto
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: useNuxtApp().$i18n.t('error_occurred'), color: 'error' }))
   })
 
-  it('asks a guest to sign in instead of calling Django', async () => {
-    loggedIn.value = false
-    const wrapper = await mount()
+  describe('a guest taps the like', () => {
+    const dialog = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.find('[data-test="login-modal"]')
+    const tapAsGuest = async () => {
+      loggedIn.value = false
+      const wrapper = await mount()
+      await click(wrapper)
+      await vi.waitFor(() => expect(dialog(wrapper).exists()).toBe(true))
+      return wrapper
+    }
+    const signIn = async () => {
+      loggedIn.value = true
+      await flushPromises()
+    }
 
-    await click(wrapper)
+    it('opens the sign-in, with no request and no error toast', async () => {
+      const wrapper = await tapAsGuest()
 
-    expect(api.callsTo(LIKES)).toHaveLength(0)
-    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'error' }))
-    await vi.waitFor(() => expect(wrapper.find('[data-test="login-modal"]').exists()).toBe(true))
+      expect(api.callsTo('/api/blog/*')).toHaveLength(0)
+      expect(toastAdd).not.toHaveBeenCalled()
+      expect(wrapper.emitted('update')).toBeUndefined()
+    })
+
+    it('likes the post once, with one toast, after they have signed in, and closes the sign-in', async () => {
+      api.routes({ [LOOKUP]: { postIds: [] }, [LIKES]: null })
+      const wrapper = await tapAsGuest()
+
+      await signIn()
+
+      expect(api.callsTo(LOOKUP)).toEqual([{ url: LOOKUP, options: expect.objectContaining({ method: 'POST', body: { postIds: [3] } }) }])
+      expect(api.callsTo(LIKES)).toEqual([{ url: LIKES, options: expect.objectContaining({ method: 'POST' }) }])
+      expect(useUserStore().blogLikedPosts).toEqual([3])
+      expect(wrapper.emitted('update')).toEqual([[{ blogPostId: 3, liked: true }]])
+      expect(toastAdd).toHaveBeenCalledTimes(1)
+      expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'success' }))
+      expect(dialog(wrapper).exists()).toBe(false)
+    })
+
+    // Django's endpoint toggles: a like sent for a post the account already
+    // likes would remove it.
+    it('never unlikes a post the account already likes', async () => {
+      api.routes({ [LOOKUP]: { postIds: [3] }, [LIKES]: null })
+      const wrapper = await tapAsGuest()
+
+      await signIn()
+
+      expect(api.callsTo(LIKES)).toEqual([])
+      expect(useUserStore().blogLikedPosts).toEqual([3])
+      expect(wrapper.emitted('update')).toBeUndefined()
+      expect(toastAdd).not.toHaveBeenCalled()
+    })
+
+    it('says so once and likes nothing when it cannot ask whether the account likes the post', async () => {
+      api.routes({ [LOOKUP]: failWith(502), [LIKES]: null })
+      await tapAsGuest()
+
+      await signIn()
+
+      expect(api.callsTo(LIKES)).toEqual([])
+      expect(toastAdd).toHaveBeenCalledTimes(1)
+      expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: useNuxtApp().$i18n.t('error_occurred'), color: 'error' }))
+    })
+
+    it('likes nothing when they close the sign-in without signing in, nor when they sign in later', async () => {
+      api.routes({ [LOOKUP]: { postIds: [] }, [LIKES]: null })
+      const wrapper = await tapAsGuest()
+
+      await dialog(wrapper).trigger('click')
+      await flushPromises()
+      expect(dialog(wrapper).exists()).toBe(false)
+      await signIn()
+
+      expect(api.callsTo('/api/blog/*')).toHaveLength(0)
+      expect(toastAdd).not.toHaveBeenCalled()
+    })
   })
 
   it('is not drawn on a store without customer accounts, which has no sign-in to offer', async () => {
