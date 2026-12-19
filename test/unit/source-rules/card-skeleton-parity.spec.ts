@@ -149,6 +149,21 @@ describe('webside desktop blog card / skeleton parity', () => {
   const DESKTOP = resolve(WEBSIDE_DESIGN, 'Blog/Post/Card/Desktop.vue')
   const SKELETON_FILE = resolve(WEBSIDE_DESIGN, 'Blog/Post/Card/Skeleton.vue')
 
+  /** The skeleton's desktop block: its `v-else` root, after the phone's. */
+  function desktopBlock() {
+    const node = sfcTemplate(SKELETON_FILE)?.children.filter(isElement)
+      .find(element => element.props.some(prop => prop.type === 7 && prop.name === 'else'))
+    if (!node) throw new Error(`${SKELETON_FILE} has no v-else desktop block`)
+    return node
+  }
+
+  it('reserves the gap between the picture and the body alike, on its root', () => {
+    const gaps = (node: ReturnType<typeof root>) => [...tokens(classesOf(node))].filter(token => /^gap-/.test(token)).sort()
+    const card = gaps(root(DESKTOP))
+    expect(card.length).toBeGreaterThan(0)
+    expect(gaps(desktopBlock())).toEqual(card)
+  })
+
   /** The classes, by element, that carry any of the `wanted` spacing tokens. */
   function spacing(file: string, wanted: RegExp): string[] {
     const found: string[] = []
@@ -160,16 +175,12 @@ describe('webside desktop blog card / skeleton parity', () => {
   }
 
   it.each([
-    ['the gap between the picture and the body', /^gap-6$/],
     ['the body padding and its gap', /^(p-4|gap-2)$/],
     ['the title row', /^h-20$/],
     ['the row of buttons', /^(pt-5|min-h-\d+|box-content)$/],
   ])('reserves %s alike', (_, wanted) => {
     const card = spacing(DESKTOP, wanted)
     expect(card.length).toBeGreaterThan(0)
-    // The card's buttons row also has `gap-6` between its buttons: only the
-    // root's is the picture's, and the skeleton has the one.
-    const expected = wanted.source === '^gap-6$' ? ['gap-6'] : card
-    expect(spacing(SKELETON_FILE, wanted)).toEqual(expected)
+    expect(spacing(SKELETON_FILE, wanted)).toEqual(card)
   })
 })
