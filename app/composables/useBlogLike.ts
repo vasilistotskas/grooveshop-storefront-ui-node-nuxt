@@ -5,6 +5,10 @@ type Translate = ReturnType<typeof useI18n>['t']
  * only once Django accepted it do the like state and the parent's count
  * change. A refusal is one toast with Django's reason (never a rejection
  * out of the click handler: UButton hands one to Vue's error handler).
+ *
+ * An answer that comes back after the account changed (the shopper signed
+ * out, maybe another signed in: the user store's `accountSession`) is the
+ * old account's: it changes nothing and says nothing.
  */
 async function toggleLike(options: {
   endpoint: string
@@ -15,19 +19,24 @@ async function toggleLike(options: {
   t: Translate
   /** `useApiError().notify`, taken in setup scope by the caller. */
   notify: ReturnType<typeof useApiError>['notify']
+  /** The user store's `accountSession`, taken in setup scope by the caller. */
+  accountSession: () => number
   liked: boolean
   /** Applies the change once Django accepted it. */
   apply: (liked: boolean) => void
 }) {
+  const askedIn = options.accountSession()
   try {
     await $api(options.endpoint, { method: 'POST' })
   }
   catch (error) {
+    if (options.accountSession() !== askedIn) return
     log.error({ action: options.logAction, error })
     options.notify(options.action, error, { title: options.t('error_occurred') })
     return
   }
 
+  if (options.accountSession() !== askedIn) return
   options.apply(!options.liked)
 }
 
@@ -41,7 +50,7 @@ async function toggleLike(options: {
  * the shopper has signed in (`useSignInThen`). Django's endpoint TOGGLES,
  * so that like first asks whether the account already likes the post and,
  * if it does, only confirms it, sending no toggle: a sign-in must never
- * unlike.
+ * unlike. A lookup answered after the account changed does nothing.
  *
  * `offered`: a like is an account's, so a store without customer
  * accounts (`customerAccounts`) offers none. The drawing draws nothing
@@ -56,7 +65,7 @@ export function useBlogPostLike(options: {
   const toast = useToast()
   const { notify } = useApiError()
   const { loggedIn } = useUserSession()
-  const { blogPostLiked, addLikedPost, removeLikedPost, updateLikedPosts } = useUserStore()
+  const { blogPostLiked, addLikedPost, removeLikedPost, updateLikedPosts, accountSession } = useUserStore()
 
   const offered = useStoreFeature('customerAccounts')
   const liked = computed(() => blogPostLiked(blogPostId.value))
@@ -69,6 +78,7 @@ export function useBlogPostLike(options: {
     logAction: 'blog:postLike',
     t,
     notify,
+    accountSession,
     liked: liked.value,
     apply: (nowLiked) => {
       options.onToggled({ blogPostId: blogPostId.value, liked: nowLiked })
@@ -87,18 +97,22 @@ export function useBlogPostLike(options: {
   })
 
   const { open: signInOpen, ask: askToSignIn } = useSignInThen(async () => {
+    const askedIn = accountSession()
+    let postIds: number[]
     try {
-      const { postIds } = await $api('/api/blog/posts/liked-posts', {
+      ({ postIds } = await $api('/api/blog/posts/liked-posts', {
         method: 'POST',
         body: { postIds: [blogPostId.value] },
-      })
-      updateLikedPosts(postIds)
+      }))
     }
     catch (error) {
+      if (accountSession() !== askedIn) return
       log.error({ action: 'blog:postLikeLookup', error })
       notify('Post-Like', error, { title: t('error_occurred') })
       return
     }
+    if (accountSession() !== askedIn) return
+    updateLikedPosts(postIds)
     if (liked.value) confirmLike()
     else await toggleLikeOfPost()
   })
@@ -127,7 +141,7 @@ export function useBlogCommentLike(options: {
   const toast = useToast()
   const { notify } = useApiError()
   const { loggedIn } = useUserSession()
-  const { blogCommentLiked, addLikedComment, removeLikedComment } = useUserStore()
+  const { blogCommentLiked, addLikedComment, removeLikedComment, accountSession } = useUserStore()
 
   const liked = computed(() => blogCommentLiked(blogCommentId.value))
 
@@ -146,6 +160,7 @@ export function useBlogCommentLike(options: {
       logAction: 'blog:commentLike',
       t,
       notify,
+      accountSession,
       liked: liked.value,
       apply: (nowLiked) => {
         options.onToggled({ blogCommentId: blogCommentId.value, liked: nowLiked })

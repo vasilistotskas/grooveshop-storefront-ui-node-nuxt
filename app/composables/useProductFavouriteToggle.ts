@@ -50,7 +50,7 @@ type Intent = 'toggle' | 'add'
  * (`resolveFavouriteId`), the one way to remove whatever the heart knew.
  *
  * Nothing is written after an await if the account changed meanwhile
- * (`favouriteSession`): an answer for a shopper who signed out never
+ * (`accountSession`): an answer for a shopper who signed out never
  * lands in the next shopper's session.
  */
 export function useProductFavouriteToggle(options: {
@@ -112,9 +112,9 @@ export function useProductFavouriteToggle(options: {
     // An add holds even when the account already has the favourite: the
     // server answers `already_favourited`, handled below.
     const adding = intent === 'add' || !favouriteId
-    const askedIn = userStore.favouriteSession()
+    const askedIn = userStore.accountSession()
     /** Whether the shopper who clicked is still the one signed in. */
-    const sameSession = () => userStore.favouriteSession() === askedIn
+    const sameSession = () => userStore.accountSession() === askedIn
     // The favourite a removal deletes, once known.
     let removing: number | undefined
     try {

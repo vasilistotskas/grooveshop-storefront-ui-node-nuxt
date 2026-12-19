@@ -45,6 +45,30 @@ vi.mock('~/components/variants/webside/Account/Login/FormModal.vue', async () =>
 const LIKES = '/api/blog/posts/3/update-likes'
 const LOOKUP = '/api/blog/posts/liked-posts'
 
+/**
+ * A route whose answers wait until the test gives them: `handler` answers
+ * the route, and `answer(body)` or `fail(status)` settles every call made
+ * so far, in order.
+ */
+function held() {
+  const calls: Array<{ resolve: (value: unknown) => void, reject: (reason: unknown) => void }> = []
+  const settle = (how: (call: (typeof calls)[number]) => void) => calls.splice(0).forEach(how)
+  return {
+    handler: () => new Promise((resolve, reject) => {
+      calls.push({ resolve, reject })
+    }),
+    answer: (body: unknown) => settle(call => call.resolve(body)),
+    fail: (status: number) => settle((call) => {
+      try {
+        failWith(status)()
+      }
+      catch (error) {
+        call.reject(error)
+      }
+    }),
+  }
+}
+
 describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Button/Blog/Post/Like', ({ C, tree }) => {
   beforeEach(() => {
     loggedIn.value = true
@@ -92,6 +116,29 @@ describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Butto
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: useNuxtApp().$i18n.t('error_occurred'), description: 'Πολλά αιτήματα', color: 'error' }))
     expect(useUserStore().blogLikedPosts).toEqual([])
     expect(wrapper.emitted('update')).toBeUndefined()
+  })
+
+  // A shared device: the reader signs out while their click is out. Its
+  // answer is theirs, not the next session's.
+  it.each([
+    ['accepted', (likes: ReturnType<typeof held>) => likes.answer(null)],
+    ['refused', (likes: ReturnType<typeof held>) => likes.fail(502)],
+  ])('writes and says nothing when the reader signed out before the toggle was %s', async (_case, settle) => {
+    const likes = held()
+    api.routes({ [LIKES]: likes.handler })
+    const wrapper = await mount()
+    const settled = click(wrapper)
+
+    // What the auth plugin's sign-out does.
+    useUserStore().clearAccountState()
+    loggedIn.value = false
+    settle(likes)
+    await settled
+    await flushPromises()
+
+    expect(useUserStore().blogLikedPosts).toEqual([])
+    expect(wrapper.emitted('update')).toBeUndefined()
+    expect(toastAdd).not.toHaveBeenCalled()
   })
 
   it('falls back to a generic message when the refusal names no reason', async () => {
@@ -163,6 +210,32 @@ describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Butto
       expect(api.callsTo(LIKES)).toEqual([])
       expect(toastAdd).toHaveBeenCalledTimes(1)
       expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: useNuxtApp().$i18n.t('error_occurred'), color: 'error' }))
+    })
+
+    // A shared device: the reader signs out while the sign-in's lookup is
+    // out. Its answer is the signed-out account's: it restores none of its
+    // likes, sends no like with whoever is signed in next, and says nothing.
+    it.each([
+      ['likes the post', (lookup: ReturnType<typeof held>) => lookup.answer({ postIds: [3] })],
+      ['does not like the post', (lookup: ReturnType<typeof held>) => lookup.answer({ postIds: [] })],
+      ['cannot be asked', (lookup: ReturnType<typeof held>) => lookup.fail(502)],
+    ])('does nothing with a lookup that answers after they signed out: the account %s', async (_case, settle) => {
+      const lookup = held()
+      api.routes({ [LOOKUP]: lookup.handler, [LIKES]: null })
+      const wrapper = await tapAsGuest()
+      await signIn()
+
+      // What the auth plugin's sign-out does.
+      useUserStore().clearAccountState()
+      loggedIn.value = false
+      settle(lookup)
+      await flushPromises()
+
+      expect(api.callsTo(LOOKUP)).toHaveLength(1)
+      expect(api.callsTo(LIKES)).toEqual([])
+      expect(useUserStore().blogLikedPosts).toEqual([])
+      expect(wrapper.emitted('update')).toBeUndefined()
+      expect(toastAdd).not.toHaveBeenCalled()
     })
 
     it('likes nothing when they close the sign-in without signing in, nor when they sign in later', async () => {

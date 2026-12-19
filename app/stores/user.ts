@@ -40,10 +40,10 @@ export const useUserStore = defineStore('user', () => {
 
   /**
    * The session an asynchronous write was asked in: whoever writes into
-   * the store after an await compares it with `favouriteSession()` then and
-   * writes nothing if they differ.
+   * the store after an await (a favourite, a like) compares it with
+   * `accountSession()` then and writes nothing if they differ.
    */
-  const favouriteSession = () => session
+  const accountSession = () => session
 
   const setFavourite = (productId: number, favouriteId: FavouriteId | undefined) => {
     if (favouriteId === undefined) {
@@ -259,7 +259,7 @@ export const useUserStore = defineStore('user', () => {
     markFavouriteProduct,
     removeFavouriteProduct,
     resolveFavouriteId,
-    favouriteSession,
+    accountSession,
     updateFavouriteProducts,
     lookUpFavourites,
     blogPostLiked,
