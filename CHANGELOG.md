@@ -1,3 +1,9 @@
+# [3.394.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.393.0...v3.394.0) (2026-12-19)
+
+### Features
+
+* **blog:** a post's marker decides where the inside-the-article sections go ([#717](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/717)) ([f216883](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f21688389514bce2370d4f65017b47fd00d40186))
+
 # [3.393.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.392.3...v3.393.0) (2026-12-19)
 
 ### Features
