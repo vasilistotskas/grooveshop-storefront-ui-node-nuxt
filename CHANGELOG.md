@@ -1,3 +1,9 @@
+## [3.392.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.392.1...v3.392.2) (2026-12-19)
+
+### Bug Fixes
+
+* **server:** drop the unused settings route, pin the Nitro cache names Django purges, and forget loyalty data on sign-out ([#709](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/709)) ([7e9f90f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/7e9f90fc9d55131d5d6cf02ec3b8298a653ed85c)), closes [#708](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/708), references [grooveshop-django-api#1144](https://github.com/grooveshop-django-api/issues/1144)
+
 ## [3.392.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.392.0...v3.392.1) (2026-12-19)
 
 ### Bug Fixes
