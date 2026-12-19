@@ -99,6 +99,13 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Consent wording',
   },
   {
+    // Above that sentence, the legal texts that changed since the shopper
+    // read them, which the next click accepts: part of the same record.
+    namespace: component('Checkout/LegalTextsChanged'),
+    key: ANY_KEY,
+    reason: 'Consent wording',
+  },
+  {
     namespace: component('Account/Provider/List'),
     key: /^terms\./,
     reason: 'Consent wording',
