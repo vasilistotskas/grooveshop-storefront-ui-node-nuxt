@@ -1,15 +1,26 @@
 <script setup lang="ts">
 /**
- * The cookie preferences: one switch per group (`utils/cookieGroups.ts`),
- * the necessary groups on and locked. Switches only change the working
- * choice; nothing is decided until "Save choices" or "Reject optional" —
- * a switch flipped and abandoned must not grant anything.
+ * The cookie preferences: one row per group (`utils/cookieGroups.ts`) with
+ * its switch, the necessary groups "always on" without one, and under the
+ * statistics and advertising rows the providers this store uses. Switches
+ * only change the working choice; nothing is decided until "Save choices",
+ * "Reject all" or "Accept all" (the last two at equal weight): a switch
+ * flipped and abandoned must not grant anything.
+ *
+ * A bottom sheet on a phone, a modal from `sm` up; one body and one set of
+ * answers drawn in both.
  */
 import type { CookieGroup } from '~/utils/cookieGroups'
 
 const { t } = useStoreI18n('components/Cookie/Preferences')
+const localePath = useLocalePath()
+const tenantStore = useTenantStore()
+const { isMobile } = useDevice()
 const { cookiesEnabledIds, isModalActive, moduleOptions } = useCookieControl()
-const { necessaryOnly, save } = useCookieConsent()
+const { acceptAll, necessaryOnly, save } = useCookieConsent()
+
+const [DefineBody, ReuseBody] = createReusableTemplate()
+const [DefineActions, ReuseActions] = createReusableTemplate()
 
 const groups = cookieGroups(moduleOptions.cookies)
 const optionalIds = new Set(moduleOptions.cookies.optional.map(cookie => cookie.id))
@@ -30,76 +41,160 @@ function toggle(group: CookieGroup, on: boolean) {
 }
 
 const label = (group: CookieGroup) => group.cookie ? t(group.cookie.name) : t(`groups.${group.key}.label`)
-const description = (group: CookieGroup) => {
-  const text = group.cookie ? t(group.cookie.description ?? '') : t(`groups.${group.key}.description`)
-  return group.locked ? `${text} ${t('always_on')}` : text
-}
+const description = (group: CookieGroup) => group.cookie ? t(group.cookie.description ?? '') : t(`groups.${group.key}.description`)
+const providers = (group: CookieGroup) => cookieGroupServices(group.key, tenantStore.optionalServices).join(', ')
 
 function close() {
   isModalActive.value = false
 }
+
+function decide(decision: () => void) {
+  decision()
+  close()
+}
 </script>
 
 <template>
+  <DefineBody>
+    <ul class="flex flex-col divide-y divide-default">
+      <li
+        v-for="group in groups"
+        :key="group.key"
+        class="
+          py-4
+          first:pt-0
+        "
+      >
+        <USwitch
+          v-if="!group.locked"
+          :model-value="isOn(group)"
+          color="primary"
+          :label="label(group)"
+          :description="description(group)"
+          :ui="{
+            root: 'flex-row-reverse items-start justify-between gap-4',
+            wrapper: 'ms-0',
+            label: 'text-[0.9375rem] font-bold text-highlighted',
+            description: 'text-[0.8125rem] text-muted',
+          }"
+          @update:model-value="(on: boolean) => toggle(group, on)"
+        >
+          <template
+            v-if="providers(group)"
+            #description
+          >
+            {{ description(group) }}
+            <span class="mt-1 block text-xs font-semibold text-toned">{{ providers(group) }}</span>
+          </template>
+        </USwitch>
+        <div
+          v-else
+          class="flex items-start justify-between gap-4"
+        >
+          <div class="flex flex-col">
+            <span class="text-[0.9375rem] font-bold text-highlighted">{{ label(group) }}</span>
+            <span class="text-[0.8125rem] text-muted">{{ description(group) }}</span>
+          </div>
+          <span
+            class="pt-0.5 text-xs font-semibold whitespace-nowrap text-toned"
+          >{{ t('always_on') }}</span>
+        </div>
+      </li>
+    </ul>
+
+    <p
+      v-if="tenantStore.hasOptionalServices"
+      class="mt-4 text-xs/[1.0625rem] text-toned"
+    >
+      {{ t('transfer') }}
+      <ULink
+        :to="localePath('cookies-policy')"
+        class="
+          font-semibold text-accent
+          hover:underline
+        "
+        @click="close"
+      >
+        {{ t('policy') }}
+      </ULink>
+    </p>
+  </DefineBody>
+
+  <DefineActions>
+    <div class="grid w-full grid-cols-2 gap-2">
+      <UButton
+        color="primary"
+        size="lg"
+        class="min-h-11 justify-center"
+        :label="t('reject_all')"
+        @click="() => decide(necessaryOnly)"
+      />
+      <UButton
+        color="primary"
+        size="lg"
+        class="min-h-11 justify-center"
+        :label="t('accept_all')"
+        @click="() => decide(acceptAll)"
+      />
+      <UButton
+        color="neutral"
+        variant="outline"
+        size="lg"
+        class="col-span-2 min-h-11 justify-center"
+        :label="t('save')"
+        @click="() => decide(() => save([...chosen]))"
+      />
+    </div>
+  </DefineActions>
+
+  <UDrawer
+    v-if="isMobile"
+    v-model:open="isModalActive"
+    :title="t('title')"
+    :description="t('description')"
+    close
+    :ui="{
+      content: 'max-h-[92dvh]',
+      container: 'min-h-0 gap-0 overflow-y-hidden p-0',
+      header: 'border-b border-default py-3 ps-4 pe-2',
+      title: 'text-lg font-bold',
+      description: 'sr-only',
+      body: 'min-h-0 overflow-y-auto px-4 py-3',
+      footer: `
+        border-t border-default px-4 pt-3
+        pb-[calc(1rem+env(safe-area-inset-bottom))]
+      `,
+    }"
+  >
+    <template #body>
+      <ReuseBody />
+    </template>
+
+    <template #footer>
+      <ReuseActions />
+    </template>
+  </UDrawer>
+
   <UModal
+    v-else
     v-model:open="isModalActive"
     :title="t('title')"
     :description="t('description')"
     :ui="{
       ...DIALOG_UI,
-      // Centred on a wide screen; on a phone it rises from the bottom,
-      // where the banner that opened it sat.
       content: `
         ${DIALOG_UI.content}
         max-w-140
-        max-sm:top-auto max-sm:bottom-[calc(1rem+env(safe-area-inset-bottom))]
-        max-sm:translate-y-0
       `,
       description: 'sr-only',
     }"
   >
     <template #body>
-      <ul class="flex flex-col divide-y divide-default">
-        <li
-          v-for="group in groups"
-          :key="group.key"
-          class="
-            py-4.5
-            first:pt-0
-            last:pb-0
-          "
-        >
-          <USwitch
-            :model-value="isOn(group)"
-            :disabled="group.locked"
-            color="secondary"
-            :label="label(group)"
-            :description="description(group)"
-            :ui="{
-              root: 'flex-row-reverse items-center justify-between gap-4',
-              wrapper: 'ms-0',
-              label: 'text-[0.9375rem] font-bold text-highlighted',
-              description: 'text-[0.8125rem] text-muted',
-            }"
-            @update:model-value="(on: boolean) => toggle(group, on)"
-          />
-        </li>
-      </ul>
+      <ReuseBody />
     </template>
 
     <template #footer>
-      <UButton
-        color="neutral"
-        variant="outline"
-        :label="t('reject_optional')"
-        @click="() => { necessaryOnly(); close() }"
-      />
-      <UButton
-        color="neutral"
-        variant="outline"
-        :label="t('save')"
-        @click="() => { save([...chosen]); close() }"
-      />
+      <ReuseActions />
     </template>
   </UModal>
 </template>
@@ -108,9 +203,12 @@ function close() {
 el:
   title: Προτιμήσεις cookies
   description: Διάλεξε ποιες κατηγορίες cookies επιτρέπεις. Μπορείς να αλλάξεις την επιλογή σου όποτε θέλεις από το κάτω μέρος κάθε σελίδας.
-  always_on: Πάντα ενεργά.
-  reject_optional: Απόρριψη προαιρετικών
+  always_on: Πάντα ενεργά
+  reject_all: Απόρριψη όλων
+  accept_all: Αποδοχή όλων
   save: Αποθήκευση επιλογών
+  transfer: Ορισμένοι πάροχοι διαβιβάζουν δεδομένα εκτός ΕΕ. Αλλάζεις την επιλογή σου οποτεδήποτε από το κάτω μέρος κάθε σελίδας.
+  policy: Πολιτική cookies
   groups:
     necessary:
       label: Απαραίτητα
@@ -133,9 +231,12 @@ el:
 en:
   title: Cookie preferences
   description: Choose which kinds of cookies you allow. You can change your choice at any time from the bottom of every page.
-  always_on: Always on.
-  reject_optional: Reject optional
+  always_on: Always on
+  reject_all: Reject all
+  accept_all: Accept all
   save: Save choices
+  transfer: Some providers transfer data outside the EU. You can change your choice at any time from the bottom of every page.
+  policy: Cookie policy
   groups:
     necessary:
       label: Necessary

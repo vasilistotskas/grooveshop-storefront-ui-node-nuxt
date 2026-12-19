@@ -524,7 +524,7 @@ export function setupConsentRenewal() {
  * new document is the one thing that does: the gates are closed, so no tag is
  * injected. Called from ``app.vue`` after the setups above, so their watchers
  * run first. It waits for the next paint, by when the decision is in its
- * cookies (``useCookieConsentSync``, ``Cookie/Control.vue``) and the new
+ * cookies (``useCookieConsentSync``, ``Chrome/CookieConsent.vue``) and the new
  * document reads it.
  */
 export function setupConsentWithdrawal() {

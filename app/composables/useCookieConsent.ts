@@ -2,13 +2,11 @@ import { COOKIE_ID_SEPARATOR } from '#cookie-control/types'
 import { getAllCookieIdsString, getCookieIds, removeCookie } from '#cookie-control/methods'
 
 /**
- * The visitor's cookie decision, for the platform's banner and
- * preferences (`Chrome/CookieConsent.vue`, `Cookie/Preferences.vue`).
+ * The visitor's cookie decision, for the banner and preferences every
+ * design shows (`Chrome/CookieConsent.vue`, `Cookie/Preferences.vue`).
  *
  * The state is the cookie-control plugin's (`useCookieControl`) and the
- * categories are `cookieControl` in nuxt.config.ts — both shared with
- * webside, whose banner (`Cookie/Control.vue`) keeps its own copy of
- * this logic.
+ * categories are `cookieControl` in nuxt.config.ts.
  */
 export function useCookieConsent() {
   const { cookiesEnabled, cookiesEnabledIds, isConsentGiven, moduleOptions } = useCookieControl()
