@@ -56,7 +56,7 @@ const CONFIG_WITH_GOOGLE = makeAllAuthConfig().data
 
 /** A provider row the store has no credentials for: allauth still lists it. */
 const CONFIG_WITH_UNUSABLE_GOOGLE = makeAllAuthConfig({
-  socialaccount: { providers: [{ id: 'google', name: 'Google', flows: ['provider_redirect'], client_id: '' }] },
+  socialaccount: { providers: [{ id: 'google', name: 'Google', flows: ['provider_redirect', 'provider_token'], client_id: '' }] },
 }).data
 
 /** Each tree's own validation copy (el); the default words it with the app-wide messages. */

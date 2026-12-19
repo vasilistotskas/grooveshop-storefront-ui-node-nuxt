@@ -67,7 +67,7 @@ Specialist reviewer for the auth subsystem. Knows the architecture (django-allau
 
 20. **New providers mirror Google/Facebook**. The shape is: `defineOAuth<Provider>EventHandler` with `onSuccess(event, { tokens })` calling `readAndClearOAuthProcess` then `storeOAuthTokensAndRedirect(event, '<provider>', tokens, clientId, oauthProcess)`, and `onError` calling `redirectOAuthError(event, '<provider>')`. Outer wrapper calls `captureOAuthProcess(event, getQuery(event))` first. Flag deviations.
 21. **Process whitelist**. `captureOAuthProcess` only accepts `'login'` and `'connect'`. New providers must respect that.
-22. **Browser provider redirect uses CSRF**. `useAllAuthAuthentication.browserProviderRedirect` POSTs a form to Django with `csrfmiddlewaretoken` from the `csrftoken` cookie. Flag any new browser-provider flow that omits CSRF.
+22. **Sign-in is the token flow only**. Django serves allauth's app client alone (`HEADLESS_CLIENTS = ("app",)`), whose provider redirect keeps the OAuth state in a session no browser cookie points to, so a provider is usable only with the `provider_token` flow (`usableSocialProviders`). Flag any flow that posts a browser to `/_allauth/*/auth/provider/redirect`.
 
 ### Middleware
 

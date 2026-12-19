@@ -14,10 +14,6 @@ const providerColor = (provider: string) => {
   switch (provider) {
     case 'facebook':
       return 'info'
-    case 'github':
-      return 'neutral'
-    case 'discord':
-      return 'secondary'
     default:
       return 'neutral'
   }
