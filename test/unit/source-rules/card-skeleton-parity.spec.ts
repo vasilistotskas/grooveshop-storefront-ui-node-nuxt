@@ -10,6 +10,7 @@ import {
   sfcTemplate,
   staticText,
   walkElements,
+  WEBSIDE_DESIGN,
 } from '../../helpers/sourceText'
 
 /**
@@ -88,5 +89,34 @@ describe('product card / skeleton parity', () => {
     }
     expect(asDefault(CARD)).toBe('li')
     expect(asDefault(SKELETON)).toBe(asDefault(CARD))
+  })
+})
+
+/**
+ * Webside's blog lists draw one of two cards, a phone's or a desktop's. The
+ * block they show while the posts load must be the shared one, which follows
+ * the phone card's own picture ratio. A skeleton with a pixel height of its
+ * own was 670px beside a phone card that became 180 to 249px (#669), and the
+ * list jumped when the posts arrived.
+ */
+describe('webside blog list skeletons', () => {
+  const LISTS = [
+    'Blog/Posts/List.vue',
+    'Storefront/BlogCategory.vue',
+    'Storefront/BlogAuthor.vue',
+    'Storefront/BlogPost.vue',
+  ].map(file => resolve(WEBSIDE_DESIGN, file))
+
+  it.each(LISTS)('%s stands in for its cards with the shared block, not a fixed height', (file) => {
+    const tags: string[] = []
+    const fixedHeights: string[] = []
+    walkElements(sfcTemplate(file), (node) => {
+      tags.push(node.tag)
+      const fixed = [...tokens(classesOf(node))].filter(token => /^h-\[\d+px\]$/.test(token))
+      if (node.tag === 'USkeleton' && fixed.length) fixedHeights.push(...fixed)
+    })
+
+    expect(tags).toContain('WebsideBlogPostCardSkeleton')
+    expect(fixedHeights).toEqual([])
   })
 })

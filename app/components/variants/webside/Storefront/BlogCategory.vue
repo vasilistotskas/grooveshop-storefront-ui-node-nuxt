@@ -133,10 +133,10 @@ const items = computed(() => [
           xl:grid-cols-3
         "
       >
-        <USkeleton
+        <WebsideBlogPostCardSkeleton
           v-for="i in (posts?.count || 4)"
           :key="i"
-          class="h-[400px] w-full"
+          desktop-class="h-[400px]"
         />
       </div>
     </div>

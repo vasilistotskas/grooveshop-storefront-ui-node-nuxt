@@ -5,13 +5,14 @@ const localLikesCount = ref(0)
 
 const props = defineProps({
   post: { type: Object as PropType<BlogPost>, required: true },
-  // The picture's shape is 16:10 (landscape). The portrait 575x670 it replaced
-  // made a card 1.17 times as tall as it is wide, and the list ran far down a
-  // phone. The two sizes set the rendition Media Stream is asked for (every
-  // srcset candidate keeps this ratio) and the element's `aspect-ratio`, so
-  // the layout holds the room before the image loads.
-  imgWidth: { type: Number, required: false, default: 576 },
-  imgHeight: { type: Number, required: false, default: 360 },
+  // The picture's shape is 16:10 (landscape, see `WEBSIDE_PHONE_CARD_PICTURE`).
+  // The portrait 575x670 it replaced made a card 1.17 times as tall as it is
+  // wide, and the list ran far down a phone. The two sizes set the rendition
+  // Media Stream is asked for (every srcset candidate keeps this ratio) and
+  // the element's `aspect-ratio`, so the layout holds the room before the
+  // image loads.
+  imgWidth: { type: Number, required: false, default: WEBSIDE_PHONE_CARD_PICTURE.width },
+  imgHeight: { type: Number, required: false, default: WEBSIDE_PHONE_CARD_PICTURE.height },
   showShareButton: { type: Boolean, required: false, default: true },
   imgLoading: {
     type: String as PropType<ImageLoading>,

@@ -418,9 +418,7 @@ onReactivated(async () => {
             xl:basis-1/3
           "
         >
-          <USkeleton
-            :class="isMobileOrTablet ? 'h-[670px] w-full' : 'h-[442px] w-full'"
-          />
+          <WebsideBlogPostCardSkeleton desktop-class="h-[442px]" />
         </div>
       </div>
 
