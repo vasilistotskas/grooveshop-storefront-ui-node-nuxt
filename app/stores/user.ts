@@ -207,6 +207,7 @@ export const useUserStore = defineStore('user', () => {
   }
 
   const addLikedPost = (postId: number) => {
+    if (blogLikedPosts.value.includes(postId)) return
     blogLikedPosts.value = [...blogLikedPosts.value, postId]
   }
 
@@ -215,6 +216,7 @@ export const useUserStore = defineStore('user', () => {
   }
 
   const addLikedComment = (commentId: number) => {
+    if (blogLikedComments.value.includes(commentId)) return
     blogLikedComments.value = [...blogLikedComments.value, commentId]
   }
 

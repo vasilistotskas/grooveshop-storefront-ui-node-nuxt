@@ -153,6 +153,13 @@ describe('useUserStore', () => {
       expect(liked(store)).toEqual([1])
     })
 
+    it('holds an id once when it is added again', () => {
+      add(store, 1)
+      add(store, 1)
+
+      expect(liked(store)).toEqual([1])
+    })
+
     it('merges fetched likes without duplicating the ones already known', () => {
       add(store, 1)
 
