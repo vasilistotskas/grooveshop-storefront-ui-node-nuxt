@@ -37,6 +37,8 @@ describe('webside blog card skeleton', () => {
     const width = card.get('img').attributes('width')
     expect(width).toBe('576')
     expect(skeleton.element instanceof HTMLElement && skeleton.element.style.maxWidth).toBe(`${width}px`)
+    // The card stops at its picture's width too, so what sits on the picture stays on it.
+    expect(card.element instanceof HTMLElement && card.element.style.maxWidth).toBe(`${width}px`)
     expect(ratioOf(card.get('img').attributes('style'))).toBe('576 / 360')
     expect(ratioOf(skeleton.attributes('style'))).toBe('576 / 360')
     expect(skeleton.html()).not.toMatch(/\bh-\[\d+px\]/)

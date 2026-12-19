@@ -83,12 +83,16 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
 </script>
 
 <template>
+  <!-- The card is no wider than its picture, which stops at its own width:
+       in a single column wider than that (640px to 767px) the buttons and
+       the title, placed in the card, would fall off the picture. -->
   <Component
     :is="as"
     class="
       container grid w-full gap-4 rounded-lg bg-primary-100 p-0!
       dark:bg-primary-900 dark:text-primary-950
     "
+    :style="{ maxWidth: `${imgWidth}px` }"
   >
     <div class="relative grid">
       <Anchor
@@ -142,9 +146,10 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
       <!-- Each count sits beside its icon, not under it, so the column is
            three 48px buttons tall whatever the counts: it fits the 16:10
            picture of a 320px phone (180px) with its 16px inset. The icons
-           are white at every width: this card is a tablet's too, and its
-           buttons always lie on the picture (the like button's own
-           `md:text-black` is for the desktop card's plain row). -->
+           are white at every width: this card is a tablet's too, and the
+           card is as wide as its picture, so its buttons lie on the picture
+           (the like button's own `md:text-black` is for the desktop card's
+           plain row). -->
       <div class="absolute right-4 bottom-4 grid items-end gap-2">
         <WebsideButtonBlogPostLike
           :blog-post-id="post.id"
