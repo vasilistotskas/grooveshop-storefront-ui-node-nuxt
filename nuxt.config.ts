@@ -916,7 +916,7 @@ export default defineNuxtConfig({
     // render-blocking entry.css (36%, found 2026-08-29). Constrain to
     // what the platform can actually render: normal style only (italic
     // was 224 of the 472 faces; the rare .italic usage synthesizes
-    // fine) and the subsets our locales (el/en/de) can produce —
+    // fine) and the subsets our locales (el/en) can produce —
     // cyrillic/vietnamese/greek-ext were dead weight on every page.
     // @nuxt/fonts 1.x hoists the global faces out of entry.css into an
     // inline <style> in every HTML response (nuxt/fonts#875: no stylesheet
@@ -1217,13 +1217,26 @@ export default defineNuxtConfig({
   // separately by ``aiReady.contentSignal``, opt the site into AI
   // training/search/RAG. Account/cart/checkout/api are off-limits to
   // every crawler — they're behind auth and have no value to indexers.
+  //
+  // ``/api/`` is disallowed on purpose (storefront #700). Every public page
+  // is server-rendered at its own address, and the store's sitemap lists its
+  // posts, categories and products, so a rendering crawler needs none of the
+  // Nuxt server's JSON routes. What a page asks `/api` for after hydration is
+  // either the visitor's own (session, cart, consent, analytics) or more of
+  // what those pages already serve (a blog band's next posts, each on its own
+  // post page). A crawler that fetched them would start cart sessions and
+  // spend crawl budget on copies of content it can read elsewhere.
+  // @nuxtjs/robots warns about an `/api` or `/api/` disallow and has no
+  // option to turn the check off; it compares the two literal strings. The
+  // wildcard form below is the same rule (RFC 9309 matches by prefix, so
+  // `/api/` and `/api/*` select the same URLs) and states the decision.
   robots: {
     // Nothing here reads `useBotDetection`, and it runs `useStorage` when
     // its module loads, which put a second VueUse in the client entry and
     // a localStorage watcher on every page. `clientFacts.ts` is what flags
     // a bot, and `nuxt-ai-ready` calls the package's own `getBotInfo`.
     botDetection: false,
-    disallow: ['/account/', '/cart', '/checkout', '/api/'],
+    disallow: ['/account/', '/cart', '/checkout', '/api/*'],
     groups: [
       {
         userAgent: [
@@ -1254,7 +1267,7 @@ export default defineNuxtConfig({
           'FriendlyCrawler',
         ],
         allow: ['/'],
-        disallow: ['/account/', '/cart', '/checkout', '/api/'],
+        disallow: ['/account/', '/cart', '/checkout', '/api/*'],
       },
     ],
   },

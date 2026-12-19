@@ -1,0 +1,10 @@
+kind: improved
+area: marketing
+audience: owner
+feature: null
+el:
+  title: Το Clarity βρίσκει τις αγορές και το βήμα στην Ολοκλήρωση αγοράς
+  body: Αν το κατάστημά σου χρησιμοποιεί Microsoft Clarity, κάθε καταγραφή δείχνει πλέον αν ο πελάτης αγόρασε και σε ποιο βήμα στην Ολοκλήρωση αγοράς βρίσκεται. Στο Clarity ορίζεις έξυπνο γεγονός «purchase» και φιλτράρεις με «checkout_step». Μόνο με αποδοχή cookies στατιστικών.
+en:
+  title: Clarity finds purchases and the checkout step
+  body: If your store uses Microsoft Clarity, each recording now shows whether the customer bought and which checkout step they are on. In Clarity, define a smart event for "purchase" and filter by "checkout_step". It is recorded only when the customer has accepted analytics cookies.

@@ -231,9 +231,15 @@ describe('GET /api/shipping/lockers/[provider]', () => {
       expect(small).toBe(await options.getKey!(boxnow('/api/shipping/lockers/boxnow?country=gr&compartmentSize=1')))
     })
 
-    it('lets ops force a fresh catalogue with ?refresh=1', async () => {
-      expect(await options.shouldBypassCache!(event('/api/shipping/lockers/acs?refresh=1'))).toBe(true)
-      expect(await options.shouldBypassCache!(event('/api/shipping/lockers/acs'))).toBe(false)
+    it('lets ops evict a stale catalogue with ?refresh=1', async () => {
+      expect(await options.shouldInvalidateCache!(event('/api/shipping/lockers/acs?refresh=1'))).toBe(true)
+      expect(await options.shouldInvalidateCache!(event('/api/shipping/lockers/acs?country=GR&refresh=1'))).toBe(true)
+      expect(await options.shouldInvalidateCache!(event('/api/shipping/lockers/acs'))).toBe(false)
+      expect(await options.shouldInvalidateCache!(event('/api/shipping/lockers/acs?refresh=0'))).toBe(false)
+    })
+
+    it('never bypasses the cache: Nitro answers a bypassed request from the handler and writes nothing, so it could not evict', () => {
+      expect(options.shouldBypassCache).toBeUndefined()
     })
   })
 })

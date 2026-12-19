@@ -8,7 +8,6 @@ const props = defineProps<{ postId: number }>()
 const { t, locale } = useStoreI18n('components/variants/webside/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogAuthorUrl, blogCategoryUrl } = useUrls()
-const { isMobileOrTablet } = useDevice()
 const articleEnd = useTemplateRef<HTMLElement>('articleEnd')
 
 const {
@@ -404,26 +403,27 @@ onReactivated(async () => {
         :title="t('related.sections')"
       />
 
+      <!-- The carousel's own box (`Blog/Posts/Carousel.vue` and UCarousel's
+           theme: its width, its `ps-4` items, a half each from md), so a
+           skeleton is as wide as the card it stands in for and so as tall. -->
       <div
         v-if="relatedPostsStatus === 'pending'"
-        :class="{
-          'relative flex w-full rounded-lg': true,
-          'px-8': !isMobileOrTablet,
-        }"
+        class="
+          relative mx-auto max-w-4xl overflow-hidden
+          md:w-172
+        "
       >
-        <div
-          v-for="index in 3"
-          :key="index"
-          class="
-            flex flex-none basis-full snap-center px-4
-            md:basis-1/2
-            lg:basis-1/2
-            xl:basis-1/3
-          "
-        >
-          <USkeleton
-            :class="isMobileOrTablet ? 'h-[670px] w-full' : 'h-[442px] w-full'"
-          />
+        <div class="-ms-4 flex items-start">
+          <div
+            v-for="index in 2"
+            :key="index"
+            class="
+              min-w-0 shrink-0 basis-full ps-4
+              md:basis-1/2
+            "
+          >
+            <WebsideBlogPostCardSkeleton />
+          </div>
         </div>
       </div>
 

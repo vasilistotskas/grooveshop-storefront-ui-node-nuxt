@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 /**
- * Sign in without leaving the page — the blog opens this when a guest
- * comments or likes. The same form as the sign-in page, in the board's
- * dialog frame; it closes itself once the session arrives.
+ * Guests can sign in here to comment, like a post or save a product to
+ * favourites. The dialog uses the sign-in page’s form and closes itself
+ * once the session arrives.
  */
 const { t } = useStoreI18n('components/Account/Login/FormModal')
 const isOpen = defineModel<boolean>()

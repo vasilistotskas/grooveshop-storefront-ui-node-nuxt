@@ -10,7 +10,7 @@ import WebsideSignupForm from '~/components/variants/webside/Account/Signup/Form
 import { trees } from '~~/test/helpers/trees'
 import type { AllAuthProvider } from '~~/shared/openapi-allauth/types.gen'
 import { asProxiedError, makeAllAuthConfig, makeBadResponse, makePendingFlowResponse, makeSessionResponse, makeSocialProvider } from '~~/test/fixtures/allauth'
-import { setTenant } from '~~/test/helpers/tenant'
+import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
 /**
  * The email + password sign-in. Mocked at `useAllAuthAuthentication`
@@ -132,6 +132,15 @@ describe.each(trees(LoginForm, WebsideLoginForm))('$tree Account/Login/Form', ({
     await fillAndSubmit(wrapper)
 
     expect(useRouter().currentRoute.value.query.next).toBe('/')
+  })
+
+  it('keeps the blog page query when adding the sign-in destination', async () => {
+    setTenantFeatures({ blog: true })
+    const wrapper = await mountForm('/blog?page=2')
+
+    await fillAndSubmit(wrapper)
+
+    expect(useRouter().currentRoute.value.query).toEqual({ page: '2', next: '/blog?page=2' })
   })
 
   it('hands a two-factor account to its challenge page, keeping `next`', async () => {

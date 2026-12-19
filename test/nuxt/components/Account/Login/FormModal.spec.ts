@@ -7,9 +7,9 @@ import WebsideLoginFormModal from '~/components/variants/webside/Account/Login/F
 import { trees } from '~~/test/helpers/trees'
 
 /**
- * The sign-in dialog the blog opens for a guest (`useCloseOnSignIn`,
- * shared by both trees): it closes itself the moment the session arrives,
- * and only then.
+ * Blog comments, post likes and product favourites open this dialog for
+ * guests. Both designs use `useCloseOnSignIn` to close it as soon as the
+ * session arrives and only then.
  */
 const session = vi.hoisted(() => ({ loggedIn: undefined as unknown as { value: boolean } }))
 mockNuxtImport('useUserSession', () => () => {

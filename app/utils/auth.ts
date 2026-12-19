@@ -1,4 +1,5 @@
 import { parsePath, withQuery } from 'ufo'
+import type { Router } from 'vue-router'
 import type { FetchResponse } from 'ofetch'
 import type { H3Error } from 'h3'
 
@@ -400,6 +401,22 @@ export function returnTarget(route: { path: string, fullPath: string, meta: { si
   if (route.meta.signInReturn !== 'path-and-query') return route.path
   const { pathname, search } = parsePath(route.fullPath)
   return `${pathname}${search}`
+}
+
+/**
+ * Before a sign-in started from the page `router` is on (the sign-in sheet
+ * over an article), writes where it comes back to (`returnTarget`) into the
+ * page's address as `next`, beside the page's own query, so the page under
+ * the sheet stays as it is (a list keeps its page and filters). A `next`
+ * already there is kept. On the sign-in page itself the guard drops it again
+ * (`returnPath`). Every way of signing in calls it first.
+ */
+export async function rememberSignInReturn(router: Router): Promise<void> {
+  const current = router.currentRoute.value
+  const back = returnTarget(current)
+  if (!current.query.next && back) {
+    await router.replace({ query: { ...current.query, next: back } })
+  }
 }
 
 /**

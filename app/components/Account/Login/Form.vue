@@ -4,8 +4,8 @@
  * passkey, then email and password (with the one-time code beside it),
  * then the store's social providers, then the way to an account.
  *
- * Rendered by the sign-in page under its heading, and by the sign-in
- * dialog the blog opens — so it carries no heading or logo of its own.
+ * The sign-in page and the dialog for blog comments, post likes and product
+ * favourites supply their own headings, so the form has no heading or logo.
  */
 const { t } = useStoreI18n('components/Account/Login/Form')
 const localePath = useLocalePath()

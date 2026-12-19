@@ -134,10 +134,9 @@ const BlogPostCard = computed(() =>
             xl:grid-cols-3
           "
         >
-          <USkeleton
+          <WebsideBlogPostCardSkeleton
             v-for="i in 3"
             :key="i"
-            class="h-[461px] w-full"
           />
         </div>
         <!-- A blog with no published posts previously rendered a blank

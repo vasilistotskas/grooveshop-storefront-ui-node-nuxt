@@ -42,14 +42,10 @@ const attrs = useAttrs()
 const { t } = useStoreI18n('components/variants/webside/Button/Blog/Post/Like')
 const { blogPostId } = toRefs(props)
 
-const isOpen = ref(false)
-const { offered, liked, toggle: toggleFavourite } = useBlogPostLike({
+const { offered, liked, toggle: toggleFavourite, signInOpen } = useBlogPostLike({
   blogPostId,
   t,
   onToggled: payload => emit('update', payload),
-  onLoggedOut: () => {
-    isOpen.value = true
-  },
 })
 
 const defaultUI = computed(() => {
@@ -93,21 +89,19 @@ const getColor = computed(() => {
     @click="toggleFavourite"
   />
   <LazyWebsideAccountLoginFormModal
-    v-if="isOpen"
-    v-model="isOpen"
+    v-if="signInOpen"
+    v-model="signInOpen"
   />
 </template>
 
 <i18n lang="yaml">
 el:
-  not_authenticated: Πρέπει να είσαι συνδεδεμένος για να κάνεις like
   liked: Άρεσε
   like: Like
   with_count: '{text} ({count})'
   added: Προστέθηκε στα αγαπημένα
   removed: Αφαιρέθηκε από τα αγαπημένα
 en:
-  not_authenticated: You have to be signed in to like this
   liked: Liked
   like: Like
   with_count: '{text} ({count})'

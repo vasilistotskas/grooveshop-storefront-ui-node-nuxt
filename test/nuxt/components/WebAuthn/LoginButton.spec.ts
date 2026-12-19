@@ -7,6 +7,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import LoginButton from '~/components/WebAuthn/LoginButton.vue'
 import WebsideLoginButton from '~/components/variants/webside/WebAuthn/LoginButton.vue'
 import { trees } from '~~/test/helpers/trees'
+import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
 /**
  * Passkey sign-in: request options from allauth, ask the browser for a
@@ -85,6 +86,16 @@ describe.each(trees(LoginButton, WebsideLoginButton))('$tree WebAuthn/LoginButto
     expect(useAuthStore().session).toBeUndefined()
     expect(refreshCart).not.toHaveBeenCalled()
     expect(wrapper.find('button').attributes('disabled')).toBeUndefined()
+  })
+
+  it('keeps the page\'s query when it adds where the sign-in comes back to', async () => {
+    setTenant()
+    setTenantFeatures({ blog: true })
+    const wrapper = await mountSuspended(C, { route: '/blog?page=2' })
+
+    await press(wrapper)
+
+    expect(useRouter().currentRoute.value.query).toEqual({ page: '2', next: '/blog?page=2' })
   })
 
   it('is busy while the browser prompt is open', async () => {

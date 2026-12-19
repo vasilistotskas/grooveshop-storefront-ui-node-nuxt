@@ -168,14 +168,16 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
   // ``order.metaEventIds.purchase`` at order creation (it exists only with
   // ad consent), so Meta dedups it against the server-side Conversions API
   // event for the same order. ``onMounted`` ensures we never fire during
-  // prerender / SSR. The watcher is keyed on ``orderNumber`` to handle the
-  // live re-fetch flow (Stripe webhook flips status after a 2s poll); the
-  // events must NOT fire twice for the same order, so a guard ref tracks
-  // whether we already sent them.
+  // prerender / SSR. The watcher is keyed on ``orderNumber`` and the payment
+  // to handle the live re-fetch flow (the provider's webhook marks an online
+  // order paid, seen by a 2s poll), which is when an online purchase is
+  // reported; the events must NOT fire twice for the same order, so a guard
+  // ref tracks whether we already sent them.
   const metaPixel = useMetaPixel()
   const tiktokPixel = useTikTokPixel()
   const openaiPixel = useOpenAIPixel()
   const ga4 = useGA4()
+  const clarity = useClarity()
   const googleAds = useGoogleAds()
   const purchaseEventFired = ref(false)
   function tryFirePurchaseEvent() {
@@ -185,6 +187,14 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     // Gate on ``fromCheckout`` so direct revisits don't
     // re-fire the event.
     if (!fromCheckout.value) return
+    // And only on a sale: an order placed offline (cash on delivery) when it
+    // is placed, an online payment once the provider confirmed it (``isPaid``,
+    // which the poll below refreshes and the watcher re-checks). That is the
+    // moment Django's server-side purchase reports it (``ga4_mp/signals.py``:
+    // ``order_created`` for an order placed offline, ``order_paid`` for one
+    // paid online), so both sides count the same sales, and a payment that
+    // fails is counted by no tracker.
+    if (!placedOffline.value && !isPaid.value) return
     // Without an event_id the dedup pair is broken, so the Meta pixel's
     // Purchase waits on it: better to skip that browser leg than
     // double-count. The other trackers have no such pair.
@@ -311,6 +321,9 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
         transactionId,
         newCustomer: order.value.isFirstOrder,
       })
+      // Clarity: the purchase, so recordings of shoppers who bought can be
+      // filtered. No figures: it is a marker on the recording, not a conversion.
+      clarity.trackPurchase()
       purchaseEventFired.value = true
       markPurchaseReported(orderUUID)
     }
