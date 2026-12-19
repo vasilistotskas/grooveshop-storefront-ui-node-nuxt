@@ -4,13 +4,20 @@
  *
  * The checkout's terms notice, beside the order button, links the terms of
  * use and the privacy policy: Django's `CHECKOUT_CONSENT_SLUGS`, the
- * generated `zCheckoutLegalDocumentEnum`. Their links open the legal routes,
- * which read the content page through the same `legal-page-<slug>` key
- * (`useLegalPageData`), so the version the checkout holds is the one those
- * links lead to. The content page names the version of its text in each
- * language (`contentHashes`, a language with no text left out); the order
- * sends the one of its own language, the page's (`X-Language`), and Django
- * refuses it with a 409 when it is not the version in force.
+ * generated `zCheckoutLegalDocumentEnum`. The content page names the
+ * version of its text in each language (`contentHashes`, a language with
+ * no text left out); the order sends the one of its own language, the
+ * page's (`X-Language`), and Django refuses it with a 409 when it is not
+ * the version in force.
+ *
+ * The checkout reads only those versions, in the browser and under its own
+ * key, so its server render neither waits for the two pages nor carries
+ * their bodies in the payload. It reads them from the same cached route
+ * the links' new tab renders, so the two hold the same version, kept
+ * current by Django's `page_config` purge about ten seconds after an edit.
+ * If that purge fails, a link can show the old text for up to the route's
+ * ten-minute `maxAge` while the order sends the version it last read, and
+ * Django judges that version against the one in force.
  */
 export type ShownLegalTexts
   /** Send these: the version of each text, as the page served it. */
@@ -29,17 +36,36 @@ export type ShownLegalTexts
    */
     | { outcome: 'unavailable', document: CheckoutLegalDocumentEnum }
 
+/** A legal text's version in each language it has a text in. */
+type Versions = NonNullable<ContentPageDetail['contentHashes']>
+
+const versionsOf = (response: ContentPageResponse): Versions => response.page?.contentHashes ?? {}
+
 export function useCheckoutLegalTexts() {
   const slugs = zCheckoutLegalDocumentEnum.options
-  const readers = new Map(slugs.map(slug => [slug, useLegalPageData(slug)]))
-  const reader = (slug: CheckoutLegalDocumentEnum) => readers.get(slug)!
+  // The versions the cached route serves, which the links show.
+  const cached = new Map(slugs.map(slug => [slug, useApi(`/api/content-pages/${slug}`, {
+    key: `checkout-legal-versions-${slug}`,
+    method: 'GET',
+    server: false,
+    transform: versionsOf,
+  })]))
+  // The versions read past the cache, which win over the cached ones: a read
+  // of the cached route still in flight when the shopper submits settles
+  // after the one past the cache, and never replaces that newer version.
+  // Reads past the cache never overlap: an order waits for the one in
+  // progress (`reading`) before it starts another.
+  const fresh = new Map<CheckoutLegalDocumentEnum, Versions>()
 
   /** The version held of `slug`'s text in `locale`, if any. */
   const versionOf = (slug: CheckoutLegalDocumentEnum, locale: string): string | undefined =>
-    reader(slug).data.value?.page?.contentHashes?.[locale]
+    (fresh.get(slug) ?? cached.get(slug)!.data.value)?.[locale]
+  /** Whether the shopper was shown a version of `slug`, read and held. */
+  const held = (slug: CheckoutLegalDocumentEnum): boolean =>
+    fresh.has(slug) || cached.get(slug)!.status.value === 'success'
 
-  // Texts whose version held here Django refused as no longer in force: read
-  // again before an order sends one.
+  // Texts whose version held here Django refused: read again before an
+  // order sends one.
   const stale = new Set<CheckoutLegalDocumentEnum>()
   // The texts that changed since the shopper was shown them, which the terms
   // notice links until the shopper submits the order again.
@@ -47,47 +73,42 @@ export function useCheckoutLegalTexts() {
   // A read past the cache in progress, which an order waits for.
   let reading: Promise<void> | null = null
 
-  /**
-   * Reads `documents` from Django past the route's cache (`?fresh=1`) into
-   * the key the legal routes read, so the version held is the one in force.
-   */
+  /** Reads `documents` from Django past the route's cache (`?fresh=1`). */
   const readFresh = (documents: readonly CheckoutLegalDocumentEnum[]): Promise<void> => {
-    const read = Promise.all(documents.map(slug =>
+    const pending = Promise.all(documents.map(slug =>
       $api<ContentPageResponse>(`/api/content-pages/${slug}`, {
         method: 'GET',
         query: { fresh: '1' },
       }),
     )).then((pages) => {
       documents.forEach((slug, index) => {
-        reader(slug).data.value = pages[index]!
+        fresh.set(slug, versionsOf(pages[index]!))
         stale.delete(slug)
       })
     }).finally(() => {
-      if (reading === read) reading = null
+      if (reading === pending) reading = null
     })
-    reading = read
-    return read
+    reading = pending
+    return pending
   }
 
   /**
    * The version of each text the order placed in `locale` sends.
    *
-   * A text with no version held in `locale` (its page not read, absent, or
-   * with no text in that language) or one Django refused is read again past
-   * the cache first; a failed read rejects, for the caller to tell. A text
-   * the shopper was shown in another version, or in no text in their
+   * A text with no version held in `locale` (its page not read yet, absent,
+   * or with no text in that language) or one Django refused is read again
+   * past the cache first; a failed read rejects, for the caller to tell. A
+   * text the shopper was shown in another version, or in no text in their
    * language, comes back `changed`.
    */
   const versionsFor = async (locale: string): Promise<ShownLegalTexts> => {
     await reading?.catch(() => undefined)
     const toRead = slugs.filter(slug => stale.has(slug) || !versionOf(slug, locale))
     if (toRead.length) {
-      // What the shopper was shown: a text whose page was read, in the
-      // version held (none when it had no text in their language). A page
-      // never read showed nothing the read could differ from.
-      const shown = new Map(toRead
-        .filter(slug => reader(slug).status.value === 'success')
-        .map(slug => [slug, versionOf(slug, locale)]))
+      // What the shopper was shown: a text whose versions were read, in the
+      // one held (none when it had no text in their language). One never
+      // read showed nothing the read could differ from.
+      const shown = new Map(toRead.filter(held).map(slug => [slug, versionOf(slug, locale)]))
       await readFresh(toRead)
       const missing = slugs.find(slug => !versionOf(slug, locale))
       if (missing) return { outcome: 'unavailable', document: missing }

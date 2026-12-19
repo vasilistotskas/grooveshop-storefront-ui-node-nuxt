@@ -38,7 +38,18 @@ export async function useLegalPage(routeName: LegalRouteName) {
   // 404s on its own data before the request comes back — caught by the
   // e2e render smoke, which is the only test that boots a real server.
   // Same shape as `await useBuilderPage('about')` in the brand page.
-  const { data, error } = await useLegalPageData(slug)
+  const { data, error } = await useApi<ContentPageResponse>(
+    `/api/content-pages/${slug}`,
+    {
+      key: `legal-page-${slug}`,
+      method: 'GET',
+      headers: useRequestHeaders(),
+      // The server route answers a missing page with `{ page: null }`
+      // rather than throwing, so absence is cached like any other
+      // response and only a real outage surfaces as `error`.
+      default: () => ({ page: null }),
+    },
+  )
 
   const page = computed(() => data.value?.page ?? null)
 
@@ -131,26 +142,4 @@ export async function useLegalPage(routeName: LegalRouteName) {
     isFallback,
     fallbackLanguageName,
   }
-}
-
-/**
- * The one reader of a legal page's `/api/content-pages/<slug>` under its
- * `legal-page-<slug>` key, so every reader passes the same options: the
- * legal route that shows the text and the checkout, which sends the
- * version of the terms and the privacy policy the links beside its order
- * button lead to (`useCheckoutLegalTexts`).
- */
-export function useLegalPageData(slug: string) {
-  return useApi<ContentPageResponse>(
-    `/api/content-pages/${slug}`,
-    {
-      key: `legal-page-${slug}`,
-      method: 'GET',
-      headers: useRequestHeaders(),
-      // The server route answers a missing page with `{ page: null }`
-      // rather than throwing, so absence is cached like any other
-      // response and only a real outage surfaces as `error`.
-      default: () => ({ page: null }),
-    },
-  )
 }

@@ -6,7 +6,8 @@ import { makeContentPage } from '~~/test/fixtures/contentPage'
 /**
  * The version of each checkout legal text an order names
  * (`legalDocuments`, django #1140): the terms of use and the privacy
- * policy, read through the `legal-page-<slug>` key the legal routes read.
+ * policy, their versions read in the browser under the checkout's own
+ * `checkout-legal-versions-<slug>` key.
  *
  * The route is the real `/api/content-pages/<slug>` contract
  * (`registerEndpoint`): `held` is what a cached read answers, `inForce`
@@ -18,7 +19,7 @@ const NEW = 'c'.repeat(64)
 const PRIVACY = 'b'.repeat(64)
 const PRIVACY_EN = 'd'.repeat(64)
 
-type Answer = ContentPageResponse | 'fails'
+type Answer = ContentPageResponse | Promise<ContentPageResponse> | 'fails'
 
 const legalPage = (slug: CheckoutLegalDocumentEnum, contentHashes: Record<string, string>): ContentPageResponse => ({
   page: makeContentPage({ id: slug === 'terms' ? 1 : 2, slug, contentHashes }),
@@ -38,8 +39,10 @@ for (const slug of ['terms', 'privacy'] as const) {
   })
 }
 
-/** The composable in a component, once each text's first read settled. */
-async function legalTexts() {
+const KEY = (slug: CheckoutLegalDocumentEnum) => `checkout-legal-versions-${slug}`
+
+/** The composable in a component, its first reads still in flight. */
+async function mountLegalTexts() {
   let texts!: ReturnType<typeof useCheckoutLegalTexts>
   await mountSuspended(defineComponent({
     setup() {
@@ -47,16 +50,27 @@ async function legalTexts() {
       return () => null
     },
   }), { route: false })
+  return texts
+}
+
+/** Waits until each text's first read settled. */
+async function settled(...slugs: CheckoutLegalDocumentEnum[]) {
   await vi.waitFor(() => {
-    for (const slug of ['terms', 'privacy']) {
-      expect(['success', 'error']).toContain(useNuxtApp()._asyncData[`legal-page-${slug}`]?.status.value)
+    for (const slug of slugs) {
+      expect(['success', 'error']).toContain(useNuxtApp()._asyncData[KEY(slug)]?.status.value)
     }
   })
+}
+
+/** The composable in a component, once each text's first read settled. */
+async function legalTexts() {
+  const texts = await mountLegalTexts()
+  await settled('terms', 'privacy')
   return texts
 }
 
 beforeEach(() => {
-  clearNuxtData(key => key.startsWith('legal-page-'))
+  clearNuxtData(key => key.startsWith('checkout-legal-versions-'))
   held.terms = legalPage('terms', { el: OLD, en: OLD })
   held.privacy = legalPage('privacy', { el: PRIVACY, en: PRIVACY_EN })
   inForce.terms = legalPage('terms', { el: OLD, en: OLD })
@@ -177,11 +191,40 @@ describe('useCheckoutLegalTexts', () => {
     })
   })
 
-  it('reads the legal routes\' own key, so the version held is the one their links show', async () => {
-    inForce.terms = legalPage('terms', { el: NEW })
-    const texts = await legalTexts()
-    await texts.refusedAsChanged(['terms'])
+  // The checkout's payload carries no legal text: the versions alone, read
+  // in the browser (`server: false`), so its server render waits for
+  // neither page.
+  it('holds the versions of each text alone, not the page they came with', async () => {
+    await legalTexts()
 
-    expect(useNuxtData<ContentPageResponse>('legal-page-terms').data.value).toEqual(inForce.terms)
+    expect(useNuxtData(KEY('terms')).data.value).toEqual({ el: OLD, en: OLD })
+    expect(useNuxtData(KEY('privacy')).data.value).toEqual({ el: PRIVACY, en: PRIVACY_EN })
+  })
+
+  // A submit while the first read is still in flight reads the text past the
+  // cache; the first read, settling after it with the older version, must
+  // not replace the version the order sends next.
+  it('keeps the version read past the cache over a first read that settles after it', async () => {
+    let settle!: (page: ContentPageResponse) => void
+    held.terms = new Promise<ContentPageResponse>((resolve) => {
+      settle = resolve
+    })
+    inForce.terms = legalPage('terms', { el: NEW })
+    const texts = await mountLegalTexts()
+    await settled('privacy')
+
+    expect(await texts.versionsFor('el')).toEqual({
+      outcome: 'shown',
+      documents: [{ slug: 'terms', contentHash: NEW }, { slug: 'privacy', contentHash: PRIVACY }],
+    })
+
+    settle(legalPage('terms', { el: OLD }))
+    await settled('terms')
+
+    expect(await texts.versionsFor('el')).toEqual({
+      outcome: 'shown',
+      documents: [{ slug: 'terms', contentHash: NEW }, { slug: 'privacy', contentHash: PRIVACY }],
+    })
+    expect(freshReads).toEqual(['terms'])
   })
 })
