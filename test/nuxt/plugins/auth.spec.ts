@@ -267,6 +267,18 @@ describe('auth plugin', () => {
       expect(useNuxtData('account-quick-menu-summary').data.value).toBeUndefined()
     })
 
+    it('forgets the loyalty balance and history, which were the signed-out shopper\'s', async () => {
+      useNuxtData('loyalty-summary').data.value = { pointsBalance: 120 }
+      useNuxtData('loyalty-transactions').data.value = { count: 1, results: [] }
+      const change = await install()
+      await change(SIGNED_IN)
+
+      await change(SESSION_GONE, true)
+
+      expect(useNuxtData('loyalty-summary').data.value).toBeUndefined()
+      expect(useNuxtData('loyalty-transactions').data.value).toBeUndefined()
+    })
+
     it('tells the visitor when the server ended the session', async () => {
       const change = await install()
       await change(SIGNED_IN)
