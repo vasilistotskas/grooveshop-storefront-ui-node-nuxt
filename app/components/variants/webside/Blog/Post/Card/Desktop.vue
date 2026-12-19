@@ -143,7 +143,11 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
           />
         </h2>
       </div>
-      <div class="flex justify-end gap-6 pt-5">
+      <!-- As tall with counts as without: a count under an icon makes its
+           button 52px (the icon's 24px, the 4px gap, the count's 24px line),
+           and the row keeps that room on its content box for a post without
+           counts too, so the loading block (`Skeleton.vue`) can reserve it. -->
+      <div class="box-content flex min-h-13 justify-end gap-6 pt-5">
         <WebsideButtonBlogPostLike
           :blog-post-id="post.id"
           :likes-count="localLikesCount"

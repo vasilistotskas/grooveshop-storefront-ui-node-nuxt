@@ -143,7 +143,7 @@ describe('webside blog list skeletons', () => {
  * The desktop skeleton is the desktop card's own layout, so what the card
  * reserves under its picture is the same numbers on both: the gap between the
  * picture and the body, the body's padding and gap, the title's `h-20` and
- * the buttons' `pt-5`.
+ * the row of buttons' `pt-5` and `min-h-13`.
  */
 describe('webside desktop blog card / skeleton parity', () => {
   const DESKTOP = resolve(WEBSIDE_DESIGN, 'Blog/Post/Card/Desktop.vue')
@@ -163,7 +163,7 @@ describe('webside desktop blog card / skeleton parity', () => {
     ['the gap between the picture and the body', /^gap-6$/],
     ['the body padding and its gap', /^(p-4|gap-2)$/],
     ['the title row', /^h-20$/],
-    ['the row of buttons', /^pt-5$/],
+    ['the row of buttons', /^(pt-5|min-h-\d+|box-content)$/],
   ])('reserves %s alike', (_, wanted) => {
     const card = spacing(DESKTOP, wanted)
     expect(card.length).toBeGreaterThan(0)

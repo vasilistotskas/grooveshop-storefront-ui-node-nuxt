@@ -57,4 +57,24 @@ describe('webside blog card skeleton', () => {
     expect(skeleton.find('.pt-5').exists()).toBe(true)
     expect(skeleton.html()).not.toMatch(/\bh-\[\d+px\]/)
   })
+
+  // A post with likes or comments draws each count under its icon: the
+  // icon's 24px, the 4px gap and the count's 24px line, 52px where an icon
+  // alone is 24px. The card's row of buttons is that tall without counts
+  // too (`min-h-13` on its content box, `pt-5` above it), and the block
+  // reserves the same, so the list keeps its height whatever the posts'
+  // counts. The classes are the contract here: happy-dom lays nothing out.
+  it.each([
+    ['without counts', { likesCount: 0, commentsCount: 0 }],
+    ['with counts', { likesCount: 3, commentsCount: 2 }],
+  ])('on a desktop reserves the row of buttons a post with counts needs, %s', async (_case, counts) => {
+    const card = await mountSuspended(Desktop, { route: false, props: { post: makeBlogPost({ ...post, ...counts }) } })
+    const skeleton = await mountSuspended(Skeleton, { route: false })
+    const reserved = (classes: Iterable<string>) => [...classes].filter(token => /^(pt-|h-|min-h-|box-)/.test(token)).sort()
+
+    const row = card.get('a[href$="#blog-post-comments"]').element.parentElement!
+
+    expect(reserved(row.classList)).toEqual(['box-content', 'min-h-13', 'pt-5'])
+    expect(reserved(skeleton.get('.pt-5').classes())).toEqual(reserved(row.classList))
+  })
 })
