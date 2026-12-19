@@ -144,7 +144,7 @@ watch(open, (value) => {
         <WithdrawalFlow
           v-if="eligibility"
           v-model:busy="busy"
-          :owner="{ orderId: order.id, eligibility }"
+          :owner="{ orderId: order.id, email: order.email, eligibility }"
         />
       </template>
     </UModal>

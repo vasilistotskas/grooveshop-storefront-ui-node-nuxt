@@ -140,6 +140,21 @@ describe('the default design controls are 44px targets on a phone', () => {
     expect(source).not.toContain(':label="triggerLabel"')
   })
 
+  // The browser is the real check (2026-12-19, 320px): Back and the payment step's order button
+  // ("Πληρωμή" with the amount, a lock) are 120px and 242px, 12px apart, and neither shrinks, so
+  // the one-line row was wider than the 288px column and the page scrolled sideways. The row
+  // wraps instead: Back goes above the button, which then fills the line.
+  it('Storefront/Checkout.vue wraps the button row that holds Back and the order button on a phone', () => {
+    const rows: ElementNode[] = []
+    walkElements(sfcTemplate(resolve(COMPONENTS, 'Storefront/Checkout.vue')), (node, ancestors) => {
+      const parent = ancestors.at(-1)
+      if (node.tag === 'UButton' && node.props.some(prop => prop.loc.source === 'data-testid="checkout-cta"') && parent) rows.push(parent)
+    })
+
+    expect(rows, 'the order button sits in one row').toHaveLength(1)
+    expect(classesOf(rows[0]!).split(' ')).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'justify-between']))
+  })
+
   it('Cart/ItemCard.vue lets the stepper, not the 44px button, give way at the narrowest drawer', () => {
     const source = flat('Cart/ItemCard.vue')
 

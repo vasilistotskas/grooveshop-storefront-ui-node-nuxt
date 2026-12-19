@@ -42101,6 +42101,9 @@ components:
       description: |-
         The detail tier: every translated field, the body and the SEO
         copy included.
+
+        A legal page's body is served with its generated blocks filled in
+        with the store's facts of now (``page_config.legal_disclosures``).
       properties:
         id:
           type: integer
@@ -52992,6 +52995,9 @@ components:
           items:
             type: string
           description: The MIME types the contact form accepts.
+        withdrawalPeriodDays:
+          type: integer
+          description: 'Οι ημέρες που έχει ο πελάτης για να υπαναχωρήσει από παραγγελία που υποβάλλεται τώρα: οι 14 ημέρες του νόμου ή το μεγαλύτερο διάστημα επιστροφών του καταστήματος. Είναι η προθεσμία που καταγράφει κάθε παραγγελία όταν υποβάλλεται.'
       required:
         - announcementBar
         - authPanel
@@ -53001,6 +53007,7 @@ components:
         - settings
         - storeOffices
         - values
+        - withdrawalPeriodDays
     PublicValues:
       type: object
       properties:

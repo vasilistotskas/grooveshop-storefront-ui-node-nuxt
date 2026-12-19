@@ -101,6 +101,17 @@ describe('Cookie/Modal', () => {
       expect(dialog()!.textContent).toContain('IDs: "i18n_redirected", "ncc_c", "ncc_e", "ncc_s"')
     })
 
+    // HDPA 1/2020 §Γ7: no answer is drawn heavier than another.
+    it('draws decline all, accept all and save with the same colour and variant', async () => {
+      consentGiven(NECESSARY)
+      await openModal()
+
+      const weight = (label: string) => button(label)!.className.split(/\s+/).filter(Boolean).sort()
+      expect(weight(COPY.acceptAll)).toEqual(weight(COPY.declineAll))
+      expect(weight(COPY.save)).toEqual(weight(COPY.declineAll))
+      expect(weight(COPY.declineAll)).toContain('ring-inset')
+    })
+
     it('starts from the consent already given', async () => {
       consentGiven([...NECESSARY, 'analytics_storage'])
 

@@ -57,20 +57,29 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Legal page titles',
   },
   {
-    // The checkout's final button (`checkout/*.json`): EU law (Directive
-    // 2011/83 art. 8(2), CJEU C-249/21) requires its own words to say the
-    // order means paying, so a store may not reword it.
+    // The checkout's final button and the total stated beside it
+    // (`checkout/*.json`): EU law (Directive 2011/83 art. 8(2), CJEU
+    // C-249/21) requires its own words to say the order means paying, and
+    // the amount to be shown next to it, so a store may not reword them.
     namespace: GLOBAL,
-    key: /^(?:place_order|pay)$/,
+    key: /^(?:place_order|pay|total_to_pay)$/,
     reason: 'Order button wording (EU law)',
   },
   {
     // The withdrawal function's words (`withdrawal.*`): the entry and the
     // confirm button's labels are the law's (Directive 2011/83 art. 11a),
-    // and the sentence beside the order button is the pre-contract
-    // information on where the function is (art. 6(1)(h)).
+    // and the sentences beside the order button are the pre-contract
+    // information on the period, who pays the return and where the function
+    // is (art. 6(1)(h) and (i)).
     namespace: GLOBAL,
-    key: /^withdrawal\.(?:entry|confirm|notice(?:_no_accounts)?)$/,
+    key: /^withdrawal\.(?:entry|confirm|period|return_fees_(?:customer|free)|notice(?:_no_accounts)?)$/,
+    reason: 'Withdrawal function wording (EU law)',
+  },
+  {
+    // The withdrawal confirmation's sentence naming the address the
+    // acknowledgement of receipt goes to (ν. 2251/1994 art. 3ζα(2)(γ)).
+    namespace: component('Withdrawal/Confirm'),
+    key: /^acknowledgement$/,
     reason: 'Withdrawal function wording (EU law)',
   },
   {

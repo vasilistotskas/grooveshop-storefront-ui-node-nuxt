@@ -6,6 +6,8 @@
  */
 defineProps<{
   orderId: number
+  /** Where the acknowledgement of receipt will be sent. */
+  email: string
   details: WithdrawalDetails
   pending: boolean
 }>()
@@ -64,7 +66,7 @@ const { $i18n } = useNuxtApp()
       </div>
     </dl>
     <p class="text-sm text-muted">
-      {{ t('acknowledgement') }}
+      {{ t('acknowledgement', { email }) }}
     </p>
     <div
       class="
@@ -99,13 +101,13 @@ el:
   full_name: Ονοματεπώνυμο
   items: Προϊόντα
   reason: Αιτία
-  acknowledgement: Θα σου στείλουμε επιβεβαίωση με email στη διεύθυνση της παραγγελίας.
+  acknowledgement: Θα σας στείλουμε βεβαίωση παραλαβής στο {email}.
   back: Πίσω
 en:
   order: Order
   full_name: Full name
   items: Items
   reason: Reason
-  acknowledgement: We will email a confirmation to the order's address.
+  acknowledgement: We will send an acknowledgment of receipt to {email}.
   back: Back
 </i18n>

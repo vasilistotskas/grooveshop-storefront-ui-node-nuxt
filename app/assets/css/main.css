@@ -8,6 +8,10 @@
   color: var(--ui-secondary-text);
 }
 
+/* A screen too short for a card of text and answers: a phone on its side.
+   `short:` tightens the cookie banners there, so the text keeps a window. */
+@custom-variant short (@media (max-height: 30rem));
+
 @theme {
   --container-main: 74.625rem;
   --container-8xl: 90rem;

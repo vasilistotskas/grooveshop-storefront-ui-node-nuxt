@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { computed } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import AuthSplit from '~/layouts/auth-split.vue'
 import { setTenant } from '~~/test/helpers/tenant'
@@ -89,6 +90,34 @@ describe('layouts/auth-split', () => {
       expect(aside(wrapper).findComponent({ name: 'ImgWithFallback' }).exists()).toBe(false)
       expect(aside(wrapper).text()).toContain('Μόνο λόγια')
     })
+  })
+})
+
+describe('layouts/auth-split cookie settings', () => {
+  const NO_SERVICE = { gaTrackingId: '', googleAdsConversionId: '', metaPixelId: '', tiktokPixelId: '', openaiPixelId: '', clarityProjectId: '' }
+
+  // The banner says the choice can be withdrawn from the bottom of every
+  // page; this layout has no site footer.
+  it('keeps the way back into the cookie choices under the form, for a store with an optional service', async () => {
+    setTenant({ ...NO_SERVICE, metaPixelId: '123456789' })
+    useCookieControl().isModalActive.value = false
+
+    const wrapper = await mountLayout()
+    await flushPromises()
+
+    const button = wrapper.get('footer button')
+    expect(button.text()).toBe('Ρυθμίσεις cookies')
+    await button.trigger('click')
+    expect(useCookieControl().isModalActive.value).toBe(true)
+  })
+
+  it('draws none for a store with no optional service', async () => {
+    setTenant(NO_SERVICE)
+
+    const wrapper = await mountLayout()
+    await flushPromises()
+
+    expect(wrapper.find('footer button').exists()).toBe(false)
   })
 })
 

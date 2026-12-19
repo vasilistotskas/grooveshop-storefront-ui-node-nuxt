@@ -4,8 +4,9 @@
  *
  * Desk: the store's ink panel on the left — logo at the top, its name
  * and its line at the foot — and the form centred on the warm ground on
- * the right; no header, footer or assistant. Phone: a slim bar with a
- * way back and the logo, then the form; no footer or tab bar.
+ * the right; no header, site footer or assistant. Phone: a slim bar with a
+ * way back and the logo, then the form; no site footer or tab bar. Both
+ * keep the cookie settings under the form.
  *
  * Chosen per request by `middleware/design-layout.global.ts`, never by
  * a page file: a store with its own design keeps its layout.
@@ -140,15 +141,28 @@ function goBack() {
       </div>
     </aside>
 
-    <main
-      id="main-content"
-      class="
-        flex flex-1 justify-center bg-muted px-4 pt-7 pb-12
-        lg:items-center lg:px-12 lg:py-16
-      "
-    >
-      <slot />
-    </main>
+    <div class="flex flex-1 flex-col bg-muted">
+      <main
+        id="main-content"
+        class="
+          flex flex-1 justify-center px-4 pt-7 pb-12
+          lg:items-center lg:px-12 lg:py-16
+        "
+      >
+        <slot />
+      </main>
+      <!-- No site footer here: the cookie settings, which the banner says are
+           at the bottom of every page, sit under the form. -->
+      <footer class="flex justify-center px-4">
+        <CookieSettingsButton
+          class="
+            mb-6 flex min-h-11 items-center text-sm text-muted underline
+            underline-offset-4
+            hover:text-default
+          "
+        />
+      </footer>
+    </div>
   </div>
 </template>
 

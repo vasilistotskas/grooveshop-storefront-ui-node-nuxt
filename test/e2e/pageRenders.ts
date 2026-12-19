@@ -324,6 +324,7 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
       businessHours: null,
       contactAttachmentsTypes: [],
       values: makePublicValues(),
+      withdrawalPeriodDays: 14,
     })
     return
   }

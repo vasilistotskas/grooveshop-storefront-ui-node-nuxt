@@ -1209,6 +1209,9 @@ export const zContentPage = z.object({
 /**
  * The detail tier: every translated field, the body and the SEO
  * copy included.
+ *
+ * A legal page's body is served with its generated blocks filled in
+ * with the store's facts of now (``page_config.legal_disclosures``).
  */
 export const zContentPageDetail = z.object({
   id: z.int().readonly(),
@@ -7665,6 +7668,7 @@ export const zPublicSettings = z.object({
   businessHours: zBusinessHours.nullable(),
   values: zPublicValues,
   contactAttachmentsTypes: z.array(z.string()),
+  withdrawalPeriodDays: z.int(),
 })
 
 export const zWhatsNewSummary = z.object({
@@ -8059,6 +8063,9 @@ export const zContentPageWritable = z.object({
 /**
  * The detail tier: every translated field, the body and the SEO
  * copy included.
+ *
+ * A legal page's body is served with its generated blocks filled in
+ * with the store's facts of now (``page_config.legal_disclosures``).
  */
 export const zContentPageDetailWritable = z.object({
   slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),

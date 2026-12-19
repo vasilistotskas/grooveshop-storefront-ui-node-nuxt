@@ -310,32 +310,47 @@ useSeoMeta({
             </template>
           </NuxtErrorBoundary>
 
+          <!-- Below `lg` the summary with the total sits after the button, so
+               the total is stated here, above it (art. 8(2) of Directive
+               2011/83/EU). From `lg` the sticky summary sits beside it. -->
           <div
             v-if="showNavigation"
-            class="flex items-center justify-between gap-3"
+            class="flex flex-col gap-3"
           >
-            <UButton
-              v-if="currentStep > 0"
-              :label="t('back')"
-              icon="i-lucide-chevron-left"
-              color="neutral"
-              variant="ghost"
-              size="lg"
-              @click="prevStep"
-            />
-            <span v-else />
-            <UButton
-              :label="ctaLabel"
-              :icon="currentStep === 2 ? 'i-lucide-lock' : undefined"
-              :trailing-icon="currentStep === 2 ? undefined : 'i-lucide-arrow-right'"
-              :color="currentStep === 2 ? 'secondary' : 'neutral'"
-              :loading="isSubmitting || (currentStep === 2 && quotePending)"
-              :disabled="currentStep === 2 && (!formState.payWay || !quoteAccepted)"
-              size="xl"
-              data-testid="checkout-cta"
-              class="max-sm:flex-1 max-sm:justify-center"
-              @click="onCta"
-            />
+            <p
+              v-if="currentStep === 2 && quote?.amountDue != null"
+              data-testid="checkout-total-to-pay"
+              class="
+                text-end text-sm text-toned
+                lg:hidden
+              "
+            >
+              {{ t('total_to_pay', { total: n(quote.amountDue, 'currency') }) }}
+            </p>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <UButton
+                v-if="currentStep > 0"
+                :label="t('back')"
+                icon="i-lucide-chevron-left"
+                color="neutral"
+                variant="ghost"
+                size="lg"
+                @click="prevStep"
+              />
+              <span v-else />
+              <UButton
+                :label="ctaLabel"
+                :icon="currentStep === 2 ? 'i-lucide-lock' : undefined"
+                :trailing-icon="currentStep === 2 ? undefined : 'i-lucide-arrow-right'"
+                :color="currentStep === 2 ? 'secondary' : 'neutral'"
+                :loading="isSubmitting || (currentStep === 2 && quotePending)"
+                :disabled="currentStep === 2 && (!formState.payWay || !quoteAccepted)"
+                size="xl"
+                data-testid="checkout-cta"
+                class="max-sm:flex-1 max-sm:justify-center"
+                @click="onCta"
+              />
+            </div>
           </div>
           <!-- The order waits for a total to accept: why there is none. -->
           <p

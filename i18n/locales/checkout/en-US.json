@@ -11,6 +11,7 @@
   "validation_error": "Validation error",
   "back": "Back",
   "place_order": "Buy now",
+  "total_to_pay": "Total to pay: {total} (incl. VAT, shipping and any cash-on-delivery fee)",
   "complete_payment": "Complete Payment",
   "order_created_complete_payment": "Your order has been created. Complete the payment to finalise it.",
   "order_created_payment_required": "Order created",

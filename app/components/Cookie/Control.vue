@@ -176,24 +176,28 @@ defineExpose({
       <div
         v-if="tenantStore.hasOptionalServices && !isConsentGiven && !moduleOptions.isModalForced"
         class="
-          fixed inset-x-0 bottom-(--dock-stack) z-50 mx-auto
+          fixed inset-x-0 bottom-(--dock-stack) z-50 mx-auto flex
           max-h-[calc(100dvh-var(--dock-stack)-var(--dock-gap))] max-w-sm
-          overflow-y-auto rounded-md border border-primary-200 bg-primary-50 p-4
+          flex-col rounded-md border border-primary-200 bg-primary-50 p-4
           text-primary-600 shadow-xl
           sm:max-w-xl
           md:px-6
           lg:max-w-4xl
           dark:border-primary-700 dark:bg-primary-800 dark:text-primary-100
+          short:p-2
         "
       >
         <div
           class="
-            flex flex-col items-center justify-between text-xs text-primary-700
+            flex min-h-0 flex-col items-center justify-between text-xs
+            text-primary-700
             lg:flex-row
             dark:text-primary-100
           "
         >
-          <div>
+          <!-- The text scrolls when a short screen cannot hold it, so the
+               answers below stay on screen and every word stays reachable. -->
+          <div class="max-lg:min-h-0 max-lg:overflow-y-auto">
             <slot name="bar">
               <h2
                 class="mb-1 font-semibold"
@@ -215,7 +219,7 @@ defineExpose({
                and stack its buttons. -->
           <div
             class="
-              mt-4 ml-auto flex items-center gap-2
+              mt-4 ml-auto flex shrink-0 items-center gap-2
               max-md:flex-wrap max-md:justify-end
               md:flex-row-reverse md:space-y-0
               lg:mt-0
@@ -224,8 +228,8 @@ defineExpose({
             <UButton
               type="button"
               :label="t('manage_cookies')"
-              color="secondary"
-              variant="solid"
+              color="neutral"
+              variant="outline"
               size="lg"
               @click="() => { isModalActive = true }"
             />
@@ -258,14 +262,14 @@ defineExpose({
 el:
   accept: Αποδοχή
   banner:
-    description: "Χρησιμοποιούμε cookies και παρόμοιες τεχνολογίες για να εξατομικεύσουμε το περιεχόμενο και να προσφέρουμε καλύτερη εμπειρία. Μπορείς να επιλέξεις την προσαρμογή τους κάνοντας κλικ στο κουμπί προσαρμογής. Υπηρεσίες που χρησιμοποιούμε με τη συγκατάθεσή σας: {services}."
+    description: "Χρησιμοποιούμε τα απαραίτητα cookies για να λειτουργεί το κατάστημα. Αν συμφωνείς, χρησιμοποιούμε και cookies και παρόμοιες τεχνολογίες για στατιστικά και για τη μέτρηση και εξατομίκευση διαφημίσεων, μέσω τρίτων παρόχων ({services}), ορισμένοι από τους οποίους διαβιβάζουν δεδομένα εκτός ΕΕ. Μπορείς να αλλάξεις ή να ανακαλέσεις την επιλογή σου οποτεδήποτε από το κάτω μέρος κάθε σελίδας."
     title: "\U0001F36A Γεια. Αυτός ο ιστότοπος χρησιμοποιεί Cookies \U0001F36A"
   decline: Απόρριψη
   manage_cookies: Ρυθμίσεις cookies
 en:
   accept: Accept
   banner:
-    description: "We use cookies and similar technologies to personalise content and offer a better experience. You can customise them by clicking the customise button. Services we use with your consent: {services}."
+    description: "We use necessary cookies to run the shop. If you agree, we also use cookies and similar technologies for analytics and to measure and personalise ads, through third-party providers ({services}), some of which transfer data outside the EU. You can change or withdraw your choice at any time from the bottom of every page."
     title: "\U0001F36A Hi. This site uses cookies \U0001F36A"
   decline: Decline
   manage_cookies: Cookie settings

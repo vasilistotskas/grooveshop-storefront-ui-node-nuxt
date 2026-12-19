@@ -58,6 +58,41 @@ describe('Chrome/CookieConsent', () => {
     expect(wrapper.find('a').attributes('href')).toBe('/cookies-policy')
   })
 
+  it('says the cookies and similar technologies are for analytics and ads, through third parties that transfer data outside the EU, and that the choice can be withdrawn', async () => {
+    setTenant({ gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: '123', tiktokPixelId: '', openaiPixelId: '' })
+
+    const wrapper = await mountBanner()
+
+    expect(wrapper.find('p').text()).toContain('Χρησιμοποιούμε τα απαραίτητα cookies για να λειτουργεί το κατάστημα. Αν συμφωνείς, χρησιμοποιούμε και cookies και παρόμοιες τεχνολογίες για στατιστικά και για τη μέτρηση και εξατομίκευση διαφημίσεων, μέσω τρίτων παρόχων (Google Analytics, Meta), ορισμένοι από τους οποίους διαβιβάζουν δεδομένα εκτός ΕΕ. Μπορείς να αλλάξεις ή να ανακαλέσεις την επιλογή σου οποτεδήποτε από το κάτω μέρος κάθε σελίδας.')
+  })
+
+  // HDPA 1/2020 §Γ7: refusing is as easy to see as accepting.
+  it('draws "necessary only" and "accept all" with the same colour and variant', async () => {
+    const wrapper = await mountBanner()
+
+    const weight = (key: string) => button(wrapper, key)!.classes().filter(name => name !== 'flex-auto' && name !== 'justify-center').sort()
+    expect(weight('necessary_only')).toEqual(weight('accept_all'))
+    expect(weight('necessary_only')).toContain('ring-inset')
+    expect(weight('necessary_only')).not.toContain('bg-primary')
+  })
+
+  // On a short screen the longer text must not push the title off it, or
+  // the buttons with it: the text scrolls inside the card, the answers stay.
+  // jsdom has no layout, so the classes are the contract.
+  it('scrolls its title and text and keeps the buttons outside the scrolling part', async () => {
+    const wrapper = await mountBanner()
+
+    const card = wrapper.get('section')
+    expect(card.classes()).toContain('flex-col')
+    expect(card.classes().some(name => name.startsWith('max-h-'))).toBe(true)
+    expect(card.classes()).not.toContain('overflow-y-auto')
+    const scroller = wrapper.get('h2').element.parentElement!.parentElement!
+    expect(scroller.classList).toContain('overflow-y-auto')
+    for (const key of ['necessary_only', 'accept_all', 'customise'])
+      expect(scroller.contains(button(wrapper, key)!.element)).toBe(false)
+    expect(button(wrapper, 'accept_all')!.element.parentElement!.classList).toContain('shrink-0')
+  })
+
   it('names only the services this store has switched on', async () => {
     setTenant({ gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: '', tiktokPixelId: 'T-1', openaiPixelId: 'O-1' })
 

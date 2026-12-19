@@ -53,12 +53,31 @@ describe('Cookie/Control', () => {
   })
   afterEach(resetConsent)
 
+  // HDPA 1/2020 §Γ7: no answer is drawn heavier than another.
+  it('draws the settings, accept and decline buttons with the same colour and variant', async () => {
+    const wrapper = await mountBanner()
+
+    const weight = (label: string) => button(wrapper, label)!.classes().sort()
+    expect(weight(COPY.accept)).toEqual(weight(COPY.decline))
+    expect(weight(COPY.settings)).toEqual(weight(COPY.decline))
+    expect(weight(COPY.decline)).toContain('ring-inset')
+    expect(weight(COPY.decline)).not.toContain('bg-secondary')
+  })
+
   it('names the services the consent is for', async () => {
     setTenant({ gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: '', tiktokPixelId: '', openaiPixelId: '', clarityProjectId: 'c' })
 
     const wrapper = await mountBanner()
 
     expect(wrapper.text()).toContain('Google Analytics, Microsoft Clarity')
+  })
+
+  it('says the cookies and similar technologies are for analytics and ads, through third parties that transfer data outside the EU, and that the choice can be withdrawn', async () => {
+    setTenant({ gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: '1', tiktokPixelId: '', openaiPixelId: '', clarityProjectId: '' })
+
+    const wrapper = await mountBanner()
+
+    expect(wrapper.text()).toContain('Χρησιμοποιούμε τα απαραίτητα cookies για να λειτουργεί το κατάστημα. Αν συμφωνείς, χρησιμοποιούμε και cookies και παρόμοιες τεχνολογίες για στατιστικά και για τη μέτρηση και εξατομίκευση διαφημίσεων, μέσω τρίτων παρόχων (Google Analytics, Meta), ορισμένοι από τους οποίους διαβιβάζουν δεδομένα εκτός ΕΕ. Μπορείς να αλλάξεις ή να ανακαλέσεις την επιλογή σου οποτεδήποτε από το κάτω μέρος κάθε σελίδας.')
   })
 
   it('names only the services the store uses, in the page\'s language', async () => {
@@ -69,7 +88,7 @@ describe('Cookie/Control', () => {
     try {
       const text = (await mountBanner()).text()
 
-      expect(text).toContain('Services we use with your consent: Meta.')
+      expect(text).toContain('through third-party providers (Meta), some of which transfer data outside the EU.')
       expect(text).not.toContain('Google')
       expect(text).not.toContain('Clarity')
     }
@@ -140,6 +159,23 @@ describe('Cookie/Control', () => {
     const row = button(wrapper, COPY.decline)!.element.parentElement!
     expect(row.classList).toContain('max-md:flex-wrap')
     expect(row.classList).not.toContain('flex-wrap')
+  })
+
+  // On a short screen the longer text must not push the title off it, or
+  // the buttons with it: the text scrolls inside the card, the answers stay.
+  // jsdom has no layout, so the classes are the contract.
+  it('scrolls its text and keeps the buttons outside the scrolling part', async () => {
+    const wrapper = await mountBanner()
+
+    const card = wrapper.get('aside > div')
+    expect(card.classes()).toContain('flex')
+    expect(card.classes()).toContain('flex-col')
+    expect(card.classes().some(name => name.startsWith('max-h-'))).toBe(true)
+    expect(card.classes()).not.toContain('overflow-y-auto')
+    const scroller = wrapper.get('h2').element.parentElement!
+    expect(scroller.classList).toContain('max-lg:overflow-y-auto')
+    expect(scroller.contains(button(wrapper, COPY.decline)!.element)).toBe(false)
+    expect(button(wrapper, COPY.decline)!.element.parentElement!.classList).toContain('shrink-0')
   })
 
   it('does not ask again once the visitor has decided', async () => {

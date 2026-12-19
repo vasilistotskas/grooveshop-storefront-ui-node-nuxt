@@ -3426,6 +3426,9 @@ export type ContentPage = {
 /**
  * The detail tier: every translated field, the body and the SEO
  * copy included.
+ *
+ * A legal page's body is served with its generated blocks filled in
+ * with the store's facts of now (``page_config.legal_disclosures``).
  */
 export type ContentPageDetail = {
   readonly id: number
@@ -9588,6 +9591,10 @@ export type PublicSettings = {
      * The MIME types the contact form accepts.
      */
   contactAttachmentsTypes: Array<string>
+  /**
+     * Οι ημέρες που έχει ο πελάτης για να υπαναχωρήσει από παραγγελία που υποβάλλεται τώρα: οι 14 ημέρες του νόμου ή το μεγαλύτερο διάστημα επιστροφών του καταστήματος. Είναι η προθεσμία που καταγράφει κάθε παραγγελία όταν υποβάλλεται.
+     */
+  withdrawalPeriodDays: number
 }
 
 export type PublicValues = {
@@ -12948,6 +12955,9 @@ export type ContentPageWritable = {
 /**
  * The detail tier: every translated field, the body and the SEO
  * copy included.
+ *
+ * A legal page's body is served with its generated blocks filled in
+ * with the store's facts of now (``page_config.legal_disclosures``).
  */
 export type ContentPageDetailWritable = {
   slug: string
