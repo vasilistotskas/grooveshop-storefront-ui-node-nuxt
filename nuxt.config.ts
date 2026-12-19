@@ -1217,11 +1217,13 @@ export default defineNuxtConfig({
   // every crawler — they're behind auth and have no value to indexers.
   //
   // ``/api/`` is disallowed on purpose (storefront #700). Every public page
-  // is server-rendered, so a rendering crawler needs none of the Nuxt
-  // server's JSON routes: the first-party `/api` calls a page makes after
-  // hydration are session, cart, consent and analytics requests, and the
-  // visitor-specific data behind them. A crawler that fetched them would
-  // start cart sessions and spend crawl budget on non-content.
+  // is server-rendered at its own address, and the store's sitemap lists its
+  // posts, categories and products, so a rendering crawler needs none of the
+  // Nuxt server's JSON routes. What a page asks `/api` for after hydration is
+  // either the visitor's own (session, cart, consent, analytics) or more of
+  // what those pages already serve (a blog band's next posts, each on its own
+  // post page). A crawler that fetched them would start cart sessions and
+  // spend crawl budget on copies of content it can read elsewhere.
   // @nuxtjs/robots warns about an `/api` or `/api/` disallow and has no
   // option to turn the check off; it compares the two literal strings. The
   // wildcard form below is the same rule (RFC 9309 matches by prefix, so
