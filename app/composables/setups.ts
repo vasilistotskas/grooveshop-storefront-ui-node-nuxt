@@ -632,7 +632,7 @@ export function setupCookieConsentTracking() {
   const { isConsentGiven, cookiesEnabledIds, moduleOptions } = useCookieControl()
   const tenantStore = useTenantStore()
 
-  // Neither design's banner is drawn for a store with no optional service,
+  // The banner is not drawn for a store with no optional service,
   // so there is no impression to count.
   const bannerDrawn = () => tenantStore.hasOptionalServices
 

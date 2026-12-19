@@ -34,9 +34,10 @@ const { locales, locale } = useI18n()
 const tenantStore = useTenantStore()
 const { ogImageUrl } = useTenantBranding()
 
-// The consent banner and its preferences, per tenant like the rest of
-// the chrome (app/utils/variantRegistry.ts). Mounted here rather than in
-// a layout so every layout — checkout and auth included — asks.
+// The consent banner and its preferences: one for every design (the
+// `cookie_consent` slot of app/utils/variantRegistry.ts has no variant).
+// Mounted here rather than in a layout so every layout — checkout and
+// auth included — asks.
 const cookieConsent = computed(() =>
   resolveChrome('cookie_consent', tenantStore.schemaName),
 )
