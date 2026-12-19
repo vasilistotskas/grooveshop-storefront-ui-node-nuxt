@@ -39,7 +39,7 @@ Live demo store: <https://demo.grooveshop.space>
 - **Cart and checkout**: stock reservation, Viva Wallet, Stripe and cash on
   delivery, shipping with a locker map, coupons and gift cards, B2B pricing.
 - **Accounts**: email and password, sign-in codes, social sign-in (Google and
-  Facebook handled here, GitHub and Discord through Django's allauth),
+  Facebook, through allauth's token flow),
   passkeys and WebAuthn, TOTP and recovery codes, sessions, addresses,
   orders, favourites, reviews, loyalty points and tiers.
 - **Blog**: posts, categories, tags, comments and likes.

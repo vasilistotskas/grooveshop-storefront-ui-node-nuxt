@@ -28,13 +28,33 @@ const { width: paneWidth, height: paneHeight } = useElementSize(pane)
 const state = ref<'loading' | 'drawn' | 'failed'>('loading')
 
 /**
+ * A template every blog post draws has no page of its own: it is drawn on
+ * the store's newest post (`useBuilderPreviewPost`), where a visitor sees it.
+ */
+const onBlogPosts = computed(() => builderDocumentOnBlogPosts(props.documentKey))
+const { post: previewPost, status: previewPostStatus, refresh: refreshPreviewPost } = useBuilderPreviewPost(onBlogPosts)
+
+/**
  * The store page that draws the document, asked for as the preview
  * (`BUILDER_CANVAS_QUERY`), in the language being edited: the page then
  * asks for the preview in it (`X-Language`), and draws its own texts in it.
  */
 const src = computed(() => {
-  const path = builderDocumentPath(props.documentKey)
-  return path === undefined ? undefined : `${localePath(pathLocation(path), locale.value)}?${BUILDER_CANVAS_QUERY}`
+  const path = onBlogPosts.value
+    ? previewPost.value && blogPostPath(previewPost.value.id, previewPost.value.slug)
+    : builderDocumentPath(props.documentKey)
+  return path ? `${localePath(pathLocation(path), locale.value)}?${BUILDER_CANVAS_QUERY}` : undefined
+})
+
+/**
+ * Why there is no preview: the template's post is still being found, could
+ * not be read, or the store has no post to draw it on; or the document draws
+ * on no page.
+ */
+const missing = computed<'finding' | 'postFailed' | 'noPost' | 'none'>(() => {
+  if (!onBlogPosts.value) return 'none'
+  if (previewPostStatus.value === 'error') return 'postFailed'
+  return previewPostStatus.value === 'success' ? 'noPost' : 'finding'
 })
 watch(src, () => {
   state.value = 'loading'
@@ -442,13 +462,27 @@ const pageName = computed(() => documentLabel(props.documentKey))
           </span>
         </div>
       </template>
+      <div
+        v-else-if="missing === 'finding'"
+        class="grid h-full place-items-center"
+        role="status"
+      >
+        <span class="flex items-center gap-2 text-sm text-muted">
+          <UIcon
+            name="i-lucide-loader-circle"
+            class="size-5 animate-spin"
+          />
+          {{ t('loading') }}
+        </span>
+      </div>
       <UEmpty
         v-else
         icon="i-lucide-monitor-off"
         variant="naked"
         class="h-full"
-        :title="t('none.title')"
-        :description="t('none.description')"
+        :title="t(`${missing}.title`)"
+        :description="t(`${missing}.description`)"
+        :actions="missing === 'postFailed' ? [{ label: t('postFailed.retry'), color: 'neutral', variant: 'outline', onClick: refreshPreviewPost }] : undefined"
       />
     </div>
   </section>
@@ -484,6 +518,13 @@ el:
   none:
     title: Δεν υπάρχει προεπισκόπηση
     description: Αυτή η σελίδα δεν εμφανίζεται μόνη της στο κατάστημα.
+  noPost:
+    title: Δεν υπάρχει άρθρο για προεπισκόπηση
+    description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog. Δημοσιεύστε ένα άρθρο για να τη δείτε εδώ.
+  postFailed:
+    title: Το άρθρο για την προεπισκόπηση δεν φορτώθηκε
+    description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και τα άρθρα του καταστήματος δεν φορτώθηκαν.
+    retry: Δοκιμή ξανά
 en:
   label: Preview
   insert:
@@ -513,4 +554,11 @@ en:
   none:
     title: No preview
     description: This page isn't shown on its own in the store.
+  noPost:
+    title: No post to preview on
+    description: This page is shown inside every blog post. Publish a post to see it here.
+  postFailed:
+    title: The post to preview on didn't load
+    description: This page is shown inside every blog post, and the store's posts couldn't be loaded.
+    retry: Try again
 </i18n>

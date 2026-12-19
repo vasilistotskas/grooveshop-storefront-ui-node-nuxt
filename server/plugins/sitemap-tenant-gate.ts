@@ -106,10 +106,10 @@ const GATED_ROUTES: readonly GatedRoute[] = [
   // three 404s: demo and fyteia listed /vision,
   // /what-is-microlearning and /why-microlearning. The others (home,
   // products, blog, contact, feedback) render a fallback and answer 200
-  // without one, so they belong in every sitemap.
+  // without one, so they belong in every sitemap. A template every blog
+  // post draws has no address of its own, and requires no layout.
   ...Object.entries(STATIC_LAYOUT_ROUTES)
-    .filter(([, { requiresLayout }]) => requiresLayout)
-    .map(([pageType, { path }]) => ({ path, pageType })),
+    .flatMap(([pageType, route]) => (route.requiresLayout ? [{ path: route.path, pageType }] : [])),
 ]
 
 function pathOf(loc: string | URL | undefined): string {

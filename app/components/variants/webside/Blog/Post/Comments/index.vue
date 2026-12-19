@@ -92,6 +92,7 @@ const {
 
     <LazyWebsideBlogPostCommentsList
       v-if="showCommentsList"
+      :blog-post-id="blogPostId"
       :comments="allComments"
       :comments-count="commentsCount"
       :display-image-of="displayImageOf"

@@ -105,6 +105,35 @@ mockNuxtImport('useCheckoutQuote', () => ({ request }: { request: () => CartQuot
   }
 })
 
+/**
+ * The legal texts the order is placed under (`useCheckoutLegalTexts` has its
+ * own spec): `versionsFor` answers with the version of each text shown,
+ * unless a test says otherwise.
+ */
+const legal = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  const shown = {
+    outcome: 'shown' as const,
+    documents: [
+      { slug: 'terms' as const, contentHash: 'a'.repeat(64) },
+      { slug: 'privacy' as const, contentHash: 'b'.repeat(64) },
+    ],
+  }
+  return {
+    shown,
+    versionsFor: vi.fn<(locale: string) => Promise<ShownLegalTexts>>(() => Promise.resolve(shown)),
+    refusedAsChanged: vi.fn<(documents: readonly string[]) => Promise<void>>(() => Promise.resolve()),
+    refusedAsUnavailable: vi.fn<(documents: readonly string[]) => void>(),
+    changed: ref<CheckoutLegalDocumentEnum[]>([]),
+  }
+})
+mockNuxtImport('useCheckoutLegalTexts', () => () => ({
+  changed: legal.changed,
+  versionsFor: legal.versionsFor,
+  refusedAsChanged: legal.refusedAsChanged,
+  refusedAsUnavailable: legal.refusedAsUnavailable,
+}))
+
 const t = (key: string) => useNuxtApp().$i18n.t(key)
 
 const STRIPE = makePayWay({ id: 1, providerCode: 'stripe', settlement: 'online' })
@@ -1455,6 +1484,199 @@ describe('useCheckoutSubmit', () => {
 
         expect(orderBodies().at(-1)!.expectedTotal).toEqual({ amount: 7000, currency: 'EUR' })
       })
+    })
+  })
+
+  describe('the legal texts the order is placed under', () => {
+    const NEW_TERMS = 'c'.repeat(64)
+
+    it.each([
+      ['cash on delivery', COD],
+      ['Viva Wallet', VIVA],
+      ['Stripe', STRIPE],
+    ])('sends the version of each text shown, in the page\'s language, with a %s order', async (_label, payWay) => {
+      api.routes({ '/api/orders': orderCreated() })
+
+      await setup(payWay).onSubmit()
+
+      expect(legal.versionsFor).toHaveBeenCalledExactlyOnceWith('el')
+      expect(orderBodies()[0].legalDocuments).toEqual(legal.shown.documents)
+    })
+
+    // The order's language is the page's (`X-Language`): its version of
+    // each text is the one sent.
+    it('asks for the version of the page\'s language on an English page', async () => {
+      api.routes({ '/api/orders': orderCreated() })
+      const { $i18n } = useNuxtApp()
+      setTenant({ availableLocales: ['el', 'en'] })
+      await $i18n.setLocale('en')
+      try {
+        await setup(COD).onSubmit()
+      }
+      finally {
+        await $i18n.setLocale('el')
+      }
+
+      expect(legal.versionsFor).toHaveBeenCalledExactlyOnceWith('en')
+    })
+
+    // Django judges each version in the order's language: a switch of the
+    // page's language while the texts are read must not send them as
+    // another language's.
+    it('places the order in the language its texts were read in, after a language switch meanwhile', async () => {
+      api.routes({ '/api/orders': orderCreated() })
+      const { $i18n } = useNuxtApp()
+      legal.versionsFor.mockImplementationOnce(async () => {
+        $i18n.locale.value = 'en'
+        return legal.shown
+      })
+      try {
+        await setup(COD).onSubmit()
+      }
+      finally {
+        $i18n.locale.value = 'el'
+      }
+
+      expect(legal.versionsFor).toHaveBeenCalledExactlyOnceWith('el')
+      expect(api.callsTo('/api/orders').map(call => call.options.headers['X-Language'])).toEqual(['el'])
+    })
+
+    it('places no order and holds no stock when a text changed since it was shown, and says so', async () => {
+      legal.versionsFor.mockResolvedValueOnce({ outcome: 'changed', documents: ['terms'] })
+      const { onSubmit, isSubmitting } = setup(COD)
+
+      await onSubmit()
+
+      expect(orderBodies()).toEqual([])
+      expect(m.reserveStock).not.toHaveBeenCalled()
+      expect(lastFailure()).toMatchObject({
+        title: t('form.submit.error.legal_document_changed'),
+        description: t('form.submit.error.legal_document_changed_description'),
+        code: 'legal_document_changed',
+      })
+      expect(isSubmitting.value).toBe(false)
+    })
+
+    it('places no order when the store has no text in the order\'s language, and says so', async () => {
+      legal.versionsFor.mockResolvedValueOnce({ outcome: 'unavailable', document: 'privacy' })
+
+      await setup(STRIPE).onSubmit()
+
+      expect(orderBodies()).toEqual([])
+      expect(m.reserveStock).not.toHaveBeenCalled()
+      expect(lastFailure()).toMatchObject({
+        title: t('form.submit.error.legal_document_unavailable'),
+        description: t('form.submit.error.legal_document_unavailable_description'),
+        code: 'legal_document_unavailable',
+      })
+    })
+
+    it('places no order when the texts could not be read, and says why', async () => {
+      legal.versionsFor.mockRejectedValueOnce(Object.assign(new Error('Bad Gateway'), { status: 502, data: { detail: 'Bad gateway' } }))
+
+      await setup(COD).onSubmit()
+
+      expect(orderBodies()).toEqual([])
+      expect(lastFailure()).toMatchObject({ title: t('form.submit.error.legal_texts_unread') })
+    })
+
+    describe('refused by Django because a text changed', () => {
+      const legalChanged = orderRejected(409, {
+        detail: 'The store\'s terms of use or privacy policy changed after you read them.',
+        code: 'legal_document_changed',
+        error: { type: 'invalid_order_data', documents: ['terms'] },
+      })
+
+      it('says the texts changed, has them read again, and orders nothing more', async () => {
+        api.routes({ '/api/orders': legalChanged })
+
+        await setup(COD).onSubmit()
+
+        expect(lastFailure()).toMatchObject({
+          title: t('form.submit.error.legal_document_changed'),
+          description: t('form.submit.error.legal_document_changed_description'),
+          code: 'legal_document_changed',
+        })
+        expect(legal.refusedAsChanged).toHaveBeenCalledExactlyOnceWith(['terms'])
+        expect(orderBodies()).toHaveLength(1)
+        expect(m.releaseReservations).toHaveBeenCalledExactlyOnceWith([42])
+      })
+
+      it('orders under a new key with the version in force once the shopper submits again', async () => {
+        let orders = 0
+        api.routes({ '/api/orders': () => (orders++ === 0 ? legalChanged : orderCreated())() })
+        vi.mocked(crypto.randomUUID)
+          .mockReturnValueOnce('0000-idem-key' as `${string}-${string}-${string}-${string}-${string}`)
+          .mockReturnValue('1111-idem-key' as `${string}-${string}-${string}-${string}-${string}`)
+        const { onSubmit } = setup(COD)
+        await onSubmit()
+
+        const inForce = [{ slug: 'terms' as const, contentHash: NEW_TERMS }, legal.shown.documents[1]!]
+        legal.versionsFor.mockResolvedValueOnce({ outcome: 'shown', documents: inForce })
+        await onSubmit()
+
+        expect(orderBodies().map(body => body.legalDocuments)).toEqual([legal.shown.documents, inForce])
+        expect(api.callsTo('/api/orders').map(call => call.options.headers['Idempotency-Key']))
+          .toEqual(['0000-idem-key', '1111-idem-key'])
+      })
+    })
+
+    it('says a text cannot be shown when Django refuses it so, without retrying', async () => {
+      api.routes({
+        '/api/orders': orderRejected(409, {
+          detail: 'The store\'s terms of use or privacy policy cannot be shown right now.',
+          code: 'legal_document_unavailable',
+          error: { type: 'legal_document_unavailable', document: 'terms' },
+        }),
+      })
+      vi.useFakeTimers()
+
+      await setup(COD).onSubmit()
+      await vi.runAllTimersAsync()
+
+      expect(orderBodies()).toHaveLength(1)
+      expect(legal.refusedAsChanged).not.toHaveBeenCalled()
+      // The next submit reads it again rather than ask Django for the same
+      // refusal.
+      expect(legal.refusedAsUnavailable).toHaveBeenCalledExactlyOnceWith(['terms'])
+      expect(lastFailure()).toMatchObject({
+        title: t('form.submit.error.legal_document_unavailable'),
+        code: 'legal_document_unavailable',
+      })
+    })
+
+    // The outcome of a request that got no answer is unknown: Django may
+    // have made the order. Its retry reuses the key, so Django answers with
+    // that order, even when a text was read again meanwhile.
+    it('reuses the key of an order whose outcome is unknown, though a text\'s version moved since', async () => {
+      let orders = 0
+      api.routes({
+        '/api/orders': () => {
+          if (orders++ === 0) throw new TypeError('fetch failed')
+          return { uuid: 'order-uuid' }
+        },
+      })
+      vi.mocked(crypto.randomUUID)
+        .mockReturnValueOnce('0000-idem-key' as `${string}-${string}-${string}-${string}-${string}`)
+        .mockReturnValue('1111-idem-key' as `${string}-${string}-${string}-${string}-${string}`)
+      const { onSubmit } = setup(COD)
+      await onSubmit()
+
+      legal.versionsFor.mockResolvedValueOnce({
+        outcome: 'shown',
+        documents: [{ slug: 'terms', contentHash: NEW_TERMS }, legal.shown.documents[1]!],
+      })
+      await onSubmit()
+
+      expect(api.callsTo('/api/orders').map(call => call.options.headers['Idempotency-Key']))
+        .toEqual(['0000-idem-key', '0000-idem-key'])
+    })
+
+    it('hands the texts that changed to the page', () => {
+      legal.changed.value = ['privacy']
+
+      expect(setup(COD).legalTextsChanged.value).toEqual(['privacy'])
+      legal.changed.value = []
     })
   })
 

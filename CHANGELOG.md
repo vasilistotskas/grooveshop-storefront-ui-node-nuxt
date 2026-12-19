@@ -1,3 +1,21 @@
+# [3.394.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.393.0...v3.394.0) (2026-12-19)
+
+### Features
+
+* **blog:** a post's marker decides where the inside-the-article sections go ([#717](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/717)) ([f216883](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f21688389514bce2370d4f65017b47fd00d40186))
+
+# [3.393.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.392.3...v3.393.0) (2026-12-19)
+
+### Features
+
+* **checkout:** send the legal-text versions the shopper was shown ([#712](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/712)) ([31ffa53](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/31ffa53dc8e40027a18a23438b08506ed646a747))
+
+## [3.392.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.392.2...v3.392.3) (2026-12-19)
+
+### Bug Fixes
+
+* **builder:** preview blog post templates on a post, and offer only the sign-in providers that work ([#710](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/710)) ([41edf67](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/41edf675b61f3f22e76da6ad8f94536d558a7b16)), closes [#703](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/703) [#702](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/702)
+
 ## [3.392.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.392.1...v3.392.2) (2026-12-19)
 
 ### Bug Fixes

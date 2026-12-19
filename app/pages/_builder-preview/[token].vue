@@ -23,6 +23,11 @@ const tenantStore = useTenantStore()
 const token = String(route.params.token)
 const page = typeof route.query[BUILDER_SHARE_PAGE_QUERY] === 'string' ? route.query[BUILDER_SHARE_PAGE_QUERY] : 'home'
 
+// A template every blog post draws is drawn on the store's newest post, by
+// the store's own post body, which asks for the post it draws.
+const onBlogPosts = isBlogPostLayoutTemplate(page)
+const { post, status: postStatus, refresh: refreshPost, loaded } = useBuilderPreviewPost(onBlogPosts)
+
 // The answer is what `POST /api/builder/preview` gives the editor's canvas, so
 // it goes where the canvas puts it: `useBuilderPage` and `useNavigation` read
 // it from there. It is set before the body is set up (this awaits), and it
@@ -45,7 +50,17 @@ const refused = computed(() => LINK_REFUSALS.has(error.value?.status ?? 0))
 const body = computed(() => builderShareBody(page))
 const component = computed(() => resolvePage(body.value.key, tenantStore.schemaName))
 
-if (import.meta.server && gone.value) {
+// Asked for beside the link, before either is awaited.
+await loaded
+const bodyProps = computed(() => onBlogPosts && post.value ? { ...body.value.props, postId: post.value.id } : body.value.props)
+// The post a template every blog post draws is shown on is still being read
+// (a retry), could not be read, or the store has none: a failure says so and
+// offers another try, and only a list read in full says there is no post.
+const findingPost = computed(() => onBlogPosts && (postStatus.value === 'pending' || postStatus.value === 'idle'))
+const postFailed = computed(() => onBlogPosts && postStatus.value === 'error')
+const noPost = computed(() => onBlogPosts && postStatus.value === 'success' && !post.value)
+
+if (import.meta.server && (gone.value || postFailed.value)) {
   setResponseStatus(useRequestEvent()!, refused.value ? 404 : 503)
 }
 </script>
@@ -68,9 +83,38 @@ if (import.meta.server && gone.value) {
         :description="t('banner.description')"
         class="rounded-none"
       />
+      <div
+        v-if="findingPost"
+        class="grid min-h-96 place-items-center"
+        role="status"
+      >
+        <span class="flex items-center gap-2 text-sm text-muted">
+          <UIcon
+            name="i-lucide-loader-circle"
+            class="size-5 animate-spin"
+          />
+          {{ t('findingPost') }}
+        </span>
+      </div>
+      <UEmpty
+        v-else-if="postFailed"
+        class="min-h-96"
+        icon="i-lucide-newspaper"
+        :title="t('postFailed.title')"
+        :description="t('postFailed.description')"
+        :actions="[{ label: t('postFailed.retry'), color: 'neutral', variant: 'outline', onClick: refreshPost }]"
+      />
+      <UEmpty
+        v-else-if="noPost"
+        class="min-h-96"
+        icon="i-lucide-newspaper"
+        :title="t('noPost.title')"
+        :description="t('noPost.description')"
+      />
       <component
         :is="component"
-        v-bind="body.props"
+        v-else
+        v-bind="bodyProps"
       />
     </template>
   </div>
@@ -87,6 +131,14 @@ el:
   unavailable:
     title: Η προεπισκόπηση δεν φορτώθηκε
     description: Δεν ήταν δυνατή η σύνδεση με το κατάστημα. Δοκιμάστε ξανά σε λίγο.
+  noPost:
+    title: Δεν υπάρχει άρθρο για προεπισκόπηση
+    description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και το κατάστημα δεν έχει δημοσιεύσει ακόμη άρθρο.
+  findingPost: Φορτώνεται το άρθρο της προεπισκόπησης…
+  postFailed:
+    title: Το άρθρο για την προεπισκόπηση δεν φορτώθηκε
+    description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και τα άρθρα του καταστήματος δεν φορτώθηκαν.
+    retry: Δοκιμή ξανά
 en:
   banner:
     title: Shared preview
@@ -97,4 +149,12 @@ en:
   unavailable:
     title: The preview didn't load
     description: The store couldn't be reached. Try again in a moment.
+  noPost:
+    title: No post to preview on
+    description: This page is shown inside every blog post, and the store hasn't published a post yet.
+  findingPost: Loading the post to preview on…
+  postFailed:
+    title: The post to preview on didn't load
+    description: This page is shown inside every blog post, and the store's posts couldn't be loaded.
+    retry: Try again
 </i18n>

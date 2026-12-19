@@ -98,7 +98,7 @@ describe.each([
     const links = 'a[href^="https://wa.me/"], a[href^="viber://"]'
     for (const supported of [true, false]) {
       sharing.supported = supported
-      const wrapper = await mountSuspended(Component, { route: false })
+      const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
       await flushPromises()
       const native = wrapper.findAll('button').filter(button => button.attributes('title') === label)
       expect(native).toHaveLength(supported ? 1 : 0)
@@ -124,7 +124,7 @@ describe.each([
       '/api/*': { count: 0, next: null, previous: null, results: [] },
     })
 
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()
 
     expect(wrapper.findAllComponents({ name: 'PageSectionRenderer' })).toHaveLength(1)
@@ -132,7 +132,7 @@ describe.each([
   })
 
   it('draws no band when the store has no blog-post layout', async () => {
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()
 
     expect(wrapper.findAllComponents({ name: 'PageSectionRenderer' })).toHaveLength(0)
@@ -140,7 +140,7 @@ describe.each([
   })
 
   it('reads the author from the post, not a second request', async () => {
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()
 
     expect(api.callsTo('/api/blog/authors/*')).toEqual([])
@@ -148,7 +148,7 @@ describe.each([
   })
 
   it('posts one view for the post in the route once mounted', async () => {
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()
 
     expect(api.callsTo('/api/blog/posts/*').filter(call => call.url.endsWith('/update-view-count'))).toEqual([
@@ -182,7 +182,7 @@ describe.each([
     })
     const head = injectHead()
     const before = new Set(head.entries.keys())
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()
     vi.useFakeTimers({ toFake: ['setTimeout'] })
     try {
@@ -238,7 +238,7 @@ describe.each([
   })
 
   it('asks the media service for the article column\'s width', async () => {
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()
 
     const image = await vi.waitFor(() => {
@@ -281,7 +281,7 @@ describe.each([
   it('asks which of the post a signed-in reader likes, and marks it liked', async () => {
     session.loggedIn = true
 
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()
 
     expect(api.callsTo('/api/blog/posts/liked-posts').map(call => call.options.body)).toEqual([{ postIds: [7] }])
@@ -290,7 +290,7 @@ describe.each([
   })
 
   it('asks a visitor nothing about likes', async () => {
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()
 
     expect(api.callsTo('/api/blog/posts/liked-posts')).toHaveLength(0)
@@ -333,7 +333,7 @@ describe('BlogPost page (default tree)', () => {
   })
 
   async function mount() {
-    const wrapper = await mountSuspended(BlogPost, { route: false })
+    const wrapper = await mountSuspended(BlogPost, { route: false, props: { postId: 7 } })
     await flushPromises()
     return wrapper
   }
@@ -461,7 +461,7 @@ describe.each([
         '/api/blog/categories/2': POST.category,
         '/api/*': { count: 0, next: null, previous: null, results: [] },
       })
-      const wrapper = await mountSuspended(Component, { route: false })
+      const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
       await flushPromises()
       const button = wrapper.get('button[title="' + name + '"]')
       expect(button.text()).toBe(label)
@@ -475,7 +475,7 @@ describe.each([
     vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
       scrolled.push(this)
     })
-    const wrapper = await mountSuspended(Component, { route: false, attachTo: document.body })
+    const wrapper = await mountSuspended(Component, { route: false, attachTo: document.body, props: { postId: 7 } })
     await flushPromises()
 
     // The button shows the comment count (both trees label it with it).
@@ -516,7 +516,7 @@ describe.each([
 
   /** Each paragraph that holds a date, as the text a converter reads. */
   async function dateLines() {
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()
     return wrapper.findAll('p').filter(p => p.find('time').exists()).map(p => p.element.textContent!.replace(/\s+/g, ' ').trim())
   }
@@ -567,7 +567,7 @@ describe.each([
   })
 
   it('sends the read once the end of the text is on screen and the time has passed', async () => {
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()
     await vi.waitFor(() => expect(wrapper.find('article').text()).toContain('Κείμενο'))
 
@@ -607,7 +607,7 @@ describe.each([
       '/api/builder/pages/blog-post': { page: makeBuilderPage({ sections: [band('End')] }) },
       '/api/*': { count: 0, next: null, previous: null, results: [] },
     })
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()
     return wrapper
   }

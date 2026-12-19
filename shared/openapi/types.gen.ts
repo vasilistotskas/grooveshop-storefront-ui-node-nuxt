@@ -3165,6 +3165,12 @@ export type CatalogueLimits = {
 }
 
 /**
+ * * `terms` - terms
+ * * `privacy` - privacy
+ */
+export type CheckoutLegalDocumentEnum = 'terms' | 'privacy'
+
+/**
  * What checkout charges for a cart, row by row.
  *
  * A row that depends on a choice the request did not make is null,
@@ -3399,10 +3405,13 @@ export type ContentPage = {
     }
   }
   /**
-     * The languages the page is written in: its body shows something.
+     * The languages the page is written in: its body, as served,
+     * shows something (``LegalText.is_text``).
      *
      * A translation row is no evidence of a document (an emptied body
-     * is still a row), so this is what hreflang and the sitemap read.
+     * is still a row, and a generated block's marker holds the
+     * merchant's note while its block may render nothing), so this is
+     * what hreflang and the sitemap read.
      */
   readonly translatedLocales: Array<string>
   /**
@@ -3428,7 +3437,10 @@ export type ContentPage = {
  * copy included.
  *
  * A legal page's body is served with its generated blocks filled in
- * with the store's facts of now (``page_config.legal_disclosures``).
+ * with the store's facts of now (``page_config.legal_disclosures``),
+ * and a checkout legal page with the version of each language's text,
+ * which the order placed after reading it sends back
+ * (``ShownLegalDocumentsSerializer``).
  */
 export type ContentPageDetail = {
   readonly id: number
@@ -3451,10 +3463,13 @@ export type ContentPageDetail = {
     }
   }
   /**
-     * The languages the page is written in: its body shows something.
+     * The languages the page is written in: its body, as served,
+     * shows something (``LegalText.is_text``).
      *
      * A translation row is no evidence of a document (an emptied body
-     * is still a row), so this is what hreflang and the sitemap read.
+     * is still a row, and a generated block's marker holds the
+     * merchant's note while its block may render nothing), so this is
+     * what hreflang and the sitemap read.
      */
   readonly translatedLocales: Array<string>
   /**
@@ -3473,6 +3488,12 @@ export type ContentPageDetail = {
      * Ενημερώθηκε στις
      */
   readonly updatedAt: string
+  /**
+     * Μόνο για σελίδα της οποίας την αποδοχή καταγράφει η παραγγελία (οι όροι χρήσης και η πολιτική απορρήτου), αλλιώς null: η έκδοση του κειμένου που σερβίρεται σε κάθε γλώσσα, με κλειδί τον κωδικό γλώσσας· μια γλώσσα χωρίς κείμενο παραλείπεται. Στείλτε αυτή της γλώσσας της παραγγελίας ως legalDocuments[].contentHash όταν δημιουργείτε παραγγελία αφού δείξατε αυτό το κείμενο.
+     */
+  readonly contentHashes: {
+    [key: string]: string
+  } | null
 }
 
 /**
@@ -5119,9 +5140,10 @@ export type OrderCreateDocumentType = 'RECEIPT' | 'INVOICE'
  * store cannot show in the order's language) or ``total_changed``
  * (the request's ``expectedTotal`` is not the amount due computed
  * now) or ``cart_changed`` (its ``expectedCartDigest`` is not the
- * cart digest computed now). Tell those two by ``code`` and the
- * status: their ``error.type`` is ``invalid_order_data`` until every
- * client lists the new values.
+ * cart digest computed now) or ``legal_document_changed`` (a
+ * ``legalDocuments`` version is not the one in force). Tell the last
+ * three by ``code`` and the status: their ``error.type`` is
+ * ``invalid_order_data`` until every client lists the new values.
  *
  * A refusal the order service understands carries ``error.type``; a
  * malformed payload is DRF's field-error map instead (``{field:
@@ -5130,7 +5152,7 @@ export type OrderCreateDocumentType = 'RECEIPT' | 'INVOICE'
 export type OrderCreateError = {
   detail?: string
   /**
-     * Η ίδια τιμή με το ``error.type``.
+     * Τι απέρριψε την παραγγελία: η ίδια τιμή με το ``error.type``, εκτός από τα ``total_changed``, ``cart_changed`` και ``legal_document_changed``, των οποίων το ``error.type`` είναι ``invalid_order_data``.
      */
   code?: string
   error?: OrderCreateErrorDetail
@@ -5172,6 +5194,14 @@ export type OrderCreateErrorDetail = {
      * Μόνο για ``invalid_coupon``.
      */
   code?: string
+  /**
+     * Μόνο για ``legal_document_unavailable``: το slug της νομικής σελίδας που το κατάστημα δεν μπορεί να εμφανίσει.
+     */
+  document?: string
+  /**
+     * Μόνο για ``legal_document_changed``: το slug κάθε νομικής σελίδας της οποίας η έκδοση που εμφανίστηκε δεν ισχύει πλέον.
+     */
+  documents?: Array<string>
   /**
      * Μόνο για ``invalid_coupon`` / ``invalid_gift_card``.
      */
@@ -10631,6 +10661,23 @@ export type ShippingProvider = {
  */
 export type ShopKindEnum = 1 | 2 | 3 | 4 | 5 | 7 | 8
 
+/**
+ * The version of a checkout legal text the buyer was shown.
+ */
+export type ShownLegalDocumentRequest = {
+  /**
+     * Το slug της νομικής σελίδας.
+     *
+     * * `terms` - terms
+     * * `privacy` - privacy
+     */
+  slug: CheckoutLegalDocumentEnum
+  /**
+     * Η τιμή contentHashes της σελίδας για τη γλώσσα της παραγγελίας, όπως σερβιρίστηκε μαζί με το κείμενο που εμφανίστηκε.
+     */
+  contentHash: string
+}
+
 export type Staff = {
   id: number
   name: string
@@ -12957,7 +13004,10 @@ export type ContentPageWritable = {
  * copy included.
  *
  * A legal page's body is served with its generated blocks filled in
- * with the store's facts of now (``page_config.legal_disclosures``).
+ * with the store's facts of now (``page_config.legal_disclosures``),
+ * and a checkout legal page with the version of each language's text,
+ * which the order placed after reading it sends back
+ * (``ShownLegalDocumentsSerializer``).
  */
 export type ContentPageDetailWritable = {
   slug: string
@@ -13290,9 +13340,10 @@ export type OrderWritable = {
  * store cannot show in the order's language) or ``total_changed``
  * (the request's ``expectedTotal`` is not the amount due computed
  * now) or ``cart_changed`` (its ``expectedCartDigest`` is not the
- * cart digest computed now). Tell those two by ``code`` and the
- * status: their ``error.type`` is ``invalid_order_data`` until every
- * client lists the new values.
+ * cart digest computed now) or ``legal_document_changed`` (a
+ * ``legalDocuments`` version is not the one in force). Tell the last
+ * three by ``code`` and the status: their ``error.type`` is
+ * ``invalid_order_data`` until every client lists the new values.
  *
  * A refusal the order service understands carries ``error.type``; a
  * malformed payload is DRF's field-error map instead (``{field:
@@ -13301,7 +13352,7 @@ export type OrderWritable = {
 export type OrderCreateErrorWritable = {
   detail?: string
   /**
-     * Η ίδια τιμή με το ``error.type``.
+     * Τι απέρριψε την παραγγελία: η ίδια τιμή με το ``error.type``, εκτός από τα ``total_changed``, ``cart_changed`` και ``legal_document_changed``, των οποίων το ``error.type`` είναι ``invalid_order_data``.
      */
   code?: string
   error?: OrderCreateErrorDetailWritable
@@ -13344,6 +13395,14 @@ export type OrderCreateErrorDetailWritable = {
      */
   code?: string
   /**
+     * Μόνο για ``legal_document_unavailable``: το slug της νομικής σελίδας που το κατάστημα δεν μπορεί να εμφανίσει.
+     */
+  document?: string
+  /**
+     * Μόνο για ``legal_document_changed``: το slug κάθε νομικής σελίδας της οποίας η έκδοση που εμφανίστηκε δεν ισχύει πλέον.
+     */
+  documents?: Array<string>
+  /**
      * Μόνο για ``invalid_coupon`` / ``invalid_gift_card``.
      */
   reason?: string
@@ -13382,6 +13441,10 @@ export type OrderCreateFromCartRequestWritable = {
      * Τιμή ACS_Station_Branch_Destination.
      */
   acsStationBranch?: string
+  /**
+     * Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που εμφανίστηκαν στον αγοραστή, η καθεμία μία φορά. Μια έκδοση που δεν ισχύει πλέον απορρίπτει την παραγγελία με 409 legal_document_changed. Προαιρετικό προς το παρόν· θα γίνει υποχρεωτικό.
+     */
+  legalDocuments?: Array<ShownLegalDocumentRequest>
   /**
      * ID μεθόδου πληρωμής
      */

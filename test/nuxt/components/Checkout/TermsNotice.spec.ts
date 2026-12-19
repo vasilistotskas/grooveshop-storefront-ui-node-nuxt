@@ -80,6 +80,27 @@ describe.each(trees(TermsNotice, WebsideTermsNotice))('$tree Checkout/TermsNotic
     expect(wrapper.text()).not.toContain('Τα έξοδα επιστροφής')
   })
 
+  it('shows no changed-texts alert while nothing changed', async () => {
+    const wrapper = await mountSuspended(C, { route: false })
+
+    expect(wrapper.find('[data-testid="checkout-legal-changed"]').exists()).toBe(false)
+  })
+
+  // A text that changed while the shopper completed the order is linked
+  // above the notice, for them to read before placing the order again.
+  it('links each legal text that changed, in a new tab, above the notice', async () => {
+    const wrapper = await mountSuspended(C, { route: false, props: { changed: ['privacy', 'terms'] } })
+
+    const alert = wrapper.find('[data-testid="checkout-legal-changed"]')
+    expect(alert.text()).toBe('Άλλαξαν όσο ολοκληρώνατε την παραγγελία. Διαβάστε τα πριν την υποβάλετε:Πολιτική απορρήτουΌροι χρήσης')
+    const links = alert.findAll('a').map(link => [link.text(), link.attributes('href'), link.attributes('target')])
+    expect(links).toEqual([
+      ['Πολιτική απορρήτου', '/privacy-policy', '_blank'],
+      ['Όροι χρήσης', '/terms-of-use', '_blank'],
+    ])
+    expect(wrapper.text()).toContain(TERMS)
+  })
+
   it('states no period and no fees when the store\'s settings could not be read', async () => {
     store.values = null
     store.withdrawalPeriodDays = null
@@ -106,6 +127,28 @@ describe('Checkout/TermsNotice in English', () => {
       const wrapper = await mountSuspended(C, { route: false })
 
       expect(wrapper.text()).toBe('By placing your order you accept the Terms of use. How we use your data is explained in our Privacy policy. You may withdraw within 30 days of receipt, without giving a reason. We pay the cost of returning the goods. You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store\'s pages.')
+    }
+    finally {
+      await $i18n.setLocale('el')
+    }
+  })
+
+  it.each([
+    { C: TermsNotice, tree: 'default' },
+    { C: WebsideTermsNotice, tree: 'webside' },
+  ])('names the changed texts in English in the $tree tree', async ({ C }) => {
+    const { $i18n } = useNuxtApp()
+    store.values = makePublicValues()
+    store.withdrawalPeriodDays = 14
+    setTenant({ availableLocales: ['el', 'en'] })
+
+    await $i18n.setLocale('en')
+    try {
+      const wrapper = await mountSuspended(C, { route: false, props: { changed: ['terms'] } })
+
+      const alert = wrapper.find('[data-testid="checkout-legal-changed"]')
+      expect(alert.text()).toBe('These changed while you were completing your order. Read them before you place it:Terms of use')
+      expect(alert.find('a').attributes('href')).toBe('/en/terms-of-use')
     }
     finally {
       await $i18n.setLocale('el')

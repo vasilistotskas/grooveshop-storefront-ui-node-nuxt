@@ -41664,6 +41664,14 @@ components:
         - maxDepth
         - maxDocumentBytes
         - maxSectionsPerDocument
+    CheckoutLegalDocumentEnum:
+      enum:
+        - terms
+        - privacy
+      type: string
+      description: |-
+        * `terms` - terms
+        * `privacy` - privacy
     CheckoutQuote:
       type: object
       description: |-
@@ -42063,10 +42071,13 @@ components:
           items:
             type: string
           description: |-
-            The languages the page is written in: its body shows something.
+            The languages the page is written in: its body, as served,
+            shows something (``LegalText.is_text``).
 
             A translation row is no evidence of a document (an emptied body
-            is still a row), so this is what hreflang and the sitemap read.
+            is still a row, and a generated block's marker holds the
+            merchant's note while its block may render nothing), so this is
+            what hreflang and the sitemap read.
           readOnly: true
         isPublished:
           type: boolean
@@ -42103,7 +42114,10 @@ components:
         copy included.
 
         A legal page's body is served with its generated blocks filled in
-        with the store's facts of now (``page_config.legal_disclosures``).
+        with the store's facts of now (``page_config.legal_disclosures``),
+        and a checkout legal page with the version of each language's text,
+        which the order placed after reading it sends back
+        (``ShownLegalDocumentsSerializer``).
       properties:
         id:
           type: integer
@@ -42150,10 +42164,13 @@ components:
           items:
             type: string
           description: |-
-            The languages the page is written in: its body shows something.
+            The languages the page is written in: its body, as served,
+            shows something (``LegalText.is_text``).
 
             A translation row is no evidence of a document (an emptied body
-            is still a row), so this is what hreflang and the sitemap read.
+            is still a row, and a generated block's marker holds the
+            merchant's note while its block may render nothing), so this is
+            what hreflang and the sitemap read.
           readOnly: true
         isPublished:
           type: boolean
@@ -42174,7 +42191,15 @@ components:
           format: date-time
           readOnly: true
           title: Ενημερώθηκε στις
+        contentHashes:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+          readOnly: true
+          description: 'Μόνο για σελίδα της οποίας την αποδοχή καταγράφει η παραγγελία (οι όροι χρήσης και η πολιτική απορρήτου), αλλιώς null: η έκδοση του κειμένου που σερβίρεται σε κάθε γλώσσα, με κλειδί τον κωδικό γλώσσας· μια γλώσσα χωρίς κείμενο παραλείπεται. Στείλτε αυτή της γλώσσας της παραγγελίας ως legalDocuments[].contentHash όταν δημιουργείτε παραγγελία αφού δείξατε αυτό το κείμενο.'
       required:
+        - contentHashes
         - createdAt
         - id
         - publishedAt
@@ -44697,9 +44722,10 @@ components:
         store cannot show in the order's language) or ``total_changed``
         (the request's ``expectedTotal`` is not the amount due computed
         now) or ``cart_changed`` (its ``expectedCartDigest`` is not the
-        cart digest computed now). Tell those two by ``code`` and the
-        status: their ``error.type`` is ``invalid_order_data`` until every
-        client lists the new values.
+        cart digest computed now) or ``legal_document_changed`` (a
+        ``legalDocuments`` version is not the one in force). Tell the last
+        three by ``code`` and the status: their ``error.type`` is
+        ``invalid_order_data`` until every client lists the new values.
 
         A refusal the order service understands carries ``error.type``; a
         malformed payload is DRF's field-error map instead (``{field:
@@ -44709,7 +44735,7 @@ components:
           type: string
         code:
           type: string
-          description: Η ίδια τιμή με το ``error.type``.
+          description: 'Τι απέρριψε την παραγγελία: η ίδια τιμή με το ``error.type``, εκτός από τα ``total_changed``, ``cart_changed`` και ``legal_document_changed``, των οποίων το ``error.type`` είναι ``invalid_order_data``.'
         error:
           $ref: '#/components/schemas/OrderCreateErrorDetail'
         cart:
@@ -44751,6 +44777,14 @@ components:
         code:
           type: string
           description: Μόνο για ``invalid_coupon``.
+        document:
+          type: string
+          description: 'Μόνο για ``legal_document_unavailable``: το slug της νομικής σελίδας που το κατάστημα δεν μπορεί να εμφανίσει.'
+        documents:
+          type: array
+          items:
+            type: string
+          description: 'Μόνο για ``legal_document_changed``: το slug κάθε νομικής σελίδας της οποίας η έκδοση που εμφανίστηκε δεν ισχύει πλέον.'
         reason:
           type: string
           description: Μόνο για ``invalid_coupon`` / ``invalid_gift_card``.
@@ -44808,6 +44842,12 @@ components:
           type: string
           description: Τιμή ACS_Station_Branch_Destination.
           maxLength: 32
+        legalDocuments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShownLegalDocumentRequest'
+          writeOnly: true
+          description: Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που εμφανίστηκαν στον αγοραστή, η καθεμία μία φορά. Μια έκδοση που δεν ισχύει πλέον απορρίπτει την παραγγελία με 409 legal_document_changed. Προαιρετικό προς το παρόν· θα γίνει υποχρεωτικό.
         payWayId:
           type: integer
           description: ID μεθόδου πληρωμής
@@ -54668,6 +54708,26 @@ components:
         * `5` - Kiosk
         * `7` - Smartpoint (χωρίς locker)
         * `8` - Smartpoint locker
+    ShownLegalDocumentRequest:
+      type: object
+      description: The version of a checkout legal text the buyer was shown.
+      properties:
+        slug:
+          allOf:
+            - $ref: '#/components/schemas/CheckoutLegalDocumentEnum'
+          description: |-
+            Το slug της νομικής σελίδας.
+
+            * `terms` - terms
+            * `privacy` - privacy
+        contentHash:
+          type: string
+          minLength: 1
+          description: Η τιμή contentHashes της σελίδας για τη γλώσσα της παραγγελίας, όπως σερβιρίστηκε μαζί με το κείμενο που εμφανίστηκε.
+          pattern: ^[0-9a-f]{64}$
+      required:
+        - contentHash
+        - slug
     Staff:
       type: object
       properties:

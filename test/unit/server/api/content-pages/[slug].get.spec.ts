@@ -84,4 +84,26 @@ describe('GET /api/content-pages/[slug]', () => {
     expect(await keyFor('about-us')).not.toBe(await keyFor('faq'))
     expect((await keyFor('about-us')).startsWith('shop.test__el__content-page:about-us')).toBe(true)
   })
+
+  // The checkout reads a legal text past the cache when its version may
+  // have moved (`useCheckoutLegalTexts`); every other read stays cached.
+  it('reads past the cache for `?fresh=1` only', async () => {
+    const { shouldBypassCache } = cacheOptionsOf(handler)
+    const bypasses = (url: string) => shouldBypassCache!(createTestEvent({ url, context: { params: { slug: 'terms' } } }))
+
+    expect(await bypasses('/api/content-pages/terms?fresh=1')).toBe(true)
+    expect(await bypasses('/api/content-pages/terms')).toBe(false)
+    expect(await bypasses('/api/content-pages/terms?fresh=true')).toBe(false)
+  })
+
+  // Any visitor can add the flag: only the texts the checkout reads that
+  // way skip the cache, so no other page becomes a Django round-trip.
+  it.each(['about-us', 'cookies', 'returns'])('keeps `?fresh=1` cached for %s, no checkout legal text', async (slug) => {
+    const { shouldBypassCache } = cacheOptionsOf(handler)
+
+    expect(await shouldBypassCache!(createTestEvent({
+      url: `/api/content-pages/${slug}?fresh=1`,
+      context: { params: { slug } },
+    }))).toBe(false)
+  })
 })

@@ -1072,6 +1072,12 @@ export const zBuilderCatalogue = z.object({
   languages: zCatalogueLanguages,
 })
 
+/**
+ * * `terms` - terms
+ * * `privacy` - privacy
+ */
+export const zCheckoutLegalDocumentEnum = z.enum(['terms', 'privacy'])
+
 export const zCheckpointWriteRequest = z.object({
   note: z.string().max(255).optional().default(''),
 })
@@ -1211,7 +1217,10 @@ export const zContentPage = z.object({
  * copy included.
  *
  * A legal page's body is served with its generated blocks filled in
- * with the store's facts of now (``page_config.legal_disclosures``).
+ * with the store's facts of now (``page_config.legal_disclosures``),
+ * and a checkout legal page with the version of each language's text,
+ * which the order placed after reading it sends back
+ * (``ShownLegalDocumentsSerializer``).
  */
 export const zContentPageDetail = z.object({
   id: z.int().readonly(),
@@ -1238,6 +1247,7 @@ export const zContentPageDetail = z.object({
   publishedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   updatedAt: z.iso.datetime({ offset: true }).readonly(),
+  contentHashes: z.record(z.string(), z.string()).readonly().nullable(),
 })
 
 /**
@@ -5421,6 +5431,14 @@ export const zPaginatedAcsStationList = z.object({
   results: z.array(zAcsStation),
 })
 
+/**
+ * The version of a checkout legal text the buyer was shown.
+ */
+export const zShownLegalDocumentRequest = z.object({
+  slug: zCheckoutLegalDocumentEnum,
+  contentHash: z.string().min(1).regex(/^[0-9a-f]{64}$/),
+})
+
 export const zStaff = z.object({
   id: z.int(),
   name: z.string(),
@@ -7540,6 +7558,8 @@ export const zOrderCreateErrorDetail = z.object({
   available: z.int().optional(),
   requested: z.int().optional(),
   code: z.string().optional(),
+  document: z.string().optional(),
+  documents: z.array(z.string()).optional(),
   reason: z.string().optional(),
   quote: zCheckoutQuote.optional(),
 })
@@ -7551,9 +7571,10 @@ export const zOrderCreateErrorDetail = z.object({
  * store cannot show in the order's language) or ``total_changed``
  * (the request's ``expectedTotal`` is not the amount due computed
  * now) or ``cart_changed`` (its ``expectedCartDigest`` is not the
- * cart digest computed now). Tell those two by ``code`` and the
- * status: their ``error.type`` is ``invalid_order_data`` until every
- * client lists the new values.
+ * cart digest computed now) or ``legal_document_changed`` (a
+ * ``legalDocuments`` version is not the one in force). Tell the last
+ * three by ``code`` and the status: their ``error.type`` is
+ * ``invalid_order_data`` until every client lists the new values.
  *
  * A refusal the order service understands carries ``error.type``; a
  * malformed payload is DRF's field-error map instead (``{field:
@@ -8065,7 +8086,10 @@ export const zContentPageWritable = z.object({
  * copy included.
  *
  * A legal page's body is served with its generated blocks filled in
- * with the store's facts of now (``page_config.legal_disclosures``).
+ * with the store's facts of now (``page_config.legal_disclosures``),
+ * and a checkout legal page with the version of each language's text,
+ * which the order placed after reading it sends back
+ * (``ShownLegalDocumentsSerializer``).
  */
 export const zContentPageDetailWritable = z.object({
   slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
@@ -8227,6 +8251,7 @@ export const zOrderCreateFromCartRequestWritable = z.object({
   boxnowLockerId: z.string().max(64).optional(),
   acsStationExternalId: z.string().max(32).optional(),
   acsStationBranch: z.string().max(32).optional(),
+  legalDocuments: z.array(zShownLegalDocumentRequest).optional(),
   payWayId: z.int(),
   firstName: z.string().min(1).max(150),
   lastName: z.string().min(1).max(150),
@@ -9331,6 +9356,8 @@ export const zOrderCreateErrorDetailWritable = z.object({
   available: z.int().optional(),
   requested: z.int().optional(),
   code: z.string().optional(),
+  document: z.string().optional(),
+  documents: z.array(z.string()).optional(),
   reason: z.string().optional(),
   quote: zCheckoutQuoteWritable.optional(),
 })
@@ -9342,9 +9369,10 @@ export const zOrderCreateErrorDetailWritable = z.object({
  * store cannot show in the order's language) or ``total_changed``
  * (the request's ``expectedTotal`` is not the amount due computed
  * now) or ``cart_changed`` (its ``expectedCartDigest`` is not the
- * cart digest computed now). Tell those two by ``code`` and the
- * status: their ``error.type`` is ``invalid_order_data`` until every
- * client lists the new values.
+ * cart digest computed now) or ``legal_document_changed`` (a
+ * ``legalDocuments`` version is not the one in force). Tell the last
+ * three by ``code`` and the status: their ``error.type`` is
+ * ``invalid_order_data`` until every client lists the new values.
  *
  * A refusal the order service understands carries ``error.type``; a
  * malformed payload is DRF's field-error map instead (``{field:

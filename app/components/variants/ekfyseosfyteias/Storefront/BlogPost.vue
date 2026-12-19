@@ -12,6 +12,9 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * and no likes. The related activity is the first of the post's related
  * posts, which the platform serves after the page has rendered.
  */
+/** The post drawn (`useBlogPostPage`'s `postId`). */
+const props = defineProps<{ postId: number }>()
+
 const { t, locale } = useStoreI18n('components/variants/ekfyseosfyteias/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
@@ -26,7 +29,7 @@ const {
   blogPostSubtitle,
   blogPostBody,
   relatedPosts,
-} = await useBlogPostPage({ articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
+} = await useBlogPostPage({ postId: props.postId, articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
 
 const { sections: bandSections } = await useBuilderPage('blog-post', { placement: 'below-content' })
 const { sections: middleSections } = await useBuilderPage('blog-post-middle', { placement: 'below-content' })

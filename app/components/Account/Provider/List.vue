@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 /**
  * The store's usable social sign-in providers as a two-column grid of
- * labelled buttons — the board's "Google · Facebook · GitHub · Discord".
+ * labelled buttons.
  * Renders nothing on a store without one (`useSocialProviders`).
  *
  * Google's own rules for its button: its colour "G" sits only on Google's

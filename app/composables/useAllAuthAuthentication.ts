@@ -224,43 +224,6 @@ export default function () {
     }
   }
 
-  async function browserProviderRedirect(body: AllAuthRequestProviderRedirect) {
-    const config = useRuntimeConfig()
-    const tenantStore = useTenantStore()
-    const csrfToken = useCookie('csrftoken').value
-
-    // The social-login form MUST post to the tenant's OWN API origin —
-    // posting to the platform's config.public.djangoUrl would execute the
-    // OAuth flow in the platform's Django tenant schema instead of the
-    // resolved tenant's, silently cross-wiring the account link.
-    const authOrigin = tenantStore.apiDomain
-      ? `https://${tenantStore.apiDomain}`
-      : config.public.djangoUrl
-
-    const form = document.createElement('form')
-    form.method = 'POST'
-    form.action = `${authOrigin}/_allauth/browser/v1/auth/provider/redirect`
-
-    for (const [key, value] of Object.entries(body)) {
-      const input = document.createElement('input')
-      input.type = 'hidden'
-      input.name = key
-      input.value = value
-      form.appendChild(input)
-    }
-
-    if (csrfToken) {
-      const csrfInput = document.createElement('input')
-      csrfInput.type = 'hidden'
-      csrfInput.name = 'csrfmiddlewaretoken'
-      csrfInput.value = csrfToken
-      form.appendChild(csrfInput)
-    }
-
-    document.body.appendChild(form)
-    form.submit()
-  }
-
   async function providerToken(body: AllAuthRequestProviderToken) {
     return $api(`${API_BASE_URL}/provider/token`, {
       method: 'POST',
@@ -544,7 +507,6 @@ export default function () {
     getPasswordReset,
     passwordReset,
     providerRedirect,
-    browserProviderRedirect,
     providerToken,
     providerSignup,
     twoFaAuthenticate,

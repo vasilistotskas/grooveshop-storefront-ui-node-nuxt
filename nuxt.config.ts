@@ -8,7 +8,8 @@ import { BUILDER_ICONS, builderIconBundleName } from './shared/builder/icons.ts'
 import { RSS_FEED_PATHS } from './shared/constants/feeds.ts'
 import { CACHED_PAGE_VARIES, CUSTOM_PAGE_ROUTES, PRERENDERED_ROUTES, SWR_ROUTE_PATTERN_RULES, SWR_ROUTE_RULES, withLocalePrefixes } from './shared/constants/prerender.ts'
 import { FONT_FAMILY_NAMES, FONT_STYLES, FONT_WEIGHTS } from './shared/theme/constants.ts'
-import { STATIC_LAYOUT_ROUTES } from './shared/utils/staticLayoutRoutes.ts'
+import { STATIC_LAYOUT_ROUTES, staticLayoutAddress } from './shared/utils/staticLayoutRoutes.ts'
+import type { StaticLayoutPageType } from './shared/utils/staticLayoutRoutes.ts'
 
 /**
  * One tag per build, in every client JS file name.
@@ -257,12 +258,13 @@ export default defineNuxtConfig({
     // A page type a static route renders, asked for at its own name. The
     // catch-all used to render the home layout at `/home` as well, a
     // second homepage with its own canonical on every store; links to it
-    // may exist, so it moves to the route that renders it, in every
-    // locale, rather than becoming a 404.
+    // may exist, so it moves to where a link to it leads
+    // (`staticLayoutAddress`), in every locale, rather than becoming a 404.
     ...Object.fromEntries(
-      Object.entries(STATIC_LAYOUT_ROUTES)
-        .filter(([pageType, { path }]) => path !== `/${pageType}`)
-        .flatMap(([pageType, { path }]) => {
+      (Object.keys(STATIC_LAYOUT_ROUTES) as StaticLayoutPageType[])
+        .map(pageType => [pageType, staticLayoutAddress(pageType)] as const)
+        .filter(([pageType, path]) => path !== `/${pageType}`)
+        .flatMap(([pageType, path]) => {
           const targets = withLocalePrefixes(path)
           return withLocalePrefixes(`/${pageType}`).map((route, i) =>
             [route, { redirect: { to: targets[i], statusCode: 301 } }] as const)

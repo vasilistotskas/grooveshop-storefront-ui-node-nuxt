@@ -37,13 +37,19 @@ describe.each(trees(CommentsList, WebsideCommentsList))('$tree Blog/Post/Comment
 
   const mount = (comments = COMMENTS) => mountSuspended(C, {
     route: false,
-    props: { comments, displayImageOf: 'user' },
-    global: { stubs: { [own('BlogPostCommentsCard')]: { props: ['comment'], template: '<article :data-id="comment.id" />' } } },
+    props: { comments, blogPostId: '42', displayImageOf: 'user' },
+    global: { stubs: { [own('BlogPostCommentsCard')]: { props: ['comment', 'blogPostId'], template: '<article :data-id="comment.id" :data-post="blogPostId" />' } } },
   })
   const order = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.findAll('article').map(card => card.attributes('data-id'))
 
   it('keeps the order it was given for a guest', async () => {
     expect(order(await mount())).toEqual(['1', '2', '3'])
+  })
+
+  it('tells every card the post it was given', async () => {
+    const wrapper = await mount()
+
+    expect(wrapper.findAll('article').map(card => card.attributes('data-post'))).toEqual(['42', '42', '42'])
   })
 
   it('puts the signed-in reader\'s own comment first', async () => {

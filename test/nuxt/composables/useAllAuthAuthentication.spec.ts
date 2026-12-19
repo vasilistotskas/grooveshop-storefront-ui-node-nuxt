@@ -1,6 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { setTenant } from '~~/test/helpers/tenant'
 import { failWith } from '~~/test/helpers/api'
 import { asProxiedError, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
 
@@ -322,64 +321,6 @@ describe('useAllAuthAuthentication', () => {
       useAllAuthAuthentication().providerRedirect({ id: 'google', name: 'Google', flows: ['provider_redirect'] }, process)
 
       expect(replace).toHaveBeenCalledExactlyOnceWith(target)
-    })
-  })
-
-  describe('browserProviderRedirect', () => {
-    // Regression guard: posting to the PLATFORM's config.public.djangoUrl
-    // for every tenant would execute the OAuth flow in the platform's
-    // Django tenant schema instead of the resolved tenant's — a real
-    // cross-tenant auth bug.
-    const body = { provider: 'google', callback_url: 'https://example.com/callback', process: 'login' as const }
-    let djangoUrl: string
-
-    beforeEach(() => {
-      document.body.innerHTML = ''
-      vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {})
-      djangoUrl = useRuntimeConfig().public.djangoUrl
-    })
-
-    afterEach(() => {
-      useRuntimeConfig().public.djangoUrl = djangoUrl
-      document.cookie = 'csrftoken=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
-      setTenant()
-    })
-
-    function submittedForm() {
-      const form = document.body.querySelector('form')!
-      return {
-        action: form.action,
-        method: form.method.toLowerCase(),
-        fields: Object.fromEntries([...form.querySelectorAll('input')].map(input => [input.name, input.value])),
-      }
-    }
-
-    it('posts the body and the CSRF token to the tenant API origin', async () => {
-      setTenant({ apiDomain: 'api.tenant.example' })
-      document.cookie = 'csrftoken=csrf-123; path=/'
-
-      await useAllAuthAuthentication().browserProviderRedirect(body)
-
-      expect(submittedForm()).toEqual({
-        action: 'https://api.tenant.example/_allauth/browser/v1/auth/provider/redirect',
-        method: 'post',
-        fields: { ...body, csrfmiddlewaretoken: 'csrf-123' },
-      })
-      expect(HTMLFormElement.prototype.submit).toHaveBeenCalledOnce()
-    })
-
-    it('falls back to the platform djangoUrl when the tenant has no apiDomain', async () => {
-      setTenant({ apiDomain: '' })
-      // Assign an absolute value explicitly — reading a form element's
-      // `.action` back from the DOM always resolves relative strings
-      // against the current document location, which would mask a bug
-      // in the empty-djangoUrl case.
-      useRuntimeConfig().public.djangoUrl = 'https://platform.example'
-
-      await useAllAuthAuthentication().browserProviderRedirect(body)
-
-      expect(submittedForm().action).toBe('https://platform.example/_allauth/browser/v1/auth/provider/redirect')
-      expect(submittedForm().fields).not.toHaveProperty('csrfmiddlewaretoken')
     })
   })
 })

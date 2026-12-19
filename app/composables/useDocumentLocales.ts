@@ -49,6 +49,7 @@ export function useDocumentLocales() {
   const localePath = useLocalePath()
   const switchLocalePath = useSwitchLocalePath()
   const canonicalPage = useCanonicalListPage()
+  const builderSurface = useBuilderSurface()
 
   /**
    * Narrowed to the locales the storefront can ROUTE: a document may
@@ -72,8 +73,15 @@ export function useDocumentLocales() {
    * runs where the page declares its document, from the entity that page
    * already fetched, so there is no request of its own. On the server it is
    * the response's 301; on a client navigation, a `replace`.
+   *
+   * Never on a share link (`useBuilderSurface`, `share`): it draws an entity
+   * page at its own address, `/_builder/preview/<token>`, which is no stale
+   * address of the entity, and a 301 there would send the reviewer to the
+   * live page and stay in their browser's cache. The editor's canvas draws
+   * the entity at the entity's own address, so it keeps the redirect.
    */
   const redirectToDocumentPath = (path: string) => {
+    if (builderSurface === 'share') return
     const canonical = localePath({ path })
     if (!canonical || canonical === route.path) return
     void navigateTo(

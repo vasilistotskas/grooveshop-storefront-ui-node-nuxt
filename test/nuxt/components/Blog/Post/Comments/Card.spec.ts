@@ -28,16 +28,6 @@ mockNuxtImport('useUserSession', () => () => ({
   fetch: () => Promise.resolve(),
   clear: () => Promise.resolve(),
 }))
-mockNuxtImport('useRoute', () => () => ({
-  params: { id: '42', slug: 'post' },
-  query: {},
-  path: '/blog/post/42/post',
-  fullPath: '/blog/post/42/post',
-  name: 'blog-post-id-slug___el',
-  hash: '',
-  matched: [],
-  meta: {},
-}))
 
 // The avatar and the reply form are rendered `Lazy…` (a direct async
 // import no stub key matches), so their modules are mocked; the form is
@@ -72,10 +62,10 @@ describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree B
 
   const mount = (comment = COMMENT) => mountSuspended(C, {
     route: false,
-    props: { comment, displayImageOf: 'user' },
+    props: { comment, blogPostId: '42', displayImageOf: 'user' },
     global: {
       stubs: {
-        [own('BlogPostCommentsCard')]: { props: ['comment'], template: '<div data-reply />' },
+        [own('BlogPostCommentsCard')]: { props: ['comment', 'blogPostId'], template: '<div data-reply :data-post="blogPostId" />' },
         [own('ButtonBlogCommentLike')]: true,
         [own('Pagination')]: true,
       },
@@ -108,7 +98,7 @@ describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree B
 
     await showReplies(wrapper)
 
-    expect(wrapper.findAll('[data-reply]')).toHaveLength(2)
+    expect(wrapper.findAll('[data-reply]').map(reply => reply.attributes('data-post'))).toEqual(['42', '42'])
     expect(api.callsTo('/api/blog/comments/liked-comments').map(call => call.options.body)).toEqual([{ commentIds: [5, 6] }])
     expect(useUserStore().blogLikedComments).toEqual([5])
   })

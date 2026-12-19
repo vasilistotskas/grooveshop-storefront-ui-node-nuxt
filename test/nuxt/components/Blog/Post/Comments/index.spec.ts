@@ -72,8 +72,8 @@ const { ListStub, FormStub, ModalStub } = await vi.hoisted(async () => {
   const { defineComponent, h } = await import('vue')
   return {
     ListStub: defineComponent({
-      props: { comments: { type: Array as () => { id: number }[], default: () => [] } },
-      setup: props => () => h('ol', props.comments.map(c => h('li', { 'data-comment': c.id }))),
+      props: { comments: { type: Array as () => { id: number }[], default: () => [] }, blogPostId: { type: String, default: '' } },
+      setup: props => () => h('ol', { 'data-post': props.blogPostId }, props.comments.map(c => h('li', { 'data-comment': c.id }))),
     }),
     FormStub: defineComponent({
       emits: ['submit'],
@@ -112,6 +112,16 @@ describe.each(trees(BlogPostComments, WebsideBlogPostComments))('$tree BlogPostC
     setTenantFeatures({ blogComments: true })
     if (session.loggedIn) session.loggedIn.value = false
     if (session.user) session.user.value = null
+  })
+
+  // A share link draws the post at an address of its own, so the cards
+  // learn the post from the list, never from the route.
+  it('hands the list the post it was given', async () => {
+    api.routes({ [PROXY_URL]: page([comment(1, '2026-08-01T00:00:00Z')]) })
+    const wrapper = await mount()
+    await flushPromises()
+
+    expect(wrapper.get('ol').attributes('data-post')).toBe('42')
   })
 
   it('loads the next page through the Nuxt proxy route, never the absolute Django URL', async () => {

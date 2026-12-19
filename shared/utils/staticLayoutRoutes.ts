@@ -1,3 +1,4 @@
+/** A template one static route renders, at that route. */
 export interface StaticLayoutRoute {
   /** The route that renders the page type's layout. */
   readonly path: `/${string}`
@@ -17,8 +18,22 @@ export interface StaticLayoutRoute {
 }
 
 /**
- * The builder pages a STATIC route renders, by page type, with the
- * route that renders each.
+ * A template every blog post draws around its own article
+ * (`app/pages/blog/post/[id]/[slug].vue`, each design's
+ * `Storefront/BlogPost.vue`): it has no address of its own. The editor and
+ * a share link preview it on a post of the store
+ * (`useBuilderPreviewPost`), and a change to it reaches every post page.
+ */
+export interface BlogPostLayoutTemplate {
+  readonly onBlogPosts: true
+  readonly requiresLayout: false
+  readonly designs?: undefined
+}
+
+/**
+ * The builder pages the storefront's own routes render (the templates), by
+ * page type: a STATIC route and the route that renders it, or every blog
+ * post (`onBlogPosts`).
  *
  * Every other published layout is a custom page: the catch-all
  * `app/pages/[slug].vue` serves it at `/<pageType>` (`isCustomPageSlug`),
@@ -31,15 +46,16 @@ export interface StaticLayoutRoute {
  *
  * `test/unit/source-rules/static-layout-routes.spec.ts` pins the map to
  * the pages: every page type a static page renders is here, under the
- * route that renders it, `requiresLayout` exactly for the pages whose
- * body answers 404 without one, and nothing else is.
+ * route that renders it, every one each design's blog post draws is
+ * `onBlogPosts`, `requiresLayout` exactly for the pages whose body answers
+ * 404 without one, and nothing else is.
  */
 export const STATIC_LAYOUT_ROUTES = {
   'home': { path: '/', requiresLayout: false },
   'products': { path: '/products', requiresLayout: false },
   'blog': { path: '/blog', requiresLayout: false },
-  'blog-post': { path: '/blog', requiresLayout: false },
-  'blog-post-middle': { path: '/blog', requiresLayout: false },
+  'blog-post': { onBlogPosts: true, requiresLayout: false },
+  'blog-post-middle': { onBlogPosts: true, requiresLayout: false },
   'contact': { path: '/contact', requiresLayout: false },
   'feedback': { path: '/feedback', requiresLayout: false },
   'withdrawal': { path: '/withdrawal', requiresLayout: false },
@@ -47,7 +63,7 @@ export const STATIC_LAYOUT_ROUTES = {
   'vision': { path: '/vision', requiresLayout: true },
   'what-is-microlearning': { path: '/what-is-microlearning', requiresLayout: true, designs: ['webside'] },
   'why-microlearning': { path: '/why-microlearning', requiresLayout: true, designs: ['webside'] },
-} as const satisfies Readonly<Record<string, StaticLayoutRoute>>
+} as const satisfies Readonly<Record<string, StaticLayoutRoute | BlogPostLayoutTemplate>>
 
 export type StaticLayoutPageType = keyof typeof STATIC_LAYOUT_ROUTES
 
@@ -57,11 +73,34 @@ export type StaticLayoutPageType = keyof typeof STATIC_LAYOUT_ROUTES
  */
 export function staticLayoutPageTypesFor(design?: string): StaticLayoutPageType[] {
   return (Object.keys(STATIC_LAYOUT_ROUTES) as StaticLayoutPageType[]).filter((pageType) => {
-    const { designs }: StaticLayoutRoute = STATIC_LAYOUT_ROUTES[pageType]
+    const { designs }: StaticLayoutRoute | BlogPostLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
     return design === undefined || designs === undefined || designs.includes(design)
   })
 }
 
 export function isStaticLayoutPageType(pageType: string): pageType is StaticLayoutPageType {
   return Object.hasOwn(STATIC_LAYOUT_ROUTES, pageType)
+}
+
+/** Whether a page type is a template every blog post draws (`BlogPostLayoutTemplate`). */
+export function isBlogPostLayoutTemplate(pageType: string): boolean {
+  return isStaticLayoutPageType(pageType) && 'onBlogPosts' in STATIC_LAYOUT_ROUTES[pageType]
+}
+
+/**
+ * The route that renders a page type's layout by itself, or `undefined` for
+ * a template every blog post draws, which has none.
+ */
+export function staticLayoutPath(pageType: StaticLayoutPageType): `/${string}` | undefined {
+  const route: StaticLayoutRoute | BlogPostLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+  return 'path' in route ? route.path : undefined
+}
+
+/**
+ * Where a link to a page type leads (a builder link, `/<pageType>` asked
+ * for by name): the route that renders it, and for a template every blog
+ * post draws, the blog, where the posts are.
+ */
+export function staticLayoutAddress(pageType: StaticLayoutPageType): `/${string}` {
+  return staticLayoutPath(pageType) ?? STATIC_LAYOUT_ROUTES.blog.path
 }

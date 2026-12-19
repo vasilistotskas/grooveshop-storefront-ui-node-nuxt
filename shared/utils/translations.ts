@@ -15,6 +15,18 @@ export const VOID_ELEMENTS: ReadonlySet<string> = new Set([
 /** One token of markup: a comment or declaration, a tag (with its name and attribute text), or text. */
 export const MARKUP_TOKEN = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>|<\?[^>]*>|<(\/?)([a-z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^'">])*)>|[^<]+|</gi
 const ATTRIBUTE = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g
+/**
+ * The attributes of a tag, from the attribute text `MARKUP_TOKEN` captures:
+ * names in lower case, a value-less attribute `''`. Names and unquoted values
+ * stop where HTML's tokenizer stops them.
+ */
+export function parseAttributes(attributeText: string): Map<string, string> {
+  const attributes = new Map<string, string>()
+  for (const [, name, doubleQuoted, singleQuoted, bare] of attributeText.matchAll(ATTRIBUTE)) {
+    attributes.set(name!.toLowerCase(), doubleQuoted ?? singleQuoted ?? bare ?? '')
+  }
+  return attributes
+}
 /** A character reference: numeric (`&#32;`, `&#x20;`) or one of the named ones that are white space. */
 const CHARACTER_REFERENCE = /&(?:#(\d+)|#x([\da-f]+)|(nbsp|ensp|emsp|emsp13|emsp14|numsp|puncsp|thinsp|hairsp|ThinSpace|NewLine|Tab));?/gi
 const NAMED_WHITE_SPACE: Readonly<Record<string, string>> = {
@@ -75,10 +87,7 @@ export function hasVisibleContent(value: string | null | undefined): value is st
       if (!VOID_ELEMENTS.has(tag)) open.pop()
       continue
     }
-    const attributes = new Map<string, string>()
-    for (const [, attribute, doubleQuoted, singleQuoted, bare] of attributeText.matchAll(ATTRIBUTE)) {
-      attributes.set(attribute!.toLowerCase(), doubleQuoted ?? singleQuoted ?? bare ?? '')
-    }
+    const attributes = parseAttributes(attributeText)
     // Hidden by an ancestor, or by the element's own `hidden` attribute
     const hidden = attributes.has('hidden')
     const source = SOURCE_ATTRIBUTES[tag]

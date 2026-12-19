@@ -284,6 +284,24 @@ function installWordCleanupHooks(): void {
   })
 }
 
+/**
+ * The attribute that marks an element as a place for the store's builder
+ * sections (`<div data-builder-slot="blog-post-middle">` in a blog post).
+ * `splitBlogArticle` reads it; `sanitizeRichHtml` removes every element that
+ * carries it, so no marker reaches a page.
+ */
+export const BUILDER_SLOT_ATTRIBUTE = 'data-builder-slot'
+
+/**
+ * Removed from the sanitised tree, not inside a DOMPurify hook: a hook runs
+ * before DOMPurify's clobbering check, and in a browser a form's named
+ * fields override its methods (`<form><input name="remove">`), so a call on
+ * a node there can throw. DOMPurify has dropped such names by now.
+ */
+function removeSlotMarkers(body: PurifiedElement): void {
+  for (const marker of body.querySelectorAll(`[${BUILDER_SLOT_ATTRIBUTE}]`)) marker.remove()
+}
+
 const hasText = (value: string | null | undefined): boolean => Boolean(value?.trim())
 
 const isHiddenFromReaders = (element: PurifiedElement): boolean =>
@@ -425,6 +443,9 @@ function setLinkTargets(root: PurifiedElement, options: RichHtmlOptions): void {
  * store's typeface (``FORBIDDEN_STYLE_PROPERTY_RE``), its ``Mso*``
  * classes and its comment links; every body also loses its empty links
  * and keeps the text of a link with no ``href`` (``cleanAnchors``).
+ *
+ * An element carrying ``BUILDER_SLOT_ATTRIBUTE`` is removed with its
+ * contents: it is a marker for the page builder, never content.
  */
 export function sanitizeRichHtml(
   html: string | null | undefined,
@@ -458,6 +479,7 @@ export function sanitizeRichHtml(
   finally {
     cleaningRichText = false
   }
+  removeSlotMarkers(body)
   cleanAnchors(body)
   setLinkTargets(body, options)
   replaceEmbeds(body, options)
