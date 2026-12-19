@@ -5,8 +5,13 @@ const localLikesCount = ref(0)
 
 const props = defineProps({
   post: { type: Object as PropType<BlogPost>, required: true },
-  imgWidth: { type: Number, required: false, default: 575 },
-  imgHeight: { type: Number, required: false, default: 670 },
+  // The picture's shape is 16:10 (landscape). The portrait 575x670 it replaced
+  // made a card 1.17 times as tall as it is wide, and the list ran far down a
+  // phone. The two sizes set the rendition Media Stream is asked for (every
+  // srcset candidate keeps this ratio) and the element's `aspect-ratio`, so
+  // the layout holds the room before the image loads.
+  imgWidth: { type: Number, required: false, default: 576 },
+  imgHeight: { type: Number, required: false, default: 360 },
   showShareButton: { type: Boolean, required: false, default: true },
   imgLoading: {
     type: String as PropType<ImageLoading>,
@@ -80,7 +85,7 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
   <Component
     :is="as"
     class="
-      container grid min-h-60 w-full gap-4 rounded-lg bg-primary-100 p-0!
+      container grid w-full gap-4 rounded-lg bg-primary-100 p-0!
       dark:bg-primary-900 dark:text-primary-950
     "
   >
@@ -112,16 +117,16 @@ const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
         />
         <h2
           class="
-            absolute right-0 bottom-12 grid w-full justify-center
+            absolute right-0 bottom-4 grid w-full justify-center
             justify-items-start wrap-anywhere
           "
         >
           <span
             class="
-              m-auto block w-[70%] text-start text-3xl font-bold tracking-tight
+              m-auto block w-[70%] text-start text-xl font-bold tracking-tight
               text-primary-50
-              sm:w-3/5
-              md:w-[66%] md:text-4xl
+              sm:w-3/5 sm:text-2xl
+              md:w-[66%] md:text-3xl
               lg:w-[76%]
               dark:text-primary-50
             "

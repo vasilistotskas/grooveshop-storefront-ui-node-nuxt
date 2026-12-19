@@ -65,6 +65,27 @@ describe.each(cards)('%s post card', (_, Card, countName) => {
   })
 })
 
+// Webside's phone card is landscape 16:10, not the portrait 575x670 it was
+// (#669): the size asked of Media Stream and the shape the layout holds.
+describe('webside phone card picture', () => {
+  const RATIO = 16 / 10
+
+  it('asks Media Stream for 16:10 renditions and holds that shape before the image loads', async () => {
+    const wrapper = await mountSuspended(Mobile, { route: false, props: { post: makeBlogPost({ id: 7, slug: 'gan', mainImagePath: 'media/webside/uploads/blog/mah.avif' }) } })
+    const img = wrapper.get('img')
+
+    expect(img.attributes('width')).toBe('576')
+    expect(img.attributes('height')).toBe('360')
+    expect(img.attributes('style')).toContain('aspect-ratio: 576 / 360')
+    const candidates = img.attributes('srcset')!.split(', ').map((candidate) => {
+      const [, width, height] = /\/(\d+)\/(\d+)\/cover\/[^ ]+ \d+w$/.exec(candidate)!
+      return { width: Number(width), height: Number(height) }
+    })
+    expect(candidates.length).toBeGreaterThan(1)
+    for (const { width, height } of candidates) expect(width / height).toBeCloseTo(RATIO, 1)
+  })
+})
+
 describe('Blog/Post/Card', () => {
   it('links the title to the post, and nothing else on the card is that link', async () => {
     const wrapper = await mountCard()
