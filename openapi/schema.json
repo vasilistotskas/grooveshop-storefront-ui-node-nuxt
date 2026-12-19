@@ -70349,6 +70349,14 @@
                     "maxSectionsPerDocument"
                 ]
             },
+            "CheckoutLegalDocumentEnum": {
+                "enum": [
+                    "terms",
+                    "privacy"
+                ],
+                "type": "string",
+                "description": "* `terms` - terms\n* `privacy` - privacy"
+            },
             "CheckoutQuote": {
                 "type": "object",
                 "description": "What checkout charges for a cart, row by row.\n\nA row that depends on a choice the request did not make is null,\nnever guessed: ``shipping`` without a delivery, ``paymentMethodFee``\nwithout a pay way, and ``giftCardAmount``, ``grandTotal``,\n``amountDue`` and ``expectedTotal`` without both.",
@@ -70831,7 +70839,7 @@
                         "items": {
                             "type": "string"
                         },
-                        "description": "The languages the page is written in: its body shows something.\n\nA translation row is no evidence of a document (an emptied body\nis still a row), so this is what hreflang and the sitemap read.",
+                        "description": "The languages the page is written in: its body, as served,\nshows something (``LegalText.is_text``).\n\nA translation row is no evidence of a document (an emptied body\nis still a row, and a generated block's marker holds the\nmerchant's note while its block may render nothing), so this is\nwhat hreflang and the sitemap read.",
                         "readOnly": true
                     },
                     "isPublished": {
@@ -70871,7 +70879,7 @@
             },
             "ContentPageDetail": {
                 "type": "object",
-                "description": "The detail tier: every translated field, the body and the SEO\ncopy included.\n\nA legal page's body is served with its generated blocks filled in\nwith the store's facts of now (``page_config.legal_disclosures``).",
+                "description": "The detail tier: every translated field, the body and the SEO\ncopy included.\n\nA legal page's body is served with its generated blocks filled in\nwith the store's facts of now (``page_config.legal_disclosures``),\nand a checkout legal page with the version of each language's text,\nwhich the order placed after reading it sends back\n(``ShownLegalDocumentsSerializer``).",
                 "properties": {
                     "id": {
                         "type": "integer",
@@ -70937,7 +70945,7 @@
                         "items": {
                             "type": "string"
                         },
-                        "description": "The languages the page is written in: its body shows something.\n\nA translation row is no evidence of a document (an emptied body\nis still a row), so this is what hreflang and the sitemap read.",
+                        "description": "The languages the page is written in: its body, as served,\nshows something (``LegalText.is_text``).\n\nA translation row is no evidence of a document (an emptied body\nis still a row, and a generated block's marker holds the\nmerchant's note while its block may render nothing), so this is\nwhat hreflang and the sitemap read.",
                         "readOnly": true
                     },
                     "isPublished": {
@@ -70962,9 +70970,19 @@
                         "format": "date-time",
                         "readOnly": true,
                         "title": "Ενημερώθηκε στις"
+                    },
+                    "contentHashes": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "nullable": true,
+                        "readOnly": true,
+                        "description": "Μόνο για σελίδα της οποίας την αποδοχή καταγράφει η παραγγελία (οι όροι χρήσης και η πολιτική απορρήτου), αλλιώς null: η έκδοση του κειμένου που σερβίρεται σε κάθε γλώσσα, με κλειδί τον κωδικό γλώσσας· μια γλώσσα χωρίς κείμενο παραλείπεται. Στείλτε αυτή της γλώσσας της παραγγελίας ως legalDocuments[].contentHash όταν δημιουργείτε παραγγελία αφού δείξατε αυτό το κείμενο."
                     }
                 },
                 "required": [
+                    "contentHashes",
                     "createdAt",
                     "id",
                     "publishedAt",
@@ -74038,14 +74056,14 @@
             },
             "OrderCreateError": {
                 "type": "object",
-                "description": "The 400 or 409 body of ``POST /order``.\n\n409 is ``legal_document_unavailable`` (a checkout legal text the\nstore cannot show in the order's language) or ``total_changed``\n(the request's ``expectedTotal`` is not the amount due computed\nnow) or ``cart_changed`` (its ``expectedCartDigest`` is not the\ncart digest computed now). Tell those two by ``code`` and the\nstatus: their ``error.type`` is ``invalid_order_data`` until every\nclient lists the new values.\n\nA refusal the order service understands carries ``error.type``; a\nmalformed payload is DRF's field-error map instead (``{field:\n[messages]}``), which is why every key here is optional.",
+                "description": "The 400 or 409 body of ``POST /order``.\n\n409 is ``legal_document_unavailable`` (a checkout legal text the\nstore cannot show in the order's language) or ``total_changed``\n(the request's ``expectedTotal`` is not the amount due computed\nnow) or ``cart_changed`` (its ``expectedCartDigest`` is not the\ncart digest computed now) or ``legal_document_changed`` (a\n``legalDocuments`` version is not the one in force). Tell the last\nthree by ``code`` and the status: their ``error.type`` is\n``invalid_order_data`` until every client lists the new values.\n\nA refusal the order service understands carries ``error.type``; a\nmalformed payload is DRF's field-error map instead (``{field:\n[messages]}``), which is why every key here is optional.",
                 "properties": {
                     "detail": {
                         "type": "string"
                     },
                     "code": {
                         "type": "string",
-                        "description": "Η ίδια τιμή με το ``error.type``."
+                        "description": "Τι απέρριψε την παραγγελία: η ίδια τιμή με το ``error.type``, εκτός από τα ``total_changed``, ``cart_changed`` και ``legal_document_changed``, των οποίων το ``error.type`` είναι ``invalid_order_data``."
                     },
                     "error": {
                         "$ref": "#/components/schemas/OrderCreateErrorDetail"
@@ -74095,6 +74113,17 @@
                         "type": "string",
                         "description": "Μόνο για ``invalid_coupon``."
                     },
+                    "document": {
+                        "type": "string",
+                        "description": "Μόνο για ``legal_document_unavailable``: το slug της νομικής σελίδας που το κατάστημα δεν μπορεί να εμφανίσει."
+                    },
+                    "documents": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Μόνο για ``legal_document_changed``: το slug κάθε νομικής σελίδας της οποίας η έκδοση που εμφανίστηκε δεν ισχύει πλέον."
+                    },
                     "reason": {
                         "type": "string",
                         "description": "Μόνο για ``invalid_coupon`` / ``invalid_gift_card``."
@@ -74143,6 +74172,14 @@
                         "type": "string",
                         "description": "Τιμή ACS_Station_Branch_Destination.",
                         "maxLength": 32
+                    },
+                    "legalDocuments": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShownLegalDocumentRequest"
+                        },
+                        "writeOnly": true,
+                        "description": "Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που εμφανίστηκαν στον αγοραστή, η καθεμία μία φορά. Μια έκδοση που δεν ισχύει πλέον απορρίπτει την παραγγελία με 409 legal_document_changed. Προαιρετικό προς το παρόν· θα γίνει υποχρεωτικό."
                     },
                     "payWayId": {
                         "type": "integer",
@@ -86919,6 +86956,30 @@
                 ],
                 "type": "integer",
                 "description": "* `1` - Κατάστημα\n* `2` - Συνεργαζόμενο κατάστημα (2)\n* `3` - Συνεργαζόμενο κατάστημα (3)\n* `4` - Xpress Point\n* `5` - Kiosk\n* `7` - Smartpoint (χωρίς locker)\n* `8` - Smartpoint locker"
+            },
+            "ShownLegalDocumentRequest": {
+                "type": "object",
+                "description": "The version of a checkout legal text the buyer was shown.",
+                "properties": {
+                    "slug": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CheckoutLegalDocumentEnum"
+                            }
+                        ],
+                        "description": "Το slug της νομικής σελίδας.\n\n* `terms` - terms\n* `privacy` - privacy"
+                    },
+                    "contentHash": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Η τιμή contentHashes της σελίδας για τη γλώσσα της παραγγελίας, όπως σερβιρίστηκε μαζί με το κείμενο που εμφανίστηκε.",
+                        "pattern": "^[0-9a-f]{64}$"
+                    }
+                },
+                "required": [
+                    "contentHash",
+                    "slug"
+                ]
             },
             "Staff": {
                 "type": "object",

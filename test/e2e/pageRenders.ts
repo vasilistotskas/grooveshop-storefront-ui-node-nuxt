@@ -6,6 +6,7 @@ import { makeProduct, makeProductCard } from '../fixtures/product'
 import { makeCategory, makeProductSearchResponse } from '../fixtures/productFilters'
 import { makePublicValues } from '../fixtures/publicValues'
 import { validTenantConfig } from '../fixtures/tenantConfig'
+import { zCheckoutLegalDocumentEnum } from '../../shared/openapi/zod.gen'
 import { BROWSER_ACCEPT, requestWithHost, sendJson, waitUntilServing } from '../helpers/e2e'
 
 /**
@@ -308,6 +309,11 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
       publishedAt: '2026-01-01T00:00:00Z',
       createdAt: '2026-01-01T00:00:00Z',
       updatedAt: '2026-01-01T00:00:00Z',
+      // The version of each language's text, for a page an order records
+      // the acceptance of (the terms and the privacy policy), else null.
+      contentHashes: zCheckoutLegalDocumentEnum.safeParse(slug).success
+        ? Object.fromEntries(Object.keys(translations).map(locale => [locale, '0'.repeat(64)]))
+        : null,
     })
     return
   }
