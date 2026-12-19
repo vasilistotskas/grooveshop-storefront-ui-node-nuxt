@@ -108,6 +108,14 @@ describe('Chrome/CookieConsent', () => {
     expect(card).toContain('overflow-y-auto')
   })
 
+  // The corner buttons stand on the same dock at the end of the screen.
+  it('keeps the bar clear of the corner buttons from lg', async () => {
+    const card = (await mountBanner()).get('section').classes()
+
+    expect(card).toContain('lg:inset-x-[calc(var(--dock-fab-size)+2*var(--dock-gap))]')
+    expect(card).not.toContain('lg:inset-x-8')
+  })
+
   it('names only the services this store has switched on, in the disclosure', async () => {
     setTenant({ gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: '', tiktokPixelId: 'T-1', openaiPixelId: 'O-1' })
 

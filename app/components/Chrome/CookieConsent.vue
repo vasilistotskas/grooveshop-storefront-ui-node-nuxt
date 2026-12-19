@@ -16,7 +16,10 @@
  * fixed bottom element, so it stands above a tab bar. A compact card inset
  * from the edges on a phone; from `lg` a slim bar
  * across the bottom of the page container, the text, the disclosure and
- * the answers on one row.
+ * the answers on one row. Both side insets keep clear of the corner buttons
+ * (a button's width and a gap each side: the accessibility button and the
+ * assistant stand on the same dock at the end of the screen), so the bar
+ * stays centred.
  */
 const { t } = useStoreI18n('components/Chrome/CookieConsent')
 const localePath = useLocalePath()
@@ -74,9 +77,9 @@ watch(isModalActive, async (open) => {
           gap-x-3 gap-y-1.5 overflow-y-auto rounded-xl bg-default p-3.5
           shadow-xl ring ring-default
           sm:inset-x-auto sm:inset-s-8 sm:w-115
-          lg:inset-x-8 lg:mx-auto lg:w-auto lg:max-w-304
-          lg:grid-cols-[1fr_auto_auto_auto] lg:items-center lg:gap-x-3 lg:px-5
-          lg:py-4.5
+          lg:inset-x-[calc(var(--dock-fab-size)+2*var(--dock-gap))] lg:mx-auto
+          lg:w-auto lg:max-w-304 lg:grid-cols-[1fr_auto_auto_auto]
+          lg:items-center lg:gap-x-3 lg:px-5 lg:py-4.5
           short:gap-y-2 short:p-3
         "
       >
