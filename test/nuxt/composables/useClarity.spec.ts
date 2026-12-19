@@ -1,7 +1,7 @@
 /**
  * useClarity (app/composables/useClarity.ts): the purchase event and the
  * checkout-step tag, sent only for a store with a Clarity project and only
- * once the shopper has allowed analytics.
+ * on public addresses once the shopper has allowed analytics.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
@@ -34,6 +34,21 @@ beforeEach(() => {
 })
 
 describe('useClarity', () => {
+  it('blocks both calls on the private return link and allows the purchase on the public confirmation', async () => {
+    allow('analytics_storage')
+    await useRouter().replace('/checkout/success/order-uuid')
+    const { trackPurchase, setCheckoutStep, canTrack } = useClarity()
+
+    trackPurchase()
+    setCheckoutStep('payment')
+    expect(clarity.mock.calls).toEqual([])
+    expect(canTrack.value).toBe(false)
+
+    await useRouter().replace('/checkout/success')
+    trackPurchase()
+    expect(clarity.mock.calls).toEqual([['event', 'purchase']])
+  })
+
   it('joins the store\'s own project without a trigger of its own, so only the consent loads it', () => {
     useClarity()
 

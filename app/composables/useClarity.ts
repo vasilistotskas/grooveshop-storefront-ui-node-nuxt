@@ -5,14 +5,10 @@
  * smart event and the tag into a filter
  * (learn.microsoft.com/clarity/setup-and-installation/clarity-api).
  *
- * The script is registered once, behind the analytics consent, by
- * `setupClarityConsent` (`setups.ts`). This composable only talks to it,
- * as `useMetaPixel` does, and sends nothing unless the store has a Clarity
- * project and the shopper has allowed analytics: before then a call would
- * wait in the proxy's queue and be sent the moment they do (`useGA4`'s
- * `canTrack`). The shopper's choice alone decides, not the address
- * (`useConsentGranted`): the purchase is reported from the order's
- * confirmation page, whose address holds a secret.
+ * Like `setupClarityConsent` and GA4’s `canTrack`, both calls require
+ * analytics consent and a public address. Otherwise the script proxy could
+ * queue events for later delivery. The private payment return link forwards
+ * to `/checkout/success`, where `useCheckoutSuccess` reports the purchase.
  *
  * `trigger: 'manual'` and `bundle: false` are load-bearing here as in
  * `useMetaPixel`: unhead re-arms the trigger of every duplicate
@@ -23,7 +19,7 @@ export function useClarity() {
   // Tenant-only, like the registration: a shared project would mix the
   // recordings of every merchant's shoppers.
   const projectId = useTenantStore().clarityProjectId
-  const allowed = useConsentGranted('analytics_storage')
+  const allowed = useStorageConsent('analytics_storage')
 
   const proxy = projectId && import.meta.client
     ? useScriptClarity({
