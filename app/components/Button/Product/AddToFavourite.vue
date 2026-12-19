@@ -35,7 +35,11 @@ const props = defineProps({
 })
 
 // A guest's tap opens this design's sign-in (`signInOpen`); the favourite
-// is added once they have signed in.
+// is added once they have signed in. That second root stops the caller's
+// attributes falling through, so the button takes them itself, bound LAST:
+// a later binding wins, and a caller's `variant` (the product page's
+// `outline`) must beat the heart's own, as it did when they fell through.
+// Listeners are merged, not replaced, so a caller's `@click` adds to ours.
 defineOptions({ inheritAttrs: false })
 
 const emit = defineEmits<{
@@ -66,7 +70,6 @@ const action = computed(() => (drawnFavouriteId.value ? t('remove') : t('add')))
 <template>
   <UButton
     v-if="favouritesEnabled"
-    v-bind="$attrs"
     :size="size"
     :icon="drawnFavouriteId ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'"
     :color="drawnFavouriteId ? 'error' : 'neutral'"
@@ -82,6 +85,7 @@ const action = computed(() => (drawnFavouriteId.value ? t('remove') : t('add')))
         hover:bg-transparent
       `,
     }"
+    v-bind="$attrs"
     @click="toggleFavourite"
   />
   <LazyAccountLoginFormModal

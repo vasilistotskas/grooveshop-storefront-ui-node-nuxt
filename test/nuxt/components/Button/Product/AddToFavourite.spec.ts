@@ -151,6 +151,18 @@ describe.each(trees(ButtonProductAddToFavourite, WebsideButtonProductAddToFavour
     expect(button.attributes('title')).toBe(COPY[action])
   })
 
+  // The product page draws the heart `outline`. The heart passes its
+  // attributes on itself (it has a second root, its sign-in), and the
+  // caller's still win over its own, as when they fell through.
+  it.each([
+    [{}, 'subtle'],
+    [{ variant: 'outline' }, 'outline'],
+  ])('draws the variant its caller asks for: %o', async (attrs, variant) => {
+    const wrapper = await mountSuspended(C, { route: false, props: { productId: 5, productName: NAME, userId: 7, favouriteId: null }, attrs })
+
+    expect(control(wrapper).props('variant')).toBe(variant)
+  })
+
   /** The heart as a card draws it: its favourite read from the store, so a click shows. */
   const mountFromStore = async () => {
     // How many times the heart said its favourite went.
