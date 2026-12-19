@@ -292,19 +292,14 @@ function installWordCleanupHooks(): void {
  */
 export const BUILDER_SLOT_ATTRIBUTE = 'data-builder-slot'
 
-let slotMarkerHookInstalled = false
-
-function installSlotMarkerHook(): void {
-  if (slotMarkerHookInstalled) return
-  slotMarkerHookInstalled = true
-
-  // ``beforeSanitizeElements`` may detach the node it is called for:
-  // DOMPurify then stops processing it, and its children go with it.
-  DOMPurify.addHook('beforeSanitizeElements', (node) => {
-    if (cleaningRichText && node.nodeType === 1 && (node as PurifiedElement).hasAttribute(BUILDER_SLOT_ATTRIBUTE)) {
-      (node as PurifiedElement).remove()
-    }
-  })
+/**
+ * Removed from the sanitised tree, not inside a DOMPurify hook: a hook runs
+ * before DOMPurify's clobbering check, and in a browser a form's named
+ * fields override its methods (`<form><input name="remove">`), so a call on
+ * a node there can throw. DOMPurify has dropped such names by now.
+ */
+function removeSlotMarkers(body: PurifiedElement): void {
+  for (const marker of body.querySelectorAll(`[${BUILDER_SLOT_ATTRIBUTE}]`)) marker.remove()
 }
 
 const hasText = (value: string | null | undefined): boolean => Boolean(value?.trim())
@@ -460,7 +455,6 @@ export function sanitizeRichHtml(
 
   installEmbedOriginHook()
   installWordCleanupHooks()
-  installSlotMarkerHook()
 
   // ``RETURN_DOM`` hands back the sanitised ``<body>``, so the facades
   // are built on the clean tree, after every hook has run, rather than
@@ -485,6 +479,7 @@ export function sanitizeRichHtml(
   finally {
     cleaningRichText = false
   }
+  removeSlotMarkers(body)
   cleanAnchors(body)
   setLinkTargets(body, options)
   replaceEmbeds(body, options)

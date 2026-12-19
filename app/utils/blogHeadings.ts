@@ -47,15 +47,9 @@ export function anchorHeadings(html: string): { html: string, links: ContentTocL
 /** The `data-builder-slot` value of the marker that places the store's inside-the-article sections. */
 export const BLOG_POST_MIDDLE_SLOT = 'blog-post-middle'
 
-const ATTRIBUTE = /([^\s=/"'>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g
-
-/** True for the `<div>` whose first `data-builder-slot` attribute names the middle slot. */
+/** True for the `<div>` whose `data-builder-slot` attribute names the middle slot. */
 function isMiddleMarker(tag: string, attributes: string): boolean {
-  if (tag !== 'div') return false
-  for (const [, name, double, single, bare] of attributes.matchAll(ATTRIBUTE)) {
-    if (name?.toLowerCase() === BUILDER_SLOT_ATTRIBUTE) return (double ?? single ?? bare) === BLOG_POST_MIDDLE_SLOT
-  }
-  return false
+  return tag === 'div' && parseAttributes(attributes).get(BUILDER_SLOT_ATTRIBUTE) === BLOG_POST_MIDDLE_SLOT
 }
 
 /**

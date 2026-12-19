@@ -201,6 +201,15 @@ describe('sanitizeRichHtml', () => {
       expect(sanitize(`<p>before</p>${marker}<p>after</p>`)).toBe('<p>before</p><p>after</p>')
     })
 
+    it('leaves what follows it sanitised', () => {
+      expect(sanitize('<div data-builder-slot></div><img src=x onerror=alert(1)>')).toBe('<img src="x">')
+    })
+
+    it('stays on the element for every other DOMPurify caller', () => {
+      sanitize('<div data-builder-slot="blog-post-middle"></div>')
+      expect(DOMPurify.sanitize('<div data-builder-slot="blog-post-middle">x</div>')).toBe('<div data-builder-slot="blog-post-middle">x</div>')
+    })
+
     it('is removed when nested', () => {
       expect(sanitize('<section><p>before</p><div data-builder-slot="blog-post-middle"><p>x</p></div><p>after</p></section>'))
         .toBe('<section><p>before</p><p>after</p></section>')

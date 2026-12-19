@@ -134,6 +134,18 @@ describe('splitBlogArticle', () => {
       expect(splitBlogArticle(`${before}<DIV class="x" data-builder-slot='blog-post-middle' id="m"></DIV>${after}`)).toEqual({ before, after })
     })
 
+    it('reads an upper-case attribute name', () => {
+      const before = '<p>Intro</p>'
+      const after = '<p>Outro</p>'
+      expect(splitBlogArticle(`${before}<div DATA-BUILDER-SLOT="blog-post-middle"></div>${after}`)).toEqual({ before, after })
+    })
+
+    it('reads an unquoted value', () => {
+      const before = '<p>Intro</p>'
+      const after = '<p>Outro</p>'
+      expect(splitBlogArticle(`${before}<DIV DATA-BUILDER-SLOT=blog-post-middle></DIV>${after}`)).toEqual({ before, after })
+    })
+
     it('does not read another slot value as the marker', () => {
       const before = '<p>Intro</p><h2>A</h2>'
       const after = '<h2>B</h2><p>Text</p>'
