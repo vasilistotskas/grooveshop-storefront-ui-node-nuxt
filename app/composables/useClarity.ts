@@ -5,10 +5,12 @@
  * smart event and the tag into a filter
  * (learn.microsoft.com/clarity/setup-and-installation/clarity-api).
  *
- * Like `setupClarityConsent` and GA4’s `canTrack`, both calls require
- * analytics consent and a public address. Otherwise the script proxy could
- * queue events for later delivery. The private payment return link forwards
- * to `/checkout/success`, where `useCheckoutSuccess` reports the purchase.
+ * Both calls are sent only with the shopper's analytics consent and on an
+ * address that holds no secret (`useStorageConsent`), the rule
+ * `setupClarityConsent` and GA4's `canTrack` follow: a call made before
+ * then would wait in the script proxy's queue and go out once consent
+ * arrives. The purchase is reported on the public `/checkout/success`
+ * (`useCheckoutSuccess`); the private payment return link forwards there.
  *
  * `trigger: 'manual'` and `bundle: false` are load-bearing here as in
  * `useMetaPixel`: unhead re-arms the trigger of every duplicate
