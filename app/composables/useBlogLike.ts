@@ -39,8 +39,9 @@ async function toggleLike(options: {
  * A guest's tap sends no request: it opens the drawing's sign-in
  * (`signInOpen`, its `v-model` on the dialog), and the post is liked once
  * the shopper has signed in (`useSignInThen`). Django's endpoint TOGGLES,
- * so that like first asks whether the account already likes the post and
- * leaves it alone if it does: a sign-in must never unlike.
+ * so that like first asks whether the account already likes the post and,
+ * if it does, only confirms it, sending no toggle: a sign-in must never
+ * unlike.
  *
  * `offered`: a like is an account's, so a store without customer
  * accounts (`customerAccounts`) offers none. The drawing draws nothing
