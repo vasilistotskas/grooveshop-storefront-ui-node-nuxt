@@ -260,6 +260,20 @@ describe('POST /api/orders', () => {
     expect(response.error).toBeUndefined()
   })
 
+  // Django judges the legal texts the shopper was shown by these hashes;
+  // the route's schema must keep them, or every order goes without.
+  it('forwards the versions of the legal texts the shopper was shown', async () => {
+    backend.reply(createdOrder)
+    const legalDocuments = [
+      { slug: 'terms', contentHash: 'a'.repeat(64) },
+      { slug: 'privacy', contentHash: 'b'.repeat(64) },
+    ]
+
+    await placeOrder({ body: { ...orderBody, legalDocuments } })
+
+    expect(backend.lastRequest.body.legalDocuments).toEqual(legalDocuments)
+  })
+
   it('throws a 5xx without forwarding Django\'s body', async () => {
     backend.reply(jsonResponse({ detail: 'stripe.error.APIConnectionError at /internal' }, 500))
 

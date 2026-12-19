@@ -47,3 +47,13 @@ export type LegalRouteName = keyof typeof LEGAL_ROUTE_SLUGS
 export const LEGAL_ROUTE_BY_SLUG: ReadonlyMap<string, string> = new Map(
   Object.entries(LEGAL_ROUTE_SLUGS).map(([route, slug]) => [slug, `/${route}`]),
 )
+
+/**
+ * The legal route a ContentPage slug is served at, by its route name
+ * (for `localePath`), or `undefined` for a slug no dedicated route serves.
+ * Read from {@link LEGAL_ROUTE_SLUGS}, like {@link LEGAL_ROUTE_BY_SLUG}.
+ */
+export function legalRouteNameOf(slug: string): LegalRouteName | undefined {
+  return (Object.keys(LEGAL_ROUTE_SLUGS) as LegalRouteName[])
+    .find(name => LEGAL_ROUTE_SLUGS[name] === slug)
+}

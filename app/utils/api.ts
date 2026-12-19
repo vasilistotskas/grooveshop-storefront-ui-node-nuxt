@@ -17,10 +17,14 @@ import type { $Fetch, NuxtApp } from '#app'
  * server during SSR and in the browser afterwards. It is read when the
  * request is made, not when the hook is created, so a client-side
  * language switch applies to the very next call.
+ *
+ * A call that names its own language keeps it: the checkout's order is
+ * placed in the language its legal texts were read in, whatever the page
+ * switched to while it was being placed (`useCheckoutSubmit`).
  */
 export function pageLocaleHeader(nuxtApp: NuxtApp) {
   return ({ request, options }: FetchContext): void => {
-    if (typeof request === 'string' && request.startsWith('/api/')) {
+    if (typeof request === 'string' && request.startsWith('/api/') && !options.headers.has('X-Language')) {
       options.headers.set('X-Language', nuxtApp.$i18n.locale.value)
     }
   }

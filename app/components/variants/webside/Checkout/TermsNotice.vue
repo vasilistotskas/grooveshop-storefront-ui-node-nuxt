@@ -7,31 +7,44 @@
  * It also says where the withdrawal function is, part of the information
  * a shopper gets before the contract (art. 6(1)(h) of Directive
  * 2011/83/EU): the locked global text, the same in every design.
+ *
+ * A legal text that changed while the shopper was completing the order
+ * (`changed`: read again before the order was sent, or refused by Django
+ * as no longer in force) is linked above the notice, for the shopper to
+ * read before placing the order again (`Checkout/LegalTextsChanged`).
  */
+withDefaults(defineProps<{
+  /** The legal texts that changed since the shopper was shown them. */
+  changed?: readonly CheckoutLegalDocumentEnum[]
+}>(), { changed: () => [] })
+
 const { t } = useStoreI18n('components/variants/webside/Checkout/TermsNotice')
 const localePath = useLocalePath()
 const withdrawalInformation = useWithdrawalInformation()
 </script>
 
 <template>
-  <p class="text-sm text-muted">
-    {{ t('before') }}<ULink
-      :to="localePath('terms-of-use')"
-      target="_blank"
-      class="
-        font-medium text-primary
-        hover:underline
-      "
-    >{{ t('terms') }}</ULink>{{ t('middle') }}<ULink
-      :to="localePath('privacy-policy')"
-      target="_blank"
-      class="
-        font-medium text-primary
-        hover:underline
-      "
-    >{{ t('privacy') }}</ULink>{{ t('after') }}
-    {{ withdrawalInformation }}
-  </p>
+  <div class="flex flex-col gap-3">
+    <CheckoutLegalTextsChanged :changed="changed" />
+    <p class="text-sm text-muted">
+      {{ t('before') }}<ULink
+        :to="localePath('terms-of-use')"
+        target="_blank"
+        class="
+          font-medium text-primary
+          hover:underline
+        "
+      >{{ t('terms') }}</ULink>{{ t('middle') }}<ULink
+        :to="localePath('privacy-policy')"
+        target="_blank"
+        class="
+          font-medium text-primary
+          hover:underline
+        "
+      >{{ t('privacy') }}</ULink>{{ t('after') }}
+      {{ withdrawalInformation }}
+    </p>
+  </div>
 </template>
 
 <i18n lang="yaml">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LEGAL_ROUTE_BY_SLUG } from '~~/shared/utils/legalPages'
+import { LEGAL_ROUTE_BY_SLUG, legalRouteNameOf } from '~~/shared/utils/legalPages'
 
 /**
  * The sitemap source and the `/info/<slug>` redirect key on the slug →
@@ -20,5 +20,17 @@ describe('LEGAL_ROUTE_BY_SLUG', () => {
 
   it('does not treat a slug without a dedicated route as legal', () => {
     expect(LEGAL_ROUTE_BY_SLUG.has('faq')).toBe(false)
+  })
+})
+
+describe('legalRouteNameOf', () => {
+  it('names the route of each seeded legal document, and none for another slug', () => {
+    expect(['terms', 'privacy', 'cookies', 'return-policy', 'faq'].map(legalRouteNameOf)).toEqual([
+      'terms-of-use',
+      'privacy-policy',
+      'cookies-policy',
+      'return-policy',
+      undefined,
+    ])
   })
 })

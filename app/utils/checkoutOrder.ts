@@ -124,6 +124,14 @@ const TOTAL_CHANGED = 'total_changed'
  */
 const CART_CHANGED = 'cart_changed'
 
+/**
+ * The `code` of the 409 Django answers when a `legalDocuments` version is
+ * not the one in force: the shopper was shown another version of the
+ * terms of use or the privacy policy. `error.documents` names each such
+ * text. Told by `code` alone, as `TOTAL_CHANGED`.
+ */
+const LEGAL_DOCUMENT_CHANGED = 'legal_document_changed'
+
 type Translate = (key: string, params?: Record<string, unknown>) => string
 type FormatNumber = (value: number, format: string) => string
 
@@ -148,6 +156,21 @@ export interface OrderErrorInfo {
    * caller drops it, and the shopper chooses another.
    */
   pickupPointRefused: boolean
+  /**
+   * Django refused the order because these legal texts are no longer the
+   * version the shopper was shown (`legal_document_changed`, by slug as
+   * Django named them): the caller reads them again and links them, and
+   * the shopper's next submit sends the version in force.
+   */
+  legalDocumentsChanged?: string[]
+  /**
+   * Django refused the order because the store has no text of this legal
+   * text in the order's language (`legal_document_unavailable`, by slug as
+   * Django named it, none when unreadable): the caller reads it again before
+   * the next submit sends a version, rather than ask Django for the same
+   * refusal.
+   */
+  legalDocumentsUnavailable?: string[]
   /**
    * Django refused the loyalty points the order redeems
    * (`loyaltyPointsToRedeem`): the caller drops the local redemption, so the
@@ -244,12 +267,40 @@ export function describeCartChange(amountDue: number | null, t: Translate, n: Fo
 }
 
 /**
+ * What to tell the shopper when the terms of use or the privacy policy
+ * changed after they were shown (Django's 409 `legal_document_changed`,
+ * or a read of them past the cache before the order was sent): the
+ * notice above the order button links the texts, and placing the order
+ * again accepts them as they are now.
+ */
+export function describeLegalTextsChanged(t: Translate): { title: string, description: string } {
+  return {
+    title: t('form.submit.error.legal_document_changed'),
+    description: t('form.submit.error.legal_document_changed_description'),
+  }
+}
+
+/**
+ * What to tell the shopper when the store has no text of the terms of use
+ * or the privacy policy in the order's language (Django's 409
+ * `legal_document_unavailable`, or a read of them past the cache that
+ * found none): no order can be placed, and only the store can fix it.
+ */
+export function describeLegalTextUnavailable(t: Translate): { title: string, description: string } {
+  return {
+    title: t('form.submit.error.legal_document_unavailable'),
+    description: t('form.submit.error.legal_document_unavailable_description'),
+  }
+}
+
+/**
  * What to tell the shopper about a rejected `POST /api/orders`, from the
  * error body Django sent (`response._data`).
  *
  * First an order still being placed under the same idempotency key, then
  * a total or a cart that changed (`TOTAL_CHANGED`, `CART_CHANGED`, the
- * amount due now from the quote Django sent). Then branches on Django's stable `error.type` (`OrderCreateErrorType` in
+ * amount due now from the quote Django sent), then a legal text that
+ * changed (`LEGAL_DOCUMENT_CHANGED`). Then branches on Django's stable `error.type` (`OrderCreateErrorType` in
  * the OpenAPI contract), never on `detail` / `cart` TEXT: Django answers
  * in the page's language, so a message match works in one language at
  * most. Then a `cart` field error (a missing or empty cart), then
@@ -309,6 +360,28 @@ export function classifyOrderError(errorData: any, t: Translate, n: FormatNumber
       stepErrors,
       quoteChanged: true,
       pickupPointRefused: false,
+    }
+  }
+  if (errorData?.code === LEGAL_DOCUMENT_CHANGED) {
+    const documents: unknown = errorData?.error?.documents
+    return {
+      ...describeLegalTextsChanged(t),
+      shouldRetry: false,
+      stepErrors,
+      quoteChanged: false,
+      pickupPointRefused: false,
+      legalDocumentsChanged: Array.isArray(documents) ? documents.filter(slug => typeof slug === 'string') : [],
+    }
+  }
+  if (errorType === 'legal_document_unavailable') {
+    const document: unknown = errorData?.error?.document
+    return {
+      ...describeLegalTextUnavailable(t),
+      shouldRetry: false,
+      stepErrors,
+      quoteChanged: false,
+      pickupPointRefused: false,
+      legalDocumentsUnavailable: typeof document === 'string' ? [document] : [],
     }
   }
   if (errorType === 'reservation_unavailable') {
@@ -406,8 +479,11 @@ export interface OrderCreateBodyContext {
   attribution: Omit<OrderAttributionInputRequest, 'agentProtocol'> | null
 }
 
-/** An order body before the quote it is placed at (`placeOrderAt`). */
-export type OrderChoices = Omit<OrderCreateFromCartRequestWritable, 'expectedTotal' | 'expectedCartDigest'>
+/**
+ * An order body before the quote and the legal texts it is placed at
+ * (`placeOrderAt`).
+ */
+export type OrderChoices = Omit<OrderCreateFromCartRequestWritable, 'expectedTotal' | 'expectedCartDigest' | 'legalDocuments'>
 
 /**
  * The `POST /api/orders` body for the checkout form.
@@ -488,7 +564,7 @@ export function buildOrderCreateBody(
       : {}),
     // Placing the order with the terms notice shown is the acceptance;
     // Django requires `termsAccepted: true` and records the terms and
-    // privacy versions in force.
+    // privacy versions the order names (`placeOrderAt`).
     termsAccepted: true,
     loyaltyPointsToRedeem: ctx.loyaltyDiscount?.points ?? undefined,
     giftCardCodes: ctx.giftCards.length
@@ -505,15 +581,22 @@ export function buildOrderCreateBody(
 }
 
 /**
- * The order body placed at the quote the shopper accepted: Django creates
- * it only at that `expectedTotal` and only of that cart
- * (`expectedCartDigest`, required; a 409 `cart_changed` otherwise).
+ * The order body placed at the quote the shopper accepted and under the
+ * legal texts they were shown: Django creates it only at that
+ * `expectedTotal`, only of that cart (`expectedCartDigest`, required; a
+ * 409 `cart_changed` otherwise) and only while each of `legalDocuments`
+ * is the version in force (a 409 `legal_document_changed` otherwise).
  */
-export function placeOrderAt(choices: OrderChoices, accepted: AcceptedQuote): OrderCreateFromCartRequestWritable {
+export function placeOrderAt(
+  choices: OrderChoices,
+  accepted: AcceptedQuote,
+  legalDocuments: ShownLegalDocumentRequest[],
+): OrderCreateFromCartRequestWritable {
   return {
     ...choices,
     expectedTotal: accepted.expectedTotal,
     expectedCartDigest: accepted.cartDigest,
+    legalDocuments,
   }
 }
 
@@ -618,7 +701,8 @@ export function failedStatusOf(error: unknown): number | undefined {
  * Django caches every 4xx under the key for 24 hours and replays it, so a
  * rejection is final for that key: a repeat would only be answered with
  * the same rejection. Its 409s are refusals like any other
- * (`legal_document_unavailable`, `total_changed`). Three outcomes leave
+ * (`legal_document_unavailable`, `legal_document_changed`,
+ * `total_changed`). Three outcomes leave
  * the question open and keep the key, because the repeat must find the
  * order if it was created: no response at all (a dropped connection), a
  * 5xx (never cached), and the 409 `idempotency_in_flight` Django answers

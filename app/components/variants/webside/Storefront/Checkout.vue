@@ -74,6 +74,7 @@ const {
   giftCards,
   stockError,
   submitError,
+  legalTextsChanged,
   isStripePayment,
   isVivaWalletPayment,
   isOnlinePayment,
@@ -418,7 +419,10 @@ useSeoMeta({
             </template>
 
             <template #button>
-              <WebsideCheckoutTermsNotice v-if="showSidebarCta && currentStep === 2" />
+              <WebsideCheckoutTermsNotice
+                v-if="showSidebarCta && currentStep === 2"
+                :changed="legalTextsChanged"
+              />
               <UButton
                 v-if="showSidebarCta"
                 size="lg"
