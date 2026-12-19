@@ -162,6 +162,37 @@ describe('Chrome/CookieConsent', () => {
     expect(wrapper.find('section').exists()).toBe(false)
   })
 
+  // The banner unmounts while the preferences are open, so the sheet's focus
+  // trap has nothing to return to; without this focus lands on <body>.
+  it('returns focus to Settings when the preferences close without a decision', async () => {
+    const wrapper = await mountSuspended(CookieConsent, { route: false, attachTo: document.body })
+    try {
+      await button(wrapper, 'settings')!.trigger('click')
+      expect(wrapper.find('section').exists()).toBe(false)
+
+      state().isModalActive.value = false
+      await vi.waitFor(() => expect(document.activeElement).toBe(button(wrapper, 'settings')!.element))
+    }
+    finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('leaves focus to the footer\'s own entry when the preferences were opened from there', async () => {
+    const wrapper = await mountSuspended(CookieConsent, { route: false, attachTo: document.body })
+    try {
+      state().isModalActive.value = true
+      await flushPromises()
+      state().isModalActive.value = false
+      await flushPromises()
+
+      expect(document.activeElement).not.toBe(button(wrapper, 'settings')!.element)
+    }
+    finally {
+      wrapper.unmount()
+    }
+  })
+
   it('does not ask again once the visitor has decided', async () => {
     state().isConsentGiven.value = true
 

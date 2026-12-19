@@ -27,6 +27,29 @@ useCookieConsentSync()
 
 const detailsOpen = ref(false)
 const detailsId = useId()
+
+// The banner steps aside while the preferences are open (its card would
+// stand above the sheet's overlay), which unmounts the Settings button the
+// sheet's focus trap would return to. When the sheet closes without a
+// decision the banner is back, and focus goes to that button, not to
+// <body>, from where a keyboard visitor would tab through the whole page.
+// Only for a sheet opened from here: the footer's entry restores its own.
+const settingsButton = useTemplateRef('settingsButton')
+let openedHere = false
+
+function openPreferences() {
+  openedHere = true
+  isModalActive.value = true
+}
+
+watch(isModalActive, async (open) => {
+  if (open) return
+  const returnFocus = openedHere
+  openedHere = false
+  if (!returnFocus) return
+  await nextTick()
+  settingsButton.value?.$el.focus()
+})
 </script>
 
 <template>
@@ -109,6 +132,7 @@ const detailsId = useId()
         </div>
 
         <UButton
+          ref="settingsButton"
           color="neutral"
           variant="link"
           size="sm"
@@ -118,7 +142,7 @@ const detailsId = useId()
             lg:col-start-2 lg:row-start-1 lg:my-0 lg:px-3.5
           "
           :label="t('settings')"
-          @click="() => { isModalActive = true }"
+          @click="openPreferences"
         />
 
         <div
