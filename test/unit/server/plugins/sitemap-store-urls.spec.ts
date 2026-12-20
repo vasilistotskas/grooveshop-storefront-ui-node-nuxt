@@ -242,7 +242,7 @@ describe('server/plugins/sitemap-store-urls — product images', () => {
 
     const image = productImage(await sitemap(tenantContext({ assetsDomain: 'assets.acme.test' })))
 
-    expect(image?.loc).toBe('https://assets.acme.test/media_stream-image/media/acme/uploads/products/x.jpg/1000/1000/contain/center/FFFFFF/5/85.jpeg')
+    expect(image?.loc).toBe('https://assets.acme.test/media_stream-image/media/acme/uploads/products/x.jpg/1000/1000/contain/center/%23FFFFFF/5/85.jpeg')
   })
 
   it('falls back to the platform media path when the tenant has no assetsDomain', async () => {
@@ -250,7 +250,7 @@ describe('server/plugins/sitemap-store-urls — product images', () => {
 
     const image = productImage(await sitemap(tenantContext({ assetsDomain: '' })))
 
-    expect(image?.loc).toBe('/media_stream-image/media/acme/uploads/products/x.jpg/1000/1000/contain/center/FFFFFF/5/85.jpeg')
+    expect(image?.loc).toBe('/media_stream-image/media/acme/uploads/products/x.jpg/1000/1000/contain/center/%23FFFFFF/5/85.jpeg')
   })
 
   it('titles the image with the Greek name and captions it with the tag-free description, cut to 160 characters', async () => {

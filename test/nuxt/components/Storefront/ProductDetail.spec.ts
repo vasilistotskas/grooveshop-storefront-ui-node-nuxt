@@ -317,8 +317,8 @@ describe.each([
 
     const node = schemaNodes.find(n => (n as { product?: unknown }).product) as { product: { value: { image?: string[] } } }
     expect(node.product.value.image).toEqual([
-      'https://assets.shop.test/media_stream-image/media/acme/uploads/products/a.jpg/1000/1000/contain/center/FFFFFF/5/85.jpeg',
-      'https://assets.shop.test/media_stream-image/media/acme/uploads/products/b.png/1000/1000/contain/center/FFFFFF/5/85.jpeg',
+      'https://assets.shop.test/media_stream-image/media/acme/uploads/products/a.jpg/1000/1000/contain/center/%23FFFFFF/5/85.jpeg',
+      'https://assets.shop.test/media_stream-image/media/acme/uploads/products/b.png/1000/1000/contain/center/%23FFFFFF/5/85.jpeg',
     ])
   })
 
@@ -435,7 +435,7 @@ describe.each([
 
     const page = schemaNodes.find(n => (n as { webPage?: unknown }).webPage) as { webPage: { value: { primaryImageOfPage?: string } } }
     expect(page.webPage.value.primaryImageOfPage)
-      .toBe('https://assets.shop.test/media_stream-image/media/acme/uploads/products/a.jpg/1000/1000/contain/center/FFFFFF/5/85.jpeg')
+      .toBe('https://assets.shop.test/media_stream-image/media/acme/uploads/products/a.jpg/1000/1000/contain/center/%23FFFFFF/5/85.jpeg')
   })
 })
 

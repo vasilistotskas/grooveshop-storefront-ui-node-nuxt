@@ -83,6 +83,22 @@ describe('buildMediaStreamImageUrl', () => {
       .toBe('/media_stream-image/media/acme/uploads/x.jpg/440/247/cover/attention/transparent/0/80.webp')
   })
 
+  // Every producer routes through the builder (the provider, the search,
+  // feed and poster variants, rich-text images), so a variant written with a
+  // bare hex, the shape of #725, still reaches the service with its '#'.
+  it.each(['#123ABC', '#123abc', '123ABC'])('writes background %s as %%23123ABC and preserves the source path', (background) => {
+    const path = '/media/acme/uploads/x.jpg'
+    const url = buildMediaStreamImageUrl(BASE, path, { ...VARIANT, background })
+
+    expect(url).toBe(`${BASE}${path}/440/247/cover/attention/%23123ABC/0/80.webp`)
+    expect(mediaStreamSourcePath(url, BASE)).toBe(path)
+  })
+
+  it.each(['red', '%23123ABC', ''])('refuses a variant whose background the service would read as white: "%s"', (background) => {
+    expect(() => buildMediaStreamImageUrl(BASE, '/media/acme/uploads/x.jpg', { ...VARIANT, background }))
+      .toThrow(new Error(`Invalid Media Stream background "${background}"`))
+  })
+
   it('writes string modifiers as given', () => {
     expect(buildMediaStreamImageUrl(BASE, 'media/acme/uploads/x.jpg', { ...VARIANT, width: '300', quality: '85' }))
       .toBe(`${BASE}/media/acme/uploads/x.jpg/300/247/cover/attention/transparent/0/85.webp`)
@@ -94,7 +110,7 @@ describe('SEARCH_IMAGE_VARIANT', () => {
   // sitemap and the Google / Meta feeds name each product image by one URL.
   it('matches the catalogue feeds\' image variant', () => {
     expect(buildMediaStreamImageUrl(BASE, 'media/acme/uploads/x.jpg', SEARCH_IMAGE_VARIANT))
-      .toBe(`${BASE}/media/acme/uploads/x.jpg/1000/1000/contain/center/FFFFFF/5/85.jpeg`)
+      .toBe(`${BASE}/media/acme/uploads/x.jpg/1000/1000/contain/center/%23FFFFFF/5/85.jpeg`)
   })
 })
 

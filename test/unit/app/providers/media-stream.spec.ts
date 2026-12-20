@@ -1,7 +1,8 @@
 /**
  * The Nuxt Image provider every `provider: 'mediaStream'` image goes
- * through. Its output is the cache key at media-stream and at the edge, so
- * a change to it re-processes every image on every store.
+ * through. Its output is the image's URL at the edge, and media-stream keys
+ * its cache on what it parses from that URL, so a change to it can send every
+ * image on every store to the service again.
  */
 import { describe, it, expect } from 'vitest'
 import provider from '../../../../app/providers/media-stream'
@@ -24,7 +25,26 @@ describe('mediaStream provider', () => {
       baseURL: BASE,
     })
 
-    expect(url).toBe(`${BASE}/media/acme/uploads/x.jpg/440/247/cover/center/FFFFFF/5/90.webp`)
+    expect(url).toBe(`${BASE}/media/acme/uploads/x.jpg/440/247/cover/center/%23FFFFFF/5/90.webp`)
+  })
+
+  it.each([
+    ['black', '%23000000'],
+    ['ffffff', '%23FFFFFF'],
+    ['#abc', '%23AABBCC'],
+    ['1a2', '%2311AA22'],
+    ['#aBc123', '%23ABC123'],
+    ['123abc80', '%23123ABC80'],
+    ['#abcdef00', '%23ABCDEF00'],
+    ['transparent', 'transparent'],
+  ])('writes background %s as %s', (background, segment) => {
+    expect(getImage('media/acme/uploads/x.jpg', { modifiers: { background }, baseURL: BASE }).url)
+      .toBe(`${BASE}/media/acme/uploads/x.jpg/100/100/contain/entropy/${segment}/0/100.avif`)
+  })
+
+  it.each(['red', '12345', ''])('refuses invalid background "%s"', (background) => {
+    expect(() => getImage('media/acme/uploads/x.jpg', { modifiers: { background }, baseURL: BASE }))
+      .toThrow(new Error(`Invalid Media Stream background "${background}"`))
   })
 
   it.each([undefined, 60, 80, 90])('requests AVIF at the service ceiling whatever quality is asked (%s)', (quality) => {
