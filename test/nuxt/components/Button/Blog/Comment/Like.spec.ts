@@ -15,17 +15,26 @@ import { trees } from '~~/test/helpers/trees'
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 
-const { toastAdd, loggedIn } = vi.hoisted(() => ({ toastAdd: vi.fn(), loggedIn: { value: true } }))
+const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }))
+// One session every caller shares (the button and the sign-in dialog read the
+// same one), so a test can sign the reader in while the dialog is open.
+const { loggedIn } = await vi.hoisted(async () => ({ loggedIn: (await import('vue')).ref(false) }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 // The full surface: the app's auth plugin reads it at boot.
 mockNuxtImport('useUserSession', () => () => ({
-  loggedIn: ref(loggedIn.value),
+  loggedIn,
   user: ref({ id: 7 }),
   session: ref({}),
   ready: ref(true),
   fetch: () => Promise.resolve(),
   clear: () => Promise.resolve(),
 }))
+
+// A guest's click opens the design's lazy sign-in dialog: a module that
+// loads after the test ends fails the environment teardown, so it is mocked
+// by a stand-in that closes itself on sign-in, as the real one does.
+vi.mock('~/components/Account/Login/FormModal.vue', async () => (await import('~~/test/helpers/signInDialog')).signInDialog('login-modal'))
+vi.mock('~/components/variants/webside/Account/Login/FormModal.vue', async () => (await import('~~/test/helpers/signInDialog')).signInDialog('login-modal'))
 
 const LIKES = '/api/blog/comments/8/like'
 
@@ -123,14 +132,53 @@ describe.each(trees(ButtonBlogCommentLike, WebsideButtonBlogCommentLike))('$tree
     expect(wrapper.emitted('update')).toBeUndefined()
   })
 
-  it('asks a guest to sign in instead of calling Django', async () => {
-    loggedIn.value = false
-    const wrapper = await mount()
+  describe('a guest taps the like', () => {
+    const dialog = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.find('[data-test="login-modal"]')
+    const tapAsGuest = async () => {
+      loggedIn.value = false
+      const wrapper = await mount()
+      await click(wrapper)
+      await vi.waitFor(() => expect(dialog(wrapper).exists()).toBe(true))
+      return wrapper
+    }
+    const signIn = async () => {
+      loggedIn.value = true
+      await flushPromises()
+    }
 
-    await click(wrapper)
+    it('opens the sign-in, with no request and no error toast', async () => {
+      const wrapper = await tapAsGuest()
 
-    expect(api.callsTo(LIKES)).toHaveLength(0)
-    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'error' }))
+      expect(api.callsTo(LIKES)).toHaveLength(0)
+      expect(toastAdd).not.toHaveBeenCalled()
+      expect(wrapper.emitted('update')).toBeUndefined()
+    })
+
+    it('sends PUT after they have signed in and closes the sign-in', async () => {
+      api.routes({ [LIKES]: { likesCount: 6, userHasLiked: true } })
+      const wrapper = await tapAsGuest()
+
+      await signIn()
+
+      expect(api.callsTo(LIKES)).toEqual([{ url: LIKES, options: expect.objectContaining({ method: 'PUT' }) }])
+      expect(useUserStore().blogLikedComments).toEqual([8])
+      expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true, likesCount: 6 }]])
+      expect(toastAdd).not.toHaveBeenCalled()
+      expect(dialog(wrapper).exists()).toBe(false)
+    })
+
+    it('likes nothing when they close the sign-in without signing in, nor when they sign in later', async () => {
+      api.routes({ [LIKES]: { likesCount: 6, userHasLiked: true } })
+      const wrapper = await tapAsGuest()
+
+      await dialog(wrapper).trigger('click')
+      await flushPromises()
+      expect(dialog(wrapper).exists()).toBe(false)
+      await signIn()
+
+      expect(api.callsTo(LIKES)).toHaveLength(0)
+      expect(toastAdd).not.toHaveBeenCalled()
+    })
   })
 
   it('names the button with the count it shows (WCAG 2.5.3 Label in Name)', async () => {

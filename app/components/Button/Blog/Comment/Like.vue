@@ -44,7 +44,7 @@ const attrs = useAttrs()
 const { t } = useStoreI18n('components/Button/Blog/Comment/Like')
 const { blogCommentId } = toRefs(props)
 
-const { liked, toggle: toggleFavourite } = useBlogCommentLike({
+const { liked, toggle: toggleFavourite, signInOpen } = useBlogCommentLike({
   blogCommentId,
   t,
   onToggled: payload => emit('update', payload),
@@ -91,16 +91,18 @@ const getColor = computed(() => {
     :ui="mergedUI"
     @click="toggleFavourite"
   />
+  <LazyAccountLoginFormModal
+    v-if="signInOpen"
+    v-model="signInOpen"
+  />
 </template>
 
 <i18n lang="yaml">
 el:
-  not_authenticated: Πρέπει να είσαι συνδεδεμένος για να κάνεις like
   liked: Άρεσε
   like: Like
   with_count: '{text} ({count})'
 en:
-  not_authenticated: You have to be signed in to like this
   liked: Liked
   like: Like
   with_count: '{text} ({count})'

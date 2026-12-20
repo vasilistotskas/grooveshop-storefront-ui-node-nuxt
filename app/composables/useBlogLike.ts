@@ -138,7 +138,8 @@ export function useBlogPostLike(options: {
  * The like button of a blog comment. Shared like `useBlogPostLike`
  * (`Button/Blog/Comment/Like.vue` and the tenants' own). Sends
  * `PUT /api/blog/comments/{id}/like` to like and `DELETE` to unlike,
- * applying the server's `userHasLiked` and `likesCount`.
+ * applying the server's `userHasLiked` and `likesCount`. A guest's tap
+ * opens the drawing's sign-in (`signInOpen`) and sends `PUT` once signed in.
  */
 export function useBlogCommentLike(options: {
   blogCommentId: Ref<number>
@@ -146,7 +147,6 @@ export function useBlogCommentLike(options: {
   onToggled: (payload: { blogCommentId: number, liked: boolean, likesCount: number }) => void
 }) {
   const { blogCommentId, t } = options
-  const toast = useToast()
   const { notify } = useApiError()
   const { loggedIn } = useUserSession()
   const { blogCommentLiked, addLikedComment, removeLikedComment, accountSession } = useUserStore()
@@ -154,30 +154,31 @@ export function useBlogCommentLike(options: {
   const liked = computed(() => blogCommentLiked(blogCommentId.value))
   const exclusively = oneAtATime()
 
+  const setCommentLike = (wantLiked: boolean) => sendLike({
+    endpoint: `/api/blog/comments/${blogCommentId.value}/like`,
+    method: wantLiked ? 'PUT' : 'DELETE',
+    action: 'Comment-Like',
+    logAction: 'blog:commentLike',
+    t,
+    notify,
+    accountSession,
+    apply: ({ userHasLiked, likesCount }) => {
+      options.onToggled({ blogCommentId: blogCommentId.value, liked: userHasLiked, likesCount })
+      if (userHasLiked) addLikedComment(blogCommentId.value)
+      else removeLikedComment(blogCommentId.value)
+    },
+  })
+
+  const { open: signInOpen, ask: askToSignIn } = useSignInThen(() => exclusively(() => setCommentLike(true)))
+
   const toggle = async () => {
     if (!loggedIn.value) {
-      toast.add({
-        title: t('not_authenticated'),
-        color: 'error',
-      })
+      askToSignIn()
       return
     }
 
-    await exclusively(() => sendLike({
-      endpoint: `/api/blog/comments/${blogCommentId.value}/like`,
-      method: liked.value ? 'DELETE' : 'PUT',
-      action: 'Comment-Like',
-      logAction: 'blog:commentLike',
-      t,
-      notify,
-      accountSession,
-      apply: ({ userHasLiked, likesCount }) => {
-        options.onToggled({ blogCommentId: blogCommentId.value, liked: userHasLiked, likesCount })
-        if (userHasLiked) addLikedComment(blogCommentId.value)
-        else removeLikedComment(blogCommentId.value)
-      },
-    }))
+    await exclusively(() => setCommentLike(!liked.value))
   }
 
-  return { liked, toggle }
+  return { liked, toggle, signInOpen }
 }

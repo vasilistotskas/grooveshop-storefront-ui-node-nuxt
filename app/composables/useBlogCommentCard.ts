@@ -141,25 +141,29 @@ export function useBlogCommentCard(options: {
     if (await fetchReplies(cursor.value)) showReplies.value = true
   }
 
+  const openReplyForm = async () => {
+    showReplyForm.value = true
+    await nextTick()
+    const form = document.getElementById(
+      `reply-comment-form-${comment.value.id}`,
+    )
+    if (form) {
+      form.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }
+
+  const { open: signInOpen, ask: askToSignIn } = useSignInThen(openReplyForm)
+
   const onReplyButtonClick = async () => {
     if (!loggedIn.value) {
-      toast.add({
-        title: t('reply.login'),
-        color: 'error',
-      })
+      askToSignIn()
       return
     }
-    showReplyForm.value = !showReplyForm.value
-
     if (showReplyForm.value) {
-      await nextTick()
-      const form = document.getElementById(
-        `reply-comment-form-${comment.value.id}`,
-      )
-      if (form) {
-        form.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      }
+      showReplyForm.value = false
+      return
     }
+    await openReplyForm()
   }
 
   const onShowMoreRepliesButtonClick = async () => {
@@ -230,6 +234,7 @@ export function useBlogCommentCard(options: {
   return {
     commenterName,
     showReplyForm,
+    signInOpen,
     allReplies,
     pending,
     repliesFetched,
