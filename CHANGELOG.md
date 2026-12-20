@@ -1,3 +1,9 @@
+## [3.396.4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.396.3...v3.396.4) (2026-12-20)
+
+### Bug Fixes
+
+* **blog:** a like sends the state the shopper wants, and a guest's like or reply opens sign-in ([#727](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/727)) ([b4c5631](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/b4c56316e9605a18ae3e3fd18df3239714f6174b)), closes [#720](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/720), references [#720](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/720) [#720](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/720) [#716](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/716) [#720](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/720) [#720](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/720) [#720](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/720)
+
 ## [3.396.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.396.2...v3.396.3) (2026-12-20)
 
 ### Bug Fixes
