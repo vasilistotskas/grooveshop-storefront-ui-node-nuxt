@@ -99,8 +99,8 @@ const getColor = computed(() => {
 
 <i18n lang="yaml">
 el:
-  liked: Άρεσε
-  like: Like
+  liked: Σου αρέσει
+  like: Μου αρέσει
   with_count: '{text} ({count})'
 en:
   liked: Liked
