@@ -388,6 +388,24 @@ describe('useUserStore', () => {
       expect(api.callsTo(LIKED)).toHaveLength(0)
     })
 
+    // A shared device: the reader signs out while the lookup is out, and its
+    // answer must not mark comments for the next visitor.
+    it('drops an answer to a session that has since ended', async () => {
+      session.loggedIn.value = true
+      let answer!: () => void
+      api.routes({ [LIKED]: () => new Promise((resolve) => {
+        answer = () => resolve({ likedCommentIds: [2] })
+      }) })
+      const loading = store.loadLikedComments([2])
+      await flushPromises()
+
+      store.clearAccountState()
+      answer()
+      await loading
+
+      expect(store.blogLikedComments).toEqual([])
+    })
+
     it('leaves the comments unmarked when the like state cannot be loaded', async () => {
       session.loggedIn.value = true
       api.routes({ [LIKED]: failWith(502) })

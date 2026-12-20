@@ -188,17 +188,20 @@ export const useUserStore = defineStore('user', () => {
    * Which of `commentIds` the signed-in reader has liked, merged into
    * `blogLikedComments`. The like state only decorates comments already
    * on screen, so a failed request leaves them unmarked and is logged
-   * rather than toasted.
+   * rather than toasted. An answer that arrives after the reader signed out
+   * belongs to that session and is dropped.
    */
   const loadLikedComments = async (commentIds: number[]) => {
     const { loggedIn } = useUserSession()
     if (!loggedIn.value || commentIds.length === 0) return
+    const askedIn = session
 
     try {
       const { likedCommentIds } = await $api('/api/blog/comments/liked-comments', {
         method: 'POST',
         body: { commentIds },
       })
+      if (session !== askedIn) return
       updateLikedComments(likedCommentIds)
     }
     catch (error) {

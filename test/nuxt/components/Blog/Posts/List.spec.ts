@@ -323,4 +323,23 @@ describe.each(trees(PostsList, WebsidePostsList))('$tree Blog/Posts/List behavio
     }])
     expect(useUserStore().blogPostLiked(2)).toBe(true)
   })
+
+  // A shared device: the reader signs out while the lookup is out, and its
+  // answer must not show the next visitor those posts as liked.
+  it('drops a likes answer that arrives after the reader signed out', async () => {
+    session.loggedIn = true
+    let answer!: () => void
+    given(POSTS, { '/api/blog/posts/liked-posts': () => new Promise((resolve) => {
+      answer = () => resolve({ postIds: [2] })
+    }) })
+    await mount()
+    await vi.waitFor(() => expect(api.callsTo('/api/blog/posts/liked-posts')).toHaveLength(1))
+
+    useUserStore().clearAccountState()
+    session.loggedIn = false
+    answer()
+    await flushPromises()
+
+    expect(useUserStore().blogLikedPosts).toEqual([])
+  })
 })

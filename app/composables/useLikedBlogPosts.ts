@@ -13,7 +13,7 @@
  */
 export function useLikedBlogPosts(postIds: MaybeRefOrGetter<number[]>) {
   const { loggedIn, user } = useUserSession()
-  const { updateLikedPosts } = useUserStore()
+  const { updateLikedPosts, accountSession } = useUserStore()
   const ids = computed(() => toValue(postIds))
   const shouldFetch = computed(() => loggedIn.value && ids.value.length > 0)
 
@@ -31,8 +31,11 @@ export function useLikedBlogPosts(postIds: MaybeRefOrGetter<number[]>) {
     watch: false,
   })
 
+  // The session the last request was asked in: an answer that arrives after
+  // the reader signed out is theirs, not the next visitor's.
+  let askedIn = accountSession()
   watch(data, (liked) => {
-    if (liked) updateLikedPosts(liked.postIds)
+    if (liked && accountSession() === askedIn) updateLikedPosts(liked.postIds)
   })
 
   // `immediate: false` never starts a request when `loggedIn` turns true:
@@ -42,6 +45,7 @@ export function useLikedBlogPosts(postIds: MaybeRefOrGetter<number[]>) {
     [ids, loggedIn],
     () => {
       if (shouldFetch.value) {
+        askedIn = accountSession()
         execute()
       }
     },
