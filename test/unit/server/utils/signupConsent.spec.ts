@@ -1,21 +1,25 @@
 import { describe, expect, it } from 'vitest'
+import cookieControl from '#cookie-control-options'
+import { getAllCookieIdsString } from '~~/runtime/cookies/methods'
 import { signupConsentHeaders } from '~~/server/utils/signupConsent'
 import { createRequestEvent } from '~~/test/helpers/nitro'
 
 /**
  * Django sends Meta's CompleteRegistration for a signup only when the
  * storefront says the visitor allowed advertising, so these headers are
- * the consent itself: none of them may leave without `ad_storage` in the
- * banner's cookie.
+ * the consent itself: none of them may leave without a current decision
+ * (`ncc_c`, which names every category of the banner) that holds
+ * `ad_storage` in its enabled ids (`ncc_e`).
  */
 const EVENT_ID = '0b8e4c6a-5f0d-4a39-9d58-3f2b1c7a9e10'
+const CURRENT_DECISION = `ncc_c=${getAllCookieIdsString(cookieControl)}`
 
 const signupRequest = (headers: Record<string, string>) => createRequestEvent({ headers })
 
 describe('signupConsentHeaders', () => {
   it('sends the consent, the pixel cookies and the browser event id with ad_storage', () => {
     const headers = signupConsentHeaders(signupRequest({
-      'cookie': 'ncc_e=necessary~ad_storage~analytics_storage; _fbp=fb.1.1700000000.123; _fbc=fb.1.1700000001.abc',
+      'cookie': `${CURRENT_DECISION}; ncc_e=n~ad_storage~analytics_storage; _fbp=fb.1.1700000000.123; _fbc=fb.1.1700000001.abc`,
       'x-meta-event-id': EVENT_ID,
     }))
 
@@ -29,15 +33,27 @@ describe('signupConsentHeaders', () => {
 
   it.each([
     ['no consent cookie at all', { cookie: '_fbp=fb.1.1.1; _fbc=fb.1.2.abc' }],
-    ['analytics only', { cookie: 'ncc_e=necessary~analytics_storage; _fbp=fb.1.1.1' }],
-    ['a similar id that is not ad_storage', { cookie: 'ncc_e=ad_storage_extra~ad_user_data; _fbp=fb.1.1.1' }],
-    ['an empty consent cookie', { cookie: 'ncc_e=; _fbp=fb.1.1.1' }],
+    ['analytics only', { cookie: `${CURRENT_DECISION}; ncc_e=n~analytics_storage; _fbp=fb.1.1.1` }],
+    ['a similar id that is not ad_storage', { cookie: `${CURRENT_DECISION}; ncc_e=ad_storage_extra~ad_user_data; _fbp=fb.1.1.1` }],
+    ['an empty consent cookie', { cookie: `${CURRENT_DECISION}; ncc_e=; _fbp=fb.1.1.1` }],
   ])('sends nothing with %s, whatever else the request carries', (_label, headers) => {
     expect(signupConsentHeaders(signupRequest({ ...headers, 'x-meta-event-id': EVENT_ID }))).toEqual({})
   })
 
+  it.each([
+    ['no saved decision', ''],
+    ['a decision saved while the banner named another category', `ncc_c=${getAllCookieIdsString(cookieControl)}security_storage; `],
+    ['a decision saved while the banner named fewer categories', 'ncc_c=nad_storage; '],
+    ['the banner\'s "not decided" marker', 'ncc_c=0; '],
+  ])('sends nothing for an ad_storage grant with %s', (_label, decision) => {
+    expect(signupConsentHeaders(signupRequest({
+      'cookie': `${decision}ncc_e=n~ad_storage; _fbp=fb.1.1.1`,
+      'x-meta-event-id': EVENT_ID,
+    }))).toEqual({})
+  })
+
   it('sends only the consent when the pixel set no cookies and the browser sent no id', () => {
-    expect(signupConsentHeaders(signupRequest({ cookie: 'ncc_e=ad_storage' })))
+    expect(signupConsentHeaders(signupRequest({ cookie: `${CURRENT_DECISION}; ncc_e=ad_storage` })))
       .toEqual({ 'X-Consent-Ads': 'granted' })
   })
 
@@ -48,7 +64,7 @@ describe('signupConsentHeaders', () => {
     ['an empty value', ''],
   ])('drops an event id that is %s and keeps the consent', (_label, eventId) => {
     expect(signupConsentHeaders(signupRequest({
-      'cookie': 'ncc_e=ad_storage',
+      'cookie': `${CURRENT_DECISION}; ncc_e=ad_storage`,
       'x-meta-event-id': eventId,
     }))).toEqual({ 'X-Consent-Ads': 'granted' })
   })

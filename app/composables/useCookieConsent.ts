@@ -1,5 +1,5 @@
 import { COOKIE_ID_SEPARATOR } from '#cookie-control/types'
-import { getAllCookieIdsString, getCookieIds, removeCookie } from '#cookie-control/methods'
+import { getAllCookieIdsString, getCookieIds } from '#cookie-control/methods'
 
 /**
  * The visitor's cookie decision, for the banner and preferences every
@@ -27,6 +27,8 @@ export function useCookieConsent() {
     save,
   }
 }
+
+const removeCookie = (name: string) => (useCookie(name).value = undefined)
 
 /**
  * Keeps the browser in step with the decision: the two consent cookies
