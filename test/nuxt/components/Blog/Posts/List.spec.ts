@@ -39,9 +39,12 @@ mockNuxtImport('useRoute', () => () => ({
   meta: {},
   matched: [],
 }))
-const session = vi.hoisted(() => ({ loggedIn: false }))
+const session = await vi.hoisted(async () => {
+  const { reactive } = await import('vue')
+  return reactive({ loggedIn: false })
+})
 mockNuxtImport('useUserSession', () => () => ({
-  loggedIn: ref(session.loggedIn),
+  loggedIn: computed(() => session.loggedIn),
   user: ref(null),
   session: ref({}),
   ready: ref(true),
@@ -121,6 +124,7 @@ beforeEach(() => {
   setTenantFeatures({ blog: true })
   state.query = {}
   session.loggedIn = false
+  useUserStore().blogLikedPosts = []
   useState<CursorState>('cursor-state').value = generateInitialCursorState()
   clearNuxtData(['blogPostspageNumber', 'blog-categories-el', 'likedBlogPostsundefined'])
   // clearNuxtData resets a key's data but keeps the options of its first
@@ -303,5 +307,20 @@ describe.each(trees(PostsList, WebsidePostsList))('$tree Blog/Posts/List behavio
     await mount()
 
     expect(api.callsTo('/api/blog/posts/liked-posts')).toHaveLength(0)
+  })
+
+  it('loads the reader\'s likes when the session arrives after setup', async () => {
+    given(POSTS, { '/api/blog/posts/liked-posts': { postIds: [2] } })
+    await mount()
+    expect(api.callsTo('/api/blog/posts/liked-posts')).toHaveLength(0)
+
+    session.loggedIn = true
+    await flushPromises()
+
+    expect(api.callsTo('/api/blog/posts/liked-posts')).toEqual([{
+      url: '/api/blog/posts/liked-posts',
+      options: expect.objectContaining({ method: 'POST', body: { postIds: [1, 2, 3] } }),
+    }])
+    expect(useUserStore().blogPostLiked(2)).toBe(true)
   })
 })

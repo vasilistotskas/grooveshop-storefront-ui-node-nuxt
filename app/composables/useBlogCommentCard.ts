@@ -111,6 +111,13 @@ export function useBlogCommentCard(options: {
     return true
   }
 
+  // Replies load their like state only when fetched: a blog page is served
+  // from a cache that knows no shopper, so the session can arrive after
+  // replies are shown, and their likes must be fetched then.
+  watch(loggedIn, (signedIn) => {
+    if (signedIn && repliesFetched.value) void loadLikedComments(replyIds.value)
+  })
+
   async function onReplySubmit(values: Record<string, any>) {
     try {
       const created = await $api('/api/blog/comments', {

@@ -139,11 +139,18 @@ export async function useBlogPostComments(options: {
   })
 
   // Load the like state of every page of comments as it arrives — the first
-  // one, a loaded next page, a refetch. `commentIds` is empty during setup
-  // (the first page is the request's data, not yet there), so this must
-  // react to the ids rather than run once — otherwise the first page never
-  // gets its like state and toggling silently removes an existing like.
-  watch(commentIds, ids => loadLikedComments(ids), { immediate: import.meta.client })
+  // one, a loaded next page, a refetch — and when the session arrives after
+  // setup on a cached page (`useSessionAfterHydration` holds `loggedIn` false
+  // until mounted, so this runs once on a signed-in load too).
+  watch(
+    [commentIds, loggedIn],
+    ([ids, signedIn], [, wasSignedIn]) => {
+      if (!signedIn) return
+      const toLoad = wasSignedIn ? ids : allComments.value.map(comment => comment.id)
+      void loadLikedComments(toLoad)
+    },
+    { immediate: import.meta.client },
+  )
 
   const onReplyAdd = async (data: BlogComment) => {
     options.onReplyAdd(data)

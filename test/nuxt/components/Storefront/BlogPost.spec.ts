@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { mountSuspended, mockComponent, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { injectHead } from '#imports'
@@ -33,10 +33,13 @@ const { trackBlogRead } = vi.hoisted(() => ({ trackBlogRead: vi.fn() }))
 mockNuxtImport('useMetaPixel', () => () => ({ trackBlogRead }))
 
 // The full surface: the app's auth plugin reads it at boot.
-const session = vi.hoisted(() => ({ loggedIn: false }))
+const session = await vi.hoisted(async () => {
+  const { reactive } = await import('vue')
+  return reactive({ loggedIn: false })
+})
 mockNuxtImport('useUserSession', () => () => ({
-  loggedIn: ref(session.loggedIn),
-  user: ref(session.loggedIn ? { id: 7 } : null),
+  loggedIn: computed(() => session.loggedIn),
+  user: computed(() => (session.loggedIn ? { id: 7 } : null)),
   session: ref({}),
   ready: ref(true),
   fetch: () => Promise.resolve(),
@@ -301,6 +304,22 @@ describe.each([
     await flushPromises()
 
     expect(api.callsTo('/api/blog/posts/liked-posts')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('loads the reader\'s like state when the session arrives after setup', async () => {
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
+    await flushPromises()
+    expect(api.callsTo('/api/blog/posts/liked-posts')).toHaveLength(0)
+
+    session.loggedIn = true
+    await flushPromises()
+
+    expect(api.callsTo('/api/blog/posts/liked-posts')).toEqual([{
+      url: '/api/blog/posts/liked-posts',
+      options: expect.objectContaining({ method: 'POST', body: { postIds: [7] } }),
+    }])
+    expect(useUserStore().blogPostLiked(7)).toBe(true)
     wrapper.unmount()
   })
 

@@ -121,6 +121,25 @@ describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree B
     expect(useUserStore().blogLikedComments).toEqual([5])
   })
 
+  it('loads the reader\'s like state for open replies when the session arrives after setup', async () => {
+    loggedIn.value = false
+    api.routes({ [REPLIES]: replyPage, '/api/blog/comments/liked-comments': { likedCommentIds: [5] } })
+    const wrapper = await mount()
+
+    await showReplies(wrapper)
+    expect(wrapper.findAll('[data-reply]')).toHaveLength(2)
+    expect(api.callsTo('/api/blog/comments/liked-comments')).toEqual([])
+
+    loggedIn.value = true
+    await flushPromises()
+
+    expect(api.callsTo('/api/blog/comments/liked-comments')).toEqual([{
+      url: '/api/blog/comments/liked-comments',
+      options: expect.objectContaining({ method: 'POST', body: { commentIds: [5, 6] } }),
+    }])
+    expect(useUserStore().blogLikedComments).toEqual([5])
+  })
+
   it('says so when the replies cannot be loaded, and offers them again', async () => {
     api.routes({ [REPLIES]: failWith(502) })
     const wrapper = await mount()

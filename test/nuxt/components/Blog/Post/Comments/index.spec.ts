@@ -241,6 +241,27 @@ describe.each(trees(BlogPostComments, WebsideBlogPostComments))('$tree BlogPostC
     expect(api.callsTo('/api/blog/comments/liked-comments')).toEqual([])
   })
 
+  it('loads the reader\'s like state for comments on screen when the session arrives after setup', async () => {
+    api.routes({
+      [PROXY_URL]: page([comment(1, '2026-08-01T00:00:00Z'), comment(2, '2026-07-01T00:00:00Z')]),
+      '/api/blog/comments/liked-comments': { likedCommentIds: [2] },
+    })
+    const wrapper = await mount()
+    await flushPromises()
+    expect(renderedIds(wrapper)).toEqual([1, 2])
+    expect(api.callsTo('/api/blog/comments/liked-comments')).toEqual([])
+
+    session.loggedIn.value = true
+    session.user.value = { id: 7 }
+    await flushPromises()
+
+    expect(api.callsTo('/api/blog/comments/liked-comments')).toEqual([{
+      url: '/api/blog/comments/liked-comments',
+      options: expect.objectContaining({ method: 'POST', body: { commentIds: [1, 2] } }),
+    }])
+    expect(useUserStore().blogLikedComments).toEqual([2])
+  })
+
   it('posts a signed-in reader\'s comment in the page locale and re-fetches on success', async () => {
     session.loggedIn.value = true
     session.user.value = { id: 7 }

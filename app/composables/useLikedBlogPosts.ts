@@ -35,8 +35,11 @@ export function useLikedBlogPosts(postIds: MaybeRefOrGetter<number[]>) {
     if (liked) updateLikedPosts(liked.postIds)
   })
 
+  // `immediate: false` never starts a request when `loggedIn` turns true:
+  // a blog page is served from a cache that knows no shopper, so the session
+  // can arrive after setup, and the reader's likes must be fetched then.
   watch(
-    ids,
+    [ids, loggedIn],
     () => {
       if (shouldFetch.value) {
         execute()
@@ -70,6 +73,13 @@ export async function useLikedBlogPost(blogPostId: MaybeRefOrGetter<number | nul
       updateLikedPosts(value.postIds)
     }
   }, { immediate: true })
+
+  // `enabled` only blocks a request, it never starts one: a blog page is
+  // served from a cache that knows no shopper, so the session can arrive after
+  // setup, and the reader's likes must be fetched then.
+  watch(loggedIn, (signedIn) => {
+    if (signedIn) void request.refresh()
+  })
 
   await request
 }
