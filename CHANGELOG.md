@@ -1,3 +1,9 @@
+## [3.396.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.396.1...v3.396.2) (2026-12-20)
+
+### Bug Fixes
+
+* **images:** image backgrounds reach media-stream as #RRGGBB, so a colour other than white renders ([#726](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/726)) ([a1900bb](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a1900bbe0cf7b83c1a84a839bbbaa3b95dea7698)), references [#725](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/725)
+
 ## [3.396.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.396.0...v3.396.1) (2026-12-20)
 
 ### Bug Fixes
