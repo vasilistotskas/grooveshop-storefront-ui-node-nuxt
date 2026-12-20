@@ -27,7 +27,7 @@ mockNuxtImport('useUserSession', () => () => ({
   clear: () => Promise.resolve(),
 }))
 
-const LIKES = '/api/blog/comments/8/update-likes'
+const LIKES = '/api/blog/comments/8/like'
 
 /** A route whose answers wait for `answer()`, which settles every call made so far. */
 function held() {
@@ -36,7 +36,7 @@ function held() {
     handler: () => new Promise((resolve) => {
       calls.push(resolve)
     }),
-    answer: () => calls.splice(0).forEach(resolve => resolve(null)),
+    answer: (body: unknown = { likesCount: 3, userHasLiked: true }) => calls.splice(0).forEach(resolve => resolve(body)),
   }
 }
 
@@ -53,29 +53,30 @@ describe.each(trees(ButtonBlogCommentLike, WebsideButtonBlogCommentLike))('$tree
     return settled
   }
 
-  it('likes the comment once Django accepts it', async () => {
-    api.routes({ [LIKES]: null })
+  it('sends PUT to like an unliked comment and applies the server count', async () => {
+    api.routes({ [LIKES]: { likesCount: 7, userHasLiked: true } })
     const wrapper = await mount()
 
     await click(wrapper)
 
-    expect(api.callsTo(LIKES)).toEqual([{ url: LIKES, options: expect.objectContaining({ method: 'POST' }) }])
+    expect(api.callsTo(LIKES)).toEqual([{ url: LIKES, options: expect.objectContaining({ method: 'PUT' }) }])
     expect(useUserStore().blogLikedComments).toEqual([8])
-    expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true }]])
+    expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true, likesCount: 7 }]])
   })
 
-  it('unlikes a comment the reader already likes', async () => {
-    api.routes({ [LIKES]: null })
+  it('sends DELETE to unlike a comment the reader already likes and applies the server count', async () => {
+    api.routes({ [LIKES]: { likesCount: 1, userHasLiked: false } })
     useUserStore().blogLikedComments = [8]
     const wrapper = await mount()
 
     await click(wrapper)
 
+    expect(api.callsTo(LIKES)).toEqual([{ url: LIKES, options: expect.objectContaining({ method: 'DELETE' }) }])
     expect(useUserStore().blogLikedComments).toEqual([])
-    expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: false }]])
+    expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: false, likesCount: 1 }]])
   })
 
-  it('shows Django\'s reason once and changes nothing when the toggle is refused', async () => {
+  it('shows Django\'s reason once and changes nothing when the request is refused', async () => {
     api.routes({ [LIKES]: failWith(429, { detail: 'Πολλά αιτήματα' }) })
     const wrapper = await mount()
 
@@ -87,9 +88,7 @@ describe.each(trees(ButtonBlogCommentLike, WebsideButtonBlogCommentLike))('$tree
     expect(wrapper.emitted('update')).toBeUndefined()
   })
 
-  // Django's endpoint toggles: a second tap sent while the first is out
-  // would undo it.
-  it('sends one toggle for a double tap', async () => {
+  it('sends one request for a double tap', async () => {
     const likes = held()
     api.routes({ [LIKES]: likes.handler })
     const wrapper = await mount()
@@ -97,13 +96,13 @@ describe.each(trees(ButtonBlogCommentLike, WebsideButtonBlogCommentLike))('$tree
     const first = click(wrapper)
     const second = click(wrapper)
     await flushPromises()
-    likes.answer()
+    likes.answer({ likesCount: 3, userHasLiked: true })
     await Promise.all([first, second])
     await flushPromises()
 
     expect(api.callsTo(LIKES)).toHaveLength(1)
     expect(useUserStore().blogLikedComments).toEqual([8])
-    expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true }]])
+    expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true, likesCount: 3 }]])
   })
 
   // A shared device: the reader signs out while their click is out. Its

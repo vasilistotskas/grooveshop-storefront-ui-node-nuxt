@@ -53,13 +53,8 @@ export function useBlogCommentCard(options: {
 
   const cursor = computed(() => cursorState.value[cursorKey.value] ?? '')
 
-  const likeClicked = (event: { blogCommentId: number, liked: boolean }) => {
-    if (event.liked) {
-      likes.value++
-    }
-    else {
-      likes.value--
-    }
+  const likeClicked = (event: { blogCommentId: number, liked: boolean, likesCount: number }) => {
+    likes.value = event.likesCount
   }
 
   const replyCommentFormSchema: DynamicFormSchema = {

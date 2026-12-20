@@ -6,18 +6,18 @@ export default defineEventHandler(async (event) => {
   try {
     const params = await parseRouterParams(
       event,
-      zToggleBlogPostLikePath,
+      zUnlikeBlogCommentPath,
     )
     const response = await useBackendFetch(event)(
-      `${config.apiBaseUrl}/blog/post/${params.id}/update_likes`,
+      `${config.apiBaseUrl}/blog/comment/${params.id}/like`,
       {
-        method: 'POST',
+        method: 'DELETE',
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
       },
     )
-    return await parseDataAs(response, zToggleBlogPostLikeResponse)
+    return await parseDataAs(response, zUnlikeBlogCommentResponse)
   }
   catch (error) {
     return handleError(event, error)

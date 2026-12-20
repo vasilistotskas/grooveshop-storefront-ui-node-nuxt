@@ -1,17 +1,20 @@
 type Translate = ReturnType<typeof useI18n>['t']
 
 /**
- * A like toggle: the signed-in shopper's click is sent to Django, and
- * only once Django accepted it do the like state and the parent's count
- * change. A refusal is one toast with Django's reason (never a rejection
- * out of the click handler: UButton hands one to Vue's error handler).
+ * Sets the signed-in shopper's like state (`PUT` to like, `DELETE` to
+ * unlike) on Django's idempotent endpoint, and only once Django accepts it
+ * do the like state and the parent's count take the server's `userHasLiked`
+ * and `likesCount`. A refusal is one toast with Django's reason (never a
+ * rejection out of the click handler: UButton hands one to Vue's error
+ * handler).
  *
  * An answer that comes back after the account changed (the shopper signed
  * out, maybe another signed in: the user store's `accountSession`) is the
  * old account's: it changes nothing and says nothing.
  */
-async function toggleLike(options: {
+async function sendLike(options: {
   endpoint: string
+  method: 'PUT' | 'DELETE'
   /** The action's id for the failure toast, so a repeated failure pulses one toast. */
   action: string
   /** The `log.error` action. */
@@ -21,13 +24,13 @@ async function toggleLike(options: {
   notify: ReturnType<typeof useApiError>['notify']
   /** The user store's `accountSession`, taken in setup scope by the caller. */
   accountSession: () => number
-  liked: boolean
-  /** Applies the change once Django accepted it. */
-  apply: (liked: boolean) => void
+  /** Applies the server's answer once Django accepted it. */
+  apply: (answer: BlogLikeResponse) => void
 }) {
   const askedIn = options.accountSession()
+  let answer: BlogLikeResponse
   try {
-    await $api(options.endpoint, { method: 'POST' })
+    answer = await $api<BlogLikeResponse>(options.endpoint, { method: options.method })
   }
   catch (error) {
     if (options.accountSession() !== askedIn) return
@@ -37,14 +40,13 @@ async function toggleLike(options: {
   }
 
   if (options.accountSession() !== askedIn) return
-  options.apply(!options.liked)
+  options.apply(answer)
 }
 
 /**
- * One like action at a time per button. Django's endpoint TOGGLES, so a
- * second one sent while the first is out (a double tap, or a tap while the
- * sign-in's own like is on its way) would undo it. A run asked for while
- * one is going is dropped: the one going does what the shopper asked.
+ * One like action at a time per button. A run asked for while one is going
+ * (a double tap, or a tap while the sign-in's own like is on its way) is
+ * dropped: the one going does what the shopper asked.
  */
 function oneAtATime() {
   let running = false
@@ -65,14 +67,14 @@ function oneAtATime() {
  * (`Button/Blog/Post/Like.vue` and the tenants' own), each passing its
  * own `t` so the words stay in its own messages.
  *
- * A guest's tap sends no request: it opens the drawing's sign-in
- * (`signInOpen`, its `v-model` on the dialog), and the post is liked once
- * the shopper has signed in (`useSignInThen`). Django's endpoint TOGGLES,
- * so that like first asks whether the account already likes the post and,
- * if it does, only confirms it, sending no toggle: a sign-in must never
- * unlike. The answer decides, not what the store held before it. That like
- * and the shopper's taps go one at a time (`oneAtATime`),
- * and a lookup answered after the account changed does nothing.
+ * Sends `PUT /api/blog/posts/{id}/like` to like and `DELETE` to unlike,
+ * and applies the server's `userHasLiked` and `likesCount`. A guest's tap
+ * sends no request: it opens the drawing's sign-in (`signInOpen`, its
+ * `v-model` on the dialog), and once the shopper has signed in
+ * (`useSignInThen`) it sends `PUT`: if the account already liked the post,
+ * Django succeeds without writing and the like is confirmed. That like and
+ * the shopper's taps go one at a time (`oneAtATime`), and an answer that
+ * arrives after the account changed does nothing.
  *
  * `offered`: a like is an account's, so a store without customer
  * accounts (`customerAccounts`) offers none. The drawing draws nothing
@@ -81,7 +83,7 @@ function oneAtATime() {
 export function useBlogPostLike(options: {
   blogPostId: Ref<number>
   t: Translate
-  onToggled: (payload: { blogPostId: number, liked: boolean }) => void
+  onToggled: (payload: { blogPostId: number, liked: boolean, likesCount: number }) => void
 }) {
   const { blogPostId, t } = options
   const toast = useToast()
@@ -95,17 +97,17 @@ export function useBlogPostLike(options: {
 
   const confirmLike = () => toast.add({ title: t('added'), color: 'success' })
 
-  const toggleLikeOfPost = () => toggleLike({
-    endpoint: `/api/blog/posts/${blogPostId.value}/update-likes`,
+  const setPostLike = (wantLiked: boolean) => sendLike({
+    endpoint: `/api/blog/posts/${blogPostId.value}/like`,
+    method: wantLiked ? 'PUT' : 'DELETE',
     action: 'Post-Like',
     logAction: 'blog:postLike',
     t,
     notify,
     accountSession,
-    liked: liked.value,
-    apply: (nowLiked) => {
-      options.onToggled({ blogPostId: blogPostId.value, liked: nowLiked })
-      if (nowLiked) {
+    apply: ({ userHasLiked, likesCount }) => {
+      options.onToggled({ blogPostId: blogPostId.value, liked: userHasLiked, likesCount })
+      if (userHasLiked) {
         addLikedPost(blogPostId.value)
         confirmLike()
       }
@@ -119,41 +121,14 @@ export function useBlogPostLike(options: {
     },
   })
 
-  const { open: signInOpen, ask: askToSignIn } = useSignInThen(() => exclusively(async () => {
-    const askedIn = accountSession()
-    let postIds: number[]
-    try {
-      ({ postIds } = await $api('/api/blog/posts/liked-posts', {
-        method: 'POST',
-        body: { postIds: [blogPostId.value] },
-      }))
-    }
-    catch (error) {
-      if (accountSession() !== askedIn) return
-      log.error({ action: 'blog:postLikeLookup', error })
-      notify('Post-Like', error, { title: t('error_occurred') })
-      return
-    }
-    if (accountSession() !== askedIn) return
-    // The lookup is the account's word on this post: the store takes it
-    // exactly, a positive it held from an earlier answer included (the
-    // others only add), and the like follows it.
-    if (postIds.includes(blogPostId.value)) {
-      if (!liked.value) addLikedPost(blogPostId.value)
-      confirmLike()
-    }
-    else {
-      removeLikedPost(blogPostId.value)
-      await toggleLikeOfPost()
-    }
-  }))
+  const { open: signInOpen, ask: askToSignIn } = useSignInThen(() => exclusively(() => setPostLike(true)))
 
   const toggle = async () => {
     if (!loggedIn.value) {
       askToSignIn()
       return
     }
-    await exclusively(toggleLikeOfPost)
+    await exclusively(() => setPostLike(!liked.value))
   }
 
   return { offered, liked, toggle, signInOpen }
@@ -161,12 +136,14 @@ export function useBlogPostLike(options: {
 
 /**
  * The like button of a blog comment. Shared like `useBlogPostLike`
- * (`Button/Blog/Comment/Like.vue` and the tenants' own).
+ * (`Button/Blog/Comment/Like.vue` and the tenants' own). Sends
+ * `PUT /api/blog/comments/{id}/like` to like and `DELETE` to unlike,
+ * applying the server's `userHasLiked` and `likesCount`.
  */
 export function useBlogCommentLike(options: {
   blogCommentId: Ref<number>
   t: Translate
-  onToggled: (payload: { blogCommentId: number, liked: boolean }) => void
+  onToggled: (payload: { blogCommentId: number, liked: boolean, likesCount: number }) => void
 }) {
   const { blogCommentId, t } = options
   const toast = useToast()
@@ -186,17 +163,17 @@ export function useBlogCommentLike(options: {
       return
     }
 
-    await exclusively(() => toggleLike({
-      endpoint: `/api/blog/comments/${blogCommentId.value}/update-likes`,
+    await exclusively(() => sendLike({
+      endpoint: `/api/blog/comments/${blogCommentId.value}/like`,
+      method: liked.value ? 'DELETE' : 'PUT',
       action: 'Comment-Like',
       logAction: 'blog:commentLike',
       t,
       notify,
       accountSession,
-      liked: liked.value,
-      apply: (nowLiked) => {
-        options.onToggled({ blogCommentId: blogCommentId.value, liked: nowLiked })
-        if (nowLiked) addLikedComment(blogCommentId.value)
+      apply: ({ userHasLiked, likesCount }) => {
+        options.onToggled({ blogCommentId: blogCommentId.value, liked: userHasLiked, likesCount })
+        if (userHasLiked) addLikedComment(blogCommentId.value)
         else removeLikedComment(blogCommentId.value)
       },
     }))
