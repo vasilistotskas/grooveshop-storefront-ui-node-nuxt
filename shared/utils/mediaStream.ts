@@ -96,9 +96,33 @@ export const SEARCH_IMAGE_VARIANT: MediaStreamVariant = {
 export const MEDIA_STREAM_AVIF_QUALITY = 100
 
 /**
+ * The background segment Media Stream reads: `transparent`, or a colour as
+ * upper-case `#RRGGBB` or `#RRGGBBAA` (the URL writes `#` as `%23`). The
+ * service reads a colour only with its `#` and turns anything else into white
+ * (grooveshop-media-stream `parseColor`, `cache-image-request.dto.ts`), so
+ * `black`, `white` and a 3-, 6- or 8-digit hex, with or without `#`, are
+ * written in that form, and any other value throws instead of rendering
+ * white without a word.
+ */
+export function mediaStreamBackground(background: string): string {
+  const color = background.toLowerCase()
+  if (color === 'transparent') return color
+  if (color === 'black') return '#000000'
+  if (color === 'white') return '#FFFFFF'
+
+  const hex = background.replace(/^#/, '').toUpperCase()
+  if (!/^(?:[0-9A-F]{3}|[0-9A-F]{6}|[0-9A-F]{8})$/.test(hex)) {
+    throw new Error(`Invalid Media Stream background "${background}"`)
+  }
+
+  return `#${hex.length === 3 ? hex.replace(/./g, '$&$&') : hex}`
+}
+
+/**
  * The single builder for a Media Stream image URL. An AVIF URL always
  * carries {@link MEDIA_STREAM_AVIF_QUALITY}, whatever quality the variant
- * names.
+ * names, and the background is written as {@link mediaStreamBackground}
+ * says, whoever built the variant.
  *
  * ``src`` is the source path Django emits (``media/{schema}/uploads/…`` or
  * ``static/images/…``), joined to ``baseUrl``; an absolute ``src`` keeps
@@ -118,7 +142,7 @@ export function buildMediaStreamImageUrl(
     String(variant.height),
     variant.fit,
     variant.position,
-    variant.background,
+    mediaStreamBackground(variant.background),
     String(variant.trimThreshold),
     `${variant.format === 'avif' ? MEDIA_STREAM_AVIF_QUALITY : variant.quality}.${variant.format}`,
   )

@@ -1,7 +1,8 @@
 /**
  * The Nuxt Image provider every `provider: 'mediaStream'` image goes
- * through. Its output is the cache key at media-stream and at the edge, so
- * a change to it re-processes every image on every store.
+ * through. Its output is the image's URL at the edge, and media-stream keys
+ * its cache on what it parses from that URL, so a change to it can send every
+ * image on every store to the service again.
  */
 import { describe, it, expect } from 'vitest'
 import provider from '../../../../app/providers/media-stream'

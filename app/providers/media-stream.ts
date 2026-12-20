@@ -67,7 +67,8 @@ export default defineProvider<Partial<MediaStreamOptions>>({
     const height = modifiers.height || 100
     const fit = modifiers.fit || 'contain'
     const position = normalizePosition(modifiers.position)
-    const background = normalizeBackground(modifiers.background)
+    // Written as `mediaStreamBackground` says by the URL builder.
+    const background = modifiers.background ?? 'transparent'
     // 0 = no trim. Trim forces the media service to decode the source at full
     // resolution (Sharp disables shrink-on-load for it), and against the
     // default transparent background it never removed anything from an opaque
@@ -117,21 +118,4 @@ function normalizePosition(position: string | undefined): string {
   }
 
   return positionMap[position || 'entropy'] || 'entropy'
-}
-
-/**
- * Normalize background values to hex colors
- */
-function normalizeBackground(background = 'transparent'): string {
-  const color = background.toLowerCase()
-  if (color === 'transparent') return color
-  if (color === 'black') return '#000000'
-  if (color === 'white') return '#FFFFFF'
-
-  const hex = background.replace(/^#/, '').toUpperCase()
-  if (!/^(?:[0-9A-F]{3}|[0-9A-F]{6}|[0-9A-F]{8})$/.test(hex)) {
-    throw new Error(`Invalid Media Stream background "${background}"`)
-  }
-
-  return `#${hex.length === 3 ? hex.replace(/./g, '$&$&') : hex}`
 }
