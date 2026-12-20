@@ -1,5 +1,5 @@
-import { isConsentCurrent } from './methods'
-import { type Cookie, COOKIE_ID_SEPARATOR, type ConsentCookies, type State } from './types'
+import { cookieList, isDecisionEffective } from './methods'
+import type { Cookie, ConsentCookies, State } from './types'
 import type { Plugin } from '#app'
 import moduleOptions from '#build/cookie-control-options'
 import { optionalServiceNames } from '~~/shared/utils/optionalServices'
@@ -8,14 +8,6 @@ const sameIds = (a: readonly string[] | undefined, b: readonly string[] | undefi
   a === undefined || b === undefined
     ? a === b
     : a.length === b.length && a.every((id, index) => id === b[index])
-
-/**
- * A `~`-separated cookie as its list. A cookie holds what the browser sends,
- * which `useCookie` decodes as JSON where it can (`ncc_e=123` is a number), so
- * a value that is not text is no list at all.
- */
-const listOf = (value: unknown) =>
-  typeof value === 'string' ? value.split(COOKIE_ID_SEPARATOR) : undefined
 
 /**
  * The visitor's consent decision as state, which every gate reads
@@ -36,24 +28,24 @@ const listOf = (value: unknown) =>
  * refs held here (`consentCookies`). A change another tab made, a deletion
  * included, is applied to the refs and never written back.
  *
- * A decision counts only when the marker is current (`isConsentCurrent`: the
- * categories the banner shows) AND the services recorded beside it cover every
- * optional service the store lists now. A consent covers the services it was
- * given for, the ones the banner named: a store that adds one asks every
- * visitor who has not answered for it, a service removed asks nobody, and a
- * decision with no record of its services predates the record and counts for
- * nothing. Otherwise no category is enabled. One rule, applied at load and at
- * every change, whichever tab made it, on the server too: a tab whose store
- * lists one service more than the tab that answered never adopts that answer,
- * and never attests a service the visitor was not shown. The cookies themselves
- * stay until the visitor answers, so reloading before that asks again.
+ * A decision counts only when the marker is current and the services recorded
+ * beside it cover every optional service the store lists now
+ * (`isDecisionEffective`, the rule the server reads a signup's consent with).
+ * Otherwise no category is enabled. It is applied at load and at every change,
+ * whichever tab made it, on the server render too: a tab whose store lists one
+ * service more than the tab that answered never adopts that answer, and never
+ * attests a service the visitor was not shown. The cookies themselves stay
+ * until the visitor answers, so reloading before that asks again.
  *
  * The store's services come from the tenant config (`useState('tenant')`, set
  * by the `tenant` plugin, which this one depends on), never from Pinia, which a
  * plugin cannot rely on.
  *
  * Each cookie moves only what it names, and the marker is written last, so a
- * tab saving a decision never lets another see it half written.
+ * tab saving a decision never lets another see it half written. Nuxt writes
+ * each cookie from its own watcher, and watchers made outside a component run
+ * in the order they were triggered, so the order `save()` assigns the refs in
+ * is the order the browser gets the cookies in.
  */
 const plugin: Plugin<{ cookies: State }> = defineNuxtPlugin({
   name: 'cookie-control',
@@ -78,18 +70,17 @@ const plugin: Plugin<{ cookies: State }> = defineNuxtPlugin({
     const tenant = useState<TenantConfig | null>('tenant')
 
     const optionalServices = computed(() => optionalServiceNames(tenant.value))
-    const isDecided = computed(() => {
-      if (!isConsentCurrent(consentCookies.consent.value, moduleOptions)) return false
-      const recorded = listOf(consentCookies.services.value) ?? []
-      return optionalServices.value.every(service => recorded.includes(service))
-    })
-
-    const isConsentGiven = computed(() => isDecided.value)
+    const isConsentGiven = computed(() => isDecisionEffective(
+      consentCookies.consent.value,
+      consentCookies.services.value,
+      optionalServices.value,
+      moduleOptions,
+    ))
     // The same list while the cookie's content is unchanged, so a change to
     // another cookie wakes no gate.
     const cookiesEnabledIds = computed<string[] | undefined>((previous) => {
-      if (!isDecided.value) return undefined
-      const ids = listOf(consentCookies.enabledIds.value)
+      if (!isConsentGiven.value) return undefined
+      const ids = cookieList(consentCookies.enabledIds.value)
       return sameIds(previous, ids) ? previous : ids
     })
     const cookiesEnabled = computed<Cookie[] | undefined>(() => {

@@ -2,8 +2,7 @@ import { getCookie, getRequestHeader } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 import * as z from 'zod'
 import cookieControl from '#cookie-control-options'
-import { isConsentCurrent } from '~~/runtime/cookies/methods'
-import { COOKIE_ID_SEPARATOR } from '~~/runtime/cookies/types'
+import { cookieList, isDecisionEffective } from '~~/runtime/cookies/methods'
 
 /** The ad-consent category the cookie banner's advertising switch grants. */
 const AD_STORAGE = 'ad_storage'
@@ -25,11 +24,13 @@ const zMetaEventId = z.uuid()
 
 /**
  * What the signup call tells Django about the visitor's ad consent, read
- * from the request: nothing at all unless the saved decision answers this
- * build's banner (`isConsentCurrent`, the rule the app reads it with) and
- * its enabled ids (`ncc_e`, `~`-separated) hold `ad_storage`. A decision
- * saved while the banner named other categories is no decision, so its old
- * grant is not sent, whether or not the browser has cleared it yet.
+ * from the request: nothing at all unless the saved decision counts for the
+ * store as it is now (`isDecisionEffective`, the rule the app reads it with:
+ * it answers this build's banner, and the services recorded beside it, `ncc_s`,
+ * cover every one the store lists) and its enabled ids (`ncc_e`,
+ * `~`-separated) hold `ad_storage`. A decision saved while the banner named
+ * other categories, or before the store added a service, is no decision, so its
+ * old grant is not sent, whether or not the browser has cleared it yet.
  *
  * Granted: `X-Consent-Ads`, the pixel's `_fbp` and `_fbc` cookies as
  * written (when present), and the browser's `X-Meta-Event-Id` when it is a
@@ -37,8 +38,14 @@ const zMetaEventId = z.uuid()
  * on and Django falls back to its own event id.
  */
 export function signupConsentHeaders(event: RequestEvent): Record<string, string> {
-  if (!isConsentCurrent(getCookie(event, cookieControl.cookieNameIsConsentGiven), cookieControl)) return {}
-  const enabledIds = getCookie(event, cookieControl.cookieNameCookiesEnabledIds)?.split(COOKIE_ID_SEPARATOR)
+  const decided = isDecisionEffective(
+    getCookie(event, cookieControl.cookieNameIsConsentGiven),
+    getCookie(event, cookieControl.cookieNameConsentServices),
+    optionalServiceNames(event.context.tenant),
+    cookieControl,
+  )
+  if (!decided) return {}
+  const enabledIds = cookieList(getCookie(event, cookieControl.cookieNameCookiesEnabledIds))
   if (!enabledIds?.includes(AD_STORAGE)) return {}
 
   const fbp = getCookie(event, '_fbp')
