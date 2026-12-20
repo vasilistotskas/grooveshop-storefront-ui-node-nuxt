@@ -1,3 +1,9 @@
+## [3.396.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.396.2...v3.396.3) (2026-12-20)
+
+### Bug Fixes
+
+* **consent:** the consent state follows the consent cookies across tabs and a restored cached page ([#729](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/729)) ([f4bd6b5](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f4bd6b5c81aba65d78db31f4469b7a29e0b5d082)), references [#728](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/728) [#728](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/728) [#728](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/728) [#728](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/728) [#728](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/728) [#728](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/728) [#728](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/728) [#728](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/728)
+
 ## [3.396.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.396.1...v3.396.2) (2026-12-20)
 
 ### Bug Fixes
