@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { setConsent } from '~~/test/helpers/consent'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import attributionPlugin from '~/plugins/attribution.client'
@@ -22,9 +23,7 @@ const stored = () => window.sessionStorage.getItem('order-attribution')
 const storedClickId = () => window.localStorage.getItem('google-ads-click-id')
 
 function setAdConsent(on: boolean) {
-  const { isConsentGiven, cookiesEnabledIds } = useCookieControl()
-  isConsentGiven.value = on
-  cookiesEnabledIds.value = on ? ['n', 'ad_storage', 'ad_user_data', 'ad_personalization'] : ['n']
+  setConsent(on, on ? ['n', 'ad_storage', 'ad_user_data', 'ad_personalization'] : ['n'])
 }
 
 function storeWithCart(cart: boolean) {

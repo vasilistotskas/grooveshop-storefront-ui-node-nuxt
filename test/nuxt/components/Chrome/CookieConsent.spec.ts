@@ -4,14 +4,14 @@ import type { VueWrapper } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { COOKIE_ID_SEPARATOR } from '#cookie-control/types'
 import CookieConsent from '~/components/Chrome/CookieConsent.vue'
+import { resetConsent as clearConsent, setConsent } from '~~/test/helpers/consent'
 import { setTenant } from '~~/test/helpers/tenant'
 
 /**
  * The platform's cookie banner. It drives the app's REAL consent state
  * (`useCookieControl()` is the cookie plugin's `$cookies`), configured
  * by `cookieControl` in nuxt.config.ts: two necessary categories and five
- * optional ones. That state is app-wide, so it is reset around every
- * test, and the two consent cookies are expired again afterwards.
+ * optional ones. That state is app-wide, so it is reset around every test.
  */
 const NECESSARY = ['n', 'functionality_storage']
 const OPTIONAL = ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage', 'personalization_storage']
@@ -19,13 +19,8 @@ const OPTIONAL = ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics
 const state = () => useCookieControl()
 
 function resetConsent() {
-  const { isConsentGiven, cookiesEnabled, cookiesEnabledIds, isModalActive, moduleOptions } = state()
-  isConsentGiven.value = false
-  cookiesEnabled.value = []
-  cookiesEnabledIds.value = []
-  isModalActive.value = false
-  for (const name of [moduleOptions.cookieNameIsConsentGiven, moduleOptions.cookieNameCookiesEnabledIds])
-    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`
+  clearConsent()
+  state().isModalActive.value = false
 }
 
 /** `<LazyCookiePreferences>` compiles to a direct async import no stub key matches, so its module is mocked. */
@@ -219,7 +214,7 @@ describe('Chrome/CookieConsent', () => {
   })
 
   it('does not ask again once the visitor has decided', async () => {
-    state().isConsentGiven.value = true
+    setConsent(true, NECESSARY)
 
     const wrapper = await mountBanner()
 

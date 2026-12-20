@@ -1,5 +1,3 @@
-import { COOKIE_ID_SEPARATOR } from '#cookie-control/types'
-
 export function setupPageHeader() {
   const route = useRoute()
   const publicConfig = useRuntimeConfig().public
@@ -482,39 +480,6 @@ export function setupClarityConsent() {
 }
 
 /**
- * Ask again when the store has added a service since the visitor answered.
- *
- * A consent covers the services it was given for, the ones the banner named.
- * Which those were is kept beside the decision, so a store that adds one asks
- * every visitor who has not answered for it. A service removed asks nobody. A
- * decision with no record predates it and is treated the same way.
- *
- * Called from ``app.vue`` before the tracker setups, whose gates read the
- * state this resets. Only the state is reset: the cookies stay until the visitor
- * answers, so reloading before that asks again. Browser only, like the banner.
- */
-export function setupConsentRenewal() {
-  if (import.meta.server) return
-  const { optionalServices } = storeToRefs(useTenantStore())
-  const { cookiesEnabled, cookiesEnabledIds, isConsentGiven, moduleOptions } = useCookieControl()
-  const answeredFor = useCookie<string | undefined>(moduleOptions.cookieNameConsentServices, {
-    expires: new Date(Date.now() + moduleOptions.cookieExpiryOffsetMs),
-    ...moduleOptions.cookieOptions,
-  })
-
-  const known = answeredFor.value?.split(COOKIE_ID_SEPARATOR) ?? []
-  if (isConsentGiven.value && optionalServices.value.some(service => !known.includes(service))) {
-    isConsentGiven.value = false
-    cookiesEnabled.value = []
-    cookiesEnabledIds.value = []
-  }
-
-  watch(isConsentGiven, (given) => {
-    if (given) answeredFor.value = optionalServices.value.join(COOKIE_ID_SEPARATOR)
-  })
-}
-
-/**
  * Stop what a withdrawn consent had let run, by loading the page again.
  *
  * The consent trigger gates a tag's load and nothing after it, so a pixel or
@@ -523,8 +488,13 @@ export function setupConsentRenewal() {
  * new document is the one thing that does: the gates are closed, so no tag is
  * injected. Called from ``app.vue`` after the setups above, so their watchers
  * run first. It waits for the next paint, by when the decision is in its
- * cookies (``useCookieConsentSync``, ``Chrome/CookieConsent.vue``) and the new
- * document reads it.
+ * cookies (``useCookieConsent().save()``, ``Chrome/CookieConsent.vue``) and the
+ * new document reads it. A withdrawal made in another tab reaches this one the
+ * same way: the plugin's state is derived from the consent cookies, so
+ * ``cookiesEnabledIds`` drops the id here too, and a hidden tab reloads at once
+ * (``afterNextPaint`` waits for no frame there). So does one that is no decision
+ * any more (the marker removed or stale, or a service the decision never
+ * covered): the ids are then ``undefined``, which is the loss this watches for.
  */
 export function setupConsentWithdrawal() {
   if (import.meta.server) return
@@ -603,58 +573,33 @@ export function setupOpenAIPixelConsent() {
 }
 
 /**
- * Telemetry hook for the cookie banner — emits two server-side wide
- * events so the team can measure banner acceptance.
+ * Telemetry hook for the cookie banner — emits ``banner_shown`` only,
+ * forming the denominator of the accept-rate metric.
  *
- * * ``banner_shown`` — fires once per browser session whenever the
- *   banner is on screen (``isConsentGiven !== true``). Covers both
- *   first-time visitors (``undefined``) and returning visitors who
- *   previously declined (``false``). Per-session dedup via
- *   ``sessionStorage`` so a single visit with N pageviews counts as
- *   one impression, not N. Forms the denominator of the accept-rate
- *   metric.
- * * ``consent_decision`` — fires the first time the user resolves the
- *   banner in this page (transition to ``true``). Carries the derived
- *   decision (``accept_all`` / ``accept_partial`` / ``decline_all``)
- *   computed from how many optional categories ended up enabled.
+ * The banner shows while no decision counts (``isConsentGiven`` is
+ * ``false``: none on record, one recorded under an older category
+ * marker, or one that does not cover a service the store lists now).
+ * Per-session dedup via ``sessionStorage`` ensures a single visit with
+ * N pageviews counts as one impression, not N.
  *
- * Subsequent preference changes via the floating control button (the
- * ``true → true`` modal-save path) are intentionally not re-emitted —
- * the metric we care about is the banner resolution, not running
- * churn.
+ * ``consent_decision`` comes from ``useCookieConsent().save()`` in the
+ * tab where the visitor decided, never from another tab's change or a
+ * restored page.
  */
 const COOKIE_BANNER_SEEN_KEY = 'cookie_banner_seen'
 
 export function setupCookieConsentTracking() {
   if (import.meta.server) return
 
-  const { isConsentGiven, cookiesEnabledIds, moduleOptions } = useCookieControl()
+  const { isConsentGiven } = useCookieControl()
   const tenantStore = useTenantStore()
 
   // The banner is not drawn for a store with no optional service,
   // so there is no impression to count.
   const bannerDrawn = () => tenantStore.hasOptionalServices
 
-  const post = (body: CookieConsentEventBody) =>
-    $api('/api/analytics/cookie-consent', {
-      method: 'POST',
-      body,
-      // ``keepalive`` lets the browser flush the request even if the
-      // user navigates away immediately after clicking accept/decline.
-      keepalive: true,
-    }).catch(() => {})
-
-  const deriveDecision = (): Extract<CookieConsentEventBody, { decision: unknown }>['decision'] => {
-    const optionalIds = moduleOptions.cookies.optional.map(c => c.id)
-    const enabled = cookiesEnabledIds.value ?? []
-    const optionalEnabled = enabled.filter(id => optionalIds.includes(id))
-    if (optionalEnabled.length === 0) return 'decline_all'
-    if (optionalEnabled.length === optionalIds.length) return 'accept_all'
-    return 'accept_partial'
-  }
-
   onMounted(() => {
-    if (isConsentGiven.value === true || !bannerDrawn()) return
+    if (isConsentGiven.value || !bannerDrawn()) return
     try {
       if (window.sessionStorage.getItem(COOKIE_BANNER_SEEN_KEY)) return
       window.sessionStorage.setItem(COOKIE_BANNER_SEEN_KEY, '1')
@@ -663,20 +608,7 @@ export function setupCookieConsentTracking() {
       // Private-mode browsers may throw on sessionStorage access —
       // proceed without dedup rather than miss the impression.
     }
-    void post({ event: 'banner_shown' })
-  })
-
-  watch(isConsentGiven, (current, previous) => {
-    // Emit on the resolution transition — anything → true — and skip
-    // the modal "save preferences" path where the user was already
-    // consented before opening the modal.
-    if (current !== true) return
-    if (previous === true) return
-    void post({
-      event: 'consent_decision',
-      decision: deriveDecision(),
-      enabledIds: cookiesEnabledIds.value ?? [],
-    })
+    void postCookieConsentEvent({ event: 'banner_shown' })
   })
 }
 

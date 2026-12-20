@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { googleTagIds } from '~/composables/useGoogleTag'
-import { setAnalyticsConsent } from '~~/test/helpers/consent'
+import { setAnalyticsConsent, setConsent } from '~~/test/helpers/consent'
 
 const { gtag, googleTag } = vi.hoisted(() => {
   const gtag = vi.fn()
@@ -64,12 +64,6 @@ describe('useGA4', () => {
 const GA_ID = 'G-TEST123456'
 const CLIENT_ID = '1234567890.1700000000'
 const SESSION_ID = '1700000123'
-
-function setConsent(given: boolean, ids: string[] = []) {
-  const { isConsentGiven, cookiesEnabledIds } = useCookieControl()
-  isConsentGiven.value = given
-  cookiesEnabledIds.value = ids
-}
 
 function stubGtagGet(values: Partial<Record<'client_id' | 'session_id', unknown>>) {
   gtag.mockImplementation((cmd: unknown, target: unknown, field: unknown, cb: unknown) => {

@@ -78,26 +78,108 @@ describe('afterLoadWhenIdle', () => {
  * banner's Accept was webside's commonest slow interaction (2026-11-01).
  */
 describe('afterNextPaint', () => {
-  it('resolves in a task queued after the next animation frame', async () => {
-    const frames: (() => void)[] = []
-    const tasks: (() => void)[] = []
-    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => frames.push(callback))
-    vi.stubGlobal('setTimeout', (callback: () => void) => tasks.push(callback))
+  const paint = {
+    visibilityState: 'visible' as DocumentVisibilityState,
+    visibilityListeners: new Set<() => void>(),
+    frames: [] as (() => void)[],
+    cancelledFrames: [] as number[],
+    tasks: [] as (() => void)[],
+  }
+
+  beforeEach(() => {
+    paint.visibilityState = 'visible'
+    paint.visibilityListeners = new Set()
+    paint.frames = []
+    paint.cancelledFrames = []
+    paint.tasks = []
+    vi.stubGlobal('document', {
+      get visibilityState() {
+        return paint.visibilityState
+      },
+      addEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') paint.visibilityListeners.add(listener)
+      },
+      removeEventListener: (type: string, listener: () => void) => {
+        if (type === 'visibilitychange') paint.visibilityListeners.delete(listener)
+      },
+    })
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => paint.frames.push(callback))
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+      paint.cancelledFrames.push(id)
+    })
+    vi.stubGlobal('setTimeout', (callback: () => void) => paint.tasks.push(callback))
+  })
+
+  it('resolves in a task queued after the next animation frame and removes its visibility listener', async () => {
+    let resolved = 0
+    afterNextPaint().then(() => {
+      resolved += 1
+    })
+
+    await Promise.resolve()
+    expect(paint.frames).toHaveLength(1)
+    expect(paint.visibilityListeners.size).toBe(1)
+    expect(paint.tasks).toHaveLength(0)
+
+    paint.frames[0]!()
+    await Promise.resolve()
+    expect(paint.visibilityListeners.size).toBe(0)
+    expect(paint.tasks).toHaveLength(1)
+    expect(resolved).toBe(0)
+
+    paint.tasks[0]!()
+    await Promise.resolve()
+    expect(resolved).toBe(1)
+
+    // A later visibilitychange changes nothing.
+    paint.visibilityState = 'hidden'
+    paint.visibilityListeners.forEach(listener => listener())
+    await Promise.resolve()
+    expect(paint.tasks).toHaveLength(1)
+    expect(paint.cancelledFrames).toEqual([])
+    expect(resolved).toBe(1)
+  })
+
+  // A background tab gets no animation frames (MDN, `Window.requestAnimationFrame`): a consent
+  // withdrawn in another tab must not wait there until the visitor shows the tab again.
+  it('resolves in the next task without waiting for a frame when the page is hidden', async () => {
+    paint.visibilityState = 'hidden'
     let done = false
     afterNextPaint().then(() => {
       done = true
     })
 
     await Promise.resolve()
-    expect(frames).toHaveLength(1)
-    expect(tasks).toHaveLength(0)
-
-    frames[0]!()
-    await Promise.resolve()
-    expect(tasks).toHaveLength(1)
+    expect(paint.frames).toHaveLength(0)
+    expect(paint.visibilityListeners.size).toBe(0)
+    expect(paint.tasks).toHaveLength(1)
     expect(done).toBe(false)
 
-    tasks[0]!()
+    paint.tasks[0]!()
+    await Promise.resolve()
+    expect(done).toBe(true)
+  })
+
+  it('resolves and cancels the frame when the page hides before the frame paints', async () => {
+    let done = false
+    afterNextPaint().then(() => {
+      done = true
+    })
+
+    await Promise.resolve()
+    expect(paint.frames).toHaveLength(1)
+    expect(paint.visibilityListeners.size).toBe(1)
+    expect(paint.tasks).toHaveLength(0)
+
+    paint.visibilityState = 'hidden'
+    ;[...paint.visibilityListeners].forEach(listener => listener())
+    await Promise.resolve()
+    expect(paint.cancelledFrames).toEqual([1])
+    expect(paint.visibilityListeners.size).toBe(0)
+    expect(paint.tasks).toHaveLength(1)
+    expect(done).toBe(false)
+
+    paint.tasks[0]!()
     await Promise.resolve()
     expect(done).toBe(true)
   })

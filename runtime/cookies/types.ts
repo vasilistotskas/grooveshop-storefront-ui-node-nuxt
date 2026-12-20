@@ -1,4 +1,4 @@
-import type { Ref } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 
 import type { CookieOptions } from 'nuxt/app'
 
@@ -40,10 +40,32 @@ export const DEFAULTS: Required<ModuleOptions> = {
   },
 }
 
+/**
+ * The three cookies that make a decision, as the shared refs Nuxt keeps in
+ * step across tabs. The plugin derives the state from them; the one writer,
+ * `useCookieConsent().save()`, assigns them. Nothing else does: an imported
+ * change must reach the refs and nothing more.
+ */
+export interface ConsentCookies {
+  /** `cookieNameIsConsentGiven`: the marker, written last. */
+  consent: Ref<string | null | undefined>
+  /** `cookieNameCookiesEnabledIds`: the enabled categories, `~`-separated. */
+  enabledIds: Ref<string | null | undefined>
+  /** `cookieNameConsentServices`: the services the banner named, `~`-separated. */
+  services: Ref<string | null | undefined>
+}
+
+/**
+ * What the cookies say, as the gates read it. All three are derived, so they
+ * are read-only: `isConsentGiven` is true only for a decision that is current
+ * and covers every service the store lists now, and `cookiesEnabledIds` and
+ * `cookiesEnabled` are `undefined` otherwise.
+ */
 export interface State {
-  cookiesEnabled: Ref<Cookie[] | undefined>
-  cookiesEnabledIds: Ref<string[] | undefined>
-  isConsentGiven: Ref<boolean | undefined>
+  consentCookies: ConsentCookies
+  cookiesEnabled: ComputedRef<Cookie[] | undefined>
+  cookiesEnabledIds: ComputedRef<string[] | undefined>
+  isConsentGiven: ComputedRef<boolean>
   isModalActive: Ref<boolean>
   moduleOptions: ModuleOptions
 }
