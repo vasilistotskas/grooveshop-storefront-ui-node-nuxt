@@ -18,6 +18,7 @@ import { flushPromises } from '@vue/test-utils'
 import type { Window as HappyDOMWindow } from 'happy-dom'
 import { getAllCookieIdsString } from '#cookie-control/methods'
 import { COOKIE_ID_SEPARATOR } from '#cookie-control/types'
+import cookiePlugin from '~~/runtime/cookies/plugin'
 import { setTenant } from '~~/test/helpers/tenant'
 
 const state = () => useCookieControl()
@@ -33,6 +34,7 @@ const STORE_SERVICES = 'Google Analytics~Microsoft Clarity'
 /** What another tab's `useCookie` write does to this tab: the browser reports the cookie as stored (encoded). */
 const otherTabSets = (name: string, value: string) => cookieStore.set({ name, value: encodeURIComponent(value), path: '/' })
 const otherTabDeletes = (name: string) => cookieStore.delete({ name, path: '/' })
+const stored = async (name: string) => (await cookieStore.get(name))?.value ?? null
 
 /** Another tab answers the banner, writing the cookies in the order `save()` does. */
 const otherTabAnswers = async (ids: readonly string[], services = STORE_SERVICES) => {
@@ -133,7 +135,109 @@ describe('a decision changed in another tab', () => {
   })
 })
 
+describe('an imported change is never written back', () => {
+  // Finding 1 and 2 of #728: a tab applying what another tab wrote must not
+  // answer with a write of its own, whatever state it is in.
+  it('leaves the cookies exactly as another tab wrote them when this tab is in renewal', async () => {
+    // An old decision that does not cover Microsoft Clarity: this tab asks again.
+    await otherTabSets(IDS, 'n~functionality_storage')
+    await otherTabSets(SERVICES, 'Google Analytics')
+    await otherTabSets(CONSENT, DECISION)
+    await vi.waitFor(() => expect(state().consentCookies.services.value).toBe('Google Analytics'))
+    expect(state().isConsentGiven.value).toBe(false)
+    scope.run(useCookieConsentSync)
+    await flushPromises()
+    const setter = vi.spyOn(document, 'cookie', 'set')
+
+    // Another tab, whose store lists no service this one does not, answers again.
+    await otherTabSets(IDS, GRANTED_ALL.join(COOKIE_ID_SEPARATOR))
+    await otherTabSets(CONSENT, DECISION)
+    await flushPromises()
+
+    expect(setter).not.toHaveBeenCalled()
+    expect(await stored(IDS)).toBe(encodeURIComponent(GRANTED_ALL.join(COOKIE_ID_SEPARATOR)))
+    expect(await stored(SERVICES)).toBe(encodeURIComponent('Google Analytics'))
+    expect(await stored(CONSENT)).toBe(DECISION)
+    expect(state().isConsentGiven.value).toBe(false)
+    expect(state().cookiesEnabledIds.value).toBeUndefined()
+  })
+
+  it.each([
+    ['the enabled ids', () => IDS],
+    ['the consent marker', () => CONSENT],
+  ])('recreates neither cookie when another tab deletes %s', async (_name, name) => {
+    await grantedInAnotherTab(GRANTED_ALL)
+    scope.run(useCookieConsentSync)
+    await flushPromises()
+    const setter = vi.spyOn(document, 'cookie', 'set')
+
+    await otherTabDeletes(name())
+    await flushPromises()
+
+    expect(setter).not.toHaveBeenCalled()
+    expect(await stored(name())).toBeNull()
+    expect(document.cookie).not.toContain(`${name()}=`)
+  })
+
+  it('never attests a service the visitor was not shown', async () => {
+    scope.run(useCookieConsentSync)
+    await flushPromises()
+    const setter = vi.spyOn(document, 'cookie', 'set')
+
+    // An older tab, whose store lists Google Analytics alone, takes the answer.
+    await otherTabAnswers(GRANTED_ALL, 'Google Analytics')
+    await flushPromises()
+
+    expect(state().isConsentGiven.value).toBe(false)
+    expect(state().cookiesEnabledIds.value).toBeUndefined()
+    expect(state().cookiesEnabled.value).toBeUndefined()
+    expect(scope.run(() => useConsentGranted('analytics_storage'))!.value).toBe(false)
+    expect(scope.run(() => useConsentGranted('ad_storage'))!.value).toBe(false)
+    expect(setter).not.toHaveBeenCalled()
+    expect(await stored(SERVICES)).toBe(encodeURIComponent('Google Analytics'))
+  })
+})
+
+describe('a consent that is no longer effective in a running tab', () => {
+  // Finding 4 of #728: the page keeps what the withdrawn consent had let run
+  // until it loads again, which setupConsentWithdrawal does.
+  it('reloads the page once when the consent marker disappears', async () => {
+    await grantedInAnotherTab(GRANTED_ALL)
+    const reload = vi.fn()
+    vi.stubGlobal('location', { pathname: '/', search: '', reload })
+    scope.run(() => setupConsentWithdrawal())
+
+    await otherTabDeletes(CONSENT)
+
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    await flushPromises()
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('this tab writing a decision', () => {
+  it('writes the enabled ids, the services, then the marker, each with the decision\'s expiry', async () => {
+    const BASE = new Date('2026-12-20T10:00:00Z').getTime()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(BASE)
+    scope.run(useCookieConsentSync)
+    await flushPromises()
+    const setter = vi.spyOn(document, 'cookie', 'set')
+
+    scope.run(() => useCookieConsent().save(['analytics_storage']))
+    await flushPromises()
+
+    const expires = `Expires=${new Date(BASE + state().moduleOptions.cookieExpiryOffsetMs).toUTCString()}`
+    expect(setter.mock.calls.map(([cookie]) => String(cookie).split('; ').filter(part => part.startsWith('Expires=')))).toEqual([[expires], [expires], [expires]])
+    expect(written(setter)).toEqual([
+      `${IDS}=n~functionality_storage~analytics_storage`,
+      `${SERVICES}=Google%20Analytics~Microsoft%20Clarity`,
+      `${CONSENT}=${DECISION}`,
+    ])
+    expect(state().isConsentGiven.value).toBe(true)
+    expect(state().cookiesEnabledIds.value).toEqual(['n', 'functionality_storage', 'analytics_storage'])
+  })
+
   it('writes each cookie once, and neither its echo nor an incoming change writes back', async () => {
     scope.run(useCookieConsentSync)
     await flushPromises()
@@ -168,6 +272,81 @@ describe('this tab writing a decision', () => {
     await vi.waitFor(() => expect(state().cookiesEnabledIds.value).toEqual(['n', 'functionality_storage']))
     await flushPromises()
     expect(setter).toHaveBeenCalledTimes(3)
+  })
+
+  it('records an empty list when the store lists no service', async () => {
+    setTenant(NO_SERVICES)
+    const setter = vi.spyOn(document, 'cookie', 'set')
+
+    scope.run(() => useCookieConsent().necessaryOnly())
+    await flushPromises()
+
+    expect(written(setter)).toEqual([
+      `${IDS}=n~functionality_storage`,
+      `${SERVICES}=`,
+      `${CONSENT}=${DECISION}`,
+    ])
+    expect(state().isConsentGiven.value).toBe(true)
+  })
+})
+
+describe('a decision read when the page loads', () => {
+  // A page that loads reads the cookies in the document. This runs the plugin
+  // once more in a scope of its own, where `useCookie` reads the document
+  // afresh (outside the app's scope it shares no ref).
+  const load = (cookies: Record<string, string | undefined>) => {
+    for (const [name, value] of Object.entries(cookies)) {
+      document.cookie = value === undefined
+        ? `${name}=; path=/; max-age=0`
+        : `${name}=${encodeURIComponent(value)}; path=/`
+    }
+    const nuxtApp = useNuxtApp()
+    const provided = scope.run(() => nuxtApp.runWithContext(() => cookiePlugin(nuxtApp)))
+    return (provided as unknown as { provide: { cookies: ReturnType<typeof state> } }).provide.cookies
+  }
+  const GRANTED = () => ({ [CONSENT]: DECISION, [IDS]: GRANTED_ALL.join(COOKIE_ID_SEPARATOR) })
+
+  it('counts a decision that covers every service the store lists', () => {
+    const loaded = load({ ...GRANTED(), [SERVICES]: STORE_SERVICES })
+
+    expect(loaded.isConsentGiven.value).toBe(true)
+    expect(loaded.cookiesEnabledIds.value).toEqual(GRANTED_ALL)
+  })
+
+  it('counts a decision made when the store listed more services', () => {
+    const loaded = load({ ...GRANTED(), [SERVICES]: `${STORE_SERVICES}~Meta` })
+
+    expect(loaded.isConsentGiven.value).toBe(true)
+  })
+
+  it.each([
+    ['covers fewer services than the store lists now', 'Google Analytics'],
+    ['has no record of its services', undefined],
+  ])('asks again for a decision that %s, and enables no category', (_name, services) => {
+    const loaded = load({ ...GRANTED(), [SERVICES]: services })
+
+    expect(loaded.isConsentGiven.value).toBe(false)
+    expect(loaded.cookiesEnabledIds.value).toBeUndefined()
+    expect(loaded.cookiesEnabled.value).toBeUndefined()
+  })
+
+  it('asks nobody a question the store does not have', () => {
+    setTenant(NO_SERVICES)
+
+    const loaded = load({ ...GRANTED(), [SERVICES]: undefined })
+
+    expect(loaded.isConsentGiven.value).toBe(true)
+  })
+
+  it('asks again when the store adds a service while the page is open', async () => {
+    const loaded = load({ ...GRANTED(), [SERVICES]: 'Google Analytics' })
+    expect(loaded.isConsentGiven.value).toBe(false)
+
+    setTenant({ ...NO_SERVICES, gaTrackingId: 'G-1' })
+    expect(loaded.isConsentGiven.value).toBe(true)
+
+    setTenant({ ...NO_SERVICES, gaTrackingId: 'G-1', metaPixelId: '1' })
+    expect(loaded.isConsentGiven.value).toBe(false)
   })
 })
 
