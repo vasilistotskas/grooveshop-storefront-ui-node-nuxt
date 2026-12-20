@@ -315,6 +315,27 @@ describe('setupGoogleAnalyticsConsent', () => {
     }))
   })
 
+  // The banner no longer offers security_storage (#721), but a choice saved
+  // by an older banner still names it: it updates nothing the store offers.
+  it('updates only the categories the banner offers, whatever an older saved choice names', async () => {
+    const { cookiesEnabledIds, isConsentGiven } = useCookieControl()
+    isConsentGiven.value = true
+    cookiesEnabledIds.value = ['functionality_storage', 'analytics_storage', 'security_storage']
+    consentUpdate.mockClear()
+    setTenant({ gaTrackingId: 'G-GGKMZ8YLNN', googleAdsConversionId: '' })
+
+    await mountSuspended(GaHarness, { route: false })
+
+    expect(consentUpdate.mock.calls).toEqual([[{
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      analytics_storage: 'granted',
+      functionality_storage: 'granted',
+      personalization_storage: 'denied',
+    }]])
+  })
+
   /**
    * gtag's consent update runs its listeners and the hits it held back
    * synchronously: ~260 ms of the cookie banner's Accept on a 6x-slowed

@@ -101,12 +101,11 @@ describe('Cookie/Preferences', () => {
         ['necessary', null, true],
         ['functionality', null, true],
       ])
-    expect(['analytics', 'advertising', 'personalization', 'security'].map(group => [group, isOn(wrapper, group), groupSwitch(wrapper, group).disabled]))
+    expect(['analytics', 'advertising', 'personalization'].map(group => [group, isOn(wrapper, group), groupSwitch(wrapper, group).disabled]))
       .toEqual([
         ['analytics', false, false],
         ['advertising', false, false],
         ['personalization', false, false],
-        ['security', false, false],
       ])
   })
 
@@ -117,7 +116,7 @@ describe('Cookie/Preferences', () => {
     // Google's one tag loads on either category, so advertising names it too.
     expect(groupRow(wrapper, 'advertising').textContent).toContain('Google Analytics, Meta')
     expect(groupRow(wrapper, 'advertising').textContent).not.toContain('Clarity')
-    for (const group of ['necessary', 'functionality', 'personalization', 'security'])
+    for (const group of ['necessary', 'functionality', 'personalization'])
       expect(groupRow(wrapper, group).textContent).not.toMatch(/Google|Meta|Clarity|TikTok|OpenAI/)
   })
 
@@ -163,7 +162,7 @@ describe('Cookie/Preferences', () => {
 
     expect(state().isConsentGiven.value).toBe(true)
     expect([...state().cookiesEnabledIds.value!].sort())
-      .toEqual([...NECESSARY, 'ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage', 'personalization_storage', 'security_storage'].sort())
+      .toEqual([...NECESSARY, 'ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage', 'personalization_storage'].sort())
     expect(state().isModalActive.value).toBe(false)
   })
 

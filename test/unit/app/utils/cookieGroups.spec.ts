@@ -7,7 +7,7 @@ const category = (id: string): Cookie => ({ id, name: `cookies.${id}`, descripti
 /** The platform's configuration (`cookieControl` in nuxt.config.ts). */
 const PLATFORM = {
   necessary: ['n', 'functionality_storage'].map(category),
-  optional: ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage', 'personalization_storage', 'security_storage'].map(category),
+  optional: ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage', 'personalization_storage'].map(category),
 }
 
 describe('cookieGroups', () => {
@@ -18,7 +18,6 @@ describe('cookieGroups', () => {
       ['analytics', ['analytics_storage'], false],
       ['advertising', ['ad_storage', 'ad_user_data', 'ad_personalization'], false],
       ['personalization', ['personalization_storage'], false],
-      ['security', ['security_storage'], false],
     ])
   })
 

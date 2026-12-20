@@ -849,12 +849,6 @@ export default defineNuxtConfig({
           description: 'cookies.personalization_storage_description',
           targetCookieIds: [],
         },
-        {
-          id: 'security_storage',
-          name: 'cookies.security_storage',
-          description: 'cookies.security_storage_description',
-          targetCookieIds: [],
-        },
       ],
     },
   },

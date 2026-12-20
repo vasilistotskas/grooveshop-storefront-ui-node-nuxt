@@ -288,7 +288,6 @@ export function setupGoogleAnalyticsConsent() {
       analytics_storage: status('analytics_storage'),
       functionality_storage: status('functionality_storage'),
       personalization_storage: status('personalization_storage'),
-      security_storage: status('security_storage'),
     })
   }
 

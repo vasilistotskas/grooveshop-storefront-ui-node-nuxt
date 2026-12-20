@@ -25,7 +25,6 @@ const GROUPS: readonly { key: string, ids: readonly string[] }[] = [
   { key: 'analytics', ids: ['analytics_storage'] },
   { key: 'advertising', ids: ['ad_storage', 'ad_user_data', 'ad_personalization'] },
   { key: 'personalization', ids: ['personalization_storage'] },
-  { key: 'security', ids: ['security_storage'] },
 ]
 
 /**
