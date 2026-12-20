@@ -524,7 +524,9 @@ export function setupConsentRenewal() {
  * injected. Called from ``app.vue`` after the setups above, so their watchers
  * run first. It waits for the next paint, by when the decision is in its
  * cookies (``useCookieConsentSync``, ``Chrome/CookieConsent.vue``) and the new
- * document reads it.
+ * document reads it. A withdrawal made in another tab reaches this one the same
+ * way: the plugin's state follows the consent cookies, so ``cookiesEnabledIds``
+ * drops the id here too.
  */
 export function setupConsentWithdrawal() {
   if (import.meta.server) return

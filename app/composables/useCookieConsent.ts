@@ -32,7 +32,8 @@ const removeCookie = (name: string) => (useCookie(name).value = undefined)
 
 /**
  * Keeps the browser in step with the decision: the two consent cookies
- * the plugin reads back on the next visit, and the scripts and cookies
+ * the plugin reads back on the next visit and in the store's other open
+ * tabs (`runtime/cookies/plugin.ts`), and the scripts and cookies
  * each category governs. Run it once, from the component that hosts the
  * banner.
  */
