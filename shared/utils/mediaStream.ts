@@ -70,13 +70,14 @@ export interface MediaStreamVariant {
  * prefers product photos "against a white background", 1:1 is one of its
  * recommended aspect ratios, and 1000×1000 is well above its 50K-pixel
  * minimum. Change it together with the gateway's template.
+ * Write the colour with its #, which the URL encodes as %23.
  */
 export const SEARCH_IMAGE_VARIANT: MediaStreamVariant = {
   width: 1000,
   height: 1000,
   fit: 'contain',
   position: 'center',
-  background: 'FFFFFF',
+  background: '#FFFFFF',
   trimThreshold: 5,
   quality: 85,
   format: 'jpeg',

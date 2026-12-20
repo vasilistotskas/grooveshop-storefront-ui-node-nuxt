@@ -122,14 +122,16 @@ function normalizePosition(position: string | undefined): string {
 /**
  * Normalize background values to hex colors
  */
-function normalizeBackground(background: string | undefined): string {
-  if (!background) return 'transparent'
+function normalizeBackground(background = 'transparent'): string {
+  const color = background.toLowerCase()
+  if (color === 'transparent') return color
+  if (color === 'black') return '#000000'
+  if (color === 'white') return '#FFFFFF'
 
-  const colorMap: Record<string, string> = {
-    black: '000000',
-    white: 'FFFFFF',
-    transparent: 'transparent',
+  const hex = background.replace(/^#/, '').toUpperCase()
+  if (!/^(?:[0-9A-F]{3}|[0-9A-F]{6}|[0-9A-F]{8})$/.test(hex)) {
+    throw new Error(`Invalid Media Stream background "${background}"`)
   }
 
-  return colorMap[background.toLowerCase()] || background
+  return `#${hex.length === 3 ? hex.replace(/./g, '$&$&') : hex}`
 }

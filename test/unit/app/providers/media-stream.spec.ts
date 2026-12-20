@@ -24,7 +24,26 @@ describe('mediaStream provider', () => {
       baseURL: BASE,
     })
 
-    expect(url).toBe(`${BASE}/media/acme/uploads/x.jpg/440/247/cover/center/FFFFFF/5/90.webp`)
+    expect(url).toBe(`${BASE}/media/acme/uploads/x.jpg/440/247/cover/center/%23FFFFFF/5/90.webp`)
+  })
+
+  it.each([
+    ['black', '%23000000'],
+    ['ffffff', '%23FFFFFF'],
+    ['#abc', '%23AABBCC'],
+    ['1a2', '%2311AA22'],
+    ['#aBc123', '%23ABC123'],
+    ['123abc80', '%23123ABC80'],
+    ['#abcdef00', '%23ABCDEF00'],
+    ['transparent', 'transparent'],
+  ])('writes background %s as %s', (background, segment) => {
+    expect(getImage('media/acme/uploads/x.jpg', { modifiers: { background }, baseURL: BASE }).url)
+      .toBe(`${BASE}/media/acme/uploads/x.jpg/100/100/contain/entropy/${segment}/0/100.avif`)
+  })
+
+  it.each(['red', '12345', ''])('refuses invalid background "%s"', (background) => {
+    expect(() => getImage('media/acme/uploads/x.jpg', { modifiers: { background }, baseURL: BASE }))
+      .toThrow(new Error(`Invalid Media Stream background "${background}"`))
   })
 
   it.each([undefined, 60, 80, 90])('requests AVIF at the service ceiling whatever quality is asked (%s)', (quality) => {

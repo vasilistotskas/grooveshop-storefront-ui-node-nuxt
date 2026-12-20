@@ -83,6 +83,14 @@ describe('buildMediaStreamImageUrl', () => {
       .toBe('/media_stream-image/media/acme/uploads/x.jpg/440/247/cover/attention/transparent/0/80.webp')
   })
 
+  it.each(['#123ABC', '%23123ABC'])('encodes background %s once and preserves the source path', (background) => {
+    const path = '/media/acme/uploads/x.jpg'
+    const url = buildMediaStreamImageUrl(BASE, path, { ...VARIANT, background })
+
+    expect(url).toBe(`${BASE}${path}/440/247/cover/attention/%23123ABC/0/80.webp`)
+    expect(mediaStreamSourcePath(url, BASE)).toBe(path)
+  })
+
   it('writes string modifiers as given', () => {
     expect(buildMediaStreamImageUrl(BASE, 'media/acme/uploads/x.jpg', { ...VARIANT, width: '300', quality: '85' }))
       .toBe(`${BASE}/media/acme/uploads/x.jpg/300/247/cover/attention/transparent/0/85.webp`)
@@ -94,7 +102,7 @@ describe('SEARCH_IMAGE_VARIANT', () => {
   // sitemap and the Google / Meta feeds name each product image by one URL.
   it('matches the catalogue feeds\' image variant', () => {
     expect(buildMediaStreamImageUrl(BASE, 'media/acme/uploads/x.jpg', SEARCH_IMAGE_VARIANT))
-      .toBe(`${BASE}/media/acme/uploads/x.jpg/1000/1000/contain/center/FFFFFF/5/85.jpeg`)
+      .toBe(`${BASE}/media/acme/uploads/x.jpg/1000/1000/contain/center/%23FFFFFF/5/85.jpeg`)
   })
 })
 
