@@ -11,8 +11,7 @@ import { setTenant } from '~~/test/helpers/tenant'
  * The platform's cookie banner. It drives the app's REAL consent state
  * (`useCookieControl()` is the cookie plugin's `$cookies`), configured
  * by `cookieControl` in nuxt.config.ts: two necessary categories and five
- * optional ones. That state is app-wide, so it is reset around every
- * test, and the two consent cookies are expired again afterwards.
+ * optional ones. That state is app-wide, so it is reset around every test.
  */
 const NECESSARY = ['n', 'functionality_storage']
 const OPTIONAL = ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage', 'personalization_storage']
@@ -20,11 +19,8 @@ const OPTIONAL = ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics
 const state = () => useCookieControl()
 
 function resetConsent() {
-  const { isModalActive, moduleOptions } = state()
   clearConsent()
-  isModalActive.value = false
-  for (const name of [moduleOptions.cookieNameIsConsentGiven, moduleOptions.cookieNameCookiesEnabledIds])
-    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`
+  state().isModalActive.value = false
 }
 
 /** `<LazyCookiePreferences>` compiles to a direct async import no stub key matches, so its module is mocked. */
