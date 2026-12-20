@@ -62,6 +62,9 @@ const serverAlias = [
   // The page builder's blocks are one too (`modules/builder-blocks`); the
   // unit project reads a fixture set.
   { find: /^#builder-blocks$/, replacement: path('./test/helpers/nitro/builderBlocks.ts') },
+  // So are the cookie banner's options (`modules/cookies.ts`); the unit
+  // project reads a small banner of its own.
+  { find: /^#cookie-control-options$/, replacement: path('./test/helpers/nitro/cookieControlOptions.ts') },
 ]
 
 /**

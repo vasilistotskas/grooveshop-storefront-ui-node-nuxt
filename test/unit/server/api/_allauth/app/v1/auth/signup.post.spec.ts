@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import cookieControl from '#cookie-control-options'
+import { getAllCookieIdsString } from '~~/runtime/cookies/methods'
 import handler from '~~/server/api/_allauth/app/v1/auth/signup.post'
 import { backend, callRoute, jsonResponse } from '~~/test/helpers/nitro'
 import { makePendingFlowResponse } from '~~/test/fixtures/allauth'
@@ -6,13 +8,15 @@ import { makePendingFlowResponse } from '~~/test/fixtures/allauth'
 /**
  * POST /api/_allauth/app/v1/auth/signup: the proxy tells Django about the
  * visitor's ad consent (`signupConsentHeaders`), so the server's
- * CompleteRegistration is sent only for a visitor who allowed advertising.
+ * CompleteRegistration is sent only for a visitor who allowed advertising
+ * in a decision the banner still counts (`ncc_c` names every category).
  * Email verification is mandatory, so a created account answers 401 with
  * the pending `verify_email` flow, returned to the browser as it is.
  */
 
 const route = '/api/_allauth/app/v1/auth/signup'
 const EVENT_ID = '0b8e4c6a-5f0d-4a39-9d58-3f2b1c7a9e10'
+const CURRENT_DECISION = `ncc_c=${getAllCookieIdsString(cookieControl)}`
 const body = { email: 'new@example.com', password: 'correct-horse-battery' }
 
 const signup = (headers: Record<string, string> = {}) =>
@@ -23,7 +27,7 @@ describe('POST /api/_allauth/app/v1/auth/signup', () => {
     backend.reply(jsonResponse(makePendingFlowResponse('verify_email'), 401))
 
     const response = await signup({
-      'cookie': 'ncc_e=necessary~ad_storage; _fbp=fb.1.1700000000.123; _fbc=fb.1.1700000001.abc',
+      'cookie': `${CURRENT_DECISION}; ncc_e=n~ad_storage; _fbp=fb.1.1700000000.123; _fbc=fb.1.1700000001.abc`,
       'x-meta-event-id': EVENT_ID,
     })
 
@@ -41,7 +45,7 @@ describe('POST /api/_allauth/app/v1/auth/signup', () => {
     backend.reply(jsonResponse(makePendingFlowResponse('verify_email'), 401))
 
     await signup({
-      'cookie': 'ncc_e=necessary~analytics_storage; _fbp=fb.1.1700000000.123',
+      'cookie': `${CURRENT_DECISION}; ncc_e=n~analytics_storage; _fbp=fb.1.1700000000.123`,
       'x-meta-event-id': EVENT_ID,
     })
 

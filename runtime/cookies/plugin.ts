@@ -1,4 +1,4 @@
-import { getAllCookieIdsString } from './methods'
+import { isConsentCurrent } from './methods'
 import { type Cookie, COOKIE_ID_SEPARATOR, type State } from './types'
 import type { Plugin } from '#app'
 import moduleOptions from '#build/cookie-control-options'
@@ -16,7 +16,7 @@ const plugin: Plugin<{ cookies: State }> = defineNuxtPlugin(() => {
   const isConsentGiven = ref<boolean | undefined>(
     cookieIsConsentGiven === undefined
       ? undefined
-      : cookieIsConsentGiven.value === getAllCookieIdsString(moduleOptions),
+      : isConsentCurrent(cookieIsConsentGiven.value, moduleOptions),
   )
   const cookiesEnabled = ref<Cookie[] | undefined>(
     cookieCookiesEnabledIds === undefined

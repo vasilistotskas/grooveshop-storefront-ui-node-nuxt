@@ -4,7 +4,9 @@ export default function () {
   const API_BASE_URL = ALLAUTH_AUTH_URL
   const metaPixel = useMetaPixel()
   const tiktokPixel = useTikTokPixel()
-  const { cookiesEnabledIds } = useCookieControl()
+  // The decision rule every tracker gate uses: ids alone may outlive a
+  // decision the banner no longer counts.
+  const adConsent = useConsentGranted('ad_storage')
   async function getSession() {
     return $api(`${API_BASE_URL}/session`, {
       method: 'GET',
@@ -75,7 +77,6 @@ export default function () {
     // counts them once. Django's UUID check wants a dashed UUID, which
     // ``metaPixel.newEventId`` (dashes stripped) is not.
     const metaEventId = crypto.randomUUID()
-    const adConsent = cookiesEnabledIds.value?.includes('ad_storage') ?? false
     return asFreshSignIn(() => $api(`${API_BASE_URL}/signup`, {
       method: 'POST',
       // Sent only with ad consent: the Nitro proxy passes it on to
@@ -83,7 +84,7 @@ export default function () {
       // who allowed advertising (``signupConsentHeaders``).
       headers: {
         ...useRequestHeaders(),
-        ...(adConsent ? { 'X-Meta-Event-Id': metaEventId } : {}),
+        ...(adConsent.value ? { 'X-Meta-Event-Id': metaEventId } : {}),
       },
       body,
       async onResponse({ response }) {

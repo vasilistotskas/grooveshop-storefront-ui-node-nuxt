@@ -10,6 +10,7 @@ import { describeShippingOptionsCache, shippingOptionsUpstream } from './shippin
 import { describeSitemapOutage, sitemapOutageUpstream } from './sitemapOutage'
 import { describeSharePreview, sharePreviewUpstream } from './sharePreview'
 import { describeSignOut, signOutUpstream } from './signOut'
+import { describeSignupConsent, signupConsentUpstream } from './signupConsent'
 import { PLATFORM_FALLBACK_HOST, describeSwrHostPropagation, swrProbeUpstream } from './swrHostPropagation'
 import { describeTrackingParams, trackingParamsUpstream } from './trackingParams'
 
@@ -32,6 +33,7 @@ describe('storefront on a real dev server', async () => {
     if (tenantLookupsUpstream(req, res, url)) return
     if (anonymousVisitorUpstream(req, res, url)) return
     if (signOutUpstream(req, res, url)) return
+    if (signupConsentUpstream(req, res, url)) return
     if (requestIdUpstream(req, res, url)) return
     if (shippingOptionsUpstream(req, res, url)) return
     if (sitemapOutageUpstream(req, res, url)) return
@@ -52,6 +54,7 @@ describe('storefront on a real dev server', async () => {
   describeAnonymousVisitor()
   describeTrackingParams()
   describeSignOut()
+  describeSignupConsent()
   describeRequestId()
   describeShippingOptionsCache()
   describeTenantLookups()

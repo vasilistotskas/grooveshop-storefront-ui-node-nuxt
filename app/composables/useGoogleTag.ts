@@ -40,6 +40,9 @@ export const GOOGLE_TAG_DEFAULT_CONSENT = {
   analytics_storage: 'denied',
   functionality_storage: 'granted',
   personalization_storage: 'denied',
+  // Never offered, so never updated (#721): no tag a store loads reads it.
+  // Google's tags change what they do only on ad_storage,
+  // analytics_storage, ad_user_data and ad_personalization.
   security_storage: 'denied',
   wait_for_update: 500,
 } as const

@@ -9,12 +9,12 @@ import { setTenant } from '~~/test/helpers/tenant'
 /**
  * The platform's cookie banner. It drives the app's REAL consent state
  * (`useCookieControl()` is the cookie plugin's `$cookies`), configured
- * by `cookieControl` in nuxt.config.ts: two necessary categories and six
+ * by `cookieControl` in nuxt.config.ts: two necessary categories and five
  * optional ones. That state is app-wide, so it is reset around every
  * test, and the two consent cookies are expired again afterwards.
  */
 const NECESSARY = ['n', 'functionality_storage']
-const OPTIONAL = ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage', 'personalization_storage', 'security_storage']
+const OPTIONAL = ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage', 'personalization_storage']
 
 const state = () => useCookieControl()
 

@@ -234,9 +234,6 @@ el:
     personalization:
       label: Εξατομίκευση
       description: Θυμάται τα προϊόντα που είδες και όσα αναζήτησες, σε αυτή τη συσκευή.
-    security:
-      label: Ασφάλεια
-      description: Πρόληψη απάτης και προστασία του λογαριασμού σου.
 en:
   title: Cookie preferences
   description: Choose which kinds of cookies you allow. You can change your choice at any time from the bottom of every page.
@@ -262,7 +259,4 @@ en:
     personalization:
       label: Personalisation
       description: Remembers the products you viewed and what you searched for, on this device.
-    security:
-      label: Security
-      description: Fraud prevention and protecting your account.
 </i18n>

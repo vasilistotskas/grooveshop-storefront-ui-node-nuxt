@@ -6,7 +6,7 @@ import { asProxiedError, makeBadResponse, makePendingFlowResponse } from '~~/tes
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 const { hooks, ga4, metaPixel, tiktokPixel, route, consent } = vi.hoisted(() => ({
   route: { query: {} as Record<string, string> },
-  consent: { ids: [] as string[] },
+  consent: { ids: [] as string[], given: true },
   hooks: {
     onResponse: vi.fn((..._args: unknown[]) => Promise.resolve()),
     onResponseError: vi.fn((..._args: unknown[]) => Promise.resolve()),
@@ -24,7 +24,7 @@ mockNuxtImport('useGA4', () => () => ga4)
 mockNuxtImport('useMetaPixel', () => () => metaPixel)
 mockNuxtImport('useTikTokPixel', () => () => tiktokPixel)
 mockNuxtImport('useRoute', () => () => route)
-mockNuxtImport('useCookieControl', () => () => ({ cookiesEnabledIds: ref(consent.ids), isConsentGiven: ref(true) }))
+mockNuxtImport('useCookieControl', () => () => ({ cookiesEnabledIds: ref(consent.ids), isConsentGiven: ref(consent.given) }))
 
 const AUTH = '/api/_allauth/app/v1/auth'
 const OK = { ok: true, status: 200, _data: { status: 200, meta: { is_authenticated: true } } }
@@ -229,6 +229,7 @@ describe('useAllAuthAuthentication', () => {
 
     beforeEach(() => {
       consent.ids = []
+      consent.given = true
     })
 
     it('fires the registration pixels and leaves GA4 to the auth plugin', async () => {
@@ -285,6 +286,18 @@ describe('useAllAuthAuthentication', () => {
 
     it('sends no event id to Django without ad consent', async () => {
       consent.ids = ['necessary', 'analytics_storage']
+      respondWith(VERIFY_EMAIL_PENDING)
+
+      await useAllAuthAuthentication().signup(credentials)
+
+      expect(api.callsTo(`${AUTH}/signup`)[0]?.options.headers).not.toHaveProperty('X-Meta-Event-Id')
+    })
+
+    it('sends no event id to Django while the banner counts no decision', async () => {
+      // A decision saved under another category list: the plugin keeps its
+      // ids but counts nothing until the visitor answers again.
+      consent.ids = ['necessary', 'ad_storage']
+      consent.given = false
       respondWith(VERIFY_EMAIL_PENDING)
 
       await useAllAuthAuthentication().signup(credentials)

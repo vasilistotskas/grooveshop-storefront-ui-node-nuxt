@@ -1,7 +1,9 @@
 import { getCookie, getRequestHeader } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 import * as z from 'zod'
-import { COOKIE_ID_SEPARATOR, DEFAULTS } from '~~/runtime/cookies/types'
+import cookieControl from '#cookie-control-options'
+import { isConsentCurrent } from '~~/runtime/cookies/methods'
+import { COOKIE_ID_SEPARATOR } from '~~/runtime/cookies/types'
 
 /** The ad-consent category the cookie banner's advertising switch grants. */
 const AD_STORAGE = 'ad_storage'
@@ -23,8 +25,11 @@ const zMetaEventId = z.uuid()
 
 /**
  * What the signup call tells Django about the visitor's ad consent, read
- * from the request: nothing at all unless the consent cookie (`ncc_e`, the
- * banner's `~`-separated list of enabled ids) holds `ad_storage`.
+ * from the request: nothing at all unless the saved decision answers this
+ * build's banner (`isConsentCurrent`, the rule the app reads it with) and
+ * its enabled ids (`ncc_e`, `~`-separated) hold `ad_storage`. A decision
+ * saved while the banner named other categories is no decision, so its old
+ * grant is not sent, whether or not the browser has cleared it yet.
  *
  * Granted: `X-Consent-Ads`, the pixel's `_fbp` and `_fbc` cookies as
  * written (when present), and the browser's `X-Meta-Event-Id` when it is a
@@ -32,7 +37,8 @@ const zMetaEventId = z.uuid()
  * on and Django falls back to its own event id.
  */
 export function signupConsentHeaders(event: RequestEvent): Record<string, string> {
-  const enabledIds = getCookie(event, DEFAULTS.cookieNameCookiesEnabledIds)?.split(COOKIE_ID_SEPARATOR)
+  if (!isConsentCurrent(getCookie(event, cookieControl.cookieNameIsConsentGiven), cookieControl)) return {}
+  const enabledIds = getCookie(event, cookieControl.cookieNameCookiesEnabledIds)?.split(COOKIE_ID_SEPARATOR)
   if (!enabledIds?.includes(AD_STORAGE)) return {}
 
   const fbp = getCookie(event, '_fbp')

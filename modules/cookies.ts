@@ -15,6 +15,9 @@ import { DEFAULTS } from '../runtime/cookies/types.ts'
 const resolver = createResolver(import.meta.url)
 const cookiesDir = resolver.resolve('../runtime/cookies')
 
+/** The Nitro virtual module `server/utils/signupConsent.ts` imports. */
+const SERVER_OPTIONS_MODULE = '#cookie-control-options'
+
 export default defineNuxtModule<ModuleOptions>({
   meta: {
     name: '@groove/nuxt-cookies',
@@ -44,6 +47,15 @@ export default defineNuxtModule<ModuleOptions>({
           undefined,
           2,
         )} as ModuleOptions`,
+    })
+    // The same options for the server, which reads a decision with the
+    // app's rule (`server/utils/signupConsent.ts`): one list of categories
+    // decides whether a saved choice is current on both sides.
+    nuxt.hook('nitro:config', (nitroConfig) => {
+      nitroConfig.virtual = {
+        ...nitroConfig.virtual,
+        [SERVER_OPTIONS_MODULE]: () => `export default ${JSON.stringify(moduleOptions)}`,
+      }
     })
   },
 })
