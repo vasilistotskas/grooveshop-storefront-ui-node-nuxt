@@ -13,7 +13,7 @@
  */
 export function useLikedBlogPosts(postIds: MaybeRefOrGetter<number[]>) {
   const { loggedIn, user } = useUserSession()
-  const { updateLikedPosts } = useUserStore()
+  const { updateLikedPosts, accountSession } = useUserStore()
   const ids = computed(() => toValue(postIds))
   const shouldFetch = computed(() => loggedIn.value && ids.value.length > 0)
 
@@ -31,14 +31,21 @@ export function useLikedBlogPosts(postIds: MaybeRefOrGetter<number[]>) {
     watch: false,
   })
 
+  // The session the last request was asked in: an answer that arrives after
+  // the reader signed out is theirs, not the next visitor's.
+  let askedIn = accountSession()
   watch(data, (liked) => {
-    if (liked) updateLikedPosts(liked.postIds)
+    if (liked && accountSession() === askedIn) updateLikedPosts(liked.postIds)
   })
 
+  // `immediate: false` never starts a request when `loggedIn` turns true:
+  // a blog page is served from a cache that knows no shopper, so the session
+  // can arrive after setup, and the reader's likes must be fetched then.
   watch(
-    ids,
+    [ids, loggedIn],
     () => {
       if (shouldFetch.value) {
+        askedIn = accountSession()
         execute()
       }
     },
@@ -70,6 +77,13 @@ export async function useLikedBlogPost(blogPostId: MaybeRefOrGetter<number | nul
       updateLikedPosts(value.postIds)
     }
   }, { immediate: true })
+
+  // `enabled` only blocks a request, it never starts one: a blog page is
+  // served from a cache that knows no shopper, so the session can arrive after
+  // setup, and the reader's likes must be fetched then.
+  watch(loggedIn, (signedIn) => {
+    if (signedIn) void request.refresh()
+  })
 
   await request
 }

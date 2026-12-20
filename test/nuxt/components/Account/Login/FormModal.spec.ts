@@ -51,14 +51,16 @@ describe.each(trees(LoginFormModal, WebsideLoginFormModal))('$tree Account/Login
     expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
   })
 
-  it('does not close on the session ending', async () => {
+  // A lazy dialog can mount after another tab signed the shopper in.
+  it('closes at once when it mounts after the session arrived, and not again when the session ends', async () => {
     session.loggedIn.value = true
     const wrapper = await mountOpen()
     await flushPromises()
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
 
     session.loggedIn.value = false
     await flushPromises()
 
-    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
   })
 })

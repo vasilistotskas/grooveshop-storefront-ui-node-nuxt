@@ -52,6 +52,7 @@ const { comment, blogPostId, depth, paginationType, pageSize } = toRefs(props)
 const {
   commenterName,
   showReplyForm,
+  signInOpen,
   allReplies,
   pending,
   repliesFetched,
@@ -353,6 +354,10 @@ const {
       class="relative my-2"
       @submit="onReplySubmit"
     />
+    <LazyWebsideAccountLoginFormModal
+      v-if="signInOpen"
+      v-model="signInOpen"
+    />
     <WebsidePagination
       v-if="pagination"
       class="hidden"
@@ -377,7 +382,6 @@ el:
     success: Το σχόλιο δημιουργήθηκε με επιτυχία και θα εμφανιστεί μόλις εγκριθεί
     error: Σφάλμα δημιουργίας σχολίου
   reply:
-    login: Συνδέσου για να απαντήσεις
     placeholder: Γράψε κάτι...
   hide:
     replies: Απόκρυψη
@@ -392,7 +396,6 @@ en:
     success: Your comment was created and will appear once approved
     error: The comment could not be created
   reply:
-    login: Sign in to reply
     placeholder: Write something...
   hide:
     replies: Hide

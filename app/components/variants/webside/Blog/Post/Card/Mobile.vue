@@ -72,13 +72,8 @@ watchEffect(() => {
   }
 })
 
-const likeClicked = async (event: { blogPostId: number, liked: boolean }) => {
-  if (event.liked) {
-    localLikesCount.value++
-  }
-  else {
-    localLikesCount.value--
-  }
+const likeClicked = (event: { blogPostId: number, liked: boolean, likesCount: number }) => {
+  localLikesCount.value = event.likesCount
 }
 </script>
 

@@ -22,7 +22,7 @@ mockNuxtImport('useRequestApi', () => () => async () => ({}))
 mockComponent('ButtonBlogPostLike', {
   props: ['blogPostId', 'likesCount'],
   emits: ['update'],
-  template: '<button data-stub="like" :data-count="likesCount" @click="$emit(\'update\', { blogPostId, liked: true })" />',
+  template: '<button data-stub="like" :data-count="likesCount" @click="$emit(\'update\', { blogPostId, liked: true, likesCount: 9 })" />',
 })
 
 const messages = YAML.parse(
@@ -137,12 +137,12 @@ describe('Blog/Post/Card', () => {
     expect(wrapper.find('a[href$="#blog-post-comments"]').exists()).toBe(false)
   })
 
-  it('moves the like count at once when the like button reports a like', async () => {
+  it('sets the like count to the server\'s count when the like button reports a like', async () => {
     const wrapper = await mountCard({ post: makeBlogPost({ id: 7, slug: 'gan', likesCount: 4 }) })
     expect(wrapper.get('[data-stub="like"]').attributes('data-count')).toBe('4')
 
     await wrapper.get('[data-stub="like"]').trigger('click')
 
-    expect(wrapper.get('[data-stub="like"]').attributes('data-count')).toBe('5')
+    expect(wrapper.get('[data-stub="like"]').attributes('data-count')).toBe('9')
   })
 })

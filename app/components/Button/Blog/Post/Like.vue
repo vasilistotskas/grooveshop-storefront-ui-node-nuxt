@@ -35,7 +35,7 @@ const props = defineProps({
 const { ui } = toRefs(props)
 
 const emit = defineEmits<{
-  (e: 'update', payload: { blogPostId: number, liked: boolean }): void
+  (e: 'update', payload: { blogPostId: number, liked: boolean, likesCount: number }): void
 }>()
 
 const attrs = useAttrs()

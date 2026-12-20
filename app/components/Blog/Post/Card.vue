@@ -67,8 +67,8 @@ const likesCount = ref(props.post.likesCount)
 watch(() => props.post.likesCount, (count) => {
   likesCount.value = count
 })
-const onLike = ({ liked }: { blogPostId: number, liked: boolean }) => {
-  likesCount.value += liked ? 1 : -1
+const onLike = ({ likesCount: count }: { blogPostId: number, liked: boolean, likesCount: number }) => {
+  likesCount.value = count
 }
 
 // Web Share support and the page's own URL are only knowable in the

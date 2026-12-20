@@ -18,10 +18,13 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
 mockNuxtImport('$api', () => api)
 
 const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }))
+// One session every caller shares (the card and the sign-in dialog read the
+// same one), so a test can sign the reader in while the dialog is open.
+const { loggedIn } = await vi.hoisted(async () => ({ loggedIn: (await import('vue')).ref(true) }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 // The full surface: the app's auth plugin reads it at boot.
 mockNuxtImport('useUserSession', () => () => ({
-  loggedIn: ref(true),
+  loggedIn,
   user: ref({ id: 7 }),
   session: ref({}),
   ready: ref(true),
@@ -29,9 +32,8 @@ mockNuxtImport('useUserSession', () => () => ({
   clear: () => Promise.resolve(),
 }))
 
-// The avatar and the reply form are rendered `Lazy…` (a direct async
-// import no stub key matches), so their modules are mocked; the form is
-// one button submitting a fixed reply.
+// The avatar, the reply form and the sign-in dialog are rendered `Lazy…` (a
+// direct async import no stub key matches), so their modules are mocked.
 const { FormStub, NoopStub } = await vi.hoisted(async () => {
   const { defineComponent, h } = await import('vue')
   return {
@@ -44,6 +46,8 @@ const { FormStub, NoopStub } = await vi.hoisted(async () => {
 })
 vi.mock('~/components/DynamicForm/index.vue', () => ({ default: FormStub }))
 vi.mock('~/components/User/Avatar.vue', () => ({ default: NoopStub }))
+vi.mock('~/components/Account/Login/FormModal.vue', async () => (await import('~~/test/helpers/signInDialog')).signInDialog('login-modal'))
+vi.mock('~/components/variants/webside/Account/Login/FormModal.vue', async () => (await import('~~/test/helpers/signInDialog')).signInDialog('login-modal'))
 
 const COMMENT = makeBlogComment({ id: 1, hasReplies: true, repliesCount: 2 })
 const REPLIES = '/api/blog/comments/1/replies'
@@ -55,6 +59,7 @@ const replyPage = {
 
 describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree Blog/Post/Comments/Card', ({ own, C }) => {
   beforeEach(() => {
+    loggedIn.value = true
     // The comment list seeds the page's cursor state before any card mounts.
     useState<CursorState>('cursor-state').value = generateInitialCursorState()
     useUserStore().blogLikedComments = []
@@ -66,7 +71,11 @@ describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree B
     global: {
       stubs: {
         [own('BlogPostCommentsCard')]: { props: ['comment', 'blogPostId'], template: '<div data-reply :data-post="blogPostId" />' },
-        [own('ButtonBlogCommentLike')]: true,
+        [own('ButtonBlogCommentLike')]: {
+          props: ['blogCommentId', 'likesCount'],
+          emits: ['update'],
+          template: '<button data-stub="like" :data-count="likesCount" @click="$emit(\'update\', { blogCommentId, liked: true, likesCount: 9 })" />',
+        },
         [own('Pagination')]: true,
       },
     },
@@ -81,6 +90,15 @@ describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree B
     const wrapper = await mount()
 
     expect(wrapper.get('summary').text()).toContain('Μαρία Παπαδοπούλου')
+  })
+
+  it('sets the like count to the server\'s count when the like button reports a like', async () => {
+    const wrapper = await mount(makeBlogComment({ id: 1, likesCount: 0 }))
+    expect(wrapper.get('[data-stub="like"]').attributes('data-count')).toBe('0')
+
+    await wrapper.get('[data-stub="like"]').trigger('click')
+
+    expect(wrapper.get('[data-stub="like"]').attributes('data-count')).toBe('9')
   })
 
   // A comment outlives its author's account (Django's `user` is SET_NULL),
@@ -100,6 +118,25 @@ describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree B
 
     expect(wrapper.findAll('[data-reply]').map(reply => reply.attributes('data-post'))).toEqual(['42', '42'])
     expect(api.callsTo('/api/blog/comments/liked-comments').map(call => call.options.body)).toEqual([{ commentIds: [5, 6] }])
+    expect(useUserStore().blogLikedComments).toEqual([5])
+  })
+
+  it('loads the reader\'s like state for open replies when the session arrives after setup', async () => {
+    loggedIn.value = false
+    api.routes({ [REPLIES]: replyPage, '/api/blog/comments/liked-comments': { likedCommentIds: [5] } })
+    const wrapper = await mount()
+
+    await showReplies(wrapper)
+    expect(wrapper.findAll('[data-reply]')).toHaveLength(2)
+    expect(api.callsTo('/api/blog/comments/liked-comments')).toEqual([])
+
+    loggedIn.value = true
+    await flushPromises()
+
+    expect(api.callsTo('/api/blog/comments/liked-comments')).toEqual([{
+      url: '/api/blog/comments/liked-comments',
+      options: expect.objectContaining({ method: 'POST', body: { commentIds: [5, 6] } }),
+    }])
     expect(useUserStore().blogLikedComments).toEqual([5])
   })
 
@@ -149,5 +186,49 @@ describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree B
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Σφάλμα δημιουργίας σχολίου', color: 'error' }))
     expect(wrapper.emitted('reply-add')).toBeUndefined()
     expect(wrapper.find('[data-test="send-reply"]').exists()).toBe(true)
+  })
+
+  describe('a guest taps reply', () => {
+    const dialog = (wrapper: Wrapper) => wrapper.find('[data-test="login-modal"]')
+    const tapReplyAsGuest = async () => {
+      loggedIn.value = false
+      const wrapper = await mount()
+      await wrapper.findAll('button').find(b => b.attributes('aria-label') === 'Απάντηση')!.trigger('click')
+      await vi.waitFor(() => expect(dialog(wrapper).exists()).toBe(true))
+      return wrapper
+    }
+    const signIn = async () => {
+      loggedIn.value = true
+      await flushPromises()
+    }
+
+    it('opens the sign-in with no error toast and without opening the reply form', async () => {
+      const wrapper = await tapReplyAsGuest()
+
+      expect(toastAdd).not.toHaveBeenCalled()
+      expect(wrapper.find('[data-test="send-reply"]').exists()).toBe(false)
+    })
+
+    it('opens the reply form and closes the sign-in once signed in', async () => {
+      const wrapper = await tapReplyAsGuest()
+
+      await signIn()
+      await vi.waitFor(() => expect(wrapper.find('[data-test="send-reply"]').exists()).toBe(true))
+
+      expect(toastAdd).not.toHaveBeenCalled()
+      expect(dialog(wrapper).exists()).toBe(false)
+    })
+
+    it('does not open the reply form when they close the sign-in without signing in, nor when they sign in later', async () => {
+      const wrapper = await tapReplyAsGuest()
+
+      await dialog(wrapper).trigger('click')
+      await flushPromises()
+      expect(dialog(wrapper).exists()).toBe(false)
+      await signIn()
+
+      expect(wrapper.find('[data-test="send-reply"]').exists()).toBe(false)
+      expect(toastAdd).not.toHaveBeenCalled()
+    })
   })
 })

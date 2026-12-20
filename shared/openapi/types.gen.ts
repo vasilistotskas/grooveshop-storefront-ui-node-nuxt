@@ -1305,6 +1305,17 @@ export type BlogCommentWriteRequest = {
   parent?: number | null
 }
 
+export type BlogLikeResponse = {
+  /**
+     * Πόσοι λογαριασμοί έχουν επισημάνει αυτό το άρθρο ή σχόλιο
+     */
+  likesCount: number
+  /**
+     * Αν ο τρέχων χρήστης έχει επισημάνει αυτό το άρθρο ή σχόλιο
+     */
+  userHasLiked: boolean
+}
+
 /**
  * Serializer that saves :class:`TranslatedFieldsField` automatically.
  */
@@ -17471,6 +17482,56 @@ export type UpdateBlogCommentResponses = {
 
 export type UpdateBlogCommentResponse = UpdateBlogCommentResponses[keyof UpdateBlogCommentResponses]
 
+export type UnlikeBlogCommentData = {
+  body?: never
+  path: {
+    id: string | number
+  }
+  query?: never
+  url: '/api/v1/blog/comment/{id}/like'
+}
+
+export type UnlikeBlogCommentErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type UnlikeBlogCommentError = UnlikeBlogCommentErrors[keyof UnlikeBlogCommentErrors]
+
+export type UnlikeBlogCommentResponses = {
+  200: BlogLikeResponse
+}
+
+export type UnlikeBlogCommentResponse = UnlikeBlogCommentResponses[keyof UnlikeBlogCommentResponses]
+
+export type LikeBlogCommentData = {
+  body?: never
+  path: {
+    id: string | number
+  }
+  query?: never
+  url: '/api/v1/blog/comment/{id}/like'
+}
+
+export type LikeBlogCommentErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type LikeBlogCommentError = LikeBlogCommentErrors[keyof LikeBlogCommentErrors]
+
+export type LikeBlogCommentResponses = {
+  200: BlogLikeResponse
+}
+
+export type LikeBlogCommentResponse = LikeBlogCommentResponses[keyof LikeBlogCommentResponses]
+
 export type GetBlogCommentPostData = {
   body?: never
   path: {
@@ -18576,6 +18637,56 @@ export type ListBlogPostCommentsResponses = {
 }
 
 export type ListBlogPostCommentsResponse = ListBlogPostCommentsResponses[keyof ListBlogPostCommentsResponses]
+
+export type UnlikeBlogPostData = {
+  body?: never
+  path: {
+    id: string | number
+  }
+  query?: never
+  url: '/api/v1/blog/post/{id}/like'
+}
+
+export type UnlikeBlogPostErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type UnlikeBlogPostError = UnlikeBlogPostErrors[keyof UnlikeBlogPostErrors]
+
+export type UnlikeBlogPostResponses = {
+  200: BlogLikeResponse
+}
+
+export type UnlikeBlogPostResponse = UnlikeBlogPostResponses[keyof UnlikeBlogPostResponses]
+
+export type LikeBlogPostData = {
+  body?: never
+  path: {
+    id: string | number
+  }
+  query?: never
+  url: '/api/v1/blog/post/{id}/like'
+}
+
+export type LikeBlogPostErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type LikeBlogPostError = LikeBlogPostErrors[keyof LikeBlogPostErrors]
+
+export type LikeBlogPostResponses = {
+  200: BlogLikeResponse
+}
+
+export type LikeBlogPostResponse = LikeBlogPostResponses[keyof LikeBlogPostResponses]
 
 export type ListBlogPostRelatedData = {
   body?: never

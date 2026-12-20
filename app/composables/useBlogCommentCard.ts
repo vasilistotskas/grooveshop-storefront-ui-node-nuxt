@@ -53,13 +53,8 @@ export function useBlogCommentCard(options: {
 
   const cursor = computed(() => cursorState.value[cursorKey.value] ?? '')
 
-  const likeClicked = (event: { blogCommentId: number, liked: boolean }) => {
-    if (event.liked) {
-      likes.value++
-    }
-    else {
-      likes.value--
-    }
+  const likeClicked = (event: { blogCommentId: number, liked: boolean, likesCount: number }) => {
+    likes.value = event.likesCount
   }
 
   const replyCommentFormSchema: DynamicFormSchema = {
@@ -116,6 +111,13 @@ export function useBlogCommentCard(options: {
     return true
   }
 
+  // Replies load their like state only when fetched: a blog page is served
+  // from a cache that knows no shopper, so the session can arrive after
+  // replies are shown, and their likes must be fetched then.
+  watch(loggedIn, (signedIn) => {
+    if (signedIn && repliesFetched.value) void loadLikedComments(replyIds.value)
+  })
+
   async function onReplySubmit(values: Record<string, any>) {
     try {
       const created = await $api('/api/blog/comments', {
@@ -146,25 +148,29 @@ export function useBlogCommentCard(options: {
     if (await fetchReplies(cursor.value)) showReplies.value = true
   }
 
+  const openReplyForm = async () => {
+    showReplyForm.value = true
+    await nextTick()
+    const form = document.getElementById(
+      `reply-comment-form-${comment.value.id}`,
+    )
+    if (form) {
+      form.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }
+
+  const { open: signInOpen, ask: askToSignIn } = useSignInThen(openReplyForm)
+
   const onReplyButtonClick = async () => {
     if (!loggedIn.value) {
-      toast.add({
-        title: t('reply.login'),
-        color: 'error',
-      })
+      askToSignIn()
       return
     }
-    showReplyForm.value = !showReplyForm.value
-
     if (showReplyForm.value) {
-      await nextTick()
-      const form = document.getElementById(
-        `reply-comment-form-${comment.value.id}`,
-      )
-      if (form) {
-        form.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      }
+      showReplyForm.value = false
+      return
     }
+    await openReplyForm()
   }
 
   const onShowMoreRepliesButtonClick = async () => {
@@ -235,6 +241,7 @@ export function useBlogCommentCard(options: {
   return {
     commenterName,
     showReplyForm,
+    signInOpen,
     allReplies,
     pending,
     repliesFetched,

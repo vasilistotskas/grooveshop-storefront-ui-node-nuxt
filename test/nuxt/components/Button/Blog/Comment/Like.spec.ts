@@ -15,11 +15,14 @@ import { trees } from '~~/test/helpers/trees'
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 
-const { toastAdd, loggedIn } = vi.hoisted(() => ({ toastAdd: vi.fn(), loggedIn: { value: true } }))
+const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }))
+// One session every caller shares (the button and the sign-in dialog read the
+// same one), so a test can sign the reader in while the dialog is open.
+const { loggedIn } = await vi.hoisted(async () => ({ loggedIn: (await import('vue')).ref(false) }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 // The full surface: the app's auth plugin reads it at boot.
 mockNuxtImport('useUserSession', () => () => ({
-  loggedIn: ref(loggedIn.value),
+  loggedIn,
   user: ref({ id: 7 }),
   session: ref({}),
   ready: ref(true),
@@ -27,16 +30,35 @@ mockNuxtImport('useUserSession', () => () => ({
   clear: () => Promise.resolve(),
 }))
 
-const LIKES = '/api/blog/comments/8/update-likes'
+// A guest's click opens the design's lazy sign-in dialog: a module that
+// loads after the test ends fails the environment teardown, so it is mocked
+// by a stand-in that closes itself on sign-in, as the real one does.
+vi.mock('~/components/Account/Login/FormModal.vue', async () => (await import('~~/test/helpers/signInDialog')).signInDialog('login-modal'))
+vi.mock('~/components/variants/webside/Account/Login/FormModal.vue', async () => (await import('~~/test/helpers/signInDialog')).signInDialog('login-modal'))
 
-/** A route whose answers wait for `answer()`, which settles every call made so far. */
+const LIKES = '/api/blog/comments/8/like'
+
+/**
+ * A route whose answers wait until the test gives them: `handler` answers
+ * the route, and `answer(body)` or `fail(status)` settles every call made
+ * so far, in order.
+ */
 function held() {
-  const calls: Array<(value: unknown) => void> = []
+  const calls: Array<{ resolve: (value: unknown) => void, reject: (reason: unknown) => void }> = []
+  const settle = (how: (call: (typeof calls)[number]) => void) => calls.splice(0).forEach(how)
   return {
-    handler: () => new Promise((resolve) => {
-      calls.push(resolve)
+    handler: () => new Promise((resolve, reject) => {
+      calls.push({ resolve, reject })
     }),
-    answer: () => calls.splice(0).forEach(resolve => resolve(null)),
+    answer: (body: unknown = { likesCount: 3, userHasLiked: true }) => settle(call => call.resolve(body)),
+    fail: (status: number) => settle((call) => {
+      try {
+        failWith(status)()
+      }
+      catch (error) {
+        call.reject(error)
+      }
+    }),
   }
 }
 
@@ -53,29 +75,30 @@ describe.each(trees(ButtonBlogCommentLike, WebsideButtonBlogCommentLike))('$tree
     return settled
   }
 
-  it('likes the comment once Django accepts it', async () => {
-    api.routes({ [LIKES]: null })
+  it('sends PUT to like an unliked comment and applies the server count', async () => {
+    api.routes({ [LIKES]: { likesCount: 7, userHasLiked: true } })
     const wrapper = await mount()
 
     await click(wrapper)
 
-    expect(api.callsTo(LIKES)).toEqual([{ url: LIKES, options: expect.objectContaining({ method: 'POST' }) }])
+    expect(api.callsTo(LIKES)).toEqual([{ url: LIKES, options: expect.objectContaining({ method: 'PUT' }) }])
     expect(useUserStore().blogLikedComments).toEqual([8])
-    expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true }]])
+    expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true, likesCount: 7 }]])
   })
 
-  it('unlikes a comment the reader already likes', async () => {
-    api.routes({ [LIKES]: null })
+  it('sends DELETE to unlike a comment the reader already likes and applies the server count', async () => {
+    api.routes({ [LIKES]: { likesCount: 1, userHasLiked: false } })
     useUserStore().blogLikedComments = [8]
     const wrapper = await mount()
 
     await click(wrapper)
 
+    expect(api.callsTo(LIKES)).toEqual([{ url: LIKES, options: expect.objectContaining({ method: 'DELETE' }) }])
     expect(useUserStore().blogLikedComments).toEqual([])
-    expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: false }]])
+    expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: false, likesCount: 1 }]])
   })
 
-  it('shows Django\'s reason once and changes nothing when the toggle is refused', async () => {
+  it('shows Django\'s reason once and changes nothing when the request is refused', async () => {
     api.routes({ [LIKES]: failWith(429, { detail: 'Πολλά αιτήματα' }) })
     const wrapper = await mount()
 
@@ -87,9 +110,7 @@ describe.each(trees(ButtonBlogCommentLike, WebsideButtonBlogCommentLike))('$tree
     expect(wrapper.emitted('update')).toBeUndefined()
   })
 
-  // Django's endpoint toggles: a second tap sent while the first is out
-  // would undo it.
-  it('sends one toggle for a double tap', async () => {
+  it('sends one request for a double tap', async () => {
     const likes = held()
     api.routes({ [LIKES]: likes.handler })
     const wrapper = await mount()
@@ -97,13 +118,13 @@ describe.each(trees(ButtonBlogCommentLike, WebsideButtonBlogCommentLike))('$tree
     const first = click(wrapper)
     const second = click(wrapper)
     await flushPromises()
-    likes.answer()
+    likes.answer({ likesCount: 3, userHasLiked: true })
     await Promise.all([first, second])
     await flushPromises()
 
     expect(api.callsTo(LIKES)).toHaveLength(1)
     expect(useUserStore().blogLikedComments).toEqual([8])
-    expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true }]])
+    expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true, likesCount: 3 }]])
   })
 
   // A shared device: the reader signs out while their click is out. Its
@@ -124,14 +145,94 @@ describe.each(trees(ButtonBlogCommentLike, WebsideButtonBlogCommentLike))('$tree
     expect(wrapper.emitted('update')).toBeUndefined()
   })
 
-  it('asks a guest to sign in instead of calling Django', async () => {
-    loggedIn.value = false
-    const wrapper = await mount()
+  describe('a guest taps the like', () => {
+    const dialog = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.find('[data-test="login-modal"]')
+    const tapAsGuest = async () => {
+      loggedIn.value = false
+      const wrapper = await mount()
+      await click(wrapper)
+      await vi.waitFor(() => expect(dialog(wrapper).exists()).toBe(true))
+      return wrapper
+    }
+    const signIn = async () => {
+      loggedIn.value = true
+      await flushPromises()
+    }
 
-    await click(wrapper)
+    it('opens the sign-in, with no request and no error toast', async () => {
+      const wrapper = await tapAsGuest()
 
-    expect(api.callsTo(LIKES)).toHaveLength(0)
-    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'error' }))
+      expect(api.callsTo(LIKES)).toHaveLength(0)
+      expect(toastAdd).not.toHaveBeenCalled()
+      expect(wrapper.emitted('update')).toBeUndefined()
+    })
+
+    it('sends PUT after they have signed in and closes the sign-in', async () => {
+      api.routes({ [LIKES]: { likesCount: 6, userHasLiked: true } })
+      const wrapper = await tapAsGuest()
+
+      await signIn()
+
+      expect(api.callsTo(LIKES)).toEqual([{ url: LIKES, options: expect.objectContaining({ method: 'PUT' }) }])
+      expect(useUserStore().blogLikedComments).toEqual([8])
+      expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true, likesCount: 6 }]])
+      expect(toastAdd).not.toHaveBeenCalled()
+      expect(dialog(wrapper).exists()).toBe(false)
+    })
+
+    it('sends one PUT when they tap again while the sign-in\'s like is on its way', async () => {
+      const likes = held()
+      api.routes({ [LIKES]: likes.handler })
+      const wrapper = await tapAsGuest()
+      await signIn()
+
+      const tapped = click(wrapper)
+      await flushPromises()
+      likes.answer({ likesCount: 5, userHasLiked: true })
+      await tapped
+      await flushPromises()
+
+      expect(api.callsTo(LIKES)).toHaveLength(1)
+      expect(useUserStore().blogLikedComments).toEqual([8])
+      expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true, likesCount: 5 }]])
+      expect(toastAdd).not.toHaveBeenCalled()
+    })
+
+    // A shared device: the reader signs out while the sign-in's PUT is
+    // out. Its answer is the signed-out account's: it changes nothing and
+    // says nothing.
+    it.each([
+      ['accepted', (likes: ReturnType<typeof held>) => likes.answer({ likesCount: 5, userHasLiked: true })],
+      ['refused', (likes: ReturnType<typeof held>) => likes.fail(502)],
+    ])('does nothing with a sign-in like that is %s after they signed out', async (_case, settle) => {
+      const likes = held()
+      api.routes({ [LIKES]: likes.handler })
+      const wrapper = await tapAsGuest()
+      await signIn()
+
+      useUserStore().clearAccountState()
+      loggedIn.value = false
+      settle(likes)
+      await flushPromises()
+
+      expect(api.callsTo(LIKES)).toHaveLength(1)
+      expect(useUserStore().blogLikedComments).toEqual([])
+      expect(wrapper.emitted('update')).toBeUndefined()
+      expect(toastAdd).not.toHaveBeenCalled()
+    })
+
+    it('likes nothing when they close the sign-in without signing in, nor when they sign in later', async () => {
+      api.routes({ [LIKES]: { likesCount: 6, userHasLiked: true } })
+      const wrapper = await tapAsGuest()
+
+      await dialog(wrapper).trigger('click')
+      await flushPromises()
+      expect(dialog(wrapper).exists()).toBe(false)
+      await signIn()
+
+      expect(api.callsTo(LIKES)).toHaveLength(0)
+      expect(toastAdd).not.toHaveBeenCalled()
+    })
   })
 
   it('names the button with the count it shows (WCAG 2.5.3 Label in Name)', async () => {

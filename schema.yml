@@ -4493,6 +4493,123 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/blog/comment/{id}/like:
+    put:
+      operationId: likeBlogComment
+      description: Προσθέτει την επισήμανση του συνδεδεμένου λογαριασμού στο σχόλιο. Αν το σχόλιο έχει ήδη επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.
+      summary: Επισήμανση σχολίου
+      parameters:
+        - in: path
+          name: id
+          schema:
+            oneOf:
+              - type: string
+                pattern: ^-?\d+$
+              - type: integer
+          required: true
+      tags:
+        - Blog Comments
+      security:
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogLikeResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    delete:
+      operationId: unlikeBlogComment
+      description: Αφαιρεί την επισήμανση του συνδεδεμένου λογαριασμού από το σχόλιο. Αν το σχόλιο δεν έχει επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.
+      summary: Αναίρεση επισήμανσης σχολίου
+      parameters:
+        - in: path
+          name: id
+          schema:
+            oneOf:
+              - type: string
+                pattern: ^-?\d+$
+              - type: integer
+          required: true
+      tags:
+        - Blog Comments
+      security:
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogLikeResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/blog/comment/{id}/post:
     get:
       operationId: getBlogCommentPost
@@ -7002,6 +7119,123 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedBlogCommentList'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/blog/post/{id}/like:
+    put:
+      operationId: likeBlogPost
+      description: Προσθέτει την επισήμανση του συνδεδεμένου λογαριασμού στο άρθρο. Αν το άρθρο έχει ήδη επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.
+      summary: Επισήμανση άρθρου
+      parameters:
+        - in: path
+          name: id
+          schema:
+            oneOf:
+              - type: string
+                pattern: ^-?\d+$
+              - type: integer
+          required: true
+      tags:
+        - Blog Posts
+      security:
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogLikeResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    delete:
+      operationId: unlikeBlogPost
+      description: Αφαιρεί την επισήμανση του συνδεδεμένου λογαριασμού από το άρθρο. Αν το άρθρο δεν έχει επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.
+      summary: Αναίρεση επισήμανσης άρθρου
+      parameters:
+        - in: path
+          name: id
+          schema:
+            oneOf:
+              - type: string
+                pattern: ^-?\d+$
+              - type: integer
+          required: true
+      tags:
+        - Blog Posts
+      security:
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogLikeResponse'
           description: ''
         '400':
           content:
@@ -37671,6 +37905,7 @@ components:
               properties:
                 name:
                   type: string
+          additionalProperties: false
         active:
           type: boolean
           title: Ενεργή
@@ -37734,6 +37969,7 @@ components:
               properties:
                 value:
                   type: string
+          additionalProperties: false
         active:
           type: boolean
           title: Ενεργή
@@ -37875,6 +38111,7 @@ components:
               properties:
                 bio:
                   type: string
+          additionalProperties: false
         id:
           type: integer
           readOnly: true
@@ -37943,6 +38180,7 @@ components:
               properties:
                 bio:
                   type: string
+          additionalProperties: false
         id:
           type: integer
           readOnly: true
@@ -38024,6 +38262,7 @@ components:
               properties:
                 bio:
                   type: string
+          additionalProperties: false
         user:
           type: integer
           title: Χρήστης
@@ -38070,6 +38309,7 @@ components:
                   type: string
                 description:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           maxLength: 255
@@ -38164,6 +38404,7 @@ components:
                   type: string
                 description:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           maxLength: 255
@@ -38326,6 +38567,7 @@ components:
                   type: string
                 description:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           minLength: 1
@@ -38368,6 +38610,7 @@ components:
               properties:
                 content:
                   type: string
+          additionalProperties: false
         user:
           allOf:
             - $ref: '#/components/schemas/UserPublic'
@@ -38459,6 +38702,7 @@ components:
               properties:
                 content:
                   type: string
+          additionalProperties: false
         user:
           allOf:
             - $ref: '#/components/schemas/UserPublic'
@@ -38642,6 +38886,7 @@ components:
               properties:
                 content:
                   type: string
+          additionalProperties: false
         post:
           type: integer
         parent:
@@ -38650,6 +38895,18 @@ components:
       required:
         - post
         - translations
+    BlogLikeResponse:
+      type: object
+      properties:
+        likesCount:
+          type: integer
+          description: Πόσοι λογαριασμοί έχουν επισημάνει αυτό το άρθρο ή σχόλιο
+        userHasLiked:
+          type: boolean
+          description: Αν ο τρέχων χρήστης έχει επισημάνει αυτό το άρθρο ή σχόλιο
+      required:
+        - likesCount
+        - userHasLiked
     BlogPost:
       type: object
       description: Serializer that saves :class:`TranslatedFieldsField` automatically.
@@ -38682,6 +38939,7 @@ components:
                   type: string
                 subtitle:
                   type: string
+          additionalProperties: false
         author:
           type: integer
         category:
@@ -38813,6 +39071,7 @@ components:
                   type: string
                 body:
                   type: string
+          additionalProperties: false
         author:
           allOf:
             - $ref: '#/components/schemas/BlogAuthorDetail'
@@ -38951,6 +39210,7 @@ components:
                   type: string
                 body:
                   type: string
+          additionalProperties: false
         category:
           type: integer
           readOnly: true
@@ -39117,6 +39377,7 @@ components:
                   type: string
                 body:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           minLength: 1
@@ -39161,6 +39422,7 @@ components:
               properties:
                 name:
                   type: string
+          additionalProperties: false
         active:
           type: boolean
           title: Ενεργή
@@ -39215,6 +39477,7 @@ components:
               properties:
                 name:
                   type: string
+          additionalProperties: false
         active:
           type: boolean
           title: Ενεργή
@@ -39266,6 +39529,7 @@ components:
               properties:
                 name:
                   type: string
+          additionalProperties: false
         active:
           type: boolean
           title: Ενεργή
@@ -42066,6 +42330,7 @@ components:
               properties:
                 title:
                   type: string
+          additionalProperties: false
         translatedLocales:
           type: array
           items:
@@ -42159,6 +42424,7 @@ components:
                   type: string
                 body:
                   type: string
+          additionalProperties: false
         translatedLocales:
           type: array
           items:
@@ -42253,6 +42519,7 @@ components:
                   type: string
                 body:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           minLength: 1
@@ -42281,6 +42548,7 @@ components:
               properties:
                 name:
                   type: string
+          additionalProperties: false
         alpha2:
           type: string
           title: Κωδικός Χώρας (Alpha 2)
@@ -42373,6 +42641,7 @@ components:
               properties:
                 name:
                   type: string
+          additionalProperties: false
         alpha2:
           type: string
           title: Κωδικός Χώρας (Alpha 2)
@@ -42472,6 +42741,7 @@ components:
               properties:
                 name:
                   type: string
+          additionalProperties: false
         alpha2:
           type: string
           minLength: 1
@@ -43778,6 +44048,7 @@ components:
                   type: string
                 description:
                   type: string
+          additionalProperties: false
         requiredLevel:
           type: integer
           readOnly: true
@@ -43986,6 +44257,7 @@ components:
                   type: string
                 message:
                   type: string
+          additionalProperties: false
         id:
           type: integer
           readOnly: true
@@ -47962,6 +48234,7 @@ components:
               properties:
                 bio:
                   type: string
+          additionalProperties: false
         user:
           type: integer
           title: Χρήστης
@@ -48002,6 +48275,7 @@ components:
                   type: string
                 description:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           minLength: 1
@@ -48038,6 +48312,7 @@ components:
               properties:
                 content:
                   type: string
+          additionalProperties: false
         post:
           type: integer
         parent:
@@ -48080,6 +48355,7 @@ components:
                   type: string
                 body:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           minLength: 1
@@ -48116,6 +48392,7 @@ components:
               properties:
                 name:
                   type: string
+          additionalProperties: false
         active:
           type: boolean
           title: Ενεργή
@@ -48177,6 +48454,7 @@ components:
                   type: string
                 body:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           minLength: 1
@@ -48202,6 +48480,7 @@ components:
               properties:
                 name:
                   type: string
+          additionalProperties: false
         alpha2:
           type: string
           minLength: 1
@@ -48337,6 +48616,7 @@ components:
                   type: string
                 instructions:
                   type: string
+          additionalProperties: false
         key:
           allOf:
             - $ref: '#/components/schemas/PayWayKeyEnum'
@@ -48434,6 +48714,7 @@ components:
               properties:
                 altText:
                   type: string
+          additionalProperties: false
     PatchedProductCategoryWriteRequest:
       type: object
       description: Serializer that saves :class:`TranslatedFieldsField` automatically.
@@ -48471,6 +48752,7 @@ components:
                   type: string
                 seoKeywords:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           minLength: 1
@@ -48514,6 +48796,7 @@ components:
               properties:
                 altText:
                   type: string
+          additionalProperties: false
     PatchedProductReviewWriteRequest:
       type: object
       description: Serializer that saves :class:`TranslatedFieldsField` automatically.
@@ -48541,6 +48824,7 @@ components:
                 comment:
                   type: string
                   maxLength: 1000
+          additionalProperties: false
     PatchedProductWriteRequest:
       type: object
       description: Serializer that saves :class:`TranslatedFieldsField` automatically.
@@ -48578,6 +48862,7 @@ components:
                   type: string
                 feedTitle:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           minLength: 1
@@ -48650,6 +48935,7 @@ components:
               properties:
                 name:
                   type: string
+          additionalProperties: false
         alpha:
           type: string
           minLength: 1
@@ -48686,6 +48972,7 @@ components:
                   type: string
                 description:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           minLength: 1
@@ -48735,6 +49022,7 @@ components:
               properties:
                 label:
                   type: string
+          additionalProperties: false
         active:
           type: boolean
           title: Ενεργή
@@ -48978,6 +49266,7 @@ components:
                   type: string
                 instructions:
                   type: string
+          additionalProperties: false
         id:
           type: integer
           readOnly: true
@@ -49119,6 +49408,7 @@ components:
                   type: string
                 instructions:
                   type: string
+          additionalProperties: false
         key:
           allOf:
             - $ref: '#/components/schemas/PayWayKeyEnum'
@@ -49578,6 +49868,7 @@ components:
                   type: string
                 feedTitle:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           maxLength: 255
@@ -49989,6 +50280,7 @@ components:
                   type: string
                 description:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           readOnly: true
@@ -50145,6 +50437,7 @@ components:
                   type: string
                 seoKeywords:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           maxLength: 255
@@ -50237,6 +50530,7 @@ components:
                   type: string
                 seoKeywords:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           maxLength: 255
@@ -50337,6 +50631,7 @@ components:
               properties:
                 altText:
                   type: string
+          additionalProperties: false
         imagePath:
           type: string
           readOnly: true
@@ -50420,6 +50715,7 @@ components:
               properties:
                 altText:
                   type: string
+          additionalProperties: false
         imagePath:
           type: string
           readOnly: true
@@ -50479,6 +50775,7 @@ components:
               properties:
                 altText:
                   type: string
+          additionalProperties: false
       required:
         - category
         - image
@@ -50520,6 +50817,7 @@ components:
                   type: string
                 seoKeywords:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           minLength: 1
@@ -50575,6 +50873,7 @@ components:
                   type: string
                 feedTitle:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           maxLength: 255
@@ -50836,6 +51135,7 @@ components:
                   type: string
                 feedTitle:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           maxLength: 255
@@ -51223,6 +51523,7 @@ components:
                   type: string
                 feedTitle:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           maxLength: 255
@@ -51492,6 +51793,7 @@ components:
               properties:
                 altText:
                   type: string
+          additionalProperties: false
         mainImagePath:
           type: string
           readOnly: true
@@ -51568,6 +51870,7 @@ components:
               properties:
                 altText:
                   type: string
+          additionalProperties: false
         mainImagePath:
           type: string
           readOnly: true
@@ -51645,6 +51948,7 @@ components:
               properties:
                 altText:
                   type: string
+          additionalProperties: false
       required:
         - image
         - product
@@ -52097,6 +52401,7 @@ components:
                   type: string
                 feedTitle:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           maxLength: 255
@@ -52388,6 +52693,7 @@ components:
               properties:
                 comment:
                   type: string
+          additionalProperties: false
       required:
         - createdAt
         - id
@@ -52463,6 +52769,7 @@ components:
               properties:
                 comment:
                   type: string
+          additionalProperties: false
       required:
         - createdAt
         - id
@@ -52501,6 +52808,7 @@ components:
                 comment:
                   type: string
                   maxLength: 1000
+          additionalProperties: false
       required:
         - product
         - rate
@@ -52599,6 +52907,7 @@ components:
                   type: string
                 feedTitle:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           readOnly: true
@@ -52740,6 +53049,7 @@ components:
                   type: string
                 feedTitle:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           minLength: 1
@@ -53710,6 +54020,7 @@ components:
               properties:
                 name:
                   type: string
+          additionalProperties: false
         alpha:
           type: string
           title: Κωδικός περιφέρειας
@@ -53770,6 +54081,7 @@ components:
               properties:
                 name:
                   type: string
+          additionalProperties: false
         alpha:
           type: string
           title: Κωδικός περιφέρειας
@@ -53830,6 +54142,7 @@ components:
               properties:
                 name:
                   type: string
+          additionalProperties: false
         alpha:
           type: string
           minLength: 1
@@ -55862,6 +56175,7 @@ components:
                   type: string
                 description:
                   type: string
+          additionalProperties: false
         id:
           type: integer
           readOnly: true
@@ -55930,6 +56244,7 @@ components:
                   type: string
                 description:
                   type: string
+          additionalProperties: false
         id:
           type: integer
           readOnly: true
@@ -56010,6 +56325,7 @@ components:
                   type: string
                 description:
                   type: string
+          additionalProperties: false
         slug:
           type: string
           minLength: 1
@@ -56079,6 +56395,7 @@ components:
               properties:
                 label:
                   type: string
+          additionalProperties: false
         active:
           type: boolean
           title: Ενεργή
@@ -56133,6 +56450,7 @@ components:
               properties:
                 label:
                   type: string
+          additionalProperties: false
         active:
           type: boolean
           title: Ενεργή
@@ -56189,6 +56507,7 @@ components:
               properties:
                 label:
                   type: string
+          additionalProperties: false
         active:
           type: boolean
           title: Ενεργή

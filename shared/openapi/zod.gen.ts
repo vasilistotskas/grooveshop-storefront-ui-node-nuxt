@@ -478,6 +478,11 @@ export const zBlogCommentWriteRequest = z.object({
   parent: z.int().nullish(),
 })
 
+export const zBlogLikeResponse = z.object({
+  likesCount: z.int(),
+  userHasLiked: z.boolean(),
+})
+
 /**
  * Serializer that saves :class:`TranslatedFieldsField` automatically.
  */
@@ -11006,6 +11011,24 @@ export const zUpdateBlogCommentQuery = z.object({
 
 export const zUpdateBlogCommentResponse = zBlogCommentDetail
 
+export const zUnlikeBlogCommentPath = z.object({
+  id: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]),
+})
+
+export const zUnlikeBlogCommentResponse = zBlogLikeResponse
+
+export const zLikeBlogCommentPath = z.object({
+  id: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]),
+})
+
+export const zLikeBlogCommentResponse = zBlogLikeResponse
+
 export const zGetBlogCommentPostPath = z.object({
   id: z.union([
     z.string().regex(/^-?\d+$/),
@@ -11892,6 +11915,24 @@ export const zListBlogPostCommentsQuery = z.object({
 })
 
 export const zListBlogPostCommentsResponse = zPaginatedBlogCommentList
+
+export const zUnlikeBlogPostPath = z.object({
+  id: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]),
+})
+
+export const zUnlikeBlogPostResponse = zBlogLikeResponse
+
+export const zLikeBlogPostPath = z.object({
+  id: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]),
+})
+
+export const zLikeBlogPostResponse = zBlogLikeResponse
 
 export const zListBlogPostRelatedPath = z.object({
   id: z.union([

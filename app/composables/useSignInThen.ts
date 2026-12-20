@@ -1,5 +1,5 @@
 /**
- * A guest's tap on something that needs an account (a favourite, a like):
+ * A guest's tap on something that needs an account (a favourite, a like, a comment reply):
  * it opens the sign-in, and `resume` runs ONCE when the shopper has signed
  * in, in place of the tap they made.
  *
