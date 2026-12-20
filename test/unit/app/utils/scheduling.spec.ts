@@ -79,6 +79,7 @@ describe('afterLoadWhenIdle', () => {
  */
 describe('afterNextPaint', () => {
   it('resolves in a task queued after the next animation frame', async () => {
+    vi.stubGlobal('document', { visibilityState: 'visible' })
     const frames: (() => void)[] = []
     const tasks: (() => void)[] = []
     vi.stubGlobal('requestAnimationFrame', (callback: () => void) => frames.push(callback))
@@ -94,6 +95,29 @@ describe('afterNextPaint', () => {
 
     frames[0]!()
     await Promise.resolve()
+    expect(tasks).toHaveLength(1)
+    expect(done).toBe(false)
+
+    tasks[0]!()
+    await Promise.resolve()
+    expect(done).toBe(true)
+  })
+
+  // A background tab gets no animation frames (MDN, `Window.requestAnimationFrame`): a consent
+  // withdrawn in another tab must not wait there until the visitor shows the tab again.
+  it('resolves in the next task without waiting for a frame when the page is hidden', async () => {
+    vi.stubGlobal('document', { visibilityState: 'hidden' })
+    const frames: (() => void)[] = []
+    const tasks: (() => void)[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => frames.push(callback))
+    vi.stubGlobal('setTimeout', (callback: () => void) => tasks.push(callback))
+    let done = false
+    afterNextPaint().then(() => {
+      done = true
+    })
+
+    await Promise.resolve()
+    expect(frames).toHaveLength(0)
     expect(tasks).toHaveLength(1)
     expect(done).toBe(false)
 

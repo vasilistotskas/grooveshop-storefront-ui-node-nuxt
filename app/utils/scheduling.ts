@@ -11,9 +11,19 @@ export const LOAD_IDLE_TIMEOUT_MS = 5000
  * (https://web.dev/articles/optimize-inp). For work a tap sets off that the
  * visitor does not see, so the tap's own response is painted first and the
  * work does not count against its INP. Browser only.
+ *
+ * A hidden page paints nothing, and browsers pause `requestAnimationFrame`
+ * in background tabs (MDN, `Window.requestAnimationFrame`), so there the
+ * work runs in the next task instead of waiting until the tab is shown. A
+ * consent change made in another tab reaches a hidden one this way: its
+ * gtag update and the withdrawal's reload run at once.
  */
 export function afterNextPaint(): Promise<void> {
   return new Promise((resolve) => {
+    if (document.visibilityState === 'hidden') {
+      setTimeout(resolve, 0)
+      return
+    }
     requestAnimationFrame(() => {
       setTimeout(resolve, 0)
     })

@@ -491,7 +491,8 @@ export function setupClarityConsent() {
  * cookies (``useCookieConsent().save()``, ``Chrome/CookieConsent.vue``) and the
  * new document reads it. A withdrawal made in another tab reaches this one the
  * same way: the plugin's state is derived from the consent cookies, so
- * ``cookiesEnabledIds`` drops the id here too. So does one that is no decision
+ * ``cookiesEnabledIds`` drops the id here too, and a hidden tab reloads at once
+ * (``afterNextPaint`` waits for no frame there). So does one that is no decision
  * any more (the marker removed or stale, or a service the decision never
  * covered): the ids are then ``undefined``, which is the loss this watches for.
  */
