@@ -3,6 +3,8 @@ import { defineComponent, h, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { injectHead } from '#imports'
+import { getAllCookieIdsString } from '#cookie-control/methods'
+import { COOKIE_ID_SEPARATOR } from '#cookie-control/types'
 import { setConsent } from '~~/test/helpers/consent'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { asProxiedError, makeAllAuthConfig, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
@@ -180,6 +182,49 @@ describe('setupCookieConsentTracking', () => {
 
   it('counts nothing for a webside store with no optional service', async () => {
     expect(await impressions({}, 'webside')).toHaveLength(0)
+  })
+
+  it('posts no consent_decision when another tab decides', async () => {
+    const { consentCookies, isConsentGiven, moduleOptions } = useCookieControl()
+    const names = [
+      moduleOptions.cookieNameCookiesEnabledIds,
+      moduleOptions.cookieNameConsentServices,
+      moduleOptions.cookieNameIsConsentGiven,
+    ]
+    setTenant({ ...NONE, gaTrackingId: 'G-1', metaPixelId: '123' })
+    await mountSuspended(TrackingHarness, { route: false })
+    await flushPromises()
+    try {
+      await cookieStore.set({
+        name: moduleOptions.cookieNameCookiesEnabledIds,
+        value: encodeURIComponent(['n', 'functionality_storage', 'analytics_storage'].join(COOKIE_ID_SEPARATOR)),
+        path: '/',
+      })
+      await cookieStore.set({
+        name: moduleOptions.cookieNameConsentServices,
+        value: encodeURIComponent('Google Analytics~Meta'),
+        path: '/',
+      })
+      await cookieStore.set({
+        name: moduleOptions.cookieNameIsConsentGiven,
+        value: getAllCookieIdsString(moduleOptions),
+        path: '/',
+      })
+      await vi.waitFor(() => expect(isConsentGiven.value).toBe(true))
+      await flushPromises()
+
+      const decisions = api.callsTo('/api/analytics/cookie-consent')
+        .filter(call => call.options?.body?.event === 'consent_decision')
+      expect(decisions).toEqual([])
+    }
+    finally {
+      for (const name of names) await cookieStore.delete({ name, path: '/' })
+      await vi.waitFor(() => {
+        for (const cookie of [consentCookies.consent, consentCookies.enabledIds, consentCookies.services]) {
+          if (cookie.value !== null && cookie.value !== undefined) throw new Error('the removal never arrived')
+        }
+      })
+    }
   })
 })
 
