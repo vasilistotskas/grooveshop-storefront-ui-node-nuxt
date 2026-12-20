@@ -16,7 +16,10 @@ export const LOAD_IDLE_TIMEOUT_MS = 5000
  * in background tabs (MDN, `Window.requestAnimationFrame`), so there the
  * work runs in the next task instead of waiting until the tab is shown. A
  * consent change made in another tab reaches a hidden one this way: its
- * gtag update and the withdrawal's reload run at once.
+ * gtag update and the withdrawal's reload run at once. If the page is
+ * visible at the call and hides before the frame paints, a
+ * `visibilitychange` listener cancels the frame and settles in the next
+ * task too.
  */
 export function afterNextPaint(): Promise<void> {
   return new Promise((resolve) => {
@@ -24,9 +27,20 @@ export function afterNextPaint(): Promise<void> {
       setTimeout(resolve, 0)
       return
     }
-    requestAnimationFrame(() => {
+    let settled = false
+    const settle = () => {
+      if (settled) return
+      settled = true
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       setTimeout(resolve, 0)
-    })
+    }
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'hidden') return
+      cancelAnimationFrame(frameId)
+      settle()
+    }
+    const frameId = requestAnimationFrame(settle)
+    document.addEventListener('visibilitychange', onVisibilityChange)
   })
 }
 
