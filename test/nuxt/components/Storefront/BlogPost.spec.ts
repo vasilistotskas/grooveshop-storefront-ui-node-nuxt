@@ -12,6 +12,9 @@ import { createViewportMock } from '~~/test/helpers/intersection'
 import { makeBlogAuthor, makeBlogPost } from '~~/test/fixtures/blog'
 import { makeBuilderPage, makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { ARTICLE_COLUMN_MAX_WIDTH, WEBSIDE_ARTICLE_COLUMN_MAX_WIDTH } from '~~/shared/utils/html'
+import { componentTexts } from '~~/test/helpers/componentTexts'
+import postLikeSource from '~/components/Button/Blog/Post/Like.vue?raw'
+import websidePostLikeSource from '~/components/variants/webside/Button/Blog/Post/Like.vue?raw'
 
 const sharing = vi.hoisted(() => ({ supported: false, share: vi.fn() }))
 mockNuxtImport('useShare', () => () => ({ isSupported: sharing.supported, share: sharing.share }))
@@ -261,7 +264,7 @@ describe.each([
 describe.each([
   ['default', BlogPost],
   ['webside', WebsideBlogPost],
-])('BlogPost likes (%s tree)', (_tree, Component) => {
+] as const)('BlogPost likes (%s tree)', (tree, Component) => {
   beforeEach(() => {
     clearNuxtData()
     clearCursorState()
@@ -276,6 +279,10 @@ describe.each([
       '/api/blog/posts/liked-posts': { postIds: [7] },
       '/api/*': empty,
     })
+  })
+
+  afterEach(() => {
+    session.loggedIn = false
   })
 
   it('asks which of the post a signed-in reader likes, and marks it liked', async () => {
@@ -294,6 +301,34 @@ describe.each([
     await flushPromises()
 
     expect(api.callsTo('/api/blog/posts/liked-posts')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('redraws the like button with the server count and leaves the cached post object untouched', async () => {
+    session.loggedIn = true
+    const post = { ...POST, likesCount: 0 }
+    api.routes({
+      '/api/blog/posts/7': post,
+      '/api/blog/categories/2': post.category,
+      '/api/blog/posts/liked-posts': { postIds: [] },
+      '/api/blog/posts/7/like': { likesCount: 9, userHasLiked: true },
+      '/api/*': { count: 0, next: null, previous: null, results: [] },
+    })
+    const texts = tree === 'default'
+      ? componentTexts(postLikeSource, 'Like.vue')
+      : componentTexts(websidePostLikeSource, 'Like.vue')
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
+    await flushPromises()
+
+    const likeButton = wrapper.get(`button[aria-label="${texts.t('like')}"]`)
+    await likeButton.trigger('click')
+    await flushPromises()
+
+    expect(api.callsTo('/api/blog/posts/7/like')).toEqual([
+      { url: '/api/blog/posts/7/like', options: expect.objectContaining({ method: 'PUT' }) },
+    ])
+    expect(likeButton.attributes('aria-label')).toBe(texts.t('with_count', { text: texts.t('liked'), count: 9 }))
+    expect(post.likesCount).toBe(0)
     wrapper.unmount()
   })
 })

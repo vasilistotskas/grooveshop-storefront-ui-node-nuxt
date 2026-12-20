@@ -3,8 +3,8 @@ area: content
 audience: staff
 feature: blog
 el:
-  title: Τα likes και οι απαντήσεις στο Blog ανοίγουν τη σύνδεση
+  title: Τα likes και οι απαντήσεις σε σχόλια του Blog ανοίγουν τη σύνδεση
   body: Όταν επισκέπτης πατήσει like ή απάντηση σε σχόλιο στο Blog, ανοίγει το παράθυρο σύνδεσης αντί για μήνυμα σφάλματος και η ενέργεια συνεχίζεται μόλις συνδεθεί. Επίσης κάθε like σε άρθρο ή σχόλιο αποθηκεύει την επιλογή χωρίς να αφαιρεί κατά λάθος προηγούμενο like.
 en:
-  title: Blog likes and comment replies open sign-in
+  title: Blog comment likes and replies open sign-in
   body: When a visitor taps like or reply on a Blog comment, sign-in opens instead of an error message and the action continues once signed in. Each like on a post or comment now sends the chosen state directly, so it never accidentally removes an existing like.

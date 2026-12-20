@@ -123,7 +123,7 @@ const startShare = async () => {
 const blogCommentsEnabled = useStoreFeature('blogComments')
 
 const likeClicked = ({ likesCount }: { blogPostId: number, liked: boolean, likesCount: number }) => {
-  if (blogPost.value) blogPost.value.likesCount = likesCount
+  if (blogPost.value) blogPost.value = { ...blogPost.value, likesCount }
 }
 
 const scrollToComments = () => {

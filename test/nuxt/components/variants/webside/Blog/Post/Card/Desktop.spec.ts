@@ -16,6 +16,12 @@ describe('webside Blog/Post/Card/Desktop', () => {
 
   const LONG_TITLE = 'Πώς να διαλέξετε το σωστό powerbank για τα ταξίδια σας το καλοκαίρι'
 
+  const LikeStub = {
+    props: ['blogPostId', 'likesCount'],
+    emits: ['update'],
+    template: '<button data-stub="like" :data-count="likesCount" @click="$emit(\'update\', { blogPostId, liked: true, likesCount: 9 })" />',
+  }
+
   it('renders a long title whole, and clamps it with CSS', async () => {
     const wrapper = await mountSuspended(WebsideBlogPostCardDesktop, {
       props: { post: makeBlogPost({ id: 7, translations: { el: { title: LONG_TITLE, subtitle: '' } } }) },
@@ -29,5 +35,18 @@ describe('webside Blog/Post/Card/Desktop', () => {
     // The class is the contract: it is what stops the full title from
     // growing the card.
     expect(link.classes()).toContain('line-clamp-2')
+  })
+
+  it('sets the like count to the server\'s count when the like button reports a like', async () => {
+    const wrapper = await mountSuspended(WebsideBlogPostCardDesktop, {
+      props: { post: makeBlogPost({ id: 7, likesCount: 0 }) },
+      global: { stubs: { ImgWithFallback: true, WebsideButtonBlogPostLike: LikeStub } },
+      route: false,
+    })
+    expect(wrapper.get('[data-stub="like"]').attributes('data-count')).toBe('0')
+
+    await wrapper.get('[data-stub="like"]').trigger('click')
+
+    expect(wrapper.get('[data-stub="like"]').attributes('data-count')).toBe('9')
   })
 })

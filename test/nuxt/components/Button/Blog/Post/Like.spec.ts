@@ -12,10 +12,11 @@ import likeSource from '~/components/Button/Blog/Post/Like.vue?raw'
 import websideLikeSource from '~/components/variants/webside/Button/Blog/Post/Like.vue?raw'
 
 /**
- * A reader likes or unlikes a post. The store's like state and the
- * parent's count change only once Django accepted the toggle; a refusal
- * is one toast carrying Django's `detail`, and the click handler settles
- * — UButton awaits it, so a rejection would reach Vue's error handler.
+ * A reader likes or unlikes a post. The button sends PUT to like and DELETE
+ * to unlike, and the store's like state and the parent's count change only
+ * once Django answers with the count and state it set; a refusal is one
+ * toast carrying Django's `detail`, and the click handler settles — UButton
+ * awaits it, so a rejection would reach Vue's error handler.
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)

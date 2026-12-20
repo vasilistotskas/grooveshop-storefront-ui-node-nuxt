@@ -38,14 +38,27 @@ vi.mock('~/components/variants/webside/Account/Login/FormModal.vue', async () =>
 
 const LIKES = '/api/blog/comments/8/like'
 
-/** A route whose answers wait for `answer()`, which settles every call made so far. */
+/**
+ * A route whose answers wait until the test gives them: `handler` answers
+ * the route, and `answer(body)` or `fail(status)` settles every call made
+ * so far, in order.
+ */
 function held() {
-  const calls: Array<(value: unknown) => void> = []
+  const calls: Array<{ resolve: (value: unknown) => void, reject: (reason: unknown) => void }> = []
+  const settle = (how: (call: (typeof calls)[number]) => void) => calls.splice(0).forEach(how)
   return {
-    handler: () => new Promise((resolve) => {
-      calls.push(resolve)
+    handler: () => new Promise((resolve, reject) => {
+      calls.push({ resolve, reject })
     }),
-    answer: (body: unknown = { likesCount: 3, userHasLiked: true }) => calls.splice(0).forEach(resolve => resolve(body)),
+    answer: (body: unknown = { likesCount: 3, userHasLiked: true }) => settle(call => call.resolve(body)),
+    fail: (status: number) => settle((call) => {
+      try {
+        failWith(status)()
+      }
+      catch (error) {
+        call.reject(error)
+      }
+    }),
   }
 }
 
@@ -165,6 +178,47 @@ describe.each(trees(ButtonBlogCommentLike, WebsideButtonBlogCommentLike))('$tree
       expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true, likesCount: 6 }]])
       expect(toastAdd).not.toHaveBeenCalled()
       expect(dialog(wrapper).exists()).toBe(false)
+    })
+
+    it('sends one PUT when they tap again while the sign-in\'s like is on its way', async () => {
+      const likes = held()
+      api.routes({ [LIKES]: likes.handler })
+      const wrapper = await tapAsGuest()
+      await signIn()
+
+      const tapped = click(wrapper)
+      await flushPromises()
+      likes.answer({ likesCount: 5, userHasLiked: true })
+      await tapped
+      await flushPromises()
+
+      expect(api.callsTo(LIKES)).toHaveLength(1)
+      expect(useUserStore().blogLikedComments).toEqual([8])
+      expect(wrapper.emitted('update')).toEqual([[{ blogCommentId: 8, liked: true, likesCount: 5 }]])
+      expect(toastAdd).not.toHaveBeenCalled()
+    })
+
+    // A shared device: the reader signs out while the sign-in's PUT is
+    // out. Its answer is the signed-out account's: it changes nothing and
+    // says nothing.
+    it.each([
+      ['accepted', (likes: ReturnType<typeof held>) => likes.answer({ likesCount: 5, userHasLiked: true })],
+      ['refused', (likes: ReturnType<typeof held>) => likes.fail(502)],
+    ])('does nothing with a sign-in like that is %s after they signed out', async (_case, settle) => {
+      const likes = held()
+      api.routes({ [LIKES]: likes.handler })
+      const wrapper = await tapAsGuest()
+      await signIn()
+
+      useUserStore().clearAccountState()
+      loggedIn.value = false
+      settle(likes)
+      await flushPromises()
+
+      expect(api.callsTo(LIKES)).toHaveLength(1)
+      expect(useUserStore().blogLikedComments).toEqual([])
+      expect(wrapper.emitted('update')).toBeUndefined()
+      expect(toastAdd).not.toHaveBeenCalled()
     })
 
     it('likes nothing when they close the sign-in without signing in, nor when they sign in later', async () => {

@@ -71,7 +71,11 @@ describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree B
     global: {
       stubs: {
         [own('BlogPostCommentsCard')]: { props: ['comment', 'blogPostId'], template: '<div data-reply :data-post="blogPostId" />' },
-        [own('ButtonBlogCommentLike')]: true,
+        [own('ButtonBlogCommentLike')]: {
+          props: ['blogCommentId', 'likesCount'],
+          emits: ['update'],
+          template: '<button data-stub="like" :data-count="likesCount" @click="$emit(\'update\', { blogCommentId, liked: true, likesCount: 9 })" />',
+        },
         [own('Pagination')]: true,
       },
     },
@@ -86,6 +90,15 @@ describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree B
     const wrapper = await mount()
 
     expect(wrapper.get('summary').text()).toContain('Μαρία Παπαδοπούλου')
+  })
+
+  it('sets the like count to the server\'s count when the like button reports a like', async () => {
+    const wrapper = await mount(makeBlogComment({ id: 1, likesCount: 0 }))
+    expect(wrapper.get('[data-stub="like"]').attributes('data-count')).toBe('0')
+
+    await wrapper.get('[data-stub="like"]').trigger('click')
+
+    expect(wrapper.get('[data-stub="like"]').attributes('data-count')).toBe('9')
   })
 
   // A comment outlives its author's account (Django's `user` is SET_NULL),
