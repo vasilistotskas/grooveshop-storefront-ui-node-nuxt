@@ -93,6 +93,7 @@ describe('tested_in_pr.sh', () => {
 
     expect(result.status).toBe(1)
     expect(result.stdout).toBe('')
+    expect(result.stderr).toBe('gh: HTTP 502\n')
   })
 
   it('fails when only the merged commit read fails', () => {
@@ -100,6 +101,7 @@ describe('tested_in_pr.sh', () => {
 
     expect(result.status).toBe(1)
     expect(result.stdout).toBe('')
+    expect(result.stderr).toBe('gh: HTTP 502\n')
   })
 
   it('fails when only the head read fails', () => {
@@ -107,6 +109,7 @@ describe('tested_in_pr.sh', () => {
 
     expect(result.status).toBe(1)
     expect(result.stdout).toBe('')
+    expect(result.stderr).toBe('gh: HTTP 502\n')
   })
 
   it('fails when both answers are equal but not an object id', () => {
@@ -114,5 +117,6 @@ describe('tested_in_pr.sh', () => {
 
     expect(result.status).toBe(1)
     expect(result.stdout).toBe('')
+    expect(result.stderr).toBe(`cannot read the trees of ${SHA} and ${HEAD}\n`)
   })
 })
