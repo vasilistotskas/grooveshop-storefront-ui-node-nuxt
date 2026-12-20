@@ -44,8 +44,17 @@ status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$before...$head" --jq .status)
 [[ $status == ahead || $status == identical ]] \
   || untested "PR head $head is $status of the previous tip $before"
 
+# Each tree is read on a line of its own: ``set -e`` does not stop a failed
+# read inside ``[[ ]]``, so two failed reads (both empty) compared equal and
+# the tests were skipped. A read that fails stops the script here, and an
+# answer that is not a full object id is refused, so only two real trees are
+# ever compared.
 tree() { gh api "repos/$GITHUB_REPOSITORY/commits/$1" --jq .commit.tree.sha; }
-[[ $(tree "$sha") == $(tree "$head") ]] \
+merged_tree=$(tree "$sha")
+head_tree=$(tree "$head")
+[[ $merged_tree =~ ^[0-9a-f]{40}$ && $head_tree =~ ^[0-9a-f]{40}$ ]] \
+  || { echo "cannot read the trees of $sha and $head" >&2; exit 1; }
+[[ $merged_tree == "$head_tree" ]] \
   || untested "the merged tree differs from PR head $head"
 
 found=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$head&event=pull_request&status=success" \
