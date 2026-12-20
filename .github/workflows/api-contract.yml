@@ -19,8 +19,11 @@ on:
   pull_request:
     branches: ['main']
 
+# A new push to a pull request cancels the run it supersedes. The group is
+# the pull request's number, not its branch: two forks may both send a branch
+# called ``main``, and one would cancel the other's required check.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref }}
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:

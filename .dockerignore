@@ -1,5 +1,4 @@
 # Docker
-dev.Dockerfile
 Dockerfile*
 docker-compose*
 .dockerignore
@@ -34,7 +33,10 @@ docker-compose*
 .nuxt
 
 # Tests
-tests
+#
+# The folder is `test/` (this line said `tests`, which matched nothing, so
+# its 1,100+ files went into every image build's context).
+test
 coverage
 
 # Node dependencies

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       image_tag:
-        description: "Explicit image tag for branch builds (e.g. v1.2.3-mt.1)"
+        description: "Explicit pre-release image tag for branch builds (e.g. v1.2.3-mt.1); a plain vX.Y.Z is a release's and is refused"
         required: true
         type: string
 
@@ -27,6 +27,20 @@ jobs:
       contents: read
       security-events: write
     steps:
+      # A dispatched build pushes `image_tag` as given, so a plain release
+      # version (v3.396.0) would overwrite what production pins. Only a
+      # pre-release suffix is accepted, and this runs before anything is
+      # pushed. The value goes through the environment, never into the script.
+      - name: Check the dispatched image tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          if [[ ! $IMAGE_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+-[a-z0-9.]+$ ]]; then
+            echo "::error::image_tag '$IMAGE_TAG' must be a pre-release tag such as v1.2.3-mt.1 (^v[0-9]+\.[0-9]+\.[0-9]+-[a-z0-9.]+\$)" >&2
+            exit 1
+          fi
+
       - name: Check out the repo
         uses: actions/checkout@v7
 
@@ -49,27 +63,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      # SECURITY: no real secret may enter the build context. `nuxt build`
-      # bakes runtimeConfig defaults into `.output`, and the production image
-      # ships `.output` — so any real secret written here would be extractable
-      # from the published (public) image. Real values (NUXT_APP_SECRET,
-      # OAuth client secrets) are supplied ONLY at runtime by the K8s sealed
-      # secret, which overrides the baked placeholder below.
-      - name: Create .env file (public build config + placeholder secrets)
-        env:
-          ALL_VARS: ${{ toJSON(vars) }}
-        run: |
-          # GitHub *variables* (not secrets) — non-sensitive NUXT_* build/public config only.
-          echo "$ALL_VARS" | jq -r 'to_entries | .[] | select(.key | startswith("NUXT_")) | "\(.key)=\(.value)"' > .env
-          echo "NUXT_CACHE_BASE=memory" >> .env
-          # Build-only placeholder: the prerender-time startup-validation Nitro
-          # plugin requires NUXT_APP_SECRET (>=32 chars). This dummy value
-          # is intentionally NOT a secret and is overridden by the real K8s env
-          # var at runtime.
-          echo "NUXT_APP_SECRET=build-only-placeholder-overridden-at-runtime-00" >> .env
-          echo "=== .env file created (keys only) ==="
-          cut -d'=' -f1 .env
-
       # The fonts ci.yml's Build cached (`fonts.cache` in nuxt.config.ts):
       # the directory is in the build context, so the image build requests
       # nothing from Google. Restore only — the build runs inside BuildKit
@@ -88,10 +81,12 @@ jobs:
           images: |
             gro0ve/grooveshop-storefront-ui-node-nuxt
             ghcr.io/${{ github.repository }}
-          # Releases keep the default tag derivation (the release tag);
-          # dispatched branch builds use the explicit input tag only.
+          # A release gets its tag from the ref; a dispatched branch build
+          # gets the checked input tag only. `type=ref,event=tag` is enabled
+          # on a release alone: a dispatch run on a tag ref would otherwise
+          # also push that tag, a release's own.
           tags: |
-            type=ref,event=tag
+            type=ref,event=tag,enable=${{ github.event_name == 'release' }}
             type=raw,value=${{ inputs.image_tag }},enable=${{ github.event_name == 'workflow_dispatch' }}
 
       # Single build+push, then scan the pushed image. The Trivy scan

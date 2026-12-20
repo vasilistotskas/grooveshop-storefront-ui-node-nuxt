@@ -17,9 +17,16 @@ on:
       - '.editorconfig'
   workflow_dispatch:
 
+# A new push to a pull request cancels the run it supersedes: those runs
+# share a group named after the pull request's number (not its branch:
+# two forks may both send a branch called ``main``). Every other run (a push
+# to main, a dispatch) is a group of its own, so it is never cancelled and
+# never waits: a cancelled run on main could be in the middle of a release
+# (a version commit pushed, its tag not yet). Releases still happen one at a
+# time (``concurrency: release`` on that job).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -376,7 +383,8 @@ jobs:
       # SECURITY: no real secret may enter this build. `pnpm run build` bakes
       # runtimeConfig defaults into `.output`. Real values are supplied
       # ONLY at runtime by the K8s sealed secret; the placeholders below are
-      # overridden there. See docker.yml for the same rationale.
+      # overridden there. The image build (docker.yml) writes no .env at all:
+      # `.dockerignore` keeps every .env file out of its context.
       - name: Create .env file (public build config + placeholder secrets)
         env:
           ALL_VARS: ${{ toJSON(vars) }}
@@ -493,7 +501,6 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
