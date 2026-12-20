@@ -1,3 +1,9 @@
+## [3.396.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.396.0...v3.396.1) (2026-12-20)
+
+### Bug Fixes
+
+* **consent:** accept no longer grants a storage the banner does not name ([#723](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/723)) ([f3cb3fa](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f3cb3fa4ca7058394be8e004f16af36081059dfc)), closes [#721](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/721)
+
 # [3.396.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.395.0...v3.396.0) (2026-12-19)
 
 ### Features
