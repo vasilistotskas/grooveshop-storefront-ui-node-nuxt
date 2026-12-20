@@ -3,6 +3,7 @@ import { defineComponent, h, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { injectHead } from '#imports'
+import { setConsent } from '~~/test/helpers/consent'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { asProxiedError, makeAllAuthConfig, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
 
@@ -154,7 +155,7 @@ describe('setupCookieConsentTracking', () => {
 
   beforeEach(() => {
     window.sessionStorage.clear()
-    useCookieControl().isConsentGiven.value = undefined
+    setConsent(undefined)
     api.routes({ '/api/analytics/cookie-consent': {} })
   })
 
@@ -216,9 +217,7 @@ describe('setupGoogleAnalyticsConsent', () => {
   }
 
   function decide(given: boolean | undefined, ...categories: string[]) {
-    const { cookiesEnabledIds, isConsentGiven } = useCookieControl()
-    isConsentGiven.value = given
-    cookiesEnabledIds.value = categories
+    setConsent(given, categories)
   }
 
   it('sends nothing to Google before the visitor answers', async () => {
@@ -301,9 +300,7 @@ describe('setupGoogleAnalyticsConsent', () => {
   })
 
   it('queues the decision the visitor arrived with at once', async () => {
-    const { cookiesEnabledIds, isConsentGiven } = useCookieControl()
-    isConsentGiven.value = true
-    cookiesEnabledIds.value = ['analytics_storage']
+    setConsent(true, ['analytics_storage'])
     consentUpdate.mockClear()
     setTenant({ gaTrackingId: 'G-GGKMZ8YLNN', googleAdsConversionId: '' })
 
@@ -318,9 +315,7 @@ describe('setupGoogleAnalyticsConsent', () => {
   // The banner no longer offers security_storage (#721), but a choice saved
   // by an older banner still names it: it updates nothing the store offers.
   it('updates only the categories the banner offers, whatever an older saved choice names', async () => {
-    const { cookiesEnabledIds, isConsentGiven } = useCookieControl()
-    isConsentGiven.value = true
-    cookiesEnabledIds.value = ['functionality_storage', 'analytics_storage', 'security_storage']
+    setConsent(true, ['functionality_storage', 'analytics_storage', 'security_storage'])
     consentUpdate.mockClear()
     setTenant({ gaTrackingId: 'G-GGKMZ8YLNN', googleAdsConversionId: '' })
 
@@ -342,9 +337,7 @@ describe('setupGoogleAnalyticsConsent', () => {
    * CPU (webside product page, 2026-11-01).
    */
   it('updates the tag after the frame a decision on the page is painted in', async () => {
-    const { cookiesEnabledIds, isConsentGiven } = useCookieControl()
-    isConsentGiven.value = undefined
-    cookiesEnabledIds.value = []
+    setConsent(undefined)
     nextPaint.promise = new Promise((resolve) => {
       nextPaint.resolve = resolve
     })
@@ -352,8 +345,7 @@ describe('setupGoogleAnalyticsConsent', () => {
     await mountSuspended(GaHarness, { route: false })
     consentUpdate.mockClear()
 
-    isConsentGiven.value = true
-    cookiesEnabledIds.value = ['ad_storage', 'analytics_storage']
+    setConsent(true, ['ad_storage', 'analytics_storage'])
     await flushPromises()
     expect(consentUpdate).not.toHaveBeenCalled()
 

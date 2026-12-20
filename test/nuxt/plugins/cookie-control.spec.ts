@@ -1,7 +1,8 @@
 /**
- * The consent state follows the consent cookies (`runtime/cookies/plugin.ts`):
- * a decision changed in another tab of the store, or while this tab sat in the
- * back/forward cache, reaches the gates here.
+ * The consent state is derived from the consent cookies
+ * (`runtime/cookies/plugin.ts`): a decision changed in another tab of the
+ * store, or while this tab sat in the back/forward cache, reaches the gates
+ * here, and only a local decision (`useCookieConsent().save()`) writes them.
  *
  * It drives the app's REAL consent state, configured by `cookieControl` in
  * nuxt.config.ts. The test environment has `cookieStore` (happy-dom), so Nuxt's
@@ -17,20 +18,31 @@ import { flushPromises } from '@vue/test-utils'
 import type { Window as HappyDOMWindow } from 'happy-dom'
 import { getAllCookieIdsString } from '#cookie-control/methods'
 import { COOKIE_ID_SEPARATOR } from '#cookie-control/types'
+import { setTenant } from '~~/test/helpers/tenant'
 
 const state = () => useCookieControl()
 let CONSENT: string
 let IDS: string
+let SERVICES: string
 let DECISION: string
 const GRANTED_ALL = ['n', 'functionality_storage', 'ad_storage', 'analytics_storage']
+const NO_SERVICES = { gaTrackingId: '', googleAdsConversionId: '', metaPixelId: '', tiktokPixelId: '', openaiPixelId: '', clarityProjectId: '' }
+/** The services this store lists: Google Analytics and Microsoft Clarity. */
+const STORE_SERVICES = 'Google Analytics~Microsoft Clarity'
 
-/** What another tab's `useCookie` write does to this tab. */
-const otherTabSets = (name: string, value: string) => cookieStore.set({ name, value, path: '/' })
+/** What another tab's `useCookie` write does to this tab: the browser reports the cookie as stored (encoded). */
+const otherTabSets = (name: string, value: string) => cookieStore.set({ name, value: encodeURIComponent(value), path: '/' })
 const otherTabDeletes = (name: string) => cookieStore.delete({ name, path: '/' })
 
-const grantedInAnotherTab = async (ids: string[]) => {
-  await otherTabSets(CONSENT, DECISION)
+/** Another tab answers the banner, writing the cookies in the order `save()` does. */
+const otherTabAnswers = async (ids: readonly string[], services = STORE_SERVICES) => {
   await otherTabSets(IDS, ids.join(COOKIE_ID_SEPARATOR))
+  await otherTabSets(SERVICES, services)
+  await otherTabSets(CONSENT, DECISION)
+}
+
+const grantedInAnotherTab = async (ids: readonly string[]) => {
+  await otherTabAnswers(ids)
   await vi.waitFor(() => {
     const { cookiesEnabledIds, isConsentGiven } = state()
     if (!isConsentGiven.value || cookiesEnabledIds.value?.join(COOKIE_ID_SEPARATOR) !== ids.join(COOKIE_ID_SEPARATOR)) {
@@ -39,23 +51,31 @@ const grantedInAnotherTab = async (ids: string[]) => {
   })
 }
 
+/** The `name=value` of each `document.cookie` write the spy saw, in order. */
+const written = (setter: { mock: { calls: unknown[][] } }) => setter.mock.calls.map(([cookie]) => String(cookie).split(';')[0])
+
 let scope: EffectScope
 
 beforeEach(() => {
   const { moduleOptions } = state()
   CONSENT = moduleOptions.cookieNameIsConsentGiven
   IDS = moduleOptions.cookieNameCookiesEnabledIds
+  SERVICES = moduleOptions.cookieNameConsentServices
   DECISION = getAllCookieIdsString(moduleOptions)
+  setTenant({ ...NO_SERVICES, gaTrackingId: 'G-1', clarityProjectId: 'c' })
   scope = effectScope()
 })
 
 afterEach(async () => {
   scope.stop()
   vi.restoreAllMocks()
-  await otherTabDeletes(CONSENT)
-  await otherTabDeletes(IDS)
+  vi.useRealTimers()
+  for (const name of [CONSENT, IDS, SERVICES]) await otherTabDeletes(name)
   await vi.waitFor(() => {
-    if (state().isConsentGiven.value) throw new Error('the withdrawal never arrived')
+    const { consentCookies } = state()
+    for (const cookie of [consentCookies.consent, consentCookies.enabledIds, consentCookies.services]) {
+      if (cookie.value !== null && cookie.value !== undefined) throw new Error('the removal never arrived')
+    }
   })
 })
 
@@ -87,7 +107,8 @@ describe('a decision changed in another tab', () => {
     ['removes the consent cookie', () => otherTabDeletes(CONSENT)],
     ['takes the "not decided" marker back', () => otherTabSets(CONSENT, '0')],
     ['saves a decision for another banner', () => otherTabSets(CONSENT, `${DECISION}security_storage`)],
-  ])('treats consent as withdrawn when it %s', async (_name, change) => {
+    ['removes the record of the services', () => otherTabDeletes(SERVICES)],
+  ])('treats consent as withdrawn, with no category enabled, when it %s', async (_name, change) => {
     await grantedInAnotherTab(GRANTED_ALL)
     const adStorage = scope.run(() => useConsentGranted('ad_storage'))!
     expect(adStorage.value).toBe(true)
@@ -96,8 +117,9 @@ describe('a decision changed in another tab', () => {
 
     await vi.waitFor(() => expect(state().isConsentGiven.value).toBe(false))
     expect(adStorage.value).toBe(false)
-    // The ids are the other cookie's: only the decision flag moved.
-    expect(state().cookiesEnabledIds.value).toEqual(GRANTED_ALL)
+    // No decision, so no category: the ids cookie's content is not read.
+    expect(state().cookiesEnabledIds.value).toBeUndefined()
+    expect(state().cookiesEnabled.value).toBeUndefined()
   })
 
   it('leaves the ids undefined when another tab removes the ids cookie', async () => {
@@ -107,12 +129,11 @@ describe('a decision changed in another tab', () => {
 
     await vi.waitFor(() => expect(state().cookiesEnabledIds.value).toBeUndefined())
     expect(state().cookiesEnabled.value).toBeUndefined()
+    expect(state().isConsentGiven.value).toBe(true)
   })
 })
 
 describe('this tab writing a decision', () => {
-  const written = (setter: { mock: { calls: unknown[][] } }) => setter.mock.calls.map(([cookie]) => String(cookie).split(';')[0])
-
   it('writes each cookie once, and neither its echo nor an incoming change writes back', async () => {
     scope.run(useCookieConsentSync)
     await flushPromises()
@@ -122,17 +143,23 @@ describe('this tab writing a decision', () => {
     await flushPromises()
 
     const ids = ['n', 'functionality_storage', 'ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage', 'personalization_storage']
-    const idsCookie = `${IDS}=${ids.join(COOKIE_ID_SEPARATOR)}`
-    expect(written(setter).toSorted()).toEqual([`${CONSENT}=${DECISION}`, idsCookie].toSorted())
+    expect(written(setter)).toEqual([
+      `${IDS}=${ids.join(COOKIE_ID_SEPARATOR)}`,
+      `${SERVICES}=Google%20Analytics~Microsoft%20Clarity`,
+      `${CONSENT}=${DECISION}`,
+    ])
+    // The state follows the write at once: it is derived from the same refs.
+    expect(state().isConsentGiven.value).toBe(true)
+    expect(state().cookiesEnabledIds.value).toEqual(ids)
 
-    // The browser tells this tab about its own write, as a change event.
-    // The ids cookie's arrives first: the consent cookie's echo is still to come.
+    // The browser tells this tab about its own write, as change events.
     await otherTabSets(IDS, ids.join(COOKIE_ID_SEPARATOR))
     await flushPromises()
     expect(state().isConsentGiven.value).toBe(true)
+    await otherTabSets(SERVICES, STORE_SERVICES)
     await otherTabSets(CONSENT, DECISION)
     await flushPromises()
-    expect(setter).toHaveBeenCalledTimes(2)
+    expect(setter).toHaveBeenCalledTimes(3)
     expect(state().cookiesEnabledIds.value).toEqual(ids)
     expect(state().isConsentGiven.value).toBe(true)
 
@@ -140,7 +167,7 @@ describe('this tab writing a decision', () => {
     await otherTabSets(IDS, 'n~functionality_storage')
     await vi.waitFor(() => expect(state().cookiesEnabledIds.value).toEqual(['n', 'functionality_storage']))
     await flushPromises()
-    expect(setter).toHaveBeenCalledTimes(2)
+    expect(setter).toHaveBeenCalledTimes(3)
   })
 })
 
@@ -180,5 +207,6 @@ describe('a tab restored from the back/forward cache', () => {
     pageshow(true)
 
     await vi.waitFor(() => expect(state().isConsentGiven.value).toBe(false))
+    expect(state().cookiesEnabledIds.value).toBeUndefined()
   })
 })

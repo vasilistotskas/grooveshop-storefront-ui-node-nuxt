@@ -1,5 +1,3 @@
-import { COOKIE_ID_SEPARATOR } from '#cookie-control/types'
-
 export function setupPageHeader() {
   const route = useRoute()
   const publicConfig = useRuntimeConfig().public
@@ -482,41 +480,6 @@ export function setupClarityConsent() {
 }
 
 /**
- * Ask again when the store has added a service since the visitor answered.
- *
- * A consent covers the services it was given for, the ones the banner named.
- * Which those were is kept beside the decision, so a store that adds one asks
- * every visitor who has not answered for it. A service removed asks nobody. A
- * decision with no record predates it and is treated the same way.
- *
- * Called from ``app.vue`` before the tracker setups, whose gates read the
- * state this resets. The decision and services cookies stay until the visitor
- * answers, so reloading before that asks again; the enabled-ids cookie goes at
- * once (``useCookieConsentSync`` writes the reset state), and the store's other
- * open tabs follow it, so their trackers stop too. Browser only, like the banner.
- */
-export function setupConsentRenewal() {
-  if (import.meta.server) return
-  const { optionalServices } = storeToRefs(useTenantStore())
-  const { cookiesEnabled, cookiesEnabledIds, isConsentGiven, moduleOptions } = useCookieControl()
-  const answeredFor = useCookie<string | undefined>(moduleOptions.cookieNameConsentServices, {
-    expires: new Date(Date.now() + moduleOptions.cookieExpiryOffsetMs),
-    ...moduleOptions.cookieOptions,
-  })
-
-  const known = answeredFor.value?.split(COOKIE_ID_SEPARATOR) ?? []
-  if (isConsentGiven.value && optionalServices.value.some(service => !known.includes(service))) {
-    isConsentGiven.value = false
-    cookiesEnabled.value = []
-    cookiesEnabledIds.value = []
-  }
-
-  watch(isConsentGiven, (given) => {
-    if (given) answeredFor.value = optionalServices.value.join(COOKIE_ID_SEPARATOR)
-  })
-}
-
-/**
  * Stop what a withdrawn consent had let run, by loading the page again.
  *
  * The consent trigger gates a tag's load and nothing after it, so a pixel or
@@ -525,10 +488,12 @@ export function setupConsentRenewal() {
  * new document is the one thing that does: the gates are closed, so no tag is
  * injected. Called from ``app.vue`` after the setups above, so their watchers
  * run first. It waits for the next paint, by when the decision is in its
- * cookies (``useCookieConsentSync``, ``Chrome/CookieConsent.vue``) and the new
- * document reads it. A withdrawal made in another tab reaches this one the same
- * way: the plugin's state follows the consent cookies, so ``cookiesEnabledIds``
- * drops the id here too.
+ * cookies (``useCookieConsent().save()``, ``Chrome/CookieConsent.vue``) and the
+ * new document reads it. A withdrawal made in another tab reaches this one the
+ * same way: the plugin's state is derived from the consent cookies, so
+ * ``cookiesEnabledIds`` drops the id here too. So does one that is no decision
+ * any more (the marker removed or stale, or a service the decision never
+ * covered): the ids are then ``undefined``, which is the loss this watches for.
  */
 export function setupConsentWithdrawal() {
   if (import.meta.server) return

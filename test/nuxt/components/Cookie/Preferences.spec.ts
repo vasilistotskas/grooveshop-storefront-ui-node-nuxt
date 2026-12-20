@@ -5,6 +5,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import type { Window as HappyDOMWindow } from 'happy-dom'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import CookiePreferences from '~/components/Cookie/Preferences.vue'
+import { resetConsent as clearConsent, setConsent } from '~~/test/helpers/consent'
 import { setTenant } from '~~/test/helpers/tenant'
 
 /**
@@ -22,19 +23,13 @@ const SERVICES = { gaTrackingId: 'G-1', googleAdsConversionId: '', metaPixelId: 
 const state = () => useCookieControl()
 
 function resetConsent() {
-  const { isConsentGiven, cookiesEnabled, cookiesEnabledIds, isModalActive } = state()
-  isConsentGiven.value = false
-  cookiesEnabled.value = []
-  cookiesEnabledIds.value = []
-  isModalActive.value = false
+  clearConsent()
+  state().isModalActive.value = false
 }
 
 /** A decision already on record — the preferences re-opened from the footer. */
 function consentGiven(enabled: string[]) {
-  const { isConsentGiven, cookiesEnabled, cookiesEnabledIds, moduleOptions } = state()
-  isConsentGiven.value = true
-  cookiesEnabled.value = [...moduleOptions.cookies.necessary, ...moduleOptions.cookies.optional].filter(cookie => enabled.includes(cookie.id))
-  cookiesEnabledIds.value = [...enabled]
+  setConsent(true, enabled)
 }
 
 async function open() {
