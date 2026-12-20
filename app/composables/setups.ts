@@ -490,8 +490,10 @@ export function setupClarityConsent() {
  * decision with no record predates it and is treated the same way.
  *
  * Called from ``app.vue`` before the tracker setups, whose gates read the
- * state this resets. Only the state is reset: the cookies stay until the visitor
- * answers, so reloading before that asks again. Browser only, like the banner.
+ * state this resets. The decision and services cookies stay until the visitor
+ * answers, so reloading before that asks again; the enabled-ids cookie goes at
+ * once (``useCookieConsentSync`` writes the reset state), and the store's other
+ * open tabs follow it, so their trackers stop too. Browser only, like the banner.
  */
 export function setupConsentRenewal() {
   if (import.meta.server) return
