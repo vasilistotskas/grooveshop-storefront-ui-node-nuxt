@@ -156,7 +156,10 @@ const orderItemColumns: TableColumn<OrderItemDetail>[] = [
 </script>
 
 <template>
-  <WebsidePageWrapper v-if="signInRequired">
+  <WebsidePageWrapper
+    v-if="signInRequired"
+    data-clarity-mask="true"
+  >
     <CheckoutSuccessSignIn />
   </WebsidePageWrapper>
   <WebsidePageWrapper

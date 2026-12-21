@@ -439,6 +439,7 @@ async function openInvoice() {
   </div>
   <UContainer
     v-else-if="signInRequired"
+    data-clarity-mask="true"
     class="
       py-8
       lg:py-12
