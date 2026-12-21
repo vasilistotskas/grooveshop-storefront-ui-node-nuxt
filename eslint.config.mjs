@@ -316,6 +316,7 @@ export default withNuxt(
           '^hero-glyph$',
           '^legal-prose$',
           '^pay-way-instructions$',
+          '^pay-way-note$',
           '^product-card$',
           '^products-sidebar$',
           '^woven-thread$',

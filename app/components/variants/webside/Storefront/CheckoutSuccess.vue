@@ -32,6 +32,7 @@ const {
   recommendedPostsList,
   signInRequired,
   offersAccount,
+  confirmationNote,
 } = await useCheckoutSuccess({ guideCount: 8 })
 
 const customerName = computed(() => {
@@ -253,6 +254,12 @@ const orderItemColumns: TableColumn<OrderItemDetail>[] = [
       :order="order"
       class="mx-auto w-full max-w-2xl"
       @closed="() => { reloadOrder() }"
+    />
+
+    <CheckoutPayWayNote
+      v-if="confirmationNote"
+      :html="confirmationNote"
+      class="mx-auto w-full max-w-2xl"
     />
 
     <div

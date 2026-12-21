@@ -72,6 +72,10 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
   const isActive = ref(true)
 
   const { cleanCartState } = useCartStore()
+  // The pay ways' notes come from the store's list (one entry with the
+  // footer's), the text is Django's rich text.
+  const { data: storePayWays } = useStorePayWays()
+  const { sanitize } = useHtmlContent()
 
   const orderRequest = useApi<RetrieveOrderByUuidResponse>(
     `/api/orders/uuid/${orderUUID}`,
@@ -116,6 +120,17 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
   )
 
   const amountDue = computed(() => order.value?.amountDue || 0)
+
+  // The store's note after an order placed with this pay way
+  // (`PayWay.confirmationNote`), the one both confirmation emails print
+  // for every payment method, in the page's language. A note the editor
+  // emptied prints nothing, as in the emails (`hasVisibleContent`, the
+  // rule of Django's `has_visible_content`).
+  const confirmationNote = computed(() => {
+    const payWay = storePayWays.value?.results.find(row => row.id === order.value?.payWay)
+    const note = extractTranslated(payWay, 'confirmationNote', locale.value)
+    return hasVisibleContent(note) ? sanitize(note) : ''
+  })
 
   // Whether the page offers a new payment link (`OrderPayNow`, which also
   // asks Django whether the order takes one). A shopper back from the
@@ -512,5 +527,6 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     recommendedPostsList,
     signInRequired,
     offersAccount,
+    confirmationNote,
   }
 }

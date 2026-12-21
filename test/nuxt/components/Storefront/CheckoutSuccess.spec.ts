@@ -4,15 +4,16 @@ import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, onErrorCaptured } from 'vue'
 import { resolve } from 'node:path'
 import YAML from 'yaml'
-import type { OrderDetail } from '~~/shared/openapi/types.gen'
+import type { OrderDetail, PayWay } from '~~/shared/openapi/types.gen'
 import CheckoutSuccess from '~/components/Storefront/CheckoutSuccess.vue'
 import WebsideCheckoutSuccess from '~/components/variants/webside/Storefront/CheckoutSuccess.vue'
 import { useCartStore } from '~/stores/cart'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 import { makeAnalyticsPurchase, makeOrder, makeOrderItem } from '~~/test/fixtures/order'
+import { makePayWay } from '~~/test/fixtures/payWay'
 import { makeBoxNowLocker, makeBoxNowShipment } from '~~/test/fixtures/boxnow'
 import { fixtureUuid, makeProduct } from '~~/test/fixtures/product'
-import { failWith } from '~~/test/helpers/api'
+import { failWith, type ApiRoutes } from '~~/test/helpers/api'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import payNowSource from '~/components/Order/PayNow.vue?raw'
 import signInSource from '~/components/Checkout/SuccessSignIn.vue?raw'
@@ -116,13 +117,27 @@ function order(overrides: Partial<OrderDetail> = {}): OrderDetail {
   })
 }
 
+/** The store's active pay ways (`useStorePayWays`): none unless a test sets them. */
+let payWays: PayWay[] = []
+beforeEach(() => {
+  payWays = []
+})
+
+/** Answer `table`, with the store's pay ways beside it. */
+function serve(table: ApiRoutes) {
+  api.routes({
+    '/api/pay-way': () => ({ count: payWays.length, next: null, previous: null, results: payWays }),
+    ...table,
+  })
+}
+
 /**
  * Serve the order: the first answer is what the page loads with, each
  * later one what a refresh sees (the last repeats).
  */
 function serveOrders(...answers: Array<OrderDetail | (() => never)>) {
   let served = 0
-  api.routes({
+  serve({
     [ORDER_URL]: () => {
       const next = answers[Math.min(served, answers.length - 1)]!
       served++
@@ -711,6 +726,13 @@ describe.each([
 
       expect(await setupError()).toMatchObject({ status: 404, fatal: true })
     })
+
+    it('404s without a uuid in the route', async () => {
+      route.params = {}
+
+      expect(await setupError()).toMatchObject({ status: 404 })
+      expect(api.callsTo('/api/orders/uuid/*')).toEqual([])
+    })
   })
 
   // Django joins a guest's orders to the account that verifies their
@@ -789,12 +811,49 @@ describe.each([
       expect(wrapper.find('[data-signup]').exists()).toBe(false)
       expect(wrapper.find('#success-account').exists()).toBe(false)
     })
+  })
 
-    it('404s without a uuid in the route', async () => {
-      route.params = {}
+  // What the store tells a buyer after an order paid this way
+  // (`PayWay.confirmationNote`): the store's own rich text, cleaned
+  // before it is drawn.
+  describe('the pay way\'s note', () => {
+    const note = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.find('.pay-way-note')
 
-      expect(await setupError()).toMatchObject({ status: 404 })
-      expect(api.callsTo('/api/orders/uuid/*')).toEqual([])
+    beforeEach(() => {
+      setTenantFeatures({ cart: true })
+    })
+
+    function withNotes(...notes: Array<[id: number, html: string]>) {
+      payWays = notes.map(([id, html]) => makePayWay({
+        id,
+        translations: { el: { description: '', instructions: '', confirmationNote: html } },
+      }))
+    }
+
+    it('shows the note of the pay way the order was placed with, cleaned', async () => {
+      withNotes(
+        [2, '<p>Άλλος τρόπος.</p>'],
+        [1, '<p>Θα σε <strong>καλέσουμε</strong>.</p><script>alert(1)</script>'],
+      )
+      serveOrders(order({ payWay: 1 }))
+
+      const wrapper = await mount()
+
+      await vi.waitFor(() => expect(note(wrapper).element.innerHTML).toBe('<p>Θα σε <strong>καλέσουμε</strong>.</p>'))
+    })
+
+    it.each([
+      ['an empty note', '<p>&nbsp;</p>'],
+      ['no note', ''],
+    ])('prints nothing for %s', async (_what, html) => {
+      withNotes([1, html])
+      serveOrders(order({ payWay: 1 }))
+
+      const wrapper = await mount()
+      await flushPromises()
+
+      expect(api.callsTo('/api/pay-way')).toHaveLength(1)
+      expect(note(wrapper).exists()).toBe(false)
     })
   })
 })
@@ -960,7 +1019,7 @@ describe('CheckoutSuccess (default layout)', () => {
     const tab = { opener: {} as unknown, location: { href: '' }, close: vi.fn() }
     vi.stubGlobal('open', vi.fn(() => tab))
     const wrapper = await mount()
-    api.routes({ '/api/orders/1001/invoice': { downloadUrl: 'https://cdn.example/invoice.pdf' } })
+    serve({ '/api/orders/1001/invoice': { downloadUrl: 'https://cdn.example/invoice.pdf' } })
 
     await wrapper.findAll('button').find(button => button.text() === messages.actions.invoice)!.trigger('click')
     await flushPromises()

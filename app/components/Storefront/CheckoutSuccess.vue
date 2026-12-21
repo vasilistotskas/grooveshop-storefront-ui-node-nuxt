@@ -37,6 +37,7 @@ const {
   recommendedPostsList,
   signInRequired,
   offersAccount,
+  confirmationNote,
 } = await useCheckoutSuccess({ guideCount: 3 })
 
 /**
@@ -235,6 +236,11 @@ async function openInvoice() {
           v-if="offersPayment"
           :order="order"
           @closed="() => { reloadOrder() }"
+        />
+
+        <CheckoutPayWayNote
+          v-if="confirmationNote"
+          :html="confirmationNote"
         />
 
         <div
