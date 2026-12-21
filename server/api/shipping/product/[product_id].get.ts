@@ -1,5 +1,8 @@
 import { getRouterParam, useRuntimeConfig } from 'nuxt/server'
 
+/** Seconds an answer is kept: the TTL behind Django's purges. */
+const PRODUCT_SHIPPING_MAX_AGE = 60 * 5
+
 /**
  * What shipping one product costs bought on its own: the product page's
  * "shipping from X" line (`useProductAssurances`).
@@ -30,9 +33,6 @@ import { getRouterParam, useRuntimeConfig } from 'nuxt/server'
  * not store. The first request after a cutoff therefore reaches Django, and
  * so does the refetch `useProductAssurances` makes at that moment.
  */
-/** Seconds an answer is kept: the TTL behind Django's purges. */
-const PRODUCT_SHIPPING_MAX_AGE = 60 * 5
-
 export default defineCachedRoute(async (event) => {
   const config = useRuntimeConfig()
   try {

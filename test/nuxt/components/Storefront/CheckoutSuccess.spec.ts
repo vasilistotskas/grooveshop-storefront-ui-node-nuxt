@@ -41,7 +41,7 @@ vi.mock('~/components/variants/webside/Account/Signup/Form.vue', async () => {
  * polls the order until the provider's webhook lands — 5 tries for
  * Stripe, 15 for Viva (whose webhooks are slow), 2s apart, then every
  * 10s until five minutes after arrival — and stops early on a paid or
- * terminal status. An offline order (`?placed=1`,
+ * terminal status. An offline order (`placed`,
  * COD) is final on arrival and never polls. The local cart is cleared
  * once per order, whatever the URL is reopened with.
  *

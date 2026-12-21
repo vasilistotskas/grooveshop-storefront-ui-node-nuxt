@@ -24,20 +24,29 @@ describe('the order address', () => {
     await mountSuspended(Forward, { route: false })
     await flushPromises()
 
-    expect(readCheckoutArrival()).toEqual({ orderUuid: 'an-order', placed: false })
+    expect(readCheckoutArrival()).toEqual({ orderUuid: 'an-order' })
     expect(navigateTo).toHaveBeenCalledExactlyOnceWith(expect.anything(), { replace: true })
   })
 
   it.each([
     ['Stripe', { session_id: 'cs_1' }, { sessionId: 'cs_1' }],
     ['Viva', { s: '731' }, { vivaOrderCode: '731' }],
-    ['an offline order', { placed: '1' }, { placed: true }],
   ])('carries the return from %s', async (_label, query, expected) => {
     route.query = query
 
     await mountSuspended(Forward, { route: false })
     await flushPromises()
 
-    expect(readCheckoutArrival()).toMatchObject({ orderUuid: 'an-order', ...expected })
+    expect(readCheckoutArrival()).toEqual({ orderUuid: 'an-order', ...expected })
+  })
+
+  // Only the checkout says so, in the tab itself: an address that claimed it would clear the cart of whoever opens it.
+  it('does not take an address\'s word that an order was just placed', async () => {
+    route.query = { placed: '1' }
+
+    await mountSuspended(Forward, { route: false })
+    await flushPromises()
+
+    expect(readCheckoutArrival()).toEqual({ orderUuid: 'an-order' })
   })
 })

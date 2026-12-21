@@ -429,8 +429,8 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     // and for Viva this is the only place that happens: order creation does not
     // clear it, and the checkout page left for Viva's before it could.
     //
-    // Guard it to run at most ONCE per order: ``fromCheckout`` is derived
-    // from URL query params that persist in history/bookmarks, so without
+    // Guard it to run at most ONCE per order: a provider's return
+    // address stays in the history and writes the arrival again, so without
     // this a shopper who completes this order, builds a NEW cart, then
     // reopens the success URL would have that unrelated cart's session
     // wiped. Keyed on the order UUID and persisted in localStorage so the

@@ -52,7 +52,10 @@ defineProps<{
           >
             <ImgWithFallback
               v-if="mark.image"
-              class="size-4 shrink-0 object-contain"
+              class="
+                size-4 shrink-0 object-contain
+                dark:invert
+              "
               :src="mark.image"
               :width="16"
               :height="16"

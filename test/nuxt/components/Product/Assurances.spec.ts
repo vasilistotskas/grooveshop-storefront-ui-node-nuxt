@@ -29,7 +29,7 @@ const ROWS: ProductAssuranceRow[] = [
   { kind: 'returns', icon: 'i-lucide-undo-2', text: 'Επιστροφή εντός 14 ημερών', to: '/return-policy' },
 ]
 
-describe.each(trees(Assurances, WebsideAssurances))('$tree Product/Assurances', ({ C }) => {
+describe.each(trees(Assurances, WebsideAssurances))('$tree Product/Assurances', ({ tree, C }) => {
   const mountRows = (rows: ProductAssuranceRow[]) =>
     mountSuspended(C, { props: { rows, label: 'Παράδοση, πληρωμή και επιστροφές' }, route: false })
 
@@ -58,6 +58,8 @@ describe.each(trees(Assurances, WebsideAssurances))('$tree Product/Assurances', 
     // A picture is decoration beside the name; the icon stands in without one.
     expect(marks[0]!.find('img').exists()).toBe(true)
     expect(marks[0]!.find('img').attributes('alt')).toBe('')
+    // The class is the contract: the stores' pictures are black, and webside's box is dark in the dark scheme, as its checkout has it.
+    expect(marks[0]!.find('img').classes('dark:invert')).toBe(tree === 'webside')
     expect(marks[1]!.find('img').exists()).toBe(false)
     expect(marks[1]!.find('.i-lucide\\:banknote').exists()).toBe(true)
   })

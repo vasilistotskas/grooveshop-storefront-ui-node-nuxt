@@ -466,7 +466,7 @@ describe('useCheckoutSubmit', () => {
       expect(api.callsTo('/api/cart/clear-session')).toEqual([{ url: '/api/cart/clear-session', options: { method: 'POST' } }])
       expect(cart.cart).toBeNull()
       expect(m.sessionFetch).toHaveBeenCalled()
-      // ``placed=1`` gates the success page's purchase pixels and cart
+      // ``placed`` gates the success page's purchase pixels and cart
       // cleanup; offline pay-ways have no provider redirect param.
       expect(m.navigateTo).toHaveBeenCalledWith({ name: 'checkout-success' })
       expect(readCheckoutArrival()).toEqual({ orderUuid: 'order-cod', placed: true })

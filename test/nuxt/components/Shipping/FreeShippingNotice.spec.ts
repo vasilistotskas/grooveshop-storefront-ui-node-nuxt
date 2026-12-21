@@ -66,10 +66,12 @@ describe.each(trees(FreeShippingNotice, WebsideFreeShippingNotice))('$tree FreeS
     useCartStore().cart = null
   })
 
+  /** What the meter is, as a screen reader names it: on the element with the role, never a bare percentage. */
+  const METER = 'Πρόοδος προς τα δωρεάν μεταφορικά'
   /** The one meter both trees draw: Django's `progress` ratio as it came, on a 0..1 scale. */
   const meterOf = (wrapper: Awaited<ReturnType<typeof mountSuspended>>) => {
     const bar = wrapper.get('[role="progressbar"]')
-    return { now: bar.attributes('aria-valuenow'), max: bar.attributes('aria-valuemax') }
+    return { name: bar.attributes('aria-label'), now: bar.attributes('aria-valuenow'), max: bar.attributes('aria-valuemax') }
   }
 
   const mountFor = (progress: Cart['freeShippingProgress']) => {
@@ -88,7 +90,7 @@ describe.each(trees(FreeShippingNotice, WebsideFreeShippingNotice))('$tree FreeS
     const wrapper = await mountFor(progress)
 
     expect(wrapper.text()).toBe(copy.progress(amount))
-    expect(meterOf(wrapper)).toEqual({ now: ratio, max: '1' })
+    expect(meterOf(wrapper)).toEqual({ name: METER, now: ratio, max: '1' })
   })
 
   it.each([
@@ -98,7 +100,7 @@ describe.each(trees(FreeShippingNotice, WebsideFreeShippingNotice))('$tree FreeS
     const wrapper = await mountFor(makeFreeShippingProgress({ source: 'promotion', remainingAmount: null, remainingQuantity: count, threshold: null, progress: Number(ratio) }))
 
     expect(wrapper.text()).toBe(copy.quantity(count))
-    expect(meterOf(wrapper)).toEqual({ now: ratio, max: '1' })
+    expect(meterOf(wrapper)).toEqual({ name: METER, now: ratio, max: '1' })
   })
 
   it.each([
@@ -110,7 +112,7 @@ describe.each(trees(FreeShippingNotice, WebsideFreeShippingNotice))('$tree FreeS
     const wrapper = await mountFor(progress)
 
     expect(wrapper.text()).toBe(copy.qualified)
-    expect(meterOf(wrapper)).toEqual({ now: '1', max: '1' })
+    expect(meterOf(wrapper)).toEqual({ name: METER, now: '1', max: '1' })
   })
 
   it('renders nothing when the cart has no route to free delivery', async () => {

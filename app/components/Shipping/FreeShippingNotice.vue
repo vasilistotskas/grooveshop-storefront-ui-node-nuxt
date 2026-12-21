@@ -68,7 +68,7 @@ const progress = computed(() => {
       :color="progress.free ? 'success' : 'secondary'"
       size="md"
       :ui="{ base: 'bg-elevated' }"
-      :aria-label="t('meter')"
+      :get-value-label="() => t('meter')"
     />
   </div>
 </template>

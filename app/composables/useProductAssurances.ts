@@ -17,6 +17,12 @@ export interface ProductAssuranceRow {
   to?: RouteLocationRaw
 }
 
+/** The longest delay `setTimeout` keeps (a signed 32-bit count of ms); a longer one fires at once. */
+const MAX_TIMER_DELAY_MS = 2 ** 31 - 1
+
+/** How long to wait before the one further request for a date Django still gave as it was. */
+const EXPIRY_RETRY_MS = 10_000
+
 /**
  * The purchase assurances under the product page's buy button: how long
  * delivery takes, what shipping the product costs, how the shopper can pay and
@@ -51,9 +57,6 @@ export interface ProductAssuranceRow {
  * the cart's own distance by that notice instead ("add 12 € more"), so the
  * row then says nothing about shipping: one statement, the more useful one.
  */
-/** The longest delay `setTimeout` keeps (a signed 32-bit count of ms); a longer one fires at once. */
-const MAX_TIMER_DELAY_MS = 2 ** 31 - 1
-
 export async function useProductAssurances(productId: MaybeRefOrGetter<number | string>) {
   const { $i18n } = useNuxtApp()
   const preferred = useStorePreference('productAssurances')
@@ -113,12 +116,23 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
       judgeExpiry(until)
       onCleanup(() => clearTimeout(expiryTimer))
     })
-    // Once per expiry: the watcher fires when the date turns past. The route
-    // stores no answer whose date runs out within its cache time, so the
-    // refetch reaches Django; an answer that still came back past leaves
-    // `estimateExpired` true, and nothing is asked again in a loop.
-    watch(estimateExpired, (expired) => {
-      if (expired) void refresh()
+    // The watcher fires when the date turns past. The route stores no answer
+    // whose date runs out within its cache time, so the refetch reaches
+    // Django. A shopper's clock a little ahead of the server's asks before
+    // Django's own cutoff and gets the same date again: it is asked for once
+    // more, after a pause, and then never in a loop.
+    watch(estimateExpired, async (expired, _before, onCleanup) => {
+      let settled = false
+      let retry: ReturnType<typeof setTimeout> | undefined
+      onCleanup(() => {
+        settled = true
+        clearTimeout(retry)
+      })
+      if (!expired) return
+      await refresh()
+      // A fresh date has turned `estimateExpired` back by now, which settles it.
+      await nextTick()
+      if (!settled) retry = setTimeout(() => void refresh(), EXPIRY_RETRY_MS)
     })
   })
 

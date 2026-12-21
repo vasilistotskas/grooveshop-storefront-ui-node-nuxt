@@ -193,9 +193,9 @@ describe('useProductAssurances', () => {
       expect(data.refreshes).toBe(0)
     })
 
-    it('hides it once the clock passes its validity after mount, and asks Django once', async () => {
+    it('hides it once the clock passes its validity after mount, and asks Django twice at most', async () => {
       data.estimate = valid('2026-12-14T14:00:00+02:00')
-      // Should the refetch still bring a date past its validity, it stays hidden and is not asked for again.
+      // Should both refetches still bring a date past its validity, it stays hidden and is not asked for again.
       data.refreshed = valid('2026-12-14T14:00:00+02:00')
       const assurances = await load()
 
@@ -209,9 +209,29 @@ describe('useProductAssurances', () => {
       expect(estimateText(assurances)).toBeUndefined()
       expect(data.refreshes).toBe(1)
 
-      // Nothing more is asked while the clock goes on.
-      await vi.advanceTimersByTimeAsync(10 * 60_000)
+      // One more request after the pause, then nothing while the clock goes on.
+      await vi.advanceTimersByTimeAsync(9_999)
       expect(data.refreshes).toBe(1)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(data.refreshes).toBe(2)
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+      expect(data.refreshes).toBe(2)
+      expect(estimateText(assurances)).toBeUndefined()
+    })
+
+    // A clock ahead of the server's asks before Django's cutoff and gets the old date once more.
+    it('shows the new date the second request brings to a clock that runs fast', async () => {
+      data.estimate = valid('2026-12-14T14:00:00+02:00')
+      data.refreshed = valid('2026-12-14T14:00:00+02:00')
+      const assurances = await load()
+
+      await vi.advanceTimersByTimeAsync(2 * 60 * 60_000)
+      expect(data.refreshes).toBe(1)
+      data.refreshed = valid('2026-12-15T14:00:00+02:00', '2026-12-18')
+      await vi.advanceTimersByTimeAsync(10_000)
+
+      expect(data.refreshes).toBe(2)
+      expect(estimateText(assurances)).toBe('Εκτιμώμενη παράδοση έως Παρ 18/12')
     })
 
     // A clock that ticks would hide it up to a tick late: the date turns at its second.
@@ -227,6 +247,10 @@ describe('useProductAssurances', () => {
       await vi.advanceTimersByTimeAsync(1)
       expect(data.refreshes).toBe(1)
       expect(estimateText(assurances)).toBe('Εκτιμώμενη παράδοση έως Παρ 18/12')
+
+      // A fresh date ends it: no second request follows.
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(data.refreshes).toBe(1)
     })
 
     // 30 days is past setTimeout's limit (about 24.8 days), which would fire at once.

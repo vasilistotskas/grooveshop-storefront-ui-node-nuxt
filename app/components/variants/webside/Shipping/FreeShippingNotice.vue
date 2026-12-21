@@ -91,7 +91,7 @@ const color = computed<'success' | 'info'>(() =>
         :max="1"
         :color="color"
         size="md"
-        :aria-label="t('meter')"
+        :get-value-label="() => t('meter')"
       />
     </template>
   </UAlert>
