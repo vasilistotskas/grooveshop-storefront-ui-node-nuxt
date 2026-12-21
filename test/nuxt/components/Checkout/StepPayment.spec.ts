@@ -152,6 +152,14 @@ describe('Webside Checkout/StepPayment', () => {
 
       expect(trigger(wrapper)).toBeUndefined()
     })
+
+    it('renders no trigger for instructions an editor emptied', async () => {
+      const options = makePayWayOptions()
+      options[2]!.instructions = '<p>&nbsp;</p>'
+      const wrapper = await mount({ formState: reactive({ payWay: 7 }), payWayOptions: options })
+
+      expect(trigger(wrapper)).toBeUndefined()
+    })
   })
 
   it('emits back from the back button', async () => {
@@ -402,6 +410,13 @@ describe('Checkout/StepPayment (redesign)', () => {
 
     it('has no trigger for a method without instructions', async () => {
       const { wrapper } = await mountStep({}, { payWay: 7 })
+
+      expect(trigger(wrapper)).toBeUndefined()
+    })
+
+    it('has no trigger for instructions an editor emptied', async () => {
+      const emptied = { ...TRANSFER, instructions: '<p>&nbsp;</p>' }
+      const { wrapper } = await mountStep({ payWayOptions: [VIVA, STRIPE, COD, emptied] }, { payWay: 7 })
 
       expect(trigger(wrapper)).toBeUndefined()
     })
