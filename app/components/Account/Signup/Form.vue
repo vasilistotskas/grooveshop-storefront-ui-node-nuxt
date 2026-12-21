@@ -9,7 +9,7 @@ import * as z from 'zod'
  * One password field, not two: the field reveals what was typed, and a
  * second box only doubled the chance of a typo the first one would have
  * shown. The newsletter box is offered when the store can honour it
- * (`useSignupNewsletterOptIn`); its label is the store's consent sentence,
+ * (`useNewsletterOptIn`); its label is the store's consent sentence,
  * which is what Django stores as the proof, and the subscription is
  * requested once the account exists — a failure there never undoes the
  * account.
@@ -23,7 +23,7 @@ const localePath = useLocalePath()
 // Links between auth pages keep the destination the shopper came with.
 const { authLink } = useAuthLinks()
 
-const newsletter = await useSignupNewsletterOptIn({ source: 'signup', failureTitle: () => t('newsletter_failed') })
+const newsletter = await useNewsletterOptIn({ source: 'signup', failureTitle: () => t('newsletter_failed') })
 
 const acceptedTerms = ref(false)
 

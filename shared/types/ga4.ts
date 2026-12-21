@@ -68,7 +68,7 @@ export type GA4SignUpData = {
 }
 
 export type GA4NewsletterSubscribeData = {
-  source: 'footer' | 'band' | 'signup'
+  source: 'footer' | 'band' | 'signup' | 'checkout'
 }
 
 export type GA4LoginData = {

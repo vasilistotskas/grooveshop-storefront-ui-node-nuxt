@@ -1,4 +1,4 @@
-export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selectedCountry, refetchShippingOptions, shippingOverWeight }: {
+export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selectedCountry, refetchShippingOptions, shippingOverWeight, onOrderCreated }: {
   // The reactive form-state object from ``useCheckoutForm`` —
   // its inferred shape isn't exported, so we accept a permissive
   // record here. Field-level reads in ``buildOrderValues`` are
@@ -13,6 +13,13 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   refetchShippingOptions?: () => Promise<boolean>
   /** Set when the cart is over every offered method's weight cap. */
   shippingOverWeight?: Ref<ShippingOverWeight | null>
+  /**
+   * What follows the order once Django has created it, before the shopper
+   * moves on: the newsletter request the checkout's box asked for
+   * (`useNewsletterOptIn`'s `subscribeIfAsked`). It must never reject:
+   * the order is placed, and nothing after it may report it as failed.
+   */
+  onOrderCreated: (order: OrderDetail) => Promise<void>
 }) {
   const { fetch } = useUserSession()
   const localePath = useLocalePath()
@@ -574,6 +581,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       createdOrder.value = order
       maybeSaveDeliveryAddress()
       orderAttempt.value = null
+      await onOrderCreated(order)
 
       if (isOrderPaid(order)) {
         retryCount.value = 0
@@ -616,6 +624,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       createdOrder.value = order
       maybeSaveDeliveryAddress()
       orderAttempt.value = null
+      await onOrderCreated(order)
 
       // Reset retry counter on success
       retryCount.value = 0

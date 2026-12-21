@@ -33,6 +33,7 @@ const m = await vi.hoisted(async () => {
   return {
     toastAdd: vi.fn(),
     navigateTo: vi.fn(() => Promise.resolve()),
+    onOrderCreated: vi.fn((_order: OrderDetail) => Promise.resolve()),
     sessionFetch: vi.fn(() => Promise.resolve()),
     reserveStock: vi.fn(() => Promise.resolve([42])),
     releaseReservations: vi.fn(() => Promise.resolve()),
@@ -189,6 +190,7 @@ function setup(payWay: PayWay, options: {
     selectedCountry: ref(options.selectedCountry),
     refetchShippingOptions: options.refetchShippingOptions,
     shippingOverWeight: options.shippingOverWeight,
+    onOrderCreated: m.onOrderCreated,
   })
   return current
 }
@@ -249,6 +251,7 @@ describe('useCheckoutSubmit', () => {
       // The order is the only request: nothing prices or opens a payment first.
       expect(api.callsTo('/api/cart/create-payment-intent')).toEqual([])
       expect(createdOrder.value).toMatchObject({ uuid: 'order-stripe' })
+      expect(m.onOrderCreated.mock.calls).toEqual([[createdOrder.value]])
       expect(lastToast()).toMatchObject({ title: t('order_created_payment_required'), color: 'info' })
       // The shopper still has to pay: the cart stays, nothing navigates.
       expect(cart.cart).not.toBeNull()
@@ -472,6 +475,28 @@ describe('useCheckoutSubmit', () => {
       expect(m.toastAdd).not.toHaveBeenCalled()
     })
 
+    // The newsletter the checkout's box asked for follows the order once it
+    // exists, before the shopper leaves for the confirmation.
+    it('hands the order Django created to what follows it, before landing on the success page', async () => {
+      const created = makeOrder({ id: 31, uuid: 'order-cod', email: 'buyer@example.com' })
+      api.routes({ '/api/orders': orderCreated(created) })
+      const { onSubmit } = setup(COD)
+
+      await onSubmit()
+
+      expect(m.onOrderCreated.mock.calls).toEqual([[created]])
+      expect(m.onOrderCreated.mock.invocationCallOrder[0]).toBeLessThan(m.navigateTo.mock.invocationCallOrder[0]!)
+    })
+
+    it('hands nothing on when the order was not placed', async () => {
+      api.routes({ '/api/orders': orderRejected(400, { detail: 'invalid', code: 'invalid_order_data' }) })
+      const { onSubmit } = setup(COD)
+
+      await onSubmit()
+
+      expect(m.onOrderCreated).not.toHaveBeenCalled()
+    })
+
     it('remembers no order that waits for no online payment', async () => {
       api.routes({ '/api/orders': orderCreated(makeOrder({ id: 9 })) })
       const { onSubmit } = setup(COD)
@@ -676,6 +701,7 @@ describe('useCheckoutSubmit', () => {
         selectedCountry: ref(undefined),
         refetchShippingOptions: undefined,
         shippingOverWeight: undefined,
+        onOrderCreated: m.onOrderCreated,
       })
       api.routes({ '/api/orders': orderCreated() })
       const lookup = holdGa4Lookup()

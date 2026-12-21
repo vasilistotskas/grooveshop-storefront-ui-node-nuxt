@@ -9,6 +9,7 @@ import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
 import { makeCartQuote } from '~~/test/fixtures/checkoutQuote'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { makeOrder } from '~~/test/fixtures/order'
 
 /**
  * The checkout page drives its three steps. Every forward move — the
@@ -36,6 +37,25 @@ const { state, submit, prevStep } = vi.hoisted(() => ({
   submit: vi.fn(() => Promise.resolve()),
   prevStep: vi.fn(),
 }))
+
+// The order's newsletter box (`useNewsletterOptIn` has its own spec): the
+// page offers it while the store can honour a subscription, and asks for it
+// once the order exists.
+const newsletter = vi.hoisted(() => ({
+  available: true,
+  consent: { before: 'Θέλω το ενημερωτικό δελτίο. Διάβασε την ', privacy: 'Πολιτική Απορρήτου', after: '.' },
+  wants: null as unknown as Ref<boolean>,
+  subscribeIfAsked: vi.fn((_email: string) => Promise.resolve()),
+}))
+mockNuxtImport('useNewsletterOptIn', () => () => {
+  newsletter.wants = ref(false)
+  return Promise.resolve({
+    available: ref(newsletter.available),
+    consent: ref(newsletter.consent),
+    wants: newsletter.wants,
+    subscribeIfAsked: newsletter.subscribeIfAsked,
+  })
+})
 
 mockNuxtImport('useUserSession', () => () => ({
   loggedIn: ref(state.loggedIn),
@@ -79,8 +99,11 @@ mockNuxtImport('useCheckoutForm', () => () => {
 
 // A real ref, created per mount so each test starts on its own step.
 let step = ref(0)
-mockNuxtImport('useCheckoutSubmit', () => () => {
+// What the page handed the checkout to run once the order exists.
+let onOrderCreated: (order: OrderDetail) => Promise<void>
+mockNuxtImport('useCheckoutSubmit', () => (options: { onOrderCreated: (order: OrderDetail) => Promise<void> }) => {
   step = ref(state.step)
+  onOrderCreated = options.onOrderCreated
   return {
     currentStep: step,
     stepErrors: ref({}),
@@ -127,13 +150,24 @@ const Part = (name: string) => defineComponent({
   setup: () => () => h('div', { 'data-part': name }),
 })
 
-/** The payment step, showing the legal texts the page tells it changed. */
+/** The payment step, showing the legal texts and the newsletter sentence the page hands it. */
 const PaymentStepStub = defineComponent({
   name: 'CheckoutStepPayment',
-  props: { legalTextsChanged: { type: Array, default: () => [] } },
-  setup(props, { expose }) {
+  props: {
+    legalTextsChanged: { type: Array, default: () => [] },
+    newsletterConsent: { type: Object, default: null },
+    newsletterWanted: { type: Boolean, default: false },
+  },
+  emits: ['update:newsletterWanted'],
+  setup(props, { expose, emit }) {
     expose({ submit })
-    return () => h('div', { 'data-step': 'CheckoutStepPayment', 'data-legal-changed': props.legalTextsChanged.join(',') })
+    return () => h('div', {
+      'data-step': 'CheckoutStepPayment',
+      'data-legal-changed': props.legalTextsChanged.join(','),
+      'data-newsletter': props.newsletterConsent ? props.newsletterConsent.privacy : '',
+      'data-newsletter-wanted': String(props.newsletterWanted),
+      'onClick': () => emit('update:newsletterWanted', true),
+    })
   },
 })
 
@@ -143,6 +177,7 @@ const PARTS = ['CheckoutItems', 'CheckoutCouponInput', 'CheckoutGiftCardInput', 
 const shownStep = (wrapper: VueWrapper) => wrapper.find('[data-step]').attributes('data-step')
 
 beforeEach(() => {
+  newsletter.available = true
   Object.assign(state, { step: 0, payWay: null, online: false, orderCreated: false, submitting: false, loggedIn: false, redemption: null, quote: makeCartQuote(), quotePending: false, quoteRefusal: null, legalTextsChanged: [] })
 })
 
@@ -377,6 +412,35 @@ describe('Checkout page (default)', () => {
     expect(wrapper.get('[data-step="CheckoutStepPayment"]').attributes('data-legal-changed')).toBe('terms,privacy')
   })
 
+  describe('newsletter', () => {
+    it('hands the payment step the consent sentence while the store can honour a subscription, and keeps its tick', async () => {
+      const wrapper = await mountOnStep(2)
+      const paymentStep = () => wrapper.get('[data-step="CheckoutStepPayment"]')
+
+      expect(paymentStep().attributes('data-newsletter')).toBe(newsletter.consent.privacy)
+      expect(paymentStep().attributes('data-newsletter-wanted')).toBe('false')
+      await paymentStep().trigger('click')
+
+      expect(newsletter.wants.value).toBe(true)
+      expect(paymentStep().attributes('data-newsletter-wanted')).toBe('true')
+    })
+
+    it('hands it none when the store cannot', async () => {
+      newsletter.available = false
+      const wrapper = await mountOnStep(2)
+
+      expect(wrapper.get('[data-step="CheckoutStepPayment"]').attributes('data-newsletter')).toBe('')
+    })
+
+    it('asks for the newsletter with the order\'s email once the order exists', async () => {
+      await mountOnStep(2)
+
+      await onOrderCreated(makeOrder({ email: 'buyer@example.com' }))
+
+      expect(newsletter.subscribeIfAsked.mock.calls).toEqual([['buyer@example.com']])
+    })
+  })
+
   it('invites a guest to the points on the payment step instead', async () => {
     const wrapper = await mountOnStep(2)
 
@@ -510,6 +574,8 @@ describe('Place order (webside)', () => {
 
   it('draws the terms notice with its two links right above the order button, with no checkbox', async () => {
     setTenantFeatures({ customerAccounts: true })
+    // The terms need no box; the newsletter's is the only one there is.
+    newsletter.available = false
     const wrapper = await mountOnStep(2)
 
     const sidebar = wrapper.get('[data-sidebar]')
@@ -523,6 +589,36 @@ describe('Place order (webside)', () => {
     ])
     // The notice comes before the button in the document.
     expect(notice.element.compareDocumentPosition(cta(wrapper).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('offers the newsletter box above the terms notice on the payment step, unticked, while the store can honour it', async () => {
+    const wrapper = await mountOnStep(2)
+
+    const sidebar = wrapper.get('[data-sidebar]')
+    const box = sidebar.get('[role="checkbox"]')
+    expect(box.attributes('aria-checked')).toBe('false')
+    expect(sidebar.get('label').text()).toContain(`${newsletter.consent.before}${newsletter.consent.privacy}${newsletter.consent.after}`)
+    await box.trigger('click')
+
+    expect(newsletter.wants.value).toBe(true)
+  })
+
+  it.each([
+    ['before the payment step', 1, true],
+    ['when the store cannot honour a subscription', 2, false],
+  ])('offers no newsletter box %s', async (_when, index, available) => {
+    newsletter.available = available
+    const wrapper = await mountOnStep(index)
+
+    expect(wrapper.get('[data-sidebar]').find('[role="checkbox"]').exists()).toBe(false)
+  })
+
+  it('asks for the newsletter with the order\'s email once the order exists', async () => {
+    await mountOnStep(2)
+
+    await onOrderCreated(makeOrder({ email: 'buyer@example.com' }))
+
+    expect(newsletter.subscribeIfAsked.mock.calls).toEqual([['buyer@example.com']])
   })
 
   it('links a legal text that changed above the notice, in the sidebar', async () => {
