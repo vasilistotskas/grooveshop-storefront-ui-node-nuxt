@@ -229,7 +229,7 @@ describe.each([
     clearCursorState()
     setTenantFeatures({ blog: true, blogComments: true })
     api.routes({
-      '/api/blog/posts/7': { ...POST, mainImagePath: 'media/uploads/blog/spring.png' },
+      '/api/blog/posts/7': { ...POST, mainImagePath: 'media/shop/uploads/blog/spring.png' },
       '/api/blog/categories/2': POST.category,
       '/api/*': { count: 0, next: null, previous: null, results: [] },
     })
