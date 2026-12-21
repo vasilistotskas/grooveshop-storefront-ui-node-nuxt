@@ -195,7 +195,7 @@ function markZoomableImages(root: PurifiedElement, options: RichHtmlOptions): vo
 /** An image ``markZoomableImages`` made a button that opens it large. */
 export const ZOOMABLE_IMAGE = 'img[aria-haspopup="dialog"]'
 
-const FAQ_ACCORDION_RE = /<details\b[^>]*\bclass\s*=\s*(?:"[^"]*\bmce-accordion\b[^"]*"|'[^']*\bmce-accordion\b[^']*'|mce-accordion(?=\s|>|\/))/i
+const FAQ_ACCORDION_RE = /<details\b[^>]*\bclass\s*=\s*(?:"(?:[^"]*\s)?mce-accordion(?:\s[^"]*)?"|'(?:[^']*\s)?mce-accordion(?:\s[^']*)?'|mce-accordion(?=\s|>|\/))/i
 
 /**
  * True when ``html`` contains a TinyMCE FAQ accordion (``details.mce-accordion``).

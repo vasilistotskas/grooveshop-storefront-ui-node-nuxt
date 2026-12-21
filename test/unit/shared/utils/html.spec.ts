@@ -909,5 +909,6 @@ describe('hasFaqAccordion', () => {
     expect(hasFaqAccordion('<details class="foo mce-accordion bar"><summary>Q?</summary></details>')).toBe(true)
     expect(hasFaqAccordion('<details><summary>Q?</summary><p>A</p></details>')).toBe(false)
     expect(hasFaqAccordion('<p>No accordion</p>')).toBe(false)
+    expect(hasFaqAccordion('<details class="mce-accordion-item"><summary>Q?</summary></details>')).toBe(false)
   })
 })
