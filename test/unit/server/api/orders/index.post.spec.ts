@@ -28,6 +28,10 @@ const orderBody = {
   termsAccepted: true,
   expectedTotal: { amount: 6300, currency: 'EUR' },
   expectedCartDigest: 'digest-of-the-cart',
+  legalDocuments: [
+    { slug: 'terms', contentHash: 'a'.repeat(64) },
+    { slug: 'privacy', contentHash: 'b'.repeat(64) },
+  ],
 }
 
 /** The order Django creates: a first order, paid on delivery. */
@@ -264,14 +268,10 @@ describe('POST /api/orders', () => {
   // the route's schema must keep them, or every order goes without.
   it('forwards the versions of the legal texts the shopper was shown', async () => {
     backend.reply(createdOrder)
-    const legalDocuments = [
-      { slug: 'terms', contentHash: 'a'.repeat(64) },
-      { slug: 'privacy', contentHash: 'b'.repeat(64) },
-    ]
 
-    await placeOrder({ body: { ...orderBody, legalDocuments } })
+    await placeOrder()
 
-    expect(backend.lastRequest.body.legalDocuments).toEqual(legalDocuments)
+    expect(backend.lastRequest.body.legalDocuments).toEqual(orderBody.legalDocuments)
   })
 
   it('throws a 5xx without forwarding Django\'s body', async () => {
