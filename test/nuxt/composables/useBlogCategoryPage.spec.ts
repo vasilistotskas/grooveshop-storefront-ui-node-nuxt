@@ -20,8 +20,12 @@ mockNuxtImport('$fetch', () => api)
 const ORIGIN = 'https://shop.example'
 mockNuxtImport('useSiteConfig', () => () => ({ url: ORIGIN, name: 'Shop', description: '' }))
 
-const state = vi.hoisted(() => ({ query: {} as Record<string, string> }))
-mockNuxtImport('useRoute', () => () => ({ name: 'blog-category-id-slug___el', params: { id: '4', slug: 'odigoi' }, query: state.query, path: '/blog/category/4/odigoi', fullPath: '/blog/category/4/odigoi', hash: '', meta: {}, matched: [] }))
+// The page's address in the language it is drawn in: a path that is not the
+// category's own address is redirected to it (`useDocumentLocales`).
+const state = vi.hoisted(() => ({ query: {} as Record<string, string>, path: '/blog/category/4/odigoi' }))
+mockNuxtImport('useRoute', () => () => ({ name: 'blog-category-id-slug___el', params: { id: '4', slug: 'odigoi' }, query: state.query, path: state.path, fullPath: state.path, hash: '', meta: {}, matched: [] }))
+const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
+mockNuxtImport('navigateTo', () => navigate)
 
 // What the page hands the head and the schema.org module.
 const { seo, schema, faq } = vi.hoisted(() => ({
@@ -92,6 +96,7 @@ describe('useBlogCategoryPage', () => {
     // the page in the other language, whose route gates then run.
     useNuxtApp().$i18n.locale.value = 'el'
     state.query = {}
+    state.path = '/blog/category/4/odigoi'
     seo.value = {}
     schema.nodes = []
     faq.html = []
@@ -185,8 +190,12 @@ describe('useBlogCategoryPage', () => {
 
   it('links each post in the page\'s language', async () => {
     useNuxtApp().$i18n.locale.value = 'en'
+    state.path = '/en/blog/category/4/odigoi'
 
     await mountPage()
+
+    // Drawn at its own address, the page redirects nowhere.
+    expect(navigate).not.toHaveBeenCalled()
 
     expect(itemList().itemListElement.map((item: { url: string }) => item.url)).toEqual([
       `${ORIGIN}/en/blog/post/7/proto`,
