@@ -21,11 +21,13 @@ beforeEach(async () => {
   await mountSuspended(UOverlayProvider, { route: false, attachTo: document.body })
 })
 
-describe.each([
+const BODIES: ReadonlyArray<readonly [string, typeof Article]> = [
   ['default', Article],
   ['webside', WebsideContent],
   ['ekfyseosfyteias', Prose],
-] as const)('article images in %s', (_, Body) => {
+]
+
+describe.each(BODIES)('article images in %s', (_, Body) => {
   it('ignores linked and unrelated images and enlarges the unlinked photograph', async () => {
     const image = `<img src="${source}" alt="αβ" width="300" height="200">`
     const html = useHtmlContent().transformImages(`<a href="#chart">${image}</a>${image}`)

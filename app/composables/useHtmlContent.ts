@@ -25,6 +25,7 @@ export function useHtmlContent() {
   const config = useRuntimeConfig()
   const tenantStore = useTenantStore()
   const externalLinksNewTab = useStorePreference('externalLinksNewTab')
+  const blogFaqFirstOpen = useStorePreference('blogFaqFirstOpen')
   const { $i18n } = useNuxtApp()
 
   /**
@@ -133,6 +134,7 @@ export function useHtmlContent() {
   const richHtml = (
     html: string | null | undefined,
     imageZoomLabel: RichHtmlOptions['imageZoomLabel'],
+    openFirstFaq = false,
   ): string => {
     return sanitizeRichHtml(html, {
       imageZoomLabel,
@@ -148,6 +150,7 @@ export function useHtmlContent() {
         tenantStore.assetsDomain,
         tenantStore.staticDomain,
       ],
+      openFirstFaq: openFirstFaq && blogFaqFirstOpen.value,
     })
   }
 
@@ -159,8 +162,14 @@ export function useHtmlContent() {
    * each unlinked image is a button that opens it large
    * (``app/plugins/article-image.client.ts``), by mouse or keyboard.
    */
-  const sanitizeArticle = (html: string | null | undefined): string => richHtml(html, alt =>
-    alt ? $i18n.t('a11y.enlarge_image_named', { alt }) : $i18n.t('a11y.enlarge_image'))
+  const sanitizeArticle = (
+    html: string | null | undefined,
+    options?: { openFirstFaq?: boolean },
+  ): string => richHtml(
+    html,
+    alt => alt ? $i18n.t('a11y.enlarge_image_named', { alt }) : $i18n.t('a11y.enlarge_image'),
+    Boolean(options?.openFirstFaq),
+  )
 
   /**
    * Extract image sources from HTML for preloading

@@ -14,6 +14,8 @@
 const props = defineProps<{
   /** The transformed HTML content to render */
   html: string
+  /** Open the first FAQ accordion when the store's `blogFaqFirstOpen` preference is on. */
+  openFirstFaq?: boolean
 }>()
 
 const { sanitizeArticle } = useHtmlContent()
@@ -21,7 +23,7 @@ const { sanitizeArticle } = useHtmlContent()
 // ``sanitizeRichHtml``, not a bare ``DOMPurify.sanitize``: the bare
 // call drops embedded video, because ``iframe`` is not in
 // DOMPurify's default allow-list. See shared/utils/embeds.ts.
-const sanitizedHtml = computed(() => sanitizeArticle(props.html))
+const sanitizedHtml = computed(() => sanitizeArticle(props.html, { openFirstFaq: props.openFirstFaq }))
 </script>
 
 <template>
