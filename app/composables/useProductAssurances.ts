@@ -65,9 +65,14 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
   const cartHasProgress = computed(() => Boolean(cart.value?.freeShippingProgress))
 
   const cartEnabled = useStoreFeature('cart')
+  // The clock, the mounted flag and the scope of the watcher below are all
+  // made before the first `await`, while the component instance is current.
+  const now = useNow({ scheduler: update => useIntervalFn(update, 60_000) })
+  const mounted = useMounted()
+  const scope = getCurrentScope()
   // Both start before either is awaited: a composable keeps its Nuxt context
   // only until its first `await`.
-  const [facts, { data: shipping }] = await Promise.all([
+  const [facts, { data: shipping, refresh }] = await Promise.all([
     useStoreAssuranceFacts(),
     useApi(() => `/api/shipping/product/${toValue(productId)}`, {
       key: () => `shipping:product:${toValue(productId)}`,
@@ -75,6 +80,21 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
       enabled: cartEnabled,
     }),
   ])
+
+  /** The answer's date is past its validity: judged on the client after mount only. */
+  const estimateExpired = computed(() => {
+    const validUntil = shipping.value?.estimate?.estimatedDeliveryValidUntil
+    return mounted.value && !!validUntil && now.value.getTime() >= new Date(validUntil).getTime()
+  })
+
+  // Once per expiry: the watcher fires when the date turns past, and a fresh
+  // answer that is itself still past (a copy the route cache holds) leaves
+  // `estimateExpired` true, so it does not ask again in a loop.
+  scope?.run(() => {
+    watch(estimateExpired, (expired) => {
+      if (expired) void refresh()
+    })
+  })
 
   /** What shipping this product costs, in a line. */
   const shippingLine = computed(() => {
@@ -95,7 +115,7 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
   /** The day the order is expected, worded as an estimate; none when Django has none. */
   const estimateLine = computed(() => {
     const date = shipping.value?.estimate?.estimatedDelivery
-    return date
+    return date && !estimateExpired.value
       ? $i18n.t('product_assurances.delivery_estimate', { date: formatDeliveryDate(date, $i18n.locale.value) })
       : undefined
   })

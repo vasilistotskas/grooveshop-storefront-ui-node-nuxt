@@ -67,4 +67,12 @@ describe('GET /api/shipping/product/[product_id]', () => {
     expect(base.startsWith('shop.test__el__shipping-product:2')).toBe(true)
     expect(await keyFor('3')).not.toBe(base)
   })
+
+  // The answer's date holds only until `estimatedDeliveryValidUntil`: an entry past
+  // its `maxAge` is never replayed while it refreshes.
+  it('keeps an answer five minutes and never serves it stale', () => {
+    const { maxAge, staleMaxAge, swr } = cacheOptionsOf(handler)
+
+    expect({ maxAge, staleMaxAge, swr }).toEqual({ maxAge: 300, staleMaxAge: undefined, swr: false })
+  })
 })

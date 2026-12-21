@@ -1,5 +1,5 @@
 import { nextTick } from 'vue'
-import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest'
 import type { ProductAttribute, PublicValues } from '~~/shared/openapi/types.gen'
 import { mountSuspended, mockComponent, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
@@ -1161,6 +1161,13 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail p
 
   beforeEach(() => {
     setTenant()
+    // The date holds until 14:00 Athens time on the 14th: pin the clock before it.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-14T10:00:00Z'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('states delivery, payment and returns under the buy button', async () => {

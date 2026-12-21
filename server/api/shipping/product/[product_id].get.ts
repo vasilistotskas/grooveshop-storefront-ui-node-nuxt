@@ -20,6 +20,14 @@ import { getRouterParam, useRuntimeConfig } from 'nuxt/server'
  * `products` and `promotions` surfaces all purge `shipping.product`, since
  * a rate, the product and a promotion each move it; the TTL is the
  * backstop.
+ *
+ * Never served stale (`swr: false`, no `staleMaxAge`): the answer's
+ * `estimatedDelivery` holds only until `estimatedDeliveryValidUntil`, and
+ * a copy of it "is shown only before" that moment (Django's
+ * `product_shipping_max_age`). Serving a stale entry while it refreshes
+ * would show the date for up to `staleMaxAge` past it. What the cache can
+ * still hold past the cutoff, at most `maxAge`, `useProductAssurances`
+ * hides by the visitor's own clock.
  */
 export default defineCachedRoute(async (event) => {
   const config = useRuntimeConfig()
@@ -40,8 +48,7 @@ export default defineCachedRoute(async (event) => {
 }, {
   name: 'shipping.product',
   maxAge: 60 * 5,
-  staleMaxAge: 60 * 30,
-  swr: true,
+  swr: false,
   getKey: event =>
     tenantCacheKey(
       event,

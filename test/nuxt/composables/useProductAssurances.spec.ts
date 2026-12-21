@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { computed, defineComponent, h, ref, toValue } from 'vue'
 import type { MaybeRefOrGetter } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
@@ -23,6 +23,9 @@ const data = vi.hoisted(() => ({
   returnWindow: 14 as number | undefined,
   estimate: null as null | { countryCode: string, price: number, currency: string, free: boolean, freeShippingThreshold: number | null, estimatedDelivery: string | null, estimatedDeliveryValidUntil: string | null },
   shippingUrl: '',
+  /** What the next `refresh` of the shipping answer brings; the one refetch is counted. */
+  refreshed: null as null | { countryCode: string, price: number, currency: string, free: boolean, freeShippingThreshold: number | null, estimatedDelivery: string | null, estimatedDeliveryValidUntil: string | null },
+  refreshes: 0,
   published: new Set<string>(),
   requested: 0,
 }))
@@ -43,7 +46,13 @@ mockNuxtImport('useApi', () => (url: () => string, options: { enabled: MaybeRefO
   if (toValue(options.enabled) === false) return Promise.resolve({ data: ref(undefined) })
   data.requested++
   data.shippingUrl = url()
-  return Promise.resolve({ data: ref({ estimate: data.estimate }) })
+  const answer = ref({ estimate: data.estimate })
+  const refresh = () => {
+    data.refreshes++
+    answer.value = { estimate: data.refreshed }
+    return Promise.resolve()
+  }
+  return Promise.resolve({ data: answer, refresh })
 })
 mockNuxtImport('useStoreSettings', () => () => ({ values: computed(() => data.returnWindow === undefined ? null : makePublicValues({ returnWindowDays: data.returnWindow })) }))
 mockNuxtImport('useFooterContentPages', () => () => ({ published: computed(() => data.published), links: computed(() => []) }))
@@ -88,8 +97,17 @@ beforeEach(() => {
   data.returnWindow = 14
   data.estimate = estimateOf({})
   data.shippingUrl = ''
+  data.refreshed = null
+  data.refreshes = 0
   data.published = new Set()
   data.requested = 0
+  // 12:00 in Athens: the dates below are valid until 14:00 that day.
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+  vi.setSystemTime(new Date('2026-12-14T10:00:00Z'))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('useProductAssurances', () => {
@@ -150,6 +168,82 @@ describe('useProductAssurances', () => {
       text: 'Εκτιμώμενη παράδοση έως Πέμ 17/12',
       estimate: undefined,
       note: 'Μεταφορικά από 1,99\u00A0€ · δωρεάν άνω των 39,90\u00A0€',
+    })
+  })
+
+  // Django: "a copy of the answer is shown only before estimatedDeliveryValidUntil".
+  describe('an estimated date past its validity', () => {
+    const valid = (validUntil: string | null, date = '2026-12-17') =>
+      estimateOf({ estimatedDelivery: date, estimatedDeliveryValidUntil: validUntil })
+    const estimateText = (assurances: Assurances) => assurances.rows.value[0]!.estimate
+
+    it('shows a date that is still valid, and asks nothing more', async () => {
+      data.estimate = valid('2026-12-14T14:00:00+02:00')
+
+      const assurances = await load()
+      await vi.advanceTimersByTimeAsync(60_000)
+
+      expect(estimateText(assurances)).toBe('Εκτιμώμενη παράδοση έως Πέμ 17/12')
+      expect(data.refreshes).toBe(0)
+    })
+
+    it('hides it once the clock passes its validity after mount, and asks Django once', async () => {
+      data.estimate = valid('2026-12-14T14:00:00+02:00')
+      // The route cache can still hand back the same copy: it stays hidden, and is not asked for again.
+      data.refreshed = valid('2026-12-14T14:00:00+02:00')
+      const assurances = await load()
+
+      // 13:59 in Athens: still valid.
+      await vi.advanceTimersByTimeAsync(2 * 60 * 60_000 - 60_000)
+      expect(estimateText(assurances)).toBe('Εκτιμώμενη παράδοση έως Πέμ 17/12')
+      expect(data.refreshes).toBe(0)
+
+      // 14:00 exactly: valid until is no longer in the future.
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(estimateText(assurances)).toBeUndefined()
+      expect(data.refreshes).toBe(1)
+
+      // Nothing more is asked while the clock goes on.
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+      expect(data.refreshes).toBe(1)
+    })
+
+    it('shows the refetched date when the fresh answer is valid', async () => {
+      data.estimate = valid('2026-12-14T14:00:00+02:00')
+      data.refreshed = valid('2026-12-15T14:00:00+02:00', '2026-12-18')
+      const assurances = await load()
+
+      await vi.advanceTimersByTimeAsync(2 * 60 * 60_000)
+
+      expect(data.refreshes).toBe(1)
+      expect(estimateText(assurances)).toBe('Εκτιμώμενη παράδοση έως Παρ 18/12')
+    })
+
+    it('shows a date that states no validity', async () => {
+      data.estimate = valid(null)
+      const assurances = await load()
+
+      await vi.advanceTimersByTimeAsync(24 * 60 * 60_000)
+
+      expect(estimateText(assurances)).toBe('Εκτιμώμενη παράδοση έως Πέμ 17/12')
+      expect(data.refreshes).toBe(0)
+    })
+
+    it('judges nothing before the page has mounted: the first render keeps the line', async () => {
+      // Already past at mount time (a cached page served after the cutoff): the
+      // server-rendered line is what hydration must agree with.
+      data.estimate = valid('2026-12-14T10:00:00+02:00')
+      let atSetup: string | undefined
+      const Reader = defineComponent({
+        async setup() {
+          const assurances = await useProductAssurances(7)
+          atSetup = assurances.rows.value[0]!.estimate
+          return () => h('div')
+        },
+      })
+      await mountSuspended(Reader, { route: false })
+
+      expect(atSetup).toBe('Εκτιμώμενη παράδοση έως Πέμ 17/12')
     })
   })
 
