@@ -27,7 +27,7 @@ const selected = ref(false)
 
 const newsletter = await useNewsletterOptIn({ source: 'signup', failureTitle: () => t('newsletter_failed') })
 
-const { email, password, isSubmitting, signup } = useSignup({
+const { email: emailSchema, password, isSubmitting, signup } = useSignup({
   messages: {
     email: () => t('email.validation.email'),
     minimum: min => t('password1.validation.min', { min }),
@@ -36,7 +36,7 @@ const { email, password, isSubmitting, signup } = useSignup({
 })
 
 const schema = z.object({
-  email,
+  email: emailSchema,
   password,
   password2: z.string({
     error: issue => issue.input === undefined

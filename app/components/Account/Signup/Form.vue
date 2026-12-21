@@ -34,7 +34,7 @@ const newsletter = await useNewsletterOptIn({ source: 'signup', failureTitle: ()
 
 const acceptedTerms = ref(false)
 
-const { email, password, isSubmitting, signup } = useSignup({
+const { email: emailSchema, password, isSubmitting, signup } = useSignup({
   messages: {
     email: () => t('validation.email.valid'),
     minimum: min => t('validation.min', { min }),
@@ -42,7 +42,7 @@ const { email, password, isSubmitting, signup } = useSignup({
   onCreated: newsletter.subscribeIfAsked,
 })
 
-const schema = z.object({ email, password })
+const schema = z.object({ email: emailSchema, password })
 
 type Schema = z.output<typeof schema>
 
