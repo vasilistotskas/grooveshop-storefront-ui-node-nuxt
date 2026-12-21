@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-// Webside's drawing of the category page; the category, its posts and the
-// head are useBlogCategoryPage's, the same as the default page's.
+// Webside's drawing of the category page; the category, its posts, the
+// head, the store's own texts and the structured data are
+// useBlogCategoryPage's, the same as the default page's.
 const { t } = useStoreI18n('components/variants/webside/Storefront/BlogCategory')
 const route = useRoute()
 const { isMobileOrTablet } = useDevice()
@@ -11,10 +12,13 @@ const BlogPostCard = computed(() =>
 )
 
 const {
+  canonicalUrl,
   categoryStatus,
   posts,
   postStatus,
   categoryTitle,
+  categoryIntro,
+  categoryFooter,
   totalPosts,
   pagination,
   ordering,
@@ -37,6 +41,16 @@ const items = computed(() => [
     label: categoryTitle.value || '',
     current: true,
   },
+])
+
+// The trail the page shows.
+useSchemaOrg([
+  defineBreadcrumb(computed(() => ({
+    itemListElement: items.value.map((crumb, index) => ({
+      name: crumb.label,
+      item: index === items.value.length - 1 ? canonicalUrl.value : crumb.to,
+    })),
+  }))),
 ])
 </script>
 
@@ -83,6 +97,11 @@ const items = computed(() => [
         ({{ totalPosts }})
       </span>
     </h1>
+    <div
+      v-if="categoryIntro"
+      class="article mb-6 max-w-none"
+      v-html="categoryIntro"
+    />
     <div class="flex w-full flex-col gap-4">
       <div class="flex flex-row flex-wrap items-center gap-2">
         <WebsidePagination
@@ -139,6 +158,11 @@ const items = computed(() => [
         />
       </div>
     </div>
+    <div
+      v-if="categoryFooter"
+      class="article mt-10 max-w-none"
+      v-html="categoryFooter"
+    />
   </WebsidePageWrapper>
 </template>
 

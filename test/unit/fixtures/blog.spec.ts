@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { zBlogAuthorDetail, zBlogCategory, zBlogComment, zBlogCommentDetail, zBlogPost, zBlogTag } from '~~/shared/openapi/zod.gen'
-import { makeBlogAuthor, makeBlogCategory, makeBlogComment, makeBlogCommentDetail, makeBlogPost, makeBlogTag } from '~~/test/fixtures/blog'
+import { zBlogAuthorDetail, zBlogCategory, zBlogCategoryDetail, zBlogComment, zBlogCommentDetail, zBlogPost, zBlogTag } from '~~/shared/openapi/zod.gen'
+import { makeBlogAuthor, makeBlogCategory, makeBlogCategoryDetail, makeBlogComment, makeBlogCommentDetail, makeBlogPost, makeBlogTag } from '~~/test/fixtures/blog'
 import { problems } from '~~/test/unit/fixtures/strictSchema'
 
 /**
@@ -79,6 +79,22 @@ describe('makeBlogCategory', () => {
 
   it('derives the name and slug from the id', () => {
     expect(makeBlogCategory({ id: 3 })).toMatchObject({ slug: 'category-3', translations: { el: { name: 'Κατηγορία 3' } } })
+  })
+})
+
+describe('makeBlogCategoryDetail', () => {
+  it('builds a default category detail that parses through zBlogCategoryDetail', () => {
+    expect(problems(zBlogCategoryDetail, makeBlogCategoryDetail())).toEqual([])
+  })
+
+  it('takes the category\'s own SEO and texts, and parses through zBlogCategoryDetail', () => {
+    const detail = makeBlogCategoryDetail({
+      id: 3,
+      translations: { el: { name: 'Οδηγοί', description: '', introText: '<p>Αρχή</p>', footerText: '<p>Τέλος</p>', seoTitle: 'Τίτλος', seoDescription: 'Περιγραφή', seoKeywords: 'οδηγοί' } },
+    })
+
+    expect(problems(zBlogCategoryDetail, detail)).toEqual([])
+    expect(detail).toMatchObject({ id: 3, slug: 'category-3', treeId: 3 })
   })
 })
 

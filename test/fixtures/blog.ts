@@ -1,4 +1,4 @@
-import type { BlogAuthorDetail, BlogCategory, BlogComment, BlogCommentDetail, BlogPost, BlogTag } from '~~/shared/openapi/types.gen'
+import type { BlogAuthorDetail, BlogCategory, BlogCategoryDetail, BlogComment, BlogCommentDetail, BlogPost, BlogTag } from '~~/shared/openapi/types.gen'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from './product'
 
 /**
@@ -123,6 +123,33 @@ export function makeBlogCategory(overrides: Partial<BlogCategory> = {}): BlogCat
     icon: '',
     createdAt: FIXTURE_TIMESTAMP,
     updatedAt: FIXTURE_TIMESTAMP,
+    ...overrides,
+  }
+}
+
+/**
+ * A `BlogCategoryDetail` as Django serialises it (`GET blog/category/<id>`,
+ * the one read that carries the category's own SEO title, description,
+ * keywords and its intro and footer texts), valid against the generated
+ * `zBlogCategoryDetail` (proved by `test/unit/fixtures/blog.spec.ts`).
+ *
+ * Defaults: `makeBlogCategory`'s category with no children or ancestors,
+ * the tree and path of a top-level category. An explicit override wins.
+ */
+export function makeBlogCategoryDetail(overrides: Partial<BlogCategoryDetail> = {}): BlogCategoryDetail {
+  const id = overrides.id ?? 1
+  const category = makeBlogCategory({ id })
+
+  return {
+    ...category,
+    children: [],
+    ancestors: [],
+    siblingsCount: 0,
+    descendantsCount: 0,
+    recursivePostCount: category.postCount,
+    categoryPath: category.translations.el!.name!,
+    treeId: id,
+    uuid: fixtureUuid(35, id),
     ...overrides,
   }
 }
