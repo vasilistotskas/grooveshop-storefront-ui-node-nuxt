@@ -1,3 +1,9 @@
+# [3.397.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.396.4...v3.397.0) (2026-12-21)
+
+### Features
+
+* **storefront:** guest orders join the account, delivery date, blog FAQ and category texts, pay way note, shipping meter ([#731](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/731)) ([c22a997](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c22a99719f90bdf7626a09e3aca807968718bb08))
+
 ## [3.396.4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.396.3...v3.396.4) (2026-12-20)
 
 ### Bug Fixes
