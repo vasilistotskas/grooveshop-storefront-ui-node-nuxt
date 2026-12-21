@@ -94,7 +94,7 @@ The root `el-GR.json` / `en-US.json` are mostly flat with selective nesting (`er
 
 ## Workflow
 
-1. **Read the target file**. Take the file from the request; ask only when it names none and several were edited recently.
+1. **Read the target file**. Take the file from the request, else the one just edited; ask when that leaves the target unclear.
 2. **Grep for literal strings** in templates and script-setup blocks. Show the user a numbered list of all hits with line numbers and the proposed key for each.
 3. **Group by destination** (component block vs. shared file). For each shared-file destination, show the exact JSON diff before writing.
 4. **Settle which strings to translate** from the request; ask only about hits it leaves unclear. Do not assume Greek translation quality — if the literal is in English, ask the user for the Greek translation rather than guessing.
