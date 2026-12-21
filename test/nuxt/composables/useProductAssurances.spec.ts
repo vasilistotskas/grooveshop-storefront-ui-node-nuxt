@@ -19,9 +19,9 @@ import { setTenant, setTenantFeatures, setTenantPreferences } from '~~/test/help
 const data = vi.hoisted(() => ({
   freeShipping: { minThreshold: 40 as number | null, countryCode: 'GR' as string | null },
   policy: [] as ShippingPolicyRow[],
-  payWays: [] as Array<{ settlement?: string }>,
+  payWays: [] as Array<{ key: string, settlement?: string, mainImagePath?: string }>,
   returnWindow: 14 as number | undefined,
-  estimate: null as null | { countryCode: string, price: number, currency: string, free: boolean, freeShippingThreshold: number | null },
+  estimate: null as null | { countryCode: string, price: number, currency: string, free: boolean, freeShippingThreshold: number | null, estimatedDelivery: string | null, estimatedDeliveryValidUntil: string | null },
   shippingUrl: '',
   published: new Set<string>(),
   requested: 0,
@@ -64,6 +64,18 @@ async function load() {
 
 const text = (assurances: Assurances) => assurances.rows.value.map(row => row.text)
 
+/** Django's `ProductShippingEstimate`: no estimated delivery unless a spec names one. */
+const estimateOf = (overrides: Partial<NonNullable<typeof data.estimate>>): NonNullable<typeof data.estimate> => ({
+  countryCode: 'GR',
+  price: 1.99,
+  currency: 'EUR',
+  free: false,
+  freeShippingThreshold: 39.9,
+  estimatedDelivery: null,
+  estimatedDeliveryValidUntil: null,
+  ...overrides,
+})
+
 beforeEach(() => {
   setTenant()
   useCartStore().cart = null
@@ -72,9 +84,9 @@ beforeEach(() => {
     makeShippingPolicyRow({ countryCode: 'GR', deliveryDaysMin: 1, deliveryDaysMax: 3 }),
     makeShippingPolicyRow({ countryCode: 'CY', deliveryDaysMin: 5, deliveryDaysMax: 9 }),
   ]
-  data.payWays = [{ settlement: 'online' }, { settlement: 'courier_cash' }]
+  data.payWays = [{ key: 'CREDIT_CARD', settlement: 'online' }, { key: 'PAY_ON_DELIVERY', settlement: 'courier_cash' }]
   data.returnWindow = 14
-  data.estimate = { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false, freeShippingThreshold: 39.9 }
+  data.estimate = estimateOf({})
   data.shippingUrl = ''
   data.published = new Set()
   data.requested = 0
@@ -86,8 +98,88 @@ describe('useProductAssurances', () => {
 
     expect(text(assurances)).toEqual([
       'Παράδοση σε 1–3 εργάσιμες ημέρες από την αποστολή',
-      'Κάρτα ή αντικαταβολή',
+      'Ασφαλής πληρωμή',
       'Επιστροφή εντός 14 ημερών',
+    ])
+  })
+
+  // The delivery row of today, untouched, while Django states no date.
+  it('draws no estimated date while Django has none', async () => {
+    const delivery = (await load()).rows.value[0]!
+
+    expect(delivery.estimate).toBeUndefined()
+    expect(delivery.text).toBe('Παράδοση σε 1–3 εργάσιμες ημέρες από την αποστολή')
+  })
+
+  // 2026-12-17 is a Thursday.
+  it('words Django\'s estimated date as an estimate, weekday and day/month, under the delivery days', async () => {
+    data.estimate = estimateOf({ estimatedDelivery: '2026-12-17', estimatedDeliveryValidUntil: '2026-12-14T14:00:00+02:00' })
+
+    const delivery = (await load()).rows.value[0]!
+
+    expect(delivery).toMatchObject({
+      text: 'Παράδοση σε 1–3 εργάσιμες ημέρες από την αποστολή',
+      estimate: 'Εκτιμώμενη παράδοση έως Πέμ 17/12',
+      note: 'Μεταφορικά από 1,99\u00A0€ · δωρεάν άνω των 39,90\u00A0€',
+    })
+  })
+
+  it('words the estimated date in the page\'s language', async () => {
+    setTenant({ availableLocales: ['el', 'en'] })
+    data.estimate = estimateOf({ estimatedDelivery: '2026-12-17', estimatedDeliveryValidUntil: '2026-12-14T14:00:00+02:00' })
+    const i18n = useNuxtApp().$i18n
+    await i18n.setLocale('en')
+    try {
+      expect((await load()).rows.value[0]!.estimate).toBe('Estimated delivery by Thu 17/12')
+    }
+    finally {
+      await i18n.setLocale('el')
+    }
+  })
+
+  // Most stores enter no delivery days, yet Django can still date the rate.
+  it('makes the estimate the row itself when no delivery days are entered, with the shipping line under it', async () => {
+    data.policy = [makeShippingPolicyRow({ countryCode: 'GR', deliveryDaysMin: null, deliveryDaysMax: null })]
+    data.estimate = estimateOf({ estimatedDelivery: '2026-12-17', estimatedDeliveryValidUntil: '2026-12-14T14:00:00+02:00' })
+
+    const delivery = (await load()).rows.value[0]!
+
+    expect(delivery).toEqual({
+      kind: 'delivery',
+      icon: 'i-lucide-truck',
+      text: 'Εκτιμώμενη παράδοση έως Πέμ 17/12',
+      estimate: undefined,
+      note: 'Μεταφορικά από 1,99\u00A0€ · δωρεάν άνω των 39,90\u00A0€',
+    })
+  })
+
+  it('keeps the estimate when the cart\'s own notice states the shipping', async () => {
+    useCartStore().cart = makeCart({ freeShippingProgress: makeFreeShippingProgress() })
+    data.estimate = estimateOf({ estimatedDelivery: '2026-12-17', estimatedDeliveryValidUntil: '2026-12-14T14:00:00+02:00' })
+
+    const delivery = (await load()).rows.value[0]!
+
+    expect(delivery.estimate).toBe('Εκτιμώμενη παράδοση έως Πέμ 17/12')
+    expect(delivery.note).toBeUndefined()
+  })
+
+  it('marks the payment row with the store\'s active pay ways, each once, by name', async () => {
+    data.payWays = [
+      { key: 'CREDIT_CARD', settlement: 'online', mainImagePath: '/media/uploads/pay_way/card.svg' },
+      { key: 'CREDIT_CARD', settlement: 'online' },
+      { key: 'PAY_ON_DELIVERY', settlement: 'courier_cash' },
+      { key: 'BANK_TRANSFER', settlement: 'offline_transfer' },
+      { key: 'BOX_NOW_PAY_ON_THE_GO', settlement: 'carrier_terminal' },
+    ]
+
+    const payment = (await load()).rows.value[1]!
+
+    expect(payment.text).toBe('Ασφαλής πληρωμή')
+    expect(payment.marks).toEqual([
+      { key: 'CREDIT_CARD', name: 'Πληρωμή με Κάρτα', image: '/media/uploads/pay_way/card.svg', icon: 'i-lucide-credit-card' },
+      { key: 'PAY_ON_DELIVERY', name: 'Αντικαταβολή', image: null, icon: 'i-lucide-banknote' },
+      { key: 'BANK_TRANSFER', name: 'Τραπεζική Κατάθεση', image: null, icon: 'i-lucide-landmark' },
+      { key: 'BOX_NOW_PAY_ON_THE_GO', name: 'BOX NOW PAY ON THE GO!', image: null, icon: 'i-lucide-package' },
     ])
   })
 
@@ -103,7 +195,7 @@ describe('useProductAssurances', () => {
 
   // A product no carrier that takes it ships free above a threshold.
   it('states the price alone when no carrier that takes the product ever ships it free', async () => {
-    data.estimate = { countryCode: 'GR', price: 2.99, currency: 'EUR', free: false, freeShippingThreshold: null }
+    data.estimate = estimateOf({ price: 2.99, freeShippingThreshold: null })
 
     const assurances = await load()
 
@@ -113,7 +205,7 @@ describe('useProductAssurances', () => {
 
   // The amounts are Django's money: they carry their own currency.
   it('states the amounts in the currency Django priced them in', async () => {
-    data.estimate = { countryCode: 'GB', price: 4.5, currency: 'GBP', free: false, freeShippingThreshold: 60 }
+    data.estimate = estimateOf({ countryCode: 'GB', price: 4.5, currency: 'GBP', freeShippingThreshold: 60 })
 
     const assurances = await load()
 
@@ -121,7 +213,7 @@ describe('useProductAssurances', () => {
   })
 
   it('says the product ships free when it does on its own', async () => {
-    data.estimate = { countryCode: 'GR', price: 0, currency: 'EUR', free: true, freeShippingThreshold: 39.9 }
+    data.estimate = estimateOf({ price: 0, free: true })
 
     const assurances = await load()
 

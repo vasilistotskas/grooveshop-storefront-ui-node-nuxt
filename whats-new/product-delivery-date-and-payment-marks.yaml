@@ -1,0 +1,11 @@
+kind: new
+area: shipping
+audience: admin
+feature: cart
+requires: []
+el:
+  title: Εκτιμώμενη ημερομηνία παράδοσης και τρόποι πληρωμής στο προϊόν
+  body: "Στο προϊόν, κάτω από το κουμπί αγοράς, ο πελάτης βλέπει πότε αναμένεται η παράδοση, π.χ. «Εκτιμώμενη παράδοση έως Πέμ 17/12», όταν η φθηνότερη αποστολή έχει ημέρες παράδοσης. Η πληρωμή δείχνει τους ενεργούς τρόπους πληρωμής του καταστήματος."
+en:
+  title: Estimated delivery date and ways to pay on the product page
+  body: 'Under the buy button, the product page shows when delivery is expected, e.g. "Estimated delivery by Thu 17/12", when the cheapest shipping has delivery days. The payment line shows the store''s active ways to pay.'
