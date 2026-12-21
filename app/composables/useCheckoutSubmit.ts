@@ -14,10 +14,11 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   /** Set when the cart is over every offered method's weight cap. */
   shippingOverWeight?: Ref<ShippingOverWeight | null>
   /**
-   * What follows the order once Django has created it, before the shopper
-   * moves on: the newsletter request the checkout's box asked for
-   * (`useNewsletterOptIn`'s `subscribeIfAsked`). It must never reject:
-   * the order is placed, and nothing after it may report it as failed.
+   * What follows the order once Django has created it, started before the
+   * shopper moves on and never waited for: the newsletter request the
+   * checkout's box asked for (`useNewsletterOptIn`'s `subscribeIfAsked`),
+   * whose answer must not hold up the order's confirmation. It must never
+   * reject: the order is placed, and nothing after it may report it as failed.
    */
   onOrderCreated: (order: OrderDetail) => Promise<void>
 }) {
@@ -581,7 +582,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       createdOrder.value = order
       maybeSaveDeliveryAddress()
       orderAttempt.value = null
-      await onOrderCreated(order)
+      void onOrderCreated(order)
 
       if (isOrderPaid(order)) {
         retryCount.value = 0
@@ -624,7 +625,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       createdOrder.value = order
       maybeSaveDeliveryAddress()
       orderAttempt.value = null
-      await onOrderCreated(order)
+      void onOrderCreated(order)
 
       // Reset retry counter on success
       retryCount.value = 0

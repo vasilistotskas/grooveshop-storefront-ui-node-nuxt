@@ -102,7 +102,7 @@ beforeEach(() => {
   data.published = new Set()
   data.requested = 0
   // 12:00 in Athens: the dates below are valid until 14:00 that day.
-  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+  vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-14T10:00:00Z'))
 })
 
@@ -177,6 +177,12 @@ describe('useProductAssurances', () => {
       estimateOf({ estimatedDelivery: date, estimatedDeliveryValidUntil: validUntil })
     const estimateText = (assurances: Assurances) => assurances.rows.value[0]!.estimate
 
+    // The expiry is a timer; the other specs leave timers real (a locale switch waits on one).
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+      vi.setSystemTime(new Date('2026-12-14T10:00:00Z'))
+    })
+
     it('shows a date that is still valid, and asks nothing more', async () => {
       data.estimate = valid('2026-12-14T14:00:00+02:00')
 
@@ -189,7 +195,7 @@ describe('useProductAssurances', () => {
 
     it('hides it once the clock passes its validity after mount, and asks Django once', async () => {
       data.estimate = valid('2026-12-14T14:00:00+02:00')
-      // The route cache can still hand back the same copy: it stays hidden, and is not asked for again.
+      // Should the refetch still bring a date past its validity, it stays hidden and is not asked for again.
       data.refreshed = valid('2026-12-14T14:00:00+02:00')
       const assurances = await load()
 
@@ -205,6 +211,35 @@ describe('useProductAssurances', () => {
 
       // Nothing more is asked while the clock goes on.
       await vi.advanceTimersByTimeAsync(10 * 60_000)
+      expect(data.refreshes).toBe(1)
+    })
+
+    // A clock that ticks would hide it up to a tick late: the date turns at its second.
+    it('hides it at the very second its validity ends', async () => {
+      data.estimate = valid('2026-12-14T14:00:30+02:00')
+      data.refreshed = valid('2026-12-15T14:00:00+02:00', '2026-12-18')
+      const assurances = await load()
+
+      await vi.advanceTimersByTimeAsync(2 * 60 * 60_000 + 29_999)
+      expect(estimateText(assurances)).toBe('Εκτιμώμενη παράδοση έως Πέμ 17/12')
+      expect(data.refreshes).toBe(0)
+
+      await vi.advanceTimersByTimeAsync(1)
+      expect(data.refreshes).toBe(1)
+      expect(estimateText(assurances)).toBe('Εκτιμώμενη παράδοση έως Παρ 18/12')
+    })
+
+    // 30 days is past setTimeout's limit (about 24.8 days), which would fire at once.
+    it('keeps a date valid for longer than one timer can wait until its end', async () => {
+      data.estimate = valid('2027-01-13T12:00:00+02:00')
+      const assurances = await load()
+
+      await vi.advanceTimersByTimeAsync(30 * 24 * 60 * 60_000 - 1)
+      expect(estimateText(assurances)).toBe('Εκτιμώμενη παράδοση έως Πέμ 17/12')
+      expect(data.refreshes).toBe(0)
+
+      await vi.advanceTimersByTimeAsync(1)
+      expect(estimateText(assurances)).toBeUndefined()
       expect(data.refreshes).toBe(1)
     })
 

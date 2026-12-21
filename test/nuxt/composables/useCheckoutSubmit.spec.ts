@@ -488,6 +488,18 @@ describe('useCheckoutSubmit', () => {
       expect(m.onOrderCreated.mock.invocationCallOrder[0]).toBeLessThan(m.navigateTo.mock.invocationCallOrder[0]!)
     })
 
+    // A newsletter request that hangs must not keep the shopper from their confirmation.
+    it('lands on the success page without waiting for what follows the order', async () => {
+      api.routes({ '/api/orders': orderCreated(makeOrder({ id: 31, uuid: 'order-cod' })) })
+      m.onOrderCreated.mockImplementation(() => new Promise<void>(() => {}))
+      const { onSubmit } = setup(COD)
+
+      await onSubmit()
+
+      expect(m.onOrderCreated).toHaveBeenCalledOnce()
+      expect(m.navigateTo).toHaveBeenCalledWith({ name: 'checkout-success' })
+    })
+
     it('hands nothing on when the order was not placed', async () => {
       api.routes({ '/api/orders': orderRejected(400, { detail: 'invalid', code: 'invalid_order_data' }) })
       const { onSubmit } = setup(COD)

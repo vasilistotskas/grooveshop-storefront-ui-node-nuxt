@@ -434,7 +434,10 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     // this a shopper who completes this order, builds a NEW cart, then
     // reopens the success URL would have that unrelated cart's session
     // wiped. Keyed on the order UUID and persisted in localStorage so the
-    // one-shot holds across tabs/reloads.
+    // one-shot holds across tabs/reloads. An order an account holds now
+    // (`signInRequired`) is cleared here too: the tab placed it, and its
+    // cart is still the guest's one the order spent, not the account's the
+    // sign-in brings.
     if (fromCheckout.value) {
       const cleanedKey = `checkout_cleaned_${orderUUID}`
       if (!localStorage.getItem(cleanedKey)) {

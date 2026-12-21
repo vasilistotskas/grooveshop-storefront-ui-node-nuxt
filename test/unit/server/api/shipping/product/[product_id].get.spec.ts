@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import handler from '~~/server/api/shipping/product/[product_id].get'
 import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse } from '~~/test/helpers/nitro'
-import { makeProductShipping } from '~~/test/fixtures/productShipping'
+import { makeProductShipping, makeProductShippingEstimate } from '~~/test/fixtures/productShipping'
 
 const route = '/api/shipping/product/:product_id'
 const priced = makeProductShipping()
@@ -74,5 +74,42 @@ describe('GET /api/shipping/product/[product_id]', () => {
     const { maxAge, staleMaxAge, swr } = cacheOptionsOf(handler)
 
     expect({ maxAge, staleMaxAge, swr }).toEqual({ maxAge: 300, staleMaxAge: undefined, swr: false })
+  })
+
+  // Django cuts its own max-age at `estimatedDeliveryValidUntil`; Nitro keeps an
+  // entry `maxAge` whatever it holds, so an answer whose date runs out first is
+  // not stored, and the first request past the cutoff reaches Django.
+  describe('an answer whose date holds for less than the cache keeps it', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+    const datedUntil = (validUntil: string) => makeProductShipping(makeProductShippingEstimate({
+      estimatedDelivery: '2026-12-17',
+      estimatedDeliveryValidUntil: validUntil,
+    }))
+
+    it('is answered no-store when its date stops holding within five minutes', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-14T11:56:00Z'))
+      backend.reply(datedUntil('2026-12-14T14:00:00+02:00'))
+
+      const response = await callRoute(handler, { route, url: '/api/shipping/product/2' })
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('cache-control')).toBe('no-store')
+    })
+
+    // The route states nothing then: Nitro's cached handler stores the answer
+    // and writes its own `max-age` (the harness runs the handler alone).
+    it('leaves the caching to the cache when its date holds longer', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-14T11:54:59Z'))
+      backend.reply(datedUntil('2026-12-14T14:00:00+02:00'))
+
+      const response = await callRoute(handler, { route, url: '/api/shipping/product/2' })
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('cache-control')).toBeNull()
+    })
   })
 })

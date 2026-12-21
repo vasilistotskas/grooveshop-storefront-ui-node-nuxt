@@ -19,6 +19,17 @@ describe('useHtmlContent', () => {
       expect(sanitizeVisibleArticle('<p>Κείμενο <em>εδώ</em></p><script>alert(1)</script>')).toBe('<p>Κείμενο <em>εδώ</em></p>')
     })
 
+    // The article draws a player as a button with no text of its own.
+    it('gives a text that is a video alone, drawn as its player', () => {
+      const { sanitizeArticle, sanitizeVisibleArticle } = useHtmlContent()
+      const html = '<p><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="Οδηγός"></iframe></p>'
+
+      const article = sanitizeVisibleArticle(html)
+
+      expect(article).toBe(sanitizeArticle(html))
+      expect(article).toContain('data-embed-src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')
+    })
+
     it.each([
       ['an emptied editor field', '<p></p>'],
       ['a paragraph of spaces', '<p> &nbsp; </p>'],

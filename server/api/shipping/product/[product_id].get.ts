@@ -21,14 +21,18 @@ import { getRouterParam, useRuntimeConfig } from 'nuxt/server'
  * a rate, the product and a promotion each move it; the TTL is the
  * backstop.
  *
- * Never served stale (`swr: false`, no `staleMaxAge`): the answer's
- * `estimatedDelivery` holds only until `estimatedDeliveryValidUntil`, and
- * a copy of it "is shown only before" that moment (Django's
- * `product_shipping_max_age`). Serving a stale entry while it refreshes
- * would show the date for up to `staleMaxAge` past it. What the cache can
- * still hold past the cutoff, at most `maxAge`, `useProductAssurances`
- * hides by the visitor's own clock.
+ * The answer's `estimatedDelivery` holds only until
+ * `estimatedDeliveryValidUntil`, and a copy of it "is shown only before"
+ * that moment (Django's `product_shipping_max_age`, which cuts its own
+ * `max-age` short there). So no entry outlives its date: it is never
+ * served stale (`swr: false`, no `staleMaxAge`), and an answer whose date
+ * stops holding before `maxAge` is up answers `no-store`, which Nitro does
+ * not store. The first request after a cutoff therefore reaches Django, and
+ * so does the refetch `useProductAssurances` makes at that moment.
  */
+/** Seconds an answer is kept: the TTL behind Django's purges. */
+const PRODUCT_SHIPPING_MAX_AGE = 60 * 5
+
 export default defineCachedRoute(async (event) => {
   const config = useRuntimeConfig()
   try {
@@ -40,14 +44,19 @@ export default defineCachedRoute(async (event) => {
         headers: createHeaders(event, null, null),
       },
     )
-    return await parseDataAs(response, zGetProductShippingResponse)
+    const answer = await parseDataAs(response, zGetProductShippingResponse)
+    const validUntil = answer.estimate?.estimatedDeliveryValidUntil
+    if (validUntil && new Date(validUntil).getTime() < Date.now() + PRODUCT_SHIPPING_MAX_AGE * 1000) {
+      event.res.headers.set('Cache-Control', 'no-store')
+    }
+    return answer
   }
   catch (error) {
     return handleError(event, error)
   }
 }, {
   name: 'shipping.product',
-  maxAge: 60 * 5,
+  maxAge: PRODUCT_SHIPPING_MAX_AGE,
   swr: false,
   getKey: event =>
     tenantCacheKey(

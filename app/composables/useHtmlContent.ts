@@ -174,12 +174,13 @@ export function useHtmlContent() {
   /**
    * Rich text read as an article (`sanitizeArticle`), or '' when it
    * draws nothing: an editor saves an emptied field as `<p></p>`, and a
-   * page must not draw an empty block for it.
+   * page must not draw an empty block for it. Judged on the text as stored,
+   * by Django's own rule (`has_visible_content`): the article turns a
+   * player into a button that names it only in its attributes, so a text
+   * that is a video alone would read as empty after it.
    */
-  const sanitizeVisibleArticle = (html: string | null | undefined): string => {
-    const article = sanitizeArticle(html)
-    return hasVisibleContent(article) ? article : ''
-  }
+  const sanitizeVisibleArticle = (html: string | null | undefined): string =>
+    hasVisibleContent(html) ? sanitizeArticle(html) : ''
 
   /**
    * Extract image sources from HTML for preloading

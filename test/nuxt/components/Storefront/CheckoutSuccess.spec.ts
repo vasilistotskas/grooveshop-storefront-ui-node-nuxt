@@ -759,6 +759,20 @@ describe.each([
       expect(wrapper.get('a[href^="/account/login"]').text()).toBe(signInTexts.t('sign_in'))
     })
 
+    // The tab placed the order (its checkout arrival says so): the cart it
+    // bought is spent. Cleared now, while it is still the guest's cart; after
+    // the sign-in the cart is the account's, which the one-shot then spares.
+    it('clears the cart of the checkout that placed it, before the sign-in', async () => {
+      const cleanCartState = vi.spyOn(useCartStore(), 'cleanCartState').mockResolvedValue(undefined)
+      route.query = { placed: '1' }
+      serveOrders(failWith(403, CLAIMED))
+
+      await mount()
+      await flushPromises()
+
+      expect(cleanCartState).toHaveBeenCalledTimes(1)
+    })
+
     it('shows the error page to a signed-in shopper, whom the sign-in page turns away', async () => {
       session.loggedIn = true
       serveOrders(failWith(403, CLAIMED))

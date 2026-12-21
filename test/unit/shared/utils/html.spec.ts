@@ -911,4 +911,13 @@ describe('hasFaqAccordion', () => {
     expect(hasFaqAccordion('<p>No accordion</p>')).toBe(false)
     expect(hasFaqAccordion('<details class="mce-accordion-item"><summary>Q?</summary></details>')).toBe(false)
   })
+
+  // `sanitizeRichHtml` removes a slot marker with what it holds, so the page shows no FAQ there.
+  it('counts no accordion inside a slot marker, and one after it', () => {
+    const inMarker = '<div data-builder-slot="blog-post-middle"><div><details class="mce-accordion"><summary>Q?</summary></details></div></div>'
+
+    expect(hasFaqAccordion(`<p>Πριν</p>${inMarker}`)).toBe(false)
+    expect(hasFaqAccordion(`${inMarker}<details class="mce-accordion"><summary>Q?</summary></details>`)).toBe(true)
+    expect(hasFaqAccordion('<div data-builder-slot="blog-post-middle"/><details class="mce-accordion"><summary>Q?</summary></details>')).toBe(true)
+  })
 })
