@@ -172,6 +172,16 @@ export function useHtmlContent() {
   )
 
   /**
+   * Rich text read as an article (`sanitizeArticle`), or '' when it
+   * draws nothing: an editor saves an emptied field as `<p></p>`, and a
+   * page must not draw an empty block for it.
+   */
+  const sanitizeVisibleArticle = (html: string | null | undefined): string => {
+    const article = sanitizeArticle(html)
+    return hasVisibleContent(article) ? article : ''
+  }
+
+  /**
    * Extract image sources from HTML for preloading
    */
   const getImageSources = (html: string): string[] => {
@@ -206,6 +216,7 @@ export function useHtmlContent() {
   return {
     sanitize,
     sanitizeArticle,
+    sanitizeVisibleArticle,
     transformImages,
     optimizedHtml,
     transformImagesFromDomains,
