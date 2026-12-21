@@ -230,6 +230,7 @@ describe.each([
     setTenantFeatures({ blog: true, blogComments: true })
     api.routes({
       '/api/blog/posts/7': { ...POST, mainImagePath: 'media/shop/uploads/blog/spring.png' },
+      '/api/blog/posts/7/related-posts': [makeBlogPost({ id: 9, mainImagePath: 'media/shop/uploads/blog/related.png' })],
       '/api/blog/categories/2': POST.category,
       '/api/*': { count: 0, next: null, previous: null, results: [] },
     })
@@ -244,9 +245,11 @@ describe.each([
     const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()
 
-    // Every rendition URL of the cover in the drawing: `src` and `srcset`.
-    const cuts = wrapper.html().match(/spring\.png\/\d+\/\d+\/cover\/[a-z]+\//g) ?? []
+    // Every rendition URL of a post cover in the drawing, its own and a
+    // related post's: `src` and `srcset`.
+    const cuts = wrapper.html().match(/(spring|related)\.png\/\d+\/\d+\/cover\/[a-z]+\//g) ?? []
     expect(new Set(cuts.map(cut => cut.split('/').at(-2)))).toEqual(new Set([written]))
+    expect(new Set(cuts.map(cut => cut.split('.')[0]))).toContain('spring')
     wrapper.unmount()
   })
 })

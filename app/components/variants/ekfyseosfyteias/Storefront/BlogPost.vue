@@ -276,6 +276,7 @@ const CARD_FOCUS = `
             :height="240"
             sizes="120px"
             fit="cover"
+            :modifiers="{ position: coverPosition }"
             densities="x1 x2"
             loading="lazy"
             class="block size-[120px] shrink-0 rounded-2xl object-cover"
