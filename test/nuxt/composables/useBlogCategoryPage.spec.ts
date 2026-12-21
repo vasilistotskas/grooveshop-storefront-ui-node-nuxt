@@ -88,7 +88,9 @@ const itemList = () => schema.nodes.find(node => node.itemList)!.itemList.value
 
 describe('useBlogCategoryPage', () => {
   beforeEach(async () => {
-    await useNuxtApp().$i18n.setLocale('el')
+    // The locale itself, not `setLocale`: that navigates the real router to
+    // the page in the other language, whose route gates then run.
+    useNuxtApp().$i18n.locale.value = 'el'
     state.query = {}
     seo.value = {}
     schema.nodes = []
@@ -182,7 +184,7 @@ describe('useBlogCategoryPage', () => {
   })
 
   it('links each post in the page\'s language', async () => {
-    await useNuxtApp().$i18n.setLocale('en')
+    useNuxtApp().$i18n.locale.value = 'en'
 
     await mountPage()
 
