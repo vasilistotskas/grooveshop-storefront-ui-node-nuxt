@@ -94,10 +94,10 @@ The root `el-GR.json` / `en-US.json` are mostly flat with selective nesting (`er
 
 ## Workflow
 
-1. **Read the target file**. If multiple files were edited recently, ask the user which one to scan.
+1. **Read the target file**. Take the file from the request; ask only when it names none and several were edited recently.
 2. **Grep for literal strings** in templates and script-setup blocks. Show the user a numbered list of all hits with line numbers and the proposed key for each.
 3. **Group by destination** (component block vs. shared file). For each shared-file destination, show the exact JSON diff before writing.
-4. **Confirm with the user** which strings to translate. Do not assume Greek translation quality — if the literal is in English, ask the user for the Greek translation rather than guessing.
+4. **Settle which strings to translate** from the request; ask only about hits it leaves unclear. Do not assume Greek translation quality — if the literal is in English, ask the user for the Greek translation rather than guessing.
 5. **Apply the edits**:
    - Replace each literal in the template/script with `t('key')` (template uses `{{ t('key') }}` for text content, `:attr="t('key')"` for attribute bindings).
    - A component with an `<i18n>` block takes `t` from `useStoreI18n`, never bare `useI18n()` (`test/unit/source-rules/store-i18n.spec.ts`): `const { t } = useStoreI18n('components/Account/Login/Form')`, the file's path under `app/` without `.vue`.

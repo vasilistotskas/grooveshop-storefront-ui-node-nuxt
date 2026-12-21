@@ -36,7 +36,7 @@ the workspace root. Symptom triage that stays on the Nuxt side works either way.
 ### Django
 | Purpose | File |
 |---|---|
-| allauth + Knox config | `settings.py` (grep `ACCOUNT_`, `MFA_`, `REST_KNOX`) |
+| allauth + Knox config | `src/settings/` (grep `ACCOUNT_`, `MFA_`, `REST_KNOX`) |
 | Custom token strategy | `src/core/api/tokens.py` |
 | MFA adapter (WebAuthn RP ID) | `src/core/adapter.py` |
 | Social + account adapter | `src/user/adapter.py` |
@@ -136,8 +136,8 @@ Error responses (401, 410, 403, 404, 409):
 ### 3. Common configuration checks
 
 ```bash
-# Django — verify auth settings
-grep -E "ACCOUNT_|SOCIALACCOUNT_|MFA_|HEADLESS_|REST_KNOX" settings.py
+# Django — verify auth settings (from grooveshop-django-api/)
+grep -rE --include="*.py" "ACCOUNT_|SOCIALACCOUNT_|MFA_|HEADLESS_|REST_KNOX" src/settings/
 
 # Nuxt — verify env vars are set (names only; never print the values)
 grep -oE "^(NUXT_APP_SECRET|NUXT_OAUTH_[A-Z_]+)=" .env
