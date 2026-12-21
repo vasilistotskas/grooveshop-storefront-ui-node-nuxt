@@ -1,0 +1,11 @@
+kind: improved
+area: content
+audience: admin
+feature: blog
+guide: /admin/content/blog/categories-authors-tags
+el:
+  title: Οι Κατηγορίες Blog δείχνουν το δικό τους κείμενο και SEO
+  body: Η σελίδα μιας Κατηγορίας Blog δείχνει το Εισαγωγικό κείμενο πάνω από τα άρθρα και το Κείμενο υποσέλιδου κάτω από αυτά. Ο Τίτλος SEO και η Περιγραφή SEO, όταν έχουν οριστεί, γίνονται ο τίτλος και η περιγραφή της σελίδας στις μηχανές αναζήτησης. Ένα κενό κείμενο δεν εμφανίζεται.
+en:
+  title: Blog categories show their own text and SEO
+  body: A Blog category page shows its Intro text above the posts and its Footer text below them. The SEO title and SEO description, when set, become the page's title and description in search results. An empty text shows nothing.
