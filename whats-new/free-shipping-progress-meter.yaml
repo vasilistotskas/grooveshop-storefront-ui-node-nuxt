@@ -1,0 +1,11 @@
+kind: improved
+area: sales
+audience: admin
+feature: cart
+requires: []
+el:
+  title: Μπάρα προόδου για τα δωρεάν μεταφορικά σε κάθε σχεδιασμό
+  body: "Όταν το καλάθι έχει δρόμο προς δωρεάν μεταφορικά, η ειδοποίηση δείχνει μπάρα προόδου, σε κάθε σχεδιασμό και για κάθε είδος ορίου: ποσό αγορών, ελάχιστο υποσύνολο προσφοράς ή ελάχιστα τεμάχια."
+en:
+  title: Free delivery progress bar in every design
+  body: "When the cart is on its way to free delivery, the notice shows a progress bar, in every design and for every kind of limit: an amount, a promotion's minimum subtotal or a minimum number of items."

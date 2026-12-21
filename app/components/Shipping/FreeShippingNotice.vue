@@ -14,8 +14,12 @@
  *
  * A visitor with no cart yet (the product page) is told the store's own
  * threshold, `useFreeShippingInfo()`'s `minThreshold`, which is what
- * Django's progress says of an empty cart. The cart is per visitor, so a
- * caller on a cached page renders this on the client only.
+ * Django's progress says of an empty cart (nothing of the way). The cart is
+ * per visitor, so a caller on a cached page renders this on the client only.
+ *
+ * The meter is the route's own `progress`, a ratio from 0 to 1 that Django
+ * sends for every route (an amount, a promotion's minimum subtotal or its
+ * minimum quantity; 1 once free): nothing is worked out here.
  */
 const { t, n } = useStoreI18n('components/Shipping/FreeShippingNotice')
 const { cart } = storeToRefs(useCartStore())
@@ -32,15 +36,8 @@ const progress = computed(() => {
     remainingAmount: storeThreshold.value,
     remainingQuantity: null,
     threshold: storeThreshold.value,
+    progress: 0,
   }
-})
-
-const meter = computed(() => {
-  const route = progress.value
-  if (!route) return null
-  if (route.free) return 100
-  if (route.remainingAmount === null || !route.threshold) return null
-  return Math.min(100, Math.max(0, ((route.threshold - route.remainingAmount) / route.threshold) * 100))
 })
 </script>
 
@@ -66,8 +63,8 @@ const meter = computed(() => {
       </template>
     </p>
     <UProgress
-      v-if="meter !== null"
-      :model-value="meter"
+      :model-value="progress.progress"
+      :max="1"
       :color="progress.free ? 'success' : 'secondary'"
       size="md"
       :ui="{ base: 'bg-elevated' }"

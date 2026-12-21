@@ -66,49 +66,65 @@ describe.each(trees(FreeShippingNotice, WebsideFreeShippingNotice))('$tree FreeS
     useCartStore().cart = null
   })
 
+  /** The one meter both trees draw: Django's `progress` ratio as it came, on a 0..1 scale. */
+  const meterOf = (wrapper: Awaited<ReturnType<typeof mountSuspended>>) => {
+    const bar = wrapper.get('[role="progressbar"]')
+    return { now: bar.attributes('aria-valuenow'), max: bar.attributes('aria-valuemax') }
+  }
+
   const mountFor = (progress: Cart['freeShippingProgress']) => {
     if (tree === 'webside') return mountSuspended(C, { route: false, props: { progress } })
     useCartStore().cart = makeCart({ freeShippingProgress: progress })
     return mountSuspended(C, { route: false })
   }
 
+  // Django's `progress` is (threshold - remaining) / threshold to four places, half up.
   it.each([
-    { name: 'a carrier\'s threshold', progress: makeFreeShippingProgress({ remainingAmount: 30.01, threshold: 50 }), amount: 30.01 },
-    { name: 'a cheaper free-shipping offer', progress: makeFreeShippingProgress({ source: 'promotion', remainingAmount: 19.01, threshold: 39 }), amount: 19.01 },
-  ])('says what Django says is left, by $name', async ({ progress, amount }) => {
+    { name: 'a carrier\'s threshold', progress: makeFreeShippingProgress({ remainingAmount: 30.01, threshold: 50, progress: 0.3998 }), amount: 30.01, ratio: '0.3998' },
+    { name: 'a cheaper free-shipping offer', progress: makeFreeShippingProgress({ source: 'promotion', remainingAmount: 19.01, threshold: 39, progress: 0.5126 }), amount: 19.01, ratio: '0.5126' },
+    // A promotion's minimum subtotal that is not the carrier's threshold: the ratio is Django's, whatever the amounts say.
+    { name: 'a promotion\'s minimum subtotal', progress: makeFreeShippingProgress({ source: 'promotion', remainingAmount: 5, threshold: 20, progress: 0.75 }), amount: 5, ratio: '0.75' },
+  ])('says what Django says is left, and fills the meter to its ratio, by $name', async ({ progress, amount, ratio }) => {
     const wrapper = await mountFor(progress)
 
     expect(wrapper.text()).toBe(copy.progress(amount))
-  })
-
-  it.each([1, 2])('says how many items are left when an offer counts units (%s)', async (count) => {
-    const wrapper = await mountFor(makeFreeShippingProgress({ source: 'promotion', remainingAmount: null, remainingQuantity: count, threshold: null }))
-
-    expect(wrapper.text()).toBe(copy.quantity(count))
+    expect(meterOf(wrapper)).toEqual({ now: ratio, max: '1' })
   })
 
   it.each([
-    { name: 'a threshold reached', progress: makeFreeShippingProgress({ free: true, remainingAmount: null }) },
+    { count: 1, ratio: '0.6667' },
+    { count: 2, ratio: '0.3333' },
+  ])('says how many items are left when an offer counts units, and draws its meter ($count left)', async ({ count, ratio }) => {
+    const wrapper = await mountFor(makeFreeShippingProgress({ source: 'promotion', remainingAmount: null, remainingQuantity: count, threshold: null, progress: Number(ratio) }))
+
+    expect(wrapper.text()).toBe(copy.quantity(count))
+    expect(meterOf(wrapper)).toEqual({ now: ratio, max: '1' })
+  })
+
+  it.each([
+    { name: 'a threshold reached', progress: makeFreeShippingProgress({ free: true, remainingAmount: null, progress: 1 }) },
     // Demo store, 2026-10-11: with SHIPFREE applied the meter still asked
     // for 17,63 € more, while checkout charged nothing for delivery.
-    { name: 'an offer waiving it', progress: makeFreeShippingProgress({ free: true, source: 'promotion', remainingAmount: null, threshold: null }) },
-  ])('says delivery is free once Django says so: $name', async ({ progress }) => {
+    { name: 'an offer waiving it', progress: makeFreeShippingProgress({ free: true, source: 'promotion', remainingAmount: null, threshold: null, progress: 1 }) },
+  ])('says delivery is free once Django says so, with a full meter: $name', async ({ progress }) => {
     const wrapper = await mountFor(progress)
 
     expect(wrapper.text()).toBe(copy.qualified)
+    expect(meterOf(wrapper)).toEqual({ now: '1', max: '1' })
   })
 
   it('renders nothing when the cart has no route to free delivery', async () => {
     const wrapper = await mountFor(null)
 
     expect(wrapper.text()).toBe('')
+    expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
   })
 
   it('does not depend on the store\'s threshold lookup', async () => {
     clearNuxtData(INFO_KEY)
     api.routes({ [INFO_URL]: failWith(502) })
 
-    const wrapper = await mountFor(makeFreeShippingProgress({ remainingAmount: 8, threshold: 30 }))
+    const wrapper = await mountFor(makeFreeShippingProgress({ remainingAmount: 8, threshold: 30, progress: 0.7333 }))
 
     expect(wrapper.text()).toBe(copy.progress(8))
   })
@@ -126,6 +142,8 @@ describe('webside FreeShippingNotice on the product page', () => {
     const wrapper = await mountSuspended(C, { route: false })
 
     expect(wrapper.text()).toBe(`Δωρεάν μεταφορικά σε αγορές άνω των ${euro(30)}`)
+    // A standing promise has no route, so no ratio to draw.
+    expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
     expect(api.callsTo(INFO_URL)).toHaveLength(1)
   })
 
@@ -159,35 +177,12 @@ describe('default FreeShippingNotice', () => {
   const meter = (wrapper: Awaited<ReturnType<typeof mountSuspended>>) =>
     wrapper.get('[role="progressbar"]')
 
-  it.each([
-    { remaining: 8, threshold: 30, value: String((22 / 30) * 100) },
-    { remaining: 19.01, threshold: 39, value: String(((39 - 19.01) / 39) * 100) },
-  ])('fills the meter to the route\'s threshold ($remaining of $threshold left)', async ({ remaining, threshold, value }) => {
-    useCartStore().cart = makeCart({ freeShippingProgress: makeFreeShippingProgress({ remainingAmount: remaining, threshold }) })
-    const wrapper = await mountSuspended(FreeShippingNotice, { route: false })
-
-    expect(meter(wrapper).attributes('aria-valuenow')).toBe(value)
-  })
-
-  it('fills the meter once delivery is free', async () => {
-    useCartStore().cart = makeCart({ freeShippingProgress: makeFreeShippingProgress({ free: true, source: 'promotion', remainingAmount: null, threshold: null }) })
-    const wrapper = await mountSuspended(FreeShippingNotice, { route: false })
-
-    expect(meter(wrapper).attributes('aria-valuenow')).toBe('100')
-  })
-
-  it('draws no meter for a units route, which has no amount to fill', async () => {
-    useCartStore().cart = makeCart({ freeShippingProgress: makeFreeShippingProgress({ source: 'promotion', remainingAmount: null, remainingQuantity: 2, threshold: null }) })
-    const wrapper = await mountSuspended(FreeShippingNotice, { route: false })
-
-    expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
-  })
-
   it('counts a visitor without a cart as 0 € into the store\'s threshold', async () => {
     const wrapper = await mountSuspended(FreeShippingNotice, { route: false })
 
     expect(wrapper.text()).toBe(`Σου λείπουν ${euro(30)} για δωρεάν μεταφορικά`)
     expect(meter(wrapper).attributes('aria-valuenow')).toBe('0')
+    expect(meter(wrapper).attributes('aria-valuemax')).toBe('1')
   })
 
   it.each([

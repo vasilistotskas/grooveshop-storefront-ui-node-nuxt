@@ -12,6 +12,10 @@
  *   - progress.remainingQuantity   → "Add N more items for free shipping"
  *   - progress null                → nothing: the cart has no route
  *
+ * Each of those three draws one meter from the route's own `progress`, the
+ * 0..1 ratio Django sends for every route (1 once free): nothing is worked
+ * out here. The standing promise below has no route, so no meter.
+ *
  * On the PDP (no `progress` passed) it is the store's standing promise,
  * `useFreeShippingInfo()`'s `minThreshold` — the earliest subtotal at
  * which at least one carrier ships free: "Free shipping over X €". No
@@ -77,7 +81,20 @@ const color = computed<'success' | 'info'>(() =>
     :icon="icon"
     :color="color"
     variant="soft"
-  />
+  >
+    <template
+      v-if="props.progress"
+      #description
+    >
+      <UProgress
+        :model-value="props.progress.progress"
+        :max="1"
+        :color="color"
+        size="md"
+        :aria-label="t('meter')"
+      />
+    </template>
+  </UAlert>
 </template>
 
 <i18n lang="yaml">
@@ -86,4 +103,5 @@ el:
   progress: Πρόσθεσε ακόμα {amount} για δωρεάν μεταφορικά
   progress_quantity: 'Πρόσθεσε ακόμα {count} τεμάχιο για δωρεάν μεταφορικά | Πρόσθεσε ακόμα {count} τεμάχια για δωρεάν μεταφορικά'
   qualified: Έχεις δωρεάν μεταφορικά
+  meter: Πρόοδος προς τα δωρεάν μεταφορικά
 </i18n>
