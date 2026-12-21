@@ -1,0 +1,13 @@
+kind: new
+area: customers
+audience: staff
+feature: customer_accounts
+guide: null
+requires:
+- grooveshop-django-api#1175
+el:
+  title: Οι παραγγελίες επισκέπτη μπαίνουν στον λογαριασμό του πελάτη
+  body: Όποιος αγοράσει χωρίς σύνδεση βλέπει στη σελίδα ευχαριστίας τη φόρμα εγγραφής με το email της παραγγελίας. Μόλις επιβεβαιώσει το email, οι παραγγελίες του ως επισκέπτης μπαίνουν στον λογαριασμό. Από εκεί και πέρα, ο σύνδεσμος της παραγγελίας του ζητά σύνδεση.
+en:
+  title: Guest orders join the customer's account
+  body: A shopper who orders without signing in sees the sign-up form on the thank-you page, with the order's email filled in. Once they confirm that email, their guest orders join the account. From then on, the order's link asks them to sign in.
