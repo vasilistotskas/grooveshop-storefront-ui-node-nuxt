@@ -97,7 +97,7 @@ Nuxt 5 runs Nitro v3, which has no server auto-imports and no global
 ## OpenAPI Type Generation
 
 Types and Zod schemas are auto-generated from the Django backend's OpenAPI schema:
-1. `pnpm generate:schema` — fetches `openapi/schema.json` from Django (`scripts/fetch-schema.mjs`; sends `DJANGO_API_TOKEN` as a Bearer token when set, which a local Django with `DEBUG=True` does not need). Reads **`NUXT_DJANGO_URL`** (default `http://localhost:8000`) — point it at LOCAL Django, never prod: prod's `/api/v1/schema` is a subset (255 components vs 271 local) and regenerating from it silently deletes components the frontend uses (`Country`, `BlogAuthor`, `Paginated*List`).
+1. `pnpm generate:schema` — fetches `openapi/schema.json` from Django (`scripts/fetch-schema.mjs`; sends `DJANGO_API_TOKEN` as a Bearer token when set, which a local Django with `DEBUG=True` does not need). Reads **`NUXT_DJANGO_URL`** (default `http://localhost:8000`) — point it at LOCAL Django, never prod: prod's `/api/v1/schema` is a subset of local and regenerating from it silently deletes components the frontend uses (`Country`, `BlogAuthor`, `Paginated*List`).
 2. `pnpm openapi-ts` — generates `shared/openapi/types.gen.ts` and `shared/openapi/zod.gen.ts` via `@hey-api/openapi-ts`
 3. `pnpm sync:schema` — **required, not optional.** `openapi/schema.yml` and the root `schema.yml` are derived from `openapi/schema.json` by `scripts/sync-schema-yml.mjs`. CI's *OpenAPI Schema Freshness* job regenerates them and fails on any diff. Copying Django's `spectacular` YAML across directly also fails it — the YAML dump formatting differs.
 

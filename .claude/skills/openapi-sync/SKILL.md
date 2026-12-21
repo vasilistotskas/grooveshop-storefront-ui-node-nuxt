@@ -23,7 +23,7 @@ If the Django serializers themselves changed, run the cross-service
 `scripts/fetch-schema.mjs` reads **`NUXT_DJANGO_URL`** (default
 `http://localhost:8000`). Note the name: it is *not* `NUXT_API_BASE_URL`.
 
-Production's `/api/v1/schema` is a **subset** of local (255 components vs 271),
+Production's `/api/v1/schema` is a **subset** of local,
 missing dev-only components the frontend uses — `Country`, `BlogAuthor`,
 `Paginated*List`. Regenerating from prod silently deletes them.
 

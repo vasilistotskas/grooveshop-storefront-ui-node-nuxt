@@ -71,7 +71,7 @@ touching its files from elsewhere or through other shell commands.
 - `app/` — Client-side: components, pages, composables, stores, plugins, middleware, layouts, utils, providers, assets
 - `server/` — Nitro server: API proxy routes, middleware, plugins, utils
 - `shared/` — Auto-imported in both app and server: types, constants, schemas (Zod), utils, OpenAPI generated code
-- `modules/` — Custom Nuxt modules (`cookies.ts` for cookie consent, `purge-comments.ts` removes HTML comments in prod, `font-stacks.ts` compiles the tenant-selectable font stacks)
+- `modules/` — Custom Nuxt modules (`cookies.ts` for cookie consent, `purge-comments.ts` removes HTML comments in prod, `font-stacks.ts` compiles the tenant-selectable font stacks, plus `text-catalogue` and `builder-blocks`; `.claude/rules/nuxt-modules.md` describes all five)
 - `runtime/` — Runtime code for the custom cookie control module (plugin, methods, types, utils)
 - `i18n/` — Locale config (`locales.ts` exports `SUPPORTED_LOCALES = ['el', 'en']` and `DEFAULT_LOCALE = 'el'`), i18n config, and a translation file set per locale (`el-GR.json` / `en-US.json`, plus domain-specific: auth, breadcrumb, checkout, cookies, validation). Routes for **both** locales are generated at build time for every tenant; whether one is *reachable* is per-tenant (`Tenant.available_locales`), enforced by `app/middleware/locale-available.global.ts`, which 404s a prefix the tenant does not list
 - `openapi/` — Schema files for type generation: `schema.json`, `schema.yml` (fetched from Django) and `allauth-schema.yml` (copied from Django: allauth's headless API)
