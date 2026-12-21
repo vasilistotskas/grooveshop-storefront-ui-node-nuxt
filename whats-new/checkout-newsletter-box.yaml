@@ -1,0 +1,12 @@
+kind: new
+area: marketing
+audience: staff
+feature: newsletter
+guide: null
+requires: []
+el:
+  title: Εγγραφή στο Newsletter από την Ολοκλήρωση αγοράς
+  body: Η Ολοκλήρωση αγοράς έχει κουτί εγγραφής στο Newsletter, χωρίς τικ, με το κείμενο συγκατάθεσης της εγγραφής λογαριασμού. Αν ο πελάτης το τσεκάρει, μετά την παραγγελία λαμβάνει email για να επιβεβαιώσει την εγγραφή. Αν η εγγραφή αποτύχει, η παραγγελία μένει ως έχει.
+en:
+  title: Newsletter sign-up at Checkout
+  body: Checkout has a Newsletter sign-up box, unticked, with the same consent sentence as the account sign-up. If the shopper ticks it, an email to confirm the sign-up is sent once the order is placed. If the sign-up fails, the order stands as it is.

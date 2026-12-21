@@ -136,7 +136,8 @@ export function makeCart(overrides: CartOverrides = {}): Cart {
 /**
  * A cart's `freeShippingProgress` as Django sends it: by default a
  * carrier's 50,00 € threshold in GR, 30,01 € to go (the staging webside
- * cart of 2026-10-28). Override what the spec is about.
+ * cart of 2026-10-28), so `progress` is 19,99 / 50 by Django's rule
+ * (four places, half up). Override what the spec is about.
  */
 export function makeFreeShippingProgress(
   overrides: Partial<NonNullable<Cart['freeShippingProgress']>> = {},
@@ -147,6 +148,7 @@ export function makeFreeShippingProgress(
     remainingAmount: 30.01,
     remainingQuantity: null,
     threshold: 50,
+    progress: 0.3998,
     countryCode: 'GR',
     ...overrides,
   }

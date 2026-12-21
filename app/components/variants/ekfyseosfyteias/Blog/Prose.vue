@@ -14,11 +14,13 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  */
 const props = defineProps<{
   html: string
+  /** Open the first FAQ accordion when the store's `blogFaqFirstOpen` preference is on. */
+  openFirstFaq?: boolean
 }>()
 
 const { sanitizeArticle } = useHtmlContent()
 
-const sanitizedHtml = computed(() => sanitizeArticle(props.html))
+const sanitizedHtml = computed(() => sanitizeArticle(props.html, { openFirstFaq: props.openFirstFaq }))
 </script>
 
 <template>

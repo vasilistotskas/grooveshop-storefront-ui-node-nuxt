@@ -359,6 +359,7 @@ onReactivated(async () => {
               class="article-lg"
               hydrate-never
               :html="split?.before ?? blogPostBody"
+              open-first-faq
             />
             <template v-if="split">
               <div
@@ -379,6 +380,7 @@ onReactivated(async () => {
                 class="article-lg"
                 hydrate-never
                 :html="split.after"
+                :open-first-faq="!hasFaqAccordion(split.before)"
               />
             </template>
             <div

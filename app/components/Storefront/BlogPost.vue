@@ -389,6 +389,7 @@ onReactivated(async () => {
           <LazyBlogArticle
             hydrate-never
             :html="split?.before ?? article.html"
+            open-first-faq
           />
           <template v-if="split">
             <div
@@ -408,6 +409,7 @@ onReactivated(async () => {
             <LazyBlogArticle
               hydrate-never
               :html="split.after"
+              :open-first-faq="!hasFaqAccordion(split.before)"
             />
           </template>
           <div

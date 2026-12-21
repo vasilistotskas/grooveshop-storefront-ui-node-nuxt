@@ -30,6 +30,9 @@ const {
   offersPayment,
   reloadOrder,
   recommendedPostsList,
+  signInRequired,
+  offersAccount,
+  confirmationNote,
 } = await useCheckoutSuccess({ guideCount: 8 })
 
 const customerName = computed(() => {
@@ -154,6 +157,13 @@ const orderItemColumns: TableColumn<OrderItemDetail>[] = [
 
 <template>
   <WebsidePageWrapper
+    v-if="signInRequired"
+    data-clarity-mask="true"
+  >
+    <CheckoutSuccessSignIn />
+  </WebsidePageWrapper>
+  <WebsidePageWrapper
+    v-else
     data-clarity-mask="true"
     class="
       flex flex-col gap-6
@@ -247,6 +257,12 @@ const orderItemColumns: TableColumn<OrderItemDetail>[] = [
       :order="order"
       class="mx-auto w-full max-w-2xl"
       @closed="() => { reloadOrder() }"
+    />
+
+    <CheckoutPayWayNote
+      v-if="confirmationNote"
+      :html="confirmationNote"
+      class="mx-auto w-full max-w-2xl"
     />
 
     <div
@@ -429,6 +445,18 @@ const orderItemColumns: TableColumn<OrderItemDetail>[] = [
         </UCard>
       </div>
     </div>
+
+    <UCard
+      v-if="order && offersAccount"
+      class="mx-auto w-full max-w-2xl"
+    >
+      <CheckoutSuccessAccount :email="order.email">
+        <LazyWebsideAccountSignupForm
+          :email="order.email"
+          embedded
+        />
+      </CheckoutSuccessAccount>
+    </UCard>
 
     <section
       v-if="recommendedPostsList.length"

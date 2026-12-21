@@ -6,6 +6,7 @@ import {
   decodeHtmlEntities,
   defaultHtmlImageConfig,
   faqFromHtml,
+  hasFaqAccordion,
   htmlToPlainText,
   PAGE_CONTENT_MAX_WIDTH,
   sanitizeRichHtml,
@@ -19,6 +20,7 @@ const OPTIONS = {
   externalLinksNewTab: false,
   storeHosts: ['example.gr', 'api.example.gr', 'assets.example.gr', 'static.example.gr'],
   imageZoomLabel: null,
+  openFirstFaq: false,
 }
 
 /** The text a reader gets from sanitised HTML. */
@@ -858,5 +860,64 @@ describe('sanitizeRichHtml: images that open large', () => {
   it('leaves every image as it is without a label', () => {
     expect(images(HTML, null).map(({ tabindex, role, haspopup, label }) => [tabindex, role, haspopup, label]))
       .toEqual(Array.from({ length: 4 }, () => [null, null, null, null]))
+  })
+})
+
+describe('sanitizeRichHtml: open first FAQ accordion', () => {
+  const accordion = (question: string, answer: string, cls = 'mce-accordion') =>
+    `<details class="${cls}"><summary>${question}</summary><p>${answer}</p></details>`
+
+  const openStates = (html: string, openFirstFaq: boolean) => {
+    const root = new Window().document.createElement('div')
+    root.innerHTML = sanitizeRichHtml(html, { ...OPTIONS, openFirstFaq })
+    return [...root.querySelectorAll('details')].map(el => el.hasAttribute('open'))
+  }
+
+  const TWO_FAQS = `${accordion('Πρώτη ερώτηση;', 'Πρώτη απάντηση.')}${accordion('Δεύτερη ερώτηση;', 'Δεύτερη απάντηση.')}`
+
+  it('opens only the first details.mce-accordion when on and leaves the second closed', () => {
+    expect(openStates(TWO_FAQS, true)).toEqual([true, false])
+  })
+
+  it('skips a plain details element without mce-accordion and opens the first mce-accordion', () => {
+    const html = '<details><summary>Σημείωση</summary><p>Κείμενο</p></details>' + TWO_FAQS
+    expect(openStates(html, true)).toEqual([false, true, false])
+  })
+
+  it('leaves a body with no FAQ accordion unchanged when on', () => {
+    const html = '<p>Κείμενο χωρίς συχνές ερωτήσεις.</p>'
+    expect(sanitizeRichHtml(html, { ...OPTIONS, openFirstFaq: true })).toBe(html)
+  })
+
+  it('leaves every accordion closed when off', () => {
+    expect(openStates(TWO_FAQS, false)).toEqual([false, false])
+  })
+
+  it('leaves faqFromHtml unaffected when the first accordion is opened', () => {
+    const opened = sanitizeRichHtml(TWO_FAQS, { ...OPTIONS, openFirstFaq: true })
+    expect(faqFromHtml(opened)).toEqual([
+      { question: 'Πρώτη ερώτηση;', answer: 'Πρώτη απάντηση.' },
+      { question: 'Δεύτερη ερώτηση;', answer: 'Δεύτερη απάντηση.' },
+    ])
+    expect(faqFromHtml(opened)).toEqual(faqFromHtml(TWO_FAQS))
+  })
+})
+
+describe('hasFaqAccordion', () => {
+  it('detects details.mce-accordion in raw HTML and ignores other details elements', () => {
+    expect(hasFaqAccordion('<details class="mce-accordion"><summary>Q?</summary><p>A</p></details>')).toBe(true)
+    expect(hasFaqAccordion('<details class="foo mce-accordion bar"><summary>Q?</summary></details>')).toBe(true)
+    expect(hasFaqAccordion('<details><summary>Q?</summary><p>A</p></details>')).toBe(false)
+    expect(hasFaqAccordion('<p>No accordion</p>')).toBe(false)
+    expect(hasFaqAccordion('<details class="mce-accordion-item"><summary>Q?</summary></details>')).toBe(false)
+  })
+
+  // `sanitizeRichHtml` removes a slot marker with what it holds, so the page shows no FAQ there.
+  it('counts no accordion inside a slot marker, and one after it', () => {
+    const inMarker = '<div data-builder-slot="blog-post-middle"><div><details class="mce-accordion"><summary>Q?</summary></details></div></div>'
+
+    expect(hasFaqAccordion(`<p>Πριν</p>${inMarker}`)).toBe(false)
+    expect(hasFaqAccordion(`${inMarker}<details class="mce-accordion"><summary>Q?</summary></details>`)).toBe(true)
+    expect(hasFaqAccordion('<div data-builder-slot="blog-post-middle"/><details class="mce-accordion"><summary>Q?</summary></details>')).toBe(true)
   })
 })

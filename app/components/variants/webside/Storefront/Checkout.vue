@@ -61,6 +61,10 @@ const {
   shippingOptions,
 } = await useCheckoutForm()
 
+// The order's newsletter box: unticked, offered when the store can honour
+// it, asked for once the order exists.
+const newsletter = await useNewsletterOptIn({ source: 'checkout', failureTitle: () => t('newsletter_failed') })
+
 const {
   currentStep,
   stepErrors,
@@ -89,7 +93,15 @@ const {
   onGiftCardApplied,
   onGiftCardRemoved,
   fireInitiateCheckout,
-} = useCheckoutSubmit({ formState, selectedPayWay, payWays, selectedCountry, refetchShippingOptions, shippingOverWeight })
+} = useCheckoutSubmit({
+  formState,
+  selectedPayWay,
+  payWays,
+  selectedCountry,
+  refetchShippingOptions,
+  shippingOverWeight,
+  onOrderCreated: order => newsletter.subscribeIfAsked(order.email),
+})
 
 // The pay ways at the fee the quote charges for each.
 const quotedPayWayOptions = useQuotedPayWayOptions(payWayOptions, quote)
@@ -419,6 +431,11 @@ useSeoMeta({
             </template>
 
             <template #button>
+              <CheckoutNewsletterOptIn
+                v-if="showSidebarCta && currentStep === 2 && newsletter.available.value"
+                v-model="newsletter.wants.value"
+                :consent="newsletter.consent.value"
+              />
               <WebsideCheckoutTermsNotice
                 v-if="showSidebarCta && currentStep === 2"
                 :changed="legalTextsChanged"

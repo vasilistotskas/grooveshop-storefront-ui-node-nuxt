@@ -7,6 +7,7 @@ import * as z from 'zod'
 import StepPayment from '~/components/Checkout/StepPayment.vue'
 import WebsideStepPayment from '~/components/variants/webside/Checkout/StepPayment.vue'
 import { makePayWay } from '~~/test/fixtures/payWay'
+import { newsletterConsent } from '~~/shared/i18n/newsletterConsent'
 
 /**
  * The payment step. Two operator-authored HTML fields reach it from
@@ -151,6 +152,14 @@ describe('Webside Checkout/StepPayment', () => {
 
       expect(trigger(wrapper)).toBeUndefined()
     })
+
+    it('renders no trigger for instructions an editor emptied', async () => {
+      const options = makePayWayOptions()
+      options[2]!.instructions = '<p>&nbsp;</p>'
+      const wrapper = await mount({ formState: reactive({ payWay: 7 }), payWayOptions: options })
+
+      expect(trigger(wrapper)).toBeUndefined()
+    })
   })
 
   it('emits back from the back button', async () => {
@@ -246,7 +255,7 @@ describe('Checkout/StepPayment (redesign)', () => {
     const formState = reactive<Record<string, any>>({ ...FORM, ...form })
     const wrapper = await mountSuspended(StepPayment, {
       route: false,
-      props: { formState, schema: z.object({ payWay: z.number().min(1) }), payWayOptions: [VIVA, STRIPE, COD, TRANSFER], isSubmitting: false, ...overrides },
+      props: { formState, schema: z.object({ payWay: z.number().min(1) }), payWayOptions: [VIVA, STRIPE, COD, TRANSFER], isSubmitting: false, newsletterConsent: null, newsletterWanted: false, ...overrides },
     })
     return { wrapper, formState }
   }
@@ -404,6 +413,13 @@ describe('Checkout/StepPayment (redesign)', () => {
 
       expect(trigger(wrapper)).toBeUndefined()
     })
+
+    it('has no trigger for instructions an editor emptied', async () => {
+      const emptied = { ...TRANSFER, instructions: '<p>&nbsp;</p>' }
+      const { wrapper } = await mountStep({ payWayOptions: [VIVA, STRIPE, COD, emptied] }, { payWay: 7 })
+
+      expect(trigger(wrapper)).toBeUndefined()
+    })
   })
 
   describe('review', () => {
@@ -415,6 +431,29 @@ describe('Checkout/StepPayment (redesign)', () => {
       expect(review).toContain('+306900000000')
       expect(review).toContain('Τσιμισκή 45, 54622 Θεσσαλονίκη')
       expect(review).toContain('Δήμος Δοκιμής')
+    })
+  })
+
+  // The order's newsletter box sits in the Review card, above the terms
+  // notice, while the store can honour a subscription (the page passes the
+  // consent sentence, or null).
+  describe('newsletter', () => {
+    it('offers the box unticked, in the store\'s consent sentence, and reports a tick to the page', async () => {
+      const consent = newsletterConsent('el')
+      const { wrapper } = await mountStep({ newsletterConsent: consent })
+
+      const box = wrapper.get('[role="checkbox"]')
+      expect(box.attributes('aria-checked')).toBe('false')
+      expect(wrapper.text()).toContain(`${consent.before}${consent.privacy}${consent.after}`)
+      await box.trigger('click')
+
+      expect(wrapper.emitted('update:newsletterWanted')).toEqual([[true]])
+    })
+
+    it('offers no box when the store cannot honour a subscription', async () => {
+      const { wrapper } = await mountStep({ newsletterConsent: null })
+
+      expect(wrapper.find('[role="checkbox"]').exists()).toBe(false)
     })
   })
 
@@ -442,6 +481,8 @@ describe('Checkout/StepPayment submit()', () => {
         schema: z.object({ payWay: z.number().min(1) }),
         payWayOptions: [VIVA, STRIPE, COD, TRANSFER],
         isSubmitting: false,
+        newsletterConsent: null,
+        newsletterWanted: false,
         ...overrides,
       },
     })

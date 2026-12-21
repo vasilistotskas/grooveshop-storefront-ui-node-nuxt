@@ -1,14 +1,17 @@
 <script lang="ts" setup>
-// The category page's drawing; the category, its posts and the head are
-// useBlogCategoryPage's.
+// The category page's drawing; the category, its posts, the head, the
+// store's own texts and the structured data are useBlogCategoryPage's.
 const { t } = useStoreI18n('components/Storefront/BlogCategory')
 const localePath = useLocalePath()
 
 const {
+  canonicalUrl,
   categoryStatus,
   posts,
   postStatus,
   categoryTitle,
+  categoryIntro,
+  categoryFooter,
   totalPosts,
   pagination,
   ordering,
@@ -20,6 +23,19 @@ const breadcrumb = computed(() => [
   { label: t('breadcrumb.items.blog.label'), to: '/blog' },
   { label: t('breadcrumb.items.blog.categories.label'), to: '/blog/categories' },
   { label: categoryTitle.value || '' },
+])
+
+// The trail the page shows, Home first as PageBreadcrumb draws it.
+useSchemaOrg([
+  defineBreadcrumb(computed(() => ({
+    itemListElement: [
+      { name: t('breadcrumb.items.index.label'), item: localePath('index') },
+      ...breadcrumb.value.map(crumb => ({
+        name: crumb.label,
+        item: crumb.to ? localePath(pathLocation(crumb.to)) : canonicalUrl.value,
+      })),
+    ],
+  }))),
 ])
 </script>
 
@@ -52,6 +68,12 @@ const breadcrumb = computed(() => [
         :ordering-options="orderingOptions.orderingOptionsArray.value"
       />
     </header>
+
+    <div
+      v-if="categoryIntro"
+      class="article max-w-none"
+      v-html="categoryIntro"
+    />
 
     <ol
       v-if="categoryStatus === 'success' && postStatus === 'success' && posts?.results.length"
@@ -110,6 +132,12 @@ const breadcrumb = computed(() => [
         :total-pages="pagination.totalPages"
       />
     </div>
+
+    <div
+      v-if="categoryFooter"
+      class="article max-w-none"
+      v-html="categoryFooter"
+    />
   </UContainer>
 </template>
 

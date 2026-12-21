@@ -134,6 +134,35 @@ describe.each(trees(SignupForm, WebsideSignupForm))('$tree Account/Signup/Form',
     expect(navigateToMock).not.toHaveBeenCalled()
   })
 
+  // The thank-you page offers an account with the order's email.
+  it('starts with the address it is given, and signs up with it', async () => {
+    const wrapper = await mountSuspended(C, {
+      route: SIGNUP_PAGE(),
+      props: { email: 'buyer@example.com' },
+      global: { stubs: { [own('AccountProviderList')]: { template: '<div data-testid="providers" />' } } },
+    })
+
+    expect((wrapper.get('input[type="email"]').element as HTMLInputElement).value).toBe('buyer@example.com')
+    for (const input of wrapper.findAll('input[autocomplete="new-password"]')) await input.setValue('Καλημέρα2024')
+    await termsBox(wrapper).trigger('click')
+    await submit(wrapper)
+
+    expect(signup).toHaveBeenCalledWith({ email: 'buyer@example.com', password: 'Καλημέρα2024' })
+  })
+
+  it.runIf(tree === 'webside')('drops the sign-up page\'s picture and logo when drawn inside another page', async () => {
+    const mountAt = (embedded: boolean) => mountSuspended(C, {
+      route: SIGNUP_PAGE(),
+      props: { embedded },
+      global: { stubs: { [own('AccountProviderList')]: { template: '<div data-testid="providers" />' } } },
+    })
+
+    const logos = (wrapper: VueWrapper) => wrapper.findAll('span.sr-only').filter(span => span.text().startsWith('Λογότυπο')).length
+
+    expect(logos(await mountAt(false))).toBe(1)
+    expect(logos(await mountAt(true))).toBe(0)
+  })
+
   it('keeps sign-up closed until the terms are accepted', async () => {
     const wrapper = await mountForm()
 

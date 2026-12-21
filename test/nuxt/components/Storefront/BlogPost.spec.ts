@@ -7,7 +7,7 @@ import BlogPost from '~/components/Storefront/BlogPost.vue'
 import WebsideBlogPost from '~/components/variants/webside/Storefront/BlogPost.vue'
 import FyteiaBlogPost from '~/components/variants/ekfyseosfyteias/Storefront/BlogPost.vue'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
-import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { setTenant, setTenantFeatures, setTenantPreferences } from '~~/test/helpers/tenant'
 import { createViewportMock } from '~~/test/helpers/intersection'
 import { makeBlogAuthor, makeBlogPost } from '~~/test/fixtures/blog'
 import { makeBuilderPage, makeBuilderSection } from '~~/test/fixtures/builderPage'
@@ -682,5 +682,54 @@ describe.each([
     await vi.waitFor(() => {
       expect(wrapper.findAll(prose).map(node => node.text())).toEqual(['FirstOpeningSecondClosing'])
     })
+  })
+})
+
+describe.each([
+  ['default', BlogPost, '.blog-article'],
+  ['webside', WebsideBlogPost, '.article-lg'],
+  ['ekfyseosfyteias', FyteiaBlogPost, '.fy-prose'],
+] as const)('BlogPost first FAQ accordion preference (%s)', (schemaName, Component, prose) => {
+  const faq = (q: string, a: string) => `<details class="mce-accordion"><summary>${q}</summary><p>${a}</p></details>`
+
+  async function render(body: string, options: { blogFaqFirstOpen: boolean, withMiddle?: boolean }) {
+    clearNuxtData()
+    clearCursorState()
+    setTenant({ schemaName, blogEnabled: true })
+    setTenantFeatures({ blog: true })
+    setTenantPreferences({ blogFaqFirstOpen: options.blogFaqFirstOpen })
+    const band = makeBuilderSection({ componentType: 'rich_text', props: { content: 'Middle' } })
+    api.routes({
+      '/api/blog/posts/7': { ...POST, translations: { el: { ...POST.translations.el, body } } },
+      '/api/blog/categories/2': POST.category,
+      '/api/builder/pages/blog-post-middle': { page: makeBuilderPage({ sections: options.withMiddle ? [band] : [] }) },
+      '/api/*': { count: 0, next: null, previous: null, results: [] },
+    })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
+    await flushPromises()
+    await vi.waitFor(() => {
+      expect(wrapper.findAll(`${prose} details.mce-accordion`).length).toBeGreaterThan(0)
+    })
+    return wrapper.findAll(`${prose} details.mce-accordion`).map(el => el.element.hasAttribute('open'))
+  }
+
+  it('opens only the first FAQ accordion when blogFaqFirstOpen is on', async () => {
+    const body = `<p>Εισαγωγή</p>${faq('Πρώτη;', 'Απάντηση 1.')}${faq('Δεύτερη;', 'Απάντηση 2.')}`
+    expect(await render(body, { blogFaqFirstOpen: true })).toEqual([true, false])
+  })
+
+  it('leaves every FAQ accordion closed when blogFaqFirstOpen is off', async () => {
+    const body = `<p>Εισαγωγή</p>${faq('Πρώτη;', 'Απάντηση 1.')}${faq('Δεύτερη;', 'Απάντηση 2.')}`
+    expect(await render(body, { blogFaqFirstOpen: false })).toEqual([false, false])
+  })
+
+  it('opens only one FAQ accordion across a split article when both halves have one', async () => {
+    const body = `<h2>Α</h2>${faq('Πρώτη;', 'Απάντηση 1.')}<h2>Β</h2>${faq('Δεύτερη;', 'Απάντηση 2.')}`
+    expect(await render(body, { blogFaqFirstOpen: true, withMiddle: true })).toEqual([true, false])
+  })
+
+  it('opens the first FAQ accordion in the second half of a split article when the first half has none', async () => {
+    const body = `<h2>Α</h2><p>Κείμενο</p><h2>Συχνές ερωτήσεις</h2>${faq('Πρώτη;', 'Απάντηση 1.')}${faq('Δεύτερη;', 'Απάντηση 2.')}`
+    expect(await render(body, { blogFaqFirstOpen: true, withMiddle: true })).toEqual([true, false])
   })
 })

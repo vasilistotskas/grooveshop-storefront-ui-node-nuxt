@@ -392,10 +392,20 @@ export const zBlogCategoryDetail = z.object({
     el: z.object({
       name: z.string().optional(),
       description: z.string().optional(),
+      introText: z.string().optional(),
+      footerText: z.string().optional(),
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      seoKeywords: z.string().optional(),
     }).optional(),
     en: z.object({
       name: z.string().optional(),
       description: z.string().optional(),
+      introText: z.string().optional(),
+      footerText: z.string().optional(),
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      seoKeywords: z.string().optional(),
     }).optional(),
   }),
   slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
@@ -442,10 +452,20 @@ export const zBlogCategoryWriteRequest = z.object({
     el: z.object({
       name: z.string().optional(),
       description: z.string().optional(),
+      introText: z.string().optional(),
+      footerText: z.string().optional(),
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      seoKeywords: z.string().optional(),
     }).optional(),
     en: z.object({
       name: z.string().optional(),
       description: z.string().optional(),
+      introText: z.string().optional(),
+      footerText: z.string().optional(),
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      seoKeywords: z.string().optional(),
     }).optional(),
   }),
   slug: z.string().min(1).max(255).regex(/^[-a-zA-Z0-9_]+$/),
@@ -517,6 +537,43 @@ export const zBlogPost = z.object({
   mainImageHeight: z.int().readonly().nullable(),
   readingTime: z.int().readonly(),
   contentPreview: z.string().readonly(),
+})
+
+/**
+ * A post's category: the detail's tree fields, the list's texts.
+ */
+export const zBlogPostCategory = z.object({
+  id: z.int().readonly(),
+  translations: z.object({
+    el: z.object({
+      name: z.string().optional(),
+      description: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      name: z.string().optional(),
+      description: z.string().optional(),
+    }).optional(),
+  }),
+  slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
+  parent: z.int().nullish(),
+  level: z.int().readonly(),
+  sortOrder: z.int().readonly().nullable(),
+  postCount: z.int().readonly(),
+  hasChildren: z.boolean().readonly(),
+  mainImagePath: z.string().readonly(),
+  mainImageWidth: z.int().readonly().nullable(),
+  mainImageHeight: z.int().readonly().nullable(),
+  icon: z.string().readonly(),
+  createdAt: z.iso.datetime({ offset: true }).readonly(),
+  updatedAt: z.iso.datetime({ offset: true }).readonly(),
+  children: z.array(zBlogCategory).readonly(),
+  ancestors: z.array(zBlogCategory).readonly(),
+  siblingsCount: z.int().readonly(),
+  descendantsCount: z.int().readonly(),
+  recursivePostCount: z.int().readonly(),
+  categoryPath: z.string().readonly(),
+  treeId: z.int().readonly(),
+  uuid: z.uuid().readonly(),
 })
 
 /**
@@ -2459,10 +2516,20 @@ export const zPatchedBlogCategoryWriteRequest = z.object({
     el: z.object({
       name: z.string().optional(),
       description: z.string().optional(),
+      introText: z.string().optional(),
+      footerText: z.string().optional(),
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      seoKeywords: z.string().optional(),
     }).optional(),
     en: z.object({
       name: z.string().optional(),
       description: z.string().optional(),
+      introText: z.string().optional(),
+      footerText: z.string().optional(),
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      seoKeywords: z.string().optional(),
     }).optional(),
   }).optional(),
   slug: z.string().min(1).max(255).regex(/^[-a-zA-Z0-9_]+$/).optional(),
@@ -3631,6 +3698,8 @@ export const zProductShippingEstimate = z.object({
   currency: z.string().max(3),
   free: z.boolean(),
   freeShippingThreshold: z.number().gt(-1000000000).lt(1000000000).nullable(),
+  estimatedDelivery: z.iso.date().nullable(),
+  estimatedDeliveryValidUntil: z.iso.datetime({ offset: true }).nullable(),
 })
 
 /**
@@ -4344,6 +4413,7 @@ export const zCart = z.object({
     remainingAmount: z.number().nullable(),
     remainingQuantity: z.int().nullable(),
     threshold: z.number().nullable(),
+    progress: z.number().gte(0).lte(1),
     countryCode: z.string().nullable(),
   }).readonly().nullable(),
   appliedCouponCodes: z.array(z.string()).readonly(),
@@ -4924,10 +4994,12 @@ export const zPatchedPayWayWriteRequest = z.object({
     el: z.object({
       description: z.string().optional(),
       instructions: z.string().optional(),
+      confirmationNote: z.string().optional(),
     }).optional(),
     en: z.object({
       description: z.string().optional(),
       instructions: z.string().optional(),
+      confirmationNote: z.string().optional(),
     }).optional(),
   }).optional(),
   key: zPayWayKeyEnum.optional(),
@@ -4947,10 +5019,12 @@ export const zPayWay = z.object({
     el: z.object({
       description: z.string().optional(),
       instructions: z.string().optional(),
+      confirmationNote: z.string().optional(),
     }).optional(),
     en: z.object({
       description: z.string().optional(),
       instructions: z.string().optional(),
+      confirmationNote: z.string().optional(),
     }).optional(),
   }),
   id: z.int().readonly(),
@@ -4990,10 +5064,12 @@ export const zPayWayWriteRequest = z.object({
     el: z.object({
       description: z.string().optional(),
       instructions: z.string().optional(),
+      confirmationNote: z.string().optional(),
     }).optional(),
     en: z.object({
       description: z.string().optional(),
       instructions: z.string().optional(),
+      confirmationNote: z.string().optional(),
     }).optional(),
   }),
   key: zPayWayKeyEnum,
@@ -6003,6 +6079,7 @@ export const zStorePreferences = z.object({
   productAssurances: z.boolean().readonly(),
   demoAccount: z.boolean().readonly(),
   externalLinksNewTab: z.boolean().readonly(),
+  blogFaqFirstOpen: z.boolean().readonly(),
 })
 
 /**
@@ -7157,7 +7234,7 @@ export const zBlogPostDetail = z.object({
     }).optional(),
   }),
   author: zBlogAuthorDetail,
-  category: zBlogCategoryDetail,
+  category: zBlogPostCategory,
   tags: z.array(zBlogTagDetail).readonly(),
   featured: z.boolean().optional(),
   viewCount: z.int().readonly(),
@@ -7881,10 +7958,20 @@ export const zBlogCategoryDetailWritable = z.object({
     el: z.object({
       name: z.string().optional(),
       description: z.string().optional(),
+      introText: z.string().optional(),
+      footerText: z.string().optional(),
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      seoKeywords: z.string().optional(),
     }).optional(),
     en: z.object({
       name: z.string().optional(),
       description: z.string().optional(),
+      introText: z.string().optional(),
+      footerText: z.string().optional(),
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      seoKeywords: z.string().optional(),
     }).optional(),
   }),
   slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
@@ -7939,6 +8026,24 @@ export const zBlogPostWritable = z.object({
   tags: z.array(z.int()),
   featured: z.boolean().optional(),
   isPublished: z.boolean().optional(),
+})
+
+/**
+ * A post's category: the detail's tree fields, the list's texts.
+ */
+export const zBlogPostCategoryWritable = z.object({
+  translations: z.object({
+    el: z.object({
+      name: z.string().optional(),
+      description: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      name: z.string().optional(),
+      description: z.string().optional(),
+    }).optional(),
+  }),
+  slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
+  parent: z.int().nullish(),
 })
 
 /**
@@ -8256,7 +8361,7 @@ export const zOrderCreateFromCartRequestWritable = z.object({
   boxnowLockerId: z.string().max(64).optional(),
   acsStationExternalId: z.string().max(32).optional(),
   acsStationBranch: z.string().max(32).optional(),
-  legalDocuments: z.array(zShownLegalDocumentRequest).optional(),
+  legalDocuments: z.array(zShownLegalDocumentRequest),
   payWayId: z.int(),
   firstName: z.string().min(1).max(150),
   lastName: z.string().min(1).max(150),
@@ -8728,10 +8833,12 @@ export const zPayWayWritable = z.object({
     el: z.object({
       description: z.string().optional(),
       instructions: z.string().optional(),
+      confirmationNote: z.string().optional(),
     }).optional(),
     en: z.object({
       description: z.string().optional(),
       instructions: z.string().optional(),
+      confirmationNote: z.string().optional(),
     }).optional(),
   }),
   active: z.boolean().optional(),

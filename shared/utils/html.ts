@@ -8,6 +8,7 @@
 import DOMPurify, { type ElementHook } from 'isomorphic-dompurify'
 
 import { buildMediaStreamImageUrl, type MediaStreamVariant } from './mediaStream'
+import { MARKUP_TOKEN, VOID_ELEMENTS, parseAttributes } from './translations'
 import { parseUrl } from './url'
 
 import {
@@ -76,6 +77,11 @@ export interface RichHtmlOptions {
    * (``markZoomableImages``). Supplied by ``useHtmlContent()``.
    */
   imageZoomLabel: ((alt: string) => string) | null
+  /**
+   * Add ``open`` to the first ``details.mce-accordion`` in the body
+   * (the store's ``blogFaqFirstOpen`` preference, for blog articles).
+   */
+  openFirstFaq: boolean
 }
 
 /** YouTube's poster, the 480x360 frame every video has, as it fills a facade. */
@@ -189,6 +195,49 @@ function markZoomableImages(root: PurifiedElement, options: RichHtmlOptions): vo
 
 /** An image ``markZoomableImages`` made a button that opens it large. */
 export const ZOOMABLE_IMAGE = 'img[aria-haspopup="dialog"]'
+
+/**
+ * True when ``html``, drawn, shows a TinyMCE FAQ accordion
+ * (``details.mce-accordion``). Used when a blog post is split around middle
+ * sections so the second half opens its first accordion only when the first
+ * half showed one. One inside a slot marker does not count:
+ * ``sanitizeRichHtml`` removes every marker with its contents
+ * (``removeSlotMarkers``).
+ */
+export function hasFaqAccordion(html: string): boolean {
+  // Elements open inside a slot marker, the marker included.
+  let removed = 0
+  for (const [, closing, name, attributes = ''] of html.matchAll(MARKUP_TOKEN)) {
+    if (!name) continue
+    const tag = name.toLowerCase()
+    const opensAndCloses = VOID_ELEMENTS.has(tag) || (!closing && attributes.trimEnd().endsWith('/'))
+    if (closing) {
+      if (removed > 0 && !VOID_ELEMENTS.has(tag)) removed--
+      continue
+    }
+    const attributeMap = parseAttributes(attributes)
+    if (removed > 0 || attributeMap.has(BUILDER_SLOT_ATTRIBUTE)) {
+      if (!opensAndCloses) removed++
+      continue
+    }
+    if (tag === 'details' && (attributeMap.get('class') ?? '').split(/\s+/).includes('mce-accordion')) return true
+  }
+  return false
+}
+
+/**
+ * Open the first FAQ accordion (``details.mce-accordion``) in an article
+ * body when the store asks for it (``TenantConfig.preferences.blogFaqFirstOpen``).
+ * The editor saves every accordion collapsed and Django's sanitiser does
+ * not allow ``open``. Only the first accordion opens; every other stays
+ * closed.
+ *
+ * Run on the sanitised tree, after DOMPurify has finished.
+ */
+function openFirstFaqAccordion(root: PurifiedElement, options: RichHtmlOptions): void {
+  if (!options.openFirstFaq) return
+  root.querySelector('details.mce-accordion')?.setAttribute('open', '')
+}
 
 /**
  * Inline declarations a body may not keep: the typeface (``font-family``
@@ -484,6 +533,7 @@ export function sanitizeRichHtml(
   setLinkTargets(body, options)
   replaceEmbeds(body, options)
   markZoomableImages(body, options)
+  openFirstFaqAccordion(body, options)
   return body.innerHTML
 }
 

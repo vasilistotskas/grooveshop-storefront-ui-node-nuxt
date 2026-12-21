@@ -38,7 +38,7 @@ const selectedInstructions = computed(() =>
 )
 
 const hasInstructions = computed(() =>
-  selectedInstructions.value.trim().length > 0,
+  hasVisibleContent(selectedInstructions.value),
 )
 
 // Collapsed by default. The instructions are operator-authored HTML —

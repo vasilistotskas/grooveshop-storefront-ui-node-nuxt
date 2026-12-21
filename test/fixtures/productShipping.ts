@@ -6,7 +6,8 @@ import type { ProductShipping, ProductShippingEstimate } from '~~/shared/openapi
  * `zProductShippingEstimate` (proved by
  * `test/unit/fixtures/productShipping.spec.ts`).
  *
- * Defaults: 1,99 € to GR, free above 39,90 €. An explicit override wins.
+ * Defaults: 1,99 € to GR, free above 39,90 €, no delivery date (the rate
+ * states no days). An explicit override wins.
  */
 export function makeProductShippingEstimate(overrides: Partial<ProductShippingEstimate> = {}): ProductShippingEstimate {
   return {
@@ -15,6 +16,8 @@ export function makeProductShippingEstimate(overrides: Partial<ProductShippingEs
     currency: 'EUR',
     free: false,
     freeShippingThreshold: 39.9,
+    estimatedDelivery: null,
+    estimatedDeliveryValidUntil: null,
     ...overrides,
   }
 }

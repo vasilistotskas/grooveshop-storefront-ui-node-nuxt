@@ -4,24 +4,44 @@ import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, onErrorCaptured } from 'vue'
 import { resolve } from 'node:path'
 import YAML from 'yaml'
-import type { OrderDetail } from '~~/shared/openapi/types.gen'
+import type { OrderDetail, PayWay } from '~~/shared/openapi/types.gen'
 import CheckoutSuccess from '~/components/Storefront/CheckoutSuccess.vue'
 import WebsideCheckoutSuccess from '~/components/variants/webside/Storefront/CheckoutSuccess.vue'
 import { useCartStore } from '~/stores/cart'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 import { makeAnalyticsPurchase, makeOrder, makeOrderItem } from '~~/test/fixtures/order'
+import { makePayWay } from '~~/test/fixtures/payWay'
 import { makeBoxNowLocker, makeBoxNowShipment } from '~~/test/fixtures/boxnow'
 import { fixtureUuid, makeProduct } from '~~/test/fixtures/product'
-import { failWith } from '~~/test/helpers/api'
+import { failWith, type ApiRoutes } from '~~/test/helpers/api'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import payNowSource from '~/components/Order/PayNow.vue?raw'
+import signInSource from '~/components/Checkout/SuccessSignIn.vue?raw'
+import { setTenantFeatures } from '~~/test/helpers/tenant'
+
+// Each design's sign-up form, lazy on the page: replaced by what the page
+// hands it (the sign-up itself is the form's own suite).
+vi.mock('~/components/Account/Signup/Form.vue', async () => {
+  const { defineComponent, h } = await import('vue')
+  return { default: defineComponent({
+    props: { email: { type: String, default: '' } },
+    setup: props => () => h('div', { 'data-signup': 'default', 'data-email': props.email }),
+  }) }
+})
+vi.mock('~/components/variants/webside/Account/Signup/Form.vue', async () => {
+  const { defineComponent, h } = await import('vue')
+  return { default: defineComponent({
+    props: { email: { type: String, default: '' }, embedded: { type: Boolean, default: false } },
+    setup: props => () => h('div', { 'data-signup': props.embedded ? 'webside embedded' : 'webside', 'data-email': props.email }),
+  }) }
+})
 
 /**
  * The order-confirmation page. Arriving from a payment provider it
  * polls the order until the provider's webhook lands — 5 tries for
  * Stripe, 15 for Viva (whose webhooks are slow), 2s apart, then every
  * 10s until five minutes after arrival — and stops early on a paid or
- * terminal status. An offline order (`?placed=1`,
+ * terminal status. An offline order (`placed`,
  * COD) is final on arrival and never polls. The local cart is cleared
  * once per order, whatever the URL is reopened with.
  *
@@ -97,13 +117,27 @@ function order(overrides: Partial<OrderDetail> = {}): OrderDetail {
   })
 }
 
+/** The store's active pay ways (`useStorePayWays`): none unless a test sets them. */
+let payWays: PayWay[] = []
+beforeEach(() => {
+  payWays = []
+})
+
+/** Answer `table`, with the store's pay ways beside it. */
+function serve(table: ApiRoutes) {
+  api.routes({
+    '/api/pay-way': () => ({ count: payWays.length, next: null, previous: null, results: payWays }),
+    ...table,
+  })
+}
+
 /**
  * Serve the order: the first answer is what the page loads with, each
  * later one what a refresh sees (the last repeats).
  */
 function serveOrders(...answers: Array<OrderDetail | (() => never)>) {
   let served = 0
-  api.routes({
+  serve({
     [ORDER_URL]: () => {
       const next = answers[Math.min(served, answers.length - 1)]!
       served++
@@ -687,7 +721,8 @@ describe.each([
     })
 
     it('shows the error page when a guest\'s link is past its time', async () => {
-      serveOrders(failWith(403))
+      setTenantFeatures({ customerAccounts: true })
+      serveOrders(failWith(403, { detail: 'This order link is not valid or has expired.', code: 'guest_order_requires_uuid' }))
 
       expect(await setupError()).toMatchObject({ status: 404, fatal: true })
     })
@@ -697,6 +732,142 @@ describe.each([
 
       expect(await setupError()).toMatchObject({ status: 404 })
       expect(api.callsTo('/api/orders/uuid/*')).toEqual([])
+    })
+  })
+
+  // Django joins a guest's orders to the account that verifies their
+  // address; the uuid link then opens the order for that account only.
+  describe('an order an account holds now', () => {
+    const CLAIMED = { detail: 'You do not have permission to access this order.', code: 'order_access_denied' }
+    const signInTexts = componentTexts(signInSource, 'SuccessSignIn.vue')
+
+    beforeEach(() => {
+      session.loggedIn = false
+      setTenantFeatures({ customerAccounts: true })
+    })
+
+    afterEach(() => {
+      session.loggedIn = false
+    })
+
+    it('asks a signed-out shopper to sign in, back to this page', async () => {
+      serveOrders(failWith(403, CLAIMED))
+
+      const wrapper = await mount()
+
+      expect(wrapper.get('h1').text()).toBe(signInTexts.t('title'))
+      expect(wrapper.get('a[href^="/account/login"]').text()).toBe(signInTexts.t('sign_in'))
+    })
+
+    // The tab placed the order (its checkout arrival says so): the cart it
+    // bought is spent. Cleared now, while it is still the guest's cart; after
+    // the sign-in the cart is the account's, which the one-shot then spares.
+    it('clears the cart of the checkout that placed it, before the sign-in', async () => {
+      const cleanCartState = vi.spyOn(useCartStore(), 'cleanCartState').mockResolvedValue(undefined)
+      route.query = { placed: '1' }
+      serveOrders(failWith(403, CLAIMED))
+
+      await mount()
+      await flushPromises()
+
+      expect(cleanCartState).toHaveBeenCalledTimes(1)
+    })
+
+    it('shows the error page to a signed-in shopper, whom the sign-in page turns away', async () => {
+      session.loggedIn = true
+      serveOrders(failWith(403, CLAIMED))
+
+      expect(await setupError()).toMatchObject({ status: 404, fatal: true })
+    })
+
+    it('shows the error page on a store without accounts, which has no sign-in', async () => {
+      setTenantFeatures({ customerAccounts: false })
+      serveOrders(failWith(403, CLAIMED))
+
+      expect(await setupError()).toMatchObject({ status: 404, fatal: true })
+    })
+  })
+
+  describe('saving the details in an account', () => {
+    const signup = (wrapper: Awaited<ReturnType<typeof mount>>) => vi.waitFor(() => {
+      const form = wrapper.get('[data-signup]')
+      return [form.attributes('data-signup'), form.attributes('data-email')]
+    })
+
+    beforeEach(() => {
+      session.loggedIn = false
+    })
+
+    afterEach(() => {
+      session.loggedIn = false
+    })
+
+    it('offers a signed-out buyer the design\'s sign-up form with the order\'s email', async () => {
+      setTenantFeatures({ customerAccounts: true })
+      serveOrders(order({ email: 'buyer@example.com' }))
+
+      const wrapper = await mount()
+
+      expect(await signup(wrapper)).toEqual([_tree === 'webside' ? 'webside embedded' : 'default', 'buyer@example.com'])
+    })
+
+    it.each([
+      ['a signed-in shopper', true, true],
+      ['a store without accounts', false, false],
+    ])('offers nothing new to %s', async (_who, signedIn, accounts) => {
+      session.loggedIn = signedIn
+      setTenantFeatures({ customerAccounts: accounts })
+      serveOrders(order())
+
+      const wrapper = await mount()
+      await flushPromises()
+
+      expect(wrapper.find('[data-signup]').exists()).toBe(false)
+      expect(wrapper.find('#success-account').exists()).toBe(false)
+    })
+  })
+
+  // What the store tells a buyer after an order paid this way
+  // (`PayWay.confirmationNote`): the store's own rich text, cleaned
+  // before it is drawn.
+  describe('the pay way\'s note', () => {
+    const note = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.find('.pay-way-note')
+
+    beforeEach(() => {
+      setTenantFeatures({ cart: true })
+    })
+
+    function withNotes(...notes: Array<[id: number, html: string]>) {
+      payWays = notes.map(([id, html]) => makePayWay({
+        id,
+        translations: { el: { description: '', instructions: '', confirmationNote: html } },
+      }))
+    }
+
+    it('shows the note of the pay way the order was placed with, cleaned', async () => {
+      withNotes(
+        [2, '<p>Άλλος τρόπος.</p>'],
+        [1, '<p>Θα σε <strong>καλέσουμε</strong>.</p><script>alert(1)</script>'],
+      )
+      serveOrders(order({ payWay: 1 }))
+
+      const wrapper = await mount()
+
+      await vi.waitFor(() => expect(note(wrapper).element.innerHTML).toBe('<p>Θα σε <strong>καλέσουμε</strong>.</p>'))
+    })
+
+    it.each([
+      ['an empty note', '<p>&nbsp;</p>'],
+      ['no note', ''],
+    ])('prints nothing for %s', async (_what, html) => {
+      withNotes([1, html])
+      serveOrders(order({ payWay: 1 }))
+
+      const wrapper = await mount()
+      await flushPromises()
+
+      expect(api.callsTo('/api/pay-way')).toHaveLength(1)
+      expect(note(wrapper).exists()).toBe(false)
     })
   })
 })
@@ -862,7 +1033,7 @@ describe('CheckoutSuccess (default layout)', () => {
     const tab = { opener: {} as unknown, location: { href: '' }, close: vi.fn() }
     vi.stubGlobal('open', vi.fn(() => tab))
     const wrapper = await mount()
-    api.routes({ '/api/orders/1001/invoice': { downloadUrl: 'https://cdn.example/invoice.pdf' } })
+    serve({ '/api/orders/1001/invoice': { downloadUrl: 'https://cdn.example/invoice.pdf' } })
 
     await wrapper.findAll('button').find(button => button.text() === messages.actions.invoice)!.trigger('click')
     await flushPromises()

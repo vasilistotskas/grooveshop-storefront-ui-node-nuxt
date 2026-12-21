@@ -1,0 +1,11 @@
+kind: new
+area: settings
+audience: admin
+feature: blog
+guide: /admin/settings/store-settings
+el:
+  title: Ανοιχτή η πρώτη απάντηση στις Συχνές ερωτήσεις άρθρων Blog
+  body: Ο νέος διακόπτης BLOG_FAQ_FIRST_OPEN_ENABLED στις Ρυθμίσεις καταστήματος ανοίγει την πρώτη απάντηση στις Συχνές ερωτήσεις όταν φορτώνει ένα άρθρο Blog, αφήνοντας τις υπόλοιπες κλειστές. Είναι απενεργοποιημένος από προεπιλογή και ισχύει μόνο για άρθρα Blog.
+en:
+  title: Open the first FAQ answer in blog articles
+  body: A new switch in Store Settings, BLOG_FAQ_FIRST_OPEN_ENABLED, opens the first FAQ answer when a blog article loads, while keeping the rest closed. It is off by default and applies only to blog articles.

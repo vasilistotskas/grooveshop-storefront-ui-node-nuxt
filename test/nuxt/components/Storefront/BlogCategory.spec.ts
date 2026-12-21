@@ -7,8 +7,8 @@ import YAML from 'yaml'
 import { injectHead } from '#imports'
 import BlogCategory from '~/components/Storefront/BlogCategory.vue'
 import WebsideBlogCategory from '~/components/variants/webside/Storefront/BlogCategory.vue'
-import type { BlogCategory as BlogCategory_, BlogPost } from '~~/shared/openapi/types.gen'
-import { makeBlogCategory, makeBlogPost } from '~~/test/fixtures/blog'
+import type { BlogCategoryDetail, BlogPost } from '~~/shared/openapi/types.gen'
+import { makeBlogCategoryDetail, makeBlogPost } from '~~/test/fixtures/blog'
 import { failWith } from '~~/test/helpers/api'
 import { setTenant } from '~~/test/helpers/tenant'
 import { OG_IMAGE_BOX } from '~~/shared/constants'
@@ -18,11 +18,15 @@ import { REPO, parseSfc } from '~~/test/helpers/sourceText'
  * A blog category's page: Blog › Categories › name, the name with how
  * many posts it holds, the sort control, the posts in a grid with the
  * category named on each, a numbered pagination, and a word for a
- * category with nothing in it yet.
+ * category with nothing in it yet. The store's own texts sit above and
+ * below the posts, and the trail is marked up as a BreadcrumbList.
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
+
+const ORIGIN = 'https://shop.example'
+mockNuxtImport('useSiteConfig', () => () => ({ url: ORIGIN, name: 'Shop', description: '' }))
 
 const state = vi.hoisted(() => ({ query: {} as Record<string, string> }))
 mockNuxtImport('useRoute', () => () => ({ name: 'blog-category-id-slug___el', params: { id: '4', slug: 'odigoi' }, query: state.query, path: '/blog/category/4/odigoi', fullPath: '/blog/category/4/odigoi', hash: '', meta: {}, matched: [] }))
@@ -37,11 +41,27 @@ mockComponent('Pagination', {
 })
 mockComponent('Ordering', { template: '<div data-stub="ordering" />' })
 
-const messages = YAML.parse(
-  parseSfc(resolve(REPO, 'app/components/Storefront/BlogCategory.vue')).customBlocks.find(block => block.type === 'i18n')!.content,
-).el
+// The structured data the page hands the schema.org module.
+const schema = vi.hoisted(() => ({ nodes: [] as Array<Record<string, any>> }))
+mockNuxtImport('useSchemaOrg', () => (nodes: Array<Record<string, any>>) => {
+  schema.nodes.push(...nodes)
+})
+mockNuxtImport('defineBreadcrumb', () => (input: unknown) => ({ breadcrumb: input }))
+const breadcrumbList = () => schema.nodes.find(node => node.breadcrumb)!.breadcrumb.value.itemListElement
 
-const CATEGORY = makeBlogCategory({ id: 4, slug: 'odigoi', postCount: 9, translations: { el: { name: 'Οδηγοί αγοράς', description: 'Όλοι οι οδηγοί.' } } })
+const TEXTS = { introText: '<p data-text="intro">Πριν αγοράσετε.</p>', footerText: '<h2 data-text="footer">Συχνές ερωτήσεις</h2>' }
+
+/** Whether `first` comes before `second` in the page. */
+const precedes = (first: Element, second: Element) =>
+  Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+const read = (path: string) => YAML.parse(
+  parseSfc(resolve(REPO, path)).customBlocks.find(block => block.type === 'i18n')!.content,
+).el
+const messages = read('app/components/Storefront/BlogCategory.vue')
+const websideMessages = read('app/components/variants/webside/Storefront/BlogCategory.vue')
+
+const CATEGORY = makeBlogCategoryDetail({ id: 4, slug: 'odigoi', postCount: 9, translations: { el: { name: 'Οδηγοί αγοράς', description: 'Όλοι οι οδηγοί.' } } })
 
 const envelope = (results: BlogPost[]) => ({
   count: results.length,
@@ -53,15 +73,16 @@ const envelope = (results: BlogPost[]) => ({
   results,
 })
 
-function given(posts: BlogPost[]) {
+function given(posts: BlogPost[], category: BlogCategoryDetail = CATEGORY) {
   api.routes({
-    '/api/blog/categories/4': () => CATEGORY,
+    '/api/blog/categories/4': () => category,
     '/api/blog/categories/4/posts': () => envelope(posts),
   })
 }
 
 beforeEach(() => {
   state.query = {}
+  schema.nodes = []
   clearNuxtData(['blogCategory4', 'blogCategoryPosts4'])
   given([makeBlogPost({ id: 1, category: 4 }), makeBlogPost({ id: 2, category: 4 })])
 })
@@ -113,6 +134,35 @@ describe('Storefront/BlogCategory', () => {
     expect(wrapper.find('[data-stub="pagination"]').exists()).toBe(false)
   })
 
+  it('draws the store\'s intro text above the posts and its footer text below them and the pages', async () => {
+    given([makeBlogPost({ id: 1, category: 4 })], { ...CATEGORY, translations: { el: { ...CATEGORY.translations.el, ...TEXTS } } })
+
+    const wrapper = await mountPage()
+
+    const intro = wrapper.get('[data-text="intro"]').element
+    const footer = wrapper.get('[data-text="footer"]').element
+    expect([intro.textContent, footer.textContent]).toEqual(['Πριν αγοράσετε.', 'Συχνές ερωτήσεις'])
+    expect(precedes(intro, wrapper.get('[data-stub="card"]').element)).toBe(true)
+    expect(precedes(wrapper.get('[data-stub="pagination"]').element, footer)).toBe(true)
+  })
+
+  it('draws no text block for a category without intro or footer text', async () => {
+    const wrapper = await mountPage()
+
+    expect(wrapper.find('.article').exists()).toBe(false)
+  })
+
+  it('marks the trail up as a BreadcrumbList: Home › Blog › Categories › the category', async () => {
+    await mountPage()
+
+    expect(breadcrumbList()).toEqual([
+      { name: useNuxtApp().$i18n.t('breadcrumb.items.index.label'), item: '/' },
+      { name: messages.breadcrumb.items.blog.label, item: '/blog' },
+      { name: messages.breadcrumb.items.blog.categories.label, item: '/blog/categories' },
+      { name: 'Οδηγοί αγοράς', item: `${ORIGIN}/blog/category/4/odigoi` },
+    ])
+  })
+
   it('is a 404 for a category that does not exist', async () => {
     api.routes({ '/api/blog/categories/4': failWith(404) })
     let captured: unknown
@@ -137,7 +187,7 @@ describe('Storefront/BlogCategory', () => {
       setTenant()
     })
 
-    async function ogMeta(category: BlogCategory_) {
+    async function ogMeta(category: BlogCategoryDetail) {
       api.routes({ '/api/blog/categories/4': () => category, '/api/blog/categories/4/posts': () => envelope([]) })
       const head = injectHead()
       const before = new Set(head.entries.keys())
@@ -213,6 +263,42 @@ describe('webside Storefront/BlogCategory', () => {
     await flushPromises()
 
     expect(api.callsTo('/api/blog/categories/4/posts')[0]!.options.query).toMatchObject({ page: 2, ordering: 'createdAt', languageCode: 'el' })
+  })
+
+  async function mountWebside() {
+    const wrapper = await mountSuspended(WebsideBlogCategory, { route: false })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('draws the store\'s intro text under the heading, above the posts, and its footer text below them', async () => {
+    given([makeBlogPost({ id: 1, category: 4 })], { ...CATEGORY, translations: { el: { ...CATEGORY.translations.el, ...TEXTS } } })
+
+    const wrapper = await mountWebside()
+
+    const intro = wrapper.get('[data-text="intro"]').element
+    const footer = wrapper.get('[data-text="footer"]').element
+    const list = wrapper.get('a[href="/blog/post/1/post-1"]').element
+    expect([intro.textContent, footer.textContent]).toEqual(['Πριν αγοράσετε.', 'Συχνές ερωτήσεις'])
+    expect(precedes(wrapper.get('h1').element, intro)).toBe(true)
+    expect(precedes(intro, list)).toBe(true)
+    expect(precedes(list, footer)).toBe(true)
+  })
+
+  it('draws no text block for a category without intro or footer text', async () => {
+    const wrapper = await mountWebside()
+
+    expect(wrapper.find('.article').exists()).toBe(false)
+  })
+
+  it('marks its own trail up as a BreadcrumbList: Home › Categories › the category', async () => {
+    await mountWebside()
+
+    expect(breadcrumbList()).toEqual([
+      { name: useNuxtApp().$i18n.t('breadcrumb.items.index.label'), item: '/' },
+      { name: websideMessages.breadcrumb.items.blog.categories.label, item: '/blog/categories' },
+      { name: 'Οδηγοί αγοράς', item: `${ORIGIN}/blog/category/4/odigoi` },
+    ])
   })
 
   it('is a 404 for a category that does not exist', async () => {

@@ -17,7 +17,7 @@ export type NewsletterFailure
     | { kind: 'failed' }
 
 interface NewsletterSignupOptions {
-  source: Exclude<GA4NewsletterSubscribeData['source'], 'signup'>
+  source: Exclude<GA4NewsletterSubscribeData['source'], NewsletterOptInSource>
   /** The form's own wording for an unticked consent box. */
   consentRequired: () => string
   /**
@@ -199,16 +199,24 @@ export async function useNewsletterSignup(options: NewsletterSignupOptions) {
   return { available, consent, schema, state, submitting, outcome, failure, subscribe }
 }
 
+/** The forms whose newsletter box rides on another request: a sign-up, an order. */
+type NewsletterOptInSource = 'signup' | 'checkout'
+
 /**
- * The newsletter opt-in of a registration form: an unticked, optional box
- * beside the terms, offered when the store can honour it.
+ * The newsletter opt-in of a form that does something else first: an
+ * unticked, optional box beside the terms of a registration
+ * (`source: 'signup'`) or of an order (`'checkout'`), offered when the
+ * store can honour it. It starts unticked, always: a box ticked for the
+ * shopper is no consent.
  *
- * `subscribeIfAsked` is `useSignup`'s `onCreated`: once the account exists
+ * `subscribeIfAsked` runs once the account or the order exists
+ * (`useSignup`'s `onCreated`, `useCheckoutSubmit`'s `onOrderCreated`):
  * it asks for the double opt-in the footer form asks for, with the same
- * consent sentence. A failure there is a warning toast worded by the form
- * (`failureTitle`) and never undoes the account.
+ * consent sentence. It never rejects: a failure is a warning toast worded
+ * by the form (`failureTitle`) and never undoes or blocks the account or
+ * the order.
  */
-export async function useSignupNewsletterOptIn(options: { source: 'signup', failureTitle: () => string }) {
+export async function useNewsletterOptIn(options: { source: NewsletterOptInSource, failureTitle: () => string }) {
   const toast = useToast()
   const requestNewsletterSubscription = useNewsletterRequest(options.source)
   const { available, consent } = await useNewsletterAvailability()

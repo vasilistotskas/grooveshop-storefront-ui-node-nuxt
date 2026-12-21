@@ -24,7 +24,6 @@ onMounted(async () => {
     orderUuid,
     sessionId: first(route.query.session_id),
     vivaOrderCode: first(route.query.s),
-    placed: first(route.query.placed) === '1',
   })
   await navigateTo(localePath({ name: 'checkout-success' }), { replace: true })
 })

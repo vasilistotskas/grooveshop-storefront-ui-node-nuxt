@@ -35,6 +35,7 @@
   "saved_address_invalid_fields_description": "Your saved address is missing some details, or has some we cannot deliver to. Complete the marked fields to continue.",
   "saved_address_country_unavailable_description": "We no longer ship to your saved address's country. Enter a new address to continue.",
   "payment_canceled": "Payment cancelled",
+  "newsletter_failed": "Your order is in, but the newsletter sign-up did not go through.",
   "payment_canceled_description": "The payment was not completed. You can choose a different payment method or try again.",
   "payment_error_title": "Payment error",
   "payment_error_description": "An error occurred while processing your payment. Please try again or contact us.",

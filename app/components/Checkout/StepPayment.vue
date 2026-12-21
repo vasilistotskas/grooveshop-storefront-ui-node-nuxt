@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { NewsletterConsent } from '~~/shared/i18n/newsletterConsent'
+
 /**
  * Checkout step 3, as the board draws it: the payment-method card (one
  * radio card per pay way), then a Review card that reads back what the
@@ -33,7 +35,12 @@ const props = defineProps<{
   isSubmitting: boolean
   /** The legal texts that changed since the shopper was shown them (`useCheckoutSubmit`). */
   legalTextsChanged?: readonly CheckoutLegalDocumentEnum[]
+  /** The newsletter consent sentence, or `null` when the store cannot honour a subscription. */
+  newsletterConsent: NewsletterConsent | null
 }>()
+
+/** Whether the shopper ticked the newsletter box; it starts unticked. */
+const newsletterWanted = defineModel<boolean>('newsletterWanted', { required: true })
 
 const emit = defineEmits<{
   submit: []
@@ -44,13 +51,6 @@ const paymentHeadingId = useId()
 const reviewHeadingId = useId()
 
 const CARD_BRANDS = ['VISA', 'MC', 'AMEX']
-
-const SETTLEMENT_ICONS = {
-  online: 'i-lucide-credit-card',
-  courier_cash: 'i-lucide-banknote',
-  carrier_terminal: 'i-lucide-package',
-  offline_transfer: 'i-lucide-landmark',
-} as const satisfies Record<SettlementEnum, string>
 
 // The selected card takes the accent: a ring and the soft accent tint.
 const PAY_WAY_UI = {
@@ -109,7 +109,7 @@ const selectedInstructions = computed(() =>
 )
 
 const hasInstructions = computed(() =>
-  selectedInstructions.value.trim().length > 0,
+  hasVisibleContent(selectedInstructions.value),
 )
 
 // Collapsed by default. The instructions are operator-authored HTML —
@@ -305,6 +305,12 @@ defineExpose({ submit })
       </h2>
 
       <CheckoutReviewSummary :form-state="formState" />
+
+      <CheckoutNewsletterOptIn
+        v-if="newsletterConsent"
+        v-model="newsletterWanted"
+        :consent="newsletterConsent"
+      />
 
       <CheckoutTermsNotice :changed="legalTextsChanged" />
     </section>

@@ -1,6 +1,16 @@
 <script lang="ts" setup>
 import * as z from 'zod'
 
+/**
+ * `email` starts the form with an address (the order's, on the thank-you
+ * page). `embedded` draws it inside another page: without the phone's
+ * hero picture and the store's logo, which belong to the sign-up page.
+ */
+const props = defineProps<{
+  email?: string
+  embedded?: boolean
+}>()
+
 const { status } = storeToRefs(useAuthStore())
 const { hasProviders } = useSocialProviders()
 
@@ -15,9 +25,9 @@ const config = useRuntimeConfig()
 
 const selected = ref(false)
 
-const newsletter = await useSignupNewsletterOptIn({ source: 'signup', failureTitle: () => t('newsletter_failed') })
+const newsletter = await useNewsletterOptIn({ source: 'signup', failureTitle: () => t('newsletter_failed') })
 
-const { email, password, isSubmitting, signup } = useSignup({
+const { email: emailSchema, password, isSubmitting, signup } = useSignup({
   messages: {
     email: () => t('email.validation.email'),
     minimum: min => t('password1.validation.min', { min }),
@@ -26,7 +36,7 @@ const { email, password, isSubmitting, signup } = useSignup({
 })
 
 const schema = z.object({
-  email,
+  email: emailSchema,
   password,
   password2: z.string({
     error: issue => issue.input === undefined
@@ -41,7 +51,7 @@ const schema = z.object({
 type Schema = z.output<typeof schema>
 
 const state = reactive<Partial<Schema>>({
-  email: undefined,
+  email: props.email,
   password: undefined,
   password2: undefined,
 })
@@ -55,7 +65,7 @@ const onSubmit = (event: { data: Schema }) => signup(event.data)
          computed URL: the browser finds it in the server's HTML, so it can
          be the LCP at high priority (it was undiscoverable until JS ran). -->
     <div
-      v-if="isMobileOrTablet"
+      v-if="isMobileOrTablet && !embedded"
       class="absolute -top-px z-0 h-64 w-full overflow-hidden"
     >
       <NuxtImg
@@ -93,7 +103,10 @@ const onSubmit = (event: { data: Schema }) => signup(event.data)
               dark:md:bg-transparent
             "
           >
-            <div class="grid content-evenly items-center justify-center gap-1">
+            <div
+              v-if="!embedded"
+              class="grid content-evenly items-center justify-center gap-1"
+            >
               <!-- The platform's auth mark is SQUARE (1000x1000).
                    Feeding it through TenantLogo, whose default asset is
                    the 580x120 wordmark, letterboxed a wide image inside

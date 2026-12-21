@@ -5,10 +5,14 @@
  * (title, description, canonical, Open Graph).
  *
  * Shared by every drawing of the page (`Storefront/BlogCategory.vue` and
- * the tenants' own), so the requests, their keys and the SEO are decided
- * once. The document title's wording stays in each page's own messages:
- * `documentTitle` turns the category's name into it. Call it from a
- * body's `<script setup>`, before the first `await`.
+ * the tenants' own), so the requests, their keys, the SEO, the store's
+ * own text above and below the posts and the structured data
+ * (`CollectionPage`, the page's posts as an `ItemList`, the questions of
+ * that text) are decided once; each design adds the `BreadcrumbList` of
+ * the trail it draws. The document title's wording stays in each page's
+ * own messages: `documentTitle` turns the category's name into it, unless
+ * the store wrote the category's own SEO title. Call it from a body's
+ * `<script setup>`, before the first `await`.
  */
 export async function useBlogCategoryPage(options: {
   documentTitle: (name: string) => string
@@ -17,6 +21,9 @@ export async function useBlogCategoryPage(options: {
   const route = useRoute()
   const ogImageOf = useOgImage()
   const { declare, canonicalUrl } = useDocumentLocales()
+  const { sanitizeVisibleArticle } = useHtmlContent()
+  const localePath = useLocalePath()
+  const baseUrl = useSiteConfig().url
 
   const paginationType = PaginationTypeEnum.PAGE_NUMBER
   const categoryId = 'id' in route.params
@@ -86,8 +93,10 @@ export async function useBlogCategoryPage(options: {
   // tag at all — Google cannot fall back to generating a snippet, and
   // Ahrefs reports it as "Meta description tag missing or empty".
   // Omitting it lets the site-level description apply instead.
+  // The store's own SEO description wins over the category's description.
   const categoryDescription = computed(() => {
-    return extractTranslated(category?.value, 'description', locale.value)
+    return extractTranslated(category?.value, 'seoDescription', locale.value)
+      || extractTranslated(category?.value, 'description', locale.value)
       || undefined
   })
 
@@ -120,12 +129,15 @@ export async function useBlogCategoryPage(options: {
     `/blog/category/${category.value?.id}/${category.value?.slug}`,
   )
 
-  // A bare category name ("PC", "AI") is a 2-3 character title that tells
-  // a searcher nothing about the page. The name still drives the H1 and
-  // breadcrumb; only the document title gets the qualifier.
-  const categoryDocumentTitle = computed(() =>
-    categoryTitle.value ? options.documentTitle(categoryTitle.value) : '',
-  )
+  // The store's own SEO title when it wrote one. Otherwise the name with a
+  // qualifier: a bare category name ("PC", "AI") is a 2-3 character title
+  // that tells a searcher nothing about the page. The name still drives
+  // the H1 and breadcrumb; only the document title changes.
+  const categoryDocumentTitle = computed(() => {
+    const seoTitle = extractTranslated(category.value, 'seoTitle', locale.value)
+    if (seoTitle) return seoTitle
+    return categoryTitle.value ? options.documentTitle(categoryTitle.value) : ''
+  })
 
   useSeoMeta({
     title: () => categoryDocumentTitle.value,
@@ -144,11 +156,41 @@ export async function useBlogCategoryPage(options: {
     title: categoryDocumentTitle,
   })
 
+  // The store's own text above and below the posts, as the rich text it
+  // wrote (Django's detail read alone carries it, not the category lists).
+  const categoryIntro = computed(() =>
+    sanitizeVisibleArticle(extractTranslated(category.value, 'introText', locale.value)),
+  )
+  const categoryFooter = computed(() =>
+    sanitizeVisibleArticle(extractTranslated(category.value, 'footerText', locale.value)),
+  )
+
+  // A collection of posts, the ones on this page in order, each at its
+  // address in the page's language. Positions continue from the page's
+  // offset. `itemListElement` is object-typed, so the node is one computed
+  // (see useProductsPage).
+  useSchemaOrg([
+    defineWebPage({ '@type': 'CollectionPage' }),
+    defineItemList(computed(() => ({
+      name: categoryTitle.value,
+      itemListElement: (posts.value?.results ?? []).map((post, index) => ({
+        '@type': 'ListItem' as const,
+        'position': (page.value - 1) * pageSize.value + index + 1,
+        'url': `${baseUrl}${localePath({ path: blogPostPath(post.id, post.slug) })}`,
+        'name': extractTranslated(post, 'title', locale.value) ?? '',
+      })),
+    }))),
+  ])
+  useFaqSchema(`${categoryIntro.value}${categoryFooter.value}`)
+
   return {
+    canonicalUrl,
     categoryStatus,
     posts,
     postStatus,
     categoryTitle,
+    categoryIntro,
+    categoryFooter,
     totalPosts,
     pagination,
     ordering,

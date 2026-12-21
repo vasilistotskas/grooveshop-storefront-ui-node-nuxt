@@ -25,6 +25,7 @@ export function useHtmlContent() {
   const config = useRuntimeConfig()
   const tenantStore = useTenantStore()
   const externalLinksNewTab = useStorePreference('externalLinksNewTab')
+  const blogFaqFirstOpen = useStorePreference('blogFaqFirstOpen')
   const { $i18n } = useNuxtApp()
 
   /**
@@ -133,6 +134,7 @@ export function useHtmlContent() {
   const richHtml = (
     html: string | null | undefined,
     imageZoomLabel: RichHtmlOptions['imageZoomLabel'],
+    openFirstFaq = false,
   ): string => {
     return sanitizeRichHtml(html, {
       imageZoomLabel,
@@ -148,6 +150,7 @@ export function useHtmlContent() {
         tenantStore.assetsDomain,
         tenantStore.staticDomain,
       ],
+      openFirstFaq: openFirstFaq && blogFaqFirstOpen.value,
     })
   }
 
@@ -159,8 +162,25 @@ export function useHtmlContent() {
    * each unlinked image is a button that opens it large
    * (``app/plugins/article-image.client.ts``), by mouse or keyboard.
    */
-  const sanitizeArticle = (html: string | null | undefined): string => richHtml(html, alt =>
-    alt ? $i18n.t('a11y.enlarge_image_named', { alt }) : $i18n.t('a11y.enlarge_image'))
+  const sanitizeArticle = (
+    html: string | null | undefined,
+    options?: { openFirstFaq?: boolean },
+  ): string => richHtml(
+    html,
+    alt => alt ? $i18n.t('a11y.enlarge_image_named', { alt }) : $i18n.t('a11y.enlarge_image'),
+    Boolean(options?.openFirstFaq),
+  )
+
+  /**
+   * Rich text read as an article (`sanitizeArticle`), or '' when it
+   * draws nothing: an editor saves an emptied field as `<p></p>`, and a
+   * page must not draw an empty block for it. Judged on the text as stored,
+   * by Django's own rule (`has_visible_content`): the article turns a
+   * player into a button that names it only in its attributes, so a text
+   * that is a video alone would read as empty after it.
+   */
+  const sanitizeVisibleArticle = (html: string | null | undefined): string =>
+    hasVisibleContent(html) ? sanitizeArticle(html) : ''
 
   /**
    * Extract image sources from HTML for preloading
@@ -197,6 +217,7 @@ export function useHtmlContent() {
   return {
     sanitize,
     sanitizeArticle,
+    sanitizeVisibleArticle,
     transformImages,
     optimizedHtml,
     transformImagesFromDomains,
