@@ -3,8 +3,14 @@
  * order (by the uuid in the route; a missing one is a 404), whether the
  * shopper just came from checkout, the payment's confirmation (polled
  * while the provider's webhook is on its way), the cart cleared once per
- * order, the analytics pixels' purchase event, and a few of the store's
- * guides to read while the parcel travels.
+ * order, the analytics pixels' purchase event, a few of the store's
+ * guides to read while the parcel travels, and for a signed-out buyer on
+ * a store with accounts the offer to save their details in one.
+ *
+ * An order that belongs to an account (one whose address that account has
+ * verified, `order.guest_claim` in Django) no longer opens by its uuid
+ * signed out: Django answers 403 `order_access_denied`, and the page asks
+ * the shopper to sign in (`signInRequired`) instead of a 404.
  *
  * Shared by every drawing of the page (`Storefront/CheckoutSuccess.vue`
  * and the webside copy), so a fix to what the page does lands
@@ -41,6 +47,8 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
   // the first await: after one, the server has lost the injection context
   // Pinia needs, and a hook has no component instance to belong to.
   const blogEnabled = useStoreFeature('blog')
+  const customerAccounts = useStoreFeature('customerAccounts')
+  const { loggedIn } = useUserSession()
   const arrival = readCheckoutArrival()
   if (!arrival) {
     throw createError({ status: 404, statusText: 'Missing order UUID', fatal: true })
@@ -462,10 +470,22 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
 
   await orderRequest
 
+  // An account's order asked for signed out: the account that verified the
+  // order's address holds it now, and signing in opens it. Only where the
+  // store has accounts to sign in to, and never for a signed-in shopper,
+  // whom the sign-in page would turn away.
+  const signInRequired = !loggedIn.value && customerAccounts.value
+    && error.value?.statusCode === 403 && apiErrorBodyOf(error.value)?.code === 'order_access_denied'
+
+  // A signed-out buyer of a guest order may save their details in an
+  // account; a signed-in shopper is offered nothing new.
+  const offersAccount = computed(() => !loggedIn.value && customerAccounts.value && Boolean(order.value))
+
   // Fatal: this runs in the browser, where a non-fatal error leaves the page
   // empty instead of showing the error page. A guest's link past its time
-  // (`GUEST_ORDER_ACCESS_DAYS`) ends here too, answering 403.
-  if (!order.value || error.value) {
+  // (`GUEST_ORDER_ACCESS_DAYS`, 403 `guest_order_requires_uuid`) ends here
+  // too.
+  if (!signInRequired && (!order.value || error.value)) {
     throw createError({
       status: 404,
       message: t('error.page.not.found'),
@@ -490,5 +510,7 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     offersPayment,
     reloadOrder,
     recommendedPostsList,
+    signInRequired,
+    offersAccount,
   }
 }

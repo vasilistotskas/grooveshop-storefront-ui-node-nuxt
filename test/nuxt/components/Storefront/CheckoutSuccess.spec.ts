@@ -15,6 +15,25 @@ import { fixtureUuid, makeProduct } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import payNowSource from '~/components/Order/PayNow.vue?raw'
+import signInSource from '~/components/Checkout/SuccessSignIn.vue?raw'
+import { setTenantFeatures } from '~~/test/helpers/tenant'
+
+// Each design's sign-up form, lazy on the page: replaced by what the page
+// hands it (the sign-up itself is the form's own suite).
+vi.mock('~/components/Account/Signup/Form.vue', async () => {
+  const { defineComponent, h } = await import('vue')
+  return { default: defineComponent({
+    props: { email: { type: String, default: '' } },
+    setup: props => () => h('div', { 'data-signup': 'default', 'data-email': props.email }),
+  }) }
+})
+vi.mock('~/components/variants/webside/Account/Signup/Form.vue', async () => {
+  const { defineComponent, h } = await import('vue')
+  return { default: defineComponent({
+    props: { email: { type: String, default: '' }, embedded: { type: Boolean, default: false } },
+    setup: props => () => h('div', { 'data-signup': props.embedded ? 'webside embedded' : 'webside', 'data-email': props.email }),
+  }) }
+})
 
 /**
  * The order-confirmation page. Arriving from a payment provider it
@@ -687,9 +706,88 @@ describe.each([
     })
 
     it('shows the error page when a guest\'s link is past its time', async () => {
-      serveOrders(failWith(403))
+      setTenantFeatures({ customerAccounts: true })
+      serveOrders(failWith(403, { detail: 'This order link is not valid or has expired.', code: 'guest_order_requires_uuid' }))
 
       expect(await setupError()).toMatchObject({ status: 404, fatal: true })
+    })
+  })
+
+  // Django joins a guest's orders to the account that verifies their
+  // address; the uuid link then opens the order for that account only.
+  describe('an order an account holds now', () => {
+    const CLAIMED = { detail: 'You do not have permission to access this order.', code: 'order_access_denied' }
+    const signInTexts = componentTexts(signInSource, 'SuccessSignIn.vue')
+
+    beforeEach(() => {
+      session.loggedIn = false
+      setTenantFeatures({ customerAccounts: true })
+    })
+
+    afterEach(() => {
+      session.loggedIn = false
+    })
+
+    it('asks a signed-out shopper to sign in, back to this page', async () => {
+      serveOrders(failWith(403, CLAIMED))
+
+      const wrapper = await mount()
+
+      expect(wrapper.get('h1').text()).toBe(signInTexts.t('title'))
+      expect(wrapper.get('a[href^="/account/login"]').text()).toBe(signInTexts.t('sign_in'))
+    })
+
+    it('shows the error page to a signed-in shopper, whom the sign-in page turns away', async () => {
+      session.loggedIn = true
+      serveOrders(failWith(403, CLAIMED))
+
+      expect(await setupError()).toMatchObject({ status: 404, fatal: true })
+    })
+
+    it('shows the error page on a store without accounts, which has no sign-in', async () => {
+      setTenantFeatures({ customerAccounts: false })
+      serveOrders(failWith(403, CLAIMED))
+
+      expect(await setupError()).toMatchObject({ status: 404, fatal: true })
+    })
+  })
+
+  describe('saving the details in an account', () => {
+    const signup = (wrapper: Awaited<ReturnType<typeof mount>>) => vi.waitFor(() => {
+      const form = wrapper.get('[data-signup]')
+      return [form.attributes('data-signup'), form.attributes('data-email')]
+    })
+
+    beforeEach(() => {
+      session.loggedIn = false
+    })
+
+    afterEach(() => {
+      session.loggedIn = false
+    })
+
+    it('offers a signed-out buyer the design\'s sign-up form with the order\'s email', async () => {
+      setTenantFeatures({ customerAccounts: true })
+      serveOrders(order({ email: 'buyer@example.com' }))
+
+      const wrapper = await mount()
+
+      expect(await signup(wrapper)).toEqual([_tree === 'webside' ? 'webside embedded' : 'default', 'buyer@example.com'])
+    })
+
+    it.each([
+      ['a signed-in shopper', true, true],
+      ['a store without accounts', false, false],
+    ])('offers nothing new to %s', async (_who, signedIn, accounts) => {
+      session.loggedIn = signedIn
+      setTenantFeatures({ customerAccounts: accounts })
+      serveOrders(order())
+
+      const wrapper = await mount()
+      await flushPromises()
+
+      expect(wrapper.find('[data-signup]').exists()).toBe(false)
+      expect(wrapper.find('#success-account').exists()).toBe(false)
     })
 
     it('404s without a uuid in the route', async () => {

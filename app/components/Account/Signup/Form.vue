@@ -13,7 +13,14 @@ import * as z from 'zod'
  * which is what Django stores as the proof, and the subscription is
  * requested once the account exists — a failure there never undoes the
  * account.
+ *
+ * `email` starts the form with an address: the order's, where the
+ * thank-you page offers a guest an account.
  */
+const props = defineProps<{
+  email?: string
+}>()
+
 const authStore = useAuthStore()
 const { config, status } = storeToRefs(authStore)
 const { hasProviders } = useSocialProviders()
@@ -40,7 +47,7 @@ const schema = z.object({ email, password })
 type Schema = z.output<typeof schema>
 
 const state = reactive<Partial<Schema>>({
-  email: undefined,
+  email: props.email,
   password: undefined,
 })
 
