@@ -1016,10 +1016,20 @@ export type BlogCategoryDetail = {
     el?: {
       name?: string
       description?: string
+      introText?: string
+      footerText?: string
+      seoTitle?: string
+      seoDescription?: string
+      seoKeywords?: string
     }
     en?: {
       name?: string
       description?: string
+      introText?: string
+      footerText?: string
+      seoTitle?: string
+      seoDescription?: string
+      seoKeywords?: string
     }
   }
   slug: string
@@ -1108,10 +1118,20 @@ export type BlogCategoryWriteRequest = {
     el?: {
       name?: string
       description?: string
+      introText?: string
+      footerText?: string
+      seoTitle?: string
+      seoDescription?: string
+      seoKeywords?: string
     }
     en?: {
       name?: string
       description?: string
+      introText?: string
+      footerText?: string
+      seoTitle?: string
+      seoDescription?: string
+      seoKeywords?: string
     }
   }
   slug: string
@@ -1307,11 +1327,11 @@ export type BlogCommentWriteRequest = {
 
 export type BlogLikeResponse = {
   /**
-     * Πόσοι λογαριασμοί έχουν επισημάνει αυτό το άρθρο ή σχόλιο
+     * How many accounts have liked this post or comment
      */
   likesCount: number
   /**
-     * Αν ο τρέχων χρήστης έχει επισημάνει αυτό το άρθρο ή σχόλιο
+     * Whether the current user has liked this post or comment
      */
   userHasLiked: boolean
 }
@@ -1380,6 +1400,70 @@ export type BlogPost = {
 }
 
 /**
+ * A post's category: the detail's tree fields, the list's texts.
+ */
+export type BlogPostCategory = {
+  readonly id: number
+  translations: {
+    el?: {
+      name?: string
+      description?: string
+    }
+    en?: {
+      name?: string
+      description?: string
+    }
+  }
+  slug: string
+  /**
+     * Γονική κατηγορία
+     */
+  parent?: number | null
+  readonly level: number
+  /**
+     * Σειρά ταξινόμησης
+     */
+  readonly sortOrder: number | null
+  /**
+     * Return post count from annotation if available, otherwise query.
+     *
+     * Uses _post_count annotation from BlogCategoryManager.for_list().
+     */
+  readonly postCount: number
+  /**
+     * Return has_children from annotation if available, otherwise query.
+     *
+     * Uses _has_children annotation from BlogCategoryManager.for_list().
+     */
+  readonly hasChildren: boolean
+  readonly mainImagePath: string
+  readonly mainImageWidth: number | null
+  readonly mainImageHeight: number | null
+  /**
+     * Εικονίδιο
+     *
+     * Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του Page Builder.
+     */
+  readonly icon: string
+  /**
+     * Δημιουργήθηκε στις
+     */
+  readonly createdAt: string
+  /**
+     * Ενημερώθηκε στις
+     */
+  readonly updatedAt: string
+  readonly children: Array<BlogCategory>
+  readonly ancestors: Array<BlogCategory>
+  readonly siblingsCount: number
+  readonly descendantsCount: number
+  readonly recursivePostCount: number
+  readonly categoryPath: string
+  readonly treeId: number
+  readonly uuid: string
+}
+
+/**
  * Serializer that saves :class:`TranslatedFieldsField` automatically.
  */
 export type BlogPostDetail = {
@@ -1405,7 +1489,7 @@ export type BlogPostDetail = {
     }
   }
   author: BlogAuthorDetail
-  category: BlogCategoryDetail
+  category: BlogPostCategory
   readonly tags: Array<BlogTagDetail>
   /**
      * Προτεινόμενο
@@ -2706,6 +2790,10 @@ export type Cart = {
          * The value the route is reached at, for a meter; null for a units route or a promotion that waives shipping outright
          */
     threshold: number | null
+    /**
+         * How far the cart is along the chosen route, from 0 to 1 (1 once free)
+         */
+    progress: number
     /**
          * The country the carriers' thresholds were judged for: the store's first shipping country, the one checkout preselects, at the rates of its shipping zone covering the whole country, or of each region zone of a country served only in some regions (a cart knows no region; a region zone's own threshold applies once checkout prices the address)
          */
@@ -6753,10 +6841,20 @@ export type PatchedBlogCategoryWriteRequest = {
     el?: {
       name?: string
       description?: string
+      introText?: string
+      footerText?: string
+      seoTitle?: string
+      seoDescription?: string
+      seoKeywords?: string
     }
     en?: {
       name?: string
       description?: string
+      introText?: string
+      footerText?: string
+      seoTitle?: string
+      seoDescription?: string
+      seoKeywords?: string
     }
   }
   slug?: string
@@ -7009,10 +7107,12 @@ export type PatchedPayWayWriteRequest = {
     el?: {
       description?: string
       instructions?: string
+      confirmationNote?: string
     }
     en?: {
       description?: string
       instructions?: string
+      confirmationNote?: string
     }
   }
   /**
@@ -7499,10 +7599,12 @@ export type PayWay = {
     el?: {
       description?: string
       instructions?: string
+      confirmationNote?: string
     }
     en?: {
       description?: string
       instructions?: string
+      confirmationNote?: string
     }
   }
   readonly id: number
@@ -7589,10 +7691,12 @@ export type PayWayWriteRequest = {
     el?: {
       description?: string
       instructions?: string
+      confirmationNote?: string
     }
     en?: {
       description?: string
       instructions?: string
+      confirmationNote?: string
     }
   }
   /**
@@ -9370,7 +9474,7 @@ export type ProductShippingEstimate = {
      */
   price: number
   /**
-     * Νόμισμα των ``price`` και ``free_shipping_threshold``.
+     * Currency of ``price`` and ``freeShippingThreshold``.
      */
   currency: string
   /**
@@ -9381,6 +9485,14 @@ export type ProductShippingEstimate = {
      * Το χαμηλότερο υποσύνολο προϊόντων, μετά τις εκπτώσεις, από το οποίο μια μεταφορική που μπορεί να πάρει αυτό το προϊόν το αποστέλλει δωρεάν. Null όταν καμία δεν το κάνει ποτέ.
      */
   freeShippingThreshold: number | null
+  /**
+     * The latest day the cheapest delivery is expected, for an order placed now: its dispatch day (the store's dispatch cutoff, weekends and Greek public holidays) plus its rate's slowest business days. An estimate, not a promise. Null when that rate states no delivery days, or the store's dispatch cutoff cannot be read.
+     */
+  estimatedDelivery: string | null
+  /**
+     * The moment ``estimatedDelivery`` stops holding: the dispatch cutoff of its dispatch day, or the midnight ending that day when the store has none. An order placed from then on is dispatched on a later day, so a copy of this answer is not shown after it. Null exactly when ``estimatedDelivery`` is.
+     */
+  estimatedDeliveryValidUntil: string | null
 }
 
 /**
@@ -10566,7 +10678,7 @@ export type ShippingPolicyEntry = {
      */
   price: number
   /**
-     * Νόμισμα των ``price`` και ``free_shipping_threshold``.
+     * Currency of ``price`` and ``freeShippingThreshold``.
      */
   currency: string
   /**
@@ -11115,6 +11227,7 @@ export type StorePreferences = {
   readonly productAssurances: boolean
   readonly demoAccount: boolean
   readonly externalLinksNewTab: boolean
+  readonly blogFaqFirstOpen: boolean
 }
 
 /**
@@ -12611,10 +12724,20 @@ export type BlogCategoryDetailWritable = {
     el?: {
       name?: string
       description?: string
+      introText?: string
+      footerText?: string
+      seoTitle?: string
+      seoDescription?: string
+      seoKeywords?: string
     }
     en?: {
       name?: string
       description?: string
+      introText?: string
+      footerText?: string
+      seoTitle?: string
+      seoDescription?: string
+      seoKeywords?: string
     }
   }
   slug: string
@@ -12678,6 +12801,27 @@ export type BlogPostWritable = {
      * Δημοσιευμένο
      */
   isPublished?: boolean
+}
+
+/**
+ * A post's category: the detail's tree fields, the list's texts.
+ */
+export type BlogPostCategoryWritable = {
+  translations: {
+    el?: {
+      name?: string
+      description?: string
+    }
+    en?: {
+      name?: string
+      description?: string
+    }
+  }
+  slug: string
+  /**
+     * Γονική κατηγορία
+     */
+  parent?: number | null
 }
 
 /**
@@ -13453,9 +13597,9 @@ export type OrderCreateFromCartRequestWritable = {
      */
   acsStationBranch?: string
   /**
-     * Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που εμφανίστηκαν στον αγοραστή, η καθεμία μία φορά. Μια έκδοση που δεν ισχύει πλέον απορρίπτει την παραγγελία με 409 legal_document_changed. Προαιρετικό προς το παρόν· θα γίνει υποχρεωτικό.
+     * The version of each of the terms of use and the privacy policy the buyer was shown, each named once. A version that is no longer the one in force refuses the order with 409 legal_document_changed.
      */
-  legalDocuments?: Array<ShownLegalDocumentRequest>
+  legalDocuments: Array<ShownLegalDocumentRequest>
   /**
      * ID μεθόδου πληρωμής
      */
@@ -14340,10 +14484,12 @@ export type PayWayWritable = {
     el?: {
       description?: string
       instructions?: string
+      confirmationNote?: string
     }
     en?: {
       description?: string
       instructions?: string
+      confirmationNote?: string
     }
   }
   /**

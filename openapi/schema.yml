@@ -4496,8 +4496,8 @@ paths:
   /api/v1/blog/comment/{id}/like:
     put:
       operationId: likeBlogComment
-      description: Προσθέτει την επισήμανση του συνδεδεμένου λογαριασμού στο σχόλιο. Αν το σχόλιο έχει ήδη επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.
-      summary: Επισήμανση σχολίου
+      description: Adds the signed-in account's like to the comment. If the comment is already liked, the call succeeds and changes nothing.
+      summary: Like a comment
       parameters:
         - in: path
           name: id
@@ -4554,8 +4554,8 @@ paths:
           description: ''
     delete:
       operationId: unlikeBlogComment
-      description: Αφαιρεί την επισήμανση του συνδεδεμένου λογαριασμού από το σχόλιο. Αν το σχόλιο δεν έχει επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.
-      summary: Αναίρεση επισήμανσης σχολίου
+      description: Removes the signed-in account's like from the comment. If the comment is not liked, the call succeeds and changes nothing.
+      summary: Unlike a comment
       parameters:
         - in: path
           name: id
@@ -7155,8 +7155,8 @@ paths:
   /api/v1/blog/post/{id}/like:
     put:
       operationId: likeBlogPost
-      description: Προσθέτει την επισήμανση του συνδεδεμένου λογαριασμού στο άρθρο. Αν το άρθρο έχει ήδη επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.
-      summary: Επισήμανση άρθρου
+      description: Adds the signed-in account's like to the post. If the post is already liked, the call succeeds and changes nothing.
+      summary: Like a blog post
       parameters:
         - in: path
           name: id
@@ -7213,8 +7213,8 @@ paths:
           description: ''
     delete:
       operationId: unlikeBlogPost
-      description: Αφαιρεί την επισήμανση του συνδεδεμένου λογαριασμού από το άρθρο. Αν το άρθρο δεν έχει επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.
-      summary: Αναίρεση επισήμανσης άρθρου
+      description: Removes the signed-in account's like from the post. If the post is not liked, the call succeeds and changes nothing.
+      summary: Unlike a blog post
       parameters:
         - in: path
           name: id
@@ -31293,7 +31293,7 @@ paths:
   /api/v1/shipping/product/{product_id}:
     get:
       operationId: getProductShipping
-      description: 'The cheapest delivery checkout would charge a cart holding this product alone, to the store''s first shipping country: after the free-shipping threshold and the automatic promotions such a cart gets, leaving out every delivery that cannot carry the product (weight cap, parcel size). ``estimate`` is null when the store ships nowhere or no delivery can take the product. Returns 404 when the product does not exist or is not active.'
+      description: 'The cheapest delivery checkout would charge a cart holding this product alone, to the store''s first shipping country: after the free-shipping threshold and the automatic promotions such a cart gets, leaving out every delivery that cannot carry the product (weight cap, parcel size). ``estimate`` is null when the store ships nowhere or no delivery can take the product. Returns 404 when the product does not exist or is not active. ``estimatedDelivery`` is the day that delivery is expected by for an order placed now, which moves at the dispatch cutoff and at midnight: a copy of the answer is shown only before ``estimatedDeliveryValidUntil``, and ``Cache-Control: max-age`` never runs past it.'
       summary: What shipping one product costs
       parameters:
         - in: path
@@ -38397,12 +38397,32 @@ components:
                   type: string
                 description:
                   type: string
+                introText:
+                  type: string
+                footerText:
+                  type: string
+                seoTitle:
+                  type: string
+                seoDescription:
+                  type: string
+                seoKeywords:
+                  type: string
             en:
               type: object
               properties:
                 name:
                   type: string
                 description:
+                  type: string
+                introText:
+                  type: string
+                footerText:
+                  type: string
+                seoTitle:
+                  type: string
+                seoDescription:
+                  type: string
+                seoKeywords:
                   type: string
           additionalProperties: false
         slug:
@@ -38560,12 +38580,32 @@ components:
                   type: string
                 description:
                   type: string
+                introText:
+                  type: string
+                footerText:
+                  type: string
+                seoTitle:
+                  type: string
+                seoDescription:
+                  type: string
+                seoKeywords:
+                  type: string
             en:
               type: object
               properties:
                 name:
                   type: string
                 description:
+                  type: string
+                introText:
+                  type: string
+                footerText:
+                  type: string
+                seoTitle:
+                  type: string
+                seoDescription:
+                  type: string
+                seoKeywords:
                   type: string
           additionalProperties: false
         slug:
@@ -38900,10 +38940,10 @@ components:
       properties:
         likesCount:
           type: integer
-          description: Πόσοι λογαριασμοί έχουν επισημάνει αυτό το άρθρο ή σχόλιο
+          description: How many accounts have liked this post or comment
         userHasLiked:
           type: boolean
-          description: Αν ο τρέχων χρήστης έχει επισημάνει αυτό το άρθρο ή σχόλιο
+          description: Whether the current user has liked this post or comment
       required:
         - likesCount
         - userHasLiked
@@ -39023,6 +39063,138 @@ components:
         - updatedAt
         - uuid
         - viewCount
+    BlogPostCategory:
+      type: object
+      description: 'A post''s category: the detail''s tree fields, the list''s texts.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        translations:
+          type: object
+          properties:
+            el:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+            en:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+          additionalProperties: false
+        slug:
+          type: string
+          maxLength: 255
+          pattern: ^[-a-zA-Z0-9_]+$
+        parent:
+          type: integer
+          nullable: true
+          title: Γονική κατηγορία
+        level:
+          type: integer
+          readOnly: true
+        sortOrder:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Σειρά ταξινόμησης
+        postCount:
+          type: integer
+          description: |-
+            Return post count from annotation if available, otherwise query.
+
+            Uses _post_count annotation from BlogCategoryManager.for_list().
+          readOnly: true
+        hasChildren:
+          type: boolean
+          description: |-
+            Return has_children from annotation if available, otherwise query.
+
+            Uses _has_children annotation from BlogCategoryManager.for_list().
+          readOnly: true
+        mainImagePath:
+          type: string
+          readOnly: true
+        mainImageWidth:
+          type: integer
+          readOnly: true
+          nullable: true
+        mainImageHeight:
+          type: integer
+          readOnly: true
+          nullable: true
+        icon:
+          type: string
+          readOnly: true
+          title: Εικονίδιο
+          description: Το εικονίδιο της κατηγορίας, ένα από τα εικονίδια του Page Builder.
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Δημιουργήθηκε στις
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Ενημερώθηκε στις
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlogCategory'
+          readOnly: true
+        ancestors:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlogCategory'
+          readOnly: true
+        siblingsCount:
+          type: integer
+          readOnly: true
+        descendantsCount:
+          type: integer
+          readOnly: true
+        recursivePostCount:
+          type: integer
+          readOnly: true
+        categoryPath:
+          type: string
+          readOnly: true
+        treeId:
+          type: integer
+          readOnly: true
+        uuid:
+          type: string
+          format: uuid
+          readOnly: true
+      required:
+        - ancestors
+        - categoryPath
+        - children
+        - createdAt
+        - descendantsCount
+        - hasChildren
+        - icon
+        - id
+        - level
+        - mainImageHeight
+        - mainImagePath
+        - mainImageWidth
+        - postCount
+        - recursivePostCount
+        - siblingsCount
+        - slug
+        - sortOrder
+        - translations
+        - treeId
+        - updatedAt
+        - uuid
     BlogPostDetail:
       type: object
       description: Serializer that saves :class:`TranslatedFieldsField` automatically.
@@ -39078,7 +39250,7 @@ components:
           readOnly: true
         category:
           allOf:
-            - $ref: '#/components/schemas/BlogCategoryDetail'
+            - $ref: '#/components/schemas/BlogPostCategory'
           readOnly: true
         tags:
           type: array
@@ -41067,6 +41239,11 @@ components:
               type: number
               nullable: true
               description: The value the route is reached at, for a meter; null for a units route or a promotion that waives shipping outright
+            progress:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: How far the cart is along the chosen route, from 0 to 1 (1 once free)
             countryCode:
               type: string
               nullable: true
@@ -41077,6 +41254,7 @@ components:
             - remainingAmount
             - remainingQuantity
             - threshold
+            - progress
             - countryCode
           readOnly: true
           description: 'Πόσο απέχει αυτό το καλάθι από τα δωρεάν μεταφορικά, με τον φθηνότερο δρόμο: το όριο δωρεάν μεταφορικών μιας μεταφορικής ή μια προσφορά δωρεάν μεταφορικών, κρινόμενο με τους κανόνες με τους οποίους το checkout τιμολογεί τα μεταφορικά. Το ένα ποσό που δείχνεται για τα δωρεάν μεταφορικά· οι εγγραφές του promotionNearMiss με freeShipping είναι δρόμοι που έχει ήδη σταθμίσει. Null όταν το καλάθι δεν έχει κανέναν δρόμο προς δωρεάν μεταφορικά.'
@@ -45119,7 +45297,7 @@ components:
           items:
             $ref: '#/components/schemas/ShownLegalDocumentRequest'
           writeOnly: true
-          description: Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που εμφανίστηκαν στον αγοραστή, η καθεμία μία φορά. Μια έκδοση που δεν ισχύει πλέον απορρίπτει την παραγγελία με 409 legal_document_changed. Προαιρετικό προς το παρόν· θα γίνει υποχρεωτικό.
+          description: The version of each of the terms of use and the privacy policy the buyer was shown, each named once. A version that is no longer the one in force refuses the order with 409 legal_document_changed.
         payWayId:
           type: integer
           description: ID μεθόδου πληρωμής
@@ -45330,6 +45508,7 @@ components:
         - expectedTotal
         - firstName
         - lastName
+        - legalDocuments
         - payWayId
         - phone
         - termsAccepted
@@ -48268,12 +48447,32 @@ components:
                   type: string
                 description:
                   type: string
+                introText:
+                  type: string
+                footerText:
+                  type: string
+                seoTitle:
+                  type: string
+                seoDescription:
+                  type: string
+                seoKeywords:
+                  type: string
             en:
               type: object
               properties:
                 name:
                   type: string
                 description:
+                  type: string
+                introText:
+                  type: string
+                footerText:
+                  type: string
+                seoTitle:
+                  type: string
+                seoDescription:
+                  type: string
+                seoKeywords:
                   type: string
           additionalProperties: false
         slug:
@@ -48609,12 +48808,16 @@ components:
                   type: string
                 instructions:
                   type: string
+                confirmationNote:
+                  type: string
             en:
               type: object
               properties:
                 description:
                   type: string
                 instructions:
+                  type: string
+                confirmationNote:
                   type: string
           additionalProperties: false
         key:
@@ -49259,12 +49462,16 @@ components:
                   type: string
                 instructions:
                   type: string
+                confirmationNote:
+                  type: string
             en:
               type: object
               properties:
                 description:
                   type: string
                 instructions:
+                  type: string
+                confirmationNote:
                   type: string
           additionalProperties: false
         id:
@@ -49401,12 +49608,16 @@ components:
                   type: string
                 instructions:
                   type: string
+                confirmationNote:
+                  type: string
             en:
               type: object
               properties:
                 description:
                   type: string
                 instructions:
+                  type: string
+                confirmationNote:
                   type: string
           additionalProperties: false
         key:
@@ -52842,7 +53053,7 @@ components:
           description: Η φθηνότερη αποστολή που θα χρέωνε η ολοκλήρωση αγοράς σε ένα καλάθι μόνο με αυτό το προϊόν, μετά το όριο δωρεάν αποστολής και τις προωθήσεις δωρεάν αποστολής.
         currency:
           type: string
-          description: Νόμισμα των ``price`` και ``free_shipping_threshold``.
+          description: Currency of ``price`` and ``freeShippingThreshold``.
           maxLength: 3
         free:
           type: boolean
@@ -52856,9 +53067,21 @@ components:
           exclusiveMinimum: true
           nullable: true
           description: Το χαμηλότερο υποσύνολο προϊόντων, μετά τις εκπτώσεις, από το οποίο μια μεταφορική που μπορεί να πάρει αυτό το προϊόν το αποστέλλει δωρεάν. Null όταν καμία δεν το κάνει ποτέ.
+        estimatedDelivery:
+          type: string
+          format: date
+          nullable: true
+          description: 'The latest day the cheapest delivery is expected, for an order placed now: its dispatch day (the store''s dispatch cutoff, weekends and Greek public holidays) plus its rate''s slowest business days. An estimate, not a promise. Null when that rate states no delivery days, or the store''s dispatch cutoff cannot be read.'
+        estimatedDeliveryValidUntil:
+          type: string
+          format: date-time
+          nullable: true
+          description: 'The moment ``estimatedDelivery`` stops holding: the dispatch cutoff of its dispatch day, or the midnight ending that day when the store has none. An order placed from then on is dispatched on a later day, so a copy of this answer is not shown after it. Null exactly when ``estimatedDelivery`` is.'
       required:
         - countryCode
         - currency
+        - estimatedDelivery
+        - estimatedDeliveryValidUntil
         - free
         - freeShippingThreshold
         - price
@@ -54874,7 +55097,7 @@ components:
           description: Η ίδια η τιμή αποστολής για αυτόν τον συνδυασμό (πάροχος, ζώνη, τρόπος αποστολής), πριν το όριο δωρεάν αποστολής ή μια ζωντανή τιμή του courier αλλάξει όσα πληρώνει ένα συγκεκριμένο καλάθι.
         currency:
           type: string
-          description: Νόμισμα των ``price`` και ``free_shipping_threshold``.
+          description: Currency of ``price`` and ``freeShippingThreshold``.
           maxLength: 3
         freeShippingThreshold:
           type: number
@@ -56118,7 +56341,11 @@ components:
         externalLinksNewTab:
           type: boolean
           readOnly: true
+        blogFaqFirstOpen:
+          type: boolean
+          readOnly: true
       required:
+        - blogFaqFirstOpen
         - cartDrawerSuggestions
         - demoAccount
         - externalLinksNewTab
