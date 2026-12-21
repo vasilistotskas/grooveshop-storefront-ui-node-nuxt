@@ -35,6 +35,7 @@ const props = defineProps<{
 const { t, locale } = useStoreI18n('components/PageSection/BlogPostsFeature')
 const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
+const coverPosition = useBlogCoverPosition()
 
 const items = computed(() => props.posts.map(post => ({
   id: post.id,
@@ -138,7 +139,7 @@ const items = computed(() => props.posts.map(post => ({
                 :width="480"
                 :height="300"
                 fit="cover"
-                :modifiers="{ position: 'attention' }"
+                :modifiers="{ position: coverPosition }"
                 densities="x1 x2"
                 sizes="xs:88px lg:300px"
                 loading="lazy"

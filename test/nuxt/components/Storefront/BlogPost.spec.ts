@@ -216,6 +216,42 @@ describe.each([
 })
 
 /**
+ * The post's cover, in every design, is cut where the store's crop
+ * position says (`useBlogCoverPosition`).
+ */
+describe.each([
+  ['default', BlogPost],
+  ['webside', WebsideBlogPost],
+  ['ekfyseosfyteias', FyteiaBlogPost],
+])('BlogPost cover crop (%s tree)', (_tree, Component) => {
+  beforeEach(() => {
+    clearNuxtData()
+    clearCursorState()
+    setTenantFeatures({ blog: true, blogComments: true })
+    api.routes({
+      '/api/blog/posts/7': { ...POST, mainImagePath: 'media/uploads/blog/spring.png' },
+      '/api/blog/categories/2': POST.category,
+      '/api/*': { count: 0, next: null, previous: null, results: [] },
+    })
+  })
+
+  it.each([
+    ['the store\'s choice', 'entropy', 'entropy'],
+    ['attention for a store that chose nothing', undefined, 'attention'],
+  ] as const)('draws every cut at %s', async (_case, chosen, written) => {
+    setTenant({ blogEnabled: true, blogCoverCropPosition: chosen })
+
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
+    await flushPromises()
+
+    // Every rendition URL of the cover in the drawing: `src` and `srcset`.
+    const cuts = wrapper.html().match(/spring\.png\/\d+\/\d+\/cover\/[a-z]+\//g) ?? []
+    expect(new Set(cuts.map(cut => cut.split('/').at(-2)))).toEqual(new Set([written]))
+    wrapper.unmount()
+  })
+})
+
+/**
  * An inline image is requested no wider than the column the page shows
  * it in: each tree's own article column, never the page frame. A 1440px
  * request on webside's 672px column cost every visitor twice the pixels

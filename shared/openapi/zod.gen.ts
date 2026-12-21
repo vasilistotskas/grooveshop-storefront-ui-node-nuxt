@@ -498,6 +498,17 @@ export const zBlogCommentWriteRequest = z.object({
   parent: z.int().nullish(),
 })
 
+/**
+ * * `attention` - attention
+ * * `centre` - centre
+ * * `entropy` - entropy
+ */
+export const zBlogCoverCropPositionEnum = z.enum([
+  'attention',
+  'centre',
+  'entropy',
+])
+
 export const zBlogLikeResponse = z.object({
   likesCount: z.int(),
   userHasLiked: z.boolean(),
@@ -6323,6 +6334,7 @@ export const zTenantConfig = z.object({
   staticDomain: z.string().readonly(),
   features: zStoreFeatures,
   preferences: zStorePreferences,
+  blogCoverCropPosition: zBlogCoverCropPositionEnum.optional(),
   loyaltyEnabled: z.boolean().readonly(),
   blogEnabled: z.boolean().readonly(),
   promotionsEnabled: z.boolean().readonly(),
@@ -9750,6 +9762,7 @@ export const zTenantConfigWritable = z.object({
   pinterestDomainVerify: z.string().optional(),
   availableLocales: z.array(z.string()).optional(),
   shippingCarriers: z.array(z.unknown()).optional(),
+  blogCoverCropPosition: zBlogCoverCropPositionEnum.optional(),
   recommendationsEnabled: z.boolean().optional(),
   codeResendCooldownSeconds: z.int().optional(),
   openaiPixelId: z.string().optional(),

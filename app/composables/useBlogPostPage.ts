@@ -26,6 +26,7 @@ export async function useBlogPostPage(options: {
   const siteConfig = useSiteConfig()
   const img = useMediaStreamImage()
   const ogImageOf = useOgImage()
+  const coverPosition = useBlogCoverPosition()
   // Before the first await, like every composable here: it reads a Pinia
   // store, and after an await the server has lost the injection context
   // Pinia needs. Called below it, the post page answered 500 ("reading
@@ -202,7 +203,7 @@ export async function useBlogPostPage(options: {
     width: blogPost.value?.mainImageWidth,
     height: blogPost.value?.mainImageHeight,
   }))
-  const ogImage = computed(() => ogImageOf(coverPath.value, coverSize.value, BLOG_COVER_CROP_POSITION))
+  const ogImage = computed(() => ogImageOf(coverPath.value, coverSize.value, coverPosition.value))
   const coverImageId = (size: { width: number, height: number }) =>
     `${canonicalUrl.value}#/schema/image/cover-${size.width}x${size.height}`
   const [PRIMARY_IMAGE_SIZE] = ARTICLE_IMAGE_SIZES
@@ -215,7 +216,7 @@ export async function useBlogPostPage(options: {
           'url': img(path, {
             ...size,
             fit: 'cover',
-            position: BLOG_COVER_CROP_POSITION,
+            position: coverPosition.value,
             format: 'png',
           }, {
             provider: 'mediaStream',
