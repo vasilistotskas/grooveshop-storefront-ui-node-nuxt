@@ -4,8 +4,16 @@ export interface ProductAssuranceRow {
   kind: 'delivery' | 'payment' | 'returns'
   icon: string
   text: string
+  /**
+   * The date the order is expected, worded as an estimate, under the row's
+   * text when that text says something else (the delivery days). Without a
+   * second line to sit under, the estimate is the text itself.
+   */
+  estimate?: string
   /** The line under the text, when the row has one. */
   note?: string
+  /** The ways to pay, one mark each: the payment row's own list. */
+  marks?: PayWayMark[]
   to?: RouteLocationRaw
 }
 
@@ -22,6 +30,11 @@ export interface ProductAssuranceRow {
  * return window), so a store never promises what it has not said. The whole
  * box is the store's `productAssurances` preference, and needs the cart: a
  * browse-only store promises no delivery.
+ *
+ * The delivery row also states the day the order is expected when Django
+ * has one (`estimate.estimatedDelivery`, null when the cheapest rate states
+ * no days): "Estimated delivery by Thu 17/12", an estimate and never a
+ * promise. The date is Django's; this only prints it.
  *
  * The delivery row also says what shipping THIS product costs
  * (`GET /api/shipping/product/<id>`, Django's price of a cart holding it
@@ -52,9 +65,14 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
   const cartHasProgress = computed(() => Boolean(cart.value?.freeShippingProgress))
 
   const cartEnabled = useStoreFeature('cart')
+  // The clock, the mounted flag and the scope of the watcher below are all
+  // made before the first `await`, while the component instance is current.
+  const now = useNow({ scheduler: update => useIntervalFn(update, 60_000) })
+  const mounted = useMounted()
+  const scope = getCurrentScope()
   // Both start before either is awaited: a composable keeps its Nuxt context
   // only until its first `await`.
-  const [facts, { data: shipping }] = await Promise.all([
+  const [facts, { data: shipping, refresh }] = await Promise.all([
     useStoreAssuranceFacts(),
     useApi(() => `/api/shipping/product/${toValue(productId)}`, {
       key: () => `shipping:product:${toValue(productId)}`,
@@ -62,6 +80,21 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
       enabled: cartEnabled,
     }),
   ])
+
+  /** The answer's date is past its validity: judged on the client after mount only. */
+  const estimateExpired = computed(() => {
+    const validUntil = shipping.value?.estimate?.estimatedDeliveryValidUntil
+    return mounted.value && !!validUntil && now.value.getTime() >= new Date(validUntil).getTime()
+  })
+
+  // Once per expiry: the watcher fires when the date turns past, and a fresh
+  // answer that is itself still past (a copy the route cache holds) leaves
+  // `estimateExpired` true, so it does not ask again in a loop.
+  scope?.run(() => {
+    watch(estimateExpired, (expired) => {
+      if (expired) void refresh()
+    })
+  })
 
   /** What shipping this product costs, in a line. */
   const shippingLine = computed(() => {
@@ -79,11 +112,22 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
         })
   })
 
+  /** The day the order is expected, worded as an estimate; none when Django has none. */
+  const estimateLine = computed(() => {
+    const date = shipping.value?.estimate?.estimatedDelivery
+    return date && !estimateExpired.value
+      ? $i18n.t('product_assurances.delivery_estimate', { date: formatDeliveryDate(date, $i18n.locale.value) })
+      : undefined
+  })
+
   const delivery = computed<ProductAssuranceRow | null>(() => {
     const days = facts.value?.deliveryDays
     const shipping = shippingLine.value
+    const estimate = estimateLine.value
     if (!days) {
-      return shipping === undefined ? null : { kind: 'delivery', icon: 'i-lucide-truck', text: shipping }
+      const text = estimate ?? shipping
+      if (text === undefined) return null
+      return { kind: 'delivery', icon: 'i-lucide-truck', text, note: estimate === undefined ? undefined : shipping }
     }
 
     const { min, max } = days
@@ -96,12 +140,14 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
       : min === max
         ? $i18n.t('product_assurances.delivery_days', { count: min }, min)
         : $i18n.t('product_assurances.delivery_range', { min, max })
-    return { kind: 'delivery', icon: 'i-lucide-truck', text, note: shipping }
+    return { kind: 'delivery', icon: 'i-lucide-truck', text, estimate, note: shipping }
   })
 
   const payment = computed<ProductAssuranceRow | null>(() => {
-    const phrase = facts.value?.payment
-    return phrase ? { kind: 'payment', icon: 'i-lucide-credit-card', text: phrase } : null
+    const marks = facts.value?.payWayMarks
+    return marks?.length
+      ? { kind: 'payment', icon: 'i-lucide-credit-card', text: $i18n.t('product_assurances.payment_secure'), marks }
+      : null
   })
 
   const returns = computed<ProductAssuranceRow | null>(() => {

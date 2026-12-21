@@ -45,13 +45,6 @@ const reviewHeadingId = useId()
 
 const CARD_BRANDS = ['VISA', 'MC', 'AMEX']
 
-const SETTLEMENT_ICONS = {
-  online: 'i-lucide-credit-card',
-  courier_cash: 'i-lucide-banknote',
-  carrier_terminal: 'i-lucide-package',
-  offline_transfer: 'i-lucide-landmark',
-} as const satisfies Record<SettlementEnum, string>
-
 // The selected card takes the accent: a ring and the soft accent tint.
 const PAY_WAY_UI = {
   fieldset: 'flex flex-col gap-3',

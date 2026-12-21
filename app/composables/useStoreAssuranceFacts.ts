@@ -1,5 +1,16 @@
 import type { RouteLocationRaw } from 'vue-router'
 
+/** One way to pay as the shopper sees it: its name, and the picture or the icon that marks it. */
+export interface PayWayMark {
+  /** The pay way's `PayWayEnum` key; one mark per key. */
+  key: string
+  name: string
+  /** The pay way's own picture, when the store uploaded one. */
+  image: string | null
+  /** What marks it without a picture, from how it settles. */
+  icon: string
+}
+
 /** What the store has said about buying from it, each fact `null` when it has not said it. */
 export interface StoreAssuranceFacts {
   /**
@@ -27,6 +38,8 @@ export interface StoreAssuranceFacts {
   payment: string | null
   /** The same ways to pay one by one, each capitalised ("Card", "Cash on delivery"). */
   paymentWays: string[]
+  /** The active pay ways one by one, as marks: a way listed once however many processors take it. */
+  payWayMarks: PayWayMark[]
   /** The carriers the store ships with, by name, cheapest first. */
   carriers: string[]
   /** How many days the shopper has to send it back. */
@@ -65,6 +78,7 @@ const SETTLEMENT_LABEL: Record<SettlementEnum, PaymentLabel> = {
 export async function useStoreAssuranceFacts() {
   const { $i18n } = useNuxtApp()
   const localePath = useLocalePath()
+  const { getPaymentMethodName } = usePaymentMethod()
   const cartEnabled = useStoreFeature('cart')
 
   if (!cartEnabled.value) {
@@ -149,6 +163,27 @@ export async function useStoreAssuranceFacts() {
       .map(part => $i18n.t(`product_assurances.payment_${part}`))
   })
 
+  /**
+   * The active pay ways as the footer names them (`getPaymentMethodName` of
+   * the key), each key once: two pay ways can share one (card payments
+   * through two processors), and the shopper is told how they can pay, not
+   * by whom. A way without a settlement is drawn as checkout draws it, as
+   * an online one.
+   */
+  const payWayMarks = computed<PayWayMark[]>(() => {
+    const marks = new Map<string, PayWayMark>()
+    for (const payWay of payWays.data.value?.results ?? []) {
+      if (!payWay.key || marks.has(payWay.key)) continue
+      marks.set(payWay.key, {
+        key: payWay.key,
+        name: getPaymentMethodName(payWay.key),
+        image: payWay.mainImagePath || null,
+        icon: SETTLEMENT_ICONS[payWay.settlement ?? 'online'],
+      })
+    }
+    return [...marks.values()]
+  })
+
   const capitalised = (text: string) => {
     const locale = $i18n.locale.value
     return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1)
@@ -175,6 +210,7 @@ export async function useStoreAssuranceFacts() {
     carrierPrices: carrierPrices.value,
     payment: payment.value,
     paymentWays: paymentParts.value.map(capitalised),
+    payWayMarks: payWayMarks.value,
     carriers: carriers.value,
     returnDays: returnWindowDays(values.value?.returnWindowDays),
     returnPolicy: published.value.has(LEGAL_ROUTE_SLUGS['return-policy'])

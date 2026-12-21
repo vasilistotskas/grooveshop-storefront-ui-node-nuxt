@@ -1,5 +1,5 @@
 import { nextTick } from 'vue'
-import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest'
 import type { ProductAttribute, PublicValues } from '~~/shared/openapi/types.gen'
 import { mountSuspended, mockComponent, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
@@ -11,6 +11,7 @@ import PriorPrice from '~/components/Product/PriorPrice.vue'
 import { makeProduct, makeProductReview } from '~~/test/fixtures/product'
 import { makeRegion, makeShippingPolicyRow } from '~~/test/fixtures/shippingPolicy'
 import { makePublicValues } from '~~/test/fixtures/publicValues'
+import { makePayWay } from '~~/test/fixtures/payWay'
 import { makeCategory } from '~~/test/fixtures/productFilters'
 import { setTenant, setTenantFeatures, setTenantPreferences } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
@@ -1151,8 +1152,8 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail p
       '/api/products/123/*': empty,
       '/api/shipping/policy': policy,
       '/api/shipping/free-shipping-info': { providers: [], minThreshold: 40, maxThreshold: 40, currency: 'EUR', countryCode: 'GR' },
-      '/api/shipping/product/123': { estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false, freeShippingThreshold: 39.9 } },
-      '/api/pay-way': { ...empty, results: [{ settlement: 'online' }, { settlement: 'courier_cash' }] },
+      '/api/shipping/product/123': { estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false, freeShippingThreshold: 39.9, estimatedDelivery: '2026-12-17', estimatedDeliveryValidUntil: '2026-12-14T14:00:00+02:00' } },
+      '/api/pay-way': { ...empty, results: [makePayWay({ id: 1, key: 'CREDIT_CARD', providerCode: 'stripe', settlement: 'online' }), makePayWay({ id: 2 })] },
       '/api/settings/public': { settings: {}, values: makePublicValues({ returnWindowDays: 14 }) },
       '/api/*': empty,
     })
@@ -1160,6 +1161,13 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail p
 
   beforeEach(() => {
     setTenant()
+    // The date holds until 14:00 Athens time on the 14th: pin the clock before it.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-14T10:00:00Z'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('states delivery, payment and returns under the buy button', async () => {
@@ -1171,7 +1179,10 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail p
     const box = wrapper.get('ul[aria-label]')
     expect(box.text()).toContain('Παράδοση σε 1–3 εργάσιμες ημέρες')
     expect(box.text()).toContain('Μεταφορικά από 1,99\u00A0€ · δωρεάν άνω των 39,90\u00A0€')
-    expect(box.text()).toContain('Κάρτα ή αντικαταβολή')
+    expect(box.text()).toContain('Εκτιμώμενη παράδοση έως Πέμ 17/12')
+    expect(box.text()).toContain('Ασφαλής πληρωμή')
+    expect(box.text()).toContain('Πληρωμή με Κάρτα')
+    expect(box.text()).toContain('Αντικαταβολή')
     expect(box.text()).toContain('Επιστροφή εντός 14 ημερών')
     wrapper.unmount()
   })
