@@ -35,6 +35,9 @@ const {
   offersPayment,
   reloadOrder,
   recommendedPostsList,
+  signInRequired,
+  offersAccount,
+  confirmationNote,
 } = await useCheckoutSuccess({ guideCount: 3 })
 
 /**
@@ -235,6 +238,11 @@ async function openInvoice() {
           @closed="() => { reloadOrder() }"
         />
 
+        <CheckoutPayWayNote
+          v-if="confirmationNote"
+          :html="confirmationNote"
+        />
+
         <div
           class="
             grid gap-8
@@ -381,6 +389,14 @@ async function openInvoice() {
             size="lg"
           />
         </div>
+
+        <CheckoutSuccessAccount
+          v-if="offersAccount"
+          :email="order.email"
+          class="border-t border-default pt-8"
+        >
+          <LazyAccountSignupForm :email="order.email" />
+        </CheckoutSuccessAccount>
       </div>
     </UContainer>
 
@@ -421,6 +437,16 @@ async function openInvoice() {
       </UContainer>
     </section>
   </div>
+  <UContainer
+    v-else-if="signInRequired"
+    data-clarity-mask="true"
+    class="
+      py-8
+      lg:py-12
+    "
+  >
+    <CheckoutSuccessSignIn />
+  </UContainer>
 </template>
 
 <i18n lang="yaml">

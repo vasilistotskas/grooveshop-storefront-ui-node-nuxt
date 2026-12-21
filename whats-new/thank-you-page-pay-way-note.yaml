@@ -1,0 +1,13 @@
+kind: new
+area: settings
+audience: admin
+feature: cart
+guide: /admin/settings/payment-methods
+requires:
+- grooveshop-django-api#1177
+el:
+  title: Σημείωση επιβεβαίωσης για κάθε μέθοδο πληρωμής
+  body: Κάθε μέθοδος πληρωμής έχει πεδίο «Σημείωση επιβεβαίωσης», δίπλα στις Οδηγίες πληρωμής. Ο πελάτης τη βλέπει μετά την παραγγελία, στο email επιβεβαίωσης και στη σελίδα ευχαριστίας, όποια κι αν είναι η κατάσταση της πληρωμής. Αν μείνει κενή, δεν εμφανίζεται τίποτα.
+en:
+  title: A confirmation note for every payment method
+  body: Each payment method has a Confirmation Note field, next to the Payment Instructions. The customer sees it after the order, in the order confirmation email and on the thank-you page, whatever the payment state. Left empty, nothing shows.

@@ -9,11 +9,18 @@ import * as z from 'zod'
  * One password field, not two: the field reveals what was typed, and a
  * second box only doubled the chance of a typo the first one would have
  * shown. The newsletter box is offered when the store can honour it
- * (`useSignupNewsletterOptIn`); its label is the store's consent sentence,
+ * (`useNewsletterOptIn`); its label is the store's consent sentence,
  * which is what Django stores as the proof, and the subscription is
  * requested once the account exists — a failure there never undoes the
  * account.
+ *
+ * `email` starts the form with an address: the order's, where the
+ * thank-you page offers a guest an account.
  */
+const props = defineProps<{
+  email?: string
+}>()
+
 const authStore = useAuthStore()
 const { config, status } = storeToRefs(authStore)
 const { hasProviders } = useSocialProviders()
@@ -23,11 +30,11 @@ const localePath = useLocalePath()
 // Links between auth pages keep the destination the shopper came with.
 const { authLink } = useAuthLinks()
 
-const newsletter = await useSignupNewsletterOptIn({ source: 'signup', failureTitle: () => t('newsletter_failed') })
+const newsletter = await useNewsletterOptIn({ source: 'signup', failureTitle: () => t('newsletter_failed') })
 
 const acceptedTerms = ref(false)
 
-const { email, password, isSubmitting, signup } = useSignup({
+const { email: emailSchema, password, isSubmitting, signup } = useSignup({
   messages: {
     email: () => t('validation.email.valid'),
     minimum: min => t('validation.min', { min }),
@@ -35,12 +42,12 @@ const { email, password, isSubmitting, signup } = useSignup({
   onCreated: newsletter.subscribeIfAsked,
 })
 
-const schema = z.object({ email, password })
+const schema = z.object({ email: emailSchema, password })
 
 type Schema = z.output<typeof schema>
 
 const state = reactive<Partial<Schema>>({
-  email: undefined,
+  email: props.email,
   password: undefined,
 })
 

@@ -76,7 +76,9 @@ describe.each(trees(LoginForm, WebsideLoginForm))('$tree Account/Login/Form', ({
     const toSignup = login.get('a[href^="/account/signup"]').attributes('href')!
     expect(toSignup).toBe('/account/signup?next=/cart')
 
-    const signup = await mountSuspended(tree === 'default' ? SignupForm : WebsideSignupForm, { route: toSignup })
+    const signup = tree === 'default'
+      ? await mountSuspended(SignupForm, { route: toSignup })
+      : await mountSuspended(WebsideSignupForm, { route: toSignup })
 
     expect(signup.get('a[href^="/account/login"]').attributes('href')).toBe('/account/login?next=/cart')
   })

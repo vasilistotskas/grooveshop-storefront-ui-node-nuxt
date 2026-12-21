@@ -6,7 +6,8 @@ import { failWith } from '~~/test/helpers/api'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { setAnalyticsConsent } from '~~/test/helpers/consent'
 
-const { gtag } = vi.hoisted(() => ({ gtag: vi.fn() }))
+const { gtag, toastAdd } = vi.hoisted(() => ({ gtag: vi.fn(), toastAdd: vi.fn() }))
+mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 mockNuxtImport('useGoogleTag', () => () => ({ gaId: 'G-TEST123456', gtag }))
 beforeEach(() => setAnalyticsConsent(true))
 
@@ -201,18 +202,18 @@ describe('useNewsletterSignup', () => {
   })
 })
 
-describe('useSignupNewsletterOptIn', () => {
+describe('useNewsletterOptIn', () => {
   beforeEach(() => {
     setTenant()
     setTenantFeatures({ newsletter: true })
   })
 
-  it('reads the default newsletter and subscribes to it, naming no topic', async () => {
+  it.each(['signup', 'checkout'] as const)('reads the default newsletter and subscribes to it from %s, naming no topic', async (source) => {
     api.routes({ [NEWSLETTER_URL]: { detail: 'Thank you.', status: 'pending_confirmation' } })
-    let optIn!: Awaited<ReturnType<typeof useSignupNewsletterOptIn>>
+    let optIn!: Awaited<ReturnType<typeof useNewsletterOptIn>>
     await mountSuspended(defineComponent({
       async setup() {
-        optIn = await useSignupNewsletterOptIn({ source: 'signup', failureTitle: vi.fn() })
+        optIn = await useNewsletterOptIn({ source, failureTitle: vi.fn() })
         return () => null
       },
     }), { route: false })
@@ -223,11 +224,29 @@ describe('useSignupNewsletterOptIn', () => {
     optIn.wants.value = true
     await optIn.subscribeIfAsked('visitor@example.com')
 
-    expect(gtag.mock.calls).toEqual([['event', 'newsletter_subscribe', { source: 'signup' }]])
+    expect(gtag.mock.calls).toEqual([['event', 'newsletter_subscribe', { source }]])
     api.routes({ [NEWSLETTER_URL]: failWith(429, {}) })
     await optIn.subscribeIfAsked(BODY.email)
     expect(gtag).toHaveBeenCalledOnce()
     expect([toValue(options.key), toValue(options.query)]).toEqual(['newsletter-availability', {}])
     expect(api.callsTo(NEWSLETTER_URL)[0]!.options.body).toEqual({ email: 'visitor@example.com', consent: true })
+  })
+
+  // The account or the order the box rode on exists already: a failed
+  // request is said in the form's words and never reaches its caller.
+  it('says a failed request in the form\'s words, as a warning, and resolves', async () => {
+    api.routes({ [NEWSLETTER_URL]: failWith(502, {}) })
+    let optIn!: Awaited<ReturnType<typeof useNewsletterOptIn>>
+    await mountSuspended(defineComponent({
+      async setup() {
+        optIn = await useNewsletterOptIn({ source: 'checkout', failureTitle: () => 'Η εγγραφή δεν ολοκληρώθηκε.' })
+        return () => null
+      },
+    }), { route: false })
+    optIn.wants.value = true
+
+    await expect(optIn.subscribeIfAsked(BODY.email)).resolves.toBeUndefined()
+
+    expect(toastAdd.mock.calls).toEqual([[{ title: 'Η εγγραφή δεν ολοκληρώθηκε.', color: 'warning' }]])
   })
 })
