@@ -1,17 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getResponseHeader, getResponseStatus } from 'h3'
 import middleware from '~~/server/middleware/7.referral'
-import { backend, callHandler, createTestEvent, jsonResponse, testSession } from '~~/test/helpers/nitro'
+import { backend, callHandler, createTestEvent, localFetch, testSession } from '~~/test/helpers/nitro'
 import type { TestRequest } from '~~/test/helpers/nitro'
 import { makePublicValues } from '~~/test/fixtures/publicValues'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 
 /**
  * `?ref=<code>` on any page: kept in a cookie until signup and taken out of
- * the address, only while the store pays for referrals.
+ * the address, only while the store pays for referrals. The terms are read
+ * through the store's cached settings route, never from Django directly.
  */
-
-const SETTINGS_URL = 'http://backend.test/api/v1/settings/public'
 
 const settings = (values = {}) => ({
   settings: {},
@@ -40,9 +39,13 @@ async function visit(req: TestRequest, { loyalty = true } = {}) {
 /** The request went on to the page: nothing was answered for it. */
 const PASSED = { status: 200, location: undefined, cacheControl: undefined, cookies: [] }
 
+/** What `/api/settings/public` answers the in-process fetch. */
+const answer = (body: unknown, status = 200) =>
+  localFetch.mockImplementation(async () => new Response(JSON.stringify(body), { status }))
+
 describe('server/middleware/7.referral', () => {
   beforeEach(() => {
-    backend.reply(settings())
+    answer(settings())
   })
 
   it('keeps the code and redirects to the address without it, uncacheable', async () => {
@@ -59,7 +62,16 @@ describe('server/middleware/7.referral', () => {
     expect(response.cookies[0]).toContain('Secure')
     // The sign-up page reads it.
     expect(response.cookies[0]).not.toContain('HttpOnly')
-    expect(backend.lastRequest.path).toBe(SETTINGS_URL)
+  })
+
+  it('reads the terms through the settings route of the same store and language, not Django', async () => {
+    await visit({ url: '/?ref=AB12CD34EF' })
+
+    expect(localFetch).toHaveBeenCalledExactlyOnceWith('/api/settings/public', expect.anything())
+    const headers = new Headers(localFetch.mock.calls[0]![1]?.headers)
+    expect(headers.get('host')).toBe('shop.test')
+    expect(headers.get('x-language')).toBe('el')
+    expect(backend.requests).toEqual([])
   })
 
   it('keeps the first invitation when a second link arrives', async () => {
@@ -94,22 +106,22 @@ describe('server/middleware/7.referral', () => {
     ['a POST', { url: '/?ref=AB12CD34EF', method: 'POST' }],
   ])('leaves %s alone and reads no settings', async (_what, req) => {
     expect(await visit(req)).toEqual(PASSED)
-    expect(backend.requests).toEqual([])
+    expect(localFetch).not.toHaveBeenCalled()
   })
 
   it('leaves the address alone on a store without the loyalty programme', async () => {
     expect(await visit({ url: '/?ref=newsletter' }, { loyalty: false })).toEqual(PASSED)
-    expect(backend.requests).toEqual([])
+    expect(localFetch).not.toHaveBeenCalled()
   })
 
   it('leaves the address alone while the store pays neither side', async () => {
-    backend.reply(settings({ loyaltyReferralReferrerPoints: 0, loyaltyReferralFriendPoints: 0 }))
+    answer(settings({ loyaltyReferralReferrerPoints: 0, loyaltyReferralFriendPoints: 0 }))
 
     expect(await visit({ url: '/?ref=AB12CD34EF' })).toEqual(PASSED)
   })
 
   it('serves the page as asked when the settings cannot be read', async () => {
-    backend.reply(jsonResponse({ detail: 'down' }, 503))
+    answer({ detail: 'down' }, 503)
 
     expect(await visit({ url: '/?ref=AB12CD34EF' })).toEqual(PASSED)
   })

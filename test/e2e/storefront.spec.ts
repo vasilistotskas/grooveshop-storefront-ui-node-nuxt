@@ -5,6 +5,7 @@ import { blogCommentsUpstream, describeBlogComments } from './blogComments'
 import { anonymousVisitorUpstream, describeAnonymousVisitor } from './anonymousVisitor'
 import { describePageRenders, pageRenderUpstream } from './pageRenders'
 import { describeRequestId, requestIdUpstream } from './requestId'
+import { describeReferral, referralUpstream } from './referral'
 import { describeTenantLookups, tenantLookupsUpstream } from './tenantLookups'
 import { describeShippingOptionsCache, shippingOptionsUpstream } from './shippingOptionsCache'
 import { describeSitemapOutage, sitemapOutageUpstream } from './sitemapOutage'
@@ -35,6 +36,7 @@ describe('storefront on a real dev server', async () => {
     if (signOutUpstream(req, res, url)) return
     if (signupConsentUpstream(req, res, url)) return
     if (requestIdUpstream(req, res, url)) return
+    if (referralUpstream(req, res, url)) return
     if (shippingOptionsUpstream(req, res, url)) return
     if (sitemapOutageUpstream(req, res, url)) return
     if (blogCommentsUpstream(req, res, url)) return
@@ -56,6 +58,7 @@ describe('storefront on a real dev server', async () => {
   describeSignOut()
   describeSignupConsent()
   describeRequestId()
+  describeReferral()
   describeShippingOptionsCache()
   describeTenantLookups()
   describeSitemapOutage()

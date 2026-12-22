@@ -1,4 +1,4 @@
-import { defineEventHandler, sendRedirect, setCookie, useRuntimeConfig } from 'nuxt/server'
+import { defineEventHandler, sendRedirect, serverFetch, setCookie } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 
 /**
@@ -37,17 +37,22 @@ export default defineEventHandler(async (event) => {
 
 /**
  * Whether the store pays for referrals (`referralTerms`). Read only for a
- * request that carries `ref`. When the settings cannot be read the page is
- * served as asked, the code still in its address for the next load.
+ * request that carries `ref`, through `/api/settings/public` itself: any
+ * number of such requests reads Django once a minute per store, from the one
+ * cache Django purges. When the settings cannot be read the page is served as
+ * asked, the code still in its address for the next load.
  */
 async function storePaysReferrals(event: RequestEvent): Promise<boolean> {
   const loyaltyOn = eventStoreFeature(event, 'loyalty')
   if (!loyaltyOn) return false
   try {
-    const { values } = await parseDataAs(
-      useBackendFetch(event)(`${useRuntimeConfig().apiBaseUrl}/settings/public`, { method: 'GET' }),
-      zApiV1SettingsPublicRetrieveResponse,
-    )
+    // `serverFetch` forwards only the cookie and authorization headers: the
+    // store and the language are what the route's cache is keyed by.
+    const response = await serverFetch(event, '/api/settings/public', {
+      headers: { 'host': requestTenantHost(event), 'x-language': requestLocale(event) },
+    })
+    if (!response.ok) throw new Error(`GET /api/settings/public answered ${response.status}`)
+    const { values } = await parseDataAs(response.json(), zApiV1SettingsPublicRetrieveResponse)
     return referralTerms(values, loyaltyOn) !== null
   }
   catch (error) {
