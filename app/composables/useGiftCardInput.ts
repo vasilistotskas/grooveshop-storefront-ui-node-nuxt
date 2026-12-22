@@ -9,8 +9,9 @@ export interface AppliedGiftCard {
 /**
  * The checkout's "have a gift card?" field, apart from its drawing
  * (`Checkout/GiftCardInput` and the tenants' own): a code is checked
- * against Django (`/api/giftcard/check`), and only a redeemable card with
- * a balance is handed on (`onApplied`); the order holds at most
+ * against Django (`/api/giftcard/check`) for the visitor's cart (`forCart`:
+ * what the cart's own unpaid order holds of it counts), and only a redeemable
+ * card with a balance is handed on (`onApplied`); the order holds at most
  * `maxCards`, and a code already on it is refused. Every refusal is one
  * line under the field (`cardError`), in the words of `t('errors.*')` or
  * Django's own reason.
@@ -52,7 +53,7 @@ export function useGiftCardInput(options: {
     try {
       const check = await $api('/api/giftcard/check', {
         method: 'POST',
-        body: { code },
+        body: { code, forCart: true },
       })
       const balance = Number(check.balance)
       if (!check.isRedeemable || balance <= 0) {
