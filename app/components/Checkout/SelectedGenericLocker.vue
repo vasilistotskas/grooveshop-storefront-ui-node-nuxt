@@ -82,7 +82,10 @@ function onSelected(picked: Locker): void {
         variant="outline"
         color="neutral"
         icon="i-lucide-map"
-        class="w-fit"
+        class="
+          w-fit
+          max-sm:min-h-11
+        "
         @click="() => { isOpen = true }"
       >
         {{ t('shipping.locker_picker.change') }}

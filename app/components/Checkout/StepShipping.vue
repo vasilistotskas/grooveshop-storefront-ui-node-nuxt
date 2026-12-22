@@ -226,7 +226,7 @@ defineExpose({ submit })
             >
               <ImgWithFallback
                 :src="item.logo"
-                :alt="item.altText"
+                alt=""
                 width="96"
                 height="66"
                 fit="contain"
@@ -262,13 +262,17 @@ defineExpose({ submit })
               v-if="item.price === 0"
               color="success"
               variant="soft"
-              class="sm:row-span-2"
+              class="
+                max-sm:self-start
+                sm:row-span-2
+              "
               :label="t('free')"
             />
             <span
               v-else
               class="
                 font-mono text-sm font-semibold text-highlighted
+                max-sm:self-start
                 sm:row-span-2 sm:text-base
               "
             >

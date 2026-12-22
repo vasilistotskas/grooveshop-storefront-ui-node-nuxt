@@ -192,7 +192,7 @@ defineExpose({ submit })
           >
             <ImgWithFallback
               :src="item.logo"
-              :alt="item.altText"
+              alt=""
               width="96"
               height="66"
               fit="contain"
