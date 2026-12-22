@@ -12,7 +12,7 @@ const { hooks, ga4, metaPixel, tiktokPixel, route, consent } = vi.hoisted(() => 
     onResponseError: vi.fn((..._args: unknown[]) => Promise.resolve()),
   },
   ga4: { trackLogin: vi.fn(), trackSignUp: vi.fn() },
-  metaPixel: { trackCompleteRegistration: vi.fn() },
+  metaPixel: { trackCompleteRegistration: vi.fn(), newEventId: () => 'b7c1f0a2d94e4f6b8a1c3e5d7f9a0b12' },
   tiktokPixel: { trackCompleteRegistration: vi.fn() },
 }))
 
@@ -280,7 +280,7 @@ describe('useAllAuthAuthentication', () => {
 
       await useAllAuthAuthentication().signup(credentials)
 
-      expect(sentEventId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+      expect(sentEventId()).toBe(metaPixel.newEventId())
       expect(metaPixel.trackCompleteRegistration).toHaveBeenCalledExactlyOnceWith({ status: 'completed' }, { eventID: sentEventId() })
     })
 

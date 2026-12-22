@@ -6,7 +6,10 @@
 import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/cart/items/[id]/index.put'
 import { makeCart, makeCartItem } from '~~/test/fixtures/cart'
-import { backend, callRoute } from '~~/test/helpers/nitro'
+import cookieControl from '#cookie-control-options'
+import { getAllCookieIdsString } from '~~/runtime/cookies/methods'
+import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
+import { backend, callRoute, setRuntimeConfig } from '~~/test/helpers/nitro'
 
 const route = '/api/cart/items/:id'
 const CART_UUID = '6f1c1d8e-2a4b-4c3d-9e8f-0a1b2c3d4e5f'
@@ -42,5 +45,34 @@ describe('PUT /api/cart/items/[id]', () => {
     const response = await change({ quantity: 5 })
 
     expect(response.status).toBe(422)
+  })
+})
+
+/** The AddToCart Django reports to Meta rides this request (`browseEventHeaders`). */
+describe('PUT /api/cart/items/[id] and Meta\'s server-side AddToCart', () => {
+  const EVENT_ID = 'b7c1f0a2d94e4f6b8a1c3e5d7f9a0b12'
+
+  it.each([
+    ['adds the visitor\'s consent, event id and the storefront secret', 'ncc_e=n~ad_storage', ['granted', EVENT_ID, 'shared-secret']],
+    ['adds nothing without ad consent', 'ncc_e=n', [null, null, null]],
+  ])('%s', async (_label, enabled, expected) => {
+    setRuntimeConfig({ cachePurgeToken: 'shared-secret' })
+    backend.reply(changedLine())
+
+    const response = await callRoute(handler, {
+      route,
+      url: '/api/cart/items/7',
+      method: 'PUT',
+      body: { quantity: 5 },
+      headers: {
+        'cookie': `ncc_c=${getAllCookieIdsString(cookieControl)}; ncc_s=Meta; ${enabled}`,
+        'x-meta-event-id': EVENT_ID,
+      },
+      context: { tenant: validTenantConfig('shop.test', { metaPixelId: '123' }) },
+    })
+
+    expect(response.status).toBe(200)
+    expect(['x-consent-ads', 'x-meta-event-id', 'x-internal-token']
+      .map(name => backend.lastRequest.headers.get(name))).toEqual(expected)
   })
 })

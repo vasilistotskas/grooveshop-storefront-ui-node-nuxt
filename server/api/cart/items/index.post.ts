@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     wideLog?.set({ cart: { item: { productId: body.product, quantity: body.quantity } } })
     const response = await useBackendFetch(event)(`${config.apiBaseUrl}/cart/item`, {
       method: 'POST',
-      headers,
+      headers: { ...headers, ...browseEventHeaders(event) },
       body,
     })
     const parsedData = await parseDataAs(response, zCreateCartItemResponse)

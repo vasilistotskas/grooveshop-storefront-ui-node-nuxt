@@ -1,0 +1,13 @@
+kind: improved
+area: marketing
+audience: owner
+feature: null
+guide: /admin/settings/store-profile
+requires:
+  - grooveshop-django-api#1188
+el:
+  title: Προβολές προϊόντων και καλάθια φτάνουν στο Meta και από τον διακομιστή
+  body: Αν έχετε ορίσει Meta Pixel και Conversions API, οι προβολές προϊόντων και οι προσθήκες στο καλάθι στέλνονται πλέον και από το κατάστημα, όταν ο πελάτης έχει δεχτεί τα διαφημιστικά cookies. Μετράνε και όταν ο browser μπλοκάρει το pixel, χωρίς διπλή μέτρηση.
+en:
+  title: Meta now gets product views and add to cart from the server too
+  body: With a Meta Pixel and the Conversions API set up, product views and add to cart are now also sent by the store, when the customer accepted advertising cookies. They count even when the browser blocks the pixel, and are not counted twice.

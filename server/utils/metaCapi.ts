@@ -1,4 +1,4 @@
-import { getCookie, getRequestHeader } from 'nuxt/server'
+import { getCookie, getRequestHeader, useRuntimeConfig } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 import * as z from 'zod'
 import cookieControl from '#cookie-control-options'
@@ -7,37 +7,35 @@ import { cookieList, isDecisionEffective } from '~~/runtime/cookies/methods'
 /** The ad-consent category the cookie banner's advertising switch grants. */
 const AD_STORAGE = 'ad_storage'
 
-/**
- * The headers that carry a signup's ad-consent facts to Django, whose
- * `user_signed_up` receiver sends Meta's CompleteRegistration only for
- * `X-Consent-Ads: granted`. `X-Meta-Event-Id` is the browser leg's event
- * id, so Meta counts the browser and server events once.
- */
-export const SIGNUP_CONSENT_HEADERS = {
+/** What Django reads a visitor's Conversions API facts from (`src/meta_capi/request_context.py`). */
+const HEADERS = {
   consent: 'X-Consent-Ads',
   fbp: 'X-Meta-Fbp',
   fbc: 'X-Meta-Fbc',
-  eventId: 'X-Meta-Event-Id',
+  /** Proves the call is this server's: the secret Django and the storefront share. */
+  internalToken: 'X-Internal-Token',
 } as const
 
-const zMetaEventId = z.uuid()
+/** Django's own rule: a UUID with or without hyphens (the pixel's ids have none). */
+const zMetaEventId = z.union([z.guid(), z.hex().length(32)])
 
 /**
- * What the signup call tells Django about the visitor's ad consent, read
- * from the request: nothing at all unless the saved decision counts for the
- * store as it is now (`isDecisionEffective`, the rule the app reads it with:
- * it answers this build's banner, and the services recorded beside it, `ncc_s`,
- * cover every one the store lists) and its enabled ids (`ncc_e`,
- * `~`-separated) hold `ad_storage`. A decision saved while the banner named
- * other categories, or before the store added a service, is no decision, so its
- * old grant is not sent, whether or not the browser has cleared it yet.
+ * What a call tells Django about the visitor's ad consent, read from the
+ * request: nothing at all unless the saved decision counts for the store as it
+ * is now (`isDecisionEffective`, the rule the app reads it with: it answers this
+ * build's banner, and the services recorded beside it, `ncc_s`, cover every one
+ * the store lists) and its enabled ids (`ncc_e`, `~`-separated) hold
+ * `ad_storage`. A decision saved while the banner named other categories, or
+ * before the store added a service, is no decision, so its old grant is not
+ * sent, whether or not the browser has cleared it yet.
  *
- * Granted: `X-Consent-Ads`, the pixel's `_fbp` and `_fbc` cookies as
- * written (when present), and the browser's `X-Meta-Event-Id` when it is a
- * UUID. A value that is not one is dropped, not an error: the signup goes
- * on and Django falls back to its own event id.
+ * Granted: `X-Consent-Ads`, the pixel's `_fbp` and `_fbc` cookies as written
+ * (when present), and the browser's `X-Meta-Event-Id` when it is a UUID. A value
+ * that is not one is dropped, not an error: the request goes on.
+ *
+ * Django's signup receiver reads these for Meta's CompleteRegistration.
  */
-export function signupConsentHeaders(event: RequestEvent): Record<string, string> {
+export function adConsentHeaders(event: RequestEvent): Record<string, string> {
   const decided = isDecisionEffective(
     getCookie(event, cookieControl.cookieNameIsConsentGiven),
     getCookie(event, cookieControl.cookieNameConsentServices),
@@ -50,12 +48,27 @@ export function signupConsentHeaders(event: RequestEvent): Record<string, string
 
   const fbp = getCookie(event, '_fbp')
   const fbc = getCookie(event, '_fbc')
-  const eventId = zMetaEventId.safeParse(getRequestHeader(event, SIGNUP_CONSENT_HEADERS.eventId))
+  const eventId = zMetaEventId.safeParse(getRequestHeader(event, META_EVENT_ID_HEADER))
 
   return {
-    [SIGNUP_CONSENT_HEADERS.consent]: 'granted',
-    ...(fbp ? { [SIGNUP_CONSENT_HEADERS.fbp]: fbp } : {}),
-    ...(fbc ? { [SIGNUP_CONSENT_HEADERS.fbc]: fbc } : {}),
-    ...(eventId.success ? { [SIGNUP_CONSENT_HEADERS.eventId]: eventId.data } : {}),
+    [HEADERS.consent]: 'granted',
+    ...(fbp ? { [HEADERS.fbp]: fbp } : {}),
+    ...(fbc ? { [HEADERS.fbc]: fbc } : {}),
+    ...(eventId.success ? { [META_EVENT_ID_HEADER]: eventId.data } : {}),
   }
+}
+
+/**
+ * The headers that make Django report a ViewContent or AddToCart to Meta
+ * beside the browser's pixel, or nothing: the store has a pixel, the visitor
+ * allows advertising, the browser sent the id its own pixel event carries
+ * (without it Meta would count two) and this server has the secret that proves
+ * the call is its own.
+ */
+export function browseEventHeaders(event: RequestEvent): Record<string, string> {
+  const token = useRuntimeConfig().cachePurgeToken as string | undefined
+  if (!token || !event.context.tenant?.metaPixelId) return {}
+  const headers = adConsentHeaders(event)
+  if (!headers[META_EVENT_ID_HEADER]) return {}
+  return { ...headers, [HEADERS.internalToken]: token }
 }

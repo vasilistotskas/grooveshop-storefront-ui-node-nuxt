@@ -74,17 +74,16 @@ export default function () {
   async function signup(body: AllAuthRequestSignup) {
     // The id of this signup's Meta CompleteRegistration, minted before the
     // call so the browser event and Django's server event share it and Meta
-    // counts them once. Django's UUID check wants a dashed UUID, which
-    // ``metaPixel.newEventId`` (dashes stripped) is not.
-    const metaEventId = crypto.randomUUID()
+    // counts them once.
+    const metaEventId = metaPixel.newEventId()
     return asFreshSignIn(() => $api(`${API_BASE_URL}/signup`, {
       method: 'POST',
       // Sent only with ad consent: the Nitro proxy passes it on to
       // Django, whose receiver sends the server leg only for a visitor
-      // who allowed advertising (``signupConsentHeaders``).
+      // who allowed advertising (``adConsentHeaders``).
       headers: {
         ...useRequestHeaders(),
-        ...(adConsent.value ? { 'X-Meta-Event-Id': metaEventId } : {}),
+        ...(adConsent.value ? { [META_EVENT_ID_HEADER]: metaEventId } : {}),
       },
       body,
       async onResponse({ response }) {
