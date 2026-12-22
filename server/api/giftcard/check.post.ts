@@ -5,6 +5,10 @@ import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/se
  *
  * The code IS the bearer secret — Django throttles this endpoint
  * tightly, so surface its 400/429 bodies verbatim.
+ *
+ * The request names the visitor's cart (`getCartIdentityHeaders`): what the
+ * cart's own unpaid order holds of the card counts as available to it, as it
+ * does for the checkout that would replace that order.
  */
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
@@ -17,6 +21,7 @@ export default defineEventHandler(async (event) => {
       {
         method: 'POST',
         body,
+        headers: await getCartIdentityHeaders(event),
       },
     )
 
