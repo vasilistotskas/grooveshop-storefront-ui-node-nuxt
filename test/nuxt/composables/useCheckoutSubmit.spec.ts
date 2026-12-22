@@ -522,7 +522,7 @@ describe('useCheckoutSubmit', () => {
     /** A reminder request on its way as the order is placed; `settle` answers it. */
     async function placeWithReminderOnItsWay(payWay: PayWay) {
       const reminder = useCheckoutReminderStore()
-      const save = Promise.withResolvers<void>()
+      const save = Promise.withResolvers<undefined>()
       api.routes({
         '/api/cart/checkout-reminder': () => save.promise,
         '/api/orders': orderCreated(makeOrder({ id: 9, paymentHoldExpiresAt: null })),
@@ -537,7 +537,7 @@ describe('useCheckoutSubmit', () => {
       const { reminder, save } = await placeWithReminderOnItsWay(STRIPE)
       expect(reminder.ticked).toBe(true)
 
-      save.resolve()
+      save.resolve(undefined)
 
       await vi.waitFor(() => expect(reminder.ticked).toBe(false))
     })
