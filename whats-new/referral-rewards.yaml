@@ -6,7 +6,7 @@ guide: /admin/customers/loyalty
 requires: []
 el:
   title: Πόντοι σε πελάτες που φέρνουν φίλους
-  body: Ορίστε πόντους σύστασης στο πρόγραμμα Loyalty και κάθε πελάτης βρίσκει τον κωδικό και τον σύνδεσμό του στη σελίδα επιβράβευσης. Οι πόντοι δίνονται όταν ολοκληρωθεί η πρώτη παραγγελία του φίλου. Με 0 πόντους, δεν αλλάζει τίποτα.
+  body: Ορίστε πόντους σύστασης στο πρόγραμμα Loyalty και κάθε πελάτης βρίσκει τον κωδικό και τον σύνδεσμό του στη σελίδα επιβράβευσης. Οι πόντοι δίνονται όταν ολοκληρωθεί η πρώτη παραγγελία του φίλου. Όσο ο φίλος δεν κερδίζει πόντους, δεν αλλάζει τίποτα.
 en:
   title: Points for customers who bring friends
-  body: Set referral points in the Loyalty programme and each customer finds their code and link on their rewards page. The points are paid when the friend's first order is completed. With 0 points, nothing changes.
+  body: Set referral points in the Loyalty programme and each customer finds their code and link on their rewards page. The points are paid when the friend's first order is completed. While the friend earns no points, nothing changes.
