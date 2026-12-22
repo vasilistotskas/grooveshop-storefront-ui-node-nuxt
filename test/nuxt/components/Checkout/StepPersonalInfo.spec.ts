@@ -11,6 +11,7 @@ import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
 import { makeCountry } from '~~/test/fixtures/country'
 import { makeCart } from '~~/test/fixtures/cart'
 import { checkoutReminderConsentText } from '~~/shared/i18n/checkoutReminderConsent'
+import { setTenantPreferences } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 
 /**
@@ -55,12 +56,8 @@ registerEndpoint('/api/pay-way', () => ({ count: 0, results: [] }))
 registerEndpoint('/api/shipping/options', () => [])
 registerEndpoint('/api/settings/public', () => ({ settings: {} }))
 
-/** Whether the store sends checkout reminders, and what the box asked of it. */
-const reminder = await vi.hoisted(async () => ({ available: false, requests: [] as string[] }))
-registerEndpoint('/api/cart/checkout-reminder', {
-  method: 'GET',
-  handler: () => ({ available: reminder.available }),
-})
+/** What the reminder box asked of the server. */
+const reminder = await vi.hoisted(async () => ({ requests: [] as string[] }))
 registerEndpoint('/api/cart/checkout-reminder', {
   method: 'POST',
   handler: async (event) => {
@@ -404,14 +401,12 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
 
     /** A guest at a checkout with a cart, on a store that sends reminders. */
     async function mountGuest(email = '') {
-      clearNuxtData(['checkout-reminder-availability'])
-      reminder.available = true
+      setTenantPreferences({ checkoutReminders: true })
       reminder.requests.length = 0
       useCheckoutReminderStore().reset()
       useCartStore().cart = makeCart()
       const formState = makeFormState({ email })
       const wrapper = await mount({ formState })
-      await vi.waitFor(() => expect(box(wrapper).exists()).toBe(true))
       return { wrapper, formState }
     }
 
@@ -456,13 +451,11 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
     it.each([
       ['a signed-in shopper', true, true],
       ['a store that sends no reminders', false, false],
-    ])('is not there for %s', async (_who, loggedIn, available) => {
-      clearNuxtData(['checkout-reminder-availability'])
+    ])('is not there for %s', async (_who, loggedIn, checkoutReminders) => {
+      setTenantPreferences({ checkoutReminders })
       session.loggedIn.value = loggedIn
-      reminder.available = available
 
       const wrapper = await mount()
-      await flushPromises()
 
       expect(box(wrapper).exists()).toBe(false)
     })

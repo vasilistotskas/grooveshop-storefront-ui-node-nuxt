@@ -6100,6 +6100,7 @@ export const zStorePreferences = z.object({
   demoAccount: z.boolean().readonly(),
   externalLinksNewTab: z.boolean().readonly(),
   blogFaqFirstOpen: z.boolean().readonly(),
+  checkoutReminders: z.boolean().readonly(),
 })
 
 /**
@@ -7874,10 +7875,6 @@ export const zApiValidationError = z.object({
     z.array(z.string()),
   ]).optional(),
   fields: z.record(z.string(), zApiFieldErrors),
-})
-
-export const zCheckoutReminderAvailability = z.object({
-  available: z.boolean(),
 })
 
 /**
@@ -13253,8 +13250,6 @@ export const zWithdrawCheckoutReminderHeaders = z.object({
  * No response body
  */
 export const zWithdrawCheckoutReminderResponse = z.void()
-
-export const zGetCheckoutReminderAvailabilityResponse = zCheckoutReminderAvailability
 
 export const zRequestCheckoutReminderBody = zCheckoutReminderRequestRequest
 

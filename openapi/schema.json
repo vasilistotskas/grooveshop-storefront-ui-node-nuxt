@@ -22119,24 +22119,6 @@
                         "description": ""
                     }
                 }
-            },
-            "get": {
-                "operationId": "getCheckoutReminderAvailability",
-                "tags": [
-                    "Cart"
-                ],
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/CheckoutReminderAvailability"
-                                }
-                            }
-                        },
-                        "description": ""
-                    }
-                }
             }
         },
         "/api/v1/cart/coupon": {
@@ -89560,6 +89542,10 @@
                     "blogFaqFirstOpen": {
                         "type": "boolean",
                         "readOnly": true
+                    },
+                    "checkoutReminders": {
+                        "type": "boolean",
+                        "readOnly": true
                     }
                 },
                 "required": [
@@ -89570,7 +89556,8 @@
                     "mobileBottomNav",
                     "productAssurances",
                     "recentlyViewed",
-                    "stickyAddToCart"
+                    "stickyAddToCart",
+                    "checkoutReminders"
                 ]
             },
             "StrategyEnum": {
@@ -92294,17 +92281,6 @@
                 "additionalProperties": true,
                 "required": [
                     "fields"
-                ]
-            },
-            "CheckoutReminderAvailability": {
-                "type": "object",
-                "properties": {
-                    "available": {
-                        "type": "boolean"
-                    }
-                },
-                "required": [
-                    "available"
                 ]
             }
         },

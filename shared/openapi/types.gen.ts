@@ -11250,6 +11250,7 @@ export type StorePreferences = {
   readonly demoAccount: boolean
   readonly externalLinksNewTab: boolean
   readonly blogFaqFirstOpen: boolean
+  readonly checkoutReminders: boolean
 }
 
 /**
@@ -12612,10 +12613,6 @@ export type ApiValidationError = {
     [key: string]: ApiFieldErrors
   }
   [key: string]: unknown
-}
-
-export type CheckoutReminderAvailability = {
-  available: boolean
 }
 
 /**
@@ -21449,19 +21446,6 @@ export type WithdrawCheckoutReminderResponses = {
 }
 
 export type WithdrawCheckoutReminderResponse = WithdrawCheckoutReminderResponses[keyof WithdrawCheckoutReminderResponses]
-
-export type GetCheckoutReminderAvailabilityData = {
-  body?: never
-  path?: never
-  query?: never
-  url: '/api/v1/cart/checkout-reminder'
-}
-
-export type GetCheckoutReminderAvailabilityResponses = {
-  200: CheckoutReminderAvailability
-}
-
-export type GetCheckoutReminderAvailabilityResponse = GetCheckoutReminderAvailabilityResponses[keyof GetCheckoutReminderAvailabilityResponses]
 
 export type RequestCheckoutReminderData = {
   body: CheckoutReminderRequestRequest

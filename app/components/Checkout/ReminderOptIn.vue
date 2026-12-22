@@ -18,12 +18,7 @@ const { loggedIn } = useUserSession()
 const { notify } = useApiError()
 const store = useCheckoutReminderStore()
 
-// A store that sends no reminder, and an answer that did not come, draw no box.
-const { data: reminders } = useLazyApi('/api/cart/checkout-reminder', {
-  key: 'checkout-reminder-availability',
-  enabled: computed(() => !loggedIn.value),
-  dedupe: 'defer',
-})
+const reminders = useStorePreference('checkoutReminders')
 
 const consent = computed(() => checkoutReminderConsent(locale.value))
 
@@ -49,7 +44,7 @@ defineExpose({
 
 <template>
   <CheckoutConsentOptIn
-    v-if="!loggedIn && reminders?.available"
+    v-if="!loggedIn && reminders"
     v-model="wanted"
     name="checkoutReminder"
     :consent="consent"
