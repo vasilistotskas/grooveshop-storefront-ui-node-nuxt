@@ -101,6 +101,7 @@ export function validTenantConfig(
       externalLinksNewTab: false,
       blogFaqFirstOpen: false,
     },
+    blogCoverCropPosition: 'attention' as const,
     // Spread last so a caller can turn on the flags its own scenario
     // needs (a second locale, the blog) without restating the other
     // ~50 fields the schema requires.

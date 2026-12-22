@@ -498,6 +498,17 @@ export const zBlogCommentWriteRequest = z.object({
   parent: z.int().nullish(),
 })
 
+/**
+ * * `attention` - attention
+ * * `center` - center
+ * * `entropy` - entropy
+ */
+export const zBlogCoverCropPositionEnum = z.enum([
+  'attention',
+  'center',
+  'entropy',
+])
+
 export const zBlogLikeResponse = z.object({
   likesCount: z.int(),
   userHasLiked: z.boolean(),
@@ -6323,6 +6334,7 @@ export const zTenantConfig = z.object({
   staticDomain: z.string().readonly(),
   features: zStoreFeatures,
   preferences: zStorePreferences,
+  blogCoverCropPosition: zBlogCoverCropPositionEnum,
   loyaltyEnabled: z.boolean().readonly(),
   blogEnabled: z.boolean().readonly(),
   promotionsEnabled: z.boolean().readonly(),
@@ -7538,6 +7550,10 @@ export const zBusinessProfile = z.object({
   rejectionReason: z.string().readonly(),
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   updatedAt: z.iso.datetime({ offset: true }).readonly(),
+})
+
+export const zViewContentRequestRequest = z.object({
+  productId: z.int(),
 })
 
 /**
@@ -14217,6 +14233,10 @@ export const zListLoyaltyTransactionsQuery = z.object({
 })
 
 export const zListLoyaltyTransactionsResponse = zPaginatedPointsTransactionList
+
+export const zReportViewContentBody = zViewContentRequestRequest
+
+export const zReportViewContentResponse = zDetail
 
 export const zGetNotificationsByIdsBody = zNotificationIdsRequest
 
