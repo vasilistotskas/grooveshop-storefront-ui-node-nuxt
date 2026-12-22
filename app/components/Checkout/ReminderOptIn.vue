@@ -4,8 +4,9 @@ import { checkoutReminderConsent } from '~~/shared/i18n/checkoutReminderConsent'
 /**
  * The checkout's reminder box, in every design, beside the email field: a
  * guest's consent to be written to about the cart if no order follows.
- * Unticked until the shopper ticks it, optional, and there only while the
- * store sends reminders. An account is reminded by its own purchases and
+ * Unticked until the shopper ticks it (ticked again after a reload while
+ * Django holds their consent), optional, and there only while the store
+ * sends reminders. An account is reminded by its own purchases and
  * newsletter subscription, so a signed-in shopper is never asked.
  */
 const props = defineProps<{

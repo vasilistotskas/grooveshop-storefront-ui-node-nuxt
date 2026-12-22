@@ -29,8 +29,11 @@ const ENDPOINT = '/api/cart/checkout-reminder'
 /**
  * A guest's consent to checkout reminders (`Checkout/ReminderOptIn.vue`),
  * held for as long as the app runs, so it stays while the shopper moves
- * between the steps and pages of one checkout. It is never restored from
- * anywhere: the box starts unticked.
+ * between the steps and pages of one checkout. Until the shopper acts, the
+ * box is drawn from the cart, which says whether Django holds a consent for
+ * it (`checkoutReminderRequested`): after a reload it shows ticked, a
+ * committed address replaces the stored one and an untick withdraws it,
+ * though the app no longer knows the address.
  *
  * Django hears of it only with the box ticked and a valid address the
  * shopper committed, and hears at once when the box is unticked. Every
@@ -44,10 +47,17 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
   const cartStore = useCartStore()
   const choice = shallowRef<Choice | null>(null)
   let held: Held | null = null
-  // A tick belongs to its cart: the cart of the next order starts unticked.
-  const ticked = computed(() => choice.value?.cart === cartStore.cart?.uuid && choice.value?.ticked === true)
+  /** What the cart itself says of `cart`: whether Django holds a consent for it. */
+  const requested = (cart: string) => cartStore.cart?.uuid === cart && cartStore.cart.checkoutReminderRequested
 
-  const heldFor = (cart: string) => (held?.cart === cart ? held.address : null)
+  // A tick belongs to its cart: the cart of the next order starts unticked.
+  const ticked = computed(() => {
+    const cart = cartStore.cart?.uuid
+    if (!cart) return false
+    return choice.value?.cart === cart ? choice.value.ticked : requested(cart)
+  })
+
+  const heldFor = (cart: string) => (held?.cart === cart ? held.address : requested(cart) ? '' : null)
 
   // One request at a time, in the order the shopper acted: a DELETE must
   // never overtake the POST it takes back.
@@ -139,10 +149,15 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
     return value ? commit(email) : sync()
   }
 
-  /** The order exists: Django deleted what it kept, and the next one asks anew. */
+  /**
+   * The order exists: Django deleted what it kept, and the next one asks
+   * anew. Said of the ordered cart, whose copy here may still say a consent
+   * is held.
+   */
   function reset() {
-    choice.value = null
-    held = null
+    const cart = cartStore.cart?.uuid
+    choice.value = cart ? { cart, ticked: false, address: null } : null
+    held = cart ? { cart, address: null } : null
   }
 
   return { ticked, setTicked, commit, reset }

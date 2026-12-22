@@ -164,6 +164,45 @@ describe('useCheckoutReminderStore', () => {
     expect(requests()).toEqual(['POST maria@example.com', 'POST maria@example.com'])
   })
 
+  // After a reload the app knows only what the cart says, never the address.
+  describe('a consent Django already holds for the cart', () => {
+    beforeEach(() => {
+      useCartStore().cart = makeCart({ checkoutReminderRequested: true })
+    })
+
+    it('shows the box ticked, and sends nothing by itself', () => {
+      const store = useCheckoutReminderStore()
+
+      expect(store.ticked).toBe(true)
+      expect(requests()).toEqual([])
+    })
+
+    it('replaces the stored address with the one the shopper commits', async () => {
+      const store = useCheckoutReminderStore()
+
+      await store.commit('nikos@example.com')
+
+      expect(requests()).toEqual(['POST nikos@example.com'])
+    })
+
+    it('is withdrawn by an untick, the field still empty', async () => {
+      const store = useCheckoutReminderStore()
+
+      await store.setTicked(false, '')
+
+      expect(store.ticked).toBe(false)
+      expect(requests()).toEqual(['DELETE'])
+    })
+
+    it('is not shown again once the order exists', () => {
+      const store = useCheckoutReminderStore()
+
+      store.reset()
+
+      expect(store.ticked).toBe(false)
+    })
+  })
+
   it('starts unticked on another cart, and after an order', async () => {
     const store = useCheckoutReminderStore()
     await store.setTicked(true, 'maria@example.com')

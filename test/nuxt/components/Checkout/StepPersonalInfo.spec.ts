@@ -400,11 +400,13 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
     const box = (wrapper: VueWrapper) => wrapper.find('button[role="checkbox"]')
 
     /** A guest at a checkout with a cart, on a store that sends reminders. */
-    async function mountGuest(email = '') {
+    async function mountGuest(email = '', cart = makeCart()) {
       setTenantPreferences({ checkoutReminders: true })
       reminder.requests.length = 0
+      // No cart while the store is reset: nothing is left chosen for this one.
+      useCartStore().cart = null
       useCheckoutReminderStore().reset()
-      useCartStore().cart = makeCart()
+      useCartStore().cart = cart
       const formState = makeFormState({ email })
       const wrapper = await mount({ formState })
       return { wrapper, formState }
@@ -446,6 +448,16 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
       await box(wrapper).trigger('click')
 
       await vi.waitFor(() => expect(reminder.requests).toEqual(['POST maria@example.com']))
+    })
+
+    it('is ticked again after a reload while Django holds the consent, and an untick withdraws it', async () => {
+      const { wrapper } = await mountGuest('', makeCart({ checkoutReminderRequested: true }))
+
+      expect(box(wrapper).attributes('aria-checked')).toBe('true')
+      await box(wrapper).trigger('click')
+
+      await vi.waitFor(() => expect(reminder.requests).toEqual(['DELETE']))
+      expect(box(wrapper).attributes('aria-checked')).toBe('false')
     })
 
     it.each([
