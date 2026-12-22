@@ -404,6 +404,13 @@ describe('Checkout/Sidebar (webside)', () => {
     expect(amountBeside(wrapper, 'Δωροκάρτα')).toBe(`-${money(20)}`)
   })
 
+  // The recap's title names the method: its logo does not name it again.
+  it('draws the chosen method\'s logo as decoration', async () => {
+    const wrapper = await mount({ shippingSummary: HOME })
+
+    expect(wrapper.findAll('img').map(img => img.attributes('alt'))).toEqual([''])
+  })
+
   it('shows the subtotal from the quote on every step, and a dash before the first quote arrives', async () => {
     const step0 = await mount({ quote: unpricedQuote({ itemsSubtotal: 84.5 }), includeShipping: false })
     expect(amountBeside(step0, 'Υποσύνολο')).toBe(money(84.5))

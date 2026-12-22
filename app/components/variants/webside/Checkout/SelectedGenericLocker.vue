@@ -47,23 +47,32 @@ function onSelected(picked: Locker): void {
 
 <template>
   <div class="flex flex-col gap-3">
-    <!-- Selected card — visible after a pick -->
+    <!-- Selected card — visible after a pick. A phone keeps the icon
+         beside the name only, so the address has the card's width. -->
     <div
       v-if="hasLocker && locker"
       class="
-        flex items-start gap-3 rounded-lg border border-neutral-200 p-3
+        grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5
+        rounded-lg border border-neutral-200 p-3
+        sm:grid-cols-[auto_minmax(0,1fr)_auto]
         dark:border-neutral-800
       "
     >
       <UIcon
         name="i-lucide-package-check"
         class="
-          mt-1 size-6 shrink-0 text-primary-600
+          mt-1 size-6 text-primary-600
+          sm:row-span-2
           dark:text-primary-400
         "
       />
-      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span class="font-semibold wrap-break-word">{{ locker.name }}</span>
+      <span class="min-w-0 font-semibold wrap-break-word">{{ locker.name }}</span>
+      <div
+        class="
+          col-span-full flex min-w-0 flex-col gap-0.5 wrap-break-word
+          sm:col-span-1 sm:col-start-2 sm:row-start-2
+        "
+      >
         <span
           class="
             text-sm text-neutral-700
@@ -103,6 +112,11 @@ function onSelected(picked: Locker): void {
         size="sm"
         variant="ghost"
         icon="i-lucide-pencil"
+        class="
+          col-span-full mt-1 justify-self-start
+          max-sm:min-h-11
+          sm:col-span-1 sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:mt-0
+        "
         :aria-label="t('shipping.locker_picker.change')"
         @click="() => { isOpen = true }"
       >

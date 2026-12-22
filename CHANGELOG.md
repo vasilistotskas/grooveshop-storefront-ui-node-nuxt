@@ -1,3 +1,9 @@
+## [3.401.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.401.0...v3.401.1) (2026-12-22)
+
+### Bug Fixes
+
+* **checkout:** delivery descriptions use the full width on a phone ([#744](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/744)) ([3bca6b2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3bca6b24e6f418c9cd130b0ec9ee469bab3c51bb)), closes [#742](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/742)
+
 # [3.401.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.400.1...v3.401.0) (2026-12-22)
 
 ### Features

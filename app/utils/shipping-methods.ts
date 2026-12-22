@@ -34,8 +34,8 @@ export type ShippingMethodKey
     | 'acs_smartpoint'
 
 export interface ShippingMethodMeta {
-  /** Alt text i18n key — read at render time via `t()`. */
-  altKey: string
+  /** The method's name, as an i18n key — read at render time via `t()`. */
+  labelKey: string
   /** Lucide / Heroicons name for the small inline glyph next to the label. */
   icon: string
   /** Optional badge tagline shown next to the label (i18n key). */
@@ -55,17 +55,17 @@ export const DEFAULT_SHIPPING_LOGO = '/img/shipping/default.svg'
 
 export const SHIPPING_METHOD_META: Record<ShippingMethodKey, ShippingMethodMeta> = {
   home_delivery: {
-    altKey: 'shipping.method.home_delivery.label',
+    labelKey: 'shipping.method.home_delivery.label',
     icon: 'i-heroicons-truck',
   },
   box_now_locker: {
-    altKey: 'shipping.method.boxnow.label',
+    labelKey: 'shipping.method.boxnow.label',
     icon: 'i-lucide-map-pin',
     taglineKey: 'shipping.method.boxnow.tagline',
     taglineColor: 'info',
   },
   acs_smartpoint: {
-    altKey: 'shipping.method.acs_smartpoint.label',
+    labelKey: 'shipping.method.acs_smartpoint.label',
     icon: 'i-lucide-map-pin',
     taglineKey: 'shipping.method.acs_smartpoint.tagline',
     taglineColor: 'info',
@@ -88,7 +88,7 @@ export function shippingMethodLabel(
   t: (key: string) => string,
 ): string | undefined {
   if (!method || !(method in SHIPPING_METHOD_META)) return undefined
-  return t(SHIPPING_METHOD_META[method as ShippingMethodKey].altKey)
+  return t(SHIPPING_METHOD_META[method as ShippingMethodKey].labelKey)
 }
 
 /**

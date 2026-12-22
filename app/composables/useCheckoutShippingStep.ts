@@ -51,7 +51,6 @@ type ShippingOptionItemBase = {
   value: ShippingMethodKey
   label: string
   descriptionText: string
-  altText: string
   icon: string
   taglineKey?: string
   taglineColor?: ShippingMethodMeta['taglineColor']
@@ -93,7 +92,6 @@ export function useCheckoutShippingStep(inputs: CheckoutShippingStepInputs) {
   function buildBrandMeta(method: ShippingMethodKey) {
     const meta = getShippingMethodMeta(method)
     return {
-      altText: t(meta.altKey),
       icon: meta.icon,
       taglineKey: meta.taglineKey,
       taglineColor: meta.taglineColor,
