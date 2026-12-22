@@ -259,6 +259,23 @@ describe('Storefront/Cart', () => {
   })
 
   describe('arriving from an email or a payment return', () => {
+    it.each([
+      ['default', Cart, messages],
+      ['webside', WebsideCart, websideMessages],
+    ])('says in the %s cart that the shopper\'s own cart was added, instead of the welcome', async (_tree, C, texts) => {
+      state.query = { recovered: '1', merged: '1' }
+      const replace = vi.spyOn(useRouter(), 'replace').mockResolvedValue(undefined)
+
+      // The cart is already there, as after a server render.
+      const wrapper = await mountSuspended(C, { route: false })
+      await flushPromises()
+
+      expect(wrapper.text()).toContain(texts.merged.title)
+      expect(wrapper.text()).toContain(texts.merged.description)
+      expect(wrapper.text()).not.toContain(texts.recovered.title)
+      expect(replace).toHaveBeenCalledWith({ query: { merged: undefined, recovered: undefined } })
+    })
+
     it('welcomes a recovered cart back, then takes the flag out of the URL', async () => {
       state.query = { recovered: '1' }
       const replace = vi.spyOn(useRouter(), 'replace').mockResolvedValue(undefined)

@@ -10,11 +10,10 @@ import unprefixed from '~~/server/routes/cart/restore/[uuid].get'
 import { useCartSession } from '~~/server/utils/cartSession'
 import { makeCart } from '~~/test/fixtures/cart'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
-import { backend, callRoute, createRequestEvent } from '~~/test/helpers/nitro'
+import { backend, callRoute, createRequestEvent, jsonResponse } from '~~/test/helpers/nitro'
 import type { RouteResponse } from '~~/test/helpers/nitro'
 
 const CART = '11111111-1111-4111-8111-111111111111'
-const OTHER = '22222222-2222-4222-8222-222222222222'
 const EXISTING = '33333333-3333-4333-8333-333333333333'
 
 const restore = (handler: typeof unprefixed, route: string, url: string, cookie?: string) => callRoute(handler, {
@@ -44,18 +43,18 @@ async function sessionCartId(response: RouteResponse, cookie = ''): Promise<stri
 
 describe('GET /cart/restore/<uuid>', () => {
   it('takes the guest cart back and shows the cart page saying it was kept', async () => {
-    backend.reply(makeCart({ uuid: CART }))
+    backend.reply({ cart: makeCart({ uuid: CART }), merged: false })
 
     const response = await followEl(CART)
 
     expect(response.status).toBe(302)
     expect(response.headers.get('location')).toBe('/cart?recovered=1')
-    expect(backend.lastRequest.headers.get('x-cart-id')).toBe(CART)
+    expect(backend.lastRequest.body).toEqual({ uuid: CART })
     expect(await sessionCartId(response)).toBe(CART)
   })
 
   it('keeps the language of the link', async () => {
-    backend.reply(makeCart({ uuid: CART }))
+    backend.reply({ cart: makeCart({ uuid: CART }), merged: false })
 
     const response = await followEn(CART)
 
@@ -63,9 +62,16 @@ describe('GET /cart/restore/<uuid>', () => {
     expect(await sessionCartId(response)).toBe(CART)
   })
 
+  it('says both when the shopper\'s own cart was added to the reminded one', async () => {
+    backend.reply({ cart: makeCart({ uuid: CART }), merged: true })
+
+    const response = await followEl(CART, `cart-id=${EXISTING}`)
+
+    expect(response.headers.get('location')).toBe('/cart?recovered=1&merged=1')
+  })
+
   it('leaves the shopper\'s cart alone when the reminded one is gone', async () => {
-    // Django answers a dead guest uuid with a new empty guest cart.
-    backend.reply(makeCart({ uuid: OTHER, user: null }))
+    backend.reply(jsonResponse({ detail: 'Cart not found', code: 'cart_not_found' }, 404))
     const cookie = `cart-id=${EXISTING}`
 
     const response = await followEl(CART, cookie)

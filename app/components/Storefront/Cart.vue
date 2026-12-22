@@ -3,7 +3,6 @@ const cartStore = useCartStore()
 const localePath = useLocalePath()
 const {
   cart,
-  pending,
   initialLoading,
   hasStockIssues,
   getOfferNearMisses,
@@ -20,33 +19,10 @@ const { notify } = useApiError()
 const suggestionsEnabled = useStoreFeature('productSuggestions')
 useTrackViewCart()
 
-// The abandoned-cart recovery route forwards here with ``?recovered=1``.
-// We surface a one-shot welcome banner so the shopper sees affirmation
-// that their cart was preserved (stock reservations are NOT restored —
-// items may have sold out in the interim, which the existing
-// ``hasStockIssues`` alert below will flag naturally).
-//
-// Only render once the cart has loaded AND has at least one item —
-// otherwise the "we kept your cart" copy is actively misleading for
-// shoppers whose cart was emptied between email send and click. Once
-// shown, we strip the ``recovered`` query param from the URL so a
-// subsequent back-nav or reload doesn't re-trigger the banner.
+// The banner a cart link asks for (`useCartArrival`).
+const { arrival, dismiss: dismissArrival } = useCartArrival()
 const route = useRoute()
 const router = useRouter()
-const wasRecovered = ref(route.query.recovered === '1')
-const showRecoveredBanner = computed(() =>
-  wasRecovered.value
-  && !pending.value
-  && (cart.value?.items?.length ?? 0) > 0,
-)
-
-watch(showRecoveredBanner, (isShown) => {
-  if (!isShown) return
-  // Fire-and-forget: removing the query param is a nice-to-have for
-  // back-nav; blocking the banner render on it would be a regression.
-  router.replace({ query: { ...route.query, recovered: undefined } })
-    .catch(() => {})
-})
 
 // The Viva return route forwards here with ``?paymentError=<code>``
 // when it cannot resolve the post-payment redirect to an order
@@ -141,14 +117,14 @@ useSeoMeta({
       <OrderAwaitingPaymentReminder />
 
       <UAlert
-        v-if="showRecoveredBanner"
+        v-if="arrival"
         color="info"
         variant="soft"
         icon="i-lucide-shopping-cart"
-        :title="t('recovered.title')"
-        :description="t('recovered.description')"
+        :title="t(`${arrival}.title`)"
+        :description="t(`${arrival}.description`)"
         :close="true"
-        @update:open="(open: boolean) => !open && (wasRecovered = false)"
+        @update:open="(open: boolean) => !open && dismissArrival()"
       />
 
       <UAlert
@@ -368,6 +344,9 @@ el:
   recovered:
     title: Καλωσόρισες πίσω!
     description: Κρατήσαμε το καλάθι σου. Έλεγξε τα προϊόντα πριν κάποια εξαντληθούν.
+  merged:
+    title: Προσθέσαμε το αποθηκευμένο καλάθι σου
+    description: Τα προϊόντα του είναι πλέον μαζί με όσα είχες ήδη στο καλάθι. Έλεγξε τις ποσότητες πριν ολοκληρώσεις την παραγγελία.
 en:
   payment_lookup_failed_title: Could not verify the payment
   payment_lookup_failed_description: We could not find your order. If you were charged you will get a confirmation email — otherwise please contact support.
@@ -397,4 +376,7 @@ en:
   recovered:
     title: Welcome back
     description: We kept your cart. Check the items before any of them sell out.
+  merged:
+    title: We added your saved cart
+    description: Its products are now with the ones you already had. Check the quantities before you order.
 </i18n>

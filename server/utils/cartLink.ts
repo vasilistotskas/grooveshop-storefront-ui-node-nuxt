@@ -5,7 +5,7 @@ import { localizedPath } from '~~/shared/i18n/localeFromPath'
 import { servedLocale } from '~~/shared/i18n/tenantLocales'
 
 /**
- * Follow a link that hands a shopper a cart: adopt it into the browser
+ * Follow a link that hands a shopper a cart: take it into the browser
  * session (`claimCart`) and send them to the cart page in the link's
  * language. A server route does it, so no page script has to run and no
  * other cart read of a page can race the adoption.
@@ -32,8 +32,9 @@ export async function openCartLink(
   // A store without the cart has nothing to adopt a cart into.
   if (!eventStoreFeature(event, 'cart')) return sendRedirect(event, cartPage)
 
+  let merged: boolean
   try {
-    await claimCart(event, z.uuid().parse(options.uuid))
+    ({ merged } = await claimCart(event, z.uuid().parse(options.uuid)))
   }
   catch (error) {
     log.warn({
@@ -43,5 +44,7 @@ export async function openCartLink(
     })
     return sendRedirect(event, cartPage)
   }
-  return sendRedirect(event, options.adoptedQuery ? `${cartPage}?${options.adoptedQuery}` : cartPage)
+  // The cart page says the shopper's own cart was added to the link's.
+  const query = [options.adoptedQuery, merged ? 'merged=1' : undefined].filter(Boolean).join('&')
+  return sendRedirect(event, query ? `${cartPage}?${query}` : cartPage)
 }

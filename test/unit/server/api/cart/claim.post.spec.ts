@@ -36,14 +36,15 @@ async function sessionCartId(response: RouteResponse, cookie = ''): Promise<stri
 }
 
 describe('POST /api/cart/claim', () => {
-  it('adopts the assistant\'s cart into the session and answers with it', async () => {
-    backend.reply(makeCart({ uuid: CLAIMED }))
+  it('adopts the assistant\'s cart into the session and answers with the cart', async () => {
+    backend.reply({ cart: makeCart({ uuid: CLAIMED }), merged: false })
 
     const response = await claim({ uuid: CLAIMED })
 
     expect(response.status).toBe(200)
     expect(response.body).toMatchObject({ uuid: CLAIMED })
-    expect(backend.lastRequest.headers.get('x-cart-id')).toBe(CLAIMED)
+    expect(response.body).not.toHaveProperty('merged')
+    expect(backend.lastRequest.body).toEqual({ uuid: CLAIMED })
     expect(await sessionCartId(response)).toBe(CLAIMED)
   })
 
@@ -55,7 +56,7 @@ describe('POST /api/cart/claim', () => {
   })
 
   it('keeps the existing cart when the backend does not know the claimed one', async () => {
-    backend.reply(jsonResponse({ detail: 'Not found.' }, 404))
+    backend.reply(jsonResponse({ detail: 'Cart not found', code: 'cart_not_found' }, 404))
     const cookie = `cart-id=${EXISTING}`
 
     const response = await claim({ uuid: CLAIMED }, cookie)

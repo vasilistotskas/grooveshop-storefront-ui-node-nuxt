@@ -1,9 +1,4 @@
-import * as z from 'zod'
 import { defineEventHandler, readValidatedBody } from 'nuxt/server'
-
-const zCartClaimBody = z.object({
-  uuid: z.uuid(),
-})
 
 /**
  * The chat widget's way to adopt the cart the shopping assistant created
@@ -13,8 +8,8 @@ const zCartClaimBody = z.object({
  */
 export default defineEventHandler(async (event) => {
   try {
-    const { uuid } = await readValidatedBody(event, zCartClaimBody)
-    return await claimCart(event, uuid)
+    const { uuid } = await readValidatedBody(event, zClaimCartBody)
+    return (await claimCart(event, uuid)).cart
   }
   catch (error) {
     return handleError(event, error)
