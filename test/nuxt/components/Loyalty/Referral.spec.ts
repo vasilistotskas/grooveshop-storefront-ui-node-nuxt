@@ -115,6 +115,7 @@ describe.each(trees(LoyaltyReferral, WebsideLoyaltyReferral))('$tree Loyalty/Ref
 
   it.each([
     ['pays no reward', () => serve({ referrer: 0, friend: 0 })],
+    ['would pay only the referrer', () => serve({ referrer: 100, friend: 0 })],
     ['has the loyalty feature off', () => { setTenantFeatures({ loyalty: false }) }],
   ])('asks for no code and shows nothing while the store %s', async (_when, arrange) => {
     arrange()

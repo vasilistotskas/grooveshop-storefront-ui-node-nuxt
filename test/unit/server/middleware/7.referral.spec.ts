@@ -114,8 +114,11 @@ describe('server/middleware/7.referral', () => {
     expect(localFetch).not.toHaveBeenCalled()
   })
 
-  it('leaves the address alone while the store pays neither side', async () => {
-    answer(settings({ loyaltyReferralReferrerPoints: 0, loyaltyReferralFriendPoints: 0 }))
+  it.each([
+    ['pays neither side', 0],
+    ['would pay only the referrer', 100],
+  ])('leaves the address alone while the store %s', async (_how, referrer) => {
+    answer(settings({ loyaltyReferralReferrerPoints: referrer, loyaltyReferralFriendPoints: 0 }))
 
     expect(await visit({ url: '/?ref=AB12CD34EF' })).toEqual(PASSED)
   })

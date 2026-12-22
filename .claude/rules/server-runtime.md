@@ -32,7 +32,7 @@ Numeric prefixes order execution. Request logging is via evlog (there is no `log
 - `5.tenant-canonical.ts` — canonical host enforcement for the tenant's primary domain
 - `6.indexnow-key.ts` — serves the store's IndexNow key file, `/<key>.txt`, while `TenantConfig.indexnowKey` is set
 - `6.tenant-favicon.ts` — serves the tenant's favicon
-- `7.referral.ts` — on a store that pays referrals, moves a page's `?ref=<code>` into the `referral-code` cookie by a redirect (a first invitation is never replaced, a signed-in shopper's is not kept). The proxies of every request that can create an account or prove its address send it as `X-Referral-Code` (`referralHeaders`), and a sign-in drops it (`processAllAuthSession`). It runs before the page cache, and `ref` is in `TRACKING_PARAMS`, so no cached render holds a code
+- `7.referral.ts` — on a store that rewards an invited friend (`referralTerms`), moves a page's `?ref=<code>` into the `referral-code` cookie by a redirect (a first invitation is never replaced, a signed-in shopper's is not kept). The proxies of every request that can create an account or prove its address send it as `X-Referral-Code` (`referralHeaders`), and a sign-in drops it (`processAllAuthSession`). It runs before the page cache, and `ref` is in `TRACKING_PARAMS`, so no cached render holds a code
 
 ## Server Plugins
 
