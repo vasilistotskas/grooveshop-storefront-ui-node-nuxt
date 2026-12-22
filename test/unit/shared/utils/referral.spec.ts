@@ -17,8 +17,9 @@ describe('referralTerms', () => {
     ['the loyalty programme is off', paying(100, 50), false],
     ['the settings could not be read', null, true],
     ['neither side is paid', paying(0, 0), true],
-    ['an amount is negative', paying(100, -1), true],
-    ['the only paid side is a referrer who may be paid for no friend', paying(100, 0, 0), true],
+    ['only the referrer would be paid', paying(100, 0), true],
+    ['the friend\'s amount is negative', paying(100, -1), true],
+    ['the referrer\'s amount is negative', paying(-1, 50), true],
   ])('is nothing when %s', (_when, values, loyaltyOn) => {
     expect(referralTerms(values, loyaltyOn)).toBeNull()
   })

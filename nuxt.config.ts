@@ -811,7 +811,8 @@ export default defineNuxtConfig({
           name: 'cookies.necessary',
           description: 'cookies.necessary_description',
           // `REFERRAL_COOKIE`: the invitation a visitor brought to get a
-          // reward they asked for, kept until they sign up.
+          // reward they asked for, kept until they sign up, and only while
+          // the store rewards the invited friend.
           targetCookieIds: ['i18n_redirected', 'ncc_c', 'ncc_e', 'ncc_s', REFERRAL_COOKIE],
         },
         {

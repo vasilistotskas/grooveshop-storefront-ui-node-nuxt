@@ -1,5 +1,5 @@
 /**
- * What the store pays for an invitation, or `null` while it pays nothing
+ * What the store pays for an invitation, or `null` while rewards are off
  * (`referralTerms`, Django's rule over the loyalty feature and the public
  * settings).
  */
@@ -12,7 +12,7 @@ export function useReferralTerms() {
 /**
  * The terms of the invitation this browser arrived with
  * (`server/middleware/7.referral.ts` keeps it), for the sign-up page to say it
- * applies; `null` without one, and while the store pays nothing.
+ * applies; `null` without one, and while rewards are off.
  */
 export function useReferralInvitation() {
   const terms = useReferralTerms()
@@ -38,9 +38,7 @@ export function useReferral() {
   /** Which sides the store pays, for the sentence that says so. */
   const payee = computed(() => {
     if (!terms.value) return null
-    const { referrerPoints, friendPoints } = terms.value
-    if (referrerPoints && friendPoints) return 'both'
-    return referrerPoints ? 'referrer' : 'friend'
+    return terms.value.referrerPoints ? 'both' : 'friend'
   })
 
   const { copy, copied } = useClipboard({ legacy: true })

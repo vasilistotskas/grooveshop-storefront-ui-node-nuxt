@@ -48,15 +48,10 @@ describe('Account/Signup/ReferralNote', () => {
     expect(await read()).toBe(texts.t('friend_points', { points: '50' }))
   })
 
-  it('says who it rewards when the store pays only the friend who invited', async () => {
-    serve(0)
-
-    expect(await read()).toBe(texts.t('referrer_points'))
-  })
-
   it.each([
     ['the browser keeps no invitation', () => { document.cookie = 'referral-code=; path=/; max-age=0' }],
     ['the store pays no reward', () => serve(0, 0)],
+    ['only the friend who invited would be paid', () => serve(0, 100)],
     ['the loyalty feature is off', () => { setTenantFeatures({ loyalty: false }) }],
   ])('says nothing when %s', async (_when, arrange) => {
     arrange()

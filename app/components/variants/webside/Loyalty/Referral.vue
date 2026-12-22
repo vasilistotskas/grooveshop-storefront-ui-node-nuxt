@@ -160,7 +160,6 @@ const termsValues = computed(() => ({
 el:
   title: Προσκαλέστε έναν φίλο
   terms_both: Όταν ολοκληρωθεί η πρώτη παραγγελία του φίλου σας, κερδίζετε {referrer} πόντους και ο φίλος σας {friend}.
-  terms_referrer: Όταν ολοκληρωθεί η πρώτη παραγγελία του φίλου σας, κερδίζετε {referrer} πόντους.
   terms_friend: Όταν ολοκληρωθεί η πρώτη παραγγελία του φίλου σας, κερδίζει {friend} πόντους.
   new_customers: Ισχύει για φίλους που δεν έχουν ξαναγοράσει από εμάς.
   limit: "Μέγιστος αριθμός φίλων για τους οποίους κερδίζετε πόντους: {max}."
@@ -181,7 +180,6 @@ el:
 en:
   title: Invite a friend
   terms_both: When your friend's first order is completed, you get {referrer} points and your friend gets {friend}.
-  terms_referrer: When your friend's first order is completed, you get {referrer} points.
   terms_friend: When your friend's first order is completed, they get {friend} points.
   new_customers: For friends who have not ordered from us before.
   limit: "Most friends you can earn points for: {max}."
