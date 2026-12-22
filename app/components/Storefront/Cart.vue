@@ -43,12 +43,16 @@ const showRecoveredBanner = computed(() =>
   && (cart.value?.items?.length ?? 0) > 0,
 )
 
-watch(showRecoveredBanner, (isShown) => {
-  if (!isShown) return
-  // Fire-and-forget: removing the query param is a nice-to-have for
-  // back-nav; blocking the banner render on it would be a regression.
-  router.replace({ query: { ...route.query, recovered: undefined } })
-    .catch(() => {})
+// Immediate, in the browser only: the cart is usually loaded before the page
+// mounts, and a replace while the server renders would be a redirect.
+onMounted(() => {
+  watch(showRecoveredBanner, (isShown) => {
+    if (!isShown) return
+    // Fire-and-forget: removing the query param is a nice-to-have for
+    // back-nav; blocking the banner render on it would be a regression.
+    router.replace({ query: { ...route.query, recovered: undefined } })
+      .catch(() => {})
+  }, { immediate: true })
 })
 
 // The Viva return route forwards here with ``?paymentError=<code>``

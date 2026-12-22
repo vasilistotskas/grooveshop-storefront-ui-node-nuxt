@@ -618,13 +618,16 @@ describe.each(trees(Cart, WebsideCart))('$tree Storefront/Cart: after a recovery
     ['merged', 'merged_description', 'description'],
   ] as const)('says for recovered=%s what became of the cart', async (flag, said, unsaid) => {
     state.query = { recovered: flag }
-    vi.spyOn(useRouter(), 'replace').mockResolvedValue(undefined)
+    const replace = vi.spyOn(useRouter(), 'replace').mockResolvedValue(undefined)
 
+    // The cart is there before the page is, as after a link followed from an email.
     const wrapper = await mountSuspended(C, { route: false })
     await flushPromises()
 
     expect(wrapper.text()).toContain(recovered()[said])
     expect(wrapper.text()).not.toContain(recovered()[unsaid])
+    // Said once: a reload must not welcome them again.
+    expect(replace).toHaveBeenCalledExactlyOnceWith({ query: { recovered: undefined } })
   })
 })
 
