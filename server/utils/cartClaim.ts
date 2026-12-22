@@ -9,9 +9,9 @@ import type { RequestEvent } from 'nuxt/server'
  * products. `merged` says the two came together. The session keeps exactly
  * the cart answered.
  *
- * The session changes only once Django has answered with a cart, so a dead
- * link (404 `cart_not_found`) throws and leaves the shopper's own cart as
- * it was. Used by `/cart/claim` (the checkout link the assistant hands out),
+ * A link whose cart is gone adds nothing: Django answers the shopper's own
+ * cart while it has products, and otherwise 404 `cart_not_found`, which
+ * throws. The session changes only once a cart is answered. Used by `/cart/claim` (the checkout link the assistant hands out),
  * `/cart/restore/<uuid>` (a guest's checkout reminder) and
  * `/api/cart/claim` (the chat widget, when the browser had no cart).
  */
