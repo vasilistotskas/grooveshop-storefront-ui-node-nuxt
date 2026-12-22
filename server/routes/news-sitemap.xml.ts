@@ -7,7 +7,8 @@ import { createError, defineEventHandler } from 'nuxt/server'
  *
  * The route rule in `nuxt.config.ts` keeps the document for
  * `NEWS_SITEMAP_CACHE_SECONDS`, and Django's `sitemap_seo` surface purges
- * it when a post is published, changed or taken down. A read that fails
+ * it when a post is published, changed or taken down. No other cache keeps
+ * it (`isNewsSitemapResponse`, `server/utils/edgeCache.ts`). A read that fails
  * answers 503, which no cache keeps (`markSitemapIncomplete`).
  *
  * No method in the file name: h3 gives a HEAD on a `.get.ts` route to the
@@ -19,9 +20,6 @@ export default defineEventHandler(async (event) => {
     throw createError({ status: 404, statusText: 'Not Found' })
   }
 
-  // The edge would keep the document on top of the route rule's time, and
-  // an article leaves the list by growing old, which no purge announces.
-  event.res.headers.set('cloudflare-cdn-cache-control', 'no-store')
   try {
     const xml = await newsSitemapXml(event, tenant)
     event.res.headers.set('content-type', 'application/xml; charset=UTF-8')

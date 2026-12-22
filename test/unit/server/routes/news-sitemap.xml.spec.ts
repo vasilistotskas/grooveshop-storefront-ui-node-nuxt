@@ -187,12 +187,6 @@ describe('GET /news-sitemap.xml', () => {
     expect(backend.requests.map(({ headers }) => headers.get('x-forwarded-host'))).toEqual([HOST, HOST])
   })
 
-  it('is kept by no cache but the route rule\'s: never at the edge', async () => {
-    serve([article(1)])
-
-    expect((await request()).headers.get('cloudflare-cdn-cache-control')).toBe('no-store')
-  })
-
   it('is a 404 that asks Django for nothing while the store has it off', async () => {
     serve([article(1)])
 

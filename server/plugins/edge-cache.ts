@@ -3,7 +3,8 @@ import { defineNitroPlugin } from 'nitropack/runtime'
 /**
  * Mark the pages Nitro served from its page cache as cacheable at the
  * Cloudflare edge, and tag them for purging; mark every other page
- * private, and every ``/api`` answer that states no caching of its own.
+ * private, and every ``/api`` answer that states no caching of its own;
+ * leave the news sitemap to Nitro's cache alone.
  * The rules and the reasons are in ``server/utils/edgeCache.ts``.
  *
  * The headers are set as the response ends, on the request's own
@@ -33,6 +34,11 @@ export default defineNitroPlugin((nitroApp) => {
         }
         else if (isEdgeCacheableResponse(event)) {
           for (const [name, value] of Object.entries(edgeCacheHeaders(event.context.tenant!.schemaName))) {
+            res.setHeader(name, value)
+          }
+        }
+        else if (isNewsSitemapResponse(event)) {
+          for (const [name, value] of Object.entries(ORIGIN_ONLY_CACHE_HEADERS)) {
             res.setHeader(name, value)
           }
         }

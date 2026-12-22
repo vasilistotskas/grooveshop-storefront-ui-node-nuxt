@@ -81,6 +81,15 @@ export function degradedRenderStatus(event: H3Event): number | undefined {
  */
 export const PRIVATE_CACHE_CONTROL = 'private, no-store'
 
+/**
+ * The headers of an answer only Nitro may keep: Cloudflare stores nothing,
+ * and a browser or a crawler asks again before it reuses its copy.
+ */
+export const ORIGIN_ONLY_CACHE_HEADERS = {
+  'cache-control': 'no-cache',
+  'cloudflare-cdn-cache-control': 'no-store',
+} as const
+
 const EDGE_CACHEABLE_TYPES = ['text/html', 'application/json']
 
 const PAYLOAD_SUFFIX = /\/_payload\.json$/
@@ -121,6 +130,19 @@ export function isEdgeCacheableResponse(event: H3Event): boolean {
   if (status === 304) return true
   const type = String(getResponseHeader(event, 'content-type') ?? '')
   return EDGE_CACHEABLE_TYPES.some(allowed => type.startsWith(allowed))
+}
+
+/**
+ * Whether this is the news sitemap, built, replayed or revalidated: it gets
+ * `ORIGIN_ONLY_CACHE_HEADERS`. Its route rule's five minutes are the whole
+ * time it may be kept: a post leaves it by growing old, which no purge
+ * announces, and no purge reaches a reader's copy. Nitro stamps
+ * `max-age` on it, which would let a reader keep a copy that long again,
+ * and the handler cannot say `no-cache` itself: Nitro would not store it.
+ */
+export function isNewsSitemapResponse(event: H3Event): boolean {
+  const status = getResponseStatus(event)
+  return requestPath(event) === NEWS_SITEMAP_PATH && (status === 200 || status === 304)
 }
 
 /**

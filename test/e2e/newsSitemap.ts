@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { makeBlogPost, makeBlogPostDetail } from '../fixtures/blog'
 import { validTenantConfig } from '../fixtures/tenantConfig'
 import { requestWithHost, sendJson } from '../helpers/e2e'
+import type { HostResponse } from '../helpers/e2e'
 
 /**
  * Is the news sitemap served, kept and withheld as its route rule says?
@@ -50,6 +51,14 @@ export function newsSitemapUpstream(req: IncomingMessage, res: ServerResponse, u
   return false
 }
 
+/** Nitro keeps the document; Cloudflare never does, and a reader asks again before it reuses a copy. */
+const ORIGIN_ONLY = { browser: 'no-cache', cloudflare: 'no-store' }
+
+const cachingOf = ({ headers }: HostResponse) => ({
+  browser: headers['cache-control'],
+  cloudflare: headers['cloudflare-cdn-cache-control'],
+})
+
 export function describeNewsSitemap(): void {
   describe('the news sitemap', () => {
     it('answers 503, cached nowhere, during an outage; then one kept document for every reader', async () => {
@@ -66,14 +75,19 @@ export function describeNewsSitemap(): void {
 
       expect(after.statusCode).toBe(200)
       expect(after.headers['content-type']).toBe('application/xml; charset=UTF-8')
-      expect(after.headers['cache-control']).toBe('max-age=300')
-      expect(after.headers['cloudflare-cdn-cache-control']).toBe('no-store')
+      expect(cachingOf(after)).toEqual(ORIGIN_ONLY)
       expect(after.body).toContain(`<loc>https://${ON}/blog/post/5/post-5</loc>`)
       expect(after.body).toContain('<news:name>Τα Νέα μας</news:name>')
 
       const again = await requestWithHost('/news-sitemap.xml', ON)
 
       expect(again.body).toBe(after.body)
+      expect(cachingOf(again)).toEqual(ORIGIN_ONLY)
+
+      const revalidated = await requestWithHost('/news-sitemap.xml', ON, { 'If-None-Match': String(after.headers.etag) })
+
+      expect(revalidated.statusCode).toBe(304)
+      expect(cachingOf(revalidated)).toEqual(ORIGIN_ONLY)
       expect(listReads).toBe(1)
     })
 
