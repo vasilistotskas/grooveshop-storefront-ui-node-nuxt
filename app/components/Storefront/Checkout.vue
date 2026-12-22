@@ -80,6 +80,7 @@ const {
   giftCards,
   stockError,
   submitError,
+  retryWait,
   legalTextsChanged,
   isStripePayment,
   isVivaWalletPayment,
@@ -237,6 +238,7 @@ useSeoMeta({
 
           <CheckoutSubmitError
             :error="submitError"
+            :retry-wait="retryWait"
             :can-retry="currentStep === 2 && Boolean(formState.payWay) && quoteAccepted && !quotePending && !isSubmitting"
             @retry="onCta"
           />
@@ -364,7 +366,8 @@ useSeoMeta({
                 :trailing-icon="currentStep === 2 ? undefined : 'i-lucide-arrow-right'"
                 :color="currentStep === 2 ? 'secondary' : 'neutral'"
                 :loading="isSubmitting || (currentStep === 2 && quotePending)"
-                :disabled="currentStep === 2 && (!formState.payWay || !quoteAccepted)"
+                :disabled="currentStep === 2 && (!formState.payWay || !quoteAccepted || retryWait > 0)"
+                :aria-describedby="currentStep === 2 && retryWait > 0 ? 'checkout-cta-wait' : undefined"
                 size="xl"
                 data-testid="checkout-cta"
                 class="max-sm:flex-1 max-sm:justify-center"
@@ -372,6 +375,16 @@ useSeoMeta({
               />
             </div>
           </div>
+          <!-- The order waits for the earlier one's payment. No live region: the
+               alert above says the wait once, this counts it down. -->
+          <p
+            v-if="showNavigation && currentStep === 2 && retryWait > 0"
+            id="checkout-cta-wait"
+            data-testid="checkout-cta-wait"
+            class="text-end text-sm text-warning tabular-nums"
+          >
+            {{ t('form.submit.error.payment_in_progress_wait', { time: formatCountdown(retryWait) }) }}
+          </p>
           <!-- The order waits for a total to accept: why there is none. -->
           <p
             v-if="showNavigation && quoteMissing"

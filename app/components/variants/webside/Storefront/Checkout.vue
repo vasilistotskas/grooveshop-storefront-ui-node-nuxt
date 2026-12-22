@@ -78,6 +78,7 @@ const {
   giftCards,
   stockError,
   submitError,
+  retryWait,
   legalTextsChanged,
   isStripePayment,
   isVivaWalletPayment,
@@ -186,7 +187,7 @@ const sidebarCtaIcon = computed(() =>
 const quoteAccepted = computed(() => Boolean(quote.value?.expectedTotal))
 const quoteMissing = computed(() => currentStep.value === 2 && !quotePending.value && !quoteAccepted.value)
 const sidebarCtaDisabled = computed(() =>
-  currentStep.value === 2 && (!formState.payWay || !quoteAccepted.value),
+  currentStep.value === 2 && (!formState.payWay || !quoteAccepted.value || retryWait.value > 0),
 )
 // Hide the sidebar CTA while the online-payment view owns the main
 // column — that view ships its own Pay / Back controls.
@@ -269,6 +270,7 @@ useSeoMeta({
         <CheckoutSubmitError
           class="mb-6"
           :error="submitError"
+          :retry-wait="retryWait"
           :can-retry="currentStep === 2 && !sidebarCtaDisabled && !quotePending && !isSubmitting"
           @retry="onSidebarCta"
         />
@@ -455,12 +457,23 @@ useSeoMeta({
                 :icon="sidebarCtaIcon"
                 :loading="isSubmitting || (currentStep === 2 && quotePending)"
                 :disabled="sidebarCtaDisabled"
+                :aria-describedby="currentStep === 2 && retryWait > 0 ? 'checkout-cta-wait' : undefined"
                 data-testid="checkout-sidebar-cta"
                 :ui="{ trailingIcon: 'ms-0' }"
                 @click="onSidebarCta"
               >
                 {{ sidebarCtaLabel }}
               </UButton>
+              <!-- Place order waits for the earlier order's payment. No live
+                   region: the alert says the wait once, this counts it. -->
+              <p
+                v-if="showSidebarCta && currentStep === 2 && retryWait > 0"
+                id="checkout-cta-wait"
+                data-testid="checkout-cta-wait"
+                class="text-sm text-warning tabular-nums"
+              >
+                {{ t('form.submit.error.payment_in_progress_wait', { time: formatCountdown(retryWait) }) }}
+              </p>
               <!-- Why Place order waits; a refusal is said beside the
                    total above. -->
               <p

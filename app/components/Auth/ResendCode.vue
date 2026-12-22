@@ -43,12 +43,6 @@ const sending = ref(false)
 
 const locked = computed(() => remaining.value > 0 || sending.value)
 
-const timer = computed(() => {
-  const minutes = Math.floor(remaining.value / 60)
-  const seconds = String(remaining.value % 60).padStart(2, '0')
-  return `${minutes}:${seconds}`
-})
-
 /** Starts the wait again, for a code sent by something other than this button. */
 function restart() {
   ready.value = false
@@ -104,7 +98,7 @@ defineExpose({ restart })
     <p class="flex flex-wrap items-center justify-center gap-x-1">
       {{ t('no_code') }}
       <UButton
-        :label="remaining > 0 ? t('resend_in', { time: timer }) : t('resend')"
+        :label="remaining > 0 ? t('resend_in', { time: formatCountdown(remaining) }) : t('resend')"
         :icon="sending ? 'i-lucide-loader-circle' : undefined"
         :ui="{ leadingIcon: sending ? 'animate-spin' : '' }"
         :aria-disabled="locked"

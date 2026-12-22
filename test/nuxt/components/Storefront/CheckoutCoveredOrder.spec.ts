@@ -71,6 +71,7 @@ mockNuxtImport('useCheckoutQuote', () => () => ({
   quotedFor: computed(() => null),
   pending: computed(() => false),
   refusal: computed(() => null),
+  refusalCode: computed(() => null),
   current: () => Promise.resolve({ quote: QUOTE, error: null }),
   refresh: () => Promise.resolve(),
 }))

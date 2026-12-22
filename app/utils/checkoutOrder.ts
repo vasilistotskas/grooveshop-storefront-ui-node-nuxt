@@ -99,7 +99,7 @@ export function clearPickupPoint(formState: Record<string, unknown>, method: str
 export interface CheckoutFailure extends DescribedApiError {
   /** The order was refused for an earlier one of the cart that may be paid. */
   paymentInProgress?: {
-    /** The answer's `Retry-After`. */
+    /** The wait the answer's `Retry-After` asks for (`retryAfterSeconds`). */
     retryAfterSeconds: number
     /** The order this browser placed and still waits to be paid, if any. */
     orderUuid: string | null

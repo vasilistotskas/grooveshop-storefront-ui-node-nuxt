@@ -207,6 +207,10 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     trackCheckoutFailure(described.code)
   }
 
+  // An earlier order of the cart may already be paid: no order goes out
+  // before the time Django gave, from the alert's retry or the order button.
+  const { remaining: retryWait, start: startRetryWait } = useCountdown(0)
+
   // Stock error state
   const stockError = ref<{
     show: boolean
@@ -292,10 +296,11 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // waits to be paid is the earlier one the shopper knows.
     const paymentInProgress = errorInfo.paymentInProgress
       ? {
-          retryAfterSeconds: Number(response.headers?.get('retry-after')),
+          retryAfterSeconds: retryAfterSeconds(response.headers?.get('retry-after')),
           orderUuid: readAwaitingPaymentOrder(),
         }
       : undefined
+    if (paymentInProgress) startRetryWait(paymentInProgress.retryAfterSeconds)
     return { ...errorInfo, code, requestId, paymentInProgress }
   }
 
@@ -704,6 +709,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     }
 
     if (isSubmitting.value) return
+    // The page says when the order can be sent again; this also stops a
+    // submit by keyboard.
+    if (retryWait.value > 0) return
     // The cart and its quote are being asked again after a change: the
     // page does not show yet what an order would be made of, so there is
     // nothing to accept (the order button waits on `quotePending`; this
@@ -1190,6 +1198,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // terms notice links them until the next submit.
     legalTextsChanged: legalTexts.changed,
     submitError,
+    // Seconds until an order refused for an earlier one's payment can be sent
+    // again; 0 when nothing waits.
+    retryWait,
     createdOrder,
     isSubmitting,
     loyaltyDiscount,

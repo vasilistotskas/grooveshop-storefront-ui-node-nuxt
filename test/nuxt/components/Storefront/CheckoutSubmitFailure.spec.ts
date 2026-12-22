@@ -73,6 +73,7 @@ mockNuxtImport('useCheckoutQuote', () => () => ({
   quotedFor: computed(() => null),
   pending: computed(() => false),
   refusal: computed(() => null),
+  refusalCode: computed(() => null),
   current: () => Promise.resolve({ quote: QUOTE, error: null }),
   refresh: () => Promise.resolve(),
 }))
@@ -144,7 +145,9 @@ const NextStep = (name: string) => defineComponent({
   },
 })
 const Quiet = (name: string) => defineComponent({ name, setup: () => () => h('div') })
-const QUIET = ['CheckoutItems', 'CheckoutCouponInput', 'CheckoutGiftCardInput', 'CheckoutPointsEarned', 'CheckoutGuestLoyaltyCTA', 'CheckoutPointsPanel', 'LoyaltyRedemption', 'CheckoutOnlinePaymentView', 'CheckoutLegalFooter', 'CheckoutSidebar']
+const QUIET = ['CheckoutItems', 'CheckoutCouponInput', 'CheckoutGiftCardInput', 'CheckoutPointsEarned', 'CheckoutGuestLoyaltyCTA', 'CheckoutPointsPanel', 'LoyaltyRedemption', 'CheckoutOnlinePaymentView', 'CheckoutLegalFooter']
+/** The sidebar, reduced to webside's order button, which it holds in a slot. */
+const Sidebar = defineComponent({ name: 'CheckoutSidebar', setup: (_props, { slots }) => () => h('div', slots.button?.()) })
 
 /**
  * Django refused the order: ofetch rejects with a FetchError whose `data` is
@@ -192,6 +195,7 @@ describe.each([
         stubs: {
           // The webside tree has its own copy of each part, named with a prefix.
           ...Object.fromEntries(QUIET.flatMap(name => [[name, Quiet(name)], [`${prefix}${name}`, Quiet(name)]])),
+          [`${prefix}CheckoutSidebar`]: Sidebar,
           [`${prefix}CheckoutStepPersonalInfo`]: NextStep('CheckoutStepPersonalInfo'),
           [`${prefix}CheckoutStepShipping`]: NextStep('CheckoutStepShipping'),
           [`${prefix}CheckoutStepPayment`]: PaymentStep,
@@ -255,11 +259,14 @@ describe.each([
     }
     const texts = componentTexts(submitErrorSource, 'SubmitError.vue')
     const buttons = (wrapper: VueWrapper) => wrapper.get('[role="alert"]').findAll('button, a')
-    const retry = (wrapper: VueWrapper) => buttons(wrapper).find(button => button.text() === texts.t('retry'))!
+    const retry = (wrapper: VueWrapper) => buttons(wrapper).find(button => button.text().startsWith(texts.t('retry')))!
     const earlier = (wrapper: VueWrapper) => buttons(wrapper).find(button => button.text() === texts.t('earlier_order'))
+    const orderButton = (wrapper: VueWrapper) => wrapper.get(`[data-testid="${prefix ? 'checkout-sidebar-cta' : 'checkout-cta'}"]`)
+    const announced = (wrapper: VueWrapper) => wrapper.get('[data-testid="checkout-retry-status"]').text()
+    const orderWait = (wrapper: VueWrapper) => wrapper.find('[data-testid="checkout-cta-wait"]')
 
     beforeEach(() => {
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
       window.localStorage.clear()
     })
     afterEach(() => {
@@ -275,17 +282,54 @@ describe.each([
       expect(earlier(wrapper)!.attributes('href')).toBe(`/checkout/success/${EARLIER}`)
 
       await vi.advanceTimersByTimeAsync(6_999)
-      expect(retry(wrapper).attributes('disabled')).toBeDefined()
-      await vi.advanceTimersByTimeAsync(1)
-      expect(retry(wrapper).attributes('disabled')).toBeUndefined()
+      expect(retry(wrapper).attributes('aria-disabled')).toBe('true')
+      await retry(wrapper).trigger('click')
+      await flushPromises()
       expect(api.callsTo('/api/orders')).toHaveLength(1)
 
+      await vi.advanceTimersByTimeAsync(1)
+      expect(retry(wrapper).attributes('aria-disabled')).toBe('false')
       await retry(wrapper).trigger('click')
       await flushPromises()
       const [first, second] = api.callsTo('/api/orders')
       expect(second!.options.body).toEqual(first!.options.body)
       // Refused again: the wait starts over.
-      expect(retry(wrapper).attributes('disabled')).toBeDefined()
+      expect(retry(wrapper).attributes('aria-disabled')).toBe('true')
+    })
+
+    it('counts the wait down on the retry button, and tells a screen reader when it starts and ends, not every second', async () => {
+      const wrapper = await placeOrder(PAYMENT_IN_PROGRESS, 409, { 'retry-after': '7' })
+      expect(retry(wrapper).text()).toBe(texts.t('retry_in', { time: '0:07' }))
+      expect(announced(wrapper)).toBe(texts.t('opens_in', { seconds: 7 }))
+
+      await vi.advanceTimersByTimeAsync(2_000)
+      expect(retry(wrapper).text()).toBe(texts.t('retry_in', { time: '0:05' }))
+      expect(announced(wrapper)).toBe(texts.t('opens_in', { seconds: 7 }))
+
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(retry(wrapper).text()).toBe(texts.t('retry'))
+      expect(announced(wrapper)).toBe(texts.t('open'))
+    })
+
+    it('holds the order button for the same time, says until when, and refuses a submit that goes round it', async () => {
+      const wrapper = await placeOrder(PAYMENT_IN_PROGRESS, 409, { 'retry-after': '7' })
+
+      expect(orderButton(wrapper).attributes('disabled')).toBeDefined()
+      expect(orderWait(wrapper).text()).toBe(t('form.submit.error.payment_in_progress_wait', { time: '0:07' }))
+      expect(orderButton(wrapper).attributes('aria-describedby')).toBe(orderWait(wrapper).attributes('id'))
+      await wrapper.get('[data-testid="place-order"]').trigger('click')
+      await flushPromises()
+      expect(api.callsTo('/api/orders')).toHaveLength(1)
+
+      await vi.advanceTimersByTimeAsync(7_000)
+      expect(orderButton(wrapper).attributes('disabled')).toBeUndefined()
+      expect(orderWait(wrapper).exists()).toBe(false)
+    })
+
+    it('waits the shortest time when the answer does not say how long', async () => {
+      const wrapper = await placeOrder(PAYMENT_IN_PROGRESS, 409)
+
+      expect(retry(wrapper).text()).toBe(texts.t('retry_in', { time: '0:05' }))
     })
 
     it('links no order when this browser placed none', async () => {
@@ -302,10 +346,10 @@ describe.each([
     })
 
     it('drops the wait when the shopper leaves the page', async () => {
-      const started = vi.spyOn(globalThis, 'setTimeout')
-      const cleared = vi.spyOn(globalThis, 'clearTimeout')
+      const started = vi.spyOn(globalThis, 'setInterval')
+      const cleared = vi.spyOn(globalThis, 'clearInterval')
       const wrapper = await placeOrder(PAYMENT_IN_PROGRESS, 409, { 'retry-after': '7' })
-      const wait = started.mock.results[started.mock.calls.findIndex(([, ms]) => ms === 7_000)]!.value
+      const wait = started.mock.results[started.mock.calls.findIndex(([, ms]) => ms === 1_000)]!.value
       expect(cleared).not.toHaveBeenCalledWith(wait)
 
       wrapper.unmount()
