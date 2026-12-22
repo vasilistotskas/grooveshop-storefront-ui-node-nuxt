@@ -3,9 +3,9 @@
  * `TenantConfig.preferences`, read like `storeFeatureOn` reads features.
  *
  * A preference is a store switch the API does not refuse on (Django's
- * docs/store-features.md): a UI choice with no API surface
- * (`mobileBottomNav`, `stickyAddToCart`, `recentlyViewed`,
- * `demoAccount`). The cart and the catalogue are store FEATURES
+ * docs/store-features.md): what the storefront draws (`mobileBottomNav`,
+ * `stickyAddToCart`, `recentlyViewed`, `demoAccount`,
+ * `checkoutReminders`). The cart and the catalogue are store FEATURES
  * (`useStoreFeature`).
  *
  * The answer is in the tenant payload every render already has, so it

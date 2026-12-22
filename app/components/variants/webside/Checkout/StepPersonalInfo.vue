@@ -54,6 +54,8 @@ defineExpose({
   submit: () => formRef.value?.submit(),
 })
 
+const reminder = useTemplateRef('reminder')
+
 // Errors on the fields the ``saved`` mode does not render open them first.
 const { onFormError, showServerErrors } = useSavedAddressErrors({
   form: formRef,
@@ -160,6 +162,7 @@ watch(() => props.serverErrors, applyServerErrors)
                 inputmode="email"
                 leading-icon="i-heroicons-envelope"
                 class="w-full"
+                @change="() => reminder?.commit(formState.email)"
               />
             </UFormField>
 
@@ -174,6 +177,11 @@ watch(() => props.serverErrors, applyServerErrors)
               size="xl"
             />
           </div>
+
+          <CheckoutReminderOptIn
+            ref="reminder"
+            :email="formState.email"
+          />
 
           <!-- The country the order goes to: it sets the delivery
                options (and, for a home delivery, the postcode format

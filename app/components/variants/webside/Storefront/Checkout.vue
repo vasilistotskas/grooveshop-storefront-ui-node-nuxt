@@ -431,9 +431,10 @@ useSeoMeta({
             </template>
 
             <template #button>
-              <CheckoutNewsletterOptIn
+              <CheckoutConsentOptIn
                 v-if="showSidebarCta && currentStep === 2 && newsletter.available.value"
                 v-model="newsletter.wants.value"
+                name="newsletter"
                 :consent="newsletter.consent.value"
               />
               <WebsideCheckoutTermsNotice

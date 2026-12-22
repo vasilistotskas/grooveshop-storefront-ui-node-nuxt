@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { NewsletterConsent } from '~~/shared/i18n/newsletterConsent'
+import type { ConsentSentence } from '~~/shared/i18n/consentSentence'
 
 /**
  * Checkout step 3, as the board draws it: the payment-method card (one
@@ -36,7 +36,7 @@ const props = defineProps<{
   /** The legal texts that changed since the shopper was shown them (`useCheckoutSubmit`). */
   legalTextsChanged?: readonly CheckoutLegalDocumentEnum[]
   /** The newsletter consent sentence, or `null` when the store cannot honour a subscription. */
-  newsletterConsent: NewsletterConsent | null
+  newsletterConsent: ConsentSentence | null
 }>()
 
 /** Whether the shopper ticked the newsletter box; it starts unticked. */
@@ -306,9 +306,10 @@ defineExpose({ submit })
 
       <CheckoutReviewSummary :form-state="formState" />
 
-      <CheckoutNewsletterOptIn
+      <CheckoutConsentOptIn
         v-if="newsletterConsent"
         v-model="newsletterWanted"
+        name="newsletter"
         :consent="newsletterConsent"
       />
 

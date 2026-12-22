@@ -101,6 +101,7 @@ export function validTenantConfig(
       demoAccount: false,
       externalLinksNewTab: false,
       blogFaqFirstOpen: false,
+      checkoutReminders: false,
     },
     blogCoverCropPosition: 'attention' as const,
     // Spread last so a caller can turn on the flags its own scenario

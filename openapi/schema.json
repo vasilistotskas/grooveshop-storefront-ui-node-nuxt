@@ -21913,6 +21913,214 @@
                 }
             }
         },
+        "/api/v1/cart/checkout-reminder": {
+            "post": {
+                "operationId": "requestCheckoutReminder",
+                "description": "Ο επισκέπτης σημείωσε το πλαίσιο marketing στην ολοκλήρωση αγοράς: αποθηκεύονται η διεύθυνση email και η συγκατάθεση, και αν δεν ακολουθήσει παραγγελία στέλνονται εκεί οι υπενθυμίσεις του καταστήματος. Στείλτε το όταν σημειωθεί το πλαίσιο με έγκυρη διεύθυνση, και ξανά όταν αλλάξει η διεύθυνση. Το ``consentText`` είναι η φράση που είδε ο επισκέπτης: τη συνθέτει ο διακομιστής του storefront, ποτέ ο browser. Η διεύθυνση διαγράφεται με την παραγγελία, μετά την τελευταία υπενθύμιση ή όταν λήξει ο χρόνος των υπενθυμίσεων. Απαντά 204 για κάθε διεύθυνση, και όταν δεν αποθηκεύεται τίποτα επειδή ο κάτοχός της έχει ζητήσει να μη λαμβάνει email, έλαβε υπενθύμιση τις τελευταίες 30 ημέρες ή το κατάστημα δεν στέλνει υπενθυμίσεις. Συνδεδεμένος πελάτης απορρίπτεται (``guest_cart_required``).",
+                "summary": "Υπενθύμιση σε επισκέπτη για την ολοκλήρωση αγοράς που αφήνει",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Cart-Id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``."
+                    }
+                ],
+                "tags": [
+                    "Cart"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CheckoutReminderRequestRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CheckoutReminderRequestRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CheckoutReminderRequestRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "withdrawCheckoutReminder",
+                "description": "Ο επισκέπτης αφαίρεσε τη σημείωση από το πλαίσιο marketing: η διεύθυνση και η συγκατάθεση διαγράφονται. Απαντά 204 και όταν δεν υπήρχε καμία.",
+                "summary": "Ανάκληση της συγκατάθεσης επισκέπτη για υπενθυμίσεις ολοκλήρωσης αγοράς",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Cart-Id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``."
+                    }
+                ],
+                "tags": [
+                    "Cart"
+                ],
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/cart/coupon": {
             "post": {
                 "operationId": "applyCartCoupon",
@@ -71329,6 +71537,33 @@
                     "shipping"
                 ]
             },
+            "CheckoutReminderRequestRequest": {
+                "type": "object",
+                "description": "Request body for ``POST /api/v1/cart/checkout-reminder``.",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "minLength": 1,
+                        "maxLength": 254
+                    },
+                    "consent": {
+                        "type": "boolean",
+                        "description": "Ο επισκέπτης επέλεξε το πλαίσιο συγκατάθεσης. Πρέπει να είναι true."
+                    },
+                    "consentText": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Η ακριβής φράση συγκατάθεσης που είδε ο επισκέπτης.",
+                        "maxLength": 500
+                    }
+                },
+                "required": [
+                    "consent",
+                    "consentText",
+                    "email"
+                ]
+            },
             "CheckpointWriteRequest": {
                 "type": "object",
                 "properties": {
@@ -80016,7 +80251,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1.0
+                            "value": 1
                         },
                         "nullable": true
                     },
@@ -81336,7 +81571,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1.0
+                            "value": 1
                         },
                         "nullable": true
                     },
@@ -82651,7 +82886,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1.0
+                            "value": 1
                         },
                         "nullable": true
                     },
@@ -82982,7 +83217,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1.0
+                            "value": 1
                         },
                         "nullable": true
                     },
@@ -83482,7 +83717,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1.0
+                            "value": 1
                         },
                         "nullable": true
                     },
@@ -84570,7 +84805,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1.0
+                            "value": 1
                         },
                         "nullable": true
                     },
@@ -85404,7 +85639,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1.0
+                            "value": 1
                         },
                         "nullable": true
                     },
@@ -89307,6 +89542,10 @@
                     "blogFaqFirstOpen": {
                         "type": "boolean",
                         "readOnly": true
+                    },
+                    "checkoutReminders": {
+                        "type": "boolean",
+                        "readOnly": true
                     }
                 },
                 "required": [
@@ -89317,7 +89556,8 @@
                     "mobileBottomNav",
                     "productAssurances",
                     "recentlyViewed",
-                    "stickyAddToCart"
+                    "stickyAddToCart",
+                    "checkoutReminders"
                 ]
             },
             "StrategyEnum": {

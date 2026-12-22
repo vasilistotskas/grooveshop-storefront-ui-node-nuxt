@@ -500,6 +500,25 @@ describe('useCheckoutSubmit', () => {
       expect(m.navigateTo).toHaveBeenCalledWith({ name: 'checkout-success' })
     })
 
+    // Django forgets the guest's address with the order, so the box of a
+    // payment tried again, or of the next order, starts unticked.
+    it('unticks the cart reminder box once the order exists, not before', async () => {
+      const reminder = useCheckoutReminderStore()
+      await reminder.setTicked(true, '')
+      api.routes({ '/api/orders': orderRejected(400, { detail: 'invalid', code: 'invalid_order_data' }) })
+      const { onSubmit } = setup(COD)
+
+      await onSubmit()
+      expect(reminder.ticked).toBe(true)
+
+      api.routes({ '/api/orders': orderCreated(makeOrder({ id: 9, paymentHoldExpiresAt: null })) })
+      // An online payment keeps the cart, so the cart alone would not untick it.
+      await setup(STRIPE).onSubmit()
+
+      expect(cart.cart).not.toBeNull()
+      expect(reminder.ticked).toBe(false)
+    })
+
     it('hands nothing on when the order was not placed', async () => {
       api.routes({ '/api/orders': orderRejected(400, { detail: 'invalid', code: 'invalid_order_data' }) })
       const { onSubmit } = setup(COD)

@@ -33,6 +33,14 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   const { cleanCartState } = cartStore
   const { cart } = storeToRefs(cartStore)
   const tenantStore = useTenantStore()
+  const checkoutReminder = useCheckoutReminderStore()
+
+  // Django forgets a guest's checkout reminder with the order it becomes,
+  // so the tick goes too; what else follows the order is the page's.
+  function afterOrderCreated(order: OrderDetail) {
+    checkoutReminder.reset()
+    void onOrderCreated(order)
+  }
 
   const { reserveStock, releaseReservations } = useCheckout()
   // The terms of use and the privacy policy the notice beside the order
@@ -582,7 +590,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       createdOrder.value = order
       maybeSaveDeliveryAddress()
       orderAttempt.value = null
-      void onOrderCreated(order)
+      afterOrderCreated(order)
 
       if (isOrderPaid(order)) {
         retryCount.value = 0
@@ -625,7 +633,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       createdOrder.value = order
       maybeSaveDeliveryAddress()
       orderAttempt.value = null
-      void onOrderCreated(order)
+      afterOrderCreated(order)
 
       // Reset retry counter on success
       retryCount.value = 0

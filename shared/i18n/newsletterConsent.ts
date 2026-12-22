@@ -1,5 +1,6 @@
 import type { SupportedLocale } from '../../i18n/locales'
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '../../i18n/locales'
+import { type ConsentSentence, consentSentenceText } from './consentSentence'
 
 /**
  * The newsletter consent sentence, per locale — its ONE source.
@@ -18,9 +19,6 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '../../i18n/locales'
  * every bundle, and `Record<SupportedLocale, …>` makes a missing
  * translation a type error rather than a silent fallback.
  *
- * Split around the privacy-policy link so the label can render it as a
- * link while the stored text is the same words, unlinked.
- *
  * A form that names its newsletter (a newsletter band's `topic`) asks for
  * consent to THAT newsletter, by the name Django gives it in the
  * request's language: the label renders the name from the availability
@@ -28,13 +26,7 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '../../i18n/locales'
  * never from the browser. A form that names none asks for the store's
  * newsletter, in the sentence it always had.
  */
-export interface NewsletterConsent {
-  before: string
-  privacy: string
-  after: string
-}
-
-const NEWSLETTER_CONSENT: Record<SupportedLocale, NewsletterConsent> = {
+const NEWSLETTER_CONSENT: Record<SupportedLocale, ConsentSentence> = {
   el: {
     before:
       'Θέλω να λαμβάνω το ενημερωτικό δελτίο του καταστήματος με νέα '
@@ -51,7 +43,7 @@ const NEWSLETTER_CONSENT: Record<SupportedLocale, NewsletterConsent> = {
   },
 }
 
-const NAMED_NEWSLETTER_CONSENT: Record<SupportedLocale, (name: string) => NewsletterConsent> = {
+const NAMED_NEWSLETTER_CONSENT: Record<SupportedLocale, (name: string) => ConsentSentence> = {
   el: name => ({
     before:
       `Θέλω να λαμβάνω το ενημερωτικό δελτίο «${name}» του καταστήματος. `
@@ -77,13 +69,12 @@ function isSupportedLocale(locale: string): locale is SupportedLocale {
  * for the newsletter called `newsletter`, or, without one, for the
  * store's newsletter.
  */
-export function newsletterConsent(locale: string, newsletter?: string): NewsletterConsent {
+export function newsletterConsent(locale: string, newsletter?: string): ConsentSentence {
   const served = isSupportedLocale(locale) ? locale : DEFAULT_LOCALE
   return newsletter === undefined ? NEWSLETTER_CONSENT[served] : NAMED_NEWSLETTER_CONSENT[served](newsletter)
 }
 
 /** The sentence as plain text — what the visitor read, link and all. */
 export function newsletterConsentText(locale: string, newsletter?: string): string {
-  const { before, privacy, after } = newsletterConsent(locale, newsletter)
-  return `${before}${privacy}${after}`
+  return consentSentenceText(newsletterConsent(locale, newsletter))
 }
