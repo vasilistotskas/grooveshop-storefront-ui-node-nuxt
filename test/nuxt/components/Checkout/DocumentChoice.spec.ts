@@ -220,6 +220,22 @@ describe.each(trees(DocumentChoice, WebsideDocumentChoice))('$tree Checkout/Docu
       return { formState, wrapper, street: wrapper.get('input[name="billingStreet"]') }
     }
 
+    it('tells it what each invoice field is, and leaves out what HTML has no token for', async () => {
+      const { wrapper } = await mountInvoice()
+
+      const tokens = Object.fromEntries(wrapper.findAll('input[name^="billing"]:not([type="checkbox"])').map(el => [el.attributes('name'), el.attributes('autocomplete')]))
+      expect(tokens).toEqual({
+        billingCompanyName: 'organization',
+        billingVatId: 'off',
+        billingTaxOffice: 'off',
+        billingActivity: 'off',
+        billingStreet: 'billing address-line1',
+        billingStreetNumber: 'off',
+        billingCity: 'billing address-level2',
+        billingZipcode: 'billing postal-code',
+      })
+    })
+
     it('moves the number of an autofilled street to its own field', async () => {
       const { formState, street } = await mountInvoice()
 
