@@ -3987,6 +3987,18 @@ export const zRedeemPointsResponse = z.object({
 })
 
 /**
+ * The signed-in shopper's referral code and what it has earned.
+ *
+ * Counts only: who the friends are is theirs to tell.
+ */
+export const zReferralSummary = z.object({
+  code: z.string().readonly(),
+  shareUrl: z.url().readonly(),
+  rewardedFriends: z.int().readonly(),
+  pointsEarned: z.int().readonly(),
+})
+
+/**
  * Serializer that saves :class:`TranslatedFieldsField` automatically.
  */
 export const zRegion = z.object({
@@ -4207,6 +4219,9 @@ export const zPublicValues = z.object({
   loyaltyPointsExpirationDays: z.int(),
   loyaltyPointsFactor: z.number(),
   loyaltyRedemptionRatioEur: z.number(),
+  loyaltyReferralFriendPoints: z.int(),
+  loyaltyReferralMaxFriends: z.int(),
+  loyaltyReferralReferrerPoints: z.int(),
   loyaltyTierMultiplierEnabled: z.boolean(),
   loyaltyXpPerLevel: z.int(),
   returnFees: z.union([
@@ -14234,6 +14249,8 @@ export const zGetProductsLoyaltyPointsResponse = z.array(zProductPoints)
 export const zRedeemLoyaltyPointsBody = zRedeemPointsRequestRequest
 
 export const zRedeemLoyaltyPointsResponse = zRedeemPointsResponse
+
+export const zGetLoyaltyReferralResponse = zReferralSummary
 
 export const zGetLoyaltySummaryResponse = zLoyaltySummary
 
