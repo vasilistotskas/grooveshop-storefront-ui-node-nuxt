@@ -6,8 +6,7 @@
  * changes nothing.
  */
 import { describe, expect, it } from 'vitest'
-import prefixed from '~~/server/routes/[locale]/cart/restore/[uuid].get'
-import unprefixed from '~~/server/routes/cart/restore/[uuid].get'
+import handler from '~~/server/handlers/cart-restore'
 import { useCartSession } from '~~/server/utils/cartSession'
 import { makeCart } from '~~/test/fixtures/cart'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
@@ -17,7 +16,7 @@ import type { RouteResponse } from '~~/test/helpers/nitro'
 const CART = '11111111-1111-4111-8111-111111111111'
 const EXISTING = '33333333-3333-4333-8333-333333333333'
 
-const restore = (handler: typeof unprefixed, route: string, url: string, cookie?: string) => callRoute(handler, {
+const restore = (route: string, url: string, cookie?: string) => callRoute(handler, {
   route,
   url,
   headers: cookie ? { cookie } : {},
@@ -25,10 +24,10 @@ const restore = (handler: typeof unprefixed, route: string, url: string, cookie?
 })
 
 const followEl = (uuid: string, cookie?: string) =>
-  restore(unprefixed, '/cart/restore/:uuid', `/cart/restore/${uuid}`, cookie)
+  restore('/cart/restore/:uuid', `/cart/restore/${uuid}`, cookie)
 
 const followEn = (uuid: string) =>
-  restore(prefixed, '/:locale/cart/restore/:uuid', `/en/cart/restore/${uuid}`)
+  restore('/en/cart/restore/:uuid', `/en/cart/restore/${uuid}`)
 
 /** Django's answer to a claim of the reminded cart. */
 const claimed = (uuid: string, merged = false) => ({ cart: makeCart({ uuid }), merged })
