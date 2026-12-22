@@ -88,6 +88,9 @@ export async function processAllAuthSession(event: RequestEvent, response: AllAu
   }
 
   if (response.data?.user && ((response.status === 200 && response.meta?.access_token) || response.meta?.is_authenticated)) {
+    // Signed in: an invitation kept for a signup has no further use. The
+    // request that signed in has already carried it to Django.
+    forgetReferralCode(event)
     log.debug('auth', 'Fetching user data')
     await fetchUserData(event, response as AllAuthResponse)
   }

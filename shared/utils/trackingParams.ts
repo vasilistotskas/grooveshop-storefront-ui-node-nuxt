@@ -23,11 +23,16 @@ function paramName(pair: string): string {
  * URLs differing only in tracking params come back equal.
  */
 export function withoutTrackingParams(pathAndQuery: string): string {
+  return withoutQueryParams(pathAndQuery, isTrackingParam)
+}
+
+/** `pathAndQuery` without the params `drop` names, the others byte for byte. */
+export function withoutQueryParams(pathAndQuery: string, drop: (name: string) => boolean): string {
   const queryAt = pathAndQuery.indexOf('?')
   if (queryAt === -1) return pathAndQuery
 
   const pairs = pathAndQuery.slice(queryAt + 1).split('&')
-  const kept = pairs.filter(pair => !isTrackingParam(paramName(pair)))
+  const kept = pairs.filter(pair => !drop(paramName(pair)))
   if (kept.length === pairs.length) return pathAndQuery
 
   const path = pathAndQuery.slice(0, queryAt)

@@ -1,3 +1,5 @@
+import { REFERRAL_PARAM } from './referral.ts'
+
 /**
  * The query params an ad or a campaign appends to a landing URL: they say
  * where the visitor came from, never what the page shows.
@@ -33,8 +35,13 @@ export const CLICK_ID_PARAMS: Record<ClickIdsEnum, true> = {
   fbclid: true,
 }
 
-/** Google Ads' auto-tagging marker, sent next to `gclid`. */
-const OTHER_TRACKING_PARAMS: readonly string[] = ['gad_source']
+/**
+ * Google Ads' auto-tagging marker, sent next to `gclid`, and `ref`, which
+ * names who sent the visitor. A store that pays referrals takes `ref` off the
+ * address before this (`server/middleware/7.referral.ts`); elsewhere no page
+ * reads it, and it must not reach a cached render.
+ */
+const OTHER_TRACKING_PARAMS: readonly string[] = ['gad_source', REFERRAL_PARAM]
 
 /** Every `utm_*` tag (source, medium, campaign, term, content, id). */
 export const UTM_PARAM_PREFIX = 'utm_'

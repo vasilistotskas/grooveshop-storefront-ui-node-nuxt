@@ -16470,6 +16470,56 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/loyalty/referral:
+    get:
+      operationId: getLoyaltyReferral
+      description: Ο κωδικός του συνδεδεμένου πελάτη, ο σύνδεσμος για κοινοποίηση και όσα έχει κερδίσει. 404 με κωδικό referral_off όσο το κατάστημα δεν επιβραβεύει τις συστάσεις.
+      summary: Λήψη του κωδικού σύστασης του πελάτη
+      tags:
+        - Loyalty
+      security:
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralSummary'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/loyalty/summary:
     get:
       operationId: getLoyaltySummary
@@ -50030,8 +50080,10 @@ components:
           title: Σχετική παραγγελία
         description:
           type: string
+          description: |-
+            What the points are for, in the language of the request. A
+            reason staff typed is shown as they typed it.
           readOnly: true
-          title: Περιγραφή
         createdAt:
           type: string
           format: date-time
@@ -53812,6 +53864,12 @@ components:
         loyaltyRedemptionRatioEur:
           type: number
           format: double
+        loyaltyReferralFriendPoints:
+          type: integer
+        loyaltyReferralMaxFriends:
+          type: integer
+        loyaltyReferralReferrerPoints:
+          type: integer
         loyaltyTierMultiplierEnabled:
           type: boolean
         loyaltyXpPerLevel:
@@ -53847,6 +53905,9 @@ components:
         - loyaltyPointsExpirationDays
         - loyaltyPointsFactor
         - loyaltyRedemptionRatioEur
+        - loyaltyReferralFriendPoints
+        - loyaltyReferralMaxFriends
+        - loyaltyReferralReferrerPoints
         - loyaltyTierMultiplierEnabled
         - loyaltyXpPerLevel
         - returnFees
@@ -54418,6 +54479,35 @@ components:
         - discountAmount
         - pointsRedeemed
         - remainingBalance
+    ReferralSummary:
+      type: object
+      description: |-
+        The signed-in shopper's referral code and what it has earned.
+
+        Counts only: who the friends are is theirs to tell.
+      properties:
+        code:
+          type: string
+          readOnly: true
+          description: The shopper's own referral code. It never changes.
+        shareUrl:
+          type: string
+          format: uri
+          readOnly: true
+          description: The store's sign-up page with the code in its ref parameter, in the language of the request.
+        rewardedFriends:
+          type: integer
+          readOnly: true
+          description: How many friends the shopper has points from. A friend whose points were all taken back after a refund is not counted.
+        pointsEarned:
+          type: integer
+          readOnly: true
+          description: The points those friends earned the shopper, less what was taken back.
+      required:
+        - code
+        - pointsEarned
+        - rewardedFriends
+        - shareUrl
     Region:
       type: object
       description: Serializer that saves :class:`TranslatedFieldsField` automatically.
