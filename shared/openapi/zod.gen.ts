@@ -498,6 +498,17 @@ export const zBlogCommentWriteRequest = z.object({
   parent: z.int().nullish(),
 })
 
+/**
+ * * `attention` - attention
+ * * `center` - center
+ * * `entropy` - entropy
+ */
+export const zBlogCoverCropPositionEnum = z.enum([
+  'attention',
+  'center',
+  'entropy',
+])
+
 export const zBlogLikeResponse = z.object({
   likesCount: z.int(),
   userHasLiked: z.boolean(),
@@ -6323,6 +6334,7 @@ export const zTenantConfig = z.object({
   staticDomain: z.string().readonly(),
   features: zStoreFeatures,
   preferences: zStorePreferences,
+  blogCoverCropPosition: zBlogCoverCropPositionEnum,
   loyaltyEnabled: z.boolean().readonly(),
   blogEnabled: z.boolean().readonly(),
   promotionsEnabled: z.boolean().readonly(),

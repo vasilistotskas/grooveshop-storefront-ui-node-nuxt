@@ -17,6 +17,7 @@ const PAGE_SIZE = 10
 
 const { t, locale } = useStoreI18n('components/variants/ekfyseosfyteias/Storefront/BlogIndex')
 const { blogPostUrl } = useUrls()
+const coverPosition = useBlogCoverPosition()
 const localePath = useLocalePath()
 
 useSeoMeta({
@@ -163,7 +164,7 @@ const CHIP_OFF = `
           :height="720"
           sizes="xs:100vw sm:100vw md:100vw lg:640px"
           fit="cover"
-          :modifiers="{ position: 'attention' }"
+          :modifiers="{ position: coverPosition }"
           densities="x1 x2"
           loading="eager"
           fetchpriority="high"
@@ -247,7 +248,7 @@ const CHIP_OFF = `
             :height="480"
             sizes="xs:100vw sm:50vw md:50vw lg:33vw xl:400px"
             fit="cover"
-            :modifiers="{ position: 'attention' }"
+            :modifiers="{ position: coverPosition }"
             densities="x1 x2"
             loading="lazy"
             class="block aspect-4/3 w-full object-cover"

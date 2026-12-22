@@ -14,6 +14,7 @@ const emit = defineEmits<{
 
 const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
+const coverPosition = useBlogCoverPosition()
 </script>
 
 <template>
@@ -35,7 +36,7 @@ const { blogPostUrl } = useUrls()
         :width="144"
         :height="144"
         fit="cover"
-        :modifiers="{ position: 'attention' }"
+        :modifiers="{ position: coverPosition }"
         loading="lazy"
         class="size-full object-cover"
       />

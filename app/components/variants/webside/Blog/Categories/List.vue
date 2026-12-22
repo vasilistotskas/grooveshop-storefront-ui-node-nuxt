@@ -13,6 +13,7 @@ const { paginationType } = toRefs(props)
 
 const { isMobileOrTablet } = useDevice()
 const { blogCategoryUrl } = useUrls()
+const coverPosition = useBlogCoverPosition()
 const { locale, t } = useStoreI18n('components/variants/webside/Blog/Categories/List')
 
 const { categories, status, pagination } = await useBlogCategoriesPage({
@@ -91,7 +92,7 @@ const { categories, status, pagination } = await useBlogCategoriesPage({
                 :format="'svg'"
                 :background="'transparent'"
                 :alt="extractTranslated(category, 'name', locale)"
-                :modifiers="{ position: 'attention' }"
+                :modifiers="{ position: coverPosition }"
               />
               <div class="grid items-end">
                 <span

@@ -1,0 +1,11 @@
+kind: new
+area: settings
+audience: admin
+feature: blog
+guide: /admin/settings/store-settings
+el:
+  title: Επιλογή περικοπής για τις εικόνες του Blog
+  body: Η νέα ρύθμιση BLOG_COVER_CROP_POSITION στις Ρυθμίσεις καταστήματος ορίζει πώς κόβονται τα εξώφυλλα του Blog, attention (προεπιλογή, όπως ως τώρα σχεδόν παντού), center (από το κέντρο) ή entropy (στο σημείο με τη μεγαλύτερη λεπτομέρεια). Ισχύει πλέον για όλα τα εξώφυλλα.
+en:
+  title: Choose how Blog cover images are cropped
+  body: A new setting in Store Settings, BLOG_COVER_CROP_POSITION, sets how Blog covers are cropped, attention (the default, as almost everywhere until now), center (from the middle) or entropy (where there is the most detail). It now applies to every cover.

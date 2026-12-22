@@ -51,6 +51,7 @@ const SEASON_BY_MONTH = [
 const { t, locale } = useStoreI18n('components/PageSection/variants/ekfyseosfyteias/BlogPosts')
 const { blogPostUrl } = useUrls()
 const localePath = useLocalePath()
+const coverPosition = useBlogCoverPosition()
 const buttonElement = useButtonElement()
 
 /**
@@ -141,6 +142,7 @@ const cards = computed(() => items.value.map(post => ({
             sizes="xs:300px md:50vw lg:33vw xl:320px"
             class="block aspect-4/3 w-full object-cover"
             fit="cover"
+            :modifiers="{ position: coverPosition }"
             densities="x1 x2"
             loading="lazy"
           />

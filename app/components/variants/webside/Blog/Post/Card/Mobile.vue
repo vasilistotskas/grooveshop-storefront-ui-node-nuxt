@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 const { blogPostUrl } = useUrls()
+const coverPosition = useBlogCoverPosition()
 
 const localLikesCount = ref(0)
 
@@ -110,7 +111,7 @@ const likeClicked = (event: { blogPostId: number, liked: boolean, likesCount: nu
           sizes="xs:382px sm:352px md:545px lg:562px xl:387px xxl:387px"
           fit="cover"
           :modifiers="{
-            position: 'attention',
+            position: coverPosition,
           }"
           :background="'transparent'"
           alt=""

@@ -7854,8 +7854,8 @@
         "/api/v1/blog/comment/{id}/like": {
             "put": {
                 "operationId": "likeBlogComment",
-                "description": "Adds the signed-in account's like to the comment. If the comment is already liked, the call succeeds and changes nothing.",
-                "summary": "Like a comment",
+                "description": "Προσθέτει την επισήμανση του συνδεδεμένου λογαριασμού στο σχόλιο. Αν το σχόλιο έχει ήδη επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.",
+                "summary": "Επισήμανση σχολίου",
                 "parameters": [
                     {
                         "in": "path",
@@ -7960,8 +7960,8 @@
             },
             "delete": {
                 "operationId": "unlikeBlogComment",
-                "description": "Removes the signed-in account's like from the comment. If the comment is not liked, the call succeeds and changes nothing.",
-                "summary": "Unlike a comment",
+                "description": "Αφαιρεί την επισήμανση του συνδεδεμένου λογαριασμού από το σχόλιο. Αν το σχόλιο δεν έχει επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.",
+                "summary": "Αναίρεση επισήμανσης σχολίου",
                 "parameters": [
                     {
                         "in": "path",
@@ -12646,8 +12646,8 @@
         "/api/v1/blog/post/{id}/like": {
             "put": {
                 "operationId": "likeBlogPost",
-                "description": "Adds the signed-in account's like to the post. If the post is already liked, the call succeeds and changes nothing.",
-                "summary": "Like a blog post",
+                "description": "Προσθέτει την επισήμανση του συνδεδεμένου λογαριασμού στο άρθρο. Αν το άρθρο έχει ήδη επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.",
+                "summary": "Επισήμανση άρθρου",
                 "parameters": [
                     {
                         "in": "path",
@@ -12752,8 +12752,8 @@
             },
             "delete": {
                 "operationId": "unlikeBlogPost",
-                "description": "Removes the signed-in account's like from the post. If the post is not liked, the call succeeds and changes nothing.",
-                "summary": "Unlike a blog post",
+                "description": "Αφαιρεί την επισήμανση του συνδεδεμένου λογαριασμού από το άρθρο. Αν το άρθρο δεν έχει επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.",
+                "summary": "Αναίρεση επισήμανσης άρθρου",
                 "parameters": [
                     {
                         "in": "path",
@@ -67084,16 +67084,25 @@
                     "translations"
                 ]
             },
+            "BlogCoverCropPositionEnum": {
+                "enum": [
+                    "attention",
+                    "center",
+                    "entropy"
+                ],
+                "type": "string",
+                "description": "* `attention` - attention\n* `center` - center\n* `entropy` - entropy"
+            },
             "BlogLikeResponse": {
                 "type": "object",
                 "properties": {
                     "likesCount": {
                         "type": "integer",
-                        "description": "How many accounts have liked this post or comment"
+                        "description": "Πόσοι λογαριασμοί έχουν επισημάνει αυτό το άρθρο ή σχόλιο"
                     },
                     "userHasLiked": {
                         "type": "boolean",
-                        "description": "Whether the current user has liked this post or comment"
+                        "description": "Αν ο τρέχων χρήστης έχει επισημάνει αυτό το άρθρο ή σχόλιο"
                     }
                 },
                 "required": [
@@ -74879,7 +74888,7 @@
                             "$ref": "#/components/schemas/ShownLegalDocumentRequest"
                         },
                         "writeOnly": true,
-                        "description": "The version of each of the terms of use and the privacy policy the buyer was shown, each named once. A version that is no longer the one in force refuses the order with 409 legal_document_changed."
+                        "description": "Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που εμφανίστηκαν στον αγοραστή, η καθεμία μία φορά. Μια έκδοση που δεν ισχύει πλέον απορρίπτει την παραγγελία με 409 legal_document_changed."
                     },
                     "payWayId": {
                         "type": "integer",
@@ -84987,7 +84996,7 @@
                     },
                     "currency": {
                         "type": "string",
-                        "description": "Currency of ``price`` and ``freeShippingThreshold``.",
+                        "description": "Νόμισμα των ``price`` και ``freeShippingThreshold``.",
                         "maxLength": 3
                     },
                     "free": {
@@ -85008,13 +85017,13 @@
                         "type": "string",
                         "format": "date",
                         "nullable": true,
-                        "description": "The latest day the cheapest delivery is expected, for an order placed now: its dispatch day (the store's dispatch cutoff, weekends and Greek public holidays) plus its rate's slowest business days. An estimate, not a promise. Null when that rate states no delivery days, or the store's dispatch cutoff cannot be read."
+                        "description": "Η αργότερη ημέρα που αναμένεται η φθηνότερη αποστολή, για παραγγελία που καταχωρίζεται τώρα: η ημέρα αποστολής της (η ώρα αποκοπής αποστολής του καταστήματος, τα σαββατοκύριακα και οι ελληνικές επίσημες αργίες) συν τις περισσότερες εργάσιμες ημέρες της τιμής αποστολής της. Εκτίμηση, όχι δέσμευση. Null όταν η τιμή αποστολής δεν δηλώνει ημέρες παράδοσης ή όταν η ώρα αποκοπής αποστολής του καταστήματος δεν μπορεί να διαβαστεί."
                     },
                     "estimatedDeliveryValidUntil": {
                         "type": "string",
                         "format": "date-time",
                         "nullable": true,
-                        "description": "The moment ``estimatedDelivery`` stops holding: the dispatch cutoff of its dispatch day, or the midnight ending that day when the store has none. An order placed from then on is dispatched on a later day, so a copy of this answer is not shown after it. Null exactly when ``estimatedDelivery`` is."
+                        "description": "Η στιγμή από την οποία το ``estimatedDelivery`` παύει να ισχύει: η ώρα αποκοπής της ημέρας αποστολής του ή, όταν το κατάστημα δεν έχει ώρα αποκοπής, τα μεσάνυχτα που κλείνουν αυτή την ημέρα. Μια παραγγελία από εκείνη τη στιγμή και μετά αποστέλλεται σε επόμενη ημέρα, οπότε ένα αντίγραφο αυτής της απάντησης δεν εμφανίζεται μετά από αυτήν. Null ακριβώς όταν είναι και το ``estimatedDelivery``."
                     }
                 },
                 "required": [
@@ -87592,7 +87601,7 @@
                     },
                     "currency": {
                         "type": "string",
-                        "description": "Currency of ``price`` and ``freeShippingThreshold``.",
+                        "description": "Νόμισμα των ``price`` και ``freeShippingThreshold``.",
                         "maxLength": 3
                     },
                     "freeShippingThreshold": {
@@ -89983,6 +89992,14 @@
                         ],
                         "readOnly": true
                     },
+                    "blogCoverCropPosition": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/BlogCoverCropPositionEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
                     "loyaltyEnabled": {
                         "type": "boolean",
                         "readOnly": true
@@ -90132,6 +90149,7 @@
                     "apiDomain",
                     "assetsDomain",
                     "b2bEnabled",
+                    "blogCoverCropPosition",
                     "blogEnabled",
                     "defaultCurrency",
                     "defaultLocale",

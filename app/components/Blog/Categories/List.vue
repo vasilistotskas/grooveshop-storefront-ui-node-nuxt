@@ -14,6 +14,7 @@ const { paginationType } = toRefs(props)
 const { blogCategoryUrl } = useUrls()
 const { locale, t } = useStoreI18n('components/Blog/Categories/List')
 const localePath = useLocalePath()
+const coverPosition = useBlogCoverPosition()
 
 const { categories, status, pagination } = await useBlogCategoriesPage({
   paginationType,
@@ -59,7 +60,7 @@ const { categories, status, pagination } = await useBlogCategoriesPage({
             :width="640"
             :height="480"
             fit="cover"
-            :modifiers="{ position: 'attention' }"
+            :modifiers="{ position: coverPosition }"
             :alt="extractTranslated(category, 'name', locale) ?? ''"
             class="
               size-full object-cover transition-transform duration-300

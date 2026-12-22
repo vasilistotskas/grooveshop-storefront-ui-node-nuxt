@@ -5,6 +5,7 @@ const props = defineProps<{ postId: number }>()
 const { t, locale } = useStoreI18n('components/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogAuthorUrl, blogCategoryUrl } = useUrls()
+const coverPosition = useBlogCoverPosition()
 const img = useMediaStreamImage()
 const { screens } = useImage().options
 const articleEnd = useTemplateRef<HTMLElement>('articleEnd')
@@ -51,7 +52,7 @@ const hasBeenUpdatedSincePublish = computed(() => {
 })
 
 // The cover is cut to two shapes: 4:3 on a phone, 21:9 from `sm` up (the
-// frame's `aspect-*` classes), each cut by the media service at the post's
+// frame's `aspect-*` classes), each cut by the media service at the store's
 // crop position. The browser picks the cut by its viewport through
 // `<picture>`; the HTML is the same for every visitor. @nuxt/image's
 // `<NuxtPicture>` takes no media sources (nuxt/image#309), so each cut is a
@@ -99,7 +100,7 @@ const coverSources = computed(() => {
       width,
       height: Math.round(width * frame.height / frame.width),
       fit: 'cover',
-      position: BLOG_COVER_CROP_POSITION,
+      position: coverPosition.value,
       background: 'transparent',
     }, { provider: 'mediaStream' })} ${width}w`).join(', '),
   }))
@@ -349,7 +350,7 @@ onReactivated(async () => {
           :height="PHONE_CUT.frame.height"
           :src="blogPost.mainImagePath"
           :width="PHONE_CUT.frame.width"
-          :modifiers="{ position: BLOG_COVER_CROP_POSITION }"
+          :modifiers="{ position: coverPosition }"
           class="size-full object-cover"
           loading="eager"
           fetchpriority="high"

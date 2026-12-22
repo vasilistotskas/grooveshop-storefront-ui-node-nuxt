@@ -18,6 +18,7 @@ const props = defineProps<{ postId: number }>()
 const { t, locale } = useStoreI18n('components/variants/ekfyseosfyteias/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
+const coverPosition = useBlogCoverPosition()
 const articleEnd = useTemplateRef<HTMLElement>('articleEnd')
 
 const {
@@ -177,7 +178,7 @@ const CARD_FOCUS = `
         :height="1000"
         sizes="xs:100vw sm:100vw md:100vw lg:640px"
         fit="cover"
-        :modifiers="{ position: BLOG_COVER_CROP_POSITION }"
+        :modifiers="{ position: coverPosition }"
         densities="x1 x2"
         loading="eager"
         fetchpriority="high"
@@ -275,6 +276,7 @@ const CARD_FOCUS = `
             :height="240"
             sizes="120px"
             fit="cover"
+            :modifiers="{ position: coverPosition }"
             densities="x1 x2"
             loading="lazy"
             class="block size-[120px] shrink-0 rounded-2xl object-cover"

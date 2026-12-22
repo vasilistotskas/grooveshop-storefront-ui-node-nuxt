@@ -111,6 +111,17 @@ describe('GET /rss.xml', () => {
     expect(xml).not.toContain('assets.platform.test')
   })
 
+  it('crops a post\'s cover where the store chose, and leaves a product\'s picture as it was', async () => {
+    djangoServesTheCatalogue()
+
+    const xml: string = (await feed({ blogCoverCropPosition: 'center' })).body
+
+    const host = 'https://assets.shop.test/media_stream-image'
+    expect(xml).toContain(`<enclosure url="${host}/${post.mainImagePath}/472/311/cover/center/transparent/0/100.webp"`)
+    expect(xml).toContain(`url="${host}/uploads/products/shoe.png/472/311/cover/attention/transparent/0/100.webp"`)
+    expect(xml).not.toContain(`${post.mainImagePath}/472/311/cover/attention/`)
+  })
+
   it('states no size for an item\'s image, which the media service may serve smaller than asked', async () => {
     djangoServesTheCatalogue()
 

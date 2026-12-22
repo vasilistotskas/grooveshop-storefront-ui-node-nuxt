@@ -49,6 +49,18 @@ const NO_PAGE_MACROS = {
 }
 
 /**
+ * A blog cover is cropped where the store chose, in every design, so no
+ * renderer names a position of its own. `attention` is only the setting's
+ * default, and a literal of it in the app is a cover the setting does not
+ * reach. Set twice: `no-restricted-syntax`
+ * sees scripts, `vue/no-restricted-syntax` templates.
+ */
+const BLOG_COVER_POSITION = {
+  selector: 'Property[key.name="position"] > Literal.value[value="attention"]',
+  message: 'A blog cover is cropped where the store chose: pass useBlogCoverPosition().',
+}
+
+/**
  * A navigation target is a route name or a `localePath(...)` result,
  * never a literal path. Every route has a locale prefix except the
  * default one's, so a bare `'/search'` sends an English visitor to the
@@ -262,14 +274,14 @@ export default withNuxt(
     files: ['app/**/*.{ts,vue}'],
     ignores: ['app/plugins/api.ts', 'app/composables/useApi.ts'],
     rules: {
-      'no-restricted-syntax': ['error', ...APP_FETCHER_SELECTORS, BUILDER_PAGE_AWAITED, ...LOCALIZED_NAVIGATION, GATE_WITH_ENABLED],
+      'no-restricted-syntax': ['error', ...APP_FETCHER_SELECTORS, BUILDER_PAGE_AWAITED, ...LOCALIZED_NAVIGATION, GATE_WITH_ENABLED, BLOG_COVER_POSITION],
     },
   },
   {
     // Repeats the app-wide selectors — see APP_FETCHER_SELECTORS for why.
     files: ['app/components/**/*.vue'],
     rules: {
-      'no-restricted-syntax': ['error', ...APP_FETCHER_SELECTORS, BUILDER_PAGE_AWAITED, NO_PAGE_MACROS, ...LOCALIZED_NAVIGATION, GATE_WITH_ENABLED],
+      'no-restricted-syntax': ['error', ...APP_FETCHER_SELECTORS, BUILDER_PAGE_AWAITED, NO_PAGE_MACROS, ...LOCALIZED_NAVIGATION, GATE_WITH_ENABLED, BLOG_COVER_POSITION],
     },
   },
   {
@@ -281,7 +293,13 @@ export default withNuxt(
     // a reactive query added to one must gate with `enabled` by hand.
     files: ['app/components/variants/webside/**/*.vue'],
     rules: {
-      'no-restricted-syntax': ['error', ...APP_FETCHER_SELECTORS, BUILDER_PAGE_AWAITED, NO_PAGE_MACROS],
+      'no-restricted-syntax': ['error', ...APP_FETCHER_SELECTORS, BUILDER_PAGE_AWAITED, NO_PAGE_MACROS, BLOG_COVER_POSITION],
+    },
+  },
+  {
+    files: ['app/**/*.vue'],
+    rules: {
+      'vue/no-restricted-syntax': ['error', BLOG_COVER_POSITION],
     },
   },
   {
