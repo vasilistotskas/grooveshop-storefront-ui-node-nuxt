@@ -121,6 +121,19 @@ describe('useCheckoutReminderStore', () => {
     expect(failure?.kind).toBe('withdraw')
   })
 
+  it('stays unticked when the cart it withdraws from is gone', async () => {
+    api.routes({ [ENDPOINT]: (_url: string, options: { method: string }) => options?.method === 'DELETE'
+      ? failWith(404, { detail: 'Cart not found', code: 'cart_not_found' })()
+      : Promise.resolve(undefined) })
+    const store = useCheckoutReminderStore()
+    await store.setTicked(true, 'maria@example.com')
+
+    const failure = await store.setTicked(false, 'maria@example.com')
+
+    expect(store.ticked).toBe(false)
+    expect(failure).toBeNull()
+  })
+
   it('starts unticked on another cart, and after an order', async () => {
     const store = useCheckoutReminderStore()
     await store.setTicked(true, 'maria@example.com')

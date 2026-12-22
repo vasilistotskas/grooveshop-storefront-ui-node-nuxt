@@ -52,6 +52,8 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
       return null
     }
     catch (error) {
+      // A cart Django no longer has took the address with it.
+      if (apiErrorBodyOf(error)?.code === 'cart_not_found') return null
       if (!kept) {
         log.warn({ action: 'checkoutReminder:withdraw', error })
         return null
