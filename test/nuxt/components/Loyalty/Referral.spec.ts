@@ -161,6 +161,20 @@ describe.each(trees(LoyaltyReferral, WebsideLoyaltyReferral))('$tree Loyalty/Ref
     expect(await navigator.clipboard.readText()).toBe(value)
   })
 
+  it('keeps saying what was copied while the next copy is still being written', async () => {
+    const wrapper = await shown()
+    const status = wrapper.get('[role="status"]')
+    await wrapper.get(`button[aria-label="${texts.t('copy_code')}"]`).trigger('click')
+    await vi.waitFor(() => expect(status.text()).toBe(texts.t('copied_code')))
+    const write = vi.spyOn(navigator.clipboard, 'write').mockReturnValue(new Promise(() => {}))
+
+    await wrapper.get(`button[aria-label="${texts.t('copy_link')}"]`).trigger('click')
+    await flushPromises()
+
+    expect(write).toHaveBeenCalledTimes(1)
+    expect(status.text()).toBe(texts.t('copied_code'))
+  })
+
   it('offers the device\'s share sheet where the browser has one', async () => {
     const share = shareSheet()
     const wrapper = await shown()

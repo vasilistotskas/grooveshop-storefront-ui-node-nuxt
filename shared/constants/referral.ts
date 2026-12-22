@@ -11,7 +11,7 @@ export const REFERRAL_PARAM = 'ref'
 /**
  * A strictly necessary cookie: the visitor brought the code to get a reward
  * they asked for, and it tracks nothing (`cookieControl` in nuxt.config.ts).
- * It is kept only while the store rewards the invited friend
+ * It is set only while the store rewards the invited friend
  * (`referralTerms`).
  */
 export const REFERRAL_COOKIE = 'referral-code'

@@ -46,8 +46,8 @@ export function useReferral() {
   async function copyValue(what: 'code' | 'link') {
     const value = what === 'code' ? summary.value?.code : summary.value?.shareUrl
     if (!value) return
-    lastCopied.value = what
     await copy(value)
+    lastCopied.value = what
   }
 
   const { share, isSupported } = useShare()
