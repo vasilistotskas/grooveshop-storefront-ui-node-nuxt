@@ -54,8 +54,10 @@ export function splitStreetNumber(line: string): StreetWithNumber | null {
 
   if (!/\p{L}/u.test(street) || !NAME_ENDING.test(street) || MORE_THAN_A_STREET.test(street)) return null
   if (NUMBERED_WORDS.has(lastWord(street))) return null
-  // "Ερμού 12 Β 3": what is left ends in a number of its own.
-  if (splitStreetNumber(street)) return null
+  // "Ερμού 12 Β 3": what is left ends in a number of its own, unless that
+  // number is part of the street ("Οδός 25 3").
+  const [, earlierName] = STREET_THEN_NUMBER.exec(street) ?? []
+  if (earlierName && !NUMBERED_WORDS.has(lastWord(earlierName))) return null
 
   return { street, streetNumber }
 }

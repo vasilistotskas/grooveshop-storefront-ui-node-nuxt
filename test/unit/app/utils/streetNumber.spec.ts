@@ -37,6 +37,7 @@ describe('splitStreetNumber', () => {
     ['3ης Σεπτεμβρίου 56', '3ης Σεπτεμβρίου', '56'],
     ['Λεωφόρος 62 Μαρτύρων 100', 'Λεωφόρος 62 Μαρτύρων', '100'],
     ['Πλατεία 1821 5', 'Πλατεία 1821', '5'],
+    ['Οδός 25 3', 'Οδός 25', '3'],
     // Greeklish, and addresses abroad.
     ['Street 12', 'Street', '12'],
     ['Ermou 12A', 'Ermou', '12A'],
@@ -84,6 +85,7 @@ describe('splitStreetNumber', () => {
     ['a building\'s part after a comma', 'Ερμού 12, κτίριο Β 3'],
     ['two numbers', 'Ερμού 12 14'],
     ['two numbers', 'Ερμού 12 Β 3'],
+    ['three numbers', 'Ερμού 12 Α 3 Β 5'],
     ['two addresses', 'Ερμού 12 & Αιόλου 3'],
     ['a number joined to the name', 'Ερμού12'],
     ['a dangling separator', 'Ερμού # 12'],
