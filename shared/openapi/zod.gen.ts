@@ -1151,6 +1151,15 @@ export const zBuilderCatalogue = z.object({
  */
 export const zCheckoutLegalDocumentEnum = z.enum(['terms', 'privacy'])
 
+/**
+ * Request body for ``POST /api/v1/cart/checkout-reminder``.
+ */
+export const zCheckoutReminderRequestRequest = z.object({
+  email: z.email().min(1).max(254),
+  consent: z.boolean(),
+  consentText: z.string().min(1).max(500),
+})
+
 export const zCheckpointWriteRequest = z.object({
   note: z.string().max(255).optional().default(''),
 })
@@ -13246,6 +13255,26 @@ export const zUpdateCartHeaders = z.object({
 export const zUpdateCartResponse = zCart
 
 export const zCreateCartAgentTokenResponse = zCartAgentTokenResponse
+
+export const zWithdrawCheckoutReminderHeaders = z.object({
+  'X-Cart-Id': z.uuid().optional(),
+})
+
+/**
+ * No response body
+ */
+export const zWithdrawCheckoutReminderResponse = z.void()
+
+export const zRequestCheckoutReminderBody = zCheckoutReminderRequestRequest
+
+export const zRequestCheckoutReminderHeaders = z.object({
+  'X-Cart-Id': z.uuid().optional(),
+})
+
+/**
+ * No response body
+ */
+export const zRequestCheckoutReminderResponse = z.void()
 
 export const zRemoveCartCouponHeaders = z.object({
   'X-Cart-Id': z.uuid().optional(),

@@ -3363,6 +3363,21 @@ export type CheckoutQuote = {
   cartDigest: string | null
 }
 
+/**
+ * Request body for ``POST /api/v1/cart/checkout-reminder``.
+ */
+export type CheckoutReminderRequestRequest = {
+  email: string
+  /**
+     * Ο επισκέπτης επέλεξε το πλαίσιο συγκατάθεσης. Πρέπει να είναι true.
+     */
+  consent: boolean
+  /**
+     * Η ακριβής φράση συγκατάθεσης που είδε ο επισκέπτης.
+     */
+  consentText: string
+}
+
 export type CheckpointWriteRequest = {
   note?: string
 }
@@ -21426,6 +21441,70 @@ export type CreateCartAgentTokenResponses = {
 }
 
 export type CreateCartAgentTokenResponse = CreateCartAgentTokenResponses[keyof CreateCartAgentTokenResponses]
+
+export type WithdrawCheckoutReminderData = {
+  body?: never
+  headers?: {
+    /**
+         * Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+         */
+    'X-Cart-Id'?: string
+  }
+  path?: never
+  query?: never
+  url: '/api/v1/cart/checkout-reminder'
+}
+
+export type WithdrawCheckoutReminderErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type WithdrawCheckoutReminderError = WithdrawCheckoutReminderErrors[keyof WithdrawCheckoutReminderErrors]
+
+export type WithdrawCheckoutReminderResponses = {
+  /**
+     * No response body
+     */
+  204: void
+}
+
+export type WithdrawCheckoutReminderResponse = WithdrawCheckoutReminderResponses[keyof WithdrawCheckoutReminderResponses]
+
+export type RequestCheckoutReminderData = {
+  body: CheckoutReminderRequestRequest
+  headers?: {
+    /**
+         * Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+         */
+    'X-Cart-Id'?: string
+  }
+  path?: never
+  query?: never
+  url: '/api/v1/cart/checkout-reminder'
+}
+
+export type RequestCheckoutReminderErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type RequestCheckoutReminderError = RequestCheckoutReminderErrors[keyof RequestCheckoutReminderErrors]
+
+export type RequestCheckoutReminderResponses = {
+  /**
+     * No response body
+     */
+  204: void
+}
+
+export type RequestCheckoutReminderResponse = RequestCheckoutReminderResponses[keyof RequestCheckoutReminderResponses]
 
 export type RemoveCartCouponData = {
   body?: never
