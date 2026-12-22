@@ -7351,7 +7351,7 @@ export type PatchedProductWriteRequest = {
      */
   gtin?: string
   /**
-     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
      */
   mpn?: string
   category?: number | null
@@ -8057,7 +8057,7 @@ export type Product = {
      */
   readonly gtin: string
   /**
-     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
      */
   readonly mpn: string
   /**
@@ -8570,7 +8570,7 @@ export type ProductDetail = {
      */
   readonly gtin: string
   /**
-     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
      */
   readonly mpn: string
   /**
@@ -8685,7 +8685,7 @@ export type ProductDetailResponse = {
      */
   readonly gtin: string
   /**
-     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
      */
   readonly mpn: string
   /**
@@ -8825,7 +8825,8 @@ export type ProductFavouriteWriteRequest = {
 
 /**
  * A product as the catalogue feed (``/product/feed``) publishes it:
- * ``ProductSerializer`` plus the Google Merchant ``product_highlight``
+ * ``ProductSerializer`` plus the identifier declaration and
+ * Google Merchant ``product_highlight``
  * list. Only the feed prefetches the highlights
  * (``ProductQuerySet.for_feed``), so only the feed renders them.
  */
@@ -8855,7 +8856,7 @@ export type ProductFeed = {
      */
   readonly gtin: string
   /**
-     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
      */
   readonly mpn: string
   /**
@@ -8934,6 +8935,7 @@ export type ProductFeed = {
   offerKind?: OfferKindEnum | NullEnum | null
   readonly variantGroupTitle: string | null
   readonly highlights: Array<string>
+  readonly hasNoIdentifiers: boolean
 }
 
 /**
@@ -9310,7 +9312,7 @@ export type ProductRetrieve = {
      */
   readonly gtin: string
   /**
-     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
      */
   readonly mpn: string
   /**
@@ -9633,7 +9635,7 @@ export type ProductWriteRequest = {
      */
   gtin?: string
   /**
-     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+     * Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
      */
   mpn?: string
   category?: number | null
@@ -11306,6 +11308,7 @@ export type StorePreferences = {
   readonly demoAccount: boolean
   readonly externalLinksNewTab: boolean
   readonly blogFaqFirstOpen: boolean
+  readonly newsSitemap: boolean
   readonly checkoutReminders: boolean
 }
 
@@ -14931,7 +14934,8 @@ export type ProductFavouriteWriteWritable = {
 
 /**
  * A product as the catalogue feed (``/product/feed``) publishes it:
- * ``ProductSerializer`` plus the Google Merchant ``product_highlight``
+ * ``ProductSerializer`` plus the identifier declaration and
+ * Google Merchant ``product_highlight``
  * list. Only the feed prefetches the highlights
  * (``ProductQuerySet.for_feed``), so only the feed renders them.
  */

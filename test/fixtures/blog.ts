@@ -1,4 +1,4 @@
-import type { BlogAuthorDetail, BlogCategory, BlogCategoryDetail, BlogComment, BlogCommentDetail, BlogPost, BlogTag } from '~~/shared/openapi/types.gen'
+import type { BlogAuthorDetail, BlogCategory, BlogCategoryDetail, BlogComment, BlogCommentDetail, BlogPost, BlogPostDetail, BlogTag } from '~~/shared/openapi/types.gen'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from './product'
 
 /**
@@ -94,6 +94,30 @@ export function makeBlogPost(overrides: Partial<BlogPost> = {}): BlogPost {
     mainImageHeight: null,
     readingTime: 5,
     contentPreview: '',
+    ...overrides,
+  }
+}
+
+/**
+ * A `BlogPostDetail` as Django serialises it (`GET blog/post/<id>`, the read
+ * that carries the body), valid against the generated `zBlogPostDetail`
+ * (proved by `test/unit/fixtures/blog.spec.ts`).
+ *
+ * Defaults: `makeBlogPost`'s post with a Greek body, its author and
+ * category in full, no tags and no likes. An explicit override wins.
+ */
+export function makeBlogPostDetail(overrides: Partial<BlogPostDetail> = {}): BlogPostDetail {
+  const id = overrides.id ?? 1
+  const { author, category, ...post } = makeBlogPost({ id })
+
+  return {
+    ...post,
+    translations: { el: { ...post.translations.el, body: `<p>Κείμενο ${id}</p>` } },
+    author: makeBlogAuthor({ id: author }),
+    category: makeBlogCategoryDetail({ id: category }),
+    tags: [],
+    likes: [],
+    userHasLiked: false,
     ...overrides,
   }
 }
