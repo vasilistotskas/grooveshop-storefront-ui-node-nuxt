@@ -6,17 +6,22 @@ export interface CheckoutReminderFailure {
   error: unknown
 }
 
-/** What the shopper asks for: the box for one cart, and the address to keep while it is ticked. */
+/**
+ * What the shopper asks for: the box for one cart, and the address to keep
+ * while it is ticked. `tick` numbers the tick given in this tab, `null` for
+ * a box ticked only because Django holds the consent.
+ */
 interface Choice {
   cart: string
   ticked: boolean
   address: string | null
+  tick: number | null
 }
 
 /**
  * What Django may hold for a cart: the address last sent to it, set as the
- * request starts, `''` when it may hold one this app cannot name (a save
- * that failed), or `null` once a withdrawal went through.
+ * request starts, `''` when it may hold one this app cannot name (a request
+ * that failed), or `null` once it holds none.
  */
 interface Held {
   cart: string
@@ -42,11 +47,19 @@ const ENDPOINT = '/api/cart/checkout-reminder'
  *
  * What the shopper asks for and what Django may hold are kept apart: an
  * address sent once is withdrawn however the box and the field changed since.
+ *
+ * Another tab can take the consent back, and an answer can be lost on its
+ * way, so Django is asked again (`stands`) where this tab cannot know: before
+ * an address change relies on a consent already given, and after a withdrawal
+ * that failed. Only a tick gives a consent, never an address change.
  */
 export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
   const cartStore = useCartStore()
   const choice = shallowRef<Choice | null>(null)
   let held: Held | null = null
+  let ticks = 0
+  /** The last tick of this tab Django took: from then on another tab can take it back. */
+  let taken: number | null = null
   /** What the cart itself says of `cart`: whether Django holds a consent for it. */
   const requested = (cart: string) => cartStore.cart?.uuid === cart && cartStore.cart.checkoutReminderRequested
 
@@ -68,15 +81,30 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
     return result
   }
 
-  async function withdraw(cart: string): Promise<CheckoutReminderFailure | null> {
+  /** Whether Django holds a consent for `cart` now. Rejects when it cannot be asked. */
+  async function stands(cart: string): Promise<boolean> {
+    const now = await $api<RetrieveCartResponse | null>('/api/cart')
+    return now?.uuid === cart && now.checkoutReminderRequested
+  }
+
+  /**
+   * Take the consent back. A request that failed may still have reached
+   * Django, so the failure says whether the consent `stands`, or `null` when
+   * that cannot be read either; one that no longer stands is no failure.
+   */
+  async function withdraw(cart: string): Promise<{ error: unknown, stands: true | null } | null> {
     try {
       await $api(ENDPOINT, { method: 'DELETE' })
-      held = { cart, address: null }
-      return null
     }
     catch (error) {
-      return { kind: 'withdraw', error }
+      const standing = await stands(cart).catch(() => null)
+      if (standing !== false) {
+        held = { cart, address: '' }
+        return { error, stands: standing }
+      }
     }
+    held = { cart, address: null }
+    return null
   }
 
   /**
@@ -87,39 +115,64 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
     const asked = choice.value!
     return inTurn(async () => {
       if (choice.value !== asked) return null
+      const { cart } = asked
       const wanted = asked.ticked ? asked.address : null
-      const kept = heldFor(asked.cart)
-
-      if (wanted === null) {
-        if (kept === null) return null
-        const failure = await withdraw(asked.cart)
-        // The box never shows a withdrawal that did not happen.
-        if (failure && choice.value === asked) choice.value = { cart: asked.cart, ticked: true, address: kept || null }
-        return failure
+      const kept = heldFor(cart)
+      // The box as Django holds the consent, its address unknown here: the
+      // next address committed is sent.
+      const asHeld: Choice = { cart, ticked: true, address: null, tick: null }
+      const unticked: Choice = { cart, ticked: false, address: null, tick: null }
+      if (wanted === kept) {
+        if (wanted !== null) taken = asked.tick
+        return null
       }
 
-      if (wanted === kept) return null
-      held = { cart: asked.cart, address: wanted }
+      // The consent this relies on was given earlier: another tab may have
+      // taken it back since, and only a new tick may give it again.
+      if (asked.ticked && kept !== null && (asked.tick === null || asked.tick === taken)) {
+        try {
+          if (!await stands(cart)) {
+            held = { cart, address: null }
+            if (choice.value === asked) choice.value = unticked
+            return null
+          }
+        }
+        catch (error) {
+          if (choice.value === asked) choice.value = asHeld
+          return { kind: 'save', error }
+        }
+        if (choice.value !== asked) return null
+      }
+
+      if (wanted === null) {
+        const failure = await withdraw(cart)
+        if (!failure) return null
+        // The box never shows a withdrawal that did not happen.
+        if (choice.value === asked) choice.value = asHeld
+        return { kind: 'withdraw', error: failure.error }
+      }
+
+      held = { cart, address: wanted }
       try {
         await $api(ENDPOINT, { method: 'POST', body: { email: wanted, consent: true } })
+        taken = asked.tick
         return null
       }
       catch (error) {
         // It may still have reached Django, or not: a later turn sends again.
-        held = { cart: asked.cart, address: '' }
+        held = { cart, address: '' }
         if (choice.value !== asked) return null
         // Nothing may stay kept for a box that shows unticked.
-        const unticked: Choice = { cart: asked.cart, ticked: false, address: null }
         choice.value = unticked
-        const failure = await withdraw(asked.cart)
-        if (failure) {
-          if (kept !== null) {
-            if (choice.value === unticked) choice.value = { cart: asked.cart, ticked: true, address: kept || null }
-            return failure
-          }
+        const failure = await withdraw(cart)
+        if (!failure) return { kind: 'save', error }
+        if (kept === null && failure.stands === null) {
           log.warn({ action: 'checkoutReminder:withdraw', error: failure.error })
+          return { kind: 'save', error }
         }
-        return { kind: 'save', error }
+        if (choice.value === unticked) choice.value = asHeld
+        // With none held before, the consent that stands is the one just asked for.
+        return kept === null ? null : { kind: 'withdraw', error: failure.error }
       }
     })
   }
@@ -137,7 +190,7 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
     // The same request again would take the place of the one on its way, and
     // its failure would be nobody's to handle.
     if (address !== null && choice.value?.cart === cart && choice.value.address === address) return null
-    choice.value = { cart, ticked: true, address }
+    choice.value = { cart, ticked: true, address, tick: choice.value?.cart === cart ? choice.value.tick : null }
     return sync()
   }
 
@@ -145,7 +198,7 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
   async function setTicked(value: boolean, email: string): Promise<CheckoutReminderFailure | null> {
     const cart = cartStore.cart?.uuid
     if (!cart) return null
-    choice.value = { cart, ticked: value, address: null }
+    choice.value = { cart, ticked: value, address: null, tick: value ? ++ticks : null }
     return value ? commit(email) : sync()
   }
 
@@ -156,7 +209,7 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
    */
   function reset() {
     const cart = cartStore.cart?.uuid
-    choice.value = cart ? { cart, ticked: false, address: null } : null
+    choice.value = cart ? { cart, ticked: false, address: null, tick: null } : null
     held = cart ? { cart, address: null } : null
   }
 

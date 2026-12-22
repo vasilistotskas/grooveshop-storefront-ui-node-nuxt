@@ -20,11 +20,28 @@ const ENDPOINT = '/api/cart/checkout-reminder'
 const requests = () => api.callsTo(ENDPOINT).map(({ options }) =>
   [options?.method, (options?.body as { email?: string } | undefined)?.email].filter(Boolean).join(' '))
 
+/** Whether Django holds a consent for the cart, which every read of the cart says. */
+let holds = false
+
+/** Django: a POST keeps the consent and a DELETE forgets it, unless `answers` does something else. */
+function serveDjango(answers: Partial<Record<'POST' | 'DELETE' | 'GET', () => unknown>> = {}) {
+  api.routes({
+    [ENDPOINT]: (_url: string, { method }: { method: 'POST' | 'DELETE' }) => {
+      const answer = answers[method]
+      if (answer) return answer()
+      holds = method === 'POST'
+      return undefined
+    },
+    '/api/cart': answers.GET ?? (() => makeCart({ checkoutReminderRequested: holds })),
+  })
+}
+
 describe('useCheckoutReminderStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     useCartStore().cart = makeCart()
-    api.routes({ [ENDPOINT]: () => Promise.resolve(undefined) })
+    holds = false
+    serveDjango()
   })
 
   it('sends nothing for an address while the box is unticked', async () => {
@@ -111,7 +128,7 @@ describe('useCheckoutReminderStore', () => {
   })
 
   it('ticks the box again when the withdrawal did not reach Django', async () => {
-    api.routes({ [ENDPOINT]: (_url: string, options: { method: string }) => options?.method === 'DELETE' ? failWith(503)() : Promise.resolve(undefined) })
+    serveDjango({ DELETE: failWith(503) })
     const store = useCheckoutReminderStore()
     await store.setTicked(true, 'maria@example.com')
 
@@ -119,6 +136,63 @@ describe('useCheckoutReminderStore', () => {
 
     expect(store.ticked).toBe(true)
     expect(failure?.kind).toBe('withdraw')
+  })
+
+  it('leaves the box unticked when only the answer to the withdrawal was lost', async () => {
+    serveDjango({ DELETE: () => {
+      holds = false
+      return failWith(504)()
+    } })
+    const store = useCheckoutReminderStore()
+    await store.setTicked(true, 'maria@example.com')
+
+    const failure = await store.setTicked(false, 'maria@example.com')
+
+    expect(store.ticked).toBe(false)
+    expect(failure).toBeNull()
+  })
+
+  it('leaves the box ticked while nobody can say whether the withdrawal went through', async () => {
+    serveDjango({ DELETE: failWith(503), GET: failWith(503) })
+    const store = useCheckoutReminderStore()
+    await store.setTicked(true, 'maria@example.com')
+
+    const failure = await store.setTicked(false, 'maria@example.com')
+
+    expect(store.ticked).toBe(true)
+    expect(failure?.kind).toBe('withdraw')
+  })
+
+  it('sends the earlier address again when neither its change nor the withdrawal was answered', async () => {
+    const store = useCheckoutReminderStore()
+    await store.setTicked(true, 'maria@example.com')
+    // Django may hold either address now.
+    serveDjango({ POST: failWith(504), DELETE: failWith(503) })
+    await store.commit('nikos@example.com')
+    expect(store.ticked).toBe(true)
+
+    serveDjango()
+    await store.commit('maria@example.com')
+
+    expect(requests()).toEqual([
+      'POST maria@example.com', 'POST nikos@example.com', 'DELETE', 'POST maria@example.com',
+    ])
+  })
+
+  it('shows a consent Django holds although neither the save nor its withdrawal was answered', async () => {
+    serveDjango({
+      POST: () => {
+        holds = true
+        return failWith(504)()
+      },
+      DELETE: failWith(503),
+    })
+    const store = useCheckoutReminderStore()
+
+    const failure = await store.setTicked(true, 'maria@example.com')
+
+    expect(store.ticked).toBe(true)
+    expect(failure).toBeNull()
   })
 
   // Clearing the field and unticking in one gesture: the change event comes
@@ -168,6 +242,7 @@ describe('useCheckoutReminderStore', () => {
   describe('a consent Django already holds for the cart', () => {
     beforeEach(() => {
       useCartStore().cart = makeCart({ checkoutReminderRequested: true })
+      holds = true
     })
 
     it('shows the box ticked, and sends nothing by itself', () => {
@@ -182,6 +257,35 @@ describe('useCheckoutReminderStore', () => {
 
       await store.commit('nikos@example.com')
 
+      expect(requests()).toEqual(['POST nikos@example.com'])
+    })
+
+    it('is not given again by an address typed after another tab took it back', async () => {
+      const store = useCheckoutReminderStore()
+      holds = false
+
+      const failure = await store.commit('nikos@example.com')
+
+      expect(requests()).toEqual([])
+      expect(store.ticked).toBe(false)
+      expect(failure).toBeNull()
+
+      // A tick is a consent of its own.
+      await store.setTicked(true, 'nikos@example.com')
+      expect(requests()).toEqual(['POST nikos@example.com'])
+    })
+
+    it('sends no address while nobody can say whether the consent stands, and the next one once it does', async () => {
+      serveDjango({ GET: failWith(503) })
+      const store = useCheckoutReminderStore()
+
+      const failure = await store.commit('nikos@example.com')
+      expect(requests()).toEqual([])
+      expect(store.ticked).toBe(true)
+      expect(failure?.kind).toBe('save')
+
+      serveDjango()
+      await store.commit('nikos@example.com')
       expect(requests()).toEqual(['POST nikos@example.com'])
     })
 
@@ -201,6 +305,39 @@ describe('useCheckoutReminderStore', () => {
 
       expect(store.ticked).toBe(false)
     })
+  })
+
+  it('does not give a tick of this tab again once another tab took it back', async () => {
+    const store = useCheckoutReminderStore()
+    await store.setTicked(true, 'maria@example.com')
+    holds = false
+
+    await store.commit('nikos@example.com')
+
+    expect(requests()).toEqual(['POST maria@example.com'])
+    expect(store.ticked).toBe(false)
+  })
+
+  it('knows the tick given again while the first was on its way as one Django took', async () => {
+    let answer!: () => void
+    serveDjango({
+      POST: () => new Promise<void>((resolve) => {
+        answer = resolve
+      }),
+    })
+    const store = useCheckoutReminderStore()
+    void store.setTicked(true, 'maria@example.com')
+    await flushPromises()
+    void store.setTicked(false, 'maria@example.com')
+    void store.setTicked(true, 'maria@example.com')
+    answer()
+    await flushPromises()
+
+    // Another tab took it back: Django holds none.
+    await store.commit('nikos@example.com')
+
+    expect(requests()).toEqual(['POST maria@example.com'])
+    expect(store.ticked).toBe(false)
   })
 
   it('starts unticked on another cart, and after an order', async () => {
