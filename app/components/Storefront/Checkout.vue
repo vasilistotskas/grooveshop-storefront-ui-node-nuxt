@@ -235,7 +235,11 @@ useSeoMeta({
         <div class="flex min-w-0 flex-col gap-6">
           <OrderAwaitingPaymentReminder />
 
-          <ApiErrorAlert :error="submitError" />
+          <CheckoutSubmitError
+            :error="submitError"
+            :can-retry="currentStep === 2 && Boolean(formState.payWay) && quoteAccepted && !quotePending && !isSubmitting"
+            @retry="onCta"
+          />
 
           <CheckoutStockErrorAlert
             v-if="stockError?.show"

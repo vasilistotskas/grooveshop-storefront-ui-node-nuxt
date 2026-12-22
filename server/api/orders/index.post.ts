@@ -1,4 +1,5 @@
 import { defineEventHandler, getCookie, getRequestHeader, getRequestIP, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
+import { FetchError } from 'ofetch'
 import * as z from 'zod'
 
 // Django's 503 when a pickup point could not be checked against its
@@ -85,6 +86,10 @@ export default defineEventHandler(async (event) => {
     return parsedData
   }
   catch (error) {
+    // When Django says when to order again (`payment_in_progress`), the
+    // checkout offers its retry only then.
+    const retryAfter = error instanceof FetchError ? error.response?.headers.get('Retry-After') : null
+    if (retryAfter) event.res.headers.set('Retry-After', retryAfter)
     return forwardUpstreamDocumentedError(event, error, zPickupPointCheckUnavailable)
   }
 })

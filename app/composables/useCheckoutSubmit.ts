@@ -158,7 +158,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
 
   // A failure that stops the checkout stays on the page until the shopper
   // acts again: a toast times out, and a shopper who looked away would not
-  // know why «Pay» did nothing (`<ApiErrorAlert>` on the checkout page).
+  // know why «Pay» did nothing (`<CheckoutSubmitError>` on the checkout page).
   const CHECKOUT_STEP_NAMES: Record<CheckoutStep, string> = {
     [CHECKOUT_STEP.details]: 'details',
     [CHECKOUT_STEP.delivery]: 'delivery',
@@ -188,8 +188,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       )
     }
   }
-  const submitError = ref<DescribedApiError | null>(null)
-  const failCheckout = (failure: { title: string, description?: string, code?: string, requestId?: string }) => {
+  const submitError = ref<CheckoutFailure | null>(null)
+  const failCheckout = (failure: { title: string, description?: string, code?: string, requestId?: string, paymentInProgress?: CheckoutFailure['paymentInProgress'] }) => {
     submitError.value = {
       title: failure.title,
       description: failure.description ?? '',
@@ -197,6 +197,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       requestId: failure.requestId,
       fieldErrors: [],
       serverFault: false,
+      paymentInProgress: failure.paymentInProgress,
     }
     trackCheckoutFailure(failure.code)
   }
@@ -287,7 +288,15 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // What the shopper quotes to support: the refusal's stable code and
     // the request's id (`describeApiError` reads both).
     const { code, requestId } = describeApiError({ status: response.status, data: errorData, response }, {})
-    return { ...errorInfo, code, requestId }
+    // Django names no order; the one this browser's checkout placed and still
+    // waits to be paid is the earlier one the shopper knows.
+    const paymentInProgress = errorInfo.paymentInProgress
+      ? {
+          retryAfterSeconds: Number(response.headers?.get('retry-after')),
+          orderUuid: readAwaitingPaymentOrder(),
+        }
+      : undefined
+    return { ...errorInfo, code, requestId, paymentInProgress }
   }
 
   /**
@@ -375,7 +384,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       })
   }
 
-  const handleRetryableError = (errorInfo: { title: string, description?: string, shouldRetry: boolean, code?: string, requestId?: string }) => {
+  const handleRetryableError = (errorInfo: { title: string, description?: string, shouldRetry: boolean, code?: string, requestId?: string, paymentInProgress?: CheckoutFailure['paymentInProgress'] }) => {
     if (errorInfo.shouldRetry) {
       if (retryCount.value >= MAX_RETRIES) {
         failCheckout({
@@ -406,6 +415,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         description: errorInfo.description,
         code: errorInfo.code,
         requestId: errorInfo.requestId,
+        paymentInProgress: errorInfo.paymentInProgress,
       })
     }
   }

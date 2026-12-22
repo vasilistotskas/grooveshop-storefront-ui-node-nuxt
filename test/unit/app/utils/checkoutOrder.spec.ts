@@ -34,6 +34,26 @@ describe('classifyOrderError', () => {
     })
   })
 
+  // Django's 409 when an earlier unpaid order of the cart may already be
+  // paid: its own words, never "invalid order data", and no automatic retry.
+  it('tells the shopper an earlier order may already be paid', () => {
+    const info = classifyOrderError({
+      detail: 'An earlier order from this cart may already be paid, so no new order was placed.',
+      error: { type: 'invalid_order_data' },
+      code: 'payment_in_progress',
+    }, t, n)
+
+    expect(info).toEqual({
+      title: 'form.submit.error.payment_in_progress',
+      description: 'form.submit.error.payment_in_progress_description',
+      shouldRetry: false,
+      stepErrors: {},
+      quoteChanged: false,
+      pickupPointRefused: false,
+      paymentInProgress: true,
+    })
+  })
+
   it('names no text when Django\'s legal_document_changed names none it can read', () => {
     const info = classifyOrderError({ error: { type: 'invalid_order_data', documents: [7] }, code: 'legal_document_changed' }, t, n)
 

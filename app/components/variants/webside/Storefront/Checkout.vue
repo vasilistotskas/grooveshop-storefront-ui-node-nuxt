@@ -266,7 +266,12 @@ useSeoMeta({
         <OrderAwaitingPaymentReminder class="mb-6" />
 
         <!-- Stock Error Alert -->
-        <ApiErrorAlert :error="submitError" />
+        <CheckoutSubmitError
+          class="mb-6"
+          :error="submitError"
+          :can-retry="currentStep === 2 && !sidebarCtaDisabled && !quotePending && !isSubmitting"
+          @retry="onSidebarCta"
+        />
 
         <WebsideCheckoutStockErrorAlert
           v-if="stockError?.show"
