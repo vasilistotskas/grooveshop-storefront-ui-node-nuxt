@@ -134,6 +134,26 @@ describe('useCheckoutReminderStore', () => {
     expect(failure).toBeNull()
   })
 
+  it('shows the consent the cart says Django holds, and takes it back', async () => {
+    useCartStore().cart = makeCart({ checkoutReminderRequested: true })
+    const store = useCheckoutReminderStore()
+    expect(store.ticked).toBe(true)
+
+    await store.setTicked(false, '')
+
+    expect(store.ticked).toBe(false)
+    expect(requests()).toEqual(['DELETE'])
+  })
+
+  it('moves a held consent to the address the shopper types', async () => {
+    useCartStore().cart = makeCart({ checkoutReminderRequested: true })
+    const store = useCheckoutReminderStore()
+
+    await store.commit('maria@example.com')
+
+    expect(requests()).toEqual(['POST maria@example.com'])
+  })
+
   it('starts unticked on another cart, and after an order', async () => {
     const store = useCheckoutReminderStore()
     await store.setTicked(true, 'maria@example.com')
