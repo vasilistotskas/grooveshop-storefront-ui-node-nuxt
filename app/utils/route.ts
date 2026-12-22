@@ -62,11 +62,10 @@ export const AuthenticatedRoutes = [
   'account-settings-privacy',
   'account-subscriptions',
   ...ReauthenticateRoutes,
-  // Cart recovery from the abandoned-cart email only makes sense for
-  // authenticated shoppers (the email task filters ``user__isnull=False``),
-  // so we gate the route behind auth — a logged-out click routes
-  // through login with ``next=/cart/recover/<uuid>`` and lands back
-  // here after sign-in.
+  // Django sends this checkout-reminder link to account holders only (a
+  // guest's is the server route ``/cart/restore/<uuid>``), so we gate it
+  // behind auth — a logged-out click routes through login with
+  // ``next=/cart/recover/<uuid>`` and lands back here after sign-in.
   'cart-recover-uuid',
 ] as const satisfies readonly (keyof RouteMapI18n)[]
 
