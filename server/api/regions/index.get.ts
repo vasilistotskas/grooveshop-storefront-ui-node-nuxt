@@ -6,7 +6,10 @@ export default defineCachedRoute(async (event) => {
     const query = await getValidatedQuery(event, zListRegionQuery)
     const response = await useBackendFetch(event)(`${config.apiBaseUrl}/region`, {
       method: 'GET',
-      query,
+      // The forms offer every region a country has, so the whole list comes
+      // in one page: 100 is Django's largest, and its default of 12 left
+      // out the 13th and 14th region of Greece.
+      query: { ...query, pageSize: 100 },
     })
     return await parseDataAs(response, zListRegionResponse)
   }

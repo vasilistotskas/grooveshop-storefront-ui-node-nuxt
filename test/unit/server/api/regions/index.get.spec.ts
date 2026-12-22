@@ -24,6 +24,14 @@ describe('GET /api/regions', () => {
     expect(backend.lastRequest.query).toMatchObject({ country: 'GR', shippable: 'true' })
   })
 
+  it('asks for the whole list, not Django\'s first page of twelve', async () => {
+    backend.reply(page)
+
+    await callRoute(handler, { route, url: `${route}?country=GR` })
+
+    expect(backend.lastRequest.query).toMatchObject({ pageSize: '100' })
+  })
+
   it('gives the regions the store delivers to their own cache entry', async () => {
     const { getKey } = cacheOptionsOf(handler)
 

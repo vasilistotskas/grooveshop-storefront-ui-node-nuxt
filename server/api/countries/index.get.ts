@@ -7,7 +7,9 @@ export default defineCachedRoute(async (event) => {
     const query = await getValidatedQuery(event, zListCountryQuery)
     const response = await useBackendFetch(event)(`${config.apiBaseUrl}/country`, {
       method: 'GET',
-      query,
+      // A filtered list (the countries a store delivers to) comes whole in
+      // one page: 100 is Django's largest, its default is 12.
+      query: { ...query, pageSize: 100 },
     })
     // ``pagination=false`` is how the WHOLE list arrives in one request:
     // DRF caps a page at 100 rows (``max_page_size``) and the table has
