@@ -196,17 +196,32 @@ defineExpose({ submit })
         size="xl"
         class="w-full"
         :ui="{
-          item: 'flex cursor-pointer items-center gap-3 p-4',
-          wrapper: 'ms-3 w-full',
+          item: `
+            flex cursor-pointer items-center gap-2 p-3
+            sm:gap-3 sm:p-4
+          `,
+          wrapper: `
+            ms-0 w-full min-w-0
+            sm:ms-3
+          `,
         }"
       >
         <template #label="{ item }">
-          <div class="flex flex-1 items-center gap-3">
+          <!-- A phone puts the logo, name and price on one line and the rest
+               across the card; from ``sm`` the logo and price flank one
+               text column. -->
+          <div
+            class="
+              grid flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-center
+              gap-x-2 gap-y-1
+              sm:gap-x-3 sm:gap-y-0.5
+            "
+          >
             <div
               class="
-                flex h-11 w-16 shrink-0 items-center justify-center rounded-lg
-                bg-white p-1 ring ring-default
-                sm:w-20
+                flex h-8 w-10 items-center justify-center rounded-lg bg-white
+                p-0.5 ring ring-default
+                sm:row-span-2 sm:h-11 sm:w-20 sm:p-1
               "
             >
               <ImgWithFallback
@@ -220,23 +235,51 @@ defineExpose({ submit })
                 class="size-full object-contain"
               />
             </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-              <!-- ``flex-wrap`` lets the tagline badge break to a second
-                   line on narrow viewports instead of overflowing.
-                   ``min-w-0 + break-words`` lets the label itself wrap
-                   when the brand name + tagline don't fit one row. -->
-              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span class="font-semibold wrap-break-word text-highlighted">{{ item.label }}</span>
-                <UBadge
-                  v-if="item.taglineKey"
-                  size="sm"
-                  variant="soft"
-                  :color="item.taglineColor ?? 'info'"
-                  class="shrink-0"
-                >
-                  {{ t(item.taglineKey) }}
-                </UBadge>
-              </div>
+            <!-- ``flex-wrap`` lets the tagline badge break to a second
+                 line on narrow viewports instead of overflowing.
+                 ``min-w-0 + break-words`` lets the label itself wrap
+                 when the brand name + tagline don't fit one row. -->
+            <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <span
+                class="
+                  text-sm font-semibold wrap-break-word text-highlighted
+                  sm:text-base
+                "
+              >{{ item.label }}</span>
+              <UBadge
+                v-if="item.taglineKey"
+                size="sm"
+                variant="soft"
+                :color="item.taglineColor ?? 'info'"
+                class="shrink-0"
+              >
+                {{ t(item.taglineKey) }}
+              </UBadge>
+            </div>
+            <!-- The price is the quote's: "Free" only when it is 0, a dash
+                 while the quote has none for this card. -->
+            <UBadge
+              v-if="item.price === 0"
+              color="success"
+              variant="soft"
+              class="sm:row-span-2"
+              :label="t('free')"
+            />
+            <span
+              v-else
+              class="
+                font-mono text-sm font-semibold text-highlighted
+                sm:row-span-2 sm:text-base
+              "
+            >
+              {{ item.price === null ? '—' : n(item.price, 'currency') }}
+            </span>
+            <div
+              class="
+                col-span-full flex min-w-0 flex-col gap-0.5
+                sm:col-span-1 sm:col-start-2 sm:row-start-2
+              "
+            >
               <span class="text-sm text-toned">
                 {{ item.descriptionText }}
               </span>
@@ -277,21 +320,6 @@ defineExpose({ submit })
                 {{ item.disabledReason }}
               </span>
             </div>
-            <!-- The price is the quote's: "Free" only when it is 0, a dash
-                 while the quote has none for this card. -->
-            <UBadge
-              v-if="item.price === 0"
-              color="success"
-              variant="soft"
-              class="shrink-0"
-              :label="t('free')"
-            />
-            <span
-              v-else
-              class="shrink-0 font-mono font-semibold text-highlighted"
-            >
-              {{ item.price === null ? '—' : n(item.price, 'currency') }}
-            </span>
           </div>
         </template>
       </URadioGroup>
