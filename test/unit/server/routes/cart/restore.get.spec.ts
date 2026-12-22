@@ -1,8 +1,9 @@
 /**
  * A guest's checkout reminder links to `/cart/restore/<cart-uuid>`, with
- * the language prefix of the store's other pages. The route takes the cart
- * back into the browser session and shows the cart page; a link to a cart
- * that is gone changes nothing.
+ * the language prefix of the store's other pages. The route has Django take
+ * the cart back into the shopper's session and shows the cart page, saying
+ * whether what they already had joined it; a link to a cart that is gone
+ * changes nothing.
  */
 import { describe, expect, it } from 'vitest'
 import prefixed from '~~/server/routes/[locale]/cart/restore/[uuid].get'
@@ -10,11 +11,10 @@ import unprefixed from '~~/server/routes/cart/restore/[uuid].get'
 import { useCartSession } from '~~/server/utils/cartSession'
 import { makeCart } from '~~/test/fixtures/cart'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
-import { backend, callRoute, createRequestEvent } from '~~/test/helpers/nitro'
+import { backend, callRoute, createRequestEvent, jsonResponse } from '~~/test/helpers/nitro'
 import type { RouteResponse } from '~~/test/helpers/nitro'
 
 const CART = '11111111-1111-4111-8111-111111111111'
-const OTHER = '22222222-2222-4222-8222-222222222222'
 const EXISTING = '33333333-3333-4333-8333-333333333333'
 
 const restore = (handler: typeof unprefixed, route: string, url: string, cookie?: string) => callRoute(handler, {
@@ -30,6 +30,9 @@ const followEl = (uuid: string, cookie?: string) =>
 const followEn = (uuid: string) =>
   restore(prefixed, '/:locale/cart/restore/:uuid', `/en/cart/restore/${uuid}`)
 
+/** Django's answer to a claim of the reminded cart. */
+const claimed = (merged: boolean) => ({ cart: makeCart({ uuid: CART }), merged })
+
 /** The cart id a follow-up request carrying the response's cookies would see. */
 async function sessionCartId(response: RouteResponse, cookie = ''): Promise<string | undefined> {
   const jar = new Map(cookie.split('; ').filter(Boolean).map(pair => pair.split('=') as [string, string]))
@@ -43,19 +46,23 @@ async function sessionCartId(response: RouteResponse, cookie = ''): Promise<stri
 }
 
 describe('GET /cart/restore/<uuid>', () => {
-  it('takes the guest cart back and shows the cart page saying it was kept', async () => {
-    backend.reply(makeCart({ uuid: CART }))
+  it.each([
+    ['shows the cart page saying it was kept', false, '/cart?recovered=1'],
+    ['says the saved cart was added to the one the shopper had', true, '/cart?recovered=merged'],
+  ])('takes the reminded cart back and %s', async (_what, merged, location) => {
+    backend.reply(claimed(merged))
 
-    const response = await followEl(CART)
+    const response = await followEl(CART, `cart-id=${EXISTING}`)
 
     expect(response.status).toBe(302)
-    expect(response.headers.get('location')).toBe('/cart?recovered=1')
-    expect(backend.lastRequest.headers.get('x-cart-id')).toBe(CART)
-    expect(await sessionCartId(response)).toBe(CART)
+    expect(response.headers.get('location')).toBe(location)
+    expect(backend.lastRequest.body).toEqual({ uuid: CART })
+    expect(backend.lastRequest.headers.get('x-cart-id')).toBe(EXISTING)
+    expect(await sessionCartId(response, `cart-id=${EXISTING}`)).toBe(CART)
   })
 
   it('keeps the language of the link', async () => {
-    backend.reply(makeCart({ uuid: CART }))
+    backend.reply(claimed(false))
 
     const response = await followEn(CART)
 
@@ -64,8 +71,7 @@ describe('GET /cart/restore/<uuid>', () => {
   })
 
   it('leaves the shopper\'s cart alone when the reminded one is gone', async () => {
-    // Django answers a dead guest uuid with a new empty guest cart.
-    backend.reply(makeCart({ uuid: OTHER, user: null }))
+    backend.reply(jsonResponse({ detail: 'Not found.', code: 'cart_not_found' }, 404))
     const cookie = `cart-id=${EXISTING}`
 
     const response = await followEl(CART, cookie)

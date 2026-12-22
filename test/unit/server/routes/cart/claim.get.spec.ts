@@ -1,8 +1,9 @@
 /**
  * Agent-built carts hand the shopper `/cart/claim?uuid=<cart-uuid>`.
- * The route adopts that guest cart into the browser session and sends
- * the shopper to /cart. Any failure redirects to /cart WITHOUT touching
- * the session, so a bad or replayed link never clobbers a real cart.
+ * The route has Django take that cart into the shopper's session
+ * (`POST /cart/claim`), keeps the cart it answers with and sends the
+ * shopper to /cart. Any failure redirects to /cart WITHOUT touching the
+ * session, so a bad link never clobbers a real cart.
  *
  * The session is h3's real sealed cookie; `sessionCartId` reads back what
  * the response set, the way the shopper's next request would.
@@ -36,6 +37,9 @@ const claim = (query: string, cookie?: string, cart = true) => callRoute(handler
   },
 })
 
+/** Django's answer to a claim. */
+const claimed = (cart: Parameters<typeof makeCart>[0], merged = false) => ({ cart: makeCart(cart), merged })
+
 /** The cart id a follow-up request carrying the response's cookies would see. */
 async function sessionCartId(response: RouteResponse, cookie = ''): Promise<string | undefined> {
   const jar = new Map(cookie.split('; ').filter(Boolean).map(pair => pair.split('=') as [string, string]))
@@ -49,31 +53,34 @@ async function sessionCartId(response: RouteResponse, cookie = ''): Promise<stri
 }
 
 describe('GET /cart/claim', () => {
-  it('probes the claimed cart on the store\'s backend, adopts it and redirects to /cart', async () => {
-    backend.reply(makeCart({ uuid: CLAIMED }))
+  it('claims the link\'s cart for the shopper\'s own session, keeps it and redirects to /cart', async () => {
+    backend.reply(claimed({ uuid: CLAIMED }))
 
-    const response = await claim(`?uuid=${CLAIMED}`)
+    const response = await claim(`?uuid=${CLAIMED}`, `cart-id=${EXISTING}`)
 
     expect(response.status).toBe(302)
     expect(response.headers.get('location')).toBe('/cart')
-    expect(backend.lastRequest.path).toBe('http://backend.test/api/v1/cart')
-    expect(backend.lastRequest.headers.get('x-cart-id')).toBe(CLAIMED)
+    expect(backend.lastRequest.path).toBe('http://backend.test/api/v1/cart/claim')
+    expect(backend.lastRequest.method).toBe('POST')
+    expect(backend.lastRequest.body).toEqual({ uuid: CLAIMED })
+    // The shopper's own cart, so Django can keep what is in it.
+    expect(backend.lastRequest.headers.get('x-cart-id')).toBe(EXISTING)
     expect(backend.lastRequest.headers.get('x-forwarded-host')).toBe('shop.test')
-    expect(await sessionCartId(response)).toBe(CLAIMED)
-    expect(response.logger.fields).toMatchObject({ cart: { claimed: CLAIMED } })
+    expect(await sessionCartId(response, `cart-id=${EXISTING}`)).toBe(CLAIMED)
+    expect(response.logger.fields).toMatchObject({ cart: { claimed: CLAIMED, merged: false } })
   })
 
-  it('adopts the account cart a signed-in shopper\'s claim is merged into', async () => {
-    backend.reply(makeCart({ uuid: MERGED, user: 7 }))
+  it('keeps the cart Django answers with, the account\'s for a signed-in shopper', async () => {
+    backend.reply(claimed({ uuid: MERGED, user: 7 }, true))
 
     const response = await claim(`?uuid=${CLAIMED}`)
 
     expect(await sessionCartId(response)).toBe(MERGED)
-    expect(loggerOf(response.event).fields).toMatchObject({ cart: { claimed: MERGED } })
+    expect(loggerOf(response.event).fields).toMatchObject({ cart: { claimed: MERGED, merged: true } })
   })
 
   it('redirects to /cart without calling the backend or touching the session on a store without the cart', async () => {
-    backend.reply(makeCart({ uuid: CLAIMED }))
+    backend.reply(claimed({ uuid: CLAIMED }))
     const cookie = `cart-id=${EXISTING}`
 
     const response = await claim(`?uuid=${CLAIMED}`, cookie, false)
@@ -99,18 +106,7 @@ describe('GET /cart/claim', () => {
   })
 
   it('keeps the existing cart when the claimed one is unknown to the backend', async () => {
-    backend.reply(jsonResponse({ detail: 'Not found.' }, 404))
-    const cookie = `cart-id=${EXISTING}`
-
-    const response = await claim(`?uuid=${CLAIMED}`, cookie)
-
-    expect(response.headers.get('location')).toBe('/cart')
-    expect(await sessionCartId(response, cookie)).toBe(EXISTING)
-  })
-
-  it('keeps the existing cart when the backend answers a dead link with a new empty guest cart', async () => {
-    // What Django does for a guest whose uuid names no cart.
-    backend.reply(makeCart({ uuid: MERGED, user: null }))
+    backend.reply(jsonResponse({ detail: 'Not found.', code: 'cart_not_found' }, 404))
     const cookie = `cart-id=${EXISTING}`
 
     const response = await claim(`?uuid=${CLAIMED}`, cookie)
@@ -120,7 +116,7 @@ describe('GET /cart/claim', () => {
   })
 
   it('sends the shopper to the cart page in the language the link names', async () => {
-    backend.reply(makeCart({ uuid: CLAIMED }))
+    backend.reply(claimed({ uuid: CLAIMED }))
 
     const response = await claim(`?locale=en&uuid=${CLAIMED}`)
 
@@ -133,7 +129,7 @@ describe('GET /cart/claim', () => {
     ['a locale the store does not serve', 'de'],
     ['a value that is no locale', '../admin'],
   ])('sends the shopper to the unprefixed cart page for %s', async (_label, locale) => {
-    backend.reply(makeCart({ uuid: CLAIMED }))
+    backend.reply(claimed({ uuid: CLAIMED }))
 
     const response = await claim(`?locale=${encodeURIComponent(locale)}&uuid=${CLAIMED}`)
 
@@ -147,8 +143,8 @@ describe('GET /cart/claim', () => {
     expect(backend.requests).toEqual([])
   })
 
-  it('keeps the existing cart when the backend answers with something that is not a cart', async () => {
-    backend.reply({ uuid: CLAIMED })
+  it('keeps the existing cart when the backend answers with something that is not a claim', async () => {
+    backend.reply(makeCart({ uuid: CLAIMED }))
     const cookie = `cart-id=${EXISTING}`
 
     const response = await claim(`?uuid=${CLAIMED}`, cookie)

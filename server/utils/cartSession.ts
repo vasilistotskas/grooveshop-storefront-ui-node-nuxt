@@ -128,17 +128,13 @@ export async function updateCartSession(event: RequestEvent, updates: Partial<Ca
  * (`Authorization`), whichever the request has. Empty for a visitor with
  * neither, whose request Django answers without a cart.
  */
-export async function getCartIdentityHeaders(event: RequestEvent, cartIdOverride?: string): Promise<Record<string, string>> {
+export async function getCartIdentityHeaders(event: RequestEvent): Promise<Record<string, string>> {
   const { cartId } = await getCartSession(event)
-  // Callers that need to address a cart other than the current session's
-  // (e.g. the /cart/claim handoff, which must probe an agent-issued UUID
-  // before ever writing it to the session) pass an explicit override.
-  const effectiveCartId = cartIdOverride ?? cartId
   const accessToken = await getAllAuthAccessToken(event)
   const headers: Record<string, string> = {}
 
-  if (effectiveCartId) {
-    headers['X-Cart-Id'] = String(effectiveCartId)
+  if (cartId) {
+    headers['X-Cart-Id'] = String(cartId)
   }
 
   if (accessToken) {
@@ -148,7 +144,7 @@ export async function getCartIdentityHeaders(event: RequestEvent, cartIdOverride
   return headers
 }
 
-export async function getCartHeaders(event: RequestEvent, cartIdOverride?: string): Promise<Record<string, string>> {
+export async function getCartHeaders(event: RequestEvent): Promise<Record<string, string>> {
   return {
     'X-Forwarded-Proto': getRequestProtocol(event, { xForwardedProto: true }),
     // Tenant resolution — prefer the actual request host so cart
@@ -156,7 +152,7 @@ export async function getCartHeaders(event: RequestEvent, cartIdOverride?: strin
     // configured Django hostname outside request context.
     'X-Forwarded-Host': requestTenantHost(event),
     'X-Language': requestLocale(event),
-    ...await getCartIdentityHeaders(event, cartIdOverride),
+    ...await getCartIdentityHeaders(event),
   }
 }
 
@@ -211,7 +207,7 @@ export const useCartSession = (event: RequestEvent) => {
   return {
     getSession: () => getCartSession(event),
     updateSession: (updates: Partial<CartSessionData>) => updateCartSession(event, updates),
-    getCartHeaders: (cartIdOverride?: string) => getCartHeaders(event, cartIdOverride),
+    getCartHeaders: () => getCartHeaders(event),
     handleCartResponse: (response: unknown) => handleCartResponse(event, response),
     clearSession: () => clearCartSession(event),
   }

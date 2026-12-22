@@ -20,8 +20,12 @@ export async function openCartLink(
     uuid: unknown
     /** The language the link names; one the store does not serve lands on the default's page. */
     locale: unknown
-    /** Added to the cart page's address once the cart is adopted. */
-    adoptedQuery?: string
+    /**
+     * Have the cart page say what became of the shopper's cart, once the
+     * link's is taken: `recovered=1`, or `recovered=merged` when products
+     * they already had joined it.
+     */
+    sayRecovered?: boolean
   },
 ) {
   const cartPage = localizedPath(
@@ -32,8 +36,9 @@ export async function openCartLink(
   // A store without the cart has nothing to adopt a cart into.
   if (!eventStoreFeature(event, 'cart')) return sendRedirect(event, cartPage)
 
+  let merged: boolean
   try {
-    await claimCart(event, z.uuid().parse(options.uuid))
+    ({ merged } = await claimCart(event, z.uuid().parse(options.uuid)))
   }
   catch (error) {
     log.warn({
@@ -43,5 +48,6 @@ export async function openCartLink(
     })
     return sendRedirect(event, cartPage)
   }
-  return sendRedirect(event, options.adoptedQuery ? `${cartPage}?${options.adoptedQuery}` : cartPage)
+  if (!options.sayRecovered) return sendRedirect(event, cartPage)
+  return sendRedirect(event, `${cartPage}?recovered=${merged ? 'merged' : '1'}`)
 }

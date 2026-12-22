@@ -610,6 +610,24 @@ describe('Storefront/Cart (webside)', () => {
  * offer's teaser `freeShipping`: every design tells free delivery once,
  * with Django's amount, and still tells the other offers.
  */
+describe.each(trees(Cart, WebsideCart))('$tree Storefront/Cart: after a recovery link', ({ tree, C }) => {
+  const recovered = () => (tree === 'webside' ? websideMessages : messages).recovered
+
+  it.each([
+    ['1', 'description', 'merged_description'],
+    ['merged', 'merged_description', 'description'],
+  ] as const)('says for recovered=%s what became of the cart', async (flag, said, unsaid) => {
+    state.query = { recovered: flag }
+    vi.spyOn(useRouter(), 'replace').mockResolvedValue(undefined)
+
+    const wrapper = await mountSuspended(C, { route: false })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(recovered()[said])
+    expect(wrapper.text()).not.toContain(recovered()[unsaid])
+  })
+})
+
 describe.each(trees(Cart, WebsideCart))('$tree Storefront/Cart: one free-delivery message', ({ C }) => {
   const OFFER = 'Δωρεάν αποστολή από 39€'
 

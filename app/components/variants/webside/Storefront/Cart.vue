@@ -24,7 +24,8 @@ const { from: shippingFrom, free: shippingFree } = useCartShippingFrom()
 const suggestionsEnabled = useStoreFeature('productSuggestions')
 useTrackViewCart()
 
-// The abandoned-cart recovery route forwards here with ``?recovered=1``.
+// A recovery link forwards here with ``?recovered=1``, or ``merged`` when
+// products the shopper already had joined the link's cart.
 // We surface a one-shot welcome banner so the shopper sees affirmation
 // that their cart was preserved (stock reservations are NOT restored —
 // items may have sold out in the interim, which the existing
@@ -37,7 +38,9 @@ useTrackViewCart()
 // subsequent back-nav or reload doesn't re-trigger the banner.
 const route = useRoute()
 const router = useRouter()
-const wasRecovered = ref(route.query.recovered === '1')
+const recovered = route.query.recovered
+const wasRecovered = ref(recovered === '1' || recovered === 'merged')
+const recoveredDescription = recovered === 'merged' ? 'recovered.merged_description' : 'recovered.description'
 const showRecoveredBanner = computed(() =>
   wasRecovered.value
   && !pending.value
@@ -127,7 +130,7 @@ useSeoMeta({
       variant="soft"
       icon="i-heroicons-shopping-cart"
       :title="t('recovered.title')"
-      :description="t('recovered.description')"
+      :description="t(recoveredDescription)"
       :close="true"
       class="mb-6"
       @update:open="(open: boolean) => !open && (wasRecovered = false)"
@@ -551,6 +554,7 @@ el:
   recovered:
     title: Καλωσόρισες πίσω!
     description: Κρατήσαμε το καλάθι σου. Έλεγξε τα προϊόντα πριν κάποια εξαντληθούν.
+    merged_description: Προσθέσαμε το αποθηκευμένο σου καλάθι σε αυτό που είχες. Έλεγξε τα προϊόντα πριν κάποια εξαντληθούν.
 en:
   near_miss: Add {amount} more to unlock {name}
   near_miss_quantity: 'Add {count} more item to unlock {name} | Add {count} more items to unlock {name}'
