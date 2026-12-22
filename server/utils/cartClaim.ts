@@ -7,8 +7,8 @@ import type { RequestEvent } from 'nuxt/server'
  * name, and answers with the cart the shopper goes on with:
  *
  * - their own while it holds products, and always an account's: the link's
- *   products are added to it, each up to its stock, and the link's cart is
- *   gone;
+ *   products are added to it and the link's cart is gone. A product both hold
+ *   adds up within the stock, one only the link's holds moves as it is;
  * - the link's, for a guest whose cart holds none;
  * - their own again, with nothing added, when the link's cart is gone and
  *   theirs holds products. Otherwise 404 `cart_not_found`, which throws.
