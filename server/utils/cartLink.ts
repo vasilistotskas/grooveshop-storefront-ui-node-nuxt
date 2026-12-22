@@ -22,8 +22,8 @@ export async function openCartLink(
     locale: unknown
     /**
      * Have the cart page welcome the shopper back to the cart they go on
-     * with: `recovered=1`, or `recovered=merged` when the link's products
-     * were added to the ones they already had.
+     * with: `recovered=1`, or `recovered=merged` when products of the link
+     * were really added to the ones they already had.
      */
     sayRecovered?: boolean
   },

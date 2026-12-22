@@ -20,7 +20,7 @@ const ENDPOINT = '/api/cart/checkout-reminder'
 const requests = () => api.callsTo(ENDPOINT).map(({ options }) =>
   [options?.method, (options?.body as { email?: string } | undefined)?.email].filter(Boolean).join(' '))
 
-/** Whether Django holds a consent for the cart, which every read of the cart says. */
+/** Whether the box was ticked for the cart and not taken back, which every read of the cart says. */
 let holds = false
 
 /** Django: a POST keeps the consent and a DELETE forgets it, unless `answers` does something else. */
@@ -179,7 +179,7 @@ describe('useCheckoutReminderStore', () => {
     ])
   })
 
-  it('shows a consent Django holds although neither the save nor its withdrawal was answered', async () => {
+  it('shows a tick Django took although neither the save nor its withdrawal was answered', async () => {
     serveDjango({
       POST: () => {
         holds = true

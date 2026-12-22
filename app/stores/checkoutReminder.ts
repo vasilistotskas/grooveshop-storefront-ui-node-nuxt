@@ -9,7 +9,7 @@ export interface CheckoutReminderFailure {
 /**
  * What the shopper asks for: the box for one cart, and the address to keep
  * while it is ticked. `tick` numbers the tick given in this tab, `null` for
- * a box ticked only because Django holds the consent.
+ * a box ticked only because the cart says it was.
  */
 interface Choice {
   cart: string
@@ -35,10 +35,11 @@ const ENDPOINT = '/api/cart/checkout-reminder'
  * A guest's consent to checkout reminders (`Checkout/ReminderOptIn.vue`),
  * held for as long as the app runs, so it stays while the shopper moves
  * between the steps and pages of one checkout. Until the shopper acts, the
- * box is drawn from the cart, which says whether Django holds a consent for
- * it (`checkoutReminderRequested`): after a reload it shows ticked, a
- * committed address replaces the stored one and an untick withdraws it,
- * though the app no longer knows the address.
+ * box is drawn from the cart, which says whether the guest ticked it and did
+ * not take it back (`checkoutReminderRequested`), never whether an email will
+ * go out: after a reload it shows ticked, a committed address replaces the
+ * one sent before and an untick withdraws it, though the app no longer knows
+ * the address.
  *
  * Django hears of it only with the box ticked and a valid address the
  * shopper committed, and hears at once when the box is unticked. Every
@@ -60,7 +61,7 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
   let ticks = 0
   /** The last tick of this tab Django took: from then on another tab can take it back. */
   let taken: number | null = null
-  /** What the cart itself says of `cart`: whether Django holds a consent for it. */
+  /** What the cart itself says of `cart`: whether its guest ticked the box and did not take it back. */
   const requested = (cart: string) => cartStore.cart?.uuid === cart && cartStore.cart.checkoutReminderRequested
 
   // A tick belongs to its cart: the cart of the next order starts unticked.
@@ -81,7 +82,7 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
     return result
   }
 
-  /** Whether Django holds a consent for `cart` now. Rejects when it cannot be asked. */
+  /** Whether the tick given for `cart` stands at Django now. Rejects when it cannot be asked. */
   async function stands(cart: string): Promise<boolean> {
     const now = await $api<RetrieveCartResponse | null>('/api/cart')
     return now?.uuid === cart && now.checkoutReminderRequested
@@ -118,8 +119,8 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
       const { cart } = asked
       const wanted = asked.ticked ? asked.address : null
       const kept = heldFor(cart)
-      // The box as Django holds the consent, its address unknown here: the
-      // next address committed is sent.
+      // The box as the cart shows it, its address unknown here: the next
+      // address committed is sent.
       const asHeld: Choice = { cart, ticked: true, address: null, tick: null }
       const unticked: Choice = { cart, ticked: false, address: null, tick: null }
       if (wanted === kept) {

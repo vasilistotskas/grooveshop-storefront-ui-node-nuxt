@@ -49,7 +49,7 @@ describe('GET /cart/restore/<uuid>', () => {
   it.each([
     ['shows the cart page saying it was kept', CART, false, '/cart?recovered=1'],
     ['keeps the shopper\'s own cart, saying the saved one was added to it', EXISTING, true, '/cart?recovered=merged'],
-    ['keeps the shopper\'s own cart, saying nothing was added, when the reminded one is gone', EXISTING, false, '/cart?recovered=1'],
+    ['keeps the shopper\'s own cart, and does not say anything was added when nothing was', EXISTING, false, '/cart?recovered=1'],
   ])('takes the reminded cart back and %s', async (_what, kept, merged, location) => {
     backend.reply(claimed(kept, merged))
 

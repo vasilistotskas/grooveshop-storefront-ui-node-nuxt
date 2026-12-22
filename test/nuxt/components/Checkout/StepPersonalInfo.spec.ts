@@ -450,7 +450,7 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
       await vi.waitFor(() => expect(reminder.requests).toEqual(['POST maria@example.com']))
     })
 
-    it('is ticked again after a reload while Django holds the consent, and an untick withdraws it', async () => {
+    it('is ticked again after a reload while the cart says it was ticked, and an untick withdraws it', async () => {
       const { wrapper } = await mountGuest('', makeCart({ checkoutReminderRequested: true }))
 
       expect(box(wrapper).attributes('aria-checked')).toBe('true')

@@ -24,8 +24,8 @@ const { from: shippingFrom, free: shippingFree } = useCartShippingFrom()
 const suggestionsEnabled = useStoreFeature('productSuggestions')
 useTrackViewCart()
 
-// A recovery link forwards here with ``?recovered=1``, or ``merged`` when the
-// saved cart's products joined the ones the shopper already had.
+// A recovery link forwards here with ``?recovered=1``, or ``merged`` when
+// products of the saved cart were added to the ones the shopper already had.
 // We surface a one-shot welcome banner so the shopper sees affirmation
 // that their cart was preserved (stock reservations are NOT restored —
 // items may have sold out in the interim, which the existing
@@ -554,7 +554,7 @@ el:
   recovered:
     title: Καλωσόρισες πίσω!
     description: Κρατήσαμε το καλάθι σου. Έλεγξε τα προϊόντα πριν κάποια εξαντληθούν.
-    merged_description: Προσθέσαμε το αποθηκευμένο σου καλάθι σε αυτό που είχες. Έλεγξε τα προϊόντα πριν κάποια εξαντληθούν.
+    merged_description: Προσθέσαμε προϊόντα από το αποθηκευμένο σου καλάθι σε αυτό που είχες. Έλεγξε τα προϊόντα πριν κάποια εξαντληθούν.
 en:
   near_miss: Add {amount} more to unlock {name}
   near_miss_quantity: 'Add {count} more item to unlock {name} | Add {count} more items to unlock {name}'
