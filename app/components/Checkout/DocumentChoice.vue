@@ -137,8 +137,10 @@ function chooseDocument(value: unknown) {
             name="billingStreet"
             required
           >
-            <UInput
+            <FormStreetInput
               v-model="formState.billingStreet"
+              v-model:street-number="formState.billingStreetNumber"
+              street-number-name="billingStreetNumber"
               size="lg"
               maxlength="255"
               class="w-full"

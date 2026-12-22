@@ -132,7 +132,7 @@ the prefix
 (`<WebsideProductCard>`, `<LazyWebsideSearchInput>`,
 `resolveComponent('WebsideBlogPostCardMobile')`). References to SHARED components
 (`Anchor`, `ImgWithFallback`, `TenantLogo`, `DynamicForm`, `Cookie*`, `Chat*`,
-`MobileOrTabletOnly`, `DesktopOnly`, `FormPhoneInput`, `FormCountryFlag`, `UserAvatar`,
+`MobileOrTabletOnly`, `DesktopOnly`, `FormPhoneInput`, `FormStreetInput`, `FormCountryFlag`, `UserAvatar`,
 Stripe/Viva glue, the locker/map pickers, `U*`) stay unprefixed.
 
 The account area, the re-auth pages and the newsletter confirmation joined it

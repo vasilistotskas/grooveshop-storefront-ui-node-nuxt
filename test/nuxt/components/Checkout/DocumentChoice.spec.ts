@@ -4,6 +4,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { reactive } from 'vue'
 import DocumentChoice from '~/components/Checkout/DocumentChoice.vue'
 import WebsideDocumentChoice from '~/components/variants/webside/Checkout/DocumentChoice.vue'
+import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
 import { trees } from '~~/test/helpers/trees'
 
 /**
@@ -208,6 +209,42 @@ describe.each(trees(DocumentChoice, WebsideDocumentChoice))('$tree Checkout/Docu
         billingCity: '',
         billingZipcode: '',
       })
+    })
+  })
+
+  // storefront #737: a saved address fills the invoice too.
+  describe('what the browser fills in', () => {
+    const mountInvoice = async () => {
+      const formState = makeFormState({ documentType: 'INVOICE', billingSameAsShipping: false, billingStreet: '', billingStreetNumber: '' })
+      const wrapper = await mount({ formState })
+      return { formState, wrapper, street: wrapper.get('input[name="billingStreet"]') }
+    }
+
+    it('moves the number of an autofilled street to its own field', async () => {
+      const { formState, street } = await mountInvoice()
+
+      await autofill(street, 'Ερμού 12Α')
+
+      expect(formState).toMatchObject({ billingStreet: 'Ερμού', billingStreetNumber: '12Α' })
+    })
+
+    it('moves a typed number only once the shopper leaves the street', async () => {
+      const { formState, street } = await mountInvoice()
+
+      await typeText(street, 'Ερμού 12')
+      expect(formState).toMatchObject({ billingStreet: 'Ερμού 12', billingStreetNumber: '' })
+
+      await leave(street)
+      expect(formState).toMatchObject({ billingStreet: 'Ερμού', billingStreetNumber: '12' })
+    })
+
+    it('keeps the number the shopper typed', async () => {
+      const { formState, wrapper, street } = await mountInvoice()
+      await typeText(wrapper.get('input[name="billingStreetNumber"]'), '7')
+
+      await autofill(street, 'Ερμού 12')
+
+      expect(formState).toMatchObject({ billingStreet: 'Ερμού 12', billingStreetNumber: '7' })
     })
   })
 

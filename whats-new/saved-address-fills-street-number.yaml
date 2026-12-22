@@ -1,0 +1,10 @@
+kind: improved
+area: sales
+audience: admin
+feature: cart
+el:
+  title: Η αποθηκευμένη διεύθυνση συμπληρώνει και τον αριθμό
+  body: Όταν ο πελάτης συμπληρώνει την οδό μαζί με τον αριθμό, π.χ. «Ερμού 12», ο αριθμός πηγαίνει μόνος του στο πεδίο του. Ισχύει στην ολοκλήρωση αγοράς, στο τιμολόγιο και στις διευθύνσεις του λογαριασμού.
+en:
+  title: A saved address fills the street number too
+  body: When a customer fills in the street and number together, such as "Ermou 12", the number moves to its own field. This works at checkout, on the invoice and in account addresses.

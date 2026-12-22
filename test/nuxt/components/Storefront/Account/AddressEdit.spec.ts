@@ -15,6 +15,7 @@ import { getQuery } from 'h3'
 import EditAddressPage from '~/components/Storefront/Account/AddressEdit.vue'
 import WebsideEditAddressPage from '~/components/variants/webside/Storefront/Account/AddressEdit.vue'
 import { failWith } from '~~/test/helpers/api'
+import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
 import { trees } from '~~/test/helpers/trees'
 
 const { mockApi } = vi.hoisted(() => ({ mockApi: vi.fn() }))
@@ -87,6 +88,47 @@ describe.each(trees(EditAddressPage, WebsideEditAddressPage))('$tree address edi
     await flushPromises()
     return { wrapper, vm: wrapper.vm as unknown as { state: Record<string, unknown> } }
   }
+
+  // storefront #737: a browser holds the street and its number as one line.
+  describe('the number of a street line', () => {
+    const mountForm = async () => {
+      const { wrapper } = await mountPage()
+      const field = (name: string) => wrapper.get<HTMLInputElement>(`input[name="${name}"]`)
+      const street = field('street')
+      const number = field('streetNumber')
+      // An empty pair, as a shopper starts one.
+      await street.setValue('')
+      await number.setValue('')
+      return { street, number, shown: () => [street.element.value, number.element.value] }
+    }
+
+    it('moves to its own field when the browser fills the street', async () => {
+      const { street, shown } = await mountForm()
+
+      await autofill(street, 'Ερμού 12Α')
+
+      expect(shown()).toEqual(['Ερμού', '12Α'])
+    })
+
+    it('moves only once the shopper leaves a street they typed', async () => {
+      const { street, shown } = await mountForm()
+
+      await typeText(street, 'Ερμού 12')
+      expect(shown()).toEqual(['Ερμού 12', ''])
+
+      await leave(street)
+      expect(shown()).toEqual(['Ερμού', '12'])
+    })
+
+    it('stays when the shopper typed a number', async () => {
+      const { street, number, shown } = await mountForm()
+      await typeText(number, '7')
+
+      await autofill(street, 'Ερμού 12')
+
+      expect(shown()).toEqual(['Ερμού 12', '7'])
+    })
+  })
 
   // django-api #769: the saved line 2 is in its own field, ready to edit.
   it('opens the saved address line 2 in its field', async () => {

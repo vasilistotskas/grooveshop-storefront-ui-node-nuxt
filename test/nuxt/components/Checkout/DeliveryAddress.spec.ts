@@ -7,6 +7,7 @@ import DeliveryAddress from '~/components/Checkout/DeliveryAddress.vue'
 import WebsideDeliveryAddress from '~/components/variants/webside/Checkout/DeliveryAddress.vue'
 import { makeCountry } from '~~/test/fixtures/country'
 import { makeRegion } from '~~/test/fixtures/shippingPolicy'
+import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
 import { trees } from '~~/test/helpers/trees'
 
 /**
@@ -147,6 +148,52 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
       // UInput's own default, not an address token.
       expect(streetNumber.attributes('autocomplete')).toBe('off')
       expect(streetNumber.attributes('inputmode')).toBeUndefined()
+    })
+
+    // storefront #737: a browser holds the street and its number as one line.
+    it('moves the number of an autofilled street to its own field', async () => {
+      const formState = makeFormState()
+      const wrapper = await mount({ formState })
+
+      await autofill(wrapper.get('input[name="street"]'), 'Ερμού 12Α')
+
+      expect(formState).toMatchObject({ street: 'Ερμού', streetNumber: '12Α' })
+    })
+
+    it('moves a typed number only once the shopper leaves the street', async () => {
+      const formState = makeFormState()
+      const wrapper = await mount({ formState })
+      const street = wrapper.get('input[name="street"]')
+
+      await typeText(street, 'Ερμού 12')
+      expect(formState).toMatchObject({ street: 'Ερμού 12', streetNumber: '' })
+
+      await leave(street)
+      expect(formState).toMatchObject({ street: 'Ερμού', streetNumber: '12' })
+    })
+
+    it('keeps the number the shopper typed', async () => {
+      const formState = makeFormState()
+      const wrapper = await mount({ formState })
+      await typeText(wrapper.get('input[name="streetNumber"]'), '7')
+
+      await autofill(wrapper.get('input[name="street"]'), 'Ερμού 12')
+
+      expect(formState).toMatchObject({ street: 'Ερμού 12', streetNumber: '7' })
+    })
+
+    it('tells the browser what each field of the address is', async () => {
+      const wrapper = await mount({ selectedCountry: GREECE, regionOptions: [{ label: 'Αττική', value: 'ATTIKI' }] })
+
+      const tokens = Object.fromEntries(wrapper.findAll('input[name], select[name]').map(el => [el.attributes('name'), el.attributes('autocomplete')]))
+      expect(tokens).toEqual({
+        street: 'address-line1',
+        streetNumber: 'off',
+        addressLine2: 'address-line2',
+        zipcode: 'postal-code',
+        city: 'address-level2',
+        region: 'address-level1',
+      })
     })
 
     // django-api #769: what the street line leaves out, optional.

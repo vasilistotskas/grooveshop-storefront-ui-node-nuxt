@@ -114,8 +114,10 @@ const { t } = useI18n()
             name="billingStreet"
             required
           >
-            <UInput
+            <FormStreetInput
               v-model="formState.billingStreet"
+              v-model:street-number="formState.billingStreetNumber"
+              street-number-name="billingStreetNumber"
               size="xl"
               maxlength="255"
               class="w-full"
