@@ -1,10 +1,10 @@
 kind: improved
-area: checkout
+area: shipping
 audience: admin
 feature: null
 el:
   title: Πιο ευανάγνωστοι τρόποι αποστολής στο κινητό
-  body: Στο ταμείο από κινητό, η περιγραφή κάθε τρόπου αποστολής και η διεύθυνση του σημείου παραλαβής πιάνουν όλο το πλάτος της κάρτας, και οι τιμές δεν κόβονται σε στενές οθόνες.
+  body: Στην ολοκλήρωση αγοράς από κινητό, η περιγραφή κάθε τρόπου αποστολής και η διεύθυνση του σημείου παραλαβής πιάνουν όλο το πλάτος της κάρτας, και οι τιμές δεν κόβονται σε στενές οθόνες.
 en:
   title: Delivery options are easier to read on a phone
   body: At checkout on a phone, each delivery option's description and the pickup point's address use the card's full width, and prices are no longer cut off on narrow screens.
