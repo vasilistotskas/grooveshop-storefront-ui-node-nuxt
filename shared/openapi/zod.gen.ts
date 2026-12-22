@@ -498,6 +498,17 @@ export const zBlogCommentWriteRequest = z.object({
   parent: z.int().nullish(),
 })
 
+/**
+ * * `attention` - attention
+ * * `center` - center
+ * * `entropy` - entropy
+ */
+export const zBlogCoverCropPositionEnum = z.enum([
+  'attention',
+  'center',
+  'entropy',
+])
+
 export const zBlogLikeResponse = z.object({
   likesCount: z.int(),
   userHasLiked: z.boolean(),
@@ -1139,6 +1150,15 @@ export const zBuilderCatalogue = z.object({
  * * `privacy` - privacy
  */
 export const zCheckoutLegalDocumentEnum = z.enum(['terms', 'privacy'])
+
+/**
+ * Request body for ``POST /api/v1/cart/checkout-reminder``.
+ */
+export const zCheckoutReminderRequestRequest = z.object({
+  email: z.email().min(1).max(254),
+  consent: z.boolean(),
+  consentText: z.string().min(1).max(500),
+})
 
 export const zCheckpointWriteRequest = z.object({
   note: z.string().max(255).optional().default(''),
@@ -6323,6 +6343,7 @@ export const zTenantConfig = z.object({
   staticDomain: z.string().readonly(),
   features: zStoreFeatures,
   preferences: zStorePreferences,
+  blogCoverCropPosition: zBlogCoverCropPositionEnum,
   loyaltyEnabled: z.boolean().readonly(),
   blogEnabled: z.boolean().readonly(),
   promotionsEnabled: z.boolean().readonly(),
@@ -7540,6 +7561,10 @@ export const zBusinessProfile = z.object({
   updatedAt: z.iso.datetime({ offset: true }).readonly(),
 })
 
+export const zViewContentRequestRequest = z.object({
+  productId: z.int(),
+})
+
 /**
  * * `gift_card_purchase` - gift_card_purchase
  */
@@ -7849,6 +7874,10 @@ export const zApiValidationError = z.object({
     z.array(z.string()),
   ]).optional(),
   fields: z.record(z.string(), zApiFieldErrors),
+})
+
+export const zCheckoutReminderAvailability = z.object({
+  available: z.boolean(),
 })
 
 /**
@@ -13216,6 +13245,28 @@ export const zUpdateCartResponse = zCart
 
 export const zCreateCartAgentTokenResponse = zCartAgentTokenResponse
 
+export const zWithdrawCheckoutReminderHeaders = z.object({
+  'X-Cart-Id': z.uuid().optional(),
+})
+
+/**
+ * No response body
+ */
+export const zWithdrawCheckoutReminderResponse = z.void()
+
+export const zGetCheckoutReminderAvailabilityResponse = zCheckoutReminderAvailability
+
+export const zRequestCheckoutReminderBody = zCheckoutReminderRequestRequest
+
+export const zRequestCheckoutReminderHeaders = z.object({
+  'X-Cart-Id': z.uuid().optional(),
+})
+
+/**
+ * No response body
+ */
+export const zRequestCheckoutReminderResponse = z.void()
+
 export const zRemoveCartCouponHeaders = z.object({
   'X-Cart-Id': z.uuid().optional(),
   'X-Cart-Token': z.string().optional(),
@@ -14217,6 +14268,10 @@ export const zListLoyaltyTransactionsQuery = z.object({
 })
 
 export const zListLoyaltyTransactionsResponse = zPaginatedPointsTransactionList
+
+export const zReportViewContentBody = zViewContentRequestRequest
+
+export const zReportViewContentResponse = zDetail
 
 export const zGetNotificationsByIdsBody = zNotificationIdsRequest
 

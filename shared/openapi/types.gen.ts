@@ -1325,13 +1325,20 @@ export type BlogCommentWriteRequest = {
   parent?: number | null
 }
 
+/**
+ * * `attention` - attention
+ * * `center` - center
+ * * `entropy` - entropy
+ */
+export type BlogCoverCropPositionEnum = 'attention' | 'center' | 'entropy'
+
 export type BlogLikeResponse = {
   /**
-     * How many accounts have liked this post or comment
+     * Πόσοι λογαριασμοί έχουν επισημάνει αυτό το άρθρο ή σχόλιο
      */
   likesCount: number
   /**
-     * Whether the current user has liked this post or comment
+     * Αν ο τρέχων χρήστης έχει επισημάνει αυτό το άρθρο ή σχόλιο
      */
   userHasLiked: boolean
 }
@@ -3354,6 +3361,21 @@ export type CheckoutQuote = {
      * Ένα αδιαφανές αποτύπωμα του τι θα περιέχει η παραγγελία: οι γραμμές, οι προωθητικές ενέργειες και η αποστολή με το σημείο παραλαβής της, όχι ο τρόπος πληρωμής. Null μέχρι να επιλεγεί αποστολή. Στείλτε το πίσω ως ``expectedCartDigest`` κατά τη δημιουργία της παραγγελίας: η παραγγελία δημιουργείται μόνο αν το καλάθι της είναι ακόμη αυτό.
      */
   cartDigest: string | null
+}
+
+/**
+ * Request body for ``POST /api/v1/cart/checkout-reminder``.
+ */
+export type CheckoutReminderRequestRequest = {
+  email: string
+  /**
+     * Ο επισκέπτης επέλεξε το πλαίσιο συγκατάθεσης. Πρέπει να είναι true.
+     */
+  consent: boolean
+  /**
+     * Η ακριβής φράση συγκατάθεσης που είδε ο επισκέπτης.
+     */
+  consentText: string
 }
 
 export type CheckpointWriteRequest = {
@@ -9474,7 +9496,7 @@ export type ProductShippingEstimate = {
      */
   price: number
   /**
-     * Currency of ``price`` and ``freeShippingThreshold``.
+     * Νόμισμα των ``price`` και ``freeShippingThreshold``.
      */
   currency: string
   /**
@@ -9486,11 +9508,11 @@ export type ProductShippingEstimate = {
      */
   freeShippingThreshold: number | null
   /**
-     * The latest day the cheapest delivery is expected, for an order placed now: its dispatch day (the store's dispatch cutoff, weekends and Greek public holidays) plus its rate's slowest business days. An estimate, not a promise. Null when that rate states no delivery days, or the store's dispatch cutoff cannot be read.
+     * Η αργότερη ημέρα που αναμένεται η φθηνότερη αποστολή, για παραγγελία που καταχωρίζεται τώρα: η ημέρα αποστολής της (η ώρα αποκοπής αποστολής του καταστήματος, τα σαββατοκύριακα και οι ελληνικές επίσημες αργίες) συν τις περισσότερες εργάσιμες ημέρες της τιμής αποστολής της. Εκτίμηση, όχι δέσμευση. Null όταν η τιμή αποστολής δεν δηλώνει ημέρες παράδοσης ή όταν η ώρα αποκοπής αποστολής του καταστήματος δεν μπορεί να διαβαστεί.
      */
   estimatedDelivery: string | null
   /**
-     * The moment ``estimatedDelivery`` stops holding: the dispatch cutoff of its dispatch day, or the midnight ending that day when the store has none. An order placed from then on is dispatched on a later day, so a copy of this answer is not shown after it. Null exactly when ``estimatedDelivery`` is.
+     * Η στιγμή από την οποία το ``estimatedDelivery`` παύει να ισχύει: η ώρα αποκοπής της ημέρας αποστολής του ή, όταν το κατάστημα δεν έχει ώρα αποκοπής, τα μεσάνυχτα που κλείνουν αυτή την ημέρα. Μια παραγγελία από εκείνη τη στιγμή και μετά αποστέλλεται σε επόμενη ημέρα, οπότε ένα αντίγραφο αυτής της απάντησης δεν εμφανίζεται μετά από αυτήν. Null ακριβώς όταν είναι και το ``estimatedDelivery``.
      */
   estimatedDeliveryValidUntil: string | null
 }
@@ -10678,7 +10700,7 @@ export type ShippingPolicyEntry = {
      */
   price: number
   /**
-     * Currency of ``price`` and ``freeShippingThreshold``.
+     * Νόμισμα των ``price`` και ``freeShippingThreshold``.
      */
   currency: string
   /**
@@ -11626,6 +11648,7 @@ export type TenantConfig = {
   readonly staticDomain: string
   features: StoreFeatures
   preferences: StorePreferences
+  blogCoverCropPosition: BlogCoverCropPositionEnum
   readonly loyaltyEnabled: boolean
   readonly blogEnabled: boolean
   readonly promotionsEnabled: boolean
@@ -12448,6 +12471,13 @@ export type VersionList = {
  */
 export type ViesStatusEnum = 'UNCHECKED' | 'VALID' | 'INVALID' | 'UNAVAILABLE'
 
+export type ViewContentRequestRequest = {
+  /**
+     * Το προϊόν του οποίου τη σελίδα άνοιξε ο επισκέπτης.
+     */
+  productId: number
+}
+
 /**
  * A Smart Checkout return that resolved to a gift-card PURCHASE.
  *
@@ -12582,6 +12612,10 @@ export type ApiValidationError = {
     [key: string]: ApiFieldErrors
   }
   [key: string]: unknown
+}
+
+export type CheckoutReminderAvailability = {
+  available: boolean
 }
 
 /**
@@ -13597,7 +13631,7 @@ export type OrderCreateFromCartRequestWritable = {
      */
   acsStationBranch?: string
   /**
-     * The version of each of the terms of use and the privacy policy the buyer was shown, each named once. A version that is no longer the one in force refuses the order with 409 legal_document_changed.
+     * Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που εμφανίστηκαν στον αγοραστή, η καθεμία μία φορά. Μια έκδοση που δεν ισχύει πλέον απορρίπτει την παραγγελία με 409 legal_document_changed.
      */
   legalDocuments: Array<ShownLegalDocumentRequest>
   /**
@@ -21384,6 +21418,83 @@ export type CreateCartAgentTokenResponses = {
 
 export type CreateCartAgentTokenResponse = CreateCartAgentTokenResponses[keyof CreateCartAgentTokenResponses]
 
+export type WithdrawCheckoutReminderData = {
+  body?: never
+  headers?: {
+    /**
+         * Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+         */
+    'X-Cart-Id'?: string
+  }
+  path?: never
+  query?: never
+  url: '/api/v1/cart/checkout-reminder'
+}
+
+export type WithdrawCheckoutReminderErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type WithdrawCheckoutReminderError = WithdrawCheckoutReminderErrors[keyof WithdrawCheckoutReminderErrors]
+
+export type WithdrawCheckoutReminderResponses = {
+  /**
+     * No response body
+     */
+  204: void
+}
+
+export type WithdrawCheckoutReminderResponse = WithdrawCheckoutReminderResponses[keyof WithdrawCheckoutReminderResponses]
+
+export type GetCheckoutReminderAvailabilityData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/cart/checkout-reminder'
+}
+
+export type GetCheckoutReminderAvailabilityResponses = {
+  200: CheckoutReminderAvailability
+}
+
+export type GetCheckoutReminderAvailabilityResponse = GetCheckoutReminderAvailabilityResponses[keyof GetCheckoutReminderAvailabilityResponses]
+
+export type RequestCheckoutReminderData = {
+  body: CheckoutReminderRequestRequest
+  headers?: {
+    /**
+         * Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+         */
+    'X-Cart-Id'?: string
+  }
+  path?: never
+  query?: never
+  url: '/api/v1/cart/checkout-reminder'
+}
+
+export type RequestCheckoutReminderErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type RequestCheckoutReminderError = RequestCheckoutReminderErrors[keyof RequestCheckoutReminderErrors]
+
+export type RequestCheckoutReminderResponses = {
+  /**
+     * No response body
+     */
+  204: void
+}
+
+export type RequestCheckoutReminderResponse = RequestCheckoutReminderResponses[keyof RequestCheckoutReminderResponses]
+
 export type RemoveCartCouponData = {
   body?: never
   headers?: {
@@ -23357,6 +23468,26 @@ export type ListLoyaltyTransactionsResponses = {
 }
 
 export type ListLoyaltyTransactionsResponse = ListLoyaltyTransactionsResponses[keyof ListLoyaltyTransactionsResponses]
+
+export type ReportViewContentData = {
+  body: ViewContentRequestRequest
+  path?: never
+  query?: never
+  url: '/api/v1/meta-capi/view-content'
+}
+
+export type ReportViewContentErrors = {
+  400: ApiValidationError | ApiError
+  404: ErrorResponse
+}
+
+export type ReportViewContentError = ReportViewContentErrors[keyof ReportViewContentErrors]
+
+export type ReportViewContentResponses = {
+  202: Detail
+}
+
+export type ReportViewContentResponse = ReportViewContentResponses[keyof ReportViewContentResponses]
 
 export type GetNotificationsByIdsData = {
   body: NotificationIdsRequest
