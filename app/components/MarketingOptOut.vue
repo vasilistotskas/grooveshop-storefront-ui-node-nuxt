@@ -7,8 +7,9 @@
  * nor the cart reminder's, which ask for consent, and it changes neither: its
  * label opens with the refusal, because the next box asks for the opposite.
  * The tick goes with the order or the sign-up (`marketingOptOut`,
- * `marketing_opt_out`); only a sign-up through a provider, which leaves the
- * form behind, keeps it meanwhile (`useMarketingOptOut`).
+ * `marketing_opt_out`); the sign-up forms share it, and only a sign-up through
+ * a provider, which leaves the site, keeps it in a cookie meanwhile
+ * (`useMarketingOptOut`).
  */
 const refused = defineModel<boolean>({ required: true })
 

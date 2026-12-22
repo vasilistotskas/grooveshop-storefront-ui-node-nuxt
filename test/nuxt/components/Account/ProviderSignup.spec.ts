@@ -26,6 +26,7 @@ mockNuxtImport('useAllAuthAuthentication', () => () => ({ providerSignup }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 
 beforeEach(() => {
+  clearNuxtState(MARKETING_OPT_OUT_STATE)
   providerSignup.mockResolvedValue({ status: 200 })
 })
 

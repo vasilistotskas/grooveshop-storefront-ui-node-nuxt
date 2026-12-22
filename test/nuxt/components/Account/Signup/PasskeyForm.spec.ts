@@ -34,6 +34,7 @@ const EMAIL_TAKEN = {
 }
 
 beforeEach(() => {
+  clearNuxtState(MARKETING_OPT_OUT_STATE)
   signUpByPasskey.mockResolvedValue({ status: 200 })
 })
 

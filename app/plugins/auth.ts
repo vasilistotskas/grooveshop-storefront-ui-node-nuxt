@@ -169,6 +169,7 @@ export default defineNuxtPlugin({
         clearNotificationsState()
         // The next shopper must not read the signed-out one's.
         clearNuxtData(ACCOUNT_DATA_KEYS)
+        clearNuxtState(MARKETING_OPT_OUT_STATE)
         // No `loggedIn.value` guard — when this fires from a server-driven
         // 410, the session.delete.ts finally block has already cleared
         // the server cookie, but the client `loggedIn` ref may not have

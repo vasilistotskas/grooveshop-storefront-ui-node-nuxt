@@ -19,5 +19,8 @@ export const MARKETING_OPT_OUT_REFUSED = 'refused'
 /** Thirty minutes: the time to sign in at the provider and finish the sign-up. */
 export const MARKETING_OPT_OUT_COOKIE_MAX_AGE = 60 * 30
 
+/** The `useState` key of the choice the sign-up forms of one visit share. */
+export const MARKETING_OPT_OUT_STATE = 'marketing-opt-out'
+
 /** The request header Django reads the refusal from, as `1`. */
 export const MARKETING_OPT_OUT_HEADER = 'X-Marketing-Opt-Out'

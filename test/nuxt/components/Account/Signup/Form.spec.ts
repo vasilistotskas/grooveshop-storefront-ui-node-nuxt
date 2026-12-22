@@ -83,6 +83,7 @@ const SIGNUP_PAGE = () => useLocalePath()('account-signup')
 
 beforeEach(() => {
   setTenant()
+  clearNuxtState(MARKETING_OPT_OUT_STATE)
   signup.mockResolvedValue({ status: 200 })
   newsletter.available = false
   const auth = useAuthStore()
@@ -410,6 +411,8 @@ describe.each(trees(SignupForm, WebsideSignupForm))('$tree Account/Signup/Form',
 
         expect(kept()).toBe('refused')
         wrapper.unmount()
+        // Back from the provider the app starts anew: only the cookie remembers.
+        clearNuxtState(MARKETING_OPT_OUT_STATE)
         expect(refusalBox(await mountForm()).attributes('aria-checked')).toBe('true')
       })
 
