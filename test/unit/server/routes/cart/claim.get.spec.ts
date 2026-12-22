@@ -63,8 +63,8 @@ describe('GET /cart/claim', () => {
     expect(response.logger.fields).toMatchObject({ cart: { claimed: CLAIMED } })
   })
 
-  it('adopts the cart the backend answered with when it differs (a merged cart)', async () => {
-    backend.reply(makeCart({ uuid: MERGED }))
+  it('adopts the account cart a signed-in shopper\'s claim is merged into', async () => {
+    backend.reply(makeCart({ uuid: MERGED, user: 7 }))
 
     const response = await claim(`?uuid=${CLAIMED}`)
 
@@ -100,6 +100,17 @@ describe('GET /cart/claim', () => {
 
   it('keeps the existing cart when the claimed one is unknown to the backend', async () => {
     backend.reply(jsonResponse({ detail: 'Not found.' }, 404))
+    const cookie = `cart-id=${EXISTING}`
+
+    const response = await claim(`?uuid=${CLAIMED}`, cookie)
+
+    expect(response.headers.get('location')).toBe('/cart')
+    expect(await sessionCartId(response, cookie)).toBe(EXISTING)
+  })
+
+  it('keeps the existing cart when the backend answers a dead link with a new empty guest cart', async () => {
+    // What Django does for a guest whose uuid names no cart.
+    backend.reply(makeCart({ uuid: MERGED, user: null }))
     const cookie = `cart-id=${EXISTING}`
 
     const response = await claim(`?uuid=${CLAIMED}`, cookie)
