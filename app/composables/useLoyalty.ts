@@ -139,8 +139,31 @@ export const useLoyalty = () => {
     )
   }
 
+  /**
+   * The signed-in shopper's referral code, share link and what it has earned.
+   *
+   * Asked in the browser only: whether the store pays for referrals is read
+   * from its settings, which the server is still fetching when this runs.
+   *
+   * @param paying - Whether the store pays for referrals (`referralTerms`)
+   */
+  const fetchReferral = (paying: MaybeRefOrGetter<boolean>) => {
+    const ask = () => loyaltyOn.value && loggedIn.value && toValue(paying)
+    return useLazyApi<ReferralSummary>('/api/loyalty/referral', {
+      key: 'loyalty-referral',
+      method: 'GET',
+      server: false,
+      // `enabled` blocks a fetch but never starts one when it turns true; the
+      // watch does, without a second request for one already on its way.
+      enabled: ask,
+      watch: [ask],
+      dedupe: 'defer',
+    })
+  }
+
   return {
     // Data fetching methods (return useAsyncData results)
+    fetchReferral,
     fetchSummary,
     fetchTransactions,
     fetchTiers,

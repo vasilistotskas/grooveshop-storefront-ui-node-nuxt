@@ -270,6 +270,7 @@ describe('auth plugin', () => {
     it('forgets the loyalty balance and history, which were the signed-out shopper\'s', async () => {
       useNuxtData('loyalty-summary').data.value = { pointsBalance: 120 }
       useNuxtData('loyalty-transactions').data.value = { count: 1, results: [] }
+      useNuxtData('loyalty-referral').data.value = { code: 'AB12CD34EF' }
       const change = await install()
       await change(SIGNED_IN)
 
@@ -277,6 +278,7 @@ describe('auth plugin', () => {
 
       expect(useNuxtData('loyalty-summary').data.value).toBeUndefined()
       expect(useNuxtData('loyalty-transactions').data.value).toBeUndefined()
+      expect(useNuxtData('loyalty-referral').data.value).toBeUndefined()
     })
 
     it('tells the visitor when the server ended the session', async () => {

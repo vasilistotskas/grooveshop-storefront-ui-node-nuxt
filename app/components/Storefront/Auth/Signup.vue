@@ -14,6 +14,7 @@ const welcomeBonus = useWelcomeBonus()
     :title="t('title')"
     :lead="welcomeBonus ? t('lead_bonus') : t('lead')"
   >
+    <AccountSignupReferralNote />
     <AccountSignupForm />
   </AuthPanel>
 </template>
