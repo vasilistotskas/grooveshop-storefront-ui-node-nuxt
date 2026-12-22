@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
       `${config.apiBaseUrl}/cart/item/${params.id}`,
       {
         method: 'PUT',
-        headers,
+        headers: { ...headers, ...browseEventHeaders(event) },
         body,
       },
     )

@@ -16561,6 +16561,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/meta-capi/view-content:
+    post:
+      operationId: reportViewContent
+      description: Καλείται από τον διακομιστή του καταστήματος όταν ανοίγει σελίδα προϊόντος ένας επισκέπτης που έχει επιτρέψει τη διαφήμιση. Βάζει στην ουρά το ViewContent της Meta για κατάστημα με pixel και token του Conversions API· διαφορετικά, ή χωρίς συγκατάθεση και αναγνωριστικό συμβάντος, δεν μπαίνει τίποτα στην ουρά. Η συγκατάθεση και το αναγνωριστικό συμβάντος είναι κεφαλίδες του αιτήματος.
+      summary: Αναφορά προβολής προϊόντος στη Meta
+      tags:
+        - Meta CAPI
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ViewContentRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ViewContentRequestRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ViewContentRequestRequest'
+        required: true
+      security:
+        - storefrontToken: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/notification/ids:
     post:
       operationId: getNotificationsByIds
@@ -58223,6 +58265,14 @@ components:
         * `VALID` - Έγκυρο
         * `INVALID` - Μη έγκυρο
         * `UNAVAILABLE` - Υπηρεσία μη διαθέσιμη
+    ViewContentRequestRequest:
+      type: object
+      properties:
+        productId:
+          type: integer
+          description: Το προϊόν του οποίου τη σελίδα άνοιξε ο επισκέπτης.
+      required:
+        - productId
     VivaReturnGiftCardPurchaseResponse:
       type: object
       description: |-
@@ -58460,6 +58510,11 @@ components:
       in: header
       name: Authorization
       description: Token-based authentication with required prefix "StaffBearer"
+    storefrontToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+      description: The secret the storefront's server shares with the API. A request without it is answered 404.
     tokenAuth:
       type: http
       scheme: bearer

@@ -12456,6 +12456,13 @@ export type VersionList = {
  */
 export type ViesStatusEnum = 'UNCHECKED' | 'VALID' | 'INVALID' | 'UNAVAILABLE'
 
+export type ViewContentRequestRequest = {
+  /**
+     * Το προϊόν του οποίου τη σελίδα άνοιξε ο επισκέπτης.
+     */
+  productId: number
+}
+
 /**
  * A Smart Checkout return that resolved to a gift-card PURCHASE.
  *
@@ -23365,6 +23372,26 @@ export type ListLoyaltyTransactionsResponses = {
 }
 
 export type ListLoyaltyTransactionsResponse = ListLoyaltyTransactionsResponses[keyof ListLoyaltyTransactionsResponses]
+
+export type ReportViewContentData = {
+  body: ViewContentRequestRequest
+  path?: never
+  query?: never
+  url: '/api/v1/meta-capi/view-content'
+}
+
+export type ReportViewContentErrors = {
+  400: ApiValidationError | ApiError
+  404: ErrorResponse
+}
+
+export type ReportViewContentError = ReportViewContentErrors[keyof ReportViewContentErrors]
+
+export type ReportViewContentResponses = {
+  202: Detail
+}
+
+export type ReportViewContentResponse = ReportViewContentResponses[keyof ReportViewContentResponses]
 
 export type GetNotificationsByIdsData = {
   body: NotificationIdsRequest

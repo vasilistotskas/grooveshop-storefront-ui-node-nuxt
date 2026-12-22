@@ -7552,6 +7552,10 @@ export const zBusinessProfile = z.object({
   updatedAt: z.iso.datetime({ offset: true }).readonly(),
 })
 
+export const zViewContentRequestRequest = z.object({
+  productId: z.int(),
+})
+
 /**
  * * `gift_card_purchase` - gift_card_purchase
  */
@@ -14229,6 +14233,10 @@ export const zListLoyaltyTransactionsQuery = z.object({
 })
 
 export const zListLoyaltyTransactionsResponse = zPaginatedPointsTransactionList
+
+export const zReportViewContentBody = zViewContentRequestRequest
+
+export const zReportViewContentResponse = zDetail
 
 export const zGetNotificationsByIdsBody = zNotificationIdsRequest
 
