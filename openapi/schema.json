@@ -7854,8 +7854,8 @@
         "/api/v1/blog/comment/{id}/like": {
             "put": {
                 "operationId": "likeBlogComment",
-                "description": "Adds the signed-in account's like to the comment. If the comment is already liked, the call succeeds and changes nothing.",
-                "summary": "Like a comment",
+                "description": "Προσθέτει την επισήμανση του συνδεδεμένου λογαριασμού στο σχόλιο. Αν το σχόλιο έχει ήδη επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.",
+                "summary": "Επισήμανση σχολίου",
                 "parameters": [
                     {
                         "in": "path",
@@ -7960,8 +7960,8 @@
             },
             "delete": {
                 "operationId": "unlikeBlogComment",
-                "description": "Removes the signed-in account's like from the comment. If the comment is not liked, the call succeeds and changes nothing.",
-                "summary": "Unlike a comment",
+                "description": "Αφαιρεί την επισήμανση του συνδεδεμένου λογαριασμού από το σχόλιο. Αν το σχόλιο δεν έχει επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.",
+                "summary": "Αναίρεση επισήμανσης σχολίου",
                 "parameters": [
                     {
                         "in": "path",
@@ -12646,8 +12646,8 @@
         "/api/v1/blog/post/{id}/like": {
             "put": {
                 "operationId": "likeBlogPost",
-                "description": "Adds the signed-in account's like to the post. If the post is already liked, the call succeeds and changes nothing.",
-                "summary": "Like a blog post",
+                "description": "Προσθέτει την επισήμανση του συνδεδεμένου λογαριασμού στο άρθρο. Αν το άρθρο έχει ήδη επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.",
+                "summary": "Επισήμανση άρθρου",
                 "parameters": [
                     {
                         "in": "path",
@@ -12752,8 +12752,8 @@
             },
             "delete": {
                 "operationId": "unlikeBlogPost",
-                "description": "Removes the signed-in account's like from the post. If the post is not liked, the call succeeds and changes nothing.",
-                "summary": "Unlike a blog post",
+                "description": "Αφαιρεί την επισήμανση του συνδεδεμένου λογαριασμού από το άρθρο. Αν το άρθρο δεν έχει επισημανθεί, η κλήση πετυχαίνει χωρίς αλλαγή.",
+                "summary": "Αναίρεση επισήμανσης άρθρου",
                 "parameters": [
                     {
                         "in": "path",
@@ -28928,6 +28928,96 @@
                 }
             }
         },
+        "/api/v1/loyalty/referral": {
+            "get": {
+                "operationId": "getLoyaltyReferral",
+                "description": "Ο κωδικός του συνδεδεμένου πελάτη, ο σύνδεσμος για κοινοποίηση και όσα έχει κερδίσει. 404 με κωδικό referral_off όσο το κατάστημα δεν επιβραβεύει τις συστάσεις.",
+                "summary": "Λήψη του κωδικού σύστασης του πελάτη",
+                "tags": [
+                    "Loyalty"
+                ],
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReferralSummary"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/loyalty/summary": {
             "get": {
                 "operationId": "getLoyaltySummary",
@@ -29287,6 +29377,80 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/PaginatedPointsTransactionList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/meta-capi/view-content": {
+            "post": {
+                "operationId": "reportViewContent",
+                "description": "Καλείται από τον διακομιστή του καταστήματος όταν ανοίγει σελίδα προϊόντος ένας επισκέπτης που έχει επιτρέψει τη διαφήμιση. Βάζει στην ουρά το ViewContent της Meta για κατάστημα με pixel και token του Conversions API· διαφορετικά, ή χωρίς συγκατάθεση και αναγνωριστικό συμβάντος, δεν μπαίνει τίποτα στην ουρά. Η συγκατάθεση και το αναγνωριστικό συμβάντος είναι κεφαλίδες του αιτήματος.",
+                "summary": "Αναφορά προβολής προϊόντος στη Meta",
+                "tags": [
+                    "Meta CAPI"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ViewContentRequestRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ViewContentRequestRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ViewContentRequestRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "storefrontToken": []
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Detail"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
                                 }
                             }
                         },
@@ -67084,16 +67248,25 @@
                     "translations"
                 ]
             },
+            "BlogCoverCropPositionEnum": {
+                "enum": [
+                    "attention",
+                    "center",
+                    "entropy"
+                ],
+                "type": "string",
+                "description": "* `attention` - attention\n* `center` - center\n* `entropy` - entropy"
+            },
             "BlogLikeResponse": {
                 "type": "object",
                 "properties": {
                     "likesCount": {
                         "type": "integer",
-                        "description": "How many accounts have liked this post or comment"
+                        "description": "Πόσοι λογαριασμοί έχουν επισημάνει αυτό το άρθρο ή σχόλιο"
                     },
                     "userHasLiked": {
                         "type": "boolean",
-                        "description": "Whether the current user has liked this post or comment"
+                        "description": "Αν ο τρέχων χρήστης έχει επισημάνει αυτό το άρθρο ή σχόλιο"
                     }
                 },
                 "required": [
@@ -74879,7 +75052,7 @@
                             "$ref": "#/components/schemas/ShownLegalDocumentRequest"
                         },
                         "writeOnly": true,
-                        "description": "The version of each of the terms of use and the privacy policy the buyer was shown, each named once. A version that is no longer the one in force refuses the order with 409 legal_document_changed."
+                        "description": "Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που εμφανίστηκαν στον αγοραστή, η καθεμία μία φορά. Μια έκδοση που δεν ισχύει πλέον απορρίπτει την παραγγελία με 409 legal_document_changed."
                     },
                     "payWayId": {
                         "type": "integer",
@@ -80845,8 +81018,8 @@
                     },
                     "description": {
                         "type": "string",
-                        "readOnly": true,
-                        "title": "Περιγραφή"
+                        "description": "What the points are for, in the language of the request. A\nreason staff typed is shown as they typed it.",
+                        "readOnly": true
                     },
                     "createdAt": {
                         "type": "string",
@@ -84987,7 +85160,7 @@
                     },
                     "currency": {
                         "type": "string",
-                        "description": "Currency of ``price`` and ``freeShippingThreshold``.",
+                        "description": "Νόμισμα των ``price`` και ``freeShippingThreshold``.",
                         "maxLength": 3
                     },
                     "free": {
@@ -85008,13 +85181,13 @@
                         "type": "string",
                         "format": "date",
                         "nullable": true,
-                        "description": "The latest day the cheapest delivery is expected, for an order placed now: its dispatch day (the store's dispatch cutoff, weekends and Greek public holidays) plus its rate's slowest business days. An estimate, not a promise. Null when that rate states no delivery days, or the store's dispatch cutoff cannot be read."
+                        "description": "Η αργότερη ημέρα που αναμένεται η φθηνότερη αποστολή, για παραγγελία που καταχωρίζεται τώρα: η ημέρα αποστολής της (η ώρα αποκοπής αποστολής του καταστήματος, τα σαββατοκύριακα και οι ελληνικές επίσημες αργίες) συν τις περισσότερες εργάσιμες ημέρες της τιμής αποστολής της. Εκτίμηση, όχι δέσμευση. Null όταν η τιμή αποστολής δεν δηλώνει ημέρες παράδοσης ή όταν η ώρα αποκοπής αποστολής του καταστήματος δεν μπορεί να διαβαστεί."
                     },
                     "estimatedDeliveryValidUntil": {
                         "type": "string",
                         "format": "date-time",
                         "nullable": true,
-                        "description": "The moment ``estimatedDelivery`` stops holding: the dispatch cutoff of its dispatch day, or the midnight ending that day when the store has none. An order placed from then on is dispatched on a later day, so a copy of this answer is not shown after it. Null exactly when ``estimatedDelivery`` is."
+                        "description": "Η στιγμή από την οποία το ``estimatedDelivery`` παύει να ισχύει: η ώρα αποκοπής της ημέρας αποστολής του ή, όταν το κατάστημα δεν έχει ώρα αποκοπής, τα μεσάνυχτα που κλείνουν αυτή την ημέρα. Μια παραγγελία από εκείνη τη στιγμή και μετά αποστέλλεται σε επόμενη ημέρα, οπότε ένα αντίγραφο αυτής της απάντησης δεν εμφανίζεται μετά από αυτήν. Null ακριβώς όταν είναι και το ``estimatedDelivery``."
                     }
                 },
                 "required": [
@@ -85714,6 +85887,15 @@
                         "type": "number",
                         "format": "double"
                     },
+                    "loyaltyReferralFriendPoints": {
+                        "type": "integer"
+                    },
+                    "loyaltyReferralMaxFriends": {
+                        "type": "integer"
+                    },
+                    "loyaltyReferralReferrerPoints": {
+                        "type": "integer"
+                    },
                     "loyaltyTierMultiplierEnabled": {
                         "type": "boolean"
                     },
@@ -85761,6 +85943,9 @@
                     "loyaltyPointsExpirationDays",
                     "loyaltyPointsFactor",
                     "loyaltyRedemptionRatioEur",
+                    "loyaltyReferralFriendPoints",
+                    "loyaltyReferralMaxFriends",
+                    "loyaltyReferralReferrerPoints",
                     "loyaltyTierMultiplierEnabled",
                     "loyaltyXpPerLevel",
                     "returnFees",
@@ -86511,6 +86696,39 @@
                     "discountAmount",
                     "pointsRedeemed",
                     "remainingBalance"
+                ]
+            },
+            "ReferralSummary": {
+                "type": "object",
+                "description": "The signed-in shopper's referral code and what it has earned.\n\nCounts only: who the friends are is theirs to tell.",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "The shopper's own referral code. It never changes."
+                    },
+                    "shareUrl": {
+                        "type": "string",
+                        "format": "uri",
+                        "readOnly": true,
+                        "description": "The store's sign-up page with the code in its ref parameter, in the language of the request."
+                    },
+                    "rewardedFriends": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "description": "How many friends the shopper has points from. A friend whose points were all taken back after a refund is not counted."
+                    },
+                    "pointsEarned": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "description": "The points those friends earned the shopper, less what was taken back."
+                    }
+                },
+                "required": [
+                    "code",
+                    "pointsEarned",
+                    "rewardedFriends",
+                    "shareUrl"
                 ]
             },
             "Region": {
@@ -87592,7 +87810,7 @@
                     },
                     "currency": {
                         "type": "string",
-                        "description": "Currency of ``price`` and ``freeShippingThreshold``.",
+                        "description": "Νόμισμα των ``price`` και ``freeShippingThreshold``.",
                         "maxLength": 3
                     },
                     "freeShippingThreshold": {
@@ -89983,6 +90201,14 @@
                         ],
                         "readOnly": true
                     },
+                    "blogCoverCropPosition": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/BlogCoverCropPositionEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
                     "loyaltyEnabled": {
                         "type": "boolean",
                         "readOnly": true
@@ -90132,6 +90358,7 @@
                     "apiDomain",
                     "assetsDomain",
                     "b2bEnabled",
+                    "blogCoverCropPosition",
                     "blogEnabled",
                     "defaultCurrency",
                     "defaultLocale",
@@ -91617,6 +91844,18 @@
                 "type": "string",
                 "description": "* `UNCHECKED` - Δεν έχει ελεγχθεί\n* `VALID` - Έγκυρο\n* `INVALID` - Μη έγκυρο\n* `UNAVAILABLE` - Υπηρεσία μη διαθέσιμη"
             },
+            "ViewContentRequestRequest": {
+                "type": "object",
+                "properties": {
+                    "productId": {
+                        "type": "integer",
+                        "description": "Το προϊόν του οποίου τη σελίδα άνοιξε ο επισκέπτης."
+                    }
+                },
+                "required": [
+                    "productId"
+                ]
+            },
             "VivaReturnGiftCardPurchaseResponse": {
                 "type": "object",
                 "description": "A Smart Checkout return that resolved to a gift-card PURCHASE.\n\nPurchases share the static return URL with orders but are not orders.",
@@ -91967,6 +92206,12 @@
                 "in": "header",
                 "name": "Authorization",
                 "description": "Token-based authentication with required prefix \"StaffBearer\""
+            },
+            "storefrontToken": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "X-Internal-Token",
+                "description": "The secret the storefront's server shares with the API. A request without it is answered 404."
             },
             "tokenAuth": {
                 "type": "http",

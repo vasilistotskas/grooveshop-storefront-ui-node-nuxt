@@ -1325,13 +1325,20 @@ export type BlogCommentWriteRequest = {
   parent?: number | null
 }
 
+/**
+ * * `attention` - attention
+ * * `center` - center
+ * * `entropy` - entropy
+ */
+export type BlogCoverCropPositionEnum = 'attention' | 'center' | 'entropy'
+
 export type BlogLikeResponse = {
   /**
-     * How many accounts have liked this post or comment
+     * Πόσοι λογαριασμοί έχουν επισημάνει αυτό το άρθρο ή σχόλιο
      */
   likesCount: number
   /**
-     * Whether the current user has liked this post or comment
+     * Αν ο τρέχων χρήστης έχει επισημάνει αυτό το άρθρο ή σχόλιο
      */
   userHasLiked: boolean
 }
@@ -7863,7 +7870,8 @@ export type PointsTransaction = {
      */
   readonly referenceOrder: number | null
   /**
-     * Περιγραφή
+     * What the points are for, in the language of the request. A
+     * reason staff typed is shown as they typed it.
      */
   readonly description: string
   /**
@@ -9474,7 +9482,7 @@ export type ProductShippingEstimate = {
      */
   price: number
   /**
-     * Currency of ``price`` and ``freeShippingThreshold``.
+     * Νόμισμα των ``price`` και ``freeShippingThreshold``.
      */
   currency: string
   /**
@@ -9486,11 +9494,11 @@ export type ProductShippingEstimate = {
      */
   freeShippingThreshold: number | null
   /**
-     * The latest day the cheapest delivery is expected, for an order placed now: its dispatch day (the store's dispatch cutoff, weekends and Greek public holidays) plus its rate's slowest business days. An estimate, not a promise. Null when that rate states no delivery days, or the store's dispatch cutoff cannot be read.
+     * Η αργότερη ημέρα που αναμένεται η φθηνότερη αποστολή, για παραγγελία που καταχωρίζεται τώρα: η ημέρα αποστολής της (η ώρα αποκοπής αποστολής του καταστήματος, τα σαββατοκύριακα και οι ελληνικές επίσημες αργίες) συν τις περισσότερες εργάσιμες ημέρες της τιμής αποστολής της. Εκτίμηση, όχι δέσμευση. Null όταν η τιμή αποστολής δεν δηλώνει ημέρες παράδοσης ή όταν η ώρα αποκοπής αποστολής του καταστήματος δεν μπορεί να διαβαστεί.
      */
   estimatedDelivery: string | null
   /**
-     * The moment ``estimatedDelivery`` stops holding: the dispatch cutoff of its dispatch day, or the midnight ending that day when the store has none. An order placed from then on is dispatched on a later day, so a copy of this answer is not shown after it. Null exactly when ``estimatedDelivery`` is.
+     * Η στιγμή από την οποία το ``estimatedDelivery`` παύει να ισχύει: η ώρα αποκοπής της ημέρας αποστολής του ή, όταν το κατάστημα δεν έχει ώρα αποκοπής, τα μεσάνυχτα που κλείνουν αυτή την ημέρα. Μια παραγγελία από εκείνη τη στιγμή και μετά αποστέλλεται σε επόμενη ημέρα, οπότε ένα αντίγραφο αυτής της απάντησης δεν εμφανίζεται μετά από αυτήν. Null ακριβώς όταν είναι και το ``estimatedDelivery``.
      */
   estimatedDeliveryValidUntil: string | null
 }
@@ -9767,6 +9775,9 @@ export type PublicValues = {
   loyaltyPointsExpirationDays: number
   loyaltyPointsFactor: number
   loyaltyRedemptionRatioEur: number
+  loyaltyReferralFriendPoints: number
+  loyaltyReferralMaxFriends: number
+  loyaltyReferralReferrerPoints: number
   loyaltyTierMultiplierEnabled: boolean
   loyaltyXpPerLevel: number
   returnFees: ReturnFeesEnum | BlankEnum
@@ -10099,6 +10110,30 @@ export type RedeemPointsResponse = {
      * User's points balance after redemption.
      */
   readonly remainingBalance: number
+}
+
+/**
+ * The signed-in shopper's referral code and what it has earned.
+ *
+ * Counts only: who the friends are is theirs to tell.
+ */
+export type ReferralSummary = {
+  /**
+     * The shopper's own referral code. It never changes.
+     */
+  readonly code: string
+  /**
+     * The store's sign-up page with the code in its ref parameter, in the language of the request.
+     */
+  readonly shareUrl: string
+  /**
+     * How many friends the shopper has points from. A friend whose points were all taken back after a refund is not counted.
+     */
+  readonly rewardedFriends: number
+  /**
+     * The points those friends earned the shopper, less what was taken back.
+     */
+  readonly pointsEarned: number
 }
 
 /**
@@ -10678,7 +10713,7 @@ export type ShippingPolicyEntry = {
      */
   price: number
   /**
-     * Currency of ``price`` and ``freeShippingThreshold``.
+     * Νόμισμα των ``price`` και ``freeShippingThreshold``.
      */
   currency: string
   /**
@@ -11626,6 +11661,7 @@ export type TenantConfig = {
   readonly staticDomain: string
   features: StoreFeatures
   preferences: StorePreferences
+  blogCoverCropPosition: BlogCoverCropPositionEnum
   readonly loyaltyEnabled: boolean
   readonly blogEnabled: boolean
   readonly promotionsEnabled: boolean
@@ -12447,6 +12483,13 @@ export type VersionList = {
  * * `UNAVAILABLE` - Υπηρεσία μη διαθέσιμη
  */
 export type ViesStatusEnum = 'UNCHECKED' | 'VALID' | 'INVALID' | 'UNAVAILABLE'
+
+export type ViewContentRequestRequest = {
+  /**
+     * Το προϊόν του οποίου τη σελίδα άνοιξε ο επισκέπτης.
+     */
+  productId: number
+}
 
 /**
  * A Smart Checkout return that resolved to a gift-card PURCHASE.
@@ -13597,7 +13640,7 @@ export type OrderCreateFromCartRequestWritable = {
      */
   acsStationBranch?: string
   /**
-     * The version of each of the terms of use and the privacy policy the buyer was shown, each named once. A version that is no longer the one in force refuses the order with 409 legal_document_changed.
+     * Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που εμφανίστηκαν στον αγοραστή, η καθεμία μία φορά. Μια έκδοση που δεν ισχύει πλέον απορρίπτει την παραγγελία με 409 legal_document_changed.
      */
   legalDocuments: Array<ShownLegalDocumentRequest>
   /**
@@ -23259,6 +23302,29 @@ export type RedeemLoyaltyPointsResponses = {
 
 export type RedeemLoyaltyPointsResponse = RedeemLoyaltyPointsResponses[keyof RedeemLoyaltyPointsResponses]
 
+export type GetLoyaltyReferralData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/loyalty/referral'
+}
+
+export type GetLoyaltyReferralErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type GetLoyaltyReferralError = GetLoyaltyReferralErrors[keyof GetLoyaltyReferralErrors]
+
+export type GetLoyaltyReferralResponses = {
+  200: ReferralSummary
+}
+
+export type GetLoyaltyReferralResponse = GetLoyaltyReferralResponses[keyof GetLoyaltyReferralResponses]
+
 export type GetLoyaltySummaryData = {
   body?: never
   path?: never
@@ -23357,6 +23423,26 @@ export type ListLoyaltyTransactionsResponses = {
 }
 
 export type ListLoyaltyTransactionsResponse = ListLoyaltyTransactionsResponses[keyof ListLoyaltyTransactionsResponses]
+
+export type ReportViewContentData = {
+  body: ViewContentRequestRequest
+  path?: never
+  query?: never
+  url: '/api/v1/meta-capi/view-content'
+}
+
+export type ReportViewContentErrors = {
+  400: ApiValidationError | ApiError
+  404: ErrorResponse
+}
+
+export type ReportViewContentError = ReportViewContentErrors[keyof ReportViewContentErrors]
+
+export type ReportViewContentResponses = {
+  202: Detail
+}
+
+export type ReportViewContentResponse = ReportViewContentResponses[keyof ReportViewContentResponses]
 
 export type GetNotificationsByIdsData = {
   body: NotificationIdsRequest
