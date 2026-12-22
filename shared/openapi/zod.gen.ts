@@ -4763,7 +4763,8 @@ export const zProductFavouriteDetail = z.object({
 
 /**
  * A product as the catalogue feed (``/product/feed``) publishes it:
- * ``ProductSerializer`` plus the Google Merchant ``product_highlight``
+ * ``ProductSerializer`` plus the identifier declaration and
+ * Google Merchant ``product_highlight``
  * list. Only the feed prefetches the highlights
  * (``ProductQuerySet.for_feed``), so only the feed renders them.
  */
@@ -4829,6 +4830,7 @@ export const zProductFeed = z.object({
   ]).nullish(),
   variantGroupTitle: z.string().readonly().nullable(),
   highlights: z.array(z.string()).readonly(),
+  hasNoIdentifiers: z.boolean().readonly(),
 })
 
 export const zPaginatedProductFeedList = z.object({
@@ -6131,6 +6133,7 @@ export const zStorePreferences = z.object({
   demoAccount: z.boolean().readonly(),
   externalLinksNewTab: z.boolean().readonly(),
   blogFaqFirstOpen: z.boolean().readonly(),
+  newsSitemap: z.boolean().readonly(),
   checkoutReminders: z.boolean().readonly(),
 })
 
@@ -9258,7 +9261,8 @@ export const zProductFavouriteWriteWritable = z.object({
 
 /**
  * A product as the catalogue feed (``/product/feed``) publishes it:
- * ``ProductSerializer`` plus the Google Merchant ``product_highlight``
+ * ``ProductSerializer`` plus the identifier declaration and
+ * Google Merchant ``product_highlight``
  * list. Only the feed prefetches the highlights
  * (``ProductQuerySet.for_feed``), so only the feed renders them.
  */

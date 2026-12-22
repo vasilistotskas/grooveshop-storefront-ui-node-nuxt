@@ -80465,7 +80465,7 @@
                     },
                     "mpn": {
                         "type": "string",
-                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.",
+                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.",
                         "maxLength": 70
                     },
                     "category": {
@@ -81753,7 +81753,7 @@
                     "mpn": {
                         "type": "string",
                         "readOnly": true,
-                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει."
+                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει."
                     },
                     "category": {
                         "type": "integer",
@@ -83068,7 +83068,7 @@
                     "mpn": {
                         "type": "string",
                         "readOnly": true,
-                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει."
+                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει."
                     },
                     "category": {
                         "type": "integer",
@@ -83399,7 +83399,7 @@
                     "mpn": {
                         "type": "string",
                         "readOnly": true,
-                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει."
+                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει."
                     },
                     "category": {
                         "type": "integer",
@@ -83828,7 +83828,7 @@
             },
             "ProductFeed": {
                 "type": "object",
-                "description": "A product as the catalogue feed (``/product/feed``) publishes it:\n``ProductSerializer`` plus the Google Merchant ``product_highlight``\nlist. Only the feed prefetches the highlights\n(``ProductQuerySet.for_feed``), so only the feed renders them.",
+                "description": "A product as the catalogue feed (``/product/feed``) publishes it:\n``ProductSerializer`` plus the identifier declaration and\nGoogle Merchant ``product_highlight``\nlist. Only the feed prefetches the highlights\n(``ProductQuerySet.for_feed``), so only the feed renders them.",
                 "properties": {
                     "id": {
                         "type": "integer",
@@ -83899,7 +83899,7 @@
                     "mpn": {
                         "type": "string",
                         "readOnly": true,
-                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει."
+                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει."
                     },
                     "category": {
                         "type": "integer",
@@ -84117,6 +84117,10 @@
                             "type": "string"
                         },
                         "readOnly": true
+                    },
+                    "hasNoIdentifiers": {
+                        "type": "boolean",
+                        "readOnly": true
                     }
                 },
                 "required": [
@@ -84130,6 +84134,7 @@
                     "effectivePrice",
                     "finalPrice",
                     "gtin",
+                    "hasNoIdentifiers",
                     "highlights",
                     "id",
                     "imagePaths",
@@ -84987,7 +84992,7 @@
                     "mpn": {
                         "type": "string",
                         "readOnly": true,
-                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει."
+                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει."
                     },
                     "category": {
                         "type": "integer",
@@ -85853,7 +85858,7 @@
                     },
                     "mpn": {
                         "type": "string",
-                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.",
+                        "description": "Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.",
                         "maxLength": 70
                     },
                     "category": {
@@ -89842,6 +89847,10 @@
                         "type": "boolean",
                         "readOnly": true
                     },
+                    "newsSitemap": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
                     "checkoutReminders": {
                         "type": "boolean",
                         "readOnly": true
@@ -89854,6 +89863,7 @@
                     "demoAccount",
                     "externalLinksNewTab",
                     "mobileBottomNav",
+                    "newsSitemap",
                     "productAssurances",
                     "recentlyViewed",
                     "stickyAddToCart"
