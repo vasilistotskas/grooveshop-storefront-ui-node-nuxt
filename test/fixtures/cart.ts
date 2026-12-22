@@ -99,6 +99,7 @@ export function makeCart(overrides: CartOverrides = {}): Cart {
     id,
     user: null,
     uuid,
+    checkoutReminderRequested: false,
     items,
     totalPrice: sum(item => item.totalPrice),
     totalDiscountValue: sum(item => item.totalDiscountValue),

@@ -12425,6 +12425,76 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/cart/claim:
+    post:
+      operationId: claimCart
+      description: 'Για σύνδεσμο που ανοίγει το καλάθι ενός επισκέπτη: της υπενθύμισης αγοράς ή αυτόν που δίνει ο βοηθός αγορών. Στείλτε το καλάθι του συνδέσμου στο σώμα και το καλάθι του επισκέπτη, όταν έχει, στο X-Cart-Id όπως πάντα. Τα προϊόντα και των δύο καταλήγουν σε ένα καλάθι, με κάθε ποσότητα έως το απόθεμα, όπως στη σύνδεση. Ο επισκέπτης συνεχίζει με το καλάθι του συνδέσμου· το καλάθι ενός συνδεδεμένου πελάτη το ενσωματώνει. 404 (``cart_not_found``) όταν το καλάθι του συνδέσμου δεν υπάρχει πια (έγινε παραγγελία ή ενσωματώθηκε ήδη στο καλάθι ενός λογαριασμού)· το καλάθι του επισκέπτη μένει τότε όπως ήταν.'
+      summary: Ανάληψη του καλαθιού επισκέπτη που ορίζει ένας σύνδεσμος
+      parameters:
+        - in: header
+          name: X-Cart-Id
+          schema:
+            type: string
+            format: uuid
+          description: Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+      tags:
+        - Cart
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CartClaimRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CartClaimRequestRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartClaimRequestRequest'
+        required: true
+      security:
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+        - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartClaim'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/cart/coupon:
     post:
       operationId: applyCartCoupon
@@ -16473,7 +16543,7 @@ paths:
   /api/v1/loyalty/referral:
     get:
       operationId: getLoyaltyReferral
-      description: Ο κωδικός του συνδεδεμένου πελάτη, ο σύνδεσμος για κοινοποίηση και όσα έχει κερδίσει. 404 με κωδικό referral_off όσο το κατάστημα δεν επιβραβεύει τις συστάσεις.
+      description: Ο κωδικός του συνδεδεμένου πελάτη, ο σύνδεσμος για κοινοποίηση και όσα έχει κερδίσει. 404 με κωδικό referral_off όσο το κατάστημα δεν δίνει πόντους στον φίλο που προσκλήθηκε.
       summary: Λήψη του κωδικού σύστασης του πελάτη
       tags:
         - Loyalty
@@ -41577,6 +41647,10 @@ components:
               - freeShipping
           description: Αυτόματες προσφορές στις οποίες λείπει ακριβώς μία ελάχιστη προϋπόθεση (ποσό, τεμάχια ή προϊόν-ανταμοιβή) — 'πρόσθεσε X ακόμα για να την ξεκλειδώσεις'
           readOnly: true
+        checkoutReminderRequested:
+          type: boolean
+          readOnly: true
+          description: 'Αν ένας επισκέπτης ζήτησε, για αυτό το καλάθι, να λάβει υπενθύμιση της αγοράς και δεν το ανακάλεσε: το κατάστημα κρατά μια διεύθυνση για αυτό, που δεν επιστρέφεται ποτέ. Πάντα false για το καλάθι ενός λογαριασμού.'
         b2bPricing:
           type: object
           nullable: true
@@ -41615,6 +41689,7 @@ components:
         - appliedCoupons
         - appliedPromotions
         - b2bPricing
+        - checkoutReminderRequested
         - createdAt
         - currency
         - freeShippingProgress
@@ -41648,6 +41723,30 @@ components:
       required:
         - expiresIn
         - token
+    CartClaim:
+      type: object
+      description: Response of ``POST /api/v1/cart/claim``.
+      properties:
+        cart:
+          allOf:
+            - $ref: '#/components/schemas/Cart'
+          description: Το καλάθι του πελάτη από εδώ και πέρα, όπως το επιστρέφει η λήψη καλαθιού. Κρατήστε το uuid του για το X-Cart-Id.
+        merged:
+          type: boolean
+          description: Αν ο πελάτης είχε προϊόντα σε δικό του καλάθι, που είναι πλέον μαζί με εκείνα του καλαθιού του συνδέσμου.
+      required:
+        - cart
+        - merged
+    CartClaimRequestRequest:
+      type: object
+      description: Request body for ``POST /api/v1/cart/claim``.
+      properties:
+        uuid:
+          type: string
+          format: uuid
+          description: Το καλάθι που ορίζει ο σύνδεσμος.
+      required:
+        - uuid
     CartCoupon:
       type: object
       description: |-
