@@ -157,10 +157,11 @@ export default defineNuxtPlugin({
         clearAuthState()
         clearAccountState()
         clearNotificationsState()
-        // The account menus' standing (tier, points, business account) and
-        // the loyalty balance and history are the signed-out shopper's: the
-        // next one must not read them (their keys hold no user id).
-        clearNuxtData(['account-quick-menu-summary', 'loyalty-summary', 'loyalty-transactions'])
+        // The account menus' standing (tier, points, business account), the
+        // loyalty balance and history and the referral code are the
+        // signed-out shopper's: the next one must not read them (their keys
+        // hold no user id).
+        clearNuxtData(['account-quick-menu-summary', 'loyalty-summary', 'loyalty-transactions', 'loyalty-referral'])
         // No `loggedIn.value` guard — when this fires from a server-driven
         // 410, the session.delete.ts finally block has already cleared
         // the server cookie, but the client `loggedIn` ref may not have

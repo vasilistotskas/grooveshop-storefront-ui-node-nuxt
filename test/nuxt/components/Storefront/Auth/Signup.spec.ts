@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import Signup from '~/components/Storefront/Auth/Signup.vue'
@@ -16,6 +16,9 @@ import { trees } from '~~/test/helpers/trees'
 const settings = createLoyaltySettingsMock()
 mockNuxtImport('useLoyaltySettings', () => () => settings.use)
 
+const invitation = vi.hoisted(() => ({ terms: null as ReferralTerms | null }))
+mockNuxtImport('useReferralInvitation', () => () => computed(() => invitation.terms))
+
 /** Each tree's own `<i18n>` copy (el): the bonus line. */
 const COPY = {
   default: {
@@ -27,6 +30,7 @@ const COPY = {
 } as const
 
 beforeEach(() => {
+  invitation.terms = null
   settings.reset()
   setTenantFeatures({ loyalty: true })
   settings.data.value = makeLoyaltySettings({ newCustomerBonusEnabled: true })
@@ -60,6 +64,13 @@ describe.each(trees(Signup, WebsideSignup))('$tree Storefront/Auth/Signup', ({ t
     const wrapper = await mountPage()
 
     expect(wrapper.text()).not.toContain(copy.bonus)
+  })
+
+  it('says an invitation applies to a shopper who came with one', async () => {
+    expect((await mountPage()).text()).not.toContain('πρόσκληση')
+    invitation.terms = { referrerPoints: 100, friendPoints: 50, maxFriends: 20 }
+
+    expect((await mountPage()).text()).toContain('Έχεις πρόσκληση: 50 πόντοι')
   })
 
   // The platform's page words its lead either way; webside's adds a line or nothing.

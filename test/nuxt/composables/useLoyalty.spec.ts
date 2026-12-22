@@ -174,6 +174,30 @@ describe('useLoyalty', () => {
     })
   })
 
+  // The card asks only while the store pays for referrals, and the code is
+  // the signed-in shopper's own.
+  describe('fetchReferral gating', () => {
+    const URL = '/api/loyalty/referral'
+
+    it('asks nothing while the store pays nothing or nobody is signed in', async () => {
+      api.routes({ [URL]: { code: 'AB12CD34EF' } })
+      const paying = ref(false)
+      session.loggedIn.value = false
+      const scope = effectScope()
+      const { data } = scope.run(() => useLoyalty().fetchReferral(paying))!
+      await flushPromises()
+
+      paying.value = true
+      await flushPromises()
+      expect(api.callsTo(URL)).toEqual([])
+
+      session.loggedIn.value = true
+      await vi.waitFor(() => expect(data.value).toEqual({ code: 'AB12CD34EF' }))
+      expect(api.callsTo(URL)).toHaveLength(1)
+      scope.stop()
+    })
+  })
+
   // Django refuses every loyalty read of a store with the programme
   // switched off and logs `feature_gate:refused`, which pages the team.
   // Components gate what they RENDER, and one that forgot to gate its
@@ -184,6 +208,7 @@ describe('useLoyalty', () => {
     // One entry per method: the completeness test below fails on a new
     // fetch that is not listed, so none can join ungated.
     const FETCHES: Record<keyof Loyalty, (loyalty: Loyalty) => Promise<unknown>> = {
+      fetchReferral: async loyalty => (await loyalty.fetchReferral(true)).data.value,
       fetchSummary: async loyalty => (await loyalty.fetchSummary()).data.value,
       fetchTransactions: async loyalty => (await loyalty.fetchTransactions({ page: 1 })).data.value,
       fetchTiers: async loyalty => (await loyalty.fetchTiers()).data.value,

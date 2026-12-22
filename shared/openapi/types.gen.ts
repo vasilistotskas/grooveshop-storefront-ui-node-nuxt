@@ -7870,7 +7870,8 @@ export type PointsTransaction = {
      */
   readonly referenceOrder: number | null
   /**
-     * Περιγραφή
+     * What the points are for, in the language of the request. A
+     * reason staff typed is shown as they typed it.
      */
   readonly description: string
   /**
@@ -9774,6 +9775,9 @@ export type PublicValues = {
   loyaltyPointsExpirationDays: number
   loyaltyPointsFactor: number
   loyaltyRedemptionRatioEur: number
+  loyaltyReferralFriendPoints: number
+  loyaltyReferralMaxFriends: number
+  loyaltyReferralReferrerPoints: number
   loyaltyTierMultiplierEnabled: boolean
   loyaltyXpPerLevel: number
   returnFees: ReturnFeesEnum | BlankEnum
@@ -10106,6 +10110,30 @@ export type RedeemPointsResponse = {
      * User's points balance after redemption.
      */
   readonly remainingBalance: number
+}
+
+/**
+ * The signed-in shopper's referral code and what it has earned.
+ *
+ * Counts only: who the friends are is theirs to tell.
+ */
+export type ReferralSummary = {
+  /**
+     * The shopper's own referral code. It never changes.
+     */
+  readonly code: string
+  /**
+     * The store's sign-up page with the code in its ref parameter, in the language of the request.
+     */
+  readonly shareUrl: string
+  /**
+     * How many friends the shopper has points from. A friend whose points were all taken back after a refund is not counted.
+     */
+  readonly rewardedFriends: number
+  /**
+     * The points those friends earned the shopper, less what was taken back.
+     */
+  readonly pointsEarned: number
 }
 
 /**
@@ -23273,6 +23301,29 @@ export type RedeemLoyaltyPointsResponses = {
 }
 
 export type RedeemLoyaltyPointsResponse = RedeemLoyaltyPointsResponses[keyof RedeemLoyaltyPointsResponses]
+
+export type GetLoyaltyReferralData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/loyalty/referral'
+}
+
+export type GetLoyaltyReferralErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type GetLoyaltyReferralError = GetLoyaltyReferralErrors[keyof GetLoyaltyReferralErrors]
+
+export type GetLoyaltyReferralResponses = {
+  200: ReferralSummary
+}
+
+export type GetLoyaltyReferralResponse = GetLoyaltyReferralResponses[keyof GetLoyaltyReferralResponses]
 
 export type GetLoyaltySummaryData = {
   body?: never
