@@ -209,7 +209,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
 
   // An earlier order of the cart may already be paid: no order goes out
   // before the time Django gave, from the alert's retry or the order button.
-  const { remaining: retryWait, start: startRetryWait } = useCountdown(0)
+  const { remaining: retryWait, start: startRetryWait } = useWaitCountdown()
 
   // Stock error state
   const stockError = ref<{
@@ -292,13 +292,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // What the shopper quotes to support: the refusal's stable code and
     // the request's id (`describeApiError` reads both).
     const { code, requestId } = describeApiError({ status: response.status, data: errorData, response }, {})
-    // Django names no order; the one this browser's checkout placed and still
-    // waits to be paid is the earlier one the shopper knows.
     const paymentInProgress = errorInfo.paymentInProgress
-      ? {
-          retryAfterSeconds: retryAfterSeconds(response.headers?.get('retry-after')),
-          orderUuid: readAwaitingPaymentOrder(),
-        }
+      ? { retryAfterSeconds: retryAfterSeconds(response.headers?.get('retry-after')) }
       : undefined
     if (paymentInProgress) startRetryWait(paymentInProgress.retryAfterSeconds)
     return { ...errorInfo, code, requestId, paymentInProgress }

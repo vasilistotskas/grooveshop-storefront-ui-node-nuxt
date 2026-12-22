@@ -137,6 +137,15 @@ describe('Auth/ResendCode', () => {
       expect(button(wrapper).attributes('aria-disabled')).toBe('false')
     })
 
+    it('counts the time the page slept while the shopper read their mail', async () => {
+      const wrapper = await mountResend()
+      vi.setSystemTime(Date.now() + 60_000)
+
+      await tick(1)
+
+      expect(button(wrapper).text()).toBe(COPY.resend)
+    })
+
     it('uses the tenant\'s number, not a fixed one', async () => {
       setTenant({ codeResendCooldownSeconds: 75 })
       const wrapper = await mountResend()

@@ -35,7 +35,7 @@ const tenantStore = useTenantStore()
 
 const cooldown = computed(() => tenantStore.codeResendCooldownSeconds ?? 0)
 const ready = ref(false)
-const { remaining, start } = useCountdown(cooldown, {
+const { remaining, start } = useWaitCountdown(cooldown.value, {
   onComplete: () => { ready.value = true },
 })
 
@@ -46,7 +46,7 @@ const locked = computed(() => remaining.value > 0 || sending.value)
 /** Starts the wait again, for a code sent by something other than this button. */
 function restart() {
   ready.value = false
-  if (cooldown.value > 0) start()
+  if (cooldown.value > 0) start(cooldown.value)
 }
 
 // A re-authentication page is no sign-in page: its way back carries the

@@ -3,8 +3,7 @@
  * A failure that blocks a step, shown in place until the shopper acts again
  * (checkout, payment): a toast times out, and a shopper who looked away
  * would not know why «Pay» did nothing. The reason is the server's; the
- * stable code and the request id sit behind «Λεπτομέρειες». What the shopper
- * can do about it goes in the `actions` slot, before them.
+ * stable code and the request id sit behind «Λεπτομέρειες».
  */
 const props = defineProps<{
   error: DescribedApiError | null
@@ -30,9 +29,8 @@ const details = computed(() => [
     :title="title ?? error.title"
     :description="error.description"
   >
-    <template v-if="details.length || $slots.actions" #actions>
-      <slot name="actions" />
-      <UCollapsible v-if="details.length" v-model:open="open">
+    <template v-if="details.length" #actions>
+      <UCollapsible v-model:open="open">
         <UButton
           color="neutral"
           variant="link"

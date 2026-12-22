@@ -172,9 +172,9 @@ const legalPages = {
   '/api/content-pages/privacy': () => ({ page: makeContentPage({ id: 2, slug: 'privacy', contentHashes: { el: PRIVACY_VERSION } }) }),
 }
 
-/** The order this browser placed before, whose payment the provider is still deciding. */
+/** The order this browser placed before, which still waits to be paid. */
 const EARLIER = '0b8e4c6a-5f0d-4a39-9d58-3f2b1c7a9e10'
-const EARLIER_ORDER = makeOrder({ uuid: EARLIER, paymentHoldExpiresAt: '2999-01-01T00:00:00Z', paymentStatus: 'PROCESSING' })
+const EARLIER_ORDER = makeOrder({ uuid: EARLIER, user: null, isOnlinePayment: true, paymentStatus: 'PENDING', paymentHoldExpiresAt: new Date(Date.now() + 30 * 60_000).toISOString() })
 
 describe.each([
   ['default', Checkout, ''],
@@ -258,7 +258,7 @@ describe.each([
       code: 'payment_in_progress',
     }
     const texts = componentTexts(submitErrorSource, 'SubmitError.vue')
-    const buttons = (wrapper: VueWrapper) => wrapper.get('[role="alert"]').findAll('button, a')
+    const buttons = (wrapper: VueWrapper) => wrapper.findAll('button, a')
     const retry = (wrapper: VueWrapper) => buttons(wrapper).find(button => button.text().startsWith(texts.t('retry')))!
     const earlier = (wrapper: VueWrapper) => buttons(wrapper).find(button => button.text() === texts.t('earlier_order'))
     const orderButton = (wrapper: VueWrapper) => wrapper.get(`[data-testid="${prefix ? 'checkout-sidebar-cta' : 'checkout-cta'}"]`)
@@ -266,7 +266,7 @@ describe.each([
     const orderWait = (wrapper: VueWrapper) => wrapper.find('[data-testid="checkout-cta-wait"]')
 
     beforeEach(() => {
-      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
       window.localStorage.clear()
     })
     afterEach(() => {

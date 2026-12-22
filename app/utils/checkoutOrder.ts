@@ -101,8 +101,6 @@ export interface CheckoutFailure extends DescribedApiError {
   paymentInProgress?: {
     /** The wait the answer's `Retry-After` asks for (`retryAfterSeconds`). */
     retryAfterSeconds: number
-    /** The order this browser placed and still waits to be paid, if any. */
-    orderUuid: string | null
   }
 }
 
@@ -200,7 +198,7 @@ export interface OrderErrorInfo {
   /**
    * Django placed no order because an earlier one of this cart may already be
    * paid (`payment_in_progress`): the caller offers a retry once the answer's
-   * `Retry-After` has passed, and links the earlier order.
+   * `Retry-After` has passed.
    */
   paymentInProgress?: boolean
 }
