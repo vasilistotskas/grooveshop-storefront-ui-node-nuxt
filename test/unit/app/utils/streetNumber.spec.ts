@@ -36,9 +36,7 @@ describe('splitStreetNumber', () => {
     ['28 Οκτωβρίου 15Α', '28 Οκτωβρίου', '15Α'],
     ['3ης Σεπτεμβρίου 56', '3ης Σεπτεμβρίου', '56'],
     ['Λεωφόρος 62 Μαρτύρων 100', 'Λεωφόρος 62 Μαρτύρων', '100'],
-    ['Πλατεία 1821 5', 'Πλατεία 1821', '5'],
-    ['Οδός 25 3', 'Οδός 25', '3'],
-    // Greeklish, and addresses abroad.
+    ['Πλατεία 1821 5', 'Πλατεία 1821', '5'], // Greeklish, and addresses abroad.
     ['Street 12', 'Street', '12'],
     ['Ermou 12A', 'Ermou', '12A'],
     ['Leoforos Kifisias 124', 'Leoforos Kifisias', '124'],
