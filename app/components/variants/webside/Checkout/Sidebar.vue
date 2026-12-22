@@ -59,7 +59,6 @@ const shippingSummaryView = computed(() => {
   return {
     icon: meta.icon,
     logo: resolveShippingLogo(summary.logoPath),
-    altText: t(meta.altKey),
     title: t(titleKey),
     lockerName: summary.lockerName ?? null,
     lockerId: summary.lockerId ?? null,
@@ -158,7 +157,7 @@ defineSlots<{
             <ImgWithFallback
               v-if="shippingSummaryView.logo"
               :src="shippingSummaryView.logo"
-              :alt="shippingSummaryView.altText"
+              alt=""
               width="40"
               height="28"
               fit="contain"

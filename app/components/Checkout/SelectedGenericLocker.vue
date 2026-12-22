@@ -57,8 +57,8 @@ function onSelected(picked: Locker): void {
           name="i-lucide-package-check"
           class="mt-0.5 size-5 shrink-0 text-highlighted"
         />
-        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class="font-semibold wrap-break-word text-highlighted">{{ locker.name }}</span>
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5 wrap-break-word">
+          <span class="font-semibold text-highlighted">{{ locker.name }}</span>
           <span class="text-sm text-toned">
             {{ locker.addressLine1 }}<span v-if="locker.addressLine2">, {{ locker.addressLine2 }}</span>
           </span>
@@ -82,7 +82,10 @@ function onSelected(picked: Locker): void {
         variant="outline"
         color="neutral"
         icon="i-lucide-map"
-        class="w-fit"
+        class="
+          w-fit
+          max-sm:min-h-11
+        "
         @click="() => { isOpen = true }"
       >
         {{ t('shipping.locker_picker.change') }}

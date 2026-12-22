@@ -169,6 +169,14 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
       expect(src).not.toContain('static')
     })
 
+    // The method's name is beside the logo: a logo that names it too makes a
+    // screen reader say the radio's name twice.
+    it('draws the logo as decoration, leaving the name to the label', async () => {
+      const wrapper = await mount({ apiOptions: [acsHomeDeliveryOption(), boxNowLockerOption()] })
+
+      expect(wrapper.findAll('[role="radiogroup"] img').map(img => img.attributes('alt'))).toEqual(['', ''])
+    })
+
     it('falls back to the bundled logo when none is uploaded', async () => {
       const wrapper = await mount({ apiOptions: [acsHomeDeliveryOption({ logoPath: null })] })
 
