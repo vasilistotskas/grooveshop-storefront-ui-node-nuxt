@@ -58,6 +58,8 @@ defineExpose({
   submit: () => formRef.value?.submit(),
 })
 
+const reminder = useTemplateRef('reminder')
+
 // Errors on the fields the ``saved`` mode does not render open them first.
 const { onFormError, showServerErrors } = useSavedAddressErrors({
   form: formRef,
@@ -127,6 +129,7 @@ watch(editingSavedAddress, markSavedAddressErrors, { flush: 'post' })
             inputmode="email"
             leading-icon="i-lucide-mail"
             class="w-full"
+            @change="() => reminder?.commit(formState.email)"
           />
         </UFormField>
 
@@ -146,6 +149,11 @@ watch(editingSavedAddress, markSavedAddressErrors, { flush: 'post' })
           </p>
         </div>
       </div>
+
+      <CheckoutReminderOptIn
+        ref="reminder"
+        :email="formState.email"
+      />
     </section>
 
     <section

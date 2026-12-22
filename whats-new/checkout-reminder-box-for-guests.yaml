@@ -1,0 +1,12 @@
+kind: new
+area: sales
+audience: admin
+feature: cart
+guide: null
+requires: []
+el:
+  title: Υπενθυμίσεις καλαθιού και σε πελάτες χωρίς λογαριασμό
+  body: Όταν έχετε ορίσει ώρες υπενθύμισης στις Ρυθμίσεις, στην Ολοκλήρωση αγοράς ο πελάτης χωρίς λογαριασμό βλέπει κάτω από το email του ένα προαιρετικό κουτί, χωρίς τικ. Υπενθύμιση λαμβάνει μόνο αν το τσεκάρει και δεν παραγγείλει. Ο σύνδεσμος του email τον επιστρέφει στο καλάθι του.
+en:
+  title: Cart reminders for shoppers without an account too
+  body: Once you have set reminder hours in Settings, a shopper without an account sees an optional, unticked box under their email at Checkout. A reminder goes to them only if they tick it and do not order. The link in the email brings them back to their cart.

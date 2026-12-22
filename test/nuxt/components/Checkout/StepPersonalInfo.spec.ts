@@ -1,14 +1,16 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
-import type { VueWrapper } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, nextTick, reactive, ref } from 'vue'
-import { getQuery } from 'h3'
+import { getQuery, readBody } from 'h3'
 import * as z from 'zod'
 import StepPersonalInfo from '~/components/Checkout/StepPersonalInfo.vue'
 import WebsideStepPersonalInfo from '~/components/variants/webside/Checkout/StepPersonalInfo.vue'
 import type { UserAddressDetail } from '~~/shared/openapi/types.gen'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
 import { makeCountry } from '~~/test/fixtures/country'
+import { makeCart } from '~~/test/fixtures/cart'
+import { checkoutReminderConsentText } from '~~/shared/i18n/checkoutReminderConsent'
 import { trees } from '~~/test/helpers/trees'
 
 /**
@@ -52,6 +54,27 @@ registerEndpoint('/api/regions', () => ({ count: 0, results: [] }))
 registerEndpoint('/api/pay-way', () => ({ count: 0, results: [] }))
 registerEndpoint('/api/shipping/options', () => [])
 registerEndpoint('/api/settings/public', () => ({ settings: {} }))
+
+/** Whether the store sends checkout reminders, and what the box asked of it. */
+const reminder = await vi.hoisted(async () => ({ available: false, requests: [] as string[] }))
+registerEndpoint('/api/cart/checkout-reminder', {
+  method: 'GET',
+  handler: () => ({ available: reminder.available }),
+})
+registerEndpoint('/api/cart/checkout-reminder', {
+  method: 'POST',
+  handler: async (event) => {
+    reminder.requests.push(`POST ${(await readBody<{ email: string }>(event)).email}`)
+    return null
+  },
+})
+registerEndpoint('/api/cart/checkout-reminder', {
+  method: 'DELETE',
+  handler: () => {
+    reminder.requests.push('DELETE')
+    return null
+  },
+})
 
 // The bootstrap plugin chain calls useUserSession too, so the mock
 // carries its whole surface.
@@ -373,6 +396,75 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
       await vi.waitFor(() => expect(page.text()).toContain(NAME_MISSING))
       expect(page.text()).toContain(PHONE_MISSING)
       expect(step.emitted('next')).toBeUndefined()
+    })
+  })
+
+  describe('the cart reminder box', () => {
+    const box = (wrapper: VueWrapper) => wrapper.find('button[role="checkbox"]')
+
+    /** A guest at a checkout with a cart, on a store that sends reminders. */
+    async function mountGuest(email = '') {
+      clearNuxtData(['checkout-reminder-availability'])
+      reminder.available = true
+      reminder.requests.length = 0
+      useCheckoutReminderStore().reset()
+      useCartStore().cart = makeCart()
+      const formState = makeFormState({ email })
+      const wrapper = await mount({ formState })
+      await vi.waitFor(() => expect(box(wrapper).exists()).toBe(true))
+      return { wrapper, formState }
+    }
+
+    it('is unticked, optional, and reads the sentence Django keeps', async () => {
+      const { wrapper } = await mountGuest()
+
+      expect(box(wrapper).attributes('aria-checked')).toBe('false')
+      const label = wrapper.get(`label[for="${box(wrapper).attributes('id')}"]`)
+      expect(label.text().replace(/\s+/g, ' ')).toContain(checkoutReminderConsentText('el'))
+      expect(reminder.requests).toEqual([])
+    })
+
+    it('asks only for a committed address, never on a keystroke, and takes it back on untick', async () => {
+      const { wrapper } = await mountGuest()
+      await box(wrapper).trigger('click')
+      const email = wrapper.get<HTMLInputElement>('input[type="email"]')
+
+      // Typing: `input` events alone.
+      for (const value of ['maria@example.co', 'maria@example.com']) {
+        email.element.value = value
+        await email.trigger('input')
+      }
+      await flushPromises()
+      expect(reminder.requests).toEqual([])
+
+      await email.trigger('change')
+      await vi.waitFor(() => expect(reminder.requests).toEqual(['POST maria@example.com']))
+
+      await box(wrapper).trigger('click')
+      await vi.waitFor(() => expect(reminder.requests).toEqual(['POST maria@example.com', 'DELETE']))
+      expect(box(wrapper).attributes('aria-checked')).toBe('false')
+    })
+
+    it('asks at once when the box is ticked with an address already typed', async () => {
+      const { wrapper } = await mountGuest('maria@example.com')
+
+      await box(wrapper).trigger('click')
+
+      await vi.waitFor(() => expect(reminder.requests).toEqual(['POST maria@example.com']))
+    })
+
+    it.each([
+      ['a signed-in shopper', true, true],
+      ['a store that sends no reminders', false, false],
+    ])('is not there for %s', async (_who, loggedIn, available) => {
+      clearNuxtData(['checkout-reminder-availability'])
+      session.loggedIn.value = loggedIn
+      reminder.available = available
+
+      const wrapper = await mount()
+      await flushPromises()
+
+      expect(box(wrapper).exists()).toBe(false)
     })
   })
 
