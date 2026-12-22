@@ -21,9 +21,9 @@ export async function openCartLink(
     /** The language the link names; one the store does not serve lands on the default's page. */
     locale: unknown
     /**
-     * Have the cart page say what became of the shopper's cart, once the
-     * link's is taken: `recovered=1`, or `recovered=merged` when products
-     * they already had joined it.
+     * Have the cart page say what became of the link's cart, once it is
+     * taken: `recovered=1`, or `recovered=merged` when its products joined
+     * the ones the shopper already had.
      */
     sayRecovered?: boolean
   },

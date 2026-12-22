@@ -31,7 +31,7 @@ const followEn = (uuid: string) =>
   restore(prefixed, '/:locale/cart/restore/:uuid', `/en/cart/restore/${uuid}`)
 
 /** Django's answer to a claim of the reminded cart. */
-const claimed = (merged: boolean) => ({ cart: makeCart({ uuid: CART }), merged })
+const claimed = (uuid: string, merged = false) => ({ cart: makeCart({ uuid }), merged })
 
 /** The cart id a follow-up request carrying the response's cookies would see. */
 async function sessionCartId(response: RouteResponse, cookie = ''): Promise<string | undefined> {
@@ -47,10 +47,10 @@ async function sessionCartId(response: RouteResponse, cookie = ''): Promise<stri
 
 describe('GET /cart/restore/<uuid>', () => {
   it.each([
-    ['shows the cart page saying it was kept', false, '/cart?recovered=1'],
-    ['says the saved cart was added to the one the shopper had', true, '/cart?recovered=merged'],
-  ])('takes the reminded cart back and %s', async (_what, merged, location) => {
-    backend.reply(claimed(merged))
+    ['shows the cart page saying it was kept', CART, false, '/cart?recovered=1'],
+    ['keeps the shopper\'s own cart, saying the saved one was added to it', EXISTING, true, '/cart?recovered=merged'],
+  ])('takes the reminded cart back and %s', async (_what, kept, merged, location) => {
+    backend.reply(claimed(kept, merged))
 
     const response = await followEl(CART, `cart-id=${EXISTING}`)
 
@@ -58,11 +58,11 @@ describe('GET /cart/restore/<uuid>', () => {
     expect(response.headers.get('location')).toBe(location)
     expect(backend.lastRequest.body).toEqual({ uuid: CART })
     expect(backend.lastRequest.headers.get('x-cart-id')).toBe(EXISTING)
-    expect(await sessionCartId(response, `cart-id=${EXISTING}`)).toBe(CART)
+    expect(await sessionCartId(response, `cart-id=${EXISTING}`)).toBe(kept)
   })
 
   it('keeps the language of the link', async () => {
-    backend.reply(claimed(false))
+    backend.reply(claimed(CART))
 
     const response = await followEn(CART)
 

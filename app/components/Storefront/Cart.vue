@@ -20,8 +20,8 @@ const { notify } = useApiError()
 const suggestionsEnabled = useStoreFeature('productSuggestions')
 useTrackViewCart()
 
-// A recovery link forwards here with ``?recovered=1``, or ``merged`` when
-// products the shopper already had joined the link's cart.
+// A recovery link forwards here with ``?recovered=1``, or ``merged`` when the
+// saved cart's products joined the ones the shopper already had.
 // We surface a one-shot welcome banner so the shopper sees affirmation
 // that their cart was preserved (stock reservations are NOT restored —
 // items may have sold out in the interim, which the existing

@@ -2,11 +2,12 @@ import { useRuntimeConfig } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 
 /**
- * Take the cart a link names (`uuid`) into this browser's cart session, and
- * return it with whether the shopper's own products joined it (`merged`).
+ * Take the cart a link names (`uuid`) into this browser's cart session.
  * Django does the taking (`POST /cart/claim`), for the session the headers
- * name: a guest goes on with the link's cart, a signed-in shopper keeps the
- * account cart, which takes the link's in.
+ * name, and answers with the cart the browser goes on with: the shopper's own,
+ * which the link's products join, or the link's when they had none with
+ * products. `merged` says the two came together. The session keeps exactly
+ * the cart answered.
  *
  * The session changes only once Django has answered with a cart, so a dead
  * link (404 `cart_not_found`) throws and leaves the shopper's own cart as
