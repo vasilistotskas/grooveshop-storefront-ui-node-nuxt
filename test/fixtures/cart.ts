@@ -115,6 +115,7 @@ export function makeCart(overrides: CartOverrides = {}): Cart {
     freeShippingProgress: null,
     appliedCouponCodes: [],
     appliedCoupons: [],
+    checkoutReminderRequested: false,
     promotionGiftItems: [],
     promotionNearMiss: [],
     b2bPricing: null,
