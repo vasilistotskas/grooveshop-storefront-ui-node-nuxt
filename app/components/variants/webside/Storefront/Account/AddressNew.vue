@@ -121,8 +121,10 @@ const {
         </UFormField>
 
         <UFormField :label="t('form.street')" name="street" required>
-          <UInput
+          <FormStreetInput
             v-model="state.street"
+            v-model:street-number="state.streetNumber"
+            street-number-name="streetNumber"
             :placeholder="t('form.street')"
             autocomplete="address-line1"
             icon="i-heroicons-map-pin"

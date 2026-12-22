@@ -60,8 +60,10 @@ const canOfferSave = computed(() => loggedIn.value && props.mode !== 'saved')
         required
         class="md:col-span-2"
       >
-        <UInput
+        <FormStreetInput
           v-model="formState.street"
+          v-model:street-number="formState.streetNumber"
+          street-number-name="streetNumber"
           size="lg"
           autocomplete="address-line1"
           :placeholder="t('form.street_placeholder')"

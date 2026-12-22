@@ -171,8 +171,10 @@ const vies = computed(() => {
           :label="t('form.billing_street')"
           name="billingStreet"
         >
-          <UInput
+          <FormStreetInput
             v-model="state.billingStreet"
+            v-model:street-number="state.billingStreetNumber"
+            street-number-name="billingStreetNumber"
             autocomplete="address-line1"
             class="w-full"
           />

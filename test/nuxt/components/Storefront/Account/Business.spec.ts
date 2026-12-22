@@ -9,6 +9,7 @@ import WebsideBusiness from '~/components/variants/webside/Storefront/Account/Bu
 import type { BusinessProfile } from '~~/shared/openapi/types.gen'
 import { makeBusinessProfile } from '~~/test/fixtures/business'
 import { inlineCopy } from '~~/test/helpers/inlineCopy'
+import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
 import { trees } from '~~/test/helpers/trees'
 
 /**
@@ -82,6 +83,47 @@ describe.each(trees(Business, WebsideBusiness))('$tree Storefront/Account/Busine
 
     expect(alert(wrapper).props('title')).toBe(messages.status[status].title)
     expect(alert(wrapper).props('color')).toBe(color)
+  })
+
+  // storefront #737: a browser holds the street and its number as one line.
+  describe('the number of a street line', () => {
+    const mountForm = async () => {
+      const wrapper = await mountPage(C)
+      const field = (name: string) => wrapper.get<HTMLInputElement>(`input[name="${name}"]`)
+      const street = field('billingStreet')
+      const number = field('billingStreetNumber')
+      // An empty pair, as a shopper starts one.
+      await street.setValue('')
+      await number.setValue('')
+      return { street, number, shown: () => [street.element.value, number.element.value] }
+    }
+
+    it('moves to its own field when the browser fills the street', async () => {
+      const { street, shown } = await mountForm()
+
+      await autofill(street, 'Ερμού 12Α')
+
+      expect(shown()).toEqual(['Ερμού', '12Α'])
+    })
+
+    it('moves only once the shopper leaves a street they typed', async () => {
+      const { street, shown } = await mountForm()
+
+      await typeText(street, 'Ερμού 12')
+      expect(shown()).toEqual(['Ερμού 12', ''])
+
+      await leave(street)
+      expect(shown()).toEqual(['Ερμού', '12'])
+    })
+
+    it('stays when the shopper typed a number', async () => {
+      const { street, number, shown } = await mountForm()
+      await typeText(number, '7')
+
+      await autofill(street, 'Ερμού 12')
+
+      expect(shown()).toEqual(['Ερμού 12', '7'])
+    })
   })
 
   it('gives the store\'s reason for a rejection', async () => {

@@ -122,7 +122,13 @@ const statusColor = computed(() => {
         <USeparator class="md:col-span-2" :label="t('form.billing_address')" />
 
         <UFormField :label="t('form.billing_street')" name="billingStreet">
-          <UInput v-model="state.billingStreet" autocomplete="address-line1" icon="i-heroicons-map-pin" />
+          <FormStreetInput
+            v-model="state.billingStreet"
+            v-model:street-number="state.billingStreetNumber"
+            street-number-name="billingStreetNumber"
+            autocomplete="address-line1"
+            icon="i-heroicons-map-pin"
+          />
         </UFormField>
 
         <UFormField :label="t('form.billing_street_number')" name="billingStreetNumber">
