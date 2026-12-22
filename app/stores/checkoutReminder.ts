@@ -58,8 +58,12 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
   // One request at a time, in the order the shopper acted: a DELETE must
   // never overtake the POST it takes back.
   let queue: Promise<unknown> = Promise.resolve()
+  let waiting = 0
   function inTurn<T>(task: () => Promise<T>): Promise<T> {
-    const result = queue.then(task)
+    waiting++
+    const result = queue.then(task).finally(() => {
+      waiting--
+    })
     queue = result
     return result
   }
@@ -165,11 +169,14 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
   /**
    * The order exists and its cart stays until it is paid. A request on its
    * way may still reach that cart, so the choice goes only after it, and the
-   * box then shows what the cart says when the checkout reads it again.
+   * box then shows what the cart says. The cart is read again after such a
+   * request: the shopper may be back on the form, with a cart read before it.
    */
   function resetOnceSettled(): Promise<void> {
     const ordered = choice.value
+    const onItsWay = waiting > 0
     return inTurn(async () => {
+      if (onItsWay) await cartStore.refreshCart()
       if (choice.value !== ordered) return
       choice.value = null
       changed.value = null

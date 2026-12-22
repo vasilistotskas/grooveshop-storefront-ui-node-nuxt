@@ -525,6 +525,7 @@ describe('useCheckoutSubmit', () => {
       const save = Promise.withResolvers<undefined>()
       api.routes({
         '/api/cart/checkout-reminder': () => save.promise,
+        '/api/cart': cart.cart,
         '/api/orders': orderCreated(makeOrder({ id: 9, paymentHoldExpiresAt: null })),
       })
       const outcome = reminder.setTicked(true, 'maria@example.com')

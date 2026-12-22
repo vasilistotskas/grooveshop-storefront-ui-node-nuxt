@@ -395,6 +395,33 @@ describe('useCheckoutReminderStore', () => {
       expect(store.ticked).toBe(true)
     })
 
+    it('reads the cart again after a request on its way, for a form shown before it landed', async () => {
+      const save = held()
+      serveDjango({ POST: save.answer })
+      const store = openTab()
+      void store.setTicked(true, MARIA)
+      await flushPromises()
+      void store.resetOnceSettled()
+      // Back on the form: this read comes before Django took the tick.
+      useCartStore().cart = makeCart()
+
+      kept = MARIA
+      save.give()
+      await flushPromises()
+
+      expect(store.ticked).toBe(true)
+    })
+
+    it('reads no cart when no request was on its way', async () => {
+      const store = openTab()
+      await store.setTicked(true, MARIA)
+
+      await store.resetOnceSettled()
+
+      expect(store.ticked).toBe(false)
+      expect(api.callsTo('/api/cart')).toEqual([])
+    })
+
     it('forgets a request for a new tick with it', async () => {
       const store = openTab()
       await store.setTicked(true, MARIA)
