@@ -98,6 +98,7 @@ describe.each(trees(LoyaltyReferral, WebsideLoyaltyReferral))('$tree Loyalty/Ref
 
     expect(wrapper.text()).toContain(texts.t('terms_both', { referrer: '100', friend: '50' }))
     expect(wrapper.text()).toContain(texts.t('new_customers'))
+    expect(wrapper.text()).toContain(texts.t('same_address'))
     expect(wrapper.text()).toContain(texts.t('limit', { max: '5' }))
     expect(wrapper.findAll('input').map(input => input.element.value)).toEqual([SUMMARY.code, SUMMARY.shareUrl])
     expect(wrapper.findAll('dd').map(node => node.text())).toEqual(['3', '250'])

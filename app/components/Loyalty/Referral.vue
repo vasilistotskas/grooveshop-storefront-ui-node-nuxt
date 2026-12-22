@@ -25,6 +25,7 @@ const termsValues = computed(() => ({
       <p v-if="terms?.referrerPoints">
         {{ t('limit', termsValues) }}
       </p>
+      <p>{{ t('same_address') }}</p>
     </div>
 
     <USkeleton
@@ -126,6 +127,7 @@ el:
   terms_friend: Όταν ολοκληρωθεί η πρώτη παραγγελία του φίλου σου, κερδίζει {friend} πόντους.
   new_customers: Ισχύει για φίλους που δεν έχουν ξαναγοράσει από εμάς.
   limit: "Μέγιστος αριθμός φίλων για τους οποίους κερδίζεις πόντους: {max}."
+  same_address: "Δεν δίνονται πόντοι για παραγγελία σε διεύθυνση που χρησιμοποιείς εσύ ή φίλος σου που έχει ήδη επιβραβευτεί."
   code: Ο κωδικός σου
   link: Ο σύνδεσμός σου
   copy_code: Αντιγραφή κωδικού
@@ -145,6 +147,7 @@ en:
   terms_friend: When your friend's first order is completed, they get {friend} points.
   new_customers: For friends who have not ordered from us before.
   limit: "Most friends you can earn points for: {max}."
+  same_address: "No points are given for an order to an address that you, or an already rewarded friend, use."
   code: Your code
   link: Your link
   copy_code: Copy code
