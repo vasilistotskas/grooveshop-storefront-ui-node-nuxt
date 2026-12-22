@@ -229,10 +229,10 @@ describe.each(trees(DocumentChoice, WebsideDocumentChoice))('$tree Checkout/Docu
         billingVatId: 'off',
         billingTaxOffice: 'off',
         billingActivity: 'off',
-        billingStreet: 'billing address-line1',
+        billingStreet: 'address-line1',
         billingStreetNumber: 'off',
-        billingCity: 'billing address-level2',
-        billingZipcode: 'billing postal-code',
+        billingCity: 'address-level2',
+        billingZipcode: 'postal-code',
       })
     })
 

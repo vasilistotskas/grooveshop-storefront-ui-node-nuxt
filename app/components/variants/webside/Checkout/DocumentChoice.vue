@@ -120,7 +120,7 @@ const { t } = useI18n()
               v-model:street-number="formState.billingStreetNumber"
               street-number-name="billingStreetNumber"
               size="xl"
-              autocomplete="billing address-line1"
+              autocomplete="address-line1"
               maxlength="255"
               class="w-full"
               icon="i-heroicons-map-pin"
@@ -153,7 +153,7 @@ const { t } = useI18n()
             <UInput
               v-model="formState.billingCity"
               size="xl"
-              autocomplete="billing address-level2"
+              autocomplete="address-level2"
               maxlength="100"
               class="w-full"
               icon="i-heroicons-building-office-2"
@@ -167,7 +167,7 @@ const { t } = useI18n()
             <UInput
               v-model="formState.billingZipcode"
               size="xl"
-              autocomplete="billing postal-code"
+              autocomplete="postal-code"
               maxlength="20"
               class="w-full"
             />
