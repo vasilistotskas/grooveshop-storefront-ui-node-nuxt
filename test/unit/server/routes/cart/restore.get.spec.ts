@@ -49,6 +49,7 @@ describe('GET /cart/restore/<uuid>', () => {
   it.each([
     ['shows the cart page saying it was kept', CART, false, '/cart?recovered=1'],
     ['keeps the shopper\'s own cart, saying the saved one was added to it', EXISTING, true, '/cart?recovered=merged'],
+    ['keeps the shopper\'s own cart, saying nothing was added, when the reminded one is gone', EXISTING, false, '/cart?recovered=1'],
   ])('takes the reminded cart back and %s', async (_what, kept, merged, location) => {
     backend.reply(claimed(kept, merged))
 
@@ -70,7 +71,7 @@ describe('GET /cart/restore/<uuid>', () => {
     expect(await sessionCartId(response)).toBe(CART)
   })
 
-  it('leaves the shopper\'s cart alone when the reminded one is gone', async () => {
+  it('leaves the shopper\'s cart alone when the reminded one is gone and theirs is empty', async () => {
     backend.reply(jsonResponse({ detail: 'Not found.', code: 'cart_not_found' }, 404))
     const cookie = `cart-id=${EXISTING}`
 

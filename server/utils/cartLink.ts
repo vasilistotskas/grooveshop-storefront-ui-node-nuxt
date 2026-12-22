@@ -5,14 +5,14 @@ import { localizedPath } from '~~/shared/i18n/localeFromPath'
 import { servedLocale } from '~~/shared/i18n/tenantLocales'
 
 /**
- * Follow a link that hands a shopper a cart: adopt it into the browser
+ * Follow a link that hands a shopper a cart: claim it for the browser
  * session (`claimCart`) and send them to the cart page in the link's
  * language. A server route does it, so no page script has to run and no
- * other cart read of a page can race the adoption.
+ * other cart read of a page can race the claim.
  *
- * Any failure (a malformed uuid, a cart that is gone) lands on the cart
- * page with the shopper's session untouched, so a bad or replayed link
- * never takes a real cart away.
+ * Any failure (a malformed uuid, a link whose cart is gone while the
+ * shopper's own holds nothing) lands on the cart page with the session
+ * untouched. No link takes away a cart that holds products.
  */
 export async function openCartLink(
   event: RequestEvent,
@@ -21,9 +21,9 @@ export async function openCartLink(
     /** The language the link names; one the store does not serve lands on the default's page. */
     locale: unknown
     /**
-     * Have the cart page say what became of the link's cart, once it is
-     * taken: `recovered=1`, or `recovered=merged` when its products joined
-     * the ones the shopper already had.
+     * Have the cart page welcome the shopper back to the cart they go on
+     * with: `recovered=1`, or `recovered=merged` when the link's products
+     * were added to the ones they already had.
      */
     sayRecovered?: boolean
   },

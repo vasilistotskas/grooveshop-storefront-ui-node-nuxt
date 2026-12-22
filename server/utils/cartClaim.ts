@@ -2,16 +2,21 @@ import { useRuntimeConfig } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 
 /**
- * Take the cart a link names (`uuid`) into this browser's cart session.
- * Django does the taking (`POST /cart/claim`), for the session the headers
- * name, and answers with the cart the browser goes on with: the shopper's own,
- * which the link's products join, or the link's when they had none with
- * products. `merged` says the two came together. The session keeps exactly
- * the cart answered.
+ * Follow a link that names a guest's cart (`uuid`) for this browser's cart
+ * session. Django does it (`POST /cart/claim`), for the session the headers
+ * name, and answers with the cart the shopper goes on with:
  *
- * A link whose cart is gone adds nothing: Django answers the shopper's own
- * cart while it has products, and otherwise 404 `cart_not_found`, which
- * throws. The session changes only once a cart is answered. Used by `/cart/claim` (the checkout link the assistant hands out),
+ * - their own while it holds products, and always an account's: the link's
+ *   products are added to it, each up to its stock, and the link's cart is
+ *   gone;
+ * - the link's, for a guest whose cart holds none;
+ * - their own again, with nothing added, when the link's cart is gone and
+ *   theirs holds products. Otherwise 404 `cart_not_found`, which throws.
+ *
+ * `merged` says products were added to a cart that already held some. The
+ * session keeps exactly the cart answered, and changes only once one is.
+ *
+ * Used by `/cart/claim` (the checkout link the assistant hands out),
  * `/cart/restore/<uuid>` (a guest's checkout reminder) and
  * `/api/cart/claim` (the chat widget, when the browser had no cart).
  */
