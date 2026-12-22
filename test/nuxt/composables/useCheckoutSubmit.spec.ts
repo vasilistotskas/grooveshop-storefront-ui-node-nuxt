@@ -63,7 +63,14 @@ const m = await vi.hoisted(async () => {
 mockNuxtImport('useToast', () => () => ({ add: m.toastAdd }))
 mockNuxtImport('navigateTo', () => m.navigateTo)
 mockNuxtImport('useLocalePath', () => () => (route: unknown) => route)
-mockNuxtImport('useUserSession', () => () => ({ fetch: m.sessionFetch }))
+mockNuxtImport('useUserSession', () => () => ({
+  loggedIn: computed(() => false),
+  user: computed(() => null),
+  session: computed(() => ({})),
+  ready: computed(() => true),
+  fetch: m.sessionFetch,
+  clear: () => Promise.resolve(),
+}))
 mockNuxtImport('useCheckout', () => () => ({
   reserveStock: m.reserveStock,
   releaseReservations: m.releaseReservations,
