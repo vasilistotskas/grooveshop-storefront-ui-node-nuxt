@@ -21965,9 +21965,6 @@
                     {}
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No response body"
-                    },
                     "400": {
                         "content": {
                             "application/json": {
@@ -22024,6 +22021,9 @@
                             }
                         },
                         "description": ""
+                    },
+                    "204": {
+                        "description": "No response body"
                     }
                 }
             },
@@ -22058,9 +22058,6 @@
                     {}
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No response body"
-                    },
                     "400": {
                         "content": {
                             "application/json": {
@@ -22117,6 +22114,9 @@
                             }
                         },
                         "description": ""
+                    },
+                    "204": {
+                        "description": "No response body"
                     }
                 }
             }
@@ -80341,7 +80341,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1
+                            "value": 1.0
                         },
                         "nullable": true
                     },
@@ -81661,7 +81661,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1
+                            "value": 1.0
                         },
                         "nullable": true
                     },
@@ -82976,7 +82976,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1
+                            "value": 1.0
                         },
                         "nullable": true
                     },
@@ -83307,7 +83307,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1
+                            "value": 1.0
                         },
                         "nullable": true
                     },
@@ -83807,7 +83807,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1
+                            "value": 1.0
                         },
                         "nullable": true
                     },
@@ -84895,7 +84895,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1
+                            "value": 1.0
                         },
                         "nullable": true
                     },
@@ -85729,7 +85729,7 @@
                         },
                         "example": {
                             "unit": "kg",
-                            "value": 1
+                            "value": 1.0
                         },
                         "nullable": true
                     },
@@ -89686,13 +89686,13 @@
                 "required": [
                     "blogFaqFirstOpen",
                     "cartDrawerSuggestions",
+                    "checkoutReminders",
                     "demoAccount",
                     "externalLinksNewTab",
                     "mobileBottomNav",
                     "productAssurances",
                     "recentlyViewed",
-                    "stickyAddToCart",
-                    "checkoutReminders"
+                    "stickyAddToCart"
                 ]
             },
             "StrategyEnum": {

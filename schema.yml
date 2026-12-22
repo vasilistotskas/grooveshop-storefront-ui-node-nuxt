@@ -56632,13 +56632,13 @@ components:
       required:
         - blogFaqFirstOpen
         - cartDrawerSuggestions
+        - checkoutReminders
         - demoAccount
         - externalLinksNewTab
         - mobileBottomNav
         - productAssurances
         - recentlyViewed
         - stickyAddToCart
-        - checkoutReminders
     StrategyEnum:
       enum:
         - curated
