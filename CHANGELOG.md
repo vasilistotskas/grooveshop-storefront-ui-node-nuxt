@@ -1,3 +1,9 @@
+## [3.399.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.399.1...v3.399.2) (2026-12-22)
+
+### Bug Fixes
+
+* **checkout:** offer every region of a country, not the first twelve ([#740](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/740)) ([52aad68](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/52aad684931c6caf2c5a6e14e6b94b52eb891b57))
+
 ## [3.399.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.399.0...v3.399.1) (2026-12-22)
 
 ### Bug Fixes
