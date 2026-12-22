@@ -50,15 +50,13 @@ type FbqEventName
     | 'Lead'
     | 'Subscribe'
 
-const newEventId = (): string => {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID().replace(/-/g, '')
-  }
-  // Fallback for very old browsers — content does not need to be
-  // cryptographically strong; Meta only uses it as an opaque dedup
-  // key.
-  return `${Date.now()}${Math.random().toString(16).slice(2)}`
-}
+/**
+ * 32 hex characters, the form the server routes accept (`zMetaEventId`).
+ * `getRandomValues` and not `randomUUID`, which a page served over plain
+ * HTTP does not have.
+ */
+const newEventId = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
 
 export function useMetaPixel() {
   const tenantStore = useTenantStore()

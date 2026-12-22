@@ -3,6 +3,8 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import Signup from '~/components/Storefront/Auth/Signup.vue'
 import WebsideSignup from '~/components/variants/webside/Storefront/Auth/Signup.vue'
+import noteSource from '~/components/Account/Signup/ReferralNote.vue?raw'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 import { createLoyaltySettingsMock } from '~~/test/helpers/loyaltySettings'
 import { makeLoyaltySettings } from '~~/test/fixtures/loyalty'
 import { setTenantFeatures } from '~~/test/helpers/tenant'
@@ -18,6 +20,8 @@ mockNuxtImport('useLoyaltySettings', () => () => settings.use)
 
 const invitation = vi.hoisted(() => ({ terms: null as ReferralTerms | null }))
 mockNuxtImport('useReferralInvitation', () => () => computed(() => invitation.terms))
+
+const note = componentTexts(noteSource, 'ReferralNote.vue')
 
 /** Each tree's own `<i18n>` copy (el): the bonus line. */
 const COPY = {
@@ -67,10 +71,11 @@ describe.each(trees(Signup, WebsideSignup))('$tree Storefront/Auth/Signup', ({ t
   })
 
   it('says an invitation applies to a shopper who came with one', async () => {
-    expect((await mountPage()).text()).not.toContain('πρόσκληση')
+    const said = note.t('friend_points', { points: '50' })
+    expect((await mountPage()).text()).not.toContain(said)
     invitation.terms = { referrerPoints: 100, friendPoints: 50, maxFriends: 20 }
 
-    expect((await mountPage()).text()).toContain('Έχεις πρόσκληση: 50 πόντοι')
+    expect((await mountPage()).text()).toContain(said)
   })
 
   // The platform's page words its lead either way; webside's adds a line or nothing.

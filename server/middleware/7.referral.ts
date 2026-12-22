@@ -4,8 +4,9 @@ import type { RequestEvent } from 'nuxt/server'
 /**
  * Takes a friend's invitation (`?ref=<code>`) out of the address of any page
  * and keeps it in this browser until the shopper signs up
- * (`shared/constants/referral.ts`). Only while the store rewards the invited
- * friend (`referralTerms`): otherwise `ref` is nobody's invitation and the address stays as it came.
+ * (`shared/constants/referral.ts`). It does so only while the store rewards
+ * the invited friend (`referralTerms`): otherwise `ref` is nobody's
+ * invitation and the address stays as it came.
  *
  * On the server, by a redirect, so no page is ever rendered for an address
  * holding a code, and no tracker sees it. After the canonical-host redirects,

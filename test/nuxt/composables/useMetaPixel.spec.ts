@@ -39,13 +39,16 @@ describe('useMetaPixel', () => {
     expect(fbq).toHaveBeenCalledWith('track', 'Purchase', { value: 10, currency: 'EUR' }, { eventID: 'order-evt-1' })
   })
 
-  it('mints a dashless UUID for an event the caller did not give an id', () => {
-    vi.spyOn(crypto, 'randomUUID').mockReturnValue('11111111-2222-4333-8444-555555555555')
+  it('mints 32 hex characters for an event the caller did not give an id, without randomUUID', () => {
+    // A page served over plain HTTP has no `randomUUID`.
+    vi.stubGlobal('crypto', {
+      getRandomValues: (bytes: Uint8Array) => bytes.map((_, index) => index),
+    })
     const { trackAddToCart } = useMetaPixel()
 
     const returned = trackAddToCart({ contentIds: ['7'] })
 
-    expect(returned).toBe('11111111222243338444555555555555')
+    expect(returned).toBe('000102030405060708090a0b0c0d0e0f')
     expect(fbq).toHaveBeenCalledWith('track', 'AddToCart', { content_ids: ['7'] }, { eventID: returned })
   })
 
@@ -163,19 +166,19 @@ describe('useMetaPixel server copy', () => {
     const eventID = view(6)
     await flushPromises()
 
-    expect(eventID).toBeDefined()
+    expect(eventID).toMatch(/^[0-9a-f]{32}$/)
     expect(mockLog.warn).toHaveBeenCalledExactlyOnceWith({ action: 'meta:viewContent', error: expect.anything() })
     expect(mockLog.error).not.toHaveBeenCalled()
   })
 
   it.each([
-    ['with a pixel and ad consent', 'PIXEL_1', ['ad_storage'], '11111111222243338444555555555555'],
+    ['with a pixel and ad consent', 'PIXEL_1', ['ad_storage'], 'ab'.repeat(16)],
     ['without ad consent', 'PIXEL_1', ['analytics_storage'], undefined],
     ['without a pixel', '', ['ad_storage'], undefined],
   ])('names an event id for the server %s', (_case, metaPixelId, consent, expected) => {
     setTenant({ metaPixelId })
     setConsent(true, consent)
-    vi.spyOn(crypto, 'randomUUID').mockReturnValue('11111111-2222-4333-8444-555555555555')
+    vi.stubGlobal('crypto', { getRandomValues: (bytes: Uint8Array) => bytes.fill(0xAB) })
 
     expect(useMetaPixel().serverEventId()).toBe(expected)
   })

@@ -13,10 +13,20 @@ export function useReferralTerms() {
  * The terms of the invitation this browser arrived with
  * (`server/middleware/7.referral.ts` keeps it), for the sign-up page to say it
  * applies; `null` without one, and while rewards are off.
+ *
+ * A kept invitation the store no longer rewards is dropped here, so the
+ * signup does not send it. Settings that cannot be read say nothing about
+ * the reward, and leave it.
  */
 export function useReferralInvitation() {
   const terms = useReferralTerms()
-  const code = useCookie(REFERRAL_COOKIE, { readonly: true })
+  const { values } = useStoreSettings()
+  const code = useCookie(REFERRAL_COOKIE)
+  if (import.meta.client) {
+    watchEffect(() => {
+      if (code.value && values.value && !terms.value) code.value = null
+    })
+  }
   return computed(() => code.value ? terms.value : null)
 }
 
@@ -46,8 +56,8 @@ export function useReferral() {
   async function copyValue(what: 'code' | 'link') {
     const value = what === 'code' ? summary.value?.code : summary.value?.shareUrl
     if (!value) return
-    lastCopied.value = what
     await copy(value)
+    lastCopied.value = what
   }
 
   const { share, isSupported } = useShare()
