@@ -1,3 +1,9 @@
+# [3.399.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.398.0...v3.399.0) (2026-12-22)
+
+### Features
+
+* **storefront:** invite a friend, and Meta events from the server ([#735](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/735)) ([1eb70f7](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/1eb70f7d3179cca3457df836148b0f982de83325))
+
 # [3.398.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.397.0...v3.398.0) (2026-12-22)
 
 ### Features
