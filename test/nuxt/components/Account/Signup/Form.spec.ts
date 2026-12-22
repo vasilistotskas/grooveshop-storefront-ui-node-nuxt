@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest'
 import { ref } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
@@ -14,7 +14,7 @@ import { setTenant } from '~~/test/helpers/tenant'
 import { asProxiedError, makeAllAuthConfig, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
 import { newsletterConsentText } from '~~/shared/i18n/newsletterConsent'
 
-const REFUSAL = componentTexts(refusalSource, 'MarketingOptOut.vue').t('notice')
+const REFUSAL = componentTexts(refusalSource, 'MarketingOptOut.vue').t('refuse')
 
 /**
  * The email + password sign-up. Mocked at `useAllAuthAuthentication`;
@@ -120,10 +120,12 @@ async function submit(wrapper: VueWrapper) {
   await flushPromises()
 }
 
+const ProviderListStub = { name: 'ProviderListStub', template: '<div data-testid="providers" />' }
+
 describe.each(trees(SignupForm, WebsideSignupForm))('$tree Account/Signup/Form', ({ tree, C, own }) => {
   const mountForm = (route = SIGNUP_PAGE()) => mountSuspended(C, {
     route,
-    global: { stubs: { [own('AccountProviderList')]: { template: '<div data-testid="providers" />' } } },
+    global: { stubs: { [own('AccountProviderList')]: ProviderListStub } },
   })
 
   it('creates the account with the email and password typed, and says so', async () => {
@@ -143,7 +145,7 @@ describe.each(trees(SignupForm, WebsideSignupForm))('$tree Account/Signup/Form',
     const wrapper = await mountSuspended(C, {
       route: SIGNUP_PAGE(),
       props: { email: 'buyer@example.com' },
-      global: { stubs: { [own('AccountProviderList')]: { template: '<div data-testid="providers" />' } } },
+      global: { stubs: { [own('AccountProviderList')]: ProviderListStub } },
     })
 
     expect((wrapper.get('input[type="email"]').element as HTMLInputElement).value).toBe('buyer@example.com')
@@ -158,7 +160,7 @@ describe.each(trees(SignupForm, WebsideSignupForm))('$tree Account/Signup/Form',
     const mountAt = (embedded: boolean) => mountSuspended(C, {
       route: SIGNUP_PAGE(),
       props: { embedded },
-      global: { stubs: { [own('AccountProviderList')]: { template: '<div data-testid="providers" />' } } },
+      global: { stubs: { [own('AccountProviderList')]: ProviderListStub } },
     })
 
     const logos = (wrapper: VueWrapper) => wrapper.findAll('span.sr-only').filter(span => span.text().startsWith('Λογότυπο')).length
@@ -377,6 +379,52 @@ describe.each(trees(SignupForm, WebsideSignupForm))('$tree Account/Signup/Form',
       expect(signup).toHaveBeenCalledExactlyOnceWith({ email: 'new@example.com', password: 'Καλημέρα2024', marketing_opt_out: true })
       expect(api.callsTo(NEWSLETTER_URL).map(call => call.options?.body))
         .toEqual([{ email: 'new@example.com', consent: true }])
+    })
+
+    describe('when the shopper goes on with a provider instead', () => {
+      // happy-dom leaves a cookie Nuxt expires (`Max-Age=-1`) behind, empty; a browser drops it.
+      const kept = () => document.cookie.match(/(?:^|; )marketing-opt-out=([^;]+)/)?.[1]
+      const forget = () => {
+        document.cookie = 'marketing-opt-out=; path=/; max-age=0'
+      }
+
+      async function leaveForProvider(wrapper: VueWrapper) {
+        wrapper.getComponent({ name: 'ProviderListStub' }).vm.$emit('leave')
+        await flushPromises()
+      }
+
+      beforeEach(() => {
+        forget()
+        const auth = useAuthStore()
+        auth.config = CONFIG_WITH_GOOGLE
+        auth.status.config = 'success'
+      })
+      afterEach(forget)
+
+      it('is kept in this browser, and shown ticked to a shopper who comes back', async () => {
+        const wrapper = await mountForm()
+        await refusalBox(wrapper).trigger('click')
+        expect(kept()).toBeUndefined()
+
+        await leaveForProvider(wrapper)
+
+        expect(kept()).toBe('refused')
+        wrapper.unmount()
+        expect(refusalBox(await mountForm()).attributes('aria-checked')).toBe('true')
+      })
+
+      it('keeps nothing without a tick, and drops a refusal taken back', async () => {
+        const wrapper = await mountForm()
+        await leaveForProvider(wrapper)
+        expect(kept()).toBeUndefined()
+
+        await refusalBox(wrapper).trigger('click')
+        await leaveForProvider(wrapper)
+        await refusalBox(wrapper).trigger('click')
+        await leaveForProvider(wrapper)
+
+        expect(kept()).toBeUndefined()
+      })
     })
   })
 

@@ -172,13 +172,13 @@ describe('Cookie/Preferences', () => {
     expect(dialog).not.toContain('Ανώνυμα')
   })
 
-  // The invitation is a necessary cookie nobody is asked about, so the group
-  // says what it is and how long it stays.
-  it('names a friend\'s invitation and how long it is kept under the necessary cookies', async () => {
+  // The invitation and the refusal of marketing email are necessary cookies
+  // nobody is asked about, so the group says what they are and how long each stays.
+  it('names a friend\'s invitation, a refusal of marketing email and how long each is kept under the necessary cookies', async () => {
     const wrapper = await open()
 
     const description = own(wrapper, 'groups.necessary.description')
-    expect(description).toBe(`Καλάθι, ολοκλήρωση αγοράς και σύνδεση. Αν ήρθες με πρόσκληση φίλου, την κρατάμε έως ${REFERRAL_COOKIE_MAX_AGE / 86_400} ημέρες.`)
+    expect(description).toBe(`Καλάθι, ολοκλήρωση αγοράς και σύνδεση. Αν ήρθες με πρόσκληση φίλου, την κρατάμε έως ${REFERRAL_COOKIE_MAX_AGE / 86_400} ημέρες. Αν στην εγγραφή αρνηθείς τα email και συνεχίσεις με λογαριασμό άλλης υπηρεσίας, κρατάμε την άρνησή σου έως ${MARKETING_OPT_OUT_COOKIE_MAX_AGE / 60} λεπτά.`)
     expect(groupRow(wrapper, 'necessary').textContent).toContain(description)
   })
 

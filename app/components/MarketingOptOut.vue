@@ -4,32 +4,36 @@
  * without asking first (Law 3471/2006 art. 11(3)), in every design, beside
  * the field that collects the address: the checkout's and every sign-up
  * form's. Unticked, and ticked means NO: it is neither the newsletter's box
- * nor the cart reminder's, which ask for consent, and it changes neither.
+ * nor the cart reminder's, which ask for consent, and it changes neither: its
+ * label opens with the refusal, because the next box asks for the opposite.
  * The tick goes with the order or the sign-up (`marketingOptOut`,
- * `marketing_opt_out`) and is kept nowhere else.
+ * `marketing_opt_out`); only a sign-up through a provider, which leaves the
+ * form behind, keeps it meanwhile (`useMarketingOptOut`).
  */
 const refused = defineModel<boolean>({ required: true })
 
 const { t } = useStoreI18n('components/MarketingOptOut')
+const stillSentId = useId()
 </script>
 
 <template>
   <UCheckbox
     v-model="refused"
     name="marketingOptOut"
+    :label="t('refuse')"
+    :aria-describedby="stillSentId"
   >
-    <template #label>
-      {{ t('notice') }}
-      <span class="text-muted">{{ t('order_emails') }}</span>
+    <template #description>
+      <span :id="stillSentId">{{ t('still_sent') }}</span>
     </template>
   </UCheckbox>
 </template>
 
 <i18n lang="yaml">
 el:
-  notice: Το κατάστημα μπορεί να σου στείλει email για τις αγορές σου και παρόμοια προϊόντα. Τσέκαρε εδώ αν δεν το θέλεις.
-  order_emails: Τα email για την πορεία μιας παραγγελίας σου έρχονται πάντα.
+  refuse: Δεν θέλω email για τις αγορές μου και παρόμοια προϊόντα.
+  still_sent: Τα email για την πορεία μιας παραγγελίας, και όσα ζητήσω ξεχωριστά, συνεχίζουν να έρχονται.
 en:
-  notice: The store may email you about your purchases and similar products. Tick here if you do not want this.
-  order_emails: You always get the emails about an order's progress.
+  refuse: I do not want emails about my purchases and similar products.
+  still_sent: Emails about an order's progress, and emails I ask for separately, still arrive.
 </i18n>

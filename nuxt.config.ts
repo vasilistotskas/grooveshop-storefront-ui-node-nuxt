@@ -6,6 +6,7 @@ import packageJson from './package.json' with { type: 'json' }
 import { CLIENT_CHUNK_BUDGET_BYTES, ROUTE_BOOT_CHUNK_NAME, SHARED_CHUNK_MAX_MODULE_BYTES, SHARED_CHUNK_MIN_ENTRIES, SHARED_CHUNK_NAME, isRouteBootModule, isStyleModuleId } from './shared/constants/clientChunks.ts'
 import { BUILDER_ICONS, builderIconBundleName } from './shared/builder/icons.ts'
 import { RSS_FEED_PATHS } from './shared/constants/feeds.ts'
+import { MARKETING_OPT_OUT_COOKIE } from './shared/constants/marketingOptOut.ts'
 import { REFERRAL_COOKIE } from './shared/constants/referral.ts'
 import { CACHED_PAGE_VARIES, CUSTOM_PAGE_ROUTES, PRERENDERED_ROUTES, SWR_ROUTE_PATTERN_RULES, SWR_ROUTE_RULES, withLocalePrefixes } from './shared/constants/prerender.ts'
 import { FONT_FAMILY_NAMES, FONT_STYLES, FONT_WEIGHTS } from './shared/theme/constants.ts'
@@ -820,7 +821,10 @@ export default defineNuxtConfig({
           // `REFERRAL_COOKIE`: the invitation a visitor brought to get a
           // reward they asked for, kept until they sign up, and set only
           // while the store rewards the invited friend.
-          targetCookieIds: ['i18n_redirected', 'ncc_c', 'ncc_e', 'ncc_s', REFERRAL_COOKIE],
+          // `MARKETING_OPT_OUT_COOKIE`: the visitor's own legal refusal of
+          // marketing email, kept while they sign up through a provider. It
+          // tracks nothing.
+          targetCookieIds: ['i18n_redirected', 'ncc_c', 'ncc_e', 'ncc_s', REFERRAL_COOKIE, MARKETING_OPT_OUT_COOKIE],
         },
         {
           id: 'functionality_storage',

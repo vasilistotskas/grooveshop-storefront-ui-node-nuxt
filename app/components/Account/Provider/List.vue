@@ -16,9 +16,19 @@ defineProps({
   },
 })
 
+const emit = defineEmits<{
+  /** A provider was chosen: the page is about to leave for it. */
+  leave: []
+}>()
+
 const { t } = useStoreI18n('components/Account/Provider/List')
 const localePath = useLocalePath()
-const { providers, hasProviders, signIn: loginWithProvider } = useSocialProviders()
+const { providers, hasProviders, signIn } = useSocialProviders()
+
+function loginWithProvider(provider: AllAuthProvider) {
+  emit('leave')
+  signIn(provider)
+}
 </script>
 
 <template>

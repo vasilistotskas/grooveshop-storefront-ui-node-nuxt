@@ -2444,12 +2444,12 @@ exports[`webside design render > signup form 1`] = `
             </div>
           </div>
           <div data-slot="root" class="relative flex items-start flex-row">
-            <div data-slot="container" class="flex items-center h-5"><button data-slot="base" class="rounded-sm ring ring-inset ring-accented overflow-hidden size-4 outline-info/25 focus-visible:outline-solid focus-visible:outline-3 focus-visible:ring-info" id="ID" role="checkbox" type="button" aria-checked="false" aria-required="false" data-state="unchecked">
+            <div data-slot="container" class="flex items-center h-5"><button aria-describedby="ID" data-slot="base" class="rounded-sm ring ring-inset ring-accented overflow-hidden size-4 outline-info/25 focus-visible:outline-solid focus-visible:outline-3 focus-visible:ring-info" id="ID" role="checkbox" type="button" aria-checked="false" aria-required="false" data-state="unchecked">
                 <!---->
               </button><!-- We render single input if it's required --><input aria-hidden="true" data-hidden="" tabindex="-1" style="position: absolute; border: 0px; width: 1px; height: 1px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; word-wrap: normal; top: -1px; left: -1px;" name="marketingOptOut" type="checkbox" value="on"></div>
             <div data-slot="wrapper" class="w-full ms-2 text-sm">
-              <!--v-if--><label for="ID" data-slot="label" class="block text-default text-sm font-medium">Το κατάστημα μπορεί να σου στείλει email για τις αγορές σου και παρόμοια προϊόντα. Τσέκαρε εδώ αν δεν το θέλεις. <span class="text-muted">Τα email για την πορεία μιας παραγγελίας σου έρχονται πάντα.</span></label>
-              <!--v-if-->
+              <!--v-if--><label for="ID" data-slot="label" class="block text-default text-sm font-medium">Δεν θέλω email για τις αγορές μου και παρόμοια προϊόντα.</label>
+              <p data-slot="description" class="text-muted"><span id="ID">Τα email για την πορεία μιας παραγγελίας, και όσα ζητήσω ξεχωριστά, συνεχίζουν να έρχονται.</span></p>
             </div>
           </div>
           <div data-orientation="vertical" data-slot="root" class="text-base">
@@ -2545,12 +2545,12 @@ exports[`webside design render > signup form on a phone draws its hero as an ima
             </div>
           </div>
           <div data-slot="root" class="relative flex items-start flex-row">
-            <div data-slot="container" class="flex items-center h-5"><button data-slot="base" class="rounded-sm ring ring-inset ring-accented overflow-hidden size-4 outline-info/25 focus-visible:outline-solid focus-visible:outline-3 focus-visible:ring-info" id="ID" role="checkbox" type="button" aria-checked="false" aria-required="false" data-state="unchecked">
+            <div data-slot="container" class="flex items-center h-5"><button aria-describedby="ID" data-slot="base" class="rounded-sm ring ring-inset ring-accented overflow-hidden size-4 outline-info/25 focus-visible:outline-solid focus-visible:outline-3 focus-visible:ring-info" id="ID" role="checkbox" type="button" aria-checked="false" aria-required="false" data-state="unchecked">
                 <!---->
               </button><!-- We render single input if it's required --><input aria-hidden="true" data-hidden="" tabindex="-1" style="position: absolute; border: 0px; width: 1px; height: 1px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; word-wrap: normal; top: -1px; left: -1px;" name="marketingOptOut" type="checkbox" value="on"></div>
             <div data-slot="wrapper" class="w-full ms-2 text-sm">
-              <!--v-if--><label for="ID" data-slot="label" class="block text-default text-sm font-medium">Το κατάστημα μπορεί να σου στείλει email για τις αγορές σου και παρόμοια προϊόντα. Τσέκαρε εδώ αν δεν το θέλεις. <span class="text-muted">Τα email για την πορεία μιας παραγγελίας σου έρχονται πάντα.</span></label>
-              <!--v-if-->
+              <!--v-if--><label for="ID" data-slot="label" class="block text-default text-sm font-medium">Δεν θέλω email για τις αγορές μου και παρόμοια προϊόντα.</label>
+              <p data-slot="description" class="text-muted"><span id="ID">Τα email για την πορεία μιας παραγγελίας, και όσα ζητήσω ξεχωριστά, συνεχίζουν να έρχονται.</span></p>
             </div>
           </div>
           <div data-orientation="vertical" data-slot="root" class="text-base">

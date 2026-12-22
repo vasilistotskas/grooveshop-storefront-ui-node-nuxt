@@ -16,7 +16,7 @@ export function useProviderSignup(options: { success: () => ToastInput, onSigned
 
   const loading = ref(false)
   const acceptedTerms = ref(false)
-  const marketingOptOut = ref(false)
+  const { marketingOptOut } = useMarketingOptOut()
 
   const schema = z.object({ email: useAuthEmailSchema() })
   const state = reactive<Partial<z.output<typeof schema>>>({ email: undefined })

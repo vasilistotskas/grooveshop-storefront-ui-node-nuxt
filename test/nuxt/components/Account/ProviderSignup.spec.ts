@@ -10,7 +10,7 @@ import { checkboxLabelled } from '~~/test/helpers/checkbox'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import { trees } from '~~/test/helpers/trees'
 
-const REFUSAL = componentTexts(refusalSource, 'MarketingOptOut.vue').t('notice')
+const REFUSAL = componentTexts(refusalSource, 'MarketingOptOut.vue').t('refuse')
 
 /**
  * The last step of signing up through a social provider: the email the
@@ -63,6 +63,19 @@ describe.each(trees(ProviderSignup, WebsideProviderSignup))('$tree Account/Provi
     await submit(wrapper, 'new@example.com')
 
     expect(providerSignup).toHaveBeenCalledExactlyOnceWith({ email: 'new@example.com', marketing_opt_out: true })
+  })
+
+  it('starts ticked for a shopper who refused before choosing the provider, and can be taken back', async () => {
+    document.cookie = 'marketing-opt-out=refused; path=/'
+    const wrapper = await mountForm()
+    document.cookie = 'marketing-opt-out=; path=/; max-age=0'
+    const box = checkboxLabelled(wrapper, REFUSAL)!
+    expect(box.attributes('aria-checked')).toBe('true')
+
+    await box.trigger('click')
+    await submit(wrapper, 'new@example.com')
+
+    expect(providerSignup).toHaveBeenCalledExactlyOnceWith({ email: 'new@example.com', marketing_opt_out: false })
   })
 
   it('makes no account without the terms, even when the form is submitted past the disabled button', async () => {

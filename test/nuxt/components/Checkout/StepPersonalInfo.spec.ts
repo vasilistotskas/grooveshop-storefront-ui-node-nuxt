@@ -401,7 +401,7 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
   })
 
   describe('the refusal of marketing email', () => {
-    const REFUSAL = componentTexts(refusalSource, 'MarketingOptOut.vue').t('notice')
+    const REFUSAL = componentTexts(refusalSource, 'MarketingOptOut.vue').t('refuse')
     const refusalBoxes = (wrapper: VueWrapper) => wrapper.findAll('label').filter(label => label.text().includes(REFUSAL))
     const refusalBox = (wrapper: VueWrapper) => checkboxLabelled(wrapper, REFUSAL)!
 

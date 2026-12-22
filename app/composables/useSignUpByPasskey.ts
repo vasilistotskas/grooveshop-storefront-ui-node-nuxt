@@ -18,7 +18,7 @@ export function useSignUpByPasskey(options: { created?: () => ToastInput, onSign
 
   const loading = ref(false)
   const hasError = ref(false)
-  const marketingOptOut = ref(false)
+  const { marketingOptOut } = useMarketingOptOut()
 
   const schema = z.object({ email: useAuthEmailSchema() })
   type Schema = z.output<typeof schema>

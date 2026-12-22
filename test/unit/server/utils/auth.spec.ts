@@ -287,23 +287,26 @@ describe('processAllAuthSession', () => {
     expect(testSession.data.user).toMatchObject({ id: 7 })
   })
 
-  it('drops a friend\'s invitation once somebody is signed in: it has no further use', async () => {
+  it.each([
+    ['a friend\'s invitation', 'referral-code', 'AB12CD34EF'],
+    ['a refusal of marketing email', 'marketing-opt-out', 'refused'],
+  ])('drops %s once somebody is signed in: it has no further use', async (_what, name, value) => {
     testSession.set({ secure: { sessionToken: 'session-1' } })
     backend.reply(userDetails())
-    const event = createRequestEvent({ headers: { cookie: 'referral-code=AB12CD34EF' } })
+    const event = createRequestEvent({ headers: { cookie: `${name}=${value}` } })
 
     await processAllAuthSession(event, loginResponse({ is_authenticated: true }))
 
-    expect(event.res.headers.getSetCookie().filter(cookie => cookie.startsWith('referral-code=')))
+    expect(event.res.headers.getSetCookie().filter(cookie => cookie.startsWith(`${name}=`)))
       .toEqual([expect.stringContaining('Max-Age=0')])
   })
 
-  it('keeps the invitation of a visitor who is not signed in yet', async () => {
-    const event = createRequestEvent({ headers: { cookie: 'referral-code=AB12CD34EF' } })
+  it('keeps both for a visitor who is not signed in yet', async () => {
+    const event = createRequestEvent({ headers: { cookie: 'referral-code=AB12CD34EF; marketing-opt-out=refused' } })
 
     await processAllAuthSession(event, loginResponse({ is_authenticated: false }))
 
-    expect(event.res.headers.getSetCookie().filter(cookie => cookie.startsWith('referral-code='))).toEqual([])
+    expect(event.res.headers.getSetCookie().filter(cookie => /^(?:referral-code|marketing-opt-out)=/.test(cookie))).toEqual([])
   })
 
   it('does not load a user for an unauthenticated response', async () => {

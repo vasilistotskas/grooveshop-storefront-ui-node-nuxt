@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
     const response = await useBackendFetch(event)(`${config.djangoUrl}/_allauth/app/v1/auth/provider/signup`, {
       body: validatedBody,
       method: 'POST',
-      headers: { ...headers, ...referralHeaders(event) },
+      headers: { ...headers, ...referralHeaders(event), ...marketingOptOutHeaders(event, validatedBody.marketing_opt_out) },
     })
     const providerResponse = await parseDataAs(response, zPostAllauthAppV1AuthProviderSignupResponse)
     await processAllAuthSession(event, providerResponse)

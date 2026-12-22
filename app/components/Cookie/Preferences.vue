@@ -221,7 +221,7 @@ el:
   groups:
     necessary:
       label: Απαραίτητα
-      description: Καλάθι, ολοκλήρωση αγοράς και σύνδεση. Αν ήρθες με πρόσκληση φίλου, την κρατάμε έως 30 ημέρες.
+      description: Καλάθι, ολοκλήρωση αγοράς και σύνδεση. Αν ήρθες με πρόσκληση φίλου, την κρατάμε έως 30 ημέρες. Αν στην εγγραφή αρνηθείς τα email και συνεχίσεις με λογαριασμό άλλης υπηρεσίας, κρατάμε την άρνησή σου έως 30 λεπτά.
     functionality:
       label: Λειτουργικότητα
       description: Θυμούνται τη γλώσσα και τις προτιμήσεις σου.
@@ -246,7 +246,7 @@ en:
   groups:
     necessary:
       label: Necessary
-      description: Cart, checkout and sign-in. If you came with a friend's invitation, we keep it for up to 30 days.
+      description: Cart, checkout and sign-in. If you came with a friend's invitation, we keep it for up to 30 days. If you refuse emails at sign-up and continue with an account from another service, we keep your refusal for up to 30 minutes.
     functionality:
       label: Functionality
       description: Remember your language and preferences.

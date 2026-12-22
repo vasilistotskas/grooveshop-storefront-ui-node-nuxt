@@ -1,7 +1,7 @@
 {
   "cookies": {
     "necessary": "Necessary Cookies",
-    "necessary_description": "Necessary cookies help make a website usable by enabling basic functions such as page navigation and access to secure areas of the site. The website cannot function properly without these cookies. If you came with a friend's invitation, we keep it in a cookie for up to 30 days.",
+    "necessary_description": "Necessary cookies help make a website usable by enabling basic functions such as page navigation and access to secure areas of the site. The website cannot function properly without these cookies. If you came with a friend's invitation, we keep it in a cookie for up to 30 days. If you refuse emails at sign-up and continue with an account from another service, we keep your refusal in a cookie for up to 30 minutes.",
     "ad_storage": "Advertising Cookies",
     "ad_storage_description": "Used to display relevant advertising.",
     "ad_user_data": "Advertising User Data",
