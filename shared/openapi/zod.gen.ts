@@ -1088,6 +1088,13 @@ export const zCartAgentTokenResponse = z.object({
   expiresIn: z.int(),
 })
 
+/**
+ * Request body for ``POST /api/v1/cart/claim``.
+ */
+export const zCartClaimRequestRequest = z.object({
+  uuid: z.uuid(),
+})
+
 export const zCartItemCreateRequest = z.object({
   product: z.int(),
   quantity: z.int().gte(0).lte(2147483647).optional(),
@@ -4485,6 +4492,7 @@ export const zCart = z.object({
     rewardProducts: z.array(zPromotionProductRef),
     freeShipping: z.boolean(),
   })).readonly(),
+  checkoutReminderRequested: z.boolean().readonly(),
   b2bPricing: z.object({
     applied: z.boolean().optional(),
     groupName: z.string().optional(),
@@ -4496,6 +4504,14 @@ export const zCart = z.object({
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   updatedAt: z.iso.datetime({ offset: true }).readonly(),
   lastActivity: z.iso.datetime({ offset: true }).readonly(),
+})
+
+/**
+ * Response of ``POST /api/v1/cart/claim``.
+ */
+export const zCartClaim = z.object({
+  cart: zCart,
+  merged: z.boolean(),
 })
 
 /**
@@ -6115,6 +6131,7 @@ export const zStorePreferences = z.object({
   demoAccount: z.boolean().readonly(),
   externalLinksNewTab: z.boolean().readonly(),
   blogFaqFirstOpen: z.boolean().readonly(),
+  checkoutReminders: z.boolean().readonly(),
 })
 
 /**
@@ -8172,6 +8189,14 @@ export const zBrandGuideHistoryEntryWritable = z.object({
 
 export const zCartWritable = z.object({
   user: z.int().nullish(),
+})
+
+/**
+ * Response of ``POST /api/v1/cart/claim``.
+ */
+export const zCartClaimWritable = z.object({
+  cart: zCartWritable,
+  merged: z.boolean(),
 })
 
 export const zCartItemWritable = z.object({
@@ -13275,6 +13300,14 @@ export const zRequestCheckoutReminderHeaders = z.object({
  * No response body
  */
 export const zRequestCheckoutReminderResponse = z.void()
+
+export const zClaimCartBody = zCartClaimRequestRequest
+
+export const zClaimCartHeaders = z.object({
+  'X-Cart-Id': z.uuid().optional(),
+})
+
+export const zClaimCartResponse = zCartClaim
 
 export const zRemoveCartCouponHeaders = z.object({
   'X-Cart-Id': z.uuid().optional(),

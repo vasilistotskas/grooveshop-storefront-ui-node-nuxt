@@ -14,7 +14,7 @@ const zCartClaimBody = z.object({
 export default defineEventHandler(async (event) => {
   try {
     const { uuid } = await readValidatedBody(event, zCartClaimBody)
-    return await claimCart(event, uuid)
+    return (await claimCart(event, uuid)).cart
   }
   catch (error) {
     return handleError(event, error)

@@ -500,6 +500,58 @@ describe('useCheckoutSubmit', () => {
       expect(m.navigateTo).toHaveBeenCalledWith({ name: 'checkout-success' })
     })
 
+    // Django forgets the guest's address with the order, so the box of a
+    // payment tried again, or of the next order, starts unticked.
+    it('unticks the cart reminder box once the order exists, not before', async () => {
+      const reminder = useCheckoutReminderStore()
+      await reminder.setTicked(true, '')
+      api.routes({ '/api/orders': orderRejected(400, { detail: 'invalid', code: 'invalid_order_data' }) })
+      const { onSubmit } = setup(COD)
+
+      await onSubmit()
+      expect(reminder.ticked).toBe(true)
+
+      api.routes({ '/api/orders': orderCreated(makeOrder({ id: 9, paymentHoldExpiresAt: null })) })
+      // An online payment keeps the cart, so the cart alone would not untick it.
+      await setup(STRIPE).onSubmit()
+
+      expect(cart.cart).not.toBeNull()
+      expect(reminder.ticked).toBe(false)
+    })
+
+    /** A reminder request on its way as the order is placed; `settle` answers it. */
+    async function placeWithReminderOnItsWay(payWay: PayWay) {
+      const reminder = useCheckoutReminderStore()
+      const save = Promise.withResolvers<undefined>()
+      api.routes({
+        '/api/cart/checkout-reminder': () => save.promise,
+        '/api/cart': cart.cart,
+        '/api/orders': orderCreated(makeOrder({ id: 9, paymentHoldExpiresAt: null })),
+      })
+      const outcome = reminder.setTicked(true, 'maria@example.com')
+      await vi.waitFor(() => expect(api.callsTo('/api/cart/checkout-reminder')).toHaveLength(1))
+      await setup(payWay).onSubmit()
+      return { reminder, save, outcome }
+    }
+
+    it('waits for the reminder request on its way when the cart stays until the order is paid', async () => {
+      const { reminder, save } = await placeWithReminderOnItsWay(STRIPE)
+      expect(reminder.ticked).toBe(true)
+
+      save.resolve(undefined)
+
+      await vi.waitFor(() => expect(reminder.ticked).toBe(false))
+    })
+
+    it('says and sends nothing more of a reminder whose cart went with the order', async () => {
+      const { save, outcome } = await placeWithReminderOnItsWay(COD)
+
+      save.reject(new Error('cart_not_found'))
+
+      expect(await outcome).toBeNull()
+      expect(api.callsTo('/api/cart/checkout-reminder')).toHaveLength(1)
+    })
+
     it('hands nothing on when the order was not placed', async () => {
       api.routes({ '/api/orders': orderRejected(400, { detail: 'invalid', code: 'invalid_order_data' }) })
       const { onSubmit } = setup(COD)

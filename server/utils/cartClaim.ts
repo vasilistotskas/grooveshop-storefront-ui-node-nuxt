@@ -2,26 +2,36 @@ import { useRuntimeConfig } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 
 /**
- * Adopt a cart the agent gateway built (`uuid`) into this browser's cart
- * session, the way the storefront keeps a guest cart it created itself,
- * and return it. Django answers for the shopper's session: a signed-in
- * shopper's account cart absorbs the guest cart (its guest→account
- * merge), a guest gets that cart.
+ * Follow a link that names a guest's cart (`uuid`) for this browser's cart
+ * session. Django does it (`POST /cart/claim`), for the session the headers
+ * name, and answers with the cart the shopper goes on with:
  *
- * The session changes only once Django has answered with a cart, so an
- * unknown or expired uuid throws and leaves the shopper's own cart as it
- * was. Used by `/cart/claim` (the checkout link the assistant hands out)
- * and `/api/cart/claim` (the chat widget, when the browser had no cart).
+ * - their own while it holds products, and always an account's: the link's
+ *   products are added to it and the link's cart is gone. A product both hold
+ *   adds up within the stock, one only the link's holds moves as it is;
+ * - the link's, for a guest whose cart holds none;
+ * - their own again, with nothing added, when the link's cart is gone and
+ *   theirs holds products. Otherwise 404 `cart_not_found`, which throws.
+ *
+ * `merged` says this claim really added something to a cart that already held
+ * products: one more product, or more of one. It is false when the stock left
+ * no room. The session keeps exactly the cart answered, and changes only once
+ * one is.
+ *
+ * Used by `/cart/claim` (the checkout link the assistant hands out),
+ * `/cart/restore/<uuid>` (a guest's checkout reminder) and
+ * `/api/cart/claim` (the chat widget, when the browser had no cart).
  */
 export async function claimCart(event: RequestEvent, uuid: string) {
   const config = useRuntimeConfig()
   const cartSession = useCartSession(event)
-  const response = await useBackendFetch(event)(`${config.apiBaseUrl}/cart`, {
-    method: 'GET',
-    headers: await cartSession.getCartHeaders(uuid),
+  const response = await useBackendFetch(event)(`${config.apiBaseUrl}/cart/claim`, {
+    method: 'POST',
+    headers: await cartSession.getCartHeaders(),
+    body: { uuid },
   })
-  const cart = await parseDataAs(response, zRetrieveCartResponse)
-  await cartSession.handleCartResponse(cart)
-  event.context.log?.set({ cart: { claimed: cart.uuid } })
-  return cart
+  const claim = await parseDataAs(response, zClaimCartResponse)
+  await cartSession.handleCartResponse(claim.cart)
+  event.context.log?.set({ cart: { claimed: claim.cart.uuid, merged: claim.merged } })
+  return claim
 }

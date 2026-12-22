@@ -234,14 +234,6 @@ describe('cart session', () => {
       expect(headers['Authorization']).toBe('Bearer knox-1')
       expect(headers['X-Language']).toBe('el')
     })
-
-    it('addresses an explicit cart instead of the session one when asked (the /cart/claim probe)', async () => {
-      const withCart = await visitorWithCart(CART_A)
-
-      expect((await getCartHeaders(withCart, CART_B))['X-Cart-Id']).toBe(CART_B)
-      // The probe does not write the override into the session.
-      expect((await getCartSession(nextRequest(withCart))).cartId).toBe(CART_A)
-    })
   })
 
   it('useCartSession binds the same operations to one event', async () => {

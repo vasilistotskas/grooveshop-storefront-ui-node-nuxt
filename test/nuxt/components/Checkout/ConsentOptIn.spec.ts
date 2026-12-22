@@ -1,21 +1,21 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import NewsletterOptIn from '~/components/Checkout/NewsletterOptIn.vue'
-import source from '~/components/Checkout/NewsletterOptIn.vue?raw'
+import ConsentOptIn from '~/components/Checkout/ConsentOptIn.vue'
+import source from '~/components/Checkout/ConsentOptIn.vue?raw'
 import { newsletterConsent } from '~~/shared/i18n/newsletterConsent'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 
 /**
- * The checkout's newsletter box: the consent sentence Django keeps as the
+ * A consent box of the checkout: the consent sentence Django keeps as the
  * proof, its privacy-policy link opening apart from the checkout, marked
  * optional, and ticked only by the shopper.
  */
-describe('Checkout/NewsletterOptIn', () => {
-  const texts = componentTexts(source, 'NewsletterOptIn.vue')
+describe('Checkout/ConsentOptIn', () => {
+  const texts = componentTexts(source, 'ConsentOptIn.vue')
   const consent = newsletterConsent('el')
-  const mount = (wanted: boolean) => mountSuspended(NewsletterOptIn, {
+  const mount = (wanted: boolean) => mountSuspended(ConsentOptIn, {
     route: false,
-    props: { consent, modelValue: wanted },
+    props: { consent, name: 'newsletter', modelValue: wanted },
   })
 
   it('reads the consent sentence, links the privacy policy in a new tab and says it is optional', async () => {
