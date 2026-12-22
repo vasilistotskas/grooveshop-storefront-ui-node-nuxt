@@ -2,6 +2,7 @@
 import type { PropType } from 'vue'
 
 const { blogPostUrl } = useUrls()
+const coverPosition = useBlogCoverPosition()
 
 defineProps({
   favourites: {
@@ -71,7 +72,7 @@ const { t, locale } = useStoreI18n('components/variants/webside/Blog/Post/Favour
                 fit="cover"
                 :background="'transparent'"
                 :modifiers="{
-                  position: 'attention',
+                  position: coverPosition,
                 }"
                 :alt="extractTranslated(favourite, 'title', locale)"
                 densities="x2"

@@ -8,6 +8,7 @@ const props = defineProps<{ postId: number }>()
 const { t, locale } = useStoreI18n('components/variants/webside/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogAuthorUrl, blogCategoryUrl } = useUrls()
+const coverPosition = useBlogCoverPosition()
 const articleEnd = useTemplateRef<HTMLElement>('articleEnd')
 
 const {
@@ -280,7 +281,7 @@ onReactivated(async () => {
                 :height="COVER_SIZE.height"
                 :src="blogPost.mainImagePath"
                 :width="COVER_SIZE.width"
-                :modifiers="{ position: BLOG_COVER_CROP_POSITION }"
+                :modifiers="{ position: coverPosition }"
                 :sizes="COVER_SIZES"
                 class="rounded-lg bg-primary-100"
                 densities="x1 x2"

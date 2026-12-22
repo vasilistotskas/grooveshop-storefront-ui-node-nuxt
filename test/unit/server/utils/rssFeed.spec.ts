@@ -27,6 +27,7 @@ const source: FeedSource = {
   apiBaseUrl: 'http://backend.test/api/v1',
   mediaStreamPath: 'https://assets.shop.test/media_stream-image',
   currency: 'EUR',
+  coverPosition: 'attention',
   logoImageUrl: undefined,
   withProducts: false,
 }
@@ -70,6 +71,7 @@ describe('server/utils/rssFeed cached reads', () => {
       key({ kind: 'store' }),
       key({ withProducts: true }),
       key({ epoch: '8' }),
-    ]).size).toBe(6)
+      key({ coverPosition: 'entropy' }),
+    ]).size).toBe(7)
   })
 })

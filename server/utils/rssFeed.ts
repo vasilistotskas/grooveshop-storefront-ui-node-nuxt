@@ -28,6 +28,7 @@ import { useRuntimeConfig } from 'nuxt/server'
 export const RSS_CACHE_SECONDS = 5 * 60
 
 // The thumbnail each feed item carries (`<img>`, media:content, enclosure).
+// A post's is cropped where the store's blog covers are (`coverPosition`).
 const RSS_IMAGE_VARIANT: MediaStreamVariant = {
   width: 472,
   height: 311,
@@ -109,6 +110,8 @@ interface RssFeedSource {
   apiBaseUrl: string
   mediaStreamPath: string
   currency: string
+  /** Where the store's blog covers are cropped. */
+  coverPosition: TenantConfig['blogCoverCropPosition']
   logoImageUrl: string | undefined
   withProducts: boolean
 }
@@ -148,7 +151,7 @@ export const generateRssFeed = defineCachedFunction(
 
     const activeProducts = allProducts.filter(product => product.active !== false)
 
-    const blogItems = await processBlogPosts(blogPosts, locale, baseUrl, apiBaseUrl, mediaStreamPath, tenantKey)
+    const blogItems = await processBlogPosts(blogPosts, locale, baseUrl, apiBaseUrl, mediaStreamPath, tenantKey, source.coverPosition)
     const productItems = await processProducts(activeProducts, locale, baseUrl, apiBaseUrl, mediaStreamPath, tenantKey, source.currency)
 
     const allItems = [...blogItems, ...productItems].sort(
@@ -170,7 +173,7 @@ export const generateRssFeed = defineCachedFunction(
     maxAge: RSS_CACHE_SECONDS,
     swr: false,
     getKey: (source: RssFeedSource) =>
-      `${source.tenantKey}:${source.locale}:${source.kind}:${source.currency}:${source.withProducts ? 'catalogue' : 'blog'}:e${source.epoch}`,
+      `${source.tenantKey}:${source.locale}:${source.kind}:${source.currency}:${source.coverPosition}:${source.withProducts ? 'catalogue' : 'blog'}:e${source.epoch}`,
   },
 )
 
@@ -231,6 +234,7 @@ export async function respondWithRssFeed(
       // useMediaStreamBaseUrl() on the client.
       mediaStreamPath: mediaStreamBaseUrl(tenant?.assetsDomain, config.mediaStreamPath as string | undefined),
       currency: tenant?.defaultCurrency ?? 'EUR',
+      coverPosition: tenant.blogCoverCropPosition,
       logoImageUrl,
       withProducts: kind === 'store' && eventStoreFeature(event, 'catalogue'),
     })
@@ -258,6 +262,7 @@ async function processBlogPosts(
   apiBaseUrl: string,
   mediaStreamPath: string,
   tenantKey: string,
+  coverPosition: TenantConfig['blogCoverCropPosition'],
 ): Promise<RSS.ItemOptions[]> {
   const items: RSS.ItemOptions[] = []
 
@@ -282,7 +287,7 @@ async function processBlogPosts(
     }
 
     const mainImageUrl = post.mainImagePath
-      ? buildMediaStreamImageUrl(mediaStreamPath, post.mainImagePath, RSS_IMAGE_VARIANT)
+      ? buildMediaStreamImageUrl(mediaStreamPath, post.mainImagePath, { ...RSS_IMAGE_VARIANT, position: coverPosition })
       : ''
 
     let description = translation.subtitle || ''

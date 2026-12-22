@@ -33,6 +33,7 @@ export function validTenantConfig(
     apiDomain: domain,
     assetsDomain: domain,
     staticDomain: domain,
+    blogCoverCropPosition: 'attention' as const,
     loyaltyEnabled: false,
     blogEnabled: false,
     promotionsEnabled: false,

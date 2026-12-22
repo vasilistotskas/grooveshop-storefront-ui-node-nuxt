@@ -24,6 +24,7 @@ const props = withDefaults(defineProps<{
 const { t, locale } = useStoreI18n('components/Blog/FeaturedPost')
 const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
+const coverPosition = useBlogCoverPosition()
 
 const title = computed(() => extractTranslated(props.post, 'title', locale.value) ?? '')
 const subtitle = computed(() => extractTranslated(props.post, 'subtitle', locale.value) ?? '')
@@ -44,7 +45,7 @@ const url = computed(() => localePath({ path: blogPostUrl(props.post.id, props.p
         :width="960"
         :height="720"
         fit="cover"
-        :modifiers="{ position: 'attention' }"
+        :modifiers="{ position: coverPosition }"
         densities="x1 x2"
         sizes="xs:100vw lg:60vw"
         :loading="imgLoading"

@@ -12,7 +12,7 @@ import { makeBlogAuthor } from '~~/test/fixtures/blog'
 import { makeBuilderPage } from '~~/test/fixtures/builderPage'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
-import { ARTICLE_IMAGE_SIZES, BLOG_COVER_CROP_POSITION, OG_IMAGE_BOX } from '~~/shared/constants'
+import { ARTICLE_IMAGE_SIZES, OG_IMAGE_BOX } from '~~/shared/constants'
 
 /**
  * The head of an ENGLISH entity page: its canonical and hreflang set
@@ -275,6 +275,8 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
   })
 
   it('makes the cover the primary image of the page and draws the trail it shows as a BreadcrumbList', async () => {
+    // The store's own crop position, not the default.
+    setTenant({ blogEnabled: true, availableLocales: ['el', 'en'], blogCoverCropPosition: 'center' })
     // An earlier test's category is still cached under its key.
     clearNuxtData(['blogCategory-2'])
     api.routes({
@@ -301,7 +303,7 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
     const article = head.graph.find(node => node['@type'] === 'Article')
     const covers = head.graph.filter(node => node['@type'] === 'ImageObject' && String(node.url).includes('/cover.jpg/'))
     const coverOf = ({ width, height }: { width: number, height: number }) =>
-      covers.find(node => String(node.url).includes(`/cover.jpg/${width}/${height}/cover/${BLOG_COVER_CROP_POSITION}/`))
+      covers.find(node => String(node.url).includes(`/cover.jpg/${width}/${height}/cover/center/`))
     const expected = ARTICLE_IMAGE_SIZES.map(coverOf)
     expect(covers).toHaveLength(ARTICLE_IMAGE_SIZES.length)
     expect(expected.map(node => [node?.width, node?.height])).toEqual([[440, 247], [400, 300], [300, 300]])
@@ -311,7 +313,7 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
     expect(new Set((article?.image as { '@id'?: string }[]).map(ref => ref['@id']).filter(Boolean)))
       .toEqual(new Set(expected.map(node => node?.['@id'])))
     expect(webPage?.primaryImageOfPage).toEqual({ '@id': expected[0]?.['@id'] })
-    expect(head.ogImage).toContain(`/cover.jpg/${OG_IMAGE_BOX.width}/${OG_IMAGE_BOX.height}/cover/${BLOG_COVER_CROP_POSITION}/`)
+    expect(head.ogImage).toContain(`/cover.jpg/${OG_IMAGE_BOX.width}/${OG_IMAGE_BOX.height}/cover/center/`)
     expect(head.ogImageSize).toEqual(['440', '231'])
 
     const list = head.graph.find(node => node['@type'] === 'BreadcrumbList')

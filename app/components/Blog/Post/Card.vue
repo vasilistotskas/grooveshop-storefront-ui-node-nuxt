@@ -47,6 +47,7 @@ const props = withDefaults(defineProps<{
 const { t, locale } = useStoreI18n('components/Blog/Post/Card')
 const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
+const coverPosition = useBlogCoverPosition()
 const blogCommentsEnabled = useStoreFeature('blogComments')
 
 const commentButton = computed(() => {
@@ -101,7 +102,7 @@ const startShare = async () => {
         :width="640"
         :height="480"
         fit="cover"
-        :modifiers="{ position: 'attention' }"
+        :modifiers="{ position: coverPosition }"
         densities="x1 x2"
         sizes="xs:100vw md:50vw xl:33vw"
         :loading="imgLoading"

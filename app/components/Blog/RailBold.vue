@@ -27,6 +27,7 @@ const { locale } = useI18n()
 const t = props.texts
 const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
+const coverPosition = useBlogCoverPosition()
 
 const title = (post: BlogPost) => extractTranslated(post, 'title', locale.value) ?? ''
 
@@ -91,7 +92,7 @@ const list = computed(() => props.phoneLayout === 'list')
           :width="480"
           :height="300"
           fit="cover"
-          :modifiers="{ position: 'attention' }"
+          :modifiers="{ position: coverPosition }"
           densities="x1 x2"
           sizes="xs:300px lg:33vw xl:400px"
           loading="lazy"

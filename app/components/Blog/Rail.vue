@@ -36,6 +36,7 @@ const props = defineProps<{
 const { t, locale } = useStoreI18n('components/Blog/Rail')
 const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
+const coverPosition = useBlogCoverPosition()
 
 const title = (post: BlogPost) => extractTranslated(post, 'title', locale.value) ?? ''
 
@@ -118,7 +119,7 @@ const texts = (key: string, named: Record<string, unknown> = {}, plural?: number
           :width="400"
           :height="300"
           fit="cover"
-          :modifiers="{ position: 'attention' }"
+          :modifiers="{ position: coverPosition }"
           densities="x1 x2"
           sizes="xs:300px lg:33vw xl:390px"
           loading="lazy"
