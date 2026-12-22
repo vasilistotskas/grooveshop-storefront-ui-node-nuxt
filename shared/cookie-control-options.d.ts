@@ -2,7 +2,7 @@
  * The cookie banner's options of this build (`cookieControl` in
  * nuxt.config.ts, with the module's defaults), provided to the server
  * bundle as a Nitro virtual module by `modules/cookies.ts`
- * (`server/utils/signupConsent.ts` is its only importer).
+ * (`server/utils/metaCapi.ts` is its only importer).
  *
  * Declared in `shared/` for the same reason as `#builder-blocks`: the app's
  * type program also reads `server/utils`.

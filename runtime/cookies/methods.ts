@@ -1,7 +1,7 @@
 import { type Cookie, COOKIE_ID_SEPARATOR, type ModuleOptions } from './types'
 
 // Plain functions of the options and nothing else: the server reads
-// consent through them too (`server/utils/signupConsent.ts`), and it has
+// consent through them too (`server/utils/metaCapi.ts`), and it has
 // no Nuxt app.
 
 type Categories = Pick<ModuleOptions, 'cookies'>
@@ -43,7 +43,7 @@ export const cookieList = (value: unknown) =>
  * removed asks nobody, and a decision with no record of its services counts
  * only on a store that lists none. The app derives its state from it
  * (`plugin.ts`) and the server reads a signup's consent with it
- * (`server/utils/signupConsent.ts`): one rule on both sides.
+ * (`server/utils/metaCapi.ts`): one rule on both sides.
  */
 export const isDecisionEffective = (
   savedDecision: string | null | undefined,

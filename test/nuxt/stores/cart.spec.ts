@@ -13,7 +13,7 @@ mockNuxtImport('$api', () => api)
 // The store captures the vendor composables at setup time, so these
 // must be mocked before `useCartStore()` runs.
 const pixels = vi.hoisted(() => ({
-  meta: { trackAddToCart: vi.fn() },
+  meta: { trackAddToCart: vi.fn(), serverEventId: vi.fn<() => string | undefined>() },
   tiktok: { trackAddToCart: vi.fn() },
   openai: { trackItemsAdded: vi.fn() },
   googleAds: { trackAddToCart: vi.fn() },
@@ -654,7 +654,7 @@ describe('Cart Store', () => {
         contentIds: ['1'],
         contents: [{ id: '1', quantity: 2, itemPrice: 50 }],
         contentType: 'product',
-      })
+      }, { eventID: undefined })
       expect(pixels.tiktok.trackAddToCart).toHaveBeenCalledWith({
         currency: 'EUR',
         value: 100,
@@ -781,10 +781,40 @@ describe('Cart Store', () => {
       for (const track of allTrackers()) expect(track).not.toHaveBeenCalled()
     })
 
+    /** The id the request that writes the cart sends for Meta's server copy of the AddToCart. */
+    describe('the event id shared with the server', () => {
+      const EVENT_ID = 'b7c1f0a2d94e4f6b8a1c3e5d7f9a0b12'
+      const sentHeaders = (url: string) => api.callsTo(url)[0]?.options.headers
+
+      it.each([
+        ['an added line', '/api/cart/items', () => store.createCartItem({ product: 1, quantity: 1 })],
+        ['a raised quantity', '/api/cart/items/1', () => store.updateCartItem(1, { quantity: 4 })],
+      ])('is sent with %s and is the pixel event\'s id', async (_case, url, change) => {
+        pixels.meta.serverEventId.mockReturnValue(EVENT_ID)
+        store.cart = twoLineCart()
+        api.routes({ '/api/cart/items': twoLineCart({ quantity1: 4 }), '/api/cart/items/1': twoLineCart({ quantity1: 4 }) })
+
+        await change()
+
+        expect(sentHeaders(url)).toEqual({ 'X-Meta-Event-Id': EVENT_ID })
+        expect(pixels.meta.trackAddToCart).toHaveBeenCalledExactlyOnceWith(expect.anything(), { eventID: EVENT_ID })
+      })
+
+      it('is not sent when the server is not to be told: no pixel or no advertising consent', async () => {
+        pixels.meta.serverEventId.mockReturnValue(undefined)
+        api.routes({ '/api/cart/items': twoLineCart() })
+
+        await store.createCartItem({ product: 1, quantity: 1 })
+
+        expect(sentHeaders('/api/cart/items')).toEqual({})
+        expect(pixels.meta.trackAddToCart).toHaveBeenCalledExactlyOnceWith(expect.anything(), { eventID: undefined })
+      })
+    })
+
     it('tracks a server-side change (reorder) through trackCartQuantityChange', () => {
       store.cart = twoLineCart()
 
-      store.trackCartQuantityChange(1, 3, 50)
+      store.trackCartQuantityChange(1, 3, 50, undefined, undefined)
 
       expect(pixels.meta.trackAddToCart).toHaveBeenCalledWith({
         currency: 'EUR',
@@ -792,11 +822,11 @@ describe('Cart Store', () => {
         contentIds: ['1'],
         contents: [{ id: '1', quantity: 3, itemPrice: 50 }],
         contentType: 'product',
-      })
+      }, { eventID: undefined })
     })
 
     it('ignores a zero change', () => {
-      store.trackCartQuantityChange(1, 0, 50)
+      store.trackCartQuantityChange(1, 0, 50, undefined, undefined)
 
       for (const track of allTrackers()) expect(track).not.toHaveBeenCalled()
     })
@@ -808,7 +838,7 @@ describe('Cart Store', () => {
       setTenant({ defaultCurrency: 'CHF' })
       store.cart = cartCurrency ? twoLineCart({ currency: cartCurrency }) : null
 
-      store.trackCartQuantityChange(1, 1, 50)
+      store.trackCartQuantityChange(1, 1, 50, undefined, undefined)
 
       expect(pixels.googleAds.trackAddToCart).toHaveBeenCalledWith({ currency: expected, value: 50 })
     })
@@ -821,7 +851,7 @@ describe('Cart Store', () => {
 
       await expect(store.createCartItem({ product: 1, quantity: 1 })).resolves.toBeUndefined()
       expect(store.error).toBeNull()
-      expect(() => store.trackCartQuantityChange(1, 1, 50)).not.toThrow()
+      expect(() => store.trackCartQuantityChange(1, 1, 50, undefined, undefined)).not.toThrow()
     })
   })
 })

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import { makeProduct } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
@@ -43,7 +44,23 @@ beforeEach(() => {
   setTenant()
 })
 
+const meta = vi.hoisted(() => ({ trackViewContent: vi.fn() }))
+mockNuxtImport('useMetaPixel', () => () => meta)
+
 describe('useProductDetail', () => {
+  it('reports one view to Meta, naming the product, and none again when the product is read again', async () => {
+    serve(makeProduct({ id: 123 }))
+
+    await productDetail()
+    await refreshNuxtData('product123')
+    await flushPromises()
+
+    expect(meta.trackViewContent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ contentIds: ['123'] }),
+      123,
+    )
+  })
+
   it('asks for the images and the reviews while the product is still on its way', async () => {
     let answerProduct!: () => void
     serve(() => new Promise((resolve) => {

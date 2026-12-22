@@ -119,12 +119,17 @@ export const useCartStore = defineStore('cart', () => {
    * Exposed on the store for flows that mutate the cart server-side
    * (e.g. order reorder) and therefore bypass the create/update/delete
    * actions above.
+   *
+   * `metaEventId` is the id the request that changed the cart sent for
+   * Meta's server copy of the AddToCart (`serverEventId`), so the pixel's
+   * event carries the same one.
    */
   function trackCartQuantityChange(
     productId: number,
     delta: number,
     unitPrice: number,
-    product?: Product | null,
+    product: Product | null | undefined,
+    metaEventId: string | undefined,
   ) {
     if (!delta) return
     try {
@@ -150,7 +155,7 @@ export const useCartStore = defineStore('cart', () => {
             },
           ],
           contentType: 'product',
-        })
+        }, { eventID: metaEventId })
 
         openaiPixel.trackItemsAdded({
           currency,
@@ -201,6 +206,10 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
+  function metaEventHeader(eventId: string | undefined): Record<string, string> {
+    return eventId ? { [META_EVENT_ID_HEADER]: eventId } : {}
+  }
+
   /**
    * Cart-changing calls run one at a time, in the order they were made.
    * Each of them answers with the whole cart, and the cart is set from the
@@ -246,10 +255,11 @@ export const useCartStore = defineStore('cart', () => {
       // The tab's first-touch source (the same capture the order sends):
       // Django records it on the cart the first time one is set.
       const orderSource = orderAttribution.read()
+      const metaEventId = metaPixel.serverEventId()
       // Django answers with the cart the add left behind: no reload.
       cart.value = await $api('/api/cart/items', {
         method: 'POST',
-        headers: useRequestHeaders(),
+        headers: { ...useRequestHeaders(), ...metaEventHeader(metaEventId) },
         body: {
           ...body,
           ...(recommendationImpressionId ? { recommendationImpressionId } : {}),
@@ -276,6 +286,7 @@ export const useCartStore = defineStore('cart', () => {
           Number(body.quantity ?? addedItem.quantity ?? 1),
           unitPrice,
           addedItem.product,
+          metaEventId,
         )
       }
       else {
@@ -307,9 +318,10 @@ export const useCartStore = defineStore('cart', () => {
       ? await attribution.take(lineProductId)
       : undefined
     try {
+      const metaEventId = metaPixel.serverEventId()
       cart.value = await $api(`/api/cart/items/${id}`, {
         method: 'PUT',
-        headers: useRequestHeaders(),
+        headers: { ...useRequestHeaders(), ...metaEventHeader(metaEventId) },
         body: recommendationImpressionId
           ? { ...body, recommendationImpressionId }
           : body,
@@ -327,6 +339,7 @@ export const useCartStore = defineStore('cart', () => {
           newQuantity - prevQuantity,
           unitPrice,
           updatedItem.product,
+          metaEventId,
         )
       }
     }
@@ -360,6 +373,7 @@ export const useCartStore = defineStore('cart', () => {
           -Number(removedItem.quantity ?? 1),
           unitPrice,
           removedItem.product,
+          undefined,
         )
       }
     }
@@ -392,6 +406,7 @@ export const useCartStore = defineStore('cart', () => {
           -Number(item.quantity ?? 1),
           Number(item.product.finalPrice ?? item.product.price ?? 0),
           item.product,
+          undefined,
         )
       }
     }
