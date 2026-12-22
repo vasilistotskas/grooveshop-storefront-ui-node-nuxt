@@ -69,7 +69,7 @@ function onSelected(picked: Locker): void {
       <span class="min-w-0 font-semibold wrap-break-word">{{ locker.name }}</span>
       <div
         class="
-          col-span-full flex min-w-0 flex-col gap-0.5
+          col-span-full flex min-w-0 flex-col gap-0.5 wrap-break-word
           sm:col-span-1 sm:col-start-2 sm:row-start-2
         "
       >
