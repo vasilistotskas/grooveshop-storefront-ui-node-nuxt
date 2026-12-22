@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
     const response = await useBackendFetch(event)(`${config.djangoUrl}/_allauth/app/v1/auth/password/reset`, {
       body: validatedBody,
       method: 'POST',
-      headers,
+      headers: { ...headers, ...referralHeaders(event) },
     })
     const passwordResponse = await parseDataAs(response, zPostAllauthAppV1AuthPasswordResetResponse)
     await processAllAuthSession(event, passwordResponse)
