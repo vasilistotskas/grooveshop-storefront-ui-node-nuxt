@@ -2867,6 +2867,10 @@ export type Cart = {
     freeShipping: boolean
   }>
   /**
+     * Αν ένας επισκέπτης ζήτησε, για αυτό το καλάθι, να λάβει υπενθύμιση της αγοράς και δεν το ανακάλεσε. Δεν λέει αν θα σταλεί υπενθύμιση. Πάντα false για το καλάθι ενός λογαριασμού.
+     */
+  readonly checkoutReminderRequested: boolean
+  /**
      * Υπάρχει όταν στις τιμές γραμμών αυτού του καλαθιού εφαρμόζεται τιμολόγηση ομάδας χονδρικής· null για καλάθια λιανικής. Επιτρέπει στο storefront να εμφανίσει badge χονδρικής και να κρύψει το πεδίο κουπονιού (οι προσφορές δεν συνδυάζονται με τιμές B2B, εκτός αν το ενεργοποιήσει ο έμπορος).
      */
   readonly b2bPricing: {
@@ -2903,6 +2907,30 @@ export type CartAgentTokenResponse = {
      * Δευτερόλεπτα μέχρι να σταματήσει να λειτουργεί το διακριτικό.
      */
   expiresIn: number
+}
+
+/**
+ * Response of ``POST /api/v1/cart/claim``.
+ */
+export type CartClaim = {
+  /**
+     * Το καλάθι με το οποίο συνεχίζει ο πελάτης, το δικό του ή του συνδέσμου, όπως το επιστρέφει η λήψη καλαθιού. Κρατήστε το uuid του για το X-Cart-Id.
+     */
+  cart: Cart
+  /**
+     * Αν αυτό το αίτημα πρόσθεσε προϊόντα του συνδέσμου σε καλάθι του πελάτη που είχε ήδη προϊόντα: ένα νέο προϊόν ή περισσότερα τεμάχια κάποιου. False όταν το απόθεμα δεν άφηνε χώρο για περισσότερα.
+     */
+  merged: boolean
+}
+
+/**
+ * Request body for ``POST /api/v1/cart/claim``.
+ */
+export type CartClaimRequestRequest = {
+  /**
+     * Το καλάθι που ορίζει ο σύνδεσμος.
+     */
+  uuid: string
 }
 
 /**
@@ -11278,6 +11306,7 @@ export type StorePreferences = {
   readonly demoAccount: boolean
   readonly externalLinksNewTab: boolean
   readonly blogFaqFirstOpen: boolean
+  readonly checkoutReminders: boolean
 }
 
 /**
@@ -12987,6 +13016,20 @@ export type CartWritable = {
      * Χρήστης
      */
   user?: number | null
+}
+
+/**
+ * Response of ``POST /api/v1/cart/claim``.
+ */
+export type CartClaimWritable = {
+  /**
+     * Το καλάθι με το οποίο συνεχίζει ο πελάτης, το δικό του ή του συνδέσμου, όπως το επιστρέφει η λήψη καλαθιού. Κρατήστε το uuid του για το X-Cart-Id.
+     */
+  cart: CartWritable
+  /**
+     * Αν αυτό το αίτημα πρόσθεσε προϊόντα του συνδέσμου σε καλάθι του πελάτη που είχε ήδη προϊόντα: ένα νέο προϊόν ή περισσότερα τεμάχια κάποιου. False όταν το απόθεμα δεν άφηνε χώρο για περισσότερα.
+     */
+  merged: boolean
 }
 
 export type CartItemWritable = {
@@ -21505,6 +21548,35 @@ export type RequestCheckoutReminderResponses = {
 }
 
 export type RequestCheckoutReminderResponse = RequestCheckoutReminderResponses[keyof RequestCheckoutReminderResponses]
+
+export type ClaimCartData = {
+  body: CartClaimRequestRequest
+  headers?: {
+    /**
+         * Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+         */
+    'X-Cart-Id'?: string
+  }
+  path?: never
+  query?: never
+  url: '/api/v1/cart/claim'
+}
+
+export type ClaimCartErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type ClaimCartError = ClaimCartErrors[keyof ClaimCartErrors]
+
+export type ClaimCartResponses = {
+  200: CartClaim
+}
+
+export type ClaimCartResponse = ClaimCartResponses[keyof ClaimCartResponses]
 
 export type RemoveCartCouponData = {
   body?: never

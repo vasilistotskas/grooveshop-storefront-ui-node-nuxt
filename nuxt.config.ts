@@ -424,9 +424,10 @@ export default defineNuxtConfig({
     // The renderer, cached for a merchant's custom pages
     // (`CUSTOM_PAGE_ROUTES` in shared/constants/prerender.ts says why no
     // route rule can do it). Not scanned: it answers exactly these routes.
-    // The RSS feeds in every language of the build, as static routes: a
-    // `[locale]` param route loses to the `/en/blog/**` page rule, whose
-    // static `en` segment the router prefers (`shared/constants/feeds.ts`).
+    // The RSS feeds and the checkout reminder's link in every language of the
+    // build, each under its own prefix: a `[locale]` param route loses to the
+    // `/en/blog/**` page rule, whose static `en` segment the router prefers
+    // (`shared/constants/feeds.ts`).
     handlers: [
       ...CUSTOM_PAGE_ROUTES.map(route => ({
         route,
@@ -438,6 +439,12 @@ export default defineNuxtConfig({
         method: 'get' as const,
         lazy: true,
         handler: '~~/server/handlers/rss-feed',
+      })),
+      ...withLocalePrefixes('/cart/restore/:uuid').map(route => ({
+        route,
+        method: 'get' as const,
+        lazy: true,
+        handler: '~~/server/handlers/cart-restore',
       })),
     ],
     // Dev only (ignored in production builds): same-origin `/chat` is

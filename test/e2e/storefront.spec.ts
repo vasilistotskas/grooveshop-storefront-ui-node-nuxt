@@ -3,6 +3,7 @@ import { setupDevServer, startFakeDjango } from '../helpers/e2e'
 import { describeGiftCardProviders, giftCardProvidersUpstream } from './giftCardProviders'
 import { blogCommentsUpstream, describeBlogComments } from './blogComments'
 import { anonymousVisitorUpstream, describeAnonymousVisitor } from './anonymousVisitor'
+import { cartRestoreUpstream, describeCartRestore } from './cartRestore'
 import { describePageRenders, pageRenderUpstream } from './pageRenders'
 import { describeRequestId, requestIdUpstream } from './requestId'
 import { describeReferral, referralUpstream } from './referral'
@@ -37,6 +38,7 @@ describe('storefront on a real dev server', async () => {
     if (signupConsentUpstream(req, res, url)) return
     if (requestIdUpstream(req, res, url)) return
     if (referralUpstream(req, res, url)) return
+    if (cartRestoreUpstream(req, res, url)) return
     if (shippingOptionsUpstream(req, res, url)) return
     if (sitemapOutageUpstream(req, res, url)) return
     if (blogCommentsUpstream(req, res, url)) return
@@ -59,6 +61,7 @@ describe('storefront on a real dev server', async () => {
   describeSignupConsent()
   describeRequestId()
   describeReferral()
+  describeCartRestore()
   describeShippingOptionsCache()
   describeTenantLookups()
   describeSitemapOutage()

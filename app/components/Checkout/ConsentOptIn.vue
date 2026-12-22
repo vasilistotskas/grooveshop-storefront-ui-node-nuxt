@@ -1,28 +1,29 @@
 <script lang="ts" setup>
-import type { NewsletterConsent } from '~~/shared/i18n/newsletterConsent'
+import type { ConsentSentence } from '~~/shared/i18n/consentSentence'
 
 /**
- * The checkout's newsletter box, in every design: unticked until the
- * shopper ticks it, optional, and labelled with the store's consent
- * sentence (`useNewsletterOptIn`'s `consent`, the sentence Django keeps
- * as the proof), the way the sign-up form asks. The order is placed
- * whatever it says; the subscription is asked for once the order exists
- * (`useCheckoutSubmit`'s `onOrderCreated`).
+ * A consent box of the checkout, in every design: the newsletter's and the
+ * cart reminder's. Unticked until the shopper ticks it, optional, and
+ * labelled with the consent sentence Django keeps as the proof, its
+ * privacy-policy link opening apart from the checkout. The order is placed
+ * whatever it says.
  */
 defineProps<{
-  consent: NewsletterConsent
+  consent: ConsentSentence
+  /** The box's form name. */
+  name: string
 }>()
 
 const wanted = defineModel<boolean>({ required: true })
 
-const { t } = useStoreI18n('components/Checkout/NewsletterOptIn')
+const { t } = useStoreI18n('components/Checkout/ConsentOptIn')
 const localePath = useLocalePath()
 </script>
 
 <template>
   <UCheckbox
     v-model="wanted"
-    name="newsletter"
+    :name="name"
   >
     <template #label>
       {{ consent.before }}<ULink

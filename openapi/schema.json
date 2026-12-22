@@ -21916,7 +21916,7 @@
         "/api/v1/cart/checkout-reminder": {
             "post": {
                 "operationId": "requestCheckoutReminder",
-                "description": "Ο επισκέπτης σημείωσε το πλαίσιο marketing στην ολοκλήρωση αγοράς: αποθηκεύονται η διεύθυνση email και η συγκατάθεση, και αν δεν ακολουθήσει παραγγελία στέλνονται εκεί οι υπενθυμίσεις του καταστήματος. Στείλτε το όταν σημειωθεί το πλαίσιο με έγκυρη διεύθυνση, και ξανά όταν αλλάξει η διεύθυνση. Το ``consentText`` είναι η φράση που είδε ο επισκέπτης: τη συνθέτει ο διακομιστής του storefront, ποτέ ο browser. Η διεύθυνση διαγράφεται με την παραγγελία, μετά την τελευταία υπενθύμιση ή όταν λήξει ο χρόνος των υπενθυμίσεων. Απαντά 204 για κάθε διεύθυνση, και όταν δεν αποθηκεύεται τίποτα επειδή ο κάτοχός της έχει ζητήσει να μη λαμβάνει email, έλαβε υπενθύμιση τις τελευταίες 30 ημέρες ή το κατάστημα δεν στέλνει υπενθυμίσεις. Συνδεδεμένος πελάτης απορρίπτεται (``guest_cart_required``).",
+                "description": "Ο επισκέπτης σημείωσε το πλαίσιο marketing στην ολοκλήρωση αγοράς: αποθηκεύονται η διεύθυνση email και η συγκατάθεση, και αν δεν ακολουθήσει παραγγελία στέλνονται εκεί οι υπενθυμίσεις του καταστήματος. Στείλτε το όταν σημειωθεί το πλαίσιο με έγκυρη διεύθυνση, και ξανά όταν αλλάξει η διεύθυνση. Το ``consentText`` είναι η φράση που είδε ο επισκέπτης: τη συνθέτει ο διακομιστής του storefront, ποτέ ο browser. Η διεύθυνση διαγράφεται με την παραγγελία, μετά την τελευταία υπενθύμιση ή όταν λήξει ο χρόνος των υπενθυμίσεων. Απαντά 204 για κάθε διεύθυνση, και όταν δεν αποθηκεύεται επειδή ο κάτοχός της έχει ζητήσει να μη λαμβάνει email, έλαβε υπενθύμιση τις τελευταίες 30 ημέρες ή το κατάστημα δεν στέλνει υπενθυμίσεις. Συνδεδεμένος πελάτης απορρίπτεται (``guest_cart_required``).",
                 "summary": "Υπενθύμιση σε επισκέπτη για την ολοκλήρωση αγοράς που αφήνει",
                 "parameters": [
                     {
@@ -22117,6 +22117,128 @@
                     },
                     "204": {
                         "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/v1/cart/claim": {
+            "post": {
+                "operationId": "claimCart",
+                "description": "Για σύνδεσμο που ανοίγει το καλάθι ενός επισκέπτη: της υπενθύμισης αγοράς ή αυτόν που δίνει ο βοηθός αγορών. Στείλτε το καλάθι του συνδέσμου στο σώμα και το καλάθι του πελάτη, όταν έχει, στο X-Cart-Id όπως πάντα. Ο πελάτης που έχει προϊόντα κρατά το δικό του καλάθι: τα προϊόντα του συνδέσμου προστίθενται σε αυτό, όπως στη σύνδεση, και το καλάθι του συνδέσμου παύει να υπάρχει. Ένα προϊόν που έχουν και τα δύο καλάθια αθροίζεται και, όσο υπάρχει απόθεμα, φτάνει το πολύ το απόθεμα και τα τεμάχια των απλήρωτων παραγγελιών του πελάτη από αυτό το καλάθι· ένα που έχει μόνο το καλάθι του συνδέσμου μεταφέρεται ως έχει. Το κουπόνι του συνδέσμου μεταφέρεται όταν το καλάθι του πελάτη δεν έχει κάποιο που μπορεί να χρησιμοποιηθεί, και μόνο αν μπορεί αυτό. Ο επισκέπτης χωρίς προϊόντα συνεχίζει με το καλάθι του συνδέσμου. Ένας σύνδεσμος που το καλάθι του δεν υπάρχει πια (έγινε παραγγελία ή έχει ήδη προστεθεί) δεν προσθέτει τίποτα και επιστρέφει το καλάθι του πελάτη όσο έχει προϊόντα, αλλιώς 404 (``cart_not_found``).",
+                "summary": "Ανάληψη του καλαθιού επισκέπτη που ορίζει ένας σύνδεσμος",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Cart-Id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``."
+                    }
+                ],
+                "tags": [
+                    "Cart"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CartClaimRequestRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CartClaimRequestRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CartClaimRequestRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CartClaim"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -29139,7 +29261,7 @@
         "/api/v1/loyalty/referral": {
             "get": {
                 "operationId": "getLoyaltyReferral",
-                "description": "Ο κωδικός του συνδεδεμένου πελάτη, ο σύνδεσμος για κοινοποίηση και όσα έχει κερδίσει. 404 με κωδικό referral_off όσο το κατάστημα δεν επιβραβεύει τις συστάσεις.",
+                "description": "Ο κωδικός του συνδεδεμένου πελάτη, ο σύνδεσμος για κοινοποίηση και όσα έχει κερδίσει. 404 με κωδικό referral_off όσο το κατάστημα δεν δίνει πόντους στον φίλο που προσκλήθηκε.",
                 "summary": "Λήψη του κωδικού σύστασης του πελάτη",
                 "tags": [
                     "Loyalty"
@@ -70504,6 +70626,11 @@
                         "description": "Αυτόματες προσφορές στις οποίες λείπει ακριβώς μία ελάχιστη προϋπόθεση (ποσό, τεμάχια ή προϊόν-ανταμοιβή) — 'πρόσθεσε X ακόμα για να την ξεκλειδώσεις'",
                         "readOnly": true
                     },
+                    "checkoutReminderRequested": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "description": "Αν ένας επισκέπτης ζήτησε, για αυτό το καλάθι, να λάβει υπενθύμιση της αγοράς και δεν το ανακάλεσε. Δεν λέει αν θα σταλεί υπενθύμιση. Πάντα false για το καλάθι ενός λογαριασμού."
+                    },
                     "b2bPricing": {
                         "type": "object",
                         "nullable": true,
@@ -70554,6 +70681,7 @@
                     "appliedCoupons",
                     "appliedPromotions",
                     "b2bPricing",
+                    "checkoutReminderRequested",
                     "createdAt",
                     "currency",
                     "freeShippingProgress",
@@ -70592,6 +70720,42 @@
                 "required": [
                     "expiresIn",
                     "token"
+                ]
+            },
+            "CartClaim": {
+                "type": "object",
+                "description": "Response of ``POST /api/v1/cart/claim``.",
+                "properties": {
+                    "cart": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Cart"
+                            }
+                        ],
+                        "description": "Το καλάθι με το οποίο συνεχίζει ο πελάτης, το δικό του ή του συνδέσμου, όπως το επιστρέφει η λήψη καλαθιού. Κρατήστε το uuid του για το X-Cart-Id."
+                    },
+                    "merged": {
+                        "type": "boolean",
+                        "description": "Αν αυτό το αίτημα πρόσθεσε προϊόντα του συνδέσμου σε καλάθι του πελάτη που είχε ήδη προϊόντα: ένα νέο προϊόν ή περισσότερα τεμάχια κάποιου. False όταν το απόθεμα δεν άφηνε χώρο για περισσότερα."
+                    }
+                },
+                "required": [
+                    "cart",
+                    "merged"
+                ]
+            },
+            "CartClaimRequestRequest": {
+                "type": "object",
+                "description": "Request body for ``POST /api/v1/cart/claim``.",
+                "properties": {
+                    "uuid": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Το καλάθι που ορίζει ο σύνδεσμος."
+                    }
+                },
+                "required": [
+                    "uuid"
                 ]
             },
             "CartCoupon": {
@@ -89677,11 +89841,16 @@
                     "blogFaqFirstOpen": {
                         "type": "boolean",
                         "readOnly": true
+                    },
+                    "checkoutReminders": {
+                        "type": "boolean",
+                        "readOnly": true
                     }
                 },
                 "required": [
                     "blogFaqFirstOpen",
                     "cartDrawerSuggestions",
+                    "checkoutReminders",
                     "demoAccount",
                     "externalLinksNewTab",
                     "mobileBottomNav",
