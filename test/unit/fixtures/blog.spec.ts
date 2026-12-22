@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { zBlogAuthorDetail, zBlogCategory, zBlogCategoryDetail, zBlogComment, zBlogCommentDetail, zBlogPost, zBlogTag } from '~~/shared/openapi/zod.gen'
-import { makeBlogAuthor, makeBlogCategory, makeBlogCategoryDetail, makeBlogComment, makeBlogCommentDetail, makeBlogPost, makeBlogTag } from '~~/test/fixtures/blog'
+import { zBlogAuthorDetail, zBlogCategory, zBlogCategoryDetail, zBlogComment, zBlogCommentDetail, zBlogPost, zBlogPostDetail, zBlogTag } from '~~/shared/openapi/zod.gen'
+import { makeBlogAuthor, makeBlogCategory, makeBlogCategoryDetail, makeBlogComment, makeBlogCommentDetail, makeBlogPost, makeBlogPostDetail, makeBlogTag } from '~~/test/fixtures/blog'
 import { problems } from '~~/test/unit/fixtures/strictSchema'
 
 /**
@@ -69,6 +69,15 @@ describe('makeBlogPost', () => {
     expect(problems(zBlogPost, post)).toEqual([])
     expect(post).toMatchObject({ slug: 'post-7', translations: { el: { title: 'Άρθρο 7' } } })
     expect(post.uuid).not.toBe(makeBlogPost().uuid)
+  })
+})
+
+describe('makeBlogPostDetail', () => {
+  it('builds a default post with its body that parses through zBlogPostDetail', () => {
+    const post = makeBlogPostDetail({ id: 7 })
+
+    expect(problems(zBlogPostDetail, post)).toEqual([])
+    expect(post).toMatchObject({ slug: 'post-7', translations: { el: { title: 'Άρθρο 7', body: '<p>Κείμενο 7</p>' } } })
   })
 })
 

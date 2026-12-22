@@ -36,6 +36,11 @@ export function edgeCacheTenantTag(schemaName: string): string {
   return `${EDGE_CACHE_TAG}-${schemaName}`
 }
 
+/** The `Cache-Tag` of a store's response: both tags Django purges by. */
+export function edgeCacheTags(schemaName: string): string {
+  return `${EDGE_CACHE_TAG},${edgeCacheTenantTag(schemaName)}`
+}
+
 /**
  * The headers that let Cloudflare keep a store's response and Django purge
  * it: the edge directive, ``no-cache`` for browsers (they revalidate
@@ -47,7 +52,7 @@ export function edgeCacheHeaders(schemaName: string): Record<string, string> {
   return {
     'cache-control': 'no-cache',
     'cloudflare-cdn-cache-control': EDGE_CACHE_CONTROL,
-    'cache-tag': `${EDGE_CACHE_TAG},${edgeCacheTenantTag(schemaName)}`,
+    'cache-tag': edgeCacheTags(schemaName),
   }
 }
 

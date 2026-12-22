@@ -5,7 +5,7 @@ import { DEFAULT_LOCALE, LOCALE_FILES, LOCALE_PROPERTIES, SUPPORTED_LOCALES } fr
 import packageJson from './package.json' with { type: 'json' }
 import { CLIENT_CHUNK_BUDGET_BYTES, ROUTE_BOOT_CHUNK_NAME, SHARED_CHUNK_MAX_MODULE_BYTES, SHARED_CHUNK_MIN_ENTRIES, SHARED_CHUNK_NAME, isRouteBootModule, isStyleModuleId } from './shared/constants/clientChunks.ts'
 import { BUILDER_ICONS, builderIconBundleName } from './shared/builder/icons.ts'
-import { RSS_FEED_PATHS } from './shared/constants/feeds.ts'
+import { NEWS_SITEMAP_CACHE_SECONDS, NEWS_SITEMAP_PATH, RSS_FEED_PATHS } from './shared/constants/feeds.ts'
 import { REFERRAL_COOKIE } from './shared/constants/referral.ts'
 import { CACHED_PAGE_VARIES, CUSTOM_PAGE_ROUTES, PRERENDERED_ROUTES, SWR_ROUTE_PATTERN_RULES, SWR_ROUTE_RULES, withLocalePrefixes } from './shared/constants/prerender.ts'
 import { FONT_FAMILY_NAMES, FONT_STYLES, FONT_WEIGHTS } from './shared/theme/constants.ts'
@@ -249,6 +249,9 @@ export default defineNuxtConfig({
     // see `sitemap.cacheMaxAgeSeconds` below for why the module's own
     // cache is off.
     '/sitemap.xml': { swr: 60 * 60 * 24, cache: { varies: ['host', 'x-tenant-epoch'] } },
+    // The news sitemap, kept the same way but never served stale: an article
+    // leaves it two days after it was published, with no purge to say so.
+    [NEWS_SITEMAP_PATH]: { cache: { maxAge: NEWS_SITEMAP_CACHE_SECONDS, swr: false, varies: ['host', 'x-tenant-epoch'] } },
     // The blog feed sits under the `/blog/**` page-cache rule below, which
     // would wrap its handler in a second, stale-serving cache. Nitro takes
     // the most specific rule first (`getRouteRulesForPath`: defu over

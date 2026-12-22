@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import plugin from '~~/server/plugins/tenant-robots'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
-import { backend, createTestEvent, jsonResponse, runNitroPlugin } from '~~/test/helpers/nitro'
+import { backend, createRequestEvent, jsonResponse, runNitroPlugin } from '~~/test/helpers/nitro'
 import type { TestNitroApp, TestRequest } from '~~/test/helpers/nitro'
 
 const PLATFORM_POLICY
@@ -18,11 +18,13 @@ const DISALLOW_ALL = 'User-agent: *\nDisallow: /\n'
 
 let nitroApp: TestNitroApp
 
-async function robotsTxt(req: TestRequest) {
-  const ctx = { e: createTestEvent({ url: '/robots.txt', ...req }), robotsTxt: PLATFORM_POLICY }
+async function answer(req: TestRequest) {
+  const ctx = { e: createRequestEvent({ url: '/robots.txt', ...req }), robotsTxt: PLATFORM_POLICY }
   await nitroApp.hooks.callHook('robots:robots-txt', ctx)
-  return ctx.robotsTxt
+  return { robotsTxt: ctx.robotsTxt, headers: ctx.e.res.headers }
 }
+
+const robotsTxt = async (req: TestRequest) => (await answer(req)).robotsTxt
 
 describe('server/plugins/tenant-robots', () => {
   beforeEach(async () => {
@@ -34,6 +36,20 @@ describe('server/plugins/tenant-robots', () => {
 
     expect(await robotsTxt({ host: 'acme.example' }))
       .toBe('User-agent: *\nDisallow: /account\n\nSitemap: https://acme.example/sitemap.xml\n')
+  })
+
+  it('names the news sitemap too while the store has it on', async () => {
+    const config = validTenantConfig('acme.example')
+    backend.reply({ ...config, preferences: { ...config.preferences, newsSitemap: true } })
+
+    expect(await robotsTxt({ host: 'acme.example' }))
+      .toBe('User-agent: *\nDisallow: /account\n\nSitemap: https://acme.example/sitemap.xml\nSitemap: https://acme.example/news-sitemap.xml\n')
+  })
+
+  it('carries the store\'s purge tags, so a switch reaches the copy Cloudflare keeps', async () => {
+    backend.reply(validTenantConfig('acme.example', { schemaName: 'acme' }))
+
+    expect((await answer({ host: 'acme.example' })).headers.get('cache-tag')).toBe('storefront-html,storefront-html-acme')
   })
 
   it('strips the port before comparing against primaryDomain', async () => {

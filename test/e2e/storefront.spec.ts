@@ -4,6 +4,7 @@ import { describeGiftCardProviders, giftCardProvidersUpstream } from './giftCard
 import { blogCommentsUpstream, describeBlogComments } from './blogComments'
 import { anonymousVisitorUpstream, describeAnonymousVisitor } from './anonymousVisitor'
 import { cartRestoreUpstream, describeCartRestore } from './cartRestore'
+import { describeNewsSitemap, newsSitemapUpstream } from './newsSitemap'
 import { describePageRenders, pageRenderUpstream } from './pageRenders'
 import { describeRequestId, requestIdUpstream } from './requestId'
 import { describeReferral, referralUpstream } from './referral'
@@ -41,6 +42,7 @@ describe('storefront on a real dev server', async () => {
     if (cartRestoreUpstream(req, res, url)) return
     if (shippingOptionsUpstream(req, res, url)) return
     if (sitemapOutageUpstream(req, res, url)) return
+    if (newsSitemapUpstream(req, res, url)) return
     if (blogCommentsUpstream(req, res, url)) return
     if (giftCardProvidersUpstream(req, res, url)) return
     if (sharePreviewUpstream(req, res, url)) return
@@ -65,6 +67,7 @@ describe('storefront on a real dev server', async () => {
   describeShippingOptionsCache()
   describeTenantLookups()
   describeSitemapOutage()
+  describeNewsSitemap()
   describeBlogComments()
   describeGiftCardProviders()
   describeSharePreview()

@@ -12,7 +12,10 @@ import { defineNitroPlugin } from 'nitropack/runtime'
  *
  * - Resolved tenant on its primary domain: keep the platform bot
  *   policy (the 25-bot groups in nuxt.config.ts) and point the
- *   Sitemap line at the tenant's own origin.
+ *   Sitemap line at the tenant's own origin, with a second one for its
+ *   news sitemap while the store has it on. Cloudflare keeps the file for
+ *   hours (the module's `Cache-Control`), so it carries the store's
+ *   Cache-Tag: the purge that follows a store's switch reaches it.
  * - Alias domain / unknown host / failed resolution: full disallow —
  *   staging and alias hosts must not be indexed as duplicate content.
  */
@@ -34,11 +37,14 @@ export default defineNitroPlugin((nitroApp) => {
       return
     }
 
-    // Rewrite every Sitemap line onto the tenant's own origin.
+    // Rewrite the Sitemap line onto the tenant's own origin.
     const siteUrl = `https://${primaryDomain || requestTenantHost(event)}`
+    const sitemaps = ['/sitemap.xml']
+    if (storePreferenceOn(result.config, 'newsSitemap')) sitemaps.push(NEWS_SITEMAP_PATH)
     ctx.robotsTxt = ctx.robotsTxt.replace(
-      /^Sitemap:.*$/gm,
-      `Sitemap: ${siteUrl}/sitemap.xml`,
+      /^Sitemap:.*$/m,
+      sitemaps.map(path => `Sitemap: ${siteUrl}${path}`).join('\n'),
     )
+    event.res.headers.set('cache-tag', edgeCacheTags(result.config.schemaName))
   })
 })
