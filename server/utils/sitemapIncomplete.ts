@@ -9,18 +9,20 @@ import type { RequestEvent } from 'nuxt/server'
 export const SITEMAP_RETRY_AFTER_SECONDS = 300
 
 /**
- * Mark the `/sitemap.xml` response as built from a read that failed: a
- * missing list of posts or products (`storeSitemapUrls`), or a gate that
- * could not say which legal and brand pages the store has
- * (`server/plugins/sitemap-tenant-gate.ts`).
+ * Mark a sitemap's response as built from a read that failed: a missing
+ * list of posts or products (`storeSitemapUrls`), a gate that could not
+ * say which legal and brand pages the store has
+ * (`server/plugins/sitemap-tenant-gate.ts`), or the articles of the news
+ * sitemap (`server/routes/news-sitemap.xml.ts`).
  *
  * Such a sitemap must reach no cache. The `/sitemap.xml` route rule keeps
  * a response for a day, and Nitro keeps only one below 400, so the
- * response answers 503 with a `Retry-After`: the route rule keeps the
- * last good sitemap it holds (and serves it while it refreshes), the
- * edge and the browser keep nothing (`server/plugins/edge-cache.ts`
- * marks an error `private, no-store`), and a crawler comes back later
- * rather than reading the store's pages as gone.
+ * response answers 503 with a `Retry-After`: that rule keeps the last
+ * good sitemap it holds and serves it while it refreshes (the news
+ * sitemap's rule serves nothing stale), the edge and the browser keep
+ * nothing (`server/plugins/edge-cache.ts` marks an error `private,
+ * no-store`), and a crawler comes back later rather than reading the
+ * store's pages as gone.
  */
 export function markSitemapIncomplete(event: RequestEvent): void {
   setResponseStatus(event, 503)

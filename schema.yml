@@ -49423,7 +49423,7 @@ components:
           maxLength: 14
         mpn:
           type: string
-          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
           maxLength: 70
         category:
           type: integer
@@ -50439,7 +50439,7 @@ components:
         mpn:
           type: string
           readOnly: true
-          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
         category:
           type: integer
           readOnly: true
@@ -51444,7 +51444,7 @@ components:
         mpn:
           type: string
           readOnly: true
-          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
         category:
           type: integer
           readOnly: true
@@ -51706,7 +51706,7 @@ components:
         mpn:
           type: string
           readOnly: true
-          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
         category:
           type: integer
           readOnly: true
@@ -52042,7 +52042,8 @@ components:
       type: object
       description: |-
         A product as the catalogue feed (``/product/feed``) publishes it:
-        ``ProductSerializer`` plus the Google Merchant ``product_highlight``
+        ``ProductSerializer`` plus the identifier declaration and
+        Google Merchant ``product_highlight``
         list. Only the feed prefetches the highlights
         (``ProductQuerySet.for_feed``), so only the feed renders them.
       properties:
@@ -52094,7 +52095,7 @@ components:
         mpn:
           type: string
           readOnly: true
-          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
         category:
           type: integer
           readOnly: true
@@ -52267,6 +52268,9 @@ components:
           items:
             type: string
           readOnly: true
+        hasNoIdentifiers:
+          type: boolean
+          readOnly: true
       required:
         - active
         - announcedDiscountPercent
@@ -52278,6 +52282,7 @@ components:
         - effectivePrice
         - finalPrice
         - gtin
+        - hasNoIdentifiers
         - highlights
         - id
         - imagePaths
@@ -52972,7 +52977,7 @@ components:
         mpn:
           type: string
           readOnly: true
-          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
         category:
           type: integer
           readOnly: true
@@ -53632,7 +53637,7 @@ components:
           maxLength: 14
         mpn:
           type: string
-          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Δεν είναι ο κωδικός SKU σας. Αφήστε το κενό αν το προϊόν δεν έχει.
+          description: Ο κωδικός εξαρτήματος του κατασκευαστή (MPN), όπως τον τυπώνει ο κατασκευαστής. Χρησιμοποιήστε τον για προϊόν χωρίς barcode. Ο δικός σας κωδικός προϊόντος (SKU) δεν είναι MPN, εκτός αν κατασκευάζετε εσείς το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
           maxLength: 70
         category:
           type: integer
@@ -56730,6 +56735,9 @@ components:
         blogFaqFirstOpen:
           type: boolean
           readOnly: true
+        newsSitemap:
+          type: boolean
+          readOnly: true
         checkoutReminders:
           type: boolean
           readOnly: true
@@ -56740,6 +56748,7 @@ components:
         - demoAccount
         - externalLinksNewTab
         - mobileBottomNav
+        - newsSitemap
         - productAssurances
         - recentlyViewed
         - stickyAddToCart

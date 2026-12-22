@@ -47,12 +47,12 @@ describe('cached page routes', () => {
 
   it('vary every page cache on the epoch, beside the store and the device class', () => {
     expect(CACHED_PAGE_VARIES).toEqual(['host', 'x-device-class', 'x-tenant-epoch'])
-    // nuxt.config.ts: the pages (three rule groups) and the sitemap; the
-    // custom pages' own cached renderer.
+    // nuxt.config.ts: the pages (three rule groups), the sitemap and the
+    // news sitemap; the custom pages' own cached renderer.
     const config = variesIn('nuxt.config.ts')
     const customPages = variesIn('server/handlers/custom-page.ts')
 
-    expect(config).toHaveLength(4)
+    expect(config).toHaveLength(5)
     expect(customPages).toEqual(['CACHED_PAGE_VARIES'])
     for (const use of config) {
       expect(use === 'CACHED_PAGE_VARIES' || use.includes('x-tenant-epoch'), use).toBe(true)

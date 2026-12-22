@@ -101,6 +101,7 @@ export function validTenantConfig(
       demoAccount: false,
       externalLinksNewTab: false,
       blogFaqFirstOpen: false,
+      newsSitemap: false,
       checkoutReminders: false,
     },
     // Spread last so a caller can turn on the flags its own scenario

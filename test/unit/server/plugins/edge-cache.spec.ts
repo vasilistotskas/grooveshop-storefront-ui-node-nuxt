@@ -116,6 +116,23 @@ describe('server/plugins/edge-cache', () => {
     })
   })
 
+  // Nitro's own five minutes are the whole time it may be kept.
+  it.each<[string, Respond]>([
+    ['as Nitro stamps it', { headers: { 'content-type': 'application/xml; charset=UTF-8', 'cache-control': 'max-age=300' } }],
+    ['on the 304 h3 sends itself', { status: 304, headers: { 'cache-control': 'public, max-age=300, s-maxage=300' } }],
+  ])('leaves the news sitemap to Nitro alone, %s', async (_label, options) => {
+    expect(await respond('/news-sitemap.xml?from=google', options)).toEqual({
+      'cache-control': 'no-cache',
+      'cloudflare-cdn-cache-control': 'no-store',
+      'cache-tag': undefined,
+    })
+  })
+
+  it('marks a news sitemap that failed private, like any error', async () => {
+    expect((await respond('/news-sitemap.xml', { status: 503, headers: { 'content-type': 'text/plain', 'cache-control': 'max-age=300' } }))['cache-control'])
+      .toBe('private, no-store')
+  })
+
   it.each<[string, string, Respond]>([
     ['a redirect', '/home', { status: 301, headers: { 'content-type': 'text/html', 'cache-control': 'max-age=3600' } }],
     ['an API response', '/api/products', { headers: { 'content-type': 'application/json', 'cache-control': NITRO_SWR } }],

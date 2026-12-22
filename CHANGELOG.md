@@ -1,3 +1,9 @@
+# [3.401.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.400.1...v3.401.0) (2026-12-22)
+
+### Features
+
+* **blog:** a Google News sitemap for stores that publish news ([#741](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/741)) ([80e9781](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/80e9781cb2dfc59aea400374595972b6ecf3c7a8)), closes [vasilistotskas/grooveshop-django-api#1208](https://github.com/vasilistotskas/grooveshop-django-api/issues/1208)
+
 ## [3.400.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.400.0...v3.400.1) (2026-12-22)
 
 ### Bug Fixes

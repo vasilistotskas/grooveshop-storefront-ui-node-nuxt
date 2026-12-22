@@ -48,8 +48,8 @@ Live demo store: <https://demo.grooveshop.space>
 - **i18n**: Greek (default) and English routes are built for every store;
   which ones a store serves is per tenant (`Tenant.available_locales`), and
   store owners can edit the storefront's texts.
-- **SEO**: per-store sitemap, Schema.org, canonical URLs, RSS feed and web
-  app manifest.
+- **SEO**: per-store sitemap, a Google News sitemap for stores that switch it
+  on, Schema.org, canonical URLs, RSS feed and web app manifest.
 - **GDPR cookie consent** gating analytics and marketing pixels (Google
   Analytics, Meta, TikTok), all configured per store.
 - **Dark mode** following the system preference.
@@ -123,7 +123,8 @@ app/        Vue app: pages (thin shells), components (Storefront/ bodies,
             variants/<store>/ designs), blocks/ (page builder catalogue),
             composables, stores, plugins, middleware, layouts
 server/     Nitro: /api proxy routes to Django, middleware (tenant, locale,
-            CSP), OAuth and checkout return routes, RSS, manifest
+            CSP), OAuth and checkout return routes, RSS, news
+            sitemap, manifest
 shared/     Auto-imported in app and server: types, Zod schemas, utils,
             generated OpenAPI code
 modules/    Local Nuxt modules (cookie consent, builder blocks, text

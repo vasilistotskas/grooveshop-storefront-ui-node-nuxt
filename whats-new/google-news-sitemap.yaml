@@ -1,0 +1,11 @@
+kind: new
+area: settings
+audience: admin
+feature: blog
+guide: /admin/settings/store-settings
+el:
+  title: Sitemap για το Google News
+  body: Ο νέος διακόπτης NEWS_SITEMAP_ENABLED στις Ρυθμίσεις καταστήματος δίνει στην Google ένα ξεχωριστό sitemap με τα άρθρα Blog των δύο τελευταίων ημερών, στη διεύθυνση /news-sitemap.xml. Είναι απενεργοποιημένος από προεπιλογή και αξίζει μόνο αν γράφετε συχνά νέα.
+en:
+  title: A sitemap for Google News
+  body: A new switch in Store Settings, NEWS_SITEMAP_ENABLED, gives Google a separate sitemap of the Blog posts of the last two days, at /news-sitemap.xml. It is off by default and is worth turning on only if you post news often.
