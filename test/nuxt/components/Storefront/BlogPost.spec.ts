@@ -236,10 +236,7 @@ describe.each([
     })
   })
 
-  it.each([
-    ['the store\'s choice', 'entropy', 'entropy'],
-    ['attention for a store that chose nothing', undefined, 'attention'],
-  ] as const)('draws every cut at %s', async (_case, chosen, written) => {
+  it.each(['attention', 'center'] as const)('draws every cut at %s', async (chosen) => {
     setTenant({ blogEnabled: true, blogCoverCropPosition: chosen })
 
     const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
@@ -248,7 +245,7 @@ describe.each([
     // Every rendition URL of a post cover in the drawing, its own and a
     // related post's: `src` and `srcset`.
     const cuts = wrapper.html().match(/(spring|related)\.png\/\d+\/\d+\/cover\/[a-z]+\//g) ?? []
-    expect(new Set(cuts.map(cut => cut.split('/').at(-2)))).toEqual(new Set([written]))
+    expect(new Set(cuts.map(cut => cut.split('/').at(-2)))).toEqual(new Set([chosen]))
     expect(new Set(cuts.map(cut => cut.split('.')[0]))).toContain('spring')
     wrapper.unmount()
   })

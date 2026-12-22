@@ -67087,11 +67087,11 @@
             "BlogCoverCropPositionEnum": {
                 "enum": [
                     "attention",
-                    "centre",
+                    "center",
                     "entropy"
                 ],
                 "type": "string",
-                "description": "* `attention` - attention\n* `centre` - centre\n* `entropy` - entropy"
+                "description": "* `attention` - attention\n* `center` - center\n* `entropy` - entropy"
             },
             "BlogLikeResponse": {
                 "type": "object",
@@ -89993,7 +89993,12 @@
                         "readOnly": true
                     },
                     "blogCoverCropPosition": {
-                        "$ref": "#/components/schemas/BlogCoverCropPositionEnum"
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/BlogCoverCropPositionEnum"
+                            }
+                        ],
+                        "readOnly": true
                     },
                     "loyaltyEnabled": {
                         "type": "boolean",
@@ -90144,6 +90149,7 @@
                     "apiDomain",
                     "assetsDomain",
                     "b2bEnabled",
+                    "blogCoverCropPosition",
                     "blogEnabled",
                     "defaultCurrency",
                     "defaultLocale",

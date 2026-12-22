@@ -50,9 +50,9 @@ const NO_PAGE_MACROS = {
 
 /**
  * A blog cover is cropped where the store chose, in every design, so no
- * renderer names a position of its own. `attention` is only the default
- * (`shared/utils/blogCoverPosition.ts`), and a literal of it in the app is a
- * cover the store setting does not reach. Set twice: `no-restricted-syntax`
+ * renderer names a position of its own. `attention` is only the setting's
+ * default, and a literal of it in the app is a cover the setting does not
+ * reach. Set twice: `no-restricted-syntax`
  * sees scripts, `vue/no-restricted-syntax` templates.
  */
 const BLOG_COVER_POSITION = {

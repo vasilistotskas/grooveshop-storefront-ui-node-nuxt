@@ -275,8 +275,8 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
   })
 
   it('makes the cover the primary image of the page and draws the trail it shows as a BreadcrumbList', async () => {
-    // The store's own crop position, which the media service spells `center`.
-    setTenant({ blogEnabled: true, availableLocales: ['el', 'en'], blogCoverCropPosition: 'centre' })
+    // The store's own crop position, not the default.
+    setTenant({ blogEnabled: true, availableLocales: ['el', 'en'], blogCoverCropPosition: 'center' })
     // An earlier test's category is still cached under its key.
     clearNuxtData(['blogCategory-2'])
     api.routes({

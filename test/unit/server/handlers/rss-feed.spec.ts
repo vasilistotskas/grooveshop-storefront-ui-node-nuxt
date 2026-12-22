@@ -114,7 +114,7 @@ describe('GET /rss.xml', () => {
   it('crops a post\'s cover where the store chose, and leaves a product\'s picture as it was', async () => {
     djangoServesTheCatalogue()
 
-    const xml: string = (await feed({ blogCoverCropPosition: 'centre' })).body
+    const xml: string = (await feed({ blogCoverCropPosition: 'center' })).body
 
     const host = 'https://assets.shop.test/media_stream-image'
     expect(xml).toContain(`<enclosure url="${host}/${post.mainImagePath}/472/311/cover/center/transparent/0/100.webp"`)

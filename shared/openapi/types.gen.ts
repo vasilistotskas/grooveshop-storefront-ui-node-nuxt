@@ -1327,10 +1327,10 @@ export type BlogCommentWriteRequest = {
 
 /**
  * * `attention` - attention
- * * `centre` - centre
+ * * `center` - center
  * * `entropy` - entropy
  */
-export type BlogCoverCropPositionEnum = 'attention' | 'centre' | 'entropy'
+export type BlogCoverCropPositionEnum = 'attention' | 'center' | 'entropy'
 
 export type BlogLikeResponse = {
   /**
@@ -11633,7 +11633,7 @@ export type TenantConfig = {
   readonly staticDomain: string
   features: StoreFeatures
   preferences: StorePreferences
-  blogCoverCropPosition?: BlogCoverCropPositionEnum
+  blogCoverCropPosition: BlogCoverCropPositionEnum
   readonly loyaltyEnabled: boolean
   readonly blogEnabled: boolean
   readonly promotionsEnabled: boolean
@@ -15343,7 +15343,6 @@ export type TenantConfigWritable = {
   pinterestDomainVerify?: string
   availableLocales?: Array<string>
   shippingCarriers?: Array<unknown>
-  blogCoverCropPosition?: BlogCoverCropPositionEnum
   recommendationsEnabled?: boolean
   codeResendCooldownSeconds?: number
   openaiPixelId?: string

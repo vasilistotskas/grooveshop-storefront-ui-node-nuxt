@@ -110,8 +110,8 @@ interface RssFeedSource {
   apiBaseUrl: string
   mediaStreamPath: string
   currency: string
-  /** Where the store's blog covers are cropped (`blogCoverPosition`). */
-  coverPosition: string
+  /** Where the store's blog covers are cropped. */
+  coverPosition: TenantConfig['blogCoverCropPosition']
   logoImageUrl: string | undefined
   withProducts: boolean
 }
@@ -234,7 +234,7 @@ export async function respondWithRssFeed(
       // useMediaStreamBaseUrl() on the client.
       mediaStreamPath: mediaStreamBaseUrl(tenant?.assetsDomain, config.mediaStreamPath as string | undefined),
       currency: tenant?.defaultCurrency ?? 'EUR',
-      coverPosition: blogCoverPosition(tenant),
+      coverPosition: tenant.blogCoverCropPosition,
       logoImageUrl,
       withProducts: kind === 'store' && eventStoreFeature(event, 'catalogue'),
     })
@@ -262,7 +262,7 @@ async function processBlogPosts(
   apiBaseUrl: string,
   mediaStreamPath: string,
   tenantKey: string,
-  coverPosition: string,
+  coverPosition: TenantConfig['blogCoverCropPosition'],
 ): Promise<RSS.ItemOptions[]> {
   const items: RSS.ItemOptions[] = []
 

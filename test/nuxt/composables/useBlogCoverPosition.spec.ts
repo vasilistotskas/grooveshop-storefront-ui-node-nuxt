@@ -15,7 +15,6 @@ import WebsideFavourites from '~/components/variants/webside/Blog/Post/Favourite
 import BlogPostsFeature from '~/components/PageSection/BlogPostsFeature.vue'
 import FyteiaBlogPosts from '~/components/PageSection/variants/ekfyseosfyteias/BlogPosts.vue'
 import FyteiaBlogIndex from '~/components/variants/ekfyseosfyteias/Storefront/BlogIndex.vue'
-import type { TenantConfig } from '~~/shared/openapi/types.gen'
 import { makeBlogCategory, makeBlogPost } from '~~/test/fixtures/blog'
 import { setTenant } from '~~/test/helpers/tenant'
 
@@ -76,19 +75,15 @@ beforeEach(() => {
   })
 })
 
-describe.each([
-  ['the store\'s choice', 'entropy', 'entropy'],
-  ['a centre crop, as the media service spells it', 'centre', 'center'],
-  ['attention for a store that chose nothing', undefined, 'attention'],
-] as const)('blog cover crop: %s', (_case, chosen, written) => {
+describe.each(['attention', 'center', 'entropy'] as const)('blog cover crop: %s', (chosen) => {
   beforeEach(() => {
-    setTenant({ blogCoverCropPosition: chosen } as Partial<TenantConfig>)
+    setTenant({ blogCoverCropPosition: chosen })
   })
 
   it.each(renderers)('%s', async (_name, component, props, covers) => {
     const wrapper = await mountSuspended(component, { route: false, props, global: { stubs: { ImgWithFallback: true, ButtonBlogPostLike: true, WebsideButtonBlogPostLike: true } } })
     await flushPromises()
 
-    expect(positionsOf(wrapper)).toEqual(Array.from({ length: covers }, () => written))
+    expect(positionsOf(wrapper)).toEqual(Array.from({ length: covers }, () => chosen))
   })
 })
