@@ -28,9 +28,10 @@ describe('GET /api/countries', () => {
   it('passes a paginated page through', async () => {
     backend.reply({ count: 1, results: [greece] })
 
-    const response = await callRoute(handler, { route, url: `${route}?pageSize=50` })
+    const response = await callRoute(handler, { route, url: `${route}?shippable=true` })
 
     expect(response.body).toEqual({ count: 1, results: [greece] })
+    expect(backend.lastRequest.query).toMatchObject({ pageSize: '100' })
   })
 
   it('answers 422 when the unpaginated list drifts from the contract', async () => {
