@@ -36,9 +36,12 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   const checkoutReminder = useCheckoutReminderStore()
 
   // Django forgets a guest's checkout reminder with the order it becomes,
-  // so the tick goes too; what else follows the order is the page's.
+  // so the tick goes too; what else follows the order is the page's. The cart
+  // of an order still to be paid online stays, and a request on its way may
+  // reach it yet.
   function afterOrderCreated(order: OrderDetail) {
-    checkoutReminder.reset()
+    if (awaitsOnlinePayment.value) void checkoutReminder.resetOnceSettled()
+    else checkoutReminder.reset()
     void onOrderCreated(order)
   }
 

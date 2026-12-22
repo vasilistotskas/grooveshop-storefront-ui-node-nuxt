@@ -181,6 +181,7 @@ watch(() => props.serverErrors, applyServerErrors)
           <CheckoutReminderOptIn
             ref="reminder"
             :email="formState.email"
+            :new-tick-text="t('reminder_new_tick')"
           />
 
           <!-- The country the order goes to: it sets the delivery
@@ -224,4 +225,5 @@ watch(() => props.serverErrors, applyServerErrors)
 el:
   personal_information: Προσωπικά Στοιχεία
   recipient: Στοιχεία Παραλήπτη
+  reminder_new_tick: Για υπενθύμιση στη νέα διεύθυνση, τσεκάρετε ξανά το κουτί.
 </i18n>

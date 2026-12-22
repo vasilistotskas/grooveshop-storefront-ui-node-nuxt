@@ -8,10 +8,15 @@ import { checkoutReminderConsent } from '~~/shared/i18n/checkoutReminderConsent'
  * reload too, until they take it back; optional, and there only while the
  * store sends reminders. An account is reminded by its own purchases and
  * newsletter subscription, so a signed-in shopper is never asked.
+ *
+ * The consent is for one address: a change of it unticks the box, and a line
+ * under it says that the new one needs a tick of its own.
  */
 const props = defineProps<{
   /** The email field's value. */
   email: string
+  /** The line that asks for a new tick, in the design's own voice. */
+  newTickText: string
 }>()
 
 const { t, locale } = useStoreI18n('components/Checkout/ReminderOptIn')
@@ -28,10 +33,23 @@ function report(failure: CheckoutReminderFailure | null) {
   notify('checkout:reminder', failure.error, { title: t(`failed.${failure.kind}`) })
 }
 
+// Pressing the box leaves the email field first, and a change of the address
+// unticks the box before the click lands. The click is for the box as it was
+// pressed: on a ticked one it asks to untick, never for a new consent.
+let pressedTicked = false
+function onPress() {
+  pressedTicked = store.ticked
+}
+// A key acts on the box as it stands, whatever press never became a click.
+function onKey() {
+  pressedTicked = false
+}
+
 const wanted = computed({
   get: () => store.ticked,
   set: (value: boolean) => {
-    void store.setTicked(value, props.email).then(report)
+    void store.setTicked(value && !pressedTicked, props.email).then(report)
+    pressedTicked = false
   },
 })
 
@@ -44,12 +62,24 @@ defineExpose({
 </script>
 
 <template>
-  <CheckoutConsentOptIn
+  <div
     v-if="!loggedIn && reminders"
-    v-model="wanted"
-    name="checkoutReminder"
-    :consent="consent"
-  />
+    @pointerdown.capture="onPress"
+    @keydown.capture="onKey"
+  >
+    <CheckoutConsentOptIn
+      v-model="wanted"
+      name="checkoutReminder"
+      :consent="consent"
+    />
+    <p
+      role="status"
+      class="text-sm text-toned"
+      :class="{ 'mt-1.5': store.needsNewTick }"
+    >
+      {{ store.needsNewTick ? newTickText : '' }}
+    </p>
+  </div>
 </template>
 
 <i18n lang="yaml">
