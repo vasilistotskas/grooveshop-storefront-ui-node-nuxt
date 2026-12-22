@@ -6,8 +6,8 @@ import { checkoutReminderConsent } from '~~/shared/i18n/checkoutReminderConsent'
  * guest's consent to be written to about the cart if no order follows.
  * Unticked until the shopper ticks it, and from then on ticked, after a
  * reload too, until they take it back; optional, and there only while the
- * store sends reminders. An account is reminded by its own purchases and
- * newsletter subscription, so a signed-in shopper is never asked.
+ * store sends reminders. An account is reminded only once it completed a
+ * purchase, whatever it subscribes to, so a signed-in shopper is never asked.
  *
  * The consent is for one address: a change of it unticks the box, and a line
  * under it says that the new one needs a tick of its own.
