@@ -1,3 +1,9 @@
+# [3.398.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.397.0...v3.398.0) (2026-12-22)
+
+### Features
+
+* **blog:** crop blog covers where the store chose ([#733](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/733)) ([229276e](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/229276e8f85dacb4484295172519a0751f2ae4f0))
+
 # [3.397.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.396.4...v3.397.0) (2026-12-21)
 
 ### Features
