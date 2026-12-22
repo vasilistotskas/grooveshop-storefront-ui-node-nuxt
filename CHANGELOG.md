@@ -1,3 +1,9 @@
+# [3.400.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.399.2...v3.400.0) (2026-12-22)
+
+### Features
+
+* **checkout:** a guest can ask to be reminded of the cart ([#734](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/734)) ([b84c8e9](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/b84c8e9db88b6320495db4af6f0259ed511f831b)), closes [vasilistotskas/grooveshop-django-api#1082](https://github.com/vasilistotskas/grooveshop-django-api/issues/1082) [vasilistotskas/grooveshop-django-api#1092](https://github.com/vasilistotskas/grooveshop-django-api/issues/1092)
+
 ## [3.399.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.399.1...v3.399.2) (2026-12-22)
 
 ### Bug Fixes
