@@ -7,7 +7,7 @@ import { makePendingFlowResponse } from '~~/test/fixtures/allauth'
 
 /**
  * POST /api/_allauth/app/v1/auth/signup: the proxy tells Django about the
- * visitor's ad consent (`signupConsentHeaders`), so the server's
+ * visitor's ad consent (`adConsentHeaders`), so the server's
  * CompleteRegistration is sent only for a visitor who allowed advertising
  * in a decision the banner still counts (`ncc_c` names every category).
  * Email verification is mandatory, so a created account answers 401 with

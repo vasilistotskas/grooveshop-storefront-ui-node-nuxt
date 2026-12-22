@@ -221,7 +221,7 @@ el:
   groups:
     necessary:
       label: Απαραίτητα
-      description: Καλάθι, ολοκλήρωση αγοράς και σύνδεση.
+      description: Καλάθι, ολοκλήρωση αγοράς και σύνδεση. Αν ήρθες με πρόσκληση φίλου, την κρατάμε έως 30 ημέρες.
     functionality:
       label: Λειτουργικότητα
       description: Θυμούνται τη γλώσσα και τις προτιμήσεις σου.
@@ -246,7 +246,7 @@ en:
   groups:
     necessary:
       label: Necessary
-      description: Cart, checkout and sign-in.
+      description: Cart, checkout and sign-in. If you came with a friend's invitation, we keep it for up to 30 days.
     functionality:
       label: Functionality
       description: Remember your language and preferences.

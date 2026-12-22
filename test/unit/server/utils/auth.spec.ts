@@ -287,6 +287,25 @@ describe('processAllAuthSession', () => {
     expect(testSession.data.user).toMatchObject({ id: 7 })
   })
 
+  it('drops a friend\'s invitation once somebody is signed in: it has no further use', async () => {
+    testSession.set({ secure: { sessionToken: 'session-1' } })
+    backend.reply(userDetails())
+    const event = createRequestEvent({ headers: { cookie: 'referral-code=AB12CD34EF' } })
+
+    await processAllAuthSession(event, loginResponse({ is_authenticated: true }))
+
+    expect(event.res.headers.getSetCookie().filter(cookie => cookie.startsWith('referral-code=')))
+      .toEqual([expect.stringContaining('Max-Age=0')])
+  })
+
+  it('keeps the invitation of a visitor who is not signed in yet', async () => {
+    const event = createRequestEvent({ headers: { cookie: 'referral-code=AB12CD34EF' } })
+
+    await processAllAuthSession(event, loginResponse({ is_authenticated: false }))
+
+    expect(event.res.headers.getSetCookie().filter(cookie => cookie.startsWith('referral-code='))).toEqual([])
+  })
+
   it('does not load a user for an unauthenticated response', async () => {
     await inRequest(event => processAllAuthSession(event, loginResponse({ is_authenticated: false, session_token: 's' })))
 

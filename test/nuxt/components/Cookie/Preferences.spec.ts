@@ -172,6 +172,16 @@ describe('Cookie/Preferences', () => {
     expect(dialog).not.toContain('Ανώνυμα')
   })
 
+  // The invitation is a necessary cookie nobody is asked about, so the group
+  // says what it is and how long it stays.
+  it('names a friend\'s invitation and how long it is kept under the necessary cookies', async () => {
+    const wrapper = await open()
+
+    const description = own(wrapper, 'groups.necessary.description')
+    expect(description).toBe(`Καλάθι, ολοκλήρωση αγοράς και σύνδεση. Αν ήρθες με πρόσκληση φίλου, την κρατάμε έως ${REFERRAL_COOKIE_MAX_AGE / 86_400} ημέρες.`)
+    expect(groupRow(wrapper, 'necessary').textContent).toContain(description)
+  })
+
   // HDPA 1/2020 §Γ7: no answer is drawn heavier than another.
   it('draws "reject all" and "accept all" with the same colour, variant and size', async () => {
     const wrapper = await open()

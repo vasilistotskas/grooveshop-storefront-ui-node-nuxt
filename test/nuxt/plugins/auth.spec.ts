@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { ref } from 'vue'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { defineComponent, h, ref } from 'vue'
 import authPlugin from '~/plugins/auth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { setAnalyticsConsent } from '~~/test/helpers/consent'
@@ -270,6 +270,7 @@ describe('auth plugin', () => {
     it('forgets the loyalty balance and history, which were the signed-out shopper\'s', async () => {
       useNuxtData('loyalty-summary').data.value = { pointsBalance: 120 }
       useNuxtData('loyalty-transactions').data.value = { count: 1, results: [] }
+      useNuxtData('loyalty-referral').data.value = { code: 'AB12CD34EF' }
       const change = await install()
       await change(SIGNED_IN)
 
@@ -277,6 +278,7 @@ describe('auth plugin', () => {
 
       expect(useNuxtData('loyalty-summary').data.value).toBeUndefined()
       expect(useNuxtData('loyalty-transactions').data.value).toBeUndefined()
+      expect(useNuxtData('loyalty-referral').data.value).toBeUndefined()
     })
 
     it('tells the visitor when the server ended the session', async () => {
@@ -328,6 +330,23 @@ describe('auth plugin', () => {
       await nextTick()
 
       expect(useUserStore().favouriteProductIds).toEqual({})
+    })
+
+    it('reads the data on the page again for the new shopper', async () => {
+      sessionUser.value = { id: 7 }
+      // A reader of one of the account's keys, as the loyalty page has.
+      const Reader = defineComponent({
+        async setup() {
+          const { data } = await useAsyncData('loyalty-referral', () => Promise.resolve(`code of ${sessionUser.value?.id}`))
+          return () => h('p', data.value)
+        },
+      })
+      const page = await mountSuspended(Reader, { route: false })
+      await install()
+
+      sessionUser.value = { id: 8 }
+
+      await vi.waitFor(() => expect(page.text()).toBe('code of 8'))
     })
 
     it.each([

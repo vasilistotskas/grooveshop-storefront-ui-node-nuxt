@@ -13,12 +13,12 @@ describe('isTrackingParam', () => {
     expect(isTrackingParam(name)).toBe(true)
   })
 
-  it.each(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'UTM_Source', 'gad_source'])('names the tag %s', (name) => {
+  it.each(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'UTM_Source', 'gad_source', 'ref'])('names the tag %s', (name) => {
     expect(isTrackingParam(name)).toBe(true)
   })
 
   // Every one of these changes what the page shows or where it goes.
-  it.each(['page', 'sort', 'category', 'search', 'query', 'next', 'token', 'ordering', 'utm', 'my_utm_source'])('leaves %s alone', (name) => {
+  it.each(['page', 'sort', 'category', 'search', 'query', 'next', 'token', 'ordering', 'utm', 'my_utm_source', 'reference'])('leaves %s alone', (name) => {
     expect(isTrackingParam(name)).toBe(false)
   })
 })

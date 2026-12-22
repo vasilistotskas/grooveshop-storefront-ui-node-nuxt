@@ -154,7 +154,7 @@ export async function useProductDetail(productId: string, t: ReturnType<typeof u
 
   // Meta/TikTok/OpenAI pixels and GA4 report the view once per page
   // mount, on the client only, so the prerender pass never produces a
-  // phantom event (no server-side leg for any of them).
+  // phantom event. Meta's has a server leg too (`useMetaPixel`).
   let viewReported = false
   function reportView() {
     if (viewReported || !product.value) return
@@ -174,7 +174,7 @@ export async function useProductDetail(productId: string, t: ReturnType<typeof u
         contentIds: pid ? [pid] : [],
         contents: pid ? [{ id: pid, quantity: 1, itemPrice: price }] : [],
         contentName: reportedName,
-      })
+      }, productData.id)
       openaiPixel.trackContentsViewed({
         currency: tenantStore.defaultCurrency,
         amount: price,

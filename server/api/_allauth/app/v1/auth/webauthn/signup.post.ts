@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
     const response = await useBackendFetch(event)(`${config.djangoUrl}/_allauth/app/v1/auth/webauthn/signup`, {
       body: validatedBody,
       method: 'POST',
-      headers,
+      headers: { ...headers, ...referralHeaders(event) },
     })
     // The document gives this operation no 2xx: allauth answers the 401 of
     // the pending signup flow.

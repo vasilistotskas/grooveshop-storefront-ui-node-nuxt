@@ -3363,6 +3363,21 @@ export type CheckoutQuote = {
   cartDigest: string | null
 }
 
+/**
+ * Request body for ``POST /api/v1/cart/checkout-reminder``.
+ */
+export type CheckoutReminderRequestRequest = {
+  email: string
+  /**
+     * Ο επισκέπτης επέλεξε το πλαίσιο συγκατάθεσης. Πρέπει να είναι true.
+     */
+  consent: boolean
+  /**
+     * Η ακριβής φράση συγκατάθεσης που είδε ο επισκέπτης.
+     */
+  consentText: string
+}
+
 export type CheckpointWriteRequest = {
   note?: string
 }
@@ -7870,7 +7885,8 @@ export type PointsTransaction = {
      */
   readonly referenceOrder: number | null
   /**
-     * Περιγραφή
+     * What the points are for, in the language of the request. A
+     * reason staff typed is shown as they typed it.
      */
   readonly description: string
   /**
@@ -9774,6 +9790,9 @@ export type PublicValues = {
   loyaltyPointsExpirationDays: number
   loyaltyPointsFactor: number
   loyaltyRedemptionRatioEur: number
+  loyaltyReferralFriendPoints: number
+  loyaltyReferralMaxFriends: number
+  loyaltyReferralReferrerPoints: number
   loyaltyTierMultiplierEnabled: boolean
   loyaltyXpPerLevel: number
   returnFees: ReturnFeesEnum | BlankEnum
@@ -10106,6 +10125,30 @@ export type RedeemPointsResponse = {
      * User's points balance after redemption.
      */
   readonly remainingBalance: number
+}
+
+/**
+ * The signed-in shopper's referral code and what it has earned.
+ *
+ * Counts only: who the friends are is theirs to tell.
+ */
+export type ReferralSummary = {
+  /**
+     * The shopper's own referral code. It never changes.
+     */
+  readonly code: string
+  /**
+     * The store's sign-up page with the code in its ref parameter, in the language of the request.
+     */
+  readonly shareUrl: string
+  /**
+     * How many friends the shopper has points from. A friend whose points were all taken back after a refund is not counted.
+     */
+  readonly rewardedFriends: number
+  /**
+     * The points those friends earned the shopper, less what was taken back.
+     */
+  readonly pointsEarned: number
 }
 
 /**
@@ -12455,6 +12498,13 @@ export type VersionList = {
  * * `UNAVAILABLE` - Υπηρεσία μη διαθέσιμη
  */
 export type ViesStatusEnum = 'UNCHECKED' | 'VALID' | 'INVALID' | 'UNAVAILABLE'
+
+export type ViewContentRequestRequest = {
+  /**
+     * Το προϊόν του οποίου τη σελίδα άνοιξε ο επισκέπτης.
+     */
+  productId: number
+}
 
 /**
  * A Smart Checkout return that resolved to a gift-card PURCHASE.
@@ -21392,6 +21442,70 @@ export type CreateCartAgentTokenResponses = {
 
 export type CreateCartAgentTokenResponse = CreateCartAgentTokenResponses[keyof CreateCartAgentTokenResponses]
 
+export type WithdrawCheckoutReminderData = {
+  body?: never
+  headers?: {
+    /**
+         * Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+         */
+    'X-Cart-Id'?: string
+  }
+  path?: never
+  query?: never
+  url: '/api/v1/cart/checkout-reminder'
+}
+
+export type WithdrawCheckoutReminderErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type WithdrawCheckoutReminderError = WithdrawCheckoutReminderErrors[keyof WithdrawCheckoutReminderErrors]
+
+export type WithdrawCheckoutReminderResponses = {
+  /**
+     * No response body
+     */
+  204: void
+}
+
+export type WithdrawCheckoutReminderResponse = WithdrawCheckoutReminderResponses[keyof WithdrawCheckoutReminderResponses]
+
+export type RequestCheckoutReminderData = {
+  body: CheckoutReminderRequestRequest
+  headers?: {
+    /**
+         * Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+         */
+    'X-Cart-Id'?: string
+  }
+  path?: never
+  query?: never
+  url: '/api/v1/cart/checkout-reminder'
+}
+
+export type RequestCheckoutReminderErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type RequestCheckoutReminderError = RequestCheckoutReminderErrors[keyof RequestCheckoutReminderErrors]
+
+export type RequestCheckoutReminderResponses = {
+  /**
+     * No response body
+     */
+  204: void
+}
+
+export type RequestCheckoutReminderResponse = RequestCheckoutReminderResponses[keyof RequestCheckoutReminderResponses]
+
 export type RemoveCartCouponData = {
   body?: never
   headers?: {
@@ -23267,6 +23381,29 @@ export type RedeemLoyaltyPointsResponses = {
 
 export type RedeemLoyaltyPointsResponse = RedeemLoyaltyPointsResponses[keyof RedeemLoyaltyPointsResponses]
 
+export type GetLoyaltyReferralData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/loyalty/referral'
+}
+
+export type GetLoyaltyReferralErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type GetLoyaltyReferralError = GetLoyaltyReferralErrors[keyof GetLoyaltyReferralErrors]
+
+export type GetLoyaltyReferralResponses = {
+  200: ReferralSummary
+}
+
+export type GetLoyaltyReferralResponse = GetLoyaltyReferralResponses[keyof GetLoyaltyReferralResponses]
+
 export type GetLoyaltySummaryData = {
   body?: never
   path?: never
@@ -23365,6 +23502,26 @@ export type ListLoyaltyTransactionsResponses = {
 }
 
 export type ListLoyaltyTransactionsResponse = ListLoyaltyTransactionsResponses[keyof ListLoyaltyTransactionsResponses]
+
+export type ReportViewContentData = {
+  body: ViewContentRequestRequest
+  path?: never
+  query?: never
+  url: '/api/v1/meta-capi/view-content'
+}
+
+export type ReportViewContentErrors = {
+  400: ApiValidationError | ApiError
+  404: ErrorResponse
+}
+
+export type ReportViewContentError = ReportViewContentErrors[keyof ReportViewContentErrors]
+
+export type ReportViewContentResponses = {
+  202: Detail
+}
+
+export type ReportViewContentResponse = ReportViewContentResponses[keyof ReportViewContentResponses]
 
 export type GetNotificationsByIdsData = {
   body: NotificationIdsRequest

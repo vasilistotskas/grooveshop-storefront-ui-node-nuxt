@@ -12306,6 +12306,125 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/cart/checkout-reminder:
+    post:
+      operationId: requestCheckoutReminder
+      description: 'Ο επισκέπτης σημείωσε το πλαίσιο marketing στην ολοκλήρωση αγοράς: αποθηκεύονται η διεύθυνση email και η συγκατάθεση, και αν δεν ακολουθήσει παραγγελία στέλνονται εκεί οι υπενθυμίσεις του καταστήματος. Στείλτε το όταν σημειωθεί το πλαίσιο με έγκυρη διεύθυνση, και ξανά όταν αλλάξει η διεύθυνση. Το ``consentText`` είναι η φράση που είδε ο επισκέπτης: τη συνθέτει ο διακομιστής του storefront, ποτέ ο browser. Η διεύθυνση διαγράφεται με την παραγγελία, μετά την τελευταία υπενθύμιση ή όταν λήξει ο χρόνος των υπενθυμίσεων. Απαντά 204 για κάθε διεύθυνση, και όταν δεν αποθηκεύεται τίποτα επειδή ο κάτοχός της έχει ζητήσει να μη λαμβάνει email, έλαβε υπενθύμιση τις τελευταίες 30 ημέρες ή το κατάστημα δεν στέλνει υπενθυμίσεις. Συνδεδεμένος πελάτης απορρίπτεται (``guest_cart_required``).'
+      summary: Υπενθύμιση σε επισκέπτη για την ολοκλήρωση αγοράς που αφήνει
+      parameters:
+        - in: header
+          name: X-Cart-Id
+          schema:
+            type: string
+            format: uuid
+          description: Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+      tags:
+        - Cart
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckoutReminderRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckoutReminderRequestRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutReminderRequestRequest'
+        required: true
+      security:
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+        - {}
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    delete:
+      operationId: withdrawCheckoutReminder
+      description: 'Ο επισκέπτης αφαίρεσε τη σημείωση από το πλαίσιο marketing: η διεύθυνση και η συγκατάθεση διαγράφονται. Απαντά 204 και όταν δεν υπήρχε καμία.'
+      summary: Ανάκληση της συγκατάθεσης επισκέπτη για υπενθυμίσεις ολοκλήρωσης αγοράς
+      parameters:
+        - in: header
+          name: X-Cart-Id
+          schema:
+            type: string
+            format: uuid
+          description: Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+      tags:
+        - Cart
+      security:
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+        - {}
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/cart/coupon:
     post:
       operationId: applyCartCoupon
@@ -16351,6 +16470,56 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/loyalty/referral:
+    get:
+      operationId: getLoyaltyReferral
+      description: Ο κωδικός του συνδεδεμένου πελάτη, ο σύνδεσμος για κοινοποίηση και όσα έχει κερδίσει. 404 με κωδικό referral_off όσο το κατάστημα δεν επιβραβεύει τις συστάσεις.
+      summary: Λήψη του κωδικού σύστασης του πελάτη
+      tags:
+        - Loyalty
+      security:
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralSummary'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/loyalty/summary:
     get:
       operationId: getLoyaltySummary
@@ -16556,6 +16725,48 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/meta-capi/view-content:
+    post:
+      operationId: reportViewContent
+      description: Καλείται από τον διακομιστή του καταστήματος όταν ανοίγει σελίδα προϊόντος ένας επισκέπτης που έχει επιτρέψει τη διαφήμιση. Βάζει στην ουρά το ViewContent της Meta για κατάστημα με pixel και token του Conversions API· διαφορετικά, ή χωρίς συγκατάθεση και αναγνωριστικό συμβάντος, δεν μπαίνει τίποτα στην ουρά. Η συγκατάθεση και το αναγνωριστικό συμβάντος είναι κεφαλίδες του αιτήματος.
+      summary: Αναφορά προβολής προϊόντος στη Meta
+      tags:
+        - Meta CAPI
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ViewContentRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ViewContentRequestRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ViewContentRequestRequest'
+        required: true
+      security:
+        - storefrontToken: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
           content:
             application/json:
               schema:
@@ -42285,6 +42496,27 @@ components:
         - loyaltyDiscount
         - paymentMethodFee
         - shipping
+    CheckoutReminderRequestRequest:
+      type: object
+      description: Request body for ``POST /api/v1/cart/checkout-reminder``.
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        consent:
+          type: boolean
+          description: Ο επισκέπτης επέλεξε το πλαίσιο συγκατάθεσης. Πρέπει να είναι true.
+        consentText:
+          type: string
+          minLength: 1
+          description: Η ακριβής φράση συγκατάθεσης που είδε ο επισκέπτης.
+          maxLength: 500
+      required:
+        - consent
+        - consentText
+        - email
     CheckpointWriteRequest:
       type: object
       properties:
@@ -49848,8 +50080,10 @@ components:
           title: Σχετική παραγγελία
         description:
           type: string
+          description: |-
+            What the points are for, in the language of the request. A
+            reason staff typed is shown as they typed it.
           readOnly: true
-          title: Περιγραφή
         createdAt:
           type: string
           format: date-time
@@ -53630,6 +53864,12 @@ components:
         loyaltyRedemptionRatioEur:
           type: number
           format: double
+        loyaltyReferralFriendPoints:
+          type: integer
+        loyaltyReferralMaxFriends:
+          type: integer
+        loyaltyReferralReferrerPoints:
+          type: integer
         loyaltyTierMultiplierEnabled:
           type: boolean
         loyaltyXpPerLevel:
@@ -53665,6 +53905,9 @@ components:
         - loyaltyPointsExpirationDays
         - loyaltyPointsFactor
         - loyaltyRedemptionRatioEur
+        - loyaltyReferralFriendPoints
+        - loyaltyReferralMaxFriends
+        - loyaltyReferralReferrerPoints
         - loyaltyTierMultiplierEnabled
         - loyaltyXpPerLevel
         - returnFees
@@ -54236,6 +54479,35 @@ components:
         - discountAmount
         - pointsRedeemed
         - remainingBalance
+    ReferralSummary:
+      type: object
+      description: |-
+        The signed-in shopper's referral code and what it has earned.
+
+        Counts only: who the friends are is theirs to tell.
+      properties:
+        code:
+          type: string
+          readOnly: true
+          description: The shopper's own referral code. It never changes.
+        shareUrl:
+          type: string
+          format: uri
+          readOnly: true
+          description: The store's sign-up page with the code in its ref parameter, in the language of the request.
+        rewardedFriends:
+          type: integer
+          readOnly: true
+          description: How many friends the shopper has points from. A friend whose points were all taken back after a refund is not counted.
+        pointsEarned:
+          type: integer
+          readOnly: true
+          description: The points those friends earned the shopper, less what was taken back.
+      required:
+        - code
+        - pointsEarned
+        - rewardedFriends
+        - shareUrl
     Region:
       type: object
       description: Serializer that saves :class:`TranslatedFieldsField` automatically.
@@ -58223,6 +58495,14 @@ components:
         * `VALID` - Έγκυρο
         * `INVALID` - Μη έγκυρο
         * `UNAVAILABLE` - Υπηρεσία μη διαθέσιμη
+    ViewContentRequestRequest:
+      type: object
+      properties:
+        productId:
+          type: integer
+          description: Το προϊόν του οποίου τη σελίδα άνοιξε ο επισκέπτης.
+      required:
+        - productId
     VivaReturnGiftCardPurchaseResponse:
       type: object
       description: |-
@@ -58460,6 +58740,11 @@ components:
       in: header
       name: Authorization
       description: Token-based authentication with required prefix "StaffBearer"
+    storefrontToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+      description: The secret the storefront's server shares with the API. A request without it is answered 404.
     tokenAuth:
       type: http
       scheme: bearer

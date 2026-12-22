@@ -16,15 +16,21 @@
  *    proxy that's a noop in those contexts; we lean on it so call
  *    sites don't have to ``import.meta.client``-guard.
  *
- * Browser-only events (ViewContent, AddToCart, Search,
- * AddPaymentInfo, BlogRead) live entirely in this file — the server side
- * does not also post them. Browser+server events (InitiateCheckout,
- * Purchase, Refund, CompleteRegistration) need the same eventID on
- * both legs; for InitiateCheckout/Purchase the ids are minted at
- * order creation and stored on the order, so the success page reads
- * them back from ``order.metaEventIds``; for CompleteRegistration the
- * browser mints the id before the signup call and sends it to Django
- * as ``X-Meta-Event-Id`` (``useAllAuthAuthentication``).
+ * Browser-only events (Search, AddPaymentInfo, BlogRead) live entirely in
+ * this file — the server side does not also post them. Browser+server
+ * events (ViewContent, AddToCart, InitiateCheckout, Purchase, Refund,
+ * CompleteRegistration) need the same eventID on both legs:
+ *
+ * - InitiateCheckout/Purchase ids are minted at order creation and stored
+ *   on the order, so the success page reads them back from
+ *   ``order.metaEventIds``.
+ * - For CompleteRegistration and AddToCart the browser mints the id before
+ *   the request that makes the event and sends it as ``X-Meta-Event-Id``
+ *   (``useAllAuthAuthentication``, the cart store with ``serverEventId``).
+ * - ViewContent has no request of its own to ride: ``trackViewContent``
+ *   reports the server leg itself, once advertising is allowed.
+ *
+ * The server leg is sent only with a pixel and advertising consent.
  */
 
 const NOOP_PROXY = new Proxy(() => undefined, {
@@ -44,15 +50,13 @@ type FbqEventName
     | 'Lead'
     | 'Subscribe'
 
-const newEventId = (): string => {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID().replace(/-/g, '')
-  }
-  // Fallback for very old browsers — content does not need to be
-  // cryptographically strong; Meta only uses it as an opaque dedup
-  // key.
-  return `${Date.now()}${Math.random().toString(16).slice(2)}`
-}
+/**
+ * 32 hex characters, the form the server routes accept (`zMetaEventId`).
+ * `getRandomValues` and not `randomUUID`, which a page served over plain
+ * HTTP does not have.
+ */
+const newEventId = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
 
 export function useMetaPixel() {
   const tenantStore = useTenantStore()
@@ -101,6 +105,47 @@ export function useMetaPixel() {
     }).proxy
     : { fbq: NOOP_PROXY }
 
+  /**
+   * The id an event's server copy is to carry, or nothing when the server is
+   * not to be told: without a pixel or advertising consent the request that
+   * would carry it says nothing about the visitor.
+   */
+  const serverEventId = (): string | undefined =>
+    isProvisioned && useStorageConsent('ad_storage').value ? newEventId() : undefined
+
+  /**
+   * Runs `send` once advertising is allowed: now, or when the visitor allows
+   * it later on this document, which is when the pixel sends the events it
+   * has queued. Outlives the page that made the event, as the queue does.
+   */
+  function whenAdAllowed(send: () => Promise<void>) {
+    const scope = effectScope(true)
+    scope.run(() => {
+      // Not `flush: 'sync'`: the server judges consent by the request's
+      // cookies, and their writes are queued by the same change, before this.
+      watch(useStorageConsent('ad_storage'), (granted) => {
+        if (!granted) return
+        scope.stop()
+        void send()
+      }, { immediate: true })
+    })
+  }
+
+  async function reportViewContent(productId: number, eventId: string) {
+    try {
+      await $api('/api/meta-capi/view-content', {
+        method: 'POST',
+        body: { productId },
+        headers: { [META_EVENT_ID_HEADER]: eventId },
+        // The visitor may already be leaving the page.
+        keepalive: true,
+      })
+    }
+    catch (error) {
+      log.warn({ action: 'meta:viewContent', error })
+    }
+  }
+
   const fbq = (
     cmd: 'track' | 'trackCustom',
     name: FbqEventName | string,
@@ -113,8 +158,11 @@ export function useMetaPixel() {
     return eventID
   }
 
-  const trackViewContent = (data: MetaCommonData, options?: MetaTrackOptions) =>
-    fbq('track', 'ViewContent', data, options)
+  const trackViewContent = (data: MetaCommonData, productId: number) => {
+    const eventID = fbq('track', 'ViewContent', data)
+    if (eventID) whenAdAllowed(() => reportViewContent(productId, eventID))
+    return eventID
+  }
 
   const trackAddToCart = (data: MetaCommonData, options?: MetaTrackOptions) =>
     fbq('track', 'AddToCart', data, options)
@@ -158,6 +206,7 @@ export function useMetaPixel() {
   return {
     isProvisioned,
     newEventId,
+    serverEventId,
     trackViewContent,
     trackAddToCart,
     trackInitiateCheckout,

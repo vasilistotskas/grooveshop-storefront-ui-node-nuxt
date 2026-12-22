@@ -1151,6 +1151,15 @@ export const zBuilderCatalogue = z.object({
  */
 export const zCheckoutLegalDocumentEnum = z.enum(['terms', 'privacy'])
 
+/**
+ * Request body for ``POST /api/v1/cart/checkout-reminder``.
+ */
+export const zCheckoutReminderRequestRequest = z.object({
+  email: z.email().min(1).max(254),
+  consent: z.boolean(),
+  consentText: z.string().min(1).max(500),
+})
+
 export const zCheckpointWriteRequest = z.object({
   note: z.string().max(255).optional().default(''),
 })
@@ -3978,6 +3987,18 @@ export const zRedeemPointsResponse = z.object({
 })
 
 /**
+ * The signed-in shopper's referral code and what it has earned.
+ *
+ * Counts only: who the friends are is theirs to tell.
+ */
+export const zReferralSummary = z.object({
+  code: z.string().readonly(),
+  shareUrl: z.url().readonly(),
+  rewardedFriends: z.int().readonly(),
+  pointsEarned: z.int().readonly(),
+})
+
+/**
  * Serializer that saves :class:`TranslatedFieldsField` automatically.
  */
 export const zRegion = z.object({
@@ -4198,6 +4219,9 @@ export const zPublicValues = z.object({
   loyaltyPointsExpirationDays: z.int(),
   loyaltyPointsFactor: z.number(),
   loyaltyRedemptionRatioEur: z.number(),
+  loyaltyReferralFriendPoints: z.int(),
+  loyaltyReferralMaxFriends: z.int(),
+  loyaltyReferralReferrerPoints: z.int(),
   loyaltyTierMultiplierEnabled: z.boolean(),
   loyaltyXpPerLevel: z.int(),
   returnFees: z.union([
@@ -7550,6 +7574,10 @@ export const zBusinessProfile = z.object({
   rejectionReason: z.string().readonly(),
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   updatedAt: z.iso.datetime({ offset: true }).readonly(),
+})
+
+export const zViewContentRequestRequest = z.object({
+  productId: z.int(),
 })
 
 /**
@@ -13228,6 +13256,26 @@ export const zUpdateCartResponse = zCart
 
 export const zCreateCartAgentTokenResponse = zCartAgentTokenResponse
 
+export const zWithdrawCheckoutReminderHeaders = z.object({
+  'X-Cart-Id': z.uuid().optional(),
+})
+
+/**
+ * No response body
+ */
+export const zWithdrawCheckoutReminderResponse = z.void()
+
+export const zRequestCheckoutReminderBody = zCheckoutReminderRequestRequest
+
+export const zRequestCheckoutReminderHeaders = z.object({
+  'X-Cart-Id': z.uuid().optional(),
+})
+
+/**
+ * No response body
+ */
+export const zRequestCheckoutReminderResponse = z.void()
+
 export const zRemoveCartCouponHeaders = z.object({
   'X-Cart-Id': z.uuid().optional(),
   'X-Cart-Token': z.string().optional(),
@@ -14201,6 +14249,8 @@ export const zRedeemLoyaltyPointsBody = zRedeemPointsRequestRequest
 
 export const zRedeemLoyaltyPointsResponse = zRedeemPointsResponse
 
+export const zGetLoyaltyReferralResponse = zReferralSummary
+
 export const zGetLoyaltySummaryResponse = zLoyaltySummary
 
 export const zListLoyaltyTiersQuery = z.object({
@@ -14229,6 +14279,10 @@ export const zListLoyaltyTransactionsQuery = z.object({
 })
 
 export const zListLoyaltyTransactionsResponse = zPaginatedPointsTransactionList
+
+export const zReportViewContentBody = zViewContentRequestRequest
+
+export const zReportViewContentResponse = zDetail
 
 export const zGetNotificationsByIdsBody = zNotificationIdsRequest
 

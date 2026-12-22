@@ -80,6 +80,7 @@ useHead({
         :description="t('welcome_bonus')"
         class="mb-4"
       />
+      <AccountSignupReferralNote class="mb-4" />
       <WebsideAccountSignupForm />
     </UCard>
   </WebsidePageWrapper>

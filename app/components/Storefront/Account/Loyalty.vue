@@ -12,6 +12,7 @@ useHead({ title: () => t('title') })
     <AccountPageHeader :title="t('title')" />
 
     <LoyaltySummary />
+    <LoyaltyReferral />
     <LoyaltyTransactions />
   </div>
 </template>

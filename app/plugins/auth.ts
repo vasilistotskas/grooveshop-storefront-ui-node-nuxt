@@ -31,6 +31,12 @@ export default defineNuxtPlugin({
       authState.value,
     )
 
+    // The account menus' standing (tier, points, business account), the
+    // loyalty balance and history and the referral code. Their keys hold no
+    // user id, so they are dropped whenever the shopper they were read for is
+    // gone.
+    const ACCOUNT_DATA_KEYS = ['account-quick-menu-summary', 'loyalty-summary', 'loyalty-transactions', 'loyalty-referral']
+
     // The account state (favourites, likes, the account) belongs to the user
     // it was built for. A sign-out resets it (`handleLoggedOut`), here or,
     // through the logout broadcast (`websocket.client.ts`), in another tab.
@@ -40,7 +46,11 @@ export default defineNuxtPlugin({
     // the state. Not on a sign-in from a guest or on a sign-out: those have
     // their own handlers.
     watch(() => user.value?.id, (id, previous) => {
-      if (id !== undefined && previous !== undefined && id !== previous) clearAccountState()
+      if (id === undefined || previous === undefined || id === previous) return
+      clearAccountState()
+      // The page stays, so what it shows is read again for the new shopper.
+      clearNuxtData(ACCOUNT_DATA_KEYS)
+      void refreshNuxtData(ACCOUNT_DATA_KEYS)
     })
 
     const reportedSignups = new WeakSet<object>()
@@ -157,10 +167,8 @@ export default defineNuxtPlugin({
         clearAuthState()
         clearAccountState()
         clearNotificationsState()
-        // The account menus' standing (tier, points, business account) and
-        // the loyalty balance and history are the signed-out shopper's: the
-        // next one must not read them (their keys hold no user id).
-        clearNuxtData(['account-quick-menu-summary', 'loyalty-summary', 'loyalty-transactions'])
+        // The next shopper must not read the signed-out one's.
+        clearNuxtData(ACCOUNT_DATA_KEYS)
         // No `loggedIn.value` guard — when this fires from a server-driven
         // 410, the session.delete.ts finally block has already cleared
         // the server cookie, but the client `loggedIn` ref may not have
