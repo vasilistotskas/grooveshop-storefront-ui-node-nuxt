@@ -386,6 +386,7 @@ describe('buildOrderCreateBody', () => {
     zipcode: ' 105  63 ',
     phone: '+306912345678',
     customerNotes: 'Ring twice',
+    marketingOptOut: false,
     documentType: 'RECEIPT',
     billingVatId: '',
     billingCountry: '',
@@ -404,6 +405,10 @@ describe('buildOrderCreateBody', () => {
     ...overrides,
   })
 
+  it('carries the buyer\'s refusal of marketing email', () => {
+    expect(buildOrderCreateBody(form({ marketingOptOut: true }), ctx()).marketingOptOut).toBe(true)
+  })
+
   it('sends a home-delivery receipt order with no provider code and no billing columns', () => {
     expect(buildOrderCreateBody(form(), ctx())).toEqual({
       payWayId: 3,
@@ -418,6 +423,7 @@ describe('buildOrderCreateBody', () => {
       zipcode: '105 63',
       phone: '+306912345678',
       customerNotes: 'Ring twice',
+      marketingOptOut: false,
       documentType: 'RECEIPT',
       billingVatId: undefined,
       billingCountry: undefined,

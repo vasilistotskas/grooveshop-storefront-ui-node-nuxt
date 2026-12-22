@@ -5,11 +5,16 @@ import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import SignupForm from '~/components/Account/Signup/Form.vue'
 import WebsideSignupForm from '~/components/variants/webside/Account/Signup/Form.vue'
+import refusalSource from '~/components/MarketingOptOut.vue?raw'
+import { checkboxLabelled } from '~~/test/helpers/checkbox'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 import { trees } from '~~/test/helpers/trees'
 import { failWith } from '~~/test/helpers/api'
 import { setTenant } from '~~/test/helpers/tenant'
 import { asProxiedError, makeAllAuthConfig, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
 import { newsletterConsentText } from '~~/shared/i18n/newsletterConsent'
+
+const REFUSAL = componentTexts(refusalSource, 'MarketingOptOut.vue').t('notice')
 
 /**
  * The email + password sign-up. Mocked at `useAllAuthAuthentication`;
@@ -27,7 +32,7 @@ import { newsletterConsentText } from '~~/shared/i18n/newsletterConsent'
  * answers 401 with `verify_email` pending — the next step, not a failure.
  */
 const { signup, navigateToMock, toastAdd, newsletter } = vi.hoisted(() => ({
-  signup: vi.fn((_body: { email: string, password: string }) => Promise.resolve({ status: 200 })),
+  signup: vi.fn((_body: { email: string, password: string, marketing_opt_out: boolean }) => Promise.resolve({ status: 200 })),
   navigateToMock: vi.fn(),
   toastAdd: vi.fn(),
   newsletter: { available: false },
@@ -101,8 +106,7 @@ async function fill(wrapper: VueWrapper, { email = 'new@example.com', password =
   if (consent) await termsBox(wrapper).trigger('click')
 }
 
-/** The terms box comes first in both trees; the newsletter box follows it. */
-const termsBox = (wrapper: VueWrapper) => wrapper.findAll('button[role="checkbox"]')[0]!
+const termsBox = (wrapper: VueWrapper) => checkboxLabelled(wrapper, 'Αποδέχομαι')!
 
 const submitButton = (wrapper: VueWrapper) => wrapper.find('button[type="submit"]')
 
@@ -129,7 +133,7 @@ describe.each(trees(SignupForm, WebsideSignupForm))('$tree Account/Signup/Form',
     await submit(wrapper)
 
     // The confirmation is checked here; allauth never receives it.
-    expect(signup).toHaveBeenCalledWith({ email: 'new@example.com', password: 'Καλημέρα2024' })
+    expect(signup).toHaveBeenCalledWith({ email: 'new@example.com', password: 'Καλημέρα2024', marketing_opt_out: false })
     expect(toastAdd).toHaveBeenCalledWith({ title: useNuxtApp().$i18n.t('auth.signup.success'), color: 'success' })
     expect(navigateToMock).not.toHaveBeenCalled()
   })
@@ -147,7 +151,7 @@ describe.each(trees(SignupForm, WebsideSignupForm))('$tree Account/Signup/Form',
     await termsBox(wrapper).trigger('click')
     await submit(wrapper)
 
-    expect(signup).toHaveBeenCalledWith({ email: 'buyer@example.com', password: 'Καλημέρα2024' })
+    expect(signup).toHaveBeenCalledWith({ email: 'buyer@example.com', password: 'Καλημέρα2024', marketing_opt_out: false })
   })
 
   it.runIf(tree === 'webside')('drops the sign-up page\'s picture and logo when drawn inside another page', async () => {
@@ -350,8 +354,34 @@ describe.each(trees(SignupForm, WebsideSignupForm))('$tree Account/Signup/Form',
     })
   })
 
+  describe('the refusal of marketing email', () => {
+    const refusalBox = (wrapper: VueWrapper) => checkboxLabelled(wrapper, REFUSAL)!
+
+    it('is offered unticked, before the terms', async () => {
+      const wrapper = await mountForm()
+
+      expect(refusalBox(wrapper).attributes('aria-checked')).toBe('false')
+      const ids = wrapper.findAll('button[role="checkbox"]').map(box => box.attributes('id'))
+      expect(ids).toEqual([refusalBox(wrapper).attributes('id'), termsBox(wrapper).attributes('id')])
+    })
+
+    it('goes in the sign-up request itself, beside a ticked newsletter', async () => {
+      newsletter.available = true
+      const wrapper = await mountForm()
+
+      await fill(wrapper)
+      await refusalBox(wrapper).trigger('click')
+      await checkboxLabelled(wrapper, newsletterConsentText('el'))!.trigger('click')
+      await submit(wrapper)
+
+      expect(signup).toHaveBeenCalledExactlyOnceWith({ email: 'new@example.com', password: 'Καλημέρα2024', marketing_opt_out: true })
+      expect(api.callsTo(NEWSLETTER_URL).map(call => call.options?.body))
+        .toEqual([{ email: 'new@example.com', consent: true }])
+    })
+  })
+
   describe('the newsletter opt-in', () => {
-    const newsletterBox = (wrapper: VueWrapper) => wrapper.findAll('button[role="checkbox"]')[1]
+    const newsletterBox = (wrapper: VueWrapper) => checkboxLabelled(wrapper, newsletterConsentText('el'))
 
     it('is not offered where the store cannot take a subscription', async () => {
       const wrapper = await mountForm()

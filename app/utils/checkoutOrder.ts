@@ -569,6 +569,7 @@ export function buildOrderCreateBody(
     // reads a bare number against the delivery country.
     phone: normalizePhone(formState.phone, ctx.selectedCountry),
     customerNotes: formState.customerNotes,
+    marketingOptOut: formState.marketingOptOut,
     // B2B billing — only meaningful when documentType=INVOICE. The
     // server strips EL/GR prefix and uppercases country, but we
     // send whatever the user entered; empty strings are tolerated.

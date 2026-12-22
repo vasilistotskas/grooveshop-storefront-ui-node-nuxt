@@ -8,6 +8,7 @@ import * as z from 'zod'
  * `acceptedTerms` is the terms checkbox, which the drawing binds. `submit`
  * itself refuses without it, so a submit that does not come from the
  * (disabled) button, such as `form.requestSubmit()`, cannot make an account.
+ * `marketingOptOut` is the refusal box (`MarketingOptOut`).
  */
 export function useProviderSignup(options: { success: () => ToastInput, onSignedUp: () => void }) {
   const { providerSignup } = useAllAuthAuthentication()
@@ -15,6 +16,7 @@ export function useProviderSignup(options: { success: () => ToastInput, onSigned
 
   const loading = ref(false)
   const acceptedTerms = ref(false)
+  const marketingOptOut = ref(false)
 
   const schema = z.object({ email: useAuthEmailSchema() })
   const state = reactive<Partial<z.output<typeof schema>>>({ email: undefined })
@@ -23,7 +25,7 @@ export function useProviderSignup(options: { success: () => ToastInput, onSigned
     if (!acceptedTerms.value) return
     try {
       loading.value = true
-      await providerSignup(values)
+      await providerSignup({ ...values, marketing_opt_out: marketingOptOut.value })
       toast.add(options.success())
       options.onSignedUp()
     }
@@ -35,5 +37,5 @@ export function useProviderSignup(options: { success: () => ToastInput, onSigned
     }
   }
 
-  return { schema, state, loading, acceptedTerms, submit }
+  return { schema, state, loading, acceptedTerms, marketingOptOut, submit }
 }

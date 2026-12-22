@@ -6,7 +6,7 @@ const localePath = useLocalePath()
 // Links between auth pages keep the destination the shopper came with.
 const { authLink } = useAuthLinks()
 
-const { schema, state, loading, hasError, onSubmit } = useSignUpByPasskey({
+const { schema, state, loading, hasError, marketingOptOut, onSubmit } = useSignUpByPasskey({
   onSignedUp: () => emit('signUpByPasskey'),
 })
 </script>
@@ -33,6 +33,8 @@ const { schema, state, loading, hasError, onSubmit } = useSignUpByPasskey({
         class="w-full"
       />
     </UFormField>
+
+    <MarketingOptOut v-model="marketingOptOut" />
 
     <UAlert
       v-if="hasError"

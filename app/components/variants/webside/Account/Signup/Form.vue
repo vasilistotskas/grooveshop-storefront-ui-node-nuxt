@@ -27,7 +27,7 @@ const selected = ref(false)
 
 const newsletter = await useNewsletterOptIn({ source: 'signup', failureTitle: () => t('newsletter_failed') })
 
-const { email: emailSchema, password, isSubmitting, signup } = useSignup({
+const { email: emailSchema, password, marketingOptOut, isSubmitting, signup } = useSignup({
   messages: {
     email: () => t('email.validation.email'),
     minimum: min => t('password1.validation.min', { min }),
@@ -146,6 +146,15 @@ const onSubmit = (event: { data: Schema }) => signup(event.data)
                 class="w-full"
               />
             </UFormField>
+
+            <MarketingOptOut
+              v-model="marketingOptOut"
+              icon="i-heroicons-check"
+              color="info"
+              :ui="{
+                label: 'text-sm font-medium',
+              }"
+            />
 
             <UFormField
               :label="t('password1.label')"

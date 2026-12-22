@@ -317,6 +317,7 @@ export type AllAuthPasskeySignup = AllAuthBaseSignup
 
 export type AllAuthBaseSignup = {
   email: AllAuthEmail
+  marketing_opt_out?: boolean
 }
 
 export type AllAuthSignup = AllAuthBaseSignup & {

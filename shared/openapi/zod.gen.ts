@@ -8475,6 +8475,7 @@ export const zOrderCreateFromCartRequestWritable = z.object({
   agentCheckout: z.uuid().optional(),
   attribution: zOrderAttributionInputRequest.optional(),
   termsAccepted: z.boolean(),
+  marketingOptOut: z.boolean().optional().default(false),
 })
 
 export const zOrderItemWritable = z.object({

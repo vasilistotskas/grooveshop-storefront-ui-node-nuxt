@@ -11,6 +11,9 @@ import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
 import { makeCountry } from '~~/test/fixtures/country'
 import { makeCart } from '~~/test/fixtures/cart'
 import { checkoutReminderConsentText } from '~~/shared/i18n/checkoutReminderConsent'
+import refusalSource from '~/components/MarketingOptOut.vue?raw'
+import { checkboxLabelled } from '~~/test/helpers/checkbox'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 import { setTenantPreferences } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 
@@ -114,6 +117,7 @@ function makeFormState(overrides: Record<string, unknown> = {}) {
     email: '',
     phone: '',
     country: '',
+    marketingOptOut: false,
     ...overrides,
   })
 }
@@ -396,8 +400,54 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
     })
   })
 
+  describe('the refusal of marketing email', () => {
+    const REFUSAL = componentTexts(refusalSource, 'MarketingOptOut.vue').t('notice')
+    const refusalBoxes = (wrapper: VueWrapper) => wrapper.findAll('label').filter(label => label.text().includes(REFUSAL))
+    const refusalBox = (wrapper: VueWrapper) => checkboxLabelled(wrapper, REFUSAL)!
+
+    it.each([
+      ['a guest', false, {}],
+      ['a signed-in buyer who types', true, {}],
+      ['a signed-in buyer with a saved address picked', true, { savedAddresses: [makeAddress(1)], selectedSavedAddressId: 1, mode: 'saved' }],
+    ])('is shown once, unticked, to %s', async (_who, loggedIn, overrides) => {
+      session.loggedIn.value = loggedIn
+
+      const wrapper = await mount(overrides)
+
+      expect(refusalBoxes(wrapper)).toHaveLength(1)
+      expect(refusalBox(wrapper).attributes('aria-checked')).toBe('false')
+    })
+
+    it('goes to the order\'s form, stays when the shopper comes back to the step, and can be taken back', async () => {
+      const formState = makeFormState()
+      const first = await mount({ formState })
+      await refusalBox(first).trigger('click')
+      expect(formState.marketingOptOut).toBe(true)
+      first.unmount()
+
+      const second = await mount({ formState })
+      expect(refusalBox(second).attributes('aria-checked')).toBe('true')
+
+      await refusalBox(second).trigger('click')
+      expect(formState.marketingOptOut).toBe(false)
+    })
+
+    it('is not the reminder\'s box: ticking it asks for no reminder', async () => {
+      setTenantPreferences({ checkoutReminders: true })
+      reminder.requests.length = 0
+      useCheckoutReminderStore().reset()
+      const wrapper = await mount({ formState: makeFormState({ email: 'maria@example.com' }) })
+
+      await refusalBox(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(checkboxLabelled(wrapper, checkoutReminderConsentText('el'))!.attributes('aria-checked')).toBe('false')
+      expect(reminder.requests).toEqual([])
+    })
+  })
+
   describe('the cart reminder box', () => {
-    const box = (wrapper: VueWrapper) => wrapper.find('button[role="checkbox"]')
+    const box = (wrapper: VueWrapper) => checkboxLabelled(wrapper, checkoutReminderConsentText('el'))!
 
     /** A guest at a checkout with a cart, on a store that sends reminders. */
     async function mountGuest(email = '', cart = makeCart()) {
@@ -549,7 +599,7 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
 
       const wrapper = await mount()
 
-      expect(box(wrapper).exists()).toBe(false)
+      expect(box(wrapper)).toBeUndefined()
     })
   })
 

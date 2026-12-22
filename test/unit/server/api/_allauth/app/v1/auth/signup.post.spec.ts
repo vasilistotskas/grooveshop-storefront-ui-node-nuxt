@@ -19,8 +19,8 @@ const EVENT_ID = '0b8e4c6a-5f0d-4a39-9d58-3f2b1c7a9e10'
 const CURRENT_DECISION = `ncc_c=${getAllCookieIdsString(cookieControl)}`
 const body = { email: 'new@example.com', password: 'correct-horse-battery' }
 
-const signup = (headers: Record<string, string> = {}) =>
-  callRoute(handler, { route, method: 'POST', body, headers })
+const signup = (headers: Record<string, string> = {}, extra: Record<string, unknown> = {}) =>
+  callRoute(handler, { route, method: 'POST', body: { ...body, ...extra }, headers })
 
 describe('POST /api/_allauth/app/v1/auth/signup', () => {
   it('sends the consent, the pixel cookies and the browser event id to Django with ad_storage', async () => {
@@ -39,6 +39,14 @@ describe('POST /api/_allauth/app/v1/auth/signup', () => {
     expect(sent.headers.get('x-meta-fbp')).toBe('fb.1.1700000000.123')
     expect(sent.headers.get('x-meta-fbc')).toBe('fb.1.1700000001.abc')
     expect(sent.headers.get('x-meta-event-id')).toBe(EVENT_ID)
+  })
+
+  it('hands Django the refusal of marketing email inside the sign-up', async () => {
+    backend.reply(jsonResponse(makePendingFlowResponse('verify_email'), 401))
+
+    await signup({}, { marketing_opt_out: true })
+
+    expect(backend.lastRequest.body).toEqual({ ...body, marketing_opt_out: true })
   })
 
   it('sends Django none of them without ad_storage', async () => {

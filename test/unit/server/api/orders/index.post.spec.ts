@@ -73,6 +73,28 @@ describe('POST /api/orders', () => {
     expect(sent.headers.get('x-origin-verify')).toBe('edge-secret')
   })
 
+  it('hands Django the buyer\'s refusal of marketing email', async () => {
+    backend.reply(createdOrder)
+
+    await placeOrder({ body: { ...orderBody, marketingOptOut: true } })
+
+    expect(backend.lastRequest.body.marketingOptOut).toBe(true)
+  })
+
+  it('returns a payment in progress as Django wrote it, with the time to ask again', async () => {
+    const refusal = { detail: 'Από το Django.', error: { type: 'invalid_order_data' }, code: 'payment_in_progress' }
+    backend.reply(new Response(JSON.stringify(refusal), {
+      status: 409,
+      headers: { 'content-type': 'application/json', 'retry-after': '10' },
+    }))
+
+    const response = await placeOrder()
+
+    expect(response.status).toBe(409)
+    expect(response.body).toEqual(refusal)
+    expect(response.headers.get('retry-after')).toBe('10')
+  })
+
   it('adds the pixel cookies, user agent and client IP to meta, keeping what the browser sent', async () => {
     backend.reply(createdOrder)
 

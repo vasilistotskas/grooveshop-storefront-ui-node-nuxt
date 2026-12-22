@@ -4,8 +4,13 @@ import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import PasskeyForm from '~/components/Account/Signup/PasskeyForm.vue'
 import WebsidePasskeyForm from '~/components/variants/webside/Account/Signup/PasskeyForm.vue'
+import refusalSource from '~/components/MarketingOptOut.vue?raw'
+import { checkboxLabelled } from '~~/test/helpers/checkbox'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 import { trees } from '~~/test/helpers/trees'
 import { asProxiedError, makePendingFlowResponse } from '~~/test/fixtures/allauth'
+
+const REFUSAL = componentTexts(refusalSource, 'MarketingOptOut.vue').t('notice')
 
 /**
  * The first step of a passkey sign-up: the email allauth starts the
@@ -46,8 +51,19 @@ describe.each(trees(PasskeyForm, WebsidePasskeyForm))('$tree Account/Signup/Pass
 
     await submit(wrapper, 'new@example.com')
 
-    expect(signUpByPasskey).toHaveBeenCalledWith({ email: 'new@example.com' })
+    expect(signUpByPasskey).toHaveBeenCalledWith({ email: 'new@example.com', marketing_opt_out: false })
     expect(wrapper.emitted('signUpByPasskey')).toHaveLength(1)
+  })
+
+  it('sends the refusal of marketing email with the sign-up', async () => {
+    const wrapper = await mountForm()
+    const box = checkboxLabelled(wrapper, REFUSAL)!
+    expect(box.attributes('aria-checked')).toBe('false')
+
+    await box.trigger('click')
+    await submit(wrapper, 'new@example.com')
+
+    expect(signUpByPasskey).toHaveBeenCalledExactlyOnceWith({ email: 'new@example.com', marketing_opt_out: true })
   })
 
   it.runIf(tree === 'webside')('toasts a success once allauth answers', async () => {

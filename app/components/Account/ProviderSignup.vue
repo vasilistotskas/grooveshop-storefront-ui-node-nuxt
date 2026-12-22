@@ -11,7 +11,7 @@ const emit = defineEmits(['providerSignup'])
 const { t } = useStoreI18n('components/Account/ProviderSignup')
 const localePath = useLocalePath()
 
-const { schema, state, loading, acceptedTerms, submit } = useProviderSignup({
+const { schema, state, loading, acceptedTerms, marketingOptOut, submit } = useProviderSignup({
   success: () => ({ title: t('success'), color: 'success' }),
   onSignedUp: () => emit('providerSignup'),
 })
@@ -41,6 +41,8 @@ const onSubmit = (event: FormSubmitEvent<{ email: string }>) => submit(event.dat
         class="w-full"
       />
     </UFormField>
+
+    <MarketingOptOut v-model="marketingOptOut" />
 
     <UCheckbox
       v-model="acceptedTerms"

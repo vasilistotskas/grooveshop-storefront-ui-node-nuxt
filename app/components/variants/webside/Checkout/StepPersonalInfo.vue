@@ -98,6 +98,12 @@ watch(() => props.serverErrors, applyServerErrors)
           @select="onSelectSaved"
           @new="onUseNew"
         />
+        <!-- The email field is hidden with the typed details, and the order
+             still collects its address. -->
+        <MarketingOptOut
+          v-if="isSavedMode"
+          v-model="formState.marketingOptOut"
+        />
       </div>
 
       <!-- Personal Information + the country — hidden when the shopper
@@ -177,6 +183,8 @@ watch(() => props.serverErrors, applyServerErrors)
               size="xl"
             />
           </div>
+
+          <MarketingOptOut v-model="formState.marketingOptOut" />
 
           <CheckoutReminderOptIn
             ref="reminder"
