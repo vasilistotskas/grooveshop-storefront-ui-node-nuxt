@@ -121,6 +121,49 @@ describe('useCheckoutReminderStore', () => {
     expect(failure?.kind).toBe('withdraw')
   })
 
+  // Clearing the field and unticking in one gesture: the change event comes
+  // first, while the save is still on its way.
+  it.each([
+    ['cleared', ''],
+    ['left half typed', 'maria@'],
+  ])('withdraws an address on its way when the field was %s before the untick', async (_how, typed) => {
+    let answer!: () => void
+    api.routes({ [ENDPOINT]: (_url: string, options: { method: string }) => options?.method === 'POST'
+      ? new Promise<void>((resolve) => { answer = resolve })
+      : Promise.resolve(undefined) })
+    const store = useCheckoutReminderStore()
+
+    void store.setTicked(true, 'maria@example.com')
+    await flushPromises()
+    void store.commit(typed)
+    void store.setTicked(false, typed)
+    await flushPromises()
+    answer()
+    await flushPromises()
+
+    expect(store.ticked).toBe(false)
+    expect(requests()).toEqual(['POST maria@example.com', 'DELETE'])
+  })
+
+  it('sends an address again when it was retyped while its first save was failing', async () => {
+    let refuse!: () => void
+    let posts = 0
+    api.routes({ [ENDPOINT]: (_url: string, options: { method: string }) => options?.method === 'POST' && ++posts === 1
+      ? new Promise<void>((_resolve, reject) => { refuse = () => reject(new Error('offline')) })
+      : Promise.resolve(undefined) })
+    const store = useCheckoutReminderStore()
+
+    void store.setTicked(true, 'maria@example.com')
+    await flushPromises()
+    void store.commit('nikos@example.com')
+    void store.commit('maria@example.com')
+    refuse()
+    await flushPromises()
+
+    expect(store.ticked).toBe(true)
+    expect(requests()).toEqual(['POST maria@example.com', 'POST maria@example.com'])
+  })
+
   it('starts unticked on another cart, and after an order', async () => {
     const store = useCheckoutReminderStore()
     await store.setTicked(true, 'maria@example.com')

@@ -6,8 +6,19 @@ export interface CheckoutReminderFailure {
   error: unknown
 }
 
-/** The tick: the cart it was given for, and the address Django was last asked to keep. */
-interface Tick {
+/** What the shopper asks for: the box for one cart, and the address to keep while it is ticked. */
+interface Choice {
+  cart: string
+  ticked: boolean
+  address: string | null
+}
+
+/**
+ * What Django may hold for a cart: the address last sent to it, set as the
+ * request starts, `''` when it may hold one this app cannot name (a save
+ * that failed), or `null` once a withdrawal went through.
+ */
+interface Held {
   cart: string
   address: string | null
 }
@@ -25,12 +36,18 @@ const ENDPOINT = '/api/cart/checkout-reminder'
  * shopper committed, and hears at once when the box is unticked. Every
  * request runs in the background: nothing here holds up the order. The
  * actions never reject; they resolve with what failed, for the box to say.
+ *
+ * What the shopper asks for and what Django may hold are kept apart: an
+ * address sent once is withdrawn however the box and the field changed since.
  */
 export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
   const cartStore = useCartStore()
-  const tick = shallowRef<Tick | null>(null)
+  const choice = shallowRef<Choice | null>(null)
+  let held: Held | null = null
   // A tick belongs to its cart: the cart of the next order starts unticked.
-  const ticked = computed(() => tick.value !== null && tick.value.cart === cartStore.cart?.uuid)
+  const ticked = computed(() => choice.value?.cart === cartStore.cart?.uuid && choice.value?.ticked === true)
+
+  const heldFor = (cart: string) => (held?.cart === cart ? held.address : null)
 
   // One request at a time, in the order the shopper acted: a DELETE must
   // never overtake the POST it takes back.
@@ -41,24 +58,60 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
     return result
   }
 
-  /**
-   * Ask Django to forget the address. When that fails while it holds one
-   * (`kept`), the box goes back to ticked, unless the shopper has acted
-   * since (`replaced`), so it never shows a withdrawal that did not happen.
-   */
-  async function withdraw(kept: Tick | null, replaced: Tick | null): Promise<CheckoutReminderFailure | null> {
+  async function withdraw(cart: string): Promise<CheckoutReminderFailure | null> {
     try {
       await $api(ENDPOINT, { method: 'DELETE' })
+      held = { cart, address: null }
       return null
     }
     catch (error) {
-      if (!kept) {
-        log.warn({ action: 'checkoutReminder:withdraw', error })
-        return null
-      }
-      if (tick.value === replaced) tick.value = kept
       return { kind: 'withdraw', error }
     }
+  }
+
+  /**
+   * Bring Django in line with what the shopper asks for now. A later action
+   * takes this turn's place and brings it in line itself.
+   */
+  function sync(): Promise<CheckoutReminderFailure | null> {
+    const asked = choice.value!
+    return inTurn(async () => {
+      if (choice.value !== asked) return null
+      const wanted = asked.ticked ? asked.address : null
+      const kept = heldFor(asked.cart)
+
+      if (wanted === null) {
+        if (kept === null) return null
+        const failure = await withdraw(asked.cart)
+        // The box never shows a withdrawal that did not happen.
+        if (failure && choice.value === asked) choice.value = { cart: asked.cart, ticked: true, address: kept || null }
+        return failure
+      }
+
+      if (wanted === kept) return null
+      held = { cart: asked.cart, address: wanted }
+      try {
+        await $api(ENDPOINT, { method: 'POST', body: { email: wanted, consent: true } })
+        return null
+      }
+      catch (error) {
+        // It may still have reached Django, or not: a later turn sends again.
+        held = { cart: asked.cart, address: '' }
+        if (choice.value !== asked) return null
+        // Nothing may stay kept for a box that shows unticked.
+        const unticked: Choice = { cart: asked.cart, ticked: false, address: null }
+        choice.value = unticked
+        const failure = await withdraw(asked.cart)
+        if (failure) {
+          if (kept !== null) {
+            if (choice.value === unticked) choice.value = { cart: asked.cart, ticked: true, address: kept || null }
+            return failure
+          }
+          log.warn({ action: 'checkoutReminder:withdraw', error: failure.error })
+        }
+        return { kind: 'save', error }
+      }
+    })
   }
 
   /**
@@ -68,46 +121,28 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
    * sent one back.
    */
   async function commit(email: string): Promise<CheckoutReminderFailure | null> {
-    const current = tick.value
-    if (!current || !ticked.value) return null
+    const cart = cartStore.cart?.uuid
+    if (!cart || !ticked.value) return null
     const address = zAddress.safeParse(email).success ? email : null
-    if (address === current.address) return null
-    const kept = current.address === null ? null : current
-    const next: Tick = { cart: current.cart, address }
-    tick.value = next
-    return inTurn(async () => {
-      // A later action took this one's place before its turn.
-      if (tick.value !== next) return null
-      if (address === null) return withdraw(kept, next)
-      try {
-        await $api(ENDPOINT, { method: 'POST', body: { email: address, consent: true } })
-        return null
-      }
-      catch (error) {
-        if (tick.value !== next) return null
-        // Nothing may stay kept for a box that shows unticked.
-        tick.value = null
-        return await withdraw(kept, null) ?? { kind: 'save', error }
-      }
-    })
+    // The same request again would take the place of the one on its way, and
+    // its failure would be nobody's to handle.
+    if (address !== null && choice.value?.cart === cart && choice.value.address === address) return null
+    choice.value = { cart, ticked: true, address }
+    return sync()
   }
 
   /** The shopper ticked or unticked the box. */
   async function setTicked(value: boolean, email: string): Promise<CheckoutReminderFailure | null> {
     const cart = cartStore.cart?.uuid
-    if (value) {
-      if (!cart) return null
-      tick.value = { cart, address: null }
-      return commit(email)
-    }
-    const kept = ticked.value && tick.value?.address ? tick.value : null
-    tick.value = null
-    return kept ? inTurn(() => withdraw(kept, null)) : null
+    if (!cart) return null
+    choice.value = { cart, ticked: value, address: null }
+    return value ? commit(email) : sync()
   }
 
   /** The order exists: Django deleted what it kept, and the next one asks anew. */
   function reset() {
-    tick.value = null
+    choice.value = null
+    held = null
   }
 
   return { ticked, setTicked, commit, reset }
