@@ -1,3 +1,9 @@
+## [3.400.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.400.0...v3.400.1) (2026-12-22)
+
+### Bug Fixes
+
+* **checkout:** a saved address fills the street number and the invoice fields ([#739](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/739)) ([2c650c5](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/2c650c5be55d697a04a99af4d26e9a5a30d29f1e)), closes [#737](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/737)
+
 # [3.400.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.399.2...v3.400.0) (2026-12-22)
 
 ### Features
