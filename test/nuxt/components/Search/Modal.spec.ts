@@ -37,6 +37,9 @@ mockNuxtImport('$fetch', () => api)
 const { trackResultClick } = vi.hoisted(() => ({ trackResultClick: vi.fn() }))
 mockNuxtImport('useSearchClickTracking', () => () => ({ trackResultClick }))
 
+const device = await vi.hoisted(async () => ({ mobile: (await import('vue')).ref(false) }))
+mockNuxtImport('useDevice', () => () => ({ isMobileOrTablet: device.mobile }))
+
 const DEBOUNCE_MS = 200
 
 const PRODUCTS = [1, 2, 3].map(id => makeProductSearchHit({ id, name: `Προϊόν ${id}` }))
@@ -80,6 +83,10 @@ const answering = (response: (query: Record<string, any>) => unknown) =>
     sent.push({ ...options.query })
     return response(options.query)
   }
+/** What a screen reader is told the dialog is: the text its `aria-labelledby` / `aria-describedby` point at. */
+const dialogText = (attribute: 'aria-labelledby' | 'aria-describedby') =>
+  document.getElementById(document.querySelector('[role="dialog"]')!.getAttribute(attribute) ?? '')?.textContent?.trim()
+
 const optionTitles = () =>
   [...document.querySelectorAll('[role="option"]')].map(o => o.textContent ?? '')
 
@@ -115,6 +122,24 @@ describe('Webside Search/Modal', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    device.mobile.value = false
+  })
+
+  describe('as a dialog', () => {
+    it('has an accessible name and description', async () => {
+      await openModal(C)
+
+      expect(dialogText('aria-labelledby')).toBe('Αναζήτηση')
+      expect(dialogText('aria-describedby')).toBe('Αναζήτηση στο κατάστημα')
+    })
+
+    it('names the close button a phone draws', async () => {
+      device.mobile.value = true
+
+      await openModal(C)
+
+      expect(document.querySelectorAll('[role="dialog"] button[aria-label="Κλείσιμο"]')).toHaveLength(1)
+    })
   })
 
   describe('searching', () => {
@@ -330,10 +355,8 @@ describe('Search/Modal (palette)', () => {
     it('has an accessible name and description', async () => {
       await openModal(SearchModal)
 
-      const dialog = document.querySelector('[role="dialog"]')!
-      const named = (attribute: string) => document.getElementById(dialog.getAttribute(attribute) ?? '')?.textContent?.trim()
-      expect(named('aria-labelledby')).toBe('Αναζήτηση')
-      expect(named('aria-describedby')).toBe('Αναζήτηση στο κατάστημα')
+      expect(dialogText('aria-labelledby')).toBe('Αναζήτηση')
+      expect(dialogText('aria-describedby')).toBe('Αναζήτηση στο κατάστημα')
     })
   })
 

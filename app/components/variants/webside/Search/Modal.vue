@@ -208,13 +208,17 @@ if (localQuery.value && localQuery.value.length >= 2) {
     :title="t('search.title')"
     :fullscreen="isMobileOrTablet"
     :description="t('search.description')"
+    :close="false"
     :ui="{
       content: 'max-h-[85vh] max-w-3xl',
+      wrapper: 'sr-only',
       body: 'p-0',
       footer: 'md:h-16',
     }"
   >
-    <template #header>
+    <!-- `#actions`, not `#header`: a header slot drops the title and the
+         description that name the dialog for a screen reader. -->
+    <template #actions>
       <div class="flex w-full items-center gap-3">
         <UIcon name="i-heroicons-magnifying-glass" class="size-5 text-gray-400" />
         <UInput
@@ -242,7 +246,8 @@ if (localQuery.value && localQuery.value.length >= 2) {
             color="error"
             variant="ghost"
             size="sm"
-            @click="close"
+            :aria-label="t('search.close')"
+            @click="() => { localOpen = false }"
           />
         </UInput>
       </div>
@@ -473,7 +478,8 @@ if (localQuery.value && localQuery.value.length >= 2) {
 el:
   search:
     title: Αναζήτηση
-    description: Αναζήτηση
+    description: Αναζήτηση στο κατάστημα
+    close: Κλείσιμο
     modal_placeholder: Αναζήτηση...
     tabs:
       all: Όλα
@@ -491,7 +497,8 @@ el:
 en:
   search:
     title: Search
-    description: Search
+    description: Search the shop
+    close: Close
     modal_placeholder: Search...
     tabs:
       all: All
