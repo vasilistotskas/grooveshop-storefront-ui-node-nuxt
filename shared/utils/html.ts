@@ -156,10 +156,10 @@ const pixels = (length: string | null): number | undefined =>
  * dimension not given is the iframe's default (300 by 150). The author's own
  * `width` and `height` declarations win over the attributes, as they do on an
  * iframe, and are taken out of the style kept, or they would undo the
- * narrowing. A percentage `height` declaration stays as written: it fills a
- * box the author sized around the player (Vimeo's responsive embed code).
- * Where nothing sized that box a percentage of it is no height at all, so a
- * percentage height takes a video's 16:9 as its proportion.
+ * narrowing. A percentage height, declaration or attribute, is kept as
+ * written: it fills a box the author sized around the player (Vimeo's
+ * responsive embed code). Where nothing sized that box a percentage of it is
+ * no height at all, so it also takes a video's 16:9 as its proportion.
  */
 function embedBox(frame: PurifiedElement): string[] {
   const authored: Partial<Record<'width' | 'height', string>> = {}
@@ -179,11 +179,14 @@ function embedBox(frame: PurifiedElement): string[] {
   const height = authored.height ?? embedLength(frame.getAttribute('height'))
   const across = width ? pixels(width) : DEFAULT_EMBED_WIDTH
   const down = pixels(height) ?? DEFAULT_EMBED_HEIGHT
-  const proportion = percentHeight || height?.endsWith('%')
+  // A share given as an attribute has no declaration of its own to stay in.
+  const share = height?.endsWith('%') ? height : null
+  const proportion = percentHeight || share
     ? VIDEO_PROPORTION
     : across && `${across} / ${down}`
   return [
     width ? `--embed-w: ${width}` : '',
+    share ? `--embed-h: ${share}` : '',
     proportion ? `--embed-ratio: ${proportion}` : `--embed-h: ${down}px`,
     ...kept,
   ]
@@ -493,16 +496,26 @@ function isPositioned(element: PurifiedElement, positions: readonly string[]): b
 const OUT_OF_FLOW = ['absolute', 'fixed']
 
 /**
- * The box a frame taken out of the flow is laid out in: its nearest
- * positioned ancestor below ``root``, which responsive embed codes size to the
- * video's proportion.
+ * The box that a frame laid over what follows it is laid out in: responsive
+ * embed codes take the frame, or a box around it, out of the flow, and size a
+ * positioned box around that to the video's proportion. From whatever is out
+ * of the flow, the frame or an ancestor below ``root``, this climbs to the
+ * nearest positioned box, and on while that one is out of the flow too.
  */
 function filledWrapper(frame: PurifiedElement, root: PurifiedElement): PurifiedElement | null {
-  if (!isPositioned(frame, OUT_OF_FLOW)) return null
-  for (let node = frame.parentElement; node && node !== root; node = node.parentElement) {
-    if (isPositioned(node, [...OUT_OF_FLOW, 'relative', 'sticky'])) return node
+  let wrapper: PurifiedElement | null = null
+  let laidOver = false
+  for (let node: PurifiedElement | null = frame; node && node !== root; node = node.parentElement) {
+    const outOfFlow = isPositioned(node, OUT_OF_FLOW)
+    if (laidOver && (outOfFlow || isPositioned(node, ['relative', 'sticky']))) {
+      wrapper = node
+      laidOver = outOfFlow
+    }
+    else if (outOfFlow) {
+      laidOver = true
+    }
   }
-  return null
+  return wrapper
 }
 
 /**

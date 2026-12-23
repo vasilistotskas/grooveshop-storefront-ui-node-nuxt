@@ -588,7 +588,8 @@ describe('sanitizeRichHtml: embed facades', () => {
     ['a width alone', 'width="600"', ['--embed-w: 600px', '--embed-ratio: 600 / 150']],
     ['a height alone', 'height="400"', ['--embed-ratio: 300 / 400']],
     ['a percentage width', 'width="100%" height="315"', ['--embed-w: 100%', '--embed-h: 315px']],
-    ['a percentage height', 'width="560" height="100%"', ['--embed-w: 560px', '--embed-ratio: 16 / 9']],
+    ['a percentage height', 'width="560" height="100%"', ['--embed-w: 560px', '--embed-h: 100%', '--embed-ratio: 16 / 9']],
+    ['a percentage of each', 'width="100%" height="50%"', ['--embed-w: 100%', '--embed-h: 50%', '--embed-ratio: 16 / 9']],
     ['a percentage height in the style, over a height in pixels', 'width="560" height="315" style="height: 100% !important"', ['--embed-w: 560px', '--embed-ratio: 16 / 9', 'height: 100% !important']],
     ['sizes in the style, over the attributes', 'width="560" height="315" style="width: 800px; HEIGHT: 450px; margin: 0"', ['--embed-w: 800px', '--embed-ratio: 800 / 450', 'margin: 0']],
     ['a size in another unit, left as written', 'style="width: 40em"', ['--embed-ratio: 300 / 150', 'width: 40em']],
@@ -802,6 +803,19 @@ describe('sanitizeRichHtml: a video in a responsive wrapper', () => {
       expect(wrapper.querySelector('.embed-terms, .embed-external')).toBeNull()
       expect(wrapper.nextElementSibling?.matches(line)).toBe(true)
     })
+  })
+
+  const PADDED = 'position:relative;padding-top:56.25%'
+
+  it.each([
+    ['a frame filling a box that is itself out of the flow', `<div style="${PADDED}"><div style="${FILL}">${frame(FILL)}</div></div>`],
+    ['a frame in the flow of a box out of the flow', `<div style="${PADDED}"><div style="${FILL}">${frame('width:100%;height:100%')}</div></div>`],
+  ])('keeps the line after the box in the flow around %s', (_, html) => {
+    const root = render(html, false)
+    const wrapper = root.firstElementChild!
+
+    expect(wrapper.querySelector('.embed-terms')).toBeNull()
+    expect(wrapper.nextElementSibling?.matches('.embed-terms')).toBe(true)
   })
 
   it.each([
