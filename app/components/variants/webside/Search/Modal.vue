@@ -247,7 +247,7 @@ if (localQuery.value && localQuery.value.length >= 2) {
             variant="ghost"
             size="sm"
             :aria-label="t('search.close')"
-            @click="() => { localOpen = false }"
+            @click="close"
           />
         </UInput>
       </div>
