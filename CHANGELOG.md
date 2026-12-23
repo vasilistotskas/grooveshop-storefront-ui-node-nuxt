@@ -1,3 +1,9 @@
+## [3.402.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.402.1...v3.402.2) (2026-12-23)
+
+### Bug Fixes
+
+* **texts:** the sentence a shopper accepts is locked in every design ([#753](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/753)) ([a695247](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a6952470d843e690272a9f81ed39bb0babb9eb6a)), closes [#730](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/730)
+
 ## [3.402.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.402.0...v3.402.1) (2026-12-23)
 
 ### Bug Fixes
