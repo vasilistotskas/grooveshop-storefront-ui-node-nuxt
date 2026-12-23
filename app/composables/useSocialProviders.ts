@@ -6,7 +6,8 @@
  * and a heading over an empty row on a store with none set up.
  *
  * `signIn(provider)` starts a sign-in with one of them through the
- * storefront's own OAuth route (`providerRedirect`).
+ * storefront's own OAuth route (`providerRedirect`). It may make an account, so
+ * a refusal of marketing email ticked in this visit is kept for it first.
  */
 export function useSocialProviders() {
   const authStore = useAuthStore()
@@ -17,6 +18,7 @@ export function useSocialProviders() {
   const { providerRedirect } = useAllAuthAuthentication()
 
   function signIn(provider: AllAuthProvider) {
+    keepMarketingOptOutForProvider()
     providerRedirect(provider)
   }
 

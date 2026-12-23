@@ -8,8 +8,8 @@
  * A strictly necessary cookie: it keeps the visitor's own legal choice (Law
  * 3471/2006 art. 11(3)) from the box to the account it is about, and tracks
  * nothing (`cookieControl` in nuxt.config.ts). It is written only when a
- * provider is chosen with the box ticked (`useMarketingOptOut`), and goes as
- * soon as anyone signs in in this browser (`processAllAuthSession`).
+ * provider is chosen with the box ticked (`keepMarketingOptOutForProvider`),
+ * and goes as soon as anyone signs in in this browser (`processAllAuthSession`).
  */
 export const MARKETING_OPT_OUT_COOKIE = 'marketing-opt-out'
 

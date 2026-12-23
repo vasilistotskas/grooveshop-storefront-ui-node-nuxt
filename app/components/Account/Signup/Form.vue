@@ -34,7 +34,7 @@ const newsletter = await useNewsletterOptIn({ source: 'signup', failureTitle: ()
 
 const acceptedTerms = ref(false)
 
-const { email: emailSchema, password, marketingOptOut, keepForProvider, isSubmitting, signup } = useSignup({
+const { email: emailSchema, password, marketingOptOut, isSubmitting, signup } = useSignup({
   messages: {
     email: () => t('validation.email.valid'),
     minimum: min => t('validation.min', { min }),
@@ -155,7 +155,7 @@ const onSubmit = (event: { data: Schema }) => signup(event.data)
 
     <template v-if="hasProviders">
       <USeparator :label="t('or')" />
-      <AccountProviderList @leave="keepForProvider" />
+      <AccountProviderList />
     </template>
 
     <p class="text-center text-sm text-muted">

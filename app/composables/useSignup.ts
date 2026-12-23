@@ -16,9 +16,7 @@ import * as z from 'zod'
  * `onPendingFlow` hears before the shopper is sent there.
  *
  * `marketingOptOut` is the refusal box (`MarketingOptOut`), which the
- * drawing binds: it goes in the sign-up request itself, and
- * `keepForProvider` keeps it when the shopper leaves for a provider instead
- * (`useMarketingOptOut`).
+ * drawing binds: it goes in the sign-up request itself.
  */
 export function useSignup(options: {
   messages: { email: () => string, minimum: (min: number) => string }
@@ -46,7 +44,7 @@ export function useSignup(options: {
   })
 
   const isSubmitting = ref(false)
-  const { marketingOptOut, keepForProvider } = useMarketingOptOut()
+  const { marketingOptOut } = useMarketingOptOut()
 
   async function signup(values: { email: string, password: string }) {
     isSubmitting.value = true
@@ -71,5 +69,5 @@ export function useSignup(options: {
     }
   }
 
-  return { email, password, marketingOptOut, keepForProvider, isSubmitting, signup }
+  return { email, password, marketingOptOut, isSubmitting, signup }
 }

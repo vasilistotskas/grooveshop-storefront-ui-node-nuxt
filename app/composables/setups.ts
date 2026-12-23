@@ -664,6 +664,10 @@ export function setupSocialLogin() {
         // The page the prompt was answered on, before `auth:change` moves on.
         const fromPath = router.currentRoute.value.path
         try {
+          // One Tap may answer over a sign-up form with its box ticked. The
+          // cookie is written a tick later, and this request must carry it.
+          nuxtApp.runWithContext(keepMarketingOptOutForProvider)
+          await nextTick()
           await providerToken({
             provider: provider ? provider.id : '',
             token: {

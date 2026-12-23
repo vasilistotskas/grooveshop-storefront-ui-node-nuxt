@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { ref } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
@@ -380,54 +380,6 @@ describe.each(trees(SignupForm, WebsideSignupForm))('$tree Account/Signup/Form',
       expect(signup).toHaveBeenCalledExactlyOnceWith({ email: 'new@example.com', password: 'Καλημέρα2024', marketing_opt_out: true })
       expect(api.callsTo(NEWSLETTER_URL).map(call => call.options?.body))
         .toEqual([{ email: 'new@example.com', consent: true }])
-    })
-
-    describe('when the shopper goes on with a provider instead', () => {
-      // happy-dom leaves a cookie Nuxt expires (`Max-Age=-1`) behind, empty; a browser drops it.
-      const kept = () => document.cookie.match(/(?:^|; )marketing-opt-out=([^;]+)/)?.[1]
-      const forget = () => {
-        document.cookie = 'marketing-opt-out=; path=/; max-age=0'
-      }
-
-      async function leaveForProvider(wrapper: VueWrapper) {
-        wrapper.getComponent({ name: 'ProviderListStub' }).vm.$emit('leave')
-        await flushPromises()
-      }
-
-      beforeEach(() => {
-        forget()
-        const auth = useAuthStore()
-        auth.config = CONFIG_WITH_GOOGLE
-        auth.status.config = 'success'
-      })
-      afterEach(forget)
-
-      it('is kept in this browser, and shown ticked to a shopper who comes back', async () => {
-        const wrapper = await mountForm()
-        await refusalBox(wrapper).trigger('click')
-        expect(kept()).toBeUndefined()
-
-        await leaveForProvider(wrapper)
-
-        expect(kept()).toBe('refused')
-        wrapper.unmount()
-        // Back from the provider the app starts anew: only the cookie remembers.
-        clearNuxtState(MARKETING_OPT_OUT_STATE)
-        expect(refusalBox(await mountForm()).attributes('aria-checked')).toBe('true')
-      })
-
-      it('keeps nothing without a tick, and drops a refusal taken back', async () => {
-        const wrapper = await mountForm()
-        await leaveForProvider(wrapper)
-        expect(kept()).toBeUndefined()
-
-        await refusalBox(wrapper).trigger('click')
-        await leaveForProvider(wrapper)
-        await refusalBox(wrapper).trigger('click')
-        await leaveForProvider(wrapper)
-
-        expect(kept()).toBeUndefined()
-      })
     })
   })
 

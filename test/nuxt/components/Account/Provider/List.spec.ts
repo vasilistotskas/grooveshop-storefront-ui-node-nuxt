@@ -16,7 +16,8 @@ import { trees } from '~~/test/helpers/trees'
  * for a provider without credentials or one that offers only allauth's
  * redirect flow (GitHub, Discord), which Django serves no browser for.
  * Each button runs the storefront's own OAuth route. Mocked at
- * `useAllAuthAuthentication`.
+ * `useAllAuthAuthentication`. The refusal of marketing email a button keeps
+ * is in `useMarketingOptOut.spec.ts`.
  */
 const { providerRedirect } = vi.hoisted(() => ({
   providerRedirect: vi.fn((_provider: unknown) => {}),
@@ -79,18 +80,6 @@ describe.each(trees(ProviderList, WebsideProviderList))('$tree Account/Provider/
     await wrapper.findAll('li button')[index]!.trigger('click')
 
     expect(providerRedirect).toHaveBeenCalledExactlyOnceWith(provider)
-  })
-
-  it('tells its page before it leaves for the provider', async () => {
-    const wrapper = await mountList()
-    let toldFirst = false
-    providerRedirect.mockImplementationOnce(() => {
-      toldFirst = wrapper.emitted('leave')?.length === 1
-    })
-
-    await wrapper.findAll('li button')[0]!.trigger('click')
-
-    expect(toldFirst).toBe(true)
   })
 
   it('has no buttons on a store with no provider', async () => {

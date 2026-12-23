@@ -6,19 +6,9 @@ defineProps({
   },
 })
 
-const emit = defineEmits<{
-  /** A provider was chosen: the page is about to leave for it. */
-  leave: []
-}>()
-
 const { t } = useStoreI18n('components/variants/webside/Account/Provider/List')
 const localePath = useLocalePath()
 const { providers, hasProviders, signIn } = useSocialProviders()
-
-function loginWithProvider(provider: AllAuthProvider) {
-  emit('leave')
-  signIn(provider)
-}
 
 const providerColor = (provider: string) => {
   switch (provider) {
@@ -59,7 +49,7 @@ const providerColor = (provider: string) => {
           size="xl"
           type="button"
           :variant="provider.id === 'google' ? 'outline' : 'solid'"
-          @click="loginWithProvider(provider)"
+          @click="signIn(provider)"
         >
           <template #leading>
             <AccountProviderIcon

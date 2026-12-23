@@ -27,7 +27,7 @@ const selected = ref(false)
 
 const newsletter = await useNewsletterOptIn({ source: 'signup', failureTitle: () => t('newsletter_failed') })
 
-const { email: emailSchema, password, marketingOptOut, keepForProvider, isSubmitting, signup } = useSignup({
+const { email: emailSchema, password, marketingOptOut, isSubmitting, signup } = useSignup({
   messages: {
     email: () => t('email.validation.email'),
     minimum: min => t('password1.validation.min', { min }),
@@ -325,7 +325,7 @@ const onSubmit = (event: { data: Schema }) => signup(event.data)
                   {{ t('social.title') }}
                 </p>
                 <div class="flex items-center justify-center gap-4">
-                  <WebsideAccountProviderList @leave="keepForProvider" />
+                  <WebsideAccountProviderList />
                 </div>
               </div>
             </div>
