@@ -241,6 +241,33 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     return order !== null && isOnlinePayment.value && !isOrderPaid(order)
   })
 
+  // A home delivery needs a region where its country has them.
+  const regionMissing = () => formState.shippingMethod === 'home_delivery'
+    && Boolean(selectedCountry.value?.hasRegions) && !formState.region
+
+  /** Back to the delivery step, which asks for the region again, and says why. */
+  const askForRegionAgain = () => {
+    stepErrors.value = {
+      ...stepErrors.value,
+      [CHECKOUT_STEP.delivery]: [{ name: 'region', message: t('validation.required') }],
+    }
+    currentStep.value = CHECKOUT_STEP.delivery
+    toast.add({
+      id: 'checkout:region',
+      title: t('saved_address_invalid_title'),
+      description: t('saved_address_invalid_description'),
+      color: 'warning',
+    })
+  }
+
+  // The delivery step accepted a region, and a region list read again after
+  // it (its retry) no longer holds it, so the form dropped it.
+  watch(() => formState.region, (region, previous) => {
+    if (previous && !region && currentStep.value > CHECKOUT_STEP.delivery && !createdOrder.value && regionMissing()) {
+      askForRegionAgain()
+    }
+  })
+
   // Functions
   const handleOrderError = (response: RefusedResponse) => {
     const errorData = response._data
@@ -310,6 +337,12 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   const buildOrderValues = (ga4Context: Ga4ContextRequest | null) => {
     if (!formState.payWayId || !accepted || !acceptedLegal) {
       failCheckout({ title: t('form.submit.error.general') })
+      return
+    }
+    // Dropped after the delivery step, while this submit was on its way or
+    // behind the payment page it came back from.
+    if (regionMissing()) {
+      askForRegionAgain()
       return
     }
 
