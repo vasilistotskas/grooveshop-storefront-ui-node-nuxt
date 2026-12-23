@@ -1,3 +1,9 @@
+## [3.401.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.401.2...v3.401.3) (2026-12-23)
+
+### Bug Fixes
+
+* **a11y:** name the webside search and locker picker dialogs ([#750](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/750)) ([f1c0ded](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f1c0dedc811c488d6bd86c7fd9d15fce01f69ca1)), closes [#749](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/749)
+
 ## [3.401.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.401.1...v3.401.2) (2026-12-23)
 
 ### Bug Fixes
