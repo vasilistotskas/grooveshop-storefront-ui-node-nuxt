@@ -55,7 +55,6 @@ const POST = {
   id: 7,
   uuid: fixtureUuid(9, 7),
   slug: 'to-rozo-chorafi',
-  likes: [],
   translations: { el: { title: 'Το ροζ χωράφι', subtitle: 'Ανθισμένες ροδακινιές στην Ημαθία.', body: BODY } },
   author: makeBlogAuthor({ id: 3 }),
   category: { id: 2, uuid: fixtureUuid(9, 2), slug: 'expo', translations: { el: { name: 'Εκθέσεις & γεύσεις' } } },

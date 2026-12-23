@@ -104,7 +104,7 @@ export function makeBlogPost(overrides: Partial<BlogPost> = {}): BlogPost {
  * (proved by `test/unit/fixtures/blog.spec.ts`).
  *
  * Defaults: `makeBlogPost`'s post with a Greek body, its author and
- * category in full, no tags and no likes. An explicit override wins.
+ * category in full and no tags. An explicit override wins.
  */
 export function makeBlogPostDetail(overrides: Partial<BlogPostDetail> = {}): BlogPostDetail {
   const id = overrides.id ?? 1
@@ -117,7 +117,6 @@ export function makeBlogPostDetail(overrides: Partial<BlogPostDetail> = {}): Blo
     author: makeBlogAuthor({ id: author }),
     category: makeBlogCategoryDetail({ id: category }),
     tags: [],
-    likes: [],
     userHasLiked: false,
     videos: [],
     ...overrides,

@@ -52,7 +52,6 @@ function postDetail(id: number, slug: string, commentsCount: number) {
     translations: { el: { title: 'Άρθρο', subtitle: '', body: '<p>Το κείμενο.</p>' } },
     author: makeBlogAuthor(),
     category: CATEGORY,
-    likes: [],
     userHasLiked: false,
     videos: [],
   }

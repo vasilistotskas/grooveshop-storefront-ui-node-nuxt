@@ -7377,7 +7377,6 @@ export const zBlogPostDetail = z.object({
   mainImageHeight: z.int().readonly().nullable(),
   readingTime: z.int().readonly(),
   contentPreview: z.string().readonly(),
-  likes: z.array(z.int()).readonly(),
   userHasLiked: z.boolean().readonly(),
   embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   videos: z.array(zBlogPostVideo).readonly(),

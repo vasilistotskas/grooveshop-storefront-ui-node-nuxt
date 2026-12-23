@@ -49,7 +49,6 @@ const POST = {
   id: 7,
   uuid: fixtureUuid(9, 7),
   slug: 'spring-guide',
-  likes: [],
   translations: { el: { title: 'Οδηγός άνοιξης', subtitle: '', body: '<p>Κείμενο</p>' } },
   author: makeBlogAuthor({ id: 3 }),
   category: { id: 2, uuid: fixtureUuid(9, 2), slug: 'guides', translations: { el: { name: 'Οδηγοί' } } },

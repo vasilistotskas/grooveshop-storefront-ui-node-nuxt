@@ -1555,7 +1555,6 @@ export type BlogPostDetail = {
   readonly mainImageHeight: number | null
   readonly readingTime: number
   readonly contentPreview: string
-  readonly likes: Array<number>
   readonly userHasLiked: boolean
   /**
      * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.

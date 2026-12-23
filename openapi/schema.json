@@ -68141,13 +68141,6 @@
                         "type": "string",
                         "readOnly": true
                     },
-                    "likes": {
-                        "type": "array",
-                        "items": {
-                            "type": "integer"
-                        },
-                        "readOnly": true
-                    },
                     "userHasLiked": {
                         "type": "boolean",
                         "readOnly": true
@@ -68177,7 +68170,6 @@
                     "createdAt",
                     "embeddedVideos",
                     "id",
-                    "likes",
                     "likesCount",
                     "mainImageHeight",
                     "mainImagePath",
