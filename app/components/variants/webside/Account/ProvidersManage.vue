@@ -12,7 +12,6 @@ const loading = computed(() => busy.value !== null)
 function getProviderColor(providerName: string) {
   const colors: Record<string, Partial<BadgeProps['color']>> = {
     google: 'error',
-    github: 'neutral',
     facebook: 'info',
     twitter: 'info',
     microsoft: 'info',

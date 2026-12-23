@@ -7,8 +7,8 @@ import { makeAllAuthConfig } from '~~/test/fixtures/allauth'
  * or not, each with the flows it offers. The sign-in and sign-up pages draw
  * only the ones that can sign someone in, and nothing at all (no divider)
  * when none can. Google and Facebook offer the token flow the storefront
- * signs in with; GitHub and Discord only the redirect flow, which Django
- * serves no browser for (`HEADLESS_CLIENTS = ("app",)`).
+ * signs in with. A provider with only the redirect flow, which Django serves
+ * no browser for (`HEADLESS_CLIENTS = ("app",)`), is left out.
  */
 const withProviders = (...providers: { id: string, client_id?: string, flows?: AllAuthProvider['flows'] }[]) =>
   makeAllAuthConfig({
@@ -38,8 +38,7 @@ describe('useSocialProviders', () => {
   it('drops a provider that offers only the redirect flow', () => {
     useAuthStore().config = withProviders(
       { id: 'google', client_id: 'google-app' },
-      { id: 'github', client_id: 'github-app', flows: ['provider_redirect'] },
-      { id: 'discord', client_id: 'discord-app', flows: ['provider_redirect'] },
+      { id: 'acme', client_id: 'acme-app', flows: ['provider_redirect'] },
     )
 
     expect(useSocialProviders().providers.value.map(provider => provider.id)).toEqual(['google'])

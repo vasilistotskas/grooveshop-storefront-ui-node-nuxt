@@ -31,10 +31,10 @@ mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 
 const GOOGLE = makeSocialProvider()
 const FACEBOOK = makeSocialProvider({ id: 'facebook', name: 'Facebook', client_id: 'facebook-client-id' })
-const GITHUB = makeSocialProvider({ id: 'github', name: 'GitHub', client_id: 'github-client-id', flows: ['provider_redirect'] })
+const REDIRECT_ONLY = makeSocialProvider({ id: 'acme', name: 'Acme', client_id: 'acme-client-id', flows: ['provider_redirect'] })
 
 const GOOGLE_ACCOUNT = makeProviderAccount()
-const DISCORD_ACCOUNT = makeProviderAccount({ uid: '42', display: 'demo#4242', provider: { id: 'discord', name: 'Discord', flows: ['provider_redirect'] } })
+const WITHDRAWN_ACCOUNT = makeProviderAccount({ uid: '42', display: 'demo#4242', provider: { id: 'globex', name: 'Globex', flows: ['provider_redirect'] } })
 
 function offer(...providers: AllAuthProvider[]) {
   useAuthStore().config = makeAllAuthConfig({ socialaccount: { providers } }).data
@@ -46,7 +46,7 @@ function link(...accounts: AllAuthProviderAccount[]) {
 
 beforeEach(() => {
   clearNuxtData('providerAccounts')
-  offer(GOOGLE, FACEBOOK, GITHUB)
+  offer(GOOGLE, FACEBOOK, REDIRECT_ONLY)
   link(GOOGLE_ACCOUNT)
 })
 
@@ -78,11 +78,11 @@ describe.each(trees(ProvidersManage, WebsideProvidersManage))('$tree Account/Pro
   })
 
   it('keeps the accounts of a provider the store stopped offering, so they can be unlinked', async () => {
-    link(GOOGLE_ACCOUNT, DISCORD_ACCOUNT)
+    link(GOOGLE_ACCOUNT, WITHDRAWN_ACCOUNT)
 
     const wrapper = await mountProviders()
 
-    expect(cards(wrapper)).toContain('Discorddemo#4242Αποσύνδεση')
+    expect(cards(wrapper)).toContain('Globexdemo#4242Αποσύνδεση')
   })
 
   it('renders nothing when the store offers no provider and nothing is linked', async () => {

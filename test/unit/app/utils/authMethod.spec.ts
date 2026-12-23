@@ -13,7 +13,7 @@ describe('authMethod', () => {
     [[password], 'email'],
     [[{ method: 'password_reset', at: 2, email: 'a@example.com' }], 'email'],
     [[google, password], 'google'],
-    [[{ ...google, provider: 'github' }], 'github'],
+    [[{ ...google, provider: 'acme' }], 'acme'],
     [[password, { method: 'code', at: 2, email: 'a@example.com' }], 'code'],
     [[key], 'passkey'],
     [[password, key], 'email'],

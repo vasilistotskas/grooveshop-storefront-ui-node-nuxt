@@ -7,8 +7,6 @@
 const SOCIAL_PROVIDER_ICONS: Readonly<Record<string, string>> = {
   google: 'i-brand-google',
   facebook: 'i-mdi-facebook',
-  github: 'i-mdi-github',
-  discord: 'i-mdi-discord',
 }
 
 export function socialProviderIcon(providerId: string): string {
