@@ -157,6 +157,13 @@ describe.each(trees(CheckoutGenericLockerPicker, WebsideCheckoutGenericLockerPic
     await flushPromises()
   }
 
+  it('is a dialog named after the carrier', async () => {
+    await openPicker(fakeCarrier())
+
+    const name = document.querySelector('[role="dialog"]')!.getAttribute('aria-labelledby')
+    expect(document.getElementById(name ?? '')?.textContent?.trim()).toBe(tp('modal_title', { carrier: 'ACS Courier' }))
+  })
+
   it('opens on the map with the search above it, loading the catalogue once for the country', async () => {
     const carrier = fakeCarrier()
 

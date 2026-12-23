@@ -65,8 +65,12 @@ function onClose(): void {
 <template>
   <UModal
     v-model:open="open"
+    :title="t('shipping.locker_picker.modal_title', { carrier: carrier.label })"
     :dismissible="dismissible"
+    :close="false"
     :ui="{
+      wrapper: 'flex-1',
+      title: 'font-display text-lg font-bold text-highlighted',
       // ``dvh``, not ``h-screen``/100vh: on mobile 100vh is the
       // viewport with the browser chrome HIDDEN, so a modal sized to
       // it is taller than the visible area and its body — the map
@@ -79,19 +83,16 @@ function onClose(): void {
       body: 'min-h-0 flex-1 overflow-y-auto p-0',
     }"
   >
-    <template #header>
-      <div class="flex w-full items-center justify-between">
-        <h2 class="font-display text-lg font-bold text-highlighted">
-          {{ t('shipping.locker_picker.modal_title', { carrier: carrier.label }) }}
-        </h2>
-        <UButton
-          variant="ghost"
-          icon="i-lucide-x"
-          size="sm"
-          :aria-label="t('close')"
-          @click="onClose"
-        />
-      </div>
+    <!-- `#actions`, not `#header`: a header slot drops the title that names
+         the dialog for a screen reader. -->
+    <template #actions>
+      <UButton
+        variant="ghost"
+        icon="i-lucide-x"
+        size="sm"
+        :aria-label="t('close')"
+        @click="onClose"
+      />
     </template>
 
     <template #body>
