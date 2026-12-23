@@ -1,0 +1,11 @@
+kind: fixed
+area: customers
+audience: staff
+feature: customer_accounts
+requires: []
+el:
+  title: Ο πελάτης μπορεί να επιβεβαιώσει νέα διεύθυνση email
+  body: Όταν προσθέτει διεύθυνση email στον λογαριασμό του, ανοίγει η σελίδα του κωδικού που του στείλαμε, με τη δυνατότητα νέας αποστολής. Μόλις την επιβεβαιώσει, γίνεται το email του λογαριασμού του.
+en:
+  title: Customers can confirm a new email address
+  body: Adding an email address to an account now opens the page for the code we mail to it, with a way to send it again. Once confirmed, it becomes the account's email.

@@ -7,6 +7,10 @@ import * as z from 'zod'
  * afterwards. Shared by every drawing of the section
  * (`Account/EmailManage` and the tenants' own).
  *
+ * Django verifies by a code (`ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED`),
+ * so adding or resending goes on to the code page (`useVerifyEmail`), which
+ * comes back here; `enterCode` opens it for a code already mailed.
+ *
  * One change at a time: `busy` names the one in flight (`add`,
  * `resend:<email>`, ...), so a drawing can disable its actions. Each
  * action reports whether it went through, after toasting `messages()`
@@ -15,7 +19,7 @@ import * as z from 'zod'
  * the setup, as it reads the list before returning.
  */
 export async function useEmailAddresses(options: {
-  messages: () => { added: string, resent: string, madePrimary: string, removed: string }
+  messages: () => { added: string, resent: string, resendRefused: string, madePrimary: string, removed: string }
 }) {
   const {
     getEmailAddresses,
@@ -26,6 +30,8 @@ export async function useEmailAddresses(options: {
   } = useAllAuthAccount()
   const toast = useToast()
   const { t } = useNuxtApp().$i18n
+  const localePath = useLocalePath()
+  const address = useAuthAddress()
 
   const busy = ref<string | null>(null)
 
@@ -35,11 +41,11 @@ export async function useEmailAddresses(options: {
     }),
   })
 
-  async function run(key: string, request: () => Promise<unknown>, done: () => string, reload = true) {
+  async function run(key: string, request: () => Promise<unknown>, done: () => string) {
     busy.value = key
     try {
       await request()
-      if (reload) await refresh()
+      await refresh()
       toast.add({ title: done(), color: 'success' })
       return true
     }
@@ -52,14 +58,46 @@ export async function useEmailAddresses(options: {
     }
   }
 
-  const add = (email: string) => run('add', () => addEmailAddress({ email }), () => options.messages().added)
-  // Resending changes nothing in the list, so it is not read back.
-  const resend = (email: string) => run(`resend:${email}`, () => requestEmailVerification({ email }), () => options.messages().resent, false)
+  /** The page that takes the code mailed to `email`, which names it from the shared address. */
+  async function enterCode(email: string) {
+    address.value = email
+    await navigateTo(localePath('account-verify-email'))
+  }
+
+  async function add(email: string) {
+    const added = await run('add', () => addEmailAddress({ email }), () => options.messages().added)
+    if (added) await enterCode(email)
+    return added
+  }
+
+  // Resending changes nothing in the list, so it is not read back. Django
+  // refuses it (403) for a code it has resent too often or only just sent:
+  // the one already mailed still works, so the shopper goes on to enter it.
+  async function resend(email: string) {
+    busy.value = `resend:${email}`
+    try {
+      await requestEmailVerification({ email })
+      toast.add({ title: options.messages().resent, color: 'success' })
+    }
+    catch (error) {
+      if (!isForbiddenClientError(error)) {
+        handleAllAuthClientError(error)
+        return false
+      }
+      toast.add({ title: options.messages().resendRefused, color: 'warning' })
+    }
+    finally {
+      busy.value = null
+    }
+    await enterCode(email)
+    return true
+  }
+
   const makePrimary = (email: string) => run(`primary:${email}`, () => changePrimaryEmailAddress({ email, primary: true }), () => options.messages().madePrimary)
   const remove = (email: string) => run(`remove:${email}`, () => removeEmailAddress({ email }), () => options.messages().removed)
 
   const { data: addresses, refresh } = await useAsyncData('emailAddresses', () => getEmailAddresses())
   const rows = computed(() => addresses.value?.data ?? [])
 
-  return { rows, busy, schema, add, resend, makePrimary, remove }
+  return { rows, busy, schema, add, resend, enterCode, makePrimary, remove }
 }
