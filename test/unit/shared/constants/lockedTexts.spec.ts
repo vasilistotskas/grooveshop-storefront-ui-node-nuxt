@@ -3,6 +3,13 @@ import { isLockedText } from '~~/shared/constants/lockedTexts'
 
 describe('isLockedText', () => {
   it.each([
+    ['the line under a YouTube player', 'global', 'video_embed.notice'],
+    ['its link to YouTube\'s terms', 'global', 'video_embed.terms'],
+    ['its link to Google\'s privacy policy', 'global', 'video_embed.privacy'],
+    ['the safety section\'s title', 'components/Product/Safety', 'title'],
+    ['the manufacturer\'s label', 'components/Product/Safety', 'manufacturer'],
+    ['the label of the responsible person in the Union', 'components/Product/Safety', 'responsible_person'],
+    ['the label of the warnings', 'components/Product/Safety', 'warnings'],
     ['the Omnibus prior-price label', 'components/Product/PriorPrice', 'label'],
     ['the Omnibus label of a tenant tree', 'components/variants/webside/Product/PriorPrice', 'label'],
     ['a cookie dialog text', 'components/Cookie/Modal', 'banner.title'],
@@ -45,6 +52,8 @@ describe('isLockedText', () => {
 
   it.each([
     ['a text of another product component', 'components/Product/Card', 'label'],
+    ['the safety section\'s word that a link opens a new tab', 'components/Product/Safety', 'new_tab'],
+    ['the line under a link to YouTube', 'global', 'video_embed.opens_on_youtube'],
     ['a text of a component that merely mentions cookies', 'components/Chrome/Footer', 'cookie_settings'],
     ['the legal page description', 'components/Storefront/Legal', 'legal.terms-of-use.description'],
     ['a breadcrumb title that is not a legal page', 'global', 'breadcrumb.items.about.label'],
