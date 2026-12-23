@@ -1,3 +1,9 @@
+## [3.401.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.401.1...v3.401.2) (2026-12-23)
+
+### Bug Fixes
+
+* **checkout:** leaving the checkout stops a pending retry ([#746](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/746)) ([046495b](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/046495b1b7bfd77e20ff4b89a39e943567f0f94b)), closes [#745](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/745)
+
 ## [3.401.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.401.0...v3.401.1) (2026-12-22)
 
 ### Bug Fixes
