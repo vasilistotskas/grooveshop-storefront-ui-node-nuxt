@@ -110,6 +110,20 @@ describe('default Account/Provider/List: the Google button', () => {
     expect(facebook!.text()).toBe('Facebook')
   })
 
+  // happy-dom lays nothing out, so the column classes are the contract: two
+  // columns of the sign-in column cut the label at any viewport width.
+  it.each([
+    ['one provider', [GOOGLE]],
+    ['two providers', [GOOGLE, FACEBOOK]],
+  ])('gives each button a whole row with %s', async (_name, providers) => {
+    offer(...providers)
+
+    const wrapper = await mountSuspended(ProviderList, { route: false })
+    await flushPromises()
+
+    expect(wrapper.get('ul').classes().filter(name => name.includes('grid-cols'))).toEqual(['grid-cols-1'])
+  })
+
   it('sits on Google\'s own fill and stroke, and no other provider does', async () => {
     const wrapper = await mountSuspended(ProviderList, { route: false })
     await flushPromises()

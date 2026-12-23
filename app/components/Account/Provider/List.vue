@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 /**
- * The store's usable social sign-in providers as a two-column grid of
- * labelled buttons.
+ * The store's usable social sign-in providers as labelled buttons, one per row.
  * Renders nothing on a store without one (`useSocialProviders`).
  *
  * Google's own rules for its button: its colour "G" sits only on Google's
@@ -26,7 +25,10 @@ const { providers, hasProviders, signIn } = useSocialProviders()
     v-if="hasProviders"
     class="grid gap-3"
   >
-    <ul class="grid list-none grid-cols-2 gap-2.5 p-0">
+    <!-- One column at every width: half of the sign-in column (440px at
+         most) does not hold "Continue with Google", and a UButton truncates
+         its label. -->
+    <ul class="grid list-none grid-cols-1 gap-2.5 p-0">
       <li
         v-for="provider in providers"
         :key="provider.id"
