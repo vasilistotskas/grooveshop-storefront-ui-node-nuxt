@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/promotions/product/[product_id].get'
-import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse } from '~~/test/helpers/nitro'
+import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 const route = '/api/promotions/product/:product_id'
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('GET /api/promotions/product/[product_id]', () => {
   it('asks Django for one product\'s offers in the page language, on the request\'s store', async () => {
