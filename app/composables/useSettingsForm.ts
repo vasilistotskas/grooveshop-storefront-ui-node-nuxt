@@ -164,6 +164,7 @@ export async function useSettingsForm(options: {
     region: user.value?.region || defaultSelectOptionChoose,
     languageCode: userLanguage,
   })
+  useKeepTypedBeforeHydration(state)
 
   // Every country with a dial code, unpaginated (the shared phone source):
   // the account's country is not a delivery address, so it is not limited to

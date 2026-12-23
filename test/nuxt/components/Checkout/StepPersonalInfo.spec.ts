@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
-import { createSSRApp, defineComponent, h, nextTick, reactive, ref, Suspense } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref } from 'vue'
 import type { VNode } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { getQuery, readBody } from 'h3'
@@ -19,6 +19,7 @@ import websideStepSource from '~/components/variants/webside/Checkout/StepPerson
 import { checkboxLabelled } from '~~/test/helpers/checkbox'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import { submitForm } from '~~/test/helpers/form'
+import { appInNuxt } from '~~/test/helpers/hydration'
 import { setTenantPreferences } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 
@@ -627,18 +628,8 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
    * it, and an in-app browser fills it, before Vue takes it over.
    */
   describe('filled in before the page hydrated', () => {
-    /** An app that hydrates inside this Nuxt app: its plugins, its composables. */
-    function appOf(props: Record<string, unknown>, beside: () => VNode[] = () => []) {
-      const nuxtApp = useNuxtApp()
-      const app = createSSRApp({ render: () => h(Suspense, null, () => h('div', [h(C, props), ...beside()])) })
-      const { provides, components, directives, config } = nuxtApp.vueApp._context
-      Object.assign(app._context.provides, provides)
-      Object.assign(app._context.components, components)
-      Object.assign(app._context.directives, directives)
-      Object.assign(app.config.globalProperties, config.globalProperties)
-      // vue-i18n finds its instance through a symbol it leaves on the app.
-      return Object.assign(app, { $nuxt: nuxtApp, __VUE_I18N_SYMBOL__: Reflect.get(nuxtApp.vueApp, '__VUE_I18N_SYMBOL__') })
-    }
+    const appOf = (props: Record<string, unknown>, beside: () => VNode[] = () => []) =>
+      appInNuxt(() => h('div', [h(C, props), ...beside()]))
 
     // The browser fired that email's `change` before anything listened. The
     // shopper can go on while a part of the page still loads: the step then

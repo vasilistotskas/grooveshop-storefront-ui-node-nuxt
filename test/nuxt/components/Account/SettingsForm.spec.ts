@@ -23,6 +23,7 @@ import type { UserDetails } from '~~/shared/openapi/types.gen'
 import { makeUserDetails } from '~~/test/fixtures/user'
 import SettingsForm from '~/components/Account/SettingsForm.vue'
 import WebsideSettingsForm from '~/components/variants/webside/Account/SettingsForm.vue'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 import { trees } from '~~/test/helpers/trees'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
@@ -187,6 +188,13 @@ describe.each(trees(SettingsForm, WebsideSettingsForm))('$tree Account/SettingsF
 
     expect(putBody()?.firstName).toBe('Test')
     expect(api.callsTo(CHANGE_USERNAME)).toEqual([])
+  })
+
+  // storefront #771: the server's form is live HTML until its scripts have run.
+  it('keeps what was filled in before the page hydrated', async () => {
+    const values = { firstName: 'Μαρία', city: 'Πάτρα', address: 'Ερμού 12', zipcode: '26221', phone: '96765432' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
   })
 
   describe('Account/SettingsForm countries and regions', () => {

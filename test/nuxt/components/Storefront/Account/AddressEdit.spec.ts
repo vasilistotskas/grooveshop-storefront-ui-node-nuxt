@@ -16,6 +16,7 @@ import EditAddressPage from '~/components/Storefront/Account/AddressEdit.vue'
 import WebsideEditAddressPage from '~/components/variants/webside/Storefront/Account/AddressEdit.vue'
 import { failWith } from '~~/test/helpers/api'
 import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 import { trees } from '~~/test/helpers/trees'
 
 const { mockApi } = vi.hoisted(() => ({ mockApi: vi.fn() }))
@@ -88,6 +89,13 @@ describe.each(trees(EditAddressPage, WebsideEditAddressPage))('$tree address edi
     await flushPromises()
     return { wrapper, vm: wrapper.vm as unknown as { state: Record<string, unknown> } }
   }
+
+  // storefront #771: the server's form is live HTML until its scripts have run.
+  it('keeps what was typed over the saved address before the page hydrated', async () => {
+    const values = { firstName: 'Μαρία', street: 'Σταδίου', streetNumber: '5', city: 'Πάτρα', notes: 'Δεύτερος όροφος' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   // storefront #737: a browser holds the street and its number as one line.
   describe('the number of a street line', () => {

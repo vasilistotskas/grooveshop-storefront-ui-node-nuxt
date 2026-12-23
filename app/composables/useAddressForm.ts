@@ -95,6 +95,7 @@ export async function useAddressForm(options: {
     floor: address?.floor,
     locationType: address?.locationType,
   })
+  useKeepTypedBeforeHydration(state)
 
   // Countries a home delivery of this store reaches: a saved address is a
   // home destination, and Django refuses any other (``country_not_served``).

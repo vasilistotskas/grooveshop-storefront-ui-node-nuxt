@@ -27,6 +27,7 @@ import WebsideNewAddressPage from '~/components/variants/webside/Storefront/Acco
 import { makeCountry } from '~~/test/fixtures/country'
 import { failWith } from '~~/test/helpers/api'
 import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 import { trees } from '~~/test/helpers/trees'
 
 const GR = makeCountry()
@@ -115,6 +116,13 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
     await flushPromises()
 
     expect(regionRequests).toEqual(['GR'])
+  })
+
+  // storefront #771: the server's form is live HTML until its scripts have run.
+  it('keeps what was filled in before the page hydrated', async () => {
+    const values = { title: 'Σπίτι', firstName: 'Μαρία', street: 'Ερμού', streetNumber: '12', city: 'Πάτρα', phone: '6912345678', notes: 'Δεύτερος όροφος' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
   })
 
   it('fetches the countries a home delivery reaches', async () => {
