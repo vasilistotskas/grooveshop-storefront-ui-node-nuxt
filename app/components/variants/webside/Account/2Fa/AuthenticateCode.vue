@@ -64,7 +64,11 @@ const { codeLength, code, codeString, schema, showError, onSubmit } = useTwoFact
               otp
               size="xl"
               placeholder="○"
-              class="gap-2"
+              class="
+                w-full justify-center gap-2
+                max-[22.5rem]:gap-1
+              "
+              :ui="{ base: 'w-full max-w-10' }"
             />
           </div>
 
