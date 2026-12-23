@@ -232,7 +232,8 @@ jobs:
           if-no-files-found: error
           # A re-run of a failed shard replaces its report.
           overwrite: true
-          retention-days: 1
+          # As long as the coverage report: a merge job run again needs them.
+          retention-days: 7
 
   test:
     name: Unit & Nuxt Tests
