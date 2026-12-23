@@ -94,7 +94,12 @@ describe.each(trees(EditAddressPage, WebsideEditAddressPage))('$tree address edi
   it('keeps what was typed over the saved address before the page hydrated', async () => {
     const values = { firstName: 'Μαρία', street: 'Σταδίου', streetNumber: '5', city: 'Πάτρα', notes: 'Δεύτερος όροφος' }
 
+    mockApi.mockReset().mockResolvedValue({})
+
     expect(await fillBeforeHydration(C, values)).toEqual(values)
+
+    const [, sent] = mockApi.mock.calls.find(([url]) => url === '/api/user/addresses/5') ?? []
+    expect(sent?.body).toMatchObject(values)
   })
 
   // storefront #737: a browser holds the street and its number as one line.

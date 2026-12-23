@@ -10,6 +10,13 @@ const img = useMediaStreamImage()
 
 const userId = user.value?.id
 
+// The date's parts are editable text in the server's markup, which hydration
+// draws over: they take no typing until it is done.
+const hydrated = ref(false)
+onHydrated(() => {
+  hydrated.value = true
+})
+
 const {
   schema,
   state,
@@ -178,6 +185,7 @@ watch(avatarFile, async (file) => {
       >
         <UInputDate
           v-model="calendarDate"
+          :readonly="!hydrated"
           icon="i-lucide-calendar"
           class="w-full"
           size="xl"

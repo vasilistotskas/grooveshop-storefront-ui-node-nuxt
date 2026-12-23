@@ -257,7 +257,9 @@ export async function useSettingsForm(options: {
   const onCountryChange = (payload: string | undefined) => {
     if (!payload) return
     state.country = String(payload)
-    state.region = defaultSelectOptionChoose
+    // Back to the saved country is back to its region too: the list that would
+    // offer it again may be down, and saving without it would clear it.
+    state.region = (payload === user.value?.country && user.value.region) || defaultSelectOptionChoose
   }
 
   const onSubmit = async (event: FormSubmitEvent<Schema>) => {

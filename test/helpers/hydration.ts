@@ -18,8 +18,9 @@ export function appInNuxt(render: () => VNode) {
 
 /**
  * Draws `C` as the server does, puts `values` (by field name) in its live
- * HTML as a visitor or their browser would, lets Vue take it over, and
- * answers what those fields hold then.
+ * HTML as a visitor or their browser would, lets Vue take it over, submits the
+ * form and answers what those fields held. A text area shows what was typed
+ * even where the form never learned of it: only what is sent tells.
  */
 export async function fillBeforeHydration(C: Component, values: Record<string, string>): Promise<Record<string, string>> {
   const container = document.createElement('div')
@@ -37,6 +38,9 @@ export async function fillBeforeHydration(C: Component, values: Record<string, s
   await flushPromises()
   await flushPromises()
   const held = Object.fromEntries(Object.keys(values).map(name => [name, field(name).value]))
+  container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  await flushPromises()
+  await flushPromises()
   app.unmount()
   container.remove()
   return held

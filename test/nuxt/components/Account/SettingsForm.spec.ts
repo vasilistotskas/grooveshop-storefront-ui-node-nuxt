@@ -15,7 +15,8 @@ import { failWith } from '~~/test/helpers/api'
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { ref } from 'vue'
+import { h, ref } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
@@ -23,7 +24,7 @@ import type { UserDetails } from '~~/shared/openapi/types.gen'
 import { makeUserDetails } from '~~/test/fixtures/user'
 import SettingsForm from '~/components/Account/SettingsForm.vue'
 import WebsideSettingsForm from '~/components/variants/webside/Account/SettingsForm.vue'
-import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { appInNuxt, fillBeforeHydration } from '~~/test/helpers/hydration'
 import { trees } from '~~/test/helpers/trees'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
@@ -197,6 +198,17 @@ describe.each(trees(SettingsForm, WebsideSettingsForm))('$tree Account/SettingsF
     expect(await fillBeforeHydration(C, values)).toEqual(values)
   })
 
+  // Its parts are text of the page, not inputs: what is typed there cannot be kept.
+  it.runIf(tree === 'default')('takes no birth date until the page has hydrated', async () => {
+    const editable = (root: ParentNode) => [...new Set([...root.querySelectorAll('[role="spinbutton"]')].map(part => part.getAttribute('contenteditable')))]
+    const server = document.createElement('div')
+    server.innerHTML = await renderToString(appInNuxt(() => h(C)))
+    expect(editable(server)).toEqual(['false'])
+
+    const wrapper = await mountForm()
+    expect(editable(wrapper.element.parentElement!)).toEqual(['true'])
+  })
+
   describe('Account/SettingsForm countries and regions', () => {
     it('lists every country from the unpaginated list, not one 12-row page', async () => {
       await mountForm()
@@ -228,6 +240,18 @@ describe.each(trees(SettingsForm, WebsideSettingsForm))('$tree Account/SettingsF
 
       expect(api.callsTo('/api/regions').at(-1)?.options.query).toEqual({ country: 'CY', languageCode: 'el' })
       expect(wrapper.find<HTMLSelectElement>('select[autocomplete="address-level1"]').element.value).toBe('choose')
+    })
+
+    it('puts the saved region back when the shopper returns to the saved country', async () => {
+      const wrapper = await mountForm()
+      await selectNamed(wrapper, 'country').setValue('CY')
+      await flushPromises()
+
+      await selectNamed(wrapper, 'country').setValue('GR')
+      await flushPromises()
+      await submit(wrapper)
+
+      expect(putBody()).toMatchObject({ country: 'GR', region: 'ATTIKI' })
     })
 
     // storefront #770

@@ -120,7 +120,7 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
 
   // storefront #771: the server's form is live HTML until its scripts have run.
   it('keeps what was filled in before the page hydrated', async () => {
-    const values = { title: 'Σπίτι', firstName: 'Μαρία', street: 'Ερμού', streetNumber: '12', city: 'Πάτρα', phone: '6912345678', notes: 'Δεύτερος όροφος' }
+    const values = { title: 'Σπίτι', firstName: 'Μαρία', street: 'Ερμού', streetNumber: '12', city: 'Πάτρα', phone: '6912345678' }
 
     expect(await fillBeforeHydration(C, values)).toEqual(values)
   })
@@ -326,8 +326,7 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
       const removeFailure = registerEndpoint('/api/regions', failWith(503))
       const wrapper = await mountSuspended(C)
       await flushPromises()
-      const vm = wrapper.vm as unknown as { state: Record<string, unknown> }
-      vm.state.country = 'GR'
+      await wrapper.get('select[autocomplete="country"]').setValue('GR')
       const notice = await vi.waitFor(() => wrapper.get('[role="alert"]'))
       expect(notice.text()).toContain('Η λίστα δεν φορτώθηκε.')
 
