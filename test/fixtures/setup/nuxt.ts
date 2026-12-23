@@ -1,4 +1,5 @@
-import { afterEach, beforeAll, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 
 /**
@@ -20,6 +21,23 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
  * `vi.unmock('~/layouts/default.vue')`.
  */
 vi.mock('~/layouts/default.vue', () => ({ default: { render: () => null } }))
+
+/**
+ * A dialog that reka-ui warns has no title or no description fails the test
+ * that opened it: a screen reader announces it as just "dialog". Every
+ * dialog's name is also held in the source
+ * (`test/unit/source-rules/dialogs-have-a-name.spec.ts`), which catches the
+ * empty title reka says nothing about.
+ */
+const DIALOG_WARNING = /requires a `DialogTitle`|Missing `Description`/
+let warnings: MockInstance
+beforeEach(() => {
+  warnings = vi.spyOn(console, 'warn')
+})
+afterEach(() => {
+  const unnamed = warnings.mock.calls.map(([message]) => String(message)).filter(message => DIALOG_WARNING.test(message))
+  if (unnamed.length) throw new Error(`a dialog was opened without a title or a description:\n${unnamed.join('\n')}`)
+})
 
 /**
  * Unmount every wrapper after each test (@vue/test-utils
