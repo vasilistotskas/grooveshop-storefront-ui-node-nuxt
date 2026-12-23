@@ -29,10 +29,10 @@ const TYPED_FIELDS = new Set(['text', 'email', 'search', 'tel', 'url', 'number',
  * server element and keeps nothing.
  *
  * Call it in setup before any `await`, with the reactive object the
- * form's inputs are bound to. `onKept` is told what was kept, by field name,
- * once the component is mounted, for a form that acts on a field's `change`:
- * the browser fired that one before anything listened, and it does not come
- * again. Read what the field holds from `state`: it may have moved on.
+ * form's inputs are bound to. `onKept` is told what was kept, by field name, as
+ * soon as it is in `state`, for a form that acts on a field's `change`: the
+ * browser fired that one before anything listened, and it does not come again.
+ * It can run before the component has mounted, so it uses no template ref.
  */
 export function useKeepTypedBeforeHydration(
   state: Record<string, unknown>,
@@ -51,11 +51,6 @@ export function useKeepTypedBeforeHydration(
 
   onHydrated(() => {
     for (const [name, value] of typed) state[name] = value
-  })
-
-  // The tick puts it after the write above: a component mounted at once is
-  // mounted before that.
-  onMounted(() => nextTick(() => {
     if (typed.length) onKept?.(Object.fromEntries(typed))
-  }))
+  })
 }

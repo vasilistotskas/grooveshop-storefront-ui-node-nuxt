@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createSSRApp, defineComponent, h, nextTick, reactive, ref, Suspense } from 'vue'
+import type { VNode } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { getQuery, readBody } from 'h3'
 import * as z from 'zod'
@@ -13,6 +14,8 @@ import { makeCountry } from '~~/test/fixtures/country'
 import { makeCart } from '~~/test/fixtures/cart'
 import { checkoutReminderConsentText } from '~~/shared/i18n/checkoutReminderConsent'
 import refusalSource from '~/components/MarketingOptOut.vue?raw'
+import stepSource from '~/components/Checkout/StepPersonalInfo.vue?raw'
+import websideStepSource from '~/components/variants/webside/Checkout/StepPersonalInfo.vue?raw'
 import { checkboxLabelled } from '~~/test/helpers/checkbox'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import { submitForm } from '~~/test/helpers/form'
@@ -132,6 +135,12 @@ function makeProps(overrides: Record<string, unknown> = {}) {
     mode: 'new' as const,
     ...overrides,
   }
+}
+
+/** Each tree's own copy. */
+const OWN = {
+  default: componentTexts(stepSource, 'StepPersonalInfo.vue'),
+  webside: componentTexts(websideStepSource, 'StepPersonalInfo.vue'),
 }
 
 const t = (key: string, params: Record<string, unknown> = {}): string => useNuxtApp().$i18n.t(key, params)
@@ -619,9 +628,9 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
    */
   describe('filled in before the page hydrated', () => {
     /** An app that hydrates inside this Nuxt app: its plugins, its composables. */
-    function appOf(props: Record<string, unknown>) {
+    function appOf(props: Record<string, unknown>, beside: () => VNode[] = () => []) {
       const nuxtApp = useNuxtApp()
-      const app = createSSRApp({ render: () => h(Suspense, null, () => h(C, props)) })
+      const app = createSSRApp({ render: () => h(Suspense, null, () => h('div', [h(C, props), ...beside()])) })
       const { provides, components, directives, config } = nuxtApp.vueApp._context
       Object.assign(app._context.provides, provides)
       Object.assign(app._context.components, components)
@@ -631,26 +640,41 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
       return Object.assign(app, { $nuxt: nuxtApp, __VUE_I18N_SYMBOL__: Reflect.get(nuxtApp.vueApp, '__VUE_I18N_SYMBOL__') })
     }
 
-    // The browser fired that email's `change` before anything listened.
-    it('takes back a reminder consent given before a reload, for whatever address it was', async () => {
+    // The browser fired that email's `change` before anything listened. The
+    // shopper can go on while a part of the page still loads: the step then
+    // leaves without ever having mounted.
+    it.each([
+      ['once the page is there', false],
+      ['while a part of the page still loads', true],
+    ])('takes back a reminder consent given before a reload, for whatever address it was, %s', async (_when, loading) => {
+      let waits: Promise<void> = Promise.resolve()
+      const Pending = defineComponent({
+        async setup() {
+          await waits
+          return () => h('p')
+        },
+      })
+      const beside = () => [h(Pending)]
       setTenantPreferences({ checkoutReminders: true })
       reminder.requests.length = 0
       useCartStore().cart = null
       useCheckoutReminderStore().reset()
       useCartStore().cart = makeCart({ checkoutReminderRequested: true })
       const container = document.createElement('div')
-      container.innerHTML = await renderToString(appOf(makeProps()))
+      container.innerHTML = await renderToString(appOf(makeProps(), beside))
       document.body.append(container)
+      if (loading) waits = new Promise(() => {})
       const ticked = () => [...container.querySelectorAll('[role="checkbox"]')].map(control => control.getAttribute('aria-checked'))
       expect(ticked()).toEqual(['false', 'true'])
       container.querySelector<HTMLInputElement>('input[type="email"]')!.value = 'maria@example.gr'
 
-      const app = appOf(makeProps())
+      const app = appOf(makeProps(), beside)
       app.mount(container)
 
       await vi.waitFor(() => expect(reminder.requests).toEqual(['DELETE']))
+      await nextTick()
       expect(ticked()).toEqual(['false', 'false'])
-      expect(container.textContent).toContain('Για υπενθύμιση στη νέα διεύθυνση')
+      expect(container.textContent).toContain(OWN[tree].t('reminder_new_tick'))
       app.unmount()
       container.remove()
     })

@@ -129,10 +129,11 @@ describe('useKeepTypedBeforeHydration', () => {
       expect(email.value).toBe('abc@x.gr')
     })
 
-    it('tells what was kept once the page is there, with the state already written', async () => {
+    // A step can leave the page before that: nothing later would tell.
+    it('tells what was kept at once, with the state already written, and only once', async () => {
       const told: unknown[] = []
       const { loaded } = await hydrateBesidePending('ab', kept => told.push([kept, state.email]))
-      expect(told).toEqual([])
+      expect(told).toEqual([[{ email: 'ab' }, 'ab']])
 
       loaded()
       await flushPromises()

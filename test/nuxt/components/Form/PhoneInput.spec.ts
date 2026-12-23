@@ -414,6 +414,18 @@ describe('Form/PhoneInput', () => {
       expect((wrapper.find('input[type="tel"]').element as HTMLInputElement).value).toBe(values.at(-1))
     })
 
+    // What was typed before hydration is written from outside, as it was typed.
+    it('holds a number written from outside as E.164, though it is the number it already had', async () => {
+      const { wrapper, state } = await mountForm({ phone: '+306912345678', country: 'CY' })
+      expect(state).toMatchObject({ phone: '+306912345678', phoneCountry: 'GR' })
+
+      state.phone = '691 2345678'
+      await flushPromises()
+
+      expect(state.phone).toBe('+306912345678')
+      expect((wrapper.find('input[type="tel"]').element as HTMLInputElement).value).toBe('691 2345678')
+    })
+
     it('judges a picked country with its own dial code', async () => {
       const { wrapper, state, validated } = await mountForm()
       fill(wrapper, '96123456')
