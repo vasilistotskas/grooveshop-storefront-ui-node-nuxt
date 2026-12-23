@@ -35,6 +35,7 @@ export async function useBlogPostPage(options: {
   const { transformImages } = useHtmlContent()
   const { declare, canonicalUrl } = useDocumentLocales()
   const { blogPostUrl } = useUrls()
+  const inPageScope = useSetupScope()
 
   const blogPostId = computed(() => (Number.isInteger(options.postId) && options.postId > 0 ? options.postId : null))
 
@@ -239,26 +240,28 @@ export async function useBlogPostPage(options: {
     blogPostUrl(blogPost.value.id, blogPost.value.slug),
   )
 
-  useSeoMeta({
-    // '%s' because the brand suffix is applied conditionally above; the
-    // global template would append it unconditionally.
-    titleTemplate: '%s',
-    title: () => blogPostDocumentTitle.value,
-    description: () => blogPostDescription.value,
-    ogDescription: () => blogPostDescription.value,
-    ogImage: () => ogImage.value?.url,
-    ogImageWidth: () => ogImage.value?.width,
-    ogImageHeight: () => ogImage.value?.height,
-    // Only beside the cover: without one the og:image is the store's logo,
-    // which app.vue's default alt (the store's name) describes.
-    ogImageAlt: () => (ogImage.value ? blogPostTitle.value : undefined),
-    ogType: 'article',
-    ogUrl: () => canonicalUrl.value,
-    twitterCard: 'summary_large_image',
-    // The post's author, over the store's `seoAuthor` that
-    // setupPageHeader writes on every page; the page's Markdown copy
-    // (nuxt-ai-ready) reads its `author` from this tag too.
-    author: () => blogAuthorFullName.value || undefined,
+  inPageScope(() => {
+    useSeoMeta({
+      // '%s' because the brand suffix is applied conditionally above; the
+      // global template would append it unconditionally.
+      titleTemplate: '%s',
+      title: () => blogPostDocumentTitle.value,
+      description: () => blogPostDescription.value,
+      ogDescription: () => blogPostDescription.value,
+      ogImage: () => ogImage.value?.url,
+      ogImageWidth: () => ogImage.value?.width,
+      ogImageHeight: () => ogImage.value?.height,
+      // Only beside the cover: without one the og:image is the store's logo,
+      // which app.vue's default alt (the store's name) describes.
+      ogImageAlt: () => (ogImage.value ? blogPostTitle.value : undefined),
+      ogType: 'article',
+      ogUrl: () => canonicalUrl.value,
+      twitterCard: 'summary_large_image',
+      // The post's author, over the store's `seoAuthor` that
+      // setupPageHeader writes on every page; the page's Markdown copy
+      // (nuxt-ai-ready) reads its `author` from this tag too.
+      author: () => blogAuthorFullName.value || undefined,
+    })
   })
 
   // The videos the article shows, as Django knows them from YouTube, each
@@ -281,27 +284,29 @@ export async function useBlogPostPage(options: {
       'embedUrl': video.embedUrl,
     }))
 
-  useSchemaOrg([
-    ...articleImages,
-    ...videos,
-    // The post's cover, not the store's logo, which the schema module puts
-    // there when the page names nothing.
-    defineWebPage(computed(() => ({
-      primaryImageOfPage: coverPath.value ? { '@id': coverImageId(PRIMARY_IMAGE_SIZE) } : undefined,
-    }))),
-    defineArticle(computed(() => ({
-      author: { '@id': authorPersonId.value },
-      keywords: blogPostSeoKeywords.value ? [blogPostSeoKeywords.value] : undefined,
-      headline: blogPostSeoTitle.value,
-      description: blogPostDescription.value,
-      image: coverPath.value ? ARTICLE_IMAGE_SIZES.map(size => ({ '@id': coverImageId(size) })) : undefined,
-      datePublished: blogPost.value?.publishedAt || undefined,
-      dateModified: blogPost.value?.updatedAt || undefined,
-      articleSection: blogPostCategoryName.value ? [blogPostCategoryName.value] : undefined,
-      video: videos.length ? videos.map(video => ({ '@id': video['@id'] })) : undefined,
-    }))),
-  ])
-  useFaqSchema(extractTranslated(blogPost.value, 'body', locale.value))
+  inPageScope(() => {
+    useSchemaOrg([
+      ...articleImages,
+      ...videos,
+      // The post's cover, not the store's logo, which the schema module puts
+      // there when the page names nothing.
+      defineWebPage(computed(() => ({
+        primaryImageOfPage: coverPath.value ? { '@id': coverImageId(PRIMARY_IMAGE_SIZE) } : undefined,
+      }))),
+      defineArticle(computed(() => ({
+        author: { '@id': authorPersonId.value },
+        keywords: blogPostSeoKeywords.value ? [blogPostSeoKeywords.value] : undefined,
+        headline: blogPostSeoTitle.value,
+        description: blogPostDescription.value,
+        image: coverPath.value ? ARTICLE_IMAGE_SIZES.map(size => ({ '@id': coverImageId(size) })) : undefined,
+        datePublished: blogPost.value?.publishedAt || undefined,
+        dateModified: blogPost.value?.updatedAt || undefined,
+        articleSection: blogPostCategoryName.value ? [blogPostCategoryName.value] : undefined,
+        video: videos.length ? videos.map(video => ({ '@id': video['@id'] })) : undefined,
+      }))),
+    ])
+    useFaqSchema(extractTranslated(blogPost.value, 'body', locale.value))
+  })
 
   return {
     canonicalUrl,

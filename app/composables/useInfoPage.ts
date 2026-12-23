@@ -20,6 +20,7 @@ export async function useInfoPage() {
   const { transformImages } = useHtmlContent()
   const tenantStore = useTenantStore()
   const { declare } = useDocumentLocales()
+  const inPageScope = useSetupScope()
 
   const slug = computed(() => route.params.slug)
 
@@ -143,17 +144,19 @@ export async function useInfoPage() {
       )}`,
   )
 
-  useSeoMeta({
-    title: () => pageSeoTitle.value,
-    description: () => pageSeoDescription.value,
-    ogTitle: () => pageSeoTitle.value,
-    ogDescription: () => pageSeoDescription.value,
-    ogUrl: () => canonicalUrl.value,
-    ogType: 'website',
-  })
+  inPageScope(() => {
+    useSeoMeta({
+      title: () => pageSeoTitle.value,
+      description: () => pageSeoDescription.value,
+      ogTitle: () => pageSeoTitle.value,
+      ogDescription: () => pageSeoDescription.value,
+      ogUrl: () => canonicalUrl.value,
+      ogType: 'website',
+    })
 
-  useHead({
-    link: [{ rel: 'canonical', href: () => canonicalUrl.value }],
+    useHead({
+      link: [{ rel: 'canonical', href: () => canonicalUrl.value }],
+    })
   })
 
   return { contentPage, pageTitle, pageBody, documentLocale, isFallback, fallbackLanguageName }

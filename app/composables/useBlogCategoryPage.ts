@@ -24,6 +24,7 @@ export async function useBlogCategoryPage(options: {
   const { sanitizeVisibleArticle } = useHtmlContent()
   const localePath = useLocalePath()
   const baseUrl = useSiteConfig().url
+  const inPageScope = useSetupScope()
 
   const paginationType = PaginationTypeEnum.PAGE_NUMBER
   const categoryId = 'id' in route.params
@@ -139,21 +140,23 @@ export async function useBlogCategoryPage(options: {
     return categoryTitle.value ? options.documentTitle(categoryTitle.value) : ''
   })
 
-  useSeoMeta({
-    title: () => categoryDocumentTitle.value,
-    ogUrl: () => canonicalUrl.value,
-    description: () => categoryDescription.value,
-    ogDescription: () => categoryDescription.value,
-    ogImage: () => ogImage.value?.url,
-    ogImageWidth: () => ogImage.value?.width,
-    ogImageHeight: () => ogImage.value?.height,
-    // Only beside the category's own picture: without one the og:image is
-    // the store's logo, which app.vue's default alt describes.
-    ogImageAlt: () => (ogImage.value ? categoryTitle.value : undefined),
-  })
+  inPageScope(() => {
+    useSeoMeta({
+      title: () => categoryDocumentTitle.value,
+      ogUrl: () => canonicalUrl.value,
+      description: () => categoryDescription.value,
+      ogDescription: () => categoryDescription.value,
+      ogImage: () => ogImage.value?.url,
+      ogImageWidth: () => ogImage.value?.width,
+      ogImageHeight: () => ogImage.value?.height,
+      // Only beside the category's own picture: without one the og:image is
+      // the store's logo, which app.vue's default alt describes.
+      ogImageAlt: () => (ogImage.value ? categoryTitle.value : undefined),
+    })
 
-  useHead({
-    title: categoryDocumentTitle,
+    useHead({
+      title: categoryDocumentTitle,
+    })
   })
 
   // The store's own text above and below the posts, as the rich text it
@@ -169,19 +172,21 @@ export async function useBlogCategoryPage(options: {
   // address in the page's language. Positions continue from the page's
   // offset. `itemListElement` is object-typed, so the node is one computed
   // (see useProductsPage).
-  useSchemaOrg([
-    defineWebPage({ '@type': 'CollectionPage' }),
-    defineItemList(computed(() => ({
-      name: categoryTitle.value,
-      itemListElement: (posts.value?.results ?? []).map((post, index) => ({
-        '@type': 'ListItem' as const,
-        'position': (page.value - 1) * pageSize.value + index + 1,
-        'url': `${baseUrl}${localePath({ path: blogPostPath(post.id, post.slug) })}`,
-        'name': extractTranslated(post, 'title', locale.value) ?? '',
-      })),
-    }))),
-  ])
-  useFaqSchema(`${categoryIntro.value}${categoryFooter.value}`)
+  inPageScope(() => {
+    useSchemaOrg([
+      defineWebPage({ '@type': 'CollectionPage' }),
+      defineItemList(computed(() => ({
+        name: categoryTitle.value,
+        itemListElement: (posts.value?.results ?? []).map((post, index) => ({
+          '@type': 'ListItem' as const,
+          'position': (page.value - 1) * pageSize.value + index + 1,
+          'url': `${baseUrl}${localePath({ path: blogPostPath(post.id, post.slug) })}`,
+          'name': extractTranslated(post, 'title', locale.value) ?? '',
+        })),
+      }))),
+    ])
+    useFaqSchema(`${categoryIntro.value}${categoryFooter.value}`)
+  })
 
   return {
     canonicalUrl,
