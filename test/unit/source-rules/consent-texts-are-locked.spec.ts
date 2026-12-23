@@ -8,9 +8,11 @@ import {
   parseExpression,
   parseScript,
   parseSfc,
+  propertyOf,
   readSource,
   sfcScriptAsts,
   sfcTemplate,
+  staticText,
   vueFiles,
   walkAst,
   walkElements,
@@ -78,7 +80,9 @@ const TYPED_SENTENCE = /^(?:consent|newsletter\.consent\.value)\.(?:before|priva
 const OTHER_LOCKED_SOURCES = new Set(['withdrawalInformation'])
 
 const TEXT_PROPS = new Set(['label', 'description', 'title', 'help', 'aria-label'])
-const LEGAL_LINK = /localePath\('(?:terms-of-use|privacy-policy)'\)/
+const LEGAL_ROUTES = new Set(['terms-of-use', 'privacy-policy'])
+/** Any mention of a legal route, however it is written, but the legal pages' `route` prop: what the parse of the links must account for. */
+const LEGAL_MENTION = new RegExp(`(?<![\\w-])(?<!route=")(?:${[...LEGAL_ROUTES].join('|')})(?![\\w-])`, 'g')
 
 /** The `v-model` expression of an element, or the empty string. */
 function modelOf(node: ElementNode): string {
@@ -88,13 +92,27 @@ function modelOf(node: ElementNode): string {
   return ''
 }
 
+/** Whether an expression calls `localePath` with a legal route, by name or as `{ name }`. */
+function linksToLegal(expression: string): boolean {
+  let found = false
+  walkAst(parseExpression(expression), (node) => {
+    if (node.type !== 'CallExpression' || node.callee.name !== 'localePath') return
+    const [to] = node.arguments as AstNode[]
+    const route = to?.type === 'ObjectExpression' ? propertyOf(to, 'name') : to
+    if (LEGAL_ROUTES.has(staticText(route) ?? '')) found = true
+  })
+  return found
+}
+
 const isLegalLink = (node: ElementNode) => node.props.some(prop =>
-  prop.type === 7 && prop.name === 'bind' && !!prop.exp && 'content' in prop.exp && LEGAL_LINK.test(String(prop.exp.content)),
+  prop.type === 7 && prop.name === 'bind' && !!prop.exp && 'content' in prop.exp && linksToLegal(String(prop.exp.content)),
 )
 
-/** Every expression or literal that an element's subtree draws as text. */
-function drawnTexts(node: ElementNode): Array<{ expression: string } | { literal: string }> {
-  const out: Array<{ expression: string } | { literal: string }> = []
+type DrawnText = { expression: string } | { literal: string } | { unreadable: string }
+
+/** Every text an element's subtree draws, or a binding that hides which. */
+function drawnTexts(node: ElementNode): DrawnText[] {
+  const out: DrawnText[] = []
   const visit = (child: TemplateChildNode) => {
     // Vue's node types: 2 text, 5 interpolation.
     if (child.type === 5 && 'content' in child.content) out.push({ expression: String(child.content.content) })
@@ -102,8 +120,14 @@ function drawnTexts(node: ElementNode): Array<{ expression: string } | { literal
     else if (isElement(child)) {
       for (const prop of child.props) {
         if (prop.type === 6 && TEXT_PROPS.has(prop.name) && prop.value) out.push({ literal: prop.value.content })
-        if (prop.type === 7 && prop.name === 'bind' && prop.arg && 'content' in prop.arg && TEXT_PROPS.has(String(prop.arg.content)) && prop.exp && 'content' in prop.exp) {
+        if (prop.type !== 7 || !prop.exp || !('content' in prop.exp)) continue
+        const bound = prop.arg && 'content' in prop.arg ? String(prop.arg.content) : ''
+        if (prop.name === 'text' || prop.name === 'html' || (prop.name === 'bind' && TEXT_PROPS.has(bound))) {
           out.push({ expression: String(prop.exp.content) })
+        }
+        // A spread, and a box group's `items`, carry labels no template shows.
+        else if (prop.name === 'bind' && (!bound || bound === 'items')) {
+          out.push({ unreadable: `<${child.tag}> binds ${bound || 'a spread'} (${prop.exp.content})` })
         }
       }
       child.children.forEach(visit)
@@ -114,7 +138,8 @@ function drawnTexts(node: ElementNode): Array<{ expression: string } | { literal
 }
 
 /** Why a drawn text is not locked, or `undefined` when it is. */
-function problemWith(text: { expression: string } | { literal: string }, namespace: string): string | undefined {
+function problemWith(text: DrawnText, namespace: string): string | undefined {
+  if ('unreadable' in text) return `${text.unreadable}, whose text cannot be read`
   if ('literal' in text) return `the literal "${text.literal}"`
   const source = text.expression.trim()
   if (TYPED_SENTENCE.test(source) || OTHER_LOCKED_SOURCES.has(source)) return
@@ -155,15 +180,24 @@ const offendersIn = (regions: readonly Region[]) => [...new Set(regions.flatMap(
 }))]
 
 /** Occurrences of `pattern` in the templates' source, comments aside: the parse must see each one. */
-const inTemplates = (pattern: RegExp) => files.reduce((count, file) => {
-  const template = parseSfc(file).template?.content.replace(/<!--[\s\S]*?-->/g, '') ?? ''
-  return count + (template.match(pattern)?.length ?? 0)
+const inTemplates = (pattern: RegExp) => files.reduce((total, file) => {
+  const count = (source: string) => source.match(pattern)?.length ?? 0
+  let found = count(parseSfc(file).template?.content ?? '')
+  const subtractComments = (nodes: readonly TemplateChildNode[]) => {
+    for (const node of nodes) {
+      // Vue's node type 3: a comment.
+      if (node.type === 3) found -= count(node.content)
+      else if (isElement(node)) subtractComments(node.children)
+    }
+  }
+  subtractComments(sfcTemplate(file)?.children ?? [])
+  return total + found
 }, 0)
 
 describe('consent texts', () => {
   it('are looked for in every box and legal link of the templates', () => {
     expect(boxes.length).toBe(inTemplates(/<(?:UCheckbox|UCheckboxGroup|USwitch|u-checkbox|u-switch)(?![\w-])/g))
-    expect(legal.length).toBe(inTemplates(new RegExp(LEGAL_LINK, 'g')))
+    expect(legal.length).toBe(inTemplates(LEGAL_MENTION))
     expect(boxes.length).toBeGreaterThan(0)
     expect(legal.length).toBeGreaterThan(0)
   })
