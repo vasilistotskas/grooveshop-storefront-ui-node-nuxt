@@ -26,6 +26,7 @@ export const rssPost = {
   mainImagePath: 'uploads/blog/summer.jpg',
   mainImageWidth: 1600,
   mainImageHeight: 900,
+  embeddedVideos: [],
 }
 
 export const rssBlogCategory = {
@@ -48,6 +49,7 @@ export const rssBlogCategory = {
   descendantsCount: 0,
   recursivePostCount: 1,
   categoryPath: 'announcements',
+  embeddedVideos: [],
   treeId: 1,
   uuid: '6a2f41a3-c54c-4fce-8e63-4a7a3b1c5a4e',
 }
@@ -65,6 +67,7 @@ export const rssProductCategory = {
   uuid: '0b4f4c8e-7f2d-4d0a-9c1e-5b6a7d8e9f00',
   children: [],
   recursiveProductCount: 1,
+  embeddedVideos: [],
 }
 
 export const rssOnSale = makeProductCard({ id: 1, finalPrice: 110, effectivePrice: 110, priorPrice: 150, announcedDiscountPercent: 26, mainImagePath: 'uploads/products/shoe.png', reviewCount: 2, reviewAverage: 4.5 })

@@ -98,6 +98,21 @@ describe.each([
     route.params = { slug: 'shipping' }
   })
 
+  it('plays a video of the page that is not Made For Kids, by the page\'s own list', async () => {
+    api.routes({
+      '/api/content-pages/shipping': { page: makeContentPage({
+        slug: 'shipping',
+        translations: { el: { title: 'Αποστολές', body: '<p><iframe src="https://www.youtube.com/embed/AAAAAAAAAAA"></iframe></p>' } },
+        embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: false }],
+      }) },
+    })
+
+    const wrapper = await mountSuspended(Component, { route: false })
+
+    await vi.waitFor(() => expect(wrapper.find('button.embed-facade').exists()).toBe(true))
+    wrapper.unmount()
+  })
+
   it('renders the published page', async () => {
     api.routes({
       '/api/content-pages/shipping': { page: page('shipping', { el: { title: 'Αποστολές', body: '<p>Κείμενο αποστολών</p>' } }) },

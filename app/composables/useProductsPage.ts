@@ -194,12 +194,13 @@ export async function useProductCategoryPage(categoryId: string | undefined, t: 
   // The store's own text above and below the products, as the rich text
   // it wrote; `categoryDescription` is the plain text of the head.
   const categoryIntro = computed(() =>
-    sanitizeVisibleArticle(extractTranslated(category.value, 'description', locale.value)),
+    sanitizeVisibleArticle(extractTranslated(category.value, 'description', locale.value), category.value?.embeddedVideos ?? []),
   )
   const categoryFooter = computed(() =>
-    sanitizeVisibleArticle(extractTranslated(category.value, 'footerText', locale.value)),
+    sanitizeVisibleArticle(extractTranslated(category.value, 'footerText', locale.value), category.value?.embeddedVideos ?? []),
   )
-  inPageScope(() => useFaqSchema(`${categoryIntro.value}${categoryFooter.value}`))
+  // From the stored texts: the drawn ones add a line under a video.
+  inPageScope(() => useFaqSchema(`${extractTranslated(category.value, 'description', locale.value) ?? ''}${extractTranslated(category.value, 'footerText', locale.value) ?? ''}`))
 
   return { category, categoryName, categoryDescription, categoryIntro, categoryFooter }
 }

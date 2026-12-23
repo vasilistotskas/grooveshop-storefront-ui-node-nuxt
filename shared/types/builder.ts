@@ -431,6 +431,8 @@ export interface BuilderSection {
   /** The block type, without its version: the section component's key in the registry. */
   componentType: string
   props: Record<string, unknown>
+  /** What Django knows of the videos the page's texts embed, for the rich text a section draws. */
+  embeddedVideos: readonly EmbeddedVideo[]
 }
 
 /** A published page, parsed and resolved for one language. */

@@ -40,6 +40,7 @@ const COPY = { draft: { sections: {}, order: [] }, i18n: {} }
 /** What Django resolved: the page the copy stands for, and the store's groups with the header copy in place. */
 const RESOLVED = {
   release: 4,
+  embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: true }],
   locale: 'el',
   theme: null,
   page: {
@@ -73,7 +74,7 @@ function serve(options: { pages?: string[], resolve?: () => unknown } = {}) {
   backend.reply(({ path }) => {
     if (path.endsWith('/builder/preview/resolve')) return resolve()
     if (path.endsWith('/builder/published')) {
-      return { release: 4, locale: 'el', theme: null, groups: {}, pages: pages.map(key => ({ key, kind: 'page', updatedAt: '2026-11-01T10:00:00Z' })) }
+      return { release: 4, embeddedVideos: [], locale: 'el', theme: null, groups: {}, pages: pages.map(key => ({ key, kind: 'page', updatedAt: '2026-11-01T10:00:00Z' })) }
     }
     if (path.endsWith('/content-page')) return { results: [] }
     if (path.endsWith('/builder/media/staff-resolve')) return { results: [makeResolvedAsset({ id: 12 })] }
@@ -111,7 +112,7 @@ describe('POST /api/builder/preview', () => {
 
     expect(response.status).toBe(200)
     expect(response.body.pages['template:home'].sections).toEqual([
-      { id: 'hero', componentType: 'hero_banner', props: expect.objectContaining({ heading: 'Καλώς ήρθατε', primaryButton: { nodeId: 'hero-primaryButton', label: 'Δείτε', to: '/about' } }) },
+      { id: 'hero', componentType: 'hero_banner', props: expect.objectContaining({ heading: 'Καλώς ήρθατε', primaryButton: { nodeId: 'hero-primaryButton', label: 'Δείτε', to: '/about' } }), embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: true }] },
     ])
     expect(response.headers.get('cache-control')).toBe('private, no-store')
   })

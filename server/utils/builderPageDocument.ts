@@ -10,8 +10,10 @@ function isNotPublished(body: unknown): boolean {
 }
 
 /**
- * The published document of a page, parsed (`parseBuilderPage`), or `null`
- * for a page the store has not built.
+ * The published document of a page, parsed (`parseBuilderPage`), with what
+ * Django knows of the videos its texts embed, or `null` for a page the store
+ * has not built. A change of what is known purges this entry (Django marks the
+ * release stale), as a new release does.
  *
  * Cached as the function named `builderPageDocument`, which Django's purge
  * after a release names (`src/builder/cache_surfaces.py`, the `builder` surface), so
@@ -32,14 +34,14 @@ function isNotPublished(body: unknown): boolean {
  * of the store's tenant-config epoch, which keys the entry.
  */
 export const readPublishedPage = defineCachedFunction(
-  async (tenantHost: string, locale: string, pageKey: string, featureOn: (feature: StoreFeatureName) => boolean): Promise<BuilderDocument | null> => {
+  async (tenantHost: string, locale: string, pageKey: string, featureOn: (feature: StoreFeatureName) => boolean): Promise<{ document: BuilderDocument, embeddedVideos: readonly EmbeddedVideo[] } | null> => {
     try {
       const response = await backendFetchFor({ tenantHost, locale })(
         `${useRuntimeConfig().apiBaseUrl}/builder/published/${pageKey}`,
         { method: 'GET', query: { locale } },
       )
       const published = await parseDataAs(response, zApiV1BuilderPublishedRetrieveResponse)
-      return parseBuilderPage(featureOn, published.page)
+      return { document: parseBuilderPage(featureOn, published.page), embeddedVideos: published.embeddedVideos }
     }
     catch (error) {
       if (error instanceof FetchError && error.status === 404 && isNotPublished(error.data)) return null

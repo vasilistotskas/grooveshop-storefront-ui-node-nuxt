@@ -9,7 +9,7 @@ import FyteiaBlogPost from '~/components/variants/ekfyseosfyteias/Storefront/Blo
 import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
 import { setTenant, setTenantFeatures, setTenantPreferences } from '~~/test/helpers/tenant'
 import { createViewportMock } from '~~/test/helpers/intersection'
-import { makeBlogAuthor, makeBlogPost } from '~~/test/fixtures/blog'
+import { makeBlogAuthor, makeBlogPost, makeBlogVideo } from '~~/test/fixtures/blog'
 import { makeBuilderPage, makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { ARTICLE_COLUMN_MAX_WIDTH, WEBSIDE_ARTICLE_COLUMN_MAX_WIDTH } from '~~/shared/utils/html'
 import { componentTexts } from '~~/test/helpers/componentTexts'
@@ -61,6 +61,11 @@ mockNuxtImport('useRoute', () => () => ({
   meta: {},
 }))
 
+const { schemaNodes } = vi.hoisted(() => ({ schemaNodes: [] as Array<Record<string, any>> }))
+mockNuxtImport('useSchemaOrg', () => (nodes: Array<Record<string, any>>) => {
+  schemaNodes.push(...nodes)
+})
+
 /** The fields of a `BlogPostDetail` the page reads. */
 const POST = {
   id: 7,
@@ -80,6 +85,7 @@ const POST = {
   createdAt: FIXTURE_TIMESTAMP,
   updatedAt: FIXTURE_TIMESTAMP,
   videos: [],
+  embeddedVideos: [],
 }
 
 describe.each([
@@ -161,6 +167,49 @@ describe.each([
     expect(api.callsTo('/api/blog/posts/*').filter(call => call.url.endsWith('/update-view-count'))).toEqual([
       { url: '/api/blog/posts/7/update-view-count', options: expect.objectContaining({ method: 'POST' }) },
     ])
+    wrapper.unmount()
+  })
+})
+
+/**
+ * The post's videos, in every design: what Django says of each decides
+ * whether it has a player, and only a video that plays is declared to search
+ * engines.
+ */
+describe.each([
+  ['default', BlogPost],
+  ['webside', WebsideBlogPost],
+  ['ekfyseosfyteias', FyteiaBlogPost],
+])('BlogPost videos (%s tree)', (_tree, Component) => {
+  const frame = (id: string) => `<p><iframe src="https://www.youtube.com/embed/${id}"></iframe></p>`
+
+  beforeEach(() => {
+    clearNuxtData()
+    clearCursorState()
+    schemaNodes.length = 0
+    setTenant({ blogEnabled: true })
+    setTenantFeatures({ blog: true, blogComments: true })
+    api.routes({
+      '/api/blog/posts/7': {
+        ...POST,
+        translations: { el: { ...POST.translations.el, body: `${frame('AAAAAAAAAAA')}${frame('BBBBBBBBBBB')}` } },
+        embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: false }, { videoId: 'BBBBBBBBBBB', madeForKids: true }],
+        videos: [makeBlogVideo({ videoId: 'AAAAAAAAAAA' }), makeBlogVideo({ videoId: 'BBBBBBBBBBB' })],
+      },
+      '/api/blog/categories/2': POST.category,
+      '/api/*': { count: 0, next: null, previous: null, results: [] },
+    })
+  })
+
+  it('plays the one that is not Made For Kids, links the other and declares only the first', async () => {
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
+    await flushPromises()
+
+    await vi.waitFor(() => expect(wrapper.find('a.embed-facade').exists()).toBe(true))
+    expect(wrapper.findAll('button.embed-facade')).toHaveLength(1)
+    expect(wrapper.get('a.embed-facade').attributes('href')).toBe('https://www.youtube.com/watch?v=BBBBBBBBBBB')
+    expect(schemaNodes.filter(node => node['@type'] === 'VideoObject').map(node => node.embedUrl))
+      .toEqual([expect.stringContaining('/AAAAAAAAAAA')])
     wrapper.unmount()
   })
 })

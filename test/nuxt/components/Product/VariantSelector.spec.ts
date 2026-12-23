@@ -31,6 +31,7 @@ const attr = (attributeId: number, attributeValueId: number) => ({
 })
 
 const variant = (id: number, slug: string, finalPrice: number, colour: number, memory: number): ProductVariant => ({
+  embeddedVideos: [],
   id,
   translations: { el: { name: `Προϊόν ${id}`, description: '' } },
   slug,

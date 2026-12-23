@@ -52,6 +52,7 @@ beforeEach(() => {
     if (path.endsWith('/builder/published')) {
       return {
         release: 1,
+        embeddedVideos: [],
         locale: 'el',
         theme: upstream.theme && { key: 'theme', version: 1, sections: {}, order: [], settings: upstream.theme },
         groups: {},

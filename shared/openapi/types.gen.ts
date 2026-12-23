@@ -868,6 +868,10 @@ export type BlogAuthor = {
       bio?: string
     }
   }
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   readonly id: number
   readonly uuid: string
   readonly user: number
@@ -903,6 +907,10 @@ export type BlogAuthorDetail = {
       bio?: string
     }
   }
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   readonly id: number
   readonly uuid: string
   user: UserPublic
@@ -1071,6 +1079,10 @@ export type BlogCategoryDetail = {
      * Ενημερώθηκε στις
      */
   readonly updatedAt: string
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   readonly children: Array<BlogCategory>
   readonly ancestors: Array<BlogCategory>
   readonly siblingsCount: number
@@ -1460,6 +1472,10 @@ export type BlogPostCategory = {
      * Ενημερώθηκε στις
      */
   readonly updatedAt: string
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   readonly children: Array<BlogCategory>
   readonly ancestors: Array<BlogCategory>
   readonly siblingsCount: number
@@ -1542,6 +1558,10 @@ export type BlogPostDetail = {
   readonly likes: Array<number>
   readonly userHasLiked: boolean
   /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
+  /**
      * Τα βίντεο YouTube που ενσωματώνει το κείμενο, με τη σειρά που βρίσκονται σε αυτό, στη γλώσσα που ζητήθηκε. Κάθε βίντεο αναφέρεται μία φορά. Ένα βίντεο του οποίου τα στοιχεία δεν είναι γνωστά παραλείπεται.
      */
   readonly videos: Array<BlogPostVideo>
@@ -1569,6 +1589,10 @@ export type BlogPostFeed = {
       body?: string
     }
   }
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   /**
      * Κατηγορία
      */
@@ -3671,6 +3695,10 @@ export type ContentPageDetail = {
      */
   readonly updatedAt: string
   /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
+  /**
      * Μόνο για σελίδα της οποίας την αποδοχή καταγράφει η παραγγελία (οι όροι χρήσης και η πολιτική απορρήτου), αλλιώς null: η έκδοση του κειμένου που σερβίρεται σε κάθε γλώσσα, με κλειδί τον κωδικό γλώσσας· μια γλώσσα χωρίς κείμενο παραλείπεται. Στείλτε αυτή της γλώσσας της παραγγελίας ως legalDocuments[].contentHash όταν δημιουργείτε παραγγελία αφού δείξατε αυτό το κείμενο.
      */
   readonly contentHashes: {
@@ -4062,6 +4090,14 @@ export type EmailPreferenceChoiceRequest = {
 
 export type EmailPreferences = {
   readonly types: Array<EmailPreference>
+}
+
+export type EmbeddedVideo = {
+  readonly videoId: string
+  /**
+     * Αν το YouTube λέει ότι το βίντεο είναι για παιδιά (Made For Kids). Null όταν δεν είναι γνωστό, που δεν σημαίνει ποτέ όχι: αντιμετωπίστε το σαν βίντεο για παιδιά.
+     */
+  readonly madeForKids: boolean | null
 }
 
 /**
@@ -7692,6 +7728,10 @@ export type PayWay = {
       confirmationNote?: string
     }
   }
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   readonly id: number
   /**
      * Κλειδί
@@ -8086,6 +8126,10 @@ export type Product = {
       feedTitle?: string
     }
   }
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   slug: string
   /**
      * Ο αριθμός κάτω από το barcode του προϊόντος (EAN, UPC ή ISBN): 8, 12, 13 ή 14 ψηφία. Το Google Merchant Center τον χρησιμοποιεί για να αναγνωρίσει το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
@@ -8280,6 +8324,10 @@ export type ProductCard = {
       description?: string
     }
   }
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   readonly slug: string
   /**
      * Κατηγορία
@@ -8350,6 +8398,10 @@ export type ProductCategory = {
       seoKeywords?: string
     }
   }
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   slug: string
   /**
      * Ενεργή
@@ -8398,6 +8450,10 @@ export type ProductCategoryDetail = {
       seoKeywords?: string
     }
   }
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   slug: string
   /**
      * Ενεργή
@@ -8599,6 +8655,10 @@ export type ProductDetail = {
       feedTitle?: string
     }
   }
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   slug: string
   /**
      * Ο αριθμός κάτω από το barcode του προϊόντος (EAN, UPC ή ISBN): 8, 12, 13 ή 14 ψηφία. Το Google Merchant Center τον χρησιμοποιεί για να αναγνωρίσει το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
@@ -8714,6 +8774,10 @@ export type ProductDetailResponse = {
       feedTitle?: string
     }
   }
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   slug: string
   /**
      * Ο αριθμός κάτω από το barcode του προϊόντος (EAN, UPC ή ISBN): 8, 12, 13 ή 14 ψηφία. Το Google Merchant Center τον χρησιμοποιεί για να αναγνωρίσει το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
@@ -8885,6 +8949,10 @@ export type ProductFeed = {
       feedTitle?: string
     }
   }
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   slug: string
   /**
      * Ο αριθμός κάτω από το barcode του προϊόντος (EAN, UPC ή ISBN): 8, 12, 13 ή 14 ψηφία. Το Google Merchant Center τον χρησιμοποιεί για να αναγνωρίσει το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
@@ -9341,6 +9409,10 @@ export type ProductRetrieve = {
       feedTitle?: string
     }
   }
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   slug: string
   /**
      * Ο αριθμός κάτω από το barcode του προϊόντος (EAN, UPC ή ISBN): 8, 12, 13 ή 14 ψηφία. Το Google Merchant Center τον χρησιμοποιεί για να αναγνωρίσει το προϊόν. Αφήστε το κενό αν το προϊόν δεν έχει.
@@ -9631,6 +9703,10 @@ export type ProductVariant = {
       feedTitle?: string
     }
   }
+  /**
+     * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
+     */
+  readonly embeddedVideos: Array<EmbeddedVideo>
   readonly slug: string
   /**
      * Ενεργή
@@ -9937,6 +10013,7 @@ export type PublishedIndex = {
     [key: string]: ResolvedDocument
   }
   pages: Array<PublishedPageEntry>
+  embeddedVideos: Array<EmbeddedVideo>
 }
 
 /**
@@ -9950,6 +10027,7 @@ export type PublishedPage = {
     [key: string]: ResolvedDocument
   }
   page: ResolvedDocument
+  embeddedVideos: Array<EmbeddedVideo>
 }
 
 export type PublishedPageEntry = {
@@ -15221,6 +15299,34 @@ export type ProductVariantWritable = {
 export type ProductVariantsResponseWritable = {
   axes: Array<VariantAxis>
   variants: Array<ProductVariantWritable>
+}
+
+/**
+ * ``GET published``: the chrome and the list of pages.
+ */
+export type PublishedIndexWritable = {
+  release: number
+  locale: string
+  theme: ResolvedDocument | null
+  groups: {
+    [key: string]: ResolvedDocument
+  }
+  pages: Array<PublishedPageEntry>
+  embeddedVideos: Array<unknown>
+}
+
+/**
+ * ``GET published/<pageKey>`` and ``POST preview/resolve``.
+ */
+export type PublishedPageWritable = {
+  release: number
+  locale: string
+  theme: ResolvedDocument | null
+  groups: {
+    [key: string]: ResolvedDocument
+  }
+  page: ResolvedDocument
+  embeddedVideos: Array<unknown>
 }
 
 export type QuoteAppliedPromotionWritable = {

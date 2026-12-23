@@ -30,7 +30,7 @@ const STUBS = {
   PageBreadcrumb: { template: '<nav data-stub="breadcrumb" />' },
 }
 
-const section = (componentType: string, props: BuilderSection['props'] = {}): BuilderSection => ({ id: `id-${componentType}`, componentType, props })
+const section = (componentType: string, props: BuilderSection['props'] = {}): BuilderSection => ({ id: `id-${componentType}`, componentType, props, embeddedVideos: [] })
 
 beforeEach(() => {
   layout.sections = []

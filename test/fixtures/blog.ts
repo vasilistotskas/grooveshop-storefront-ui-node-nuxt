@@ -111,6 +111,7 @@ export function makeBlogPostDetail(overrides: Partial<BlogPostDetail> = {}): Blo
   const { author, category, ...post } = makeBlogPost({ id })
 
   return {
+    embeddedVideos: [],
     ...post,
     translations: { el: { ...post.translations.el, body: `<p>Κείμενο ${id}</p>` } },
     author: makeBlogAuthor({ id: author }),
@@ -189,6 +190,7 @@ export function makeBlogCategoryDetail(overrides: Partial<BlogCategoryDetail> = 
   const category = makeBlogCategory({ id })
 
   return {
+    embeddedVideos: [],
     ...category,
     children: [],
     ancestors: [],
@@ -237,6 +239,7 @@ export function makeBlogAuthor(overrides: Partial<BlogAuthorDetail> = {}): BlogA
   const id = overrides.id ?? 1
 
   return {
+    embeddedVideos: [],
     id,
     uuid: fixtureUuid(32, id),
     translations: { el: { bio: '' } },

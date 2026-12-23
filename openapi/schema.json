@@ -20198,7 +20198,7 @@
         "/api/v1/builder/preview/resolve": {
             "post": {
                 "operationId": "api_v1_builder_preview_resolve_create",
-                "description": "`{release, locale, theme, groups, page}`, as `published/<pageKey>` answers, if the working copies in `documents` (`{key: {draft, i18n}}`, at most `BUILDER_PREVIEW_MAX_DOCUMENTS`) were released now: each stands in for the current release's document of its key and everything else is the release's, resolved by the same code (overlay merged, disabled nodes dropped). A working copy has `version: 0`. Every copy is validated like a draft save (400 `invalid_document`, each problem with its `document`; references are not checked, as on a save); nothing is stored. 404 `page_not_published` when neither a copy nor the release has the page. Never cached: `Cache-Control: private, no-store`. The content keys are the storefront's own and are not camelCased.",
+                "description": "`{release, locale, theme, groups, page, embeddedVideos}`, as `published/<pageKey>` answers, if the working copies in `documents` (`{key: {draft, i18n}}`, at most `BUILDER_PREVIEW_MAX_DOCUMENTS`) were released now: each stands in for the current release's document of its key and everything else is the release's, resolved by the same code (overlay merged, disabled nodes dropped). A working copy has `version: 0`. Every copy is validated like a draft save (400 `invalid_document`, each problem with its `document`; references are not checked, as on a save); nothing is stored. 404 `page_not_published` when neither a copy nor the release has the page. Never cached: `Cache-Control: private, no-store`. The content keys are the storefront's own and are not camelCased.",
                 "tags": [
                     "Builder"
                 ],
@@ -20480,7 +20480,7 @@
         "/api/v1/builder/published": {
             "get": {
                 "operationId": "builder_published_index",
-                "description": "`{release, locale, theme, groups, pages}`: what every page needs and none owns. `theme` and `groups` are resolved like the page read's; `pages` lists every `page:` and `template:` document of the CURRENT release as `{key, kind, updatedAt}` (`key` is the suffix, `updatedAt` when its version was made). A store with no release answers `{release: 0, theme: null, groups: {}, pages: []}`, not 404. Never reads a draft and never calls the storefront.",
+                "description": "`{release, locale, theme, groups, pages, embeddedVideos}`: what every page needs and none owns. `theme` and `groups` are resolved like the page read's; `pages` lists every `page:` and `template:` document of the CURRENT release as `{key, kind, updatedAt}` (`key` is the suffix, `updatedAt` when its version was made). A store with no release answers `{release: 0, theme: null, groups: {}, pages: [], embeddedVideos: []}`, not 404. Never reads a draft and never calls the storefront.",
                 "parameters": [
                     {
                         "in": "query",
@@ -20523,7 +20523,7 @@
         "/api/v1/builder/published/{page_key}": {
             "get": {
                 "operationId": "api_v1_builder_published_retrieve",
-                "description": "`{release, locale, theme, groups, page}`: the documents of the CURRENT release resolved for the locale (overlay merged, disabled nodes dropped). `page` is the page of that key, else the template of that name. Never reads a draft and never calls the storefront; the content keys are the storefront's own and are not camelCased.",
+                "description": "`{release, locale, theme, groups, page, embeddedVideos}`: the documents of the CURRENT release resolved for the locale (overlay merged, disabled nodes dropped). `page` is the page of that key, else the template of that name. Never reads a draft and never calls the storefront; the content keys are the storefront's own and are not camelCased.",
                 "parameters": [
                     {
                         "in": "query",
@@ -66507,6 +66507,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "id": {
                         "type": "integer",
                         "readOnly": true
@@ -66560,6 +66568,7 @@
                 },
                 "required": [
                     "createdAt",
+                    "embeddedVideos",
                     "id",
                     "numberOfPosts",
                     "sameAs",
@@ -66596,6 +66605,14 @@
                             }
                         },
                         "additionalProperties": false
+                    },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
                     },
                     "id": {
                         "type": "integer",
@@ -66668,6 +66685,7 @@
                 },
                 "required": [
                     "createdAt",
+                    "embeddedVideos",
                     "id",
                     "numberOfPosts",
                     "recentPosts",
@@ -66984,6 +67002,14 @@
                         "readOnly": true,
                         "title": "Ενημερώθηκε στις"
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "children": {
                         "type": "array",
                         "items": {
@@ -67030,6 +67056,7 @@
                     "children",
                     "createdAt",
                     "descendantsCount",
+                    "embeddedVideos",
                     "hasChildren",
                     "icon",
                     "id",
@@ -67879,6 +67906,14 @@
                         "readOnly": true,
                         "title": "Ενημερώθηκε στις"
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "children": {
                         "type": "array",
                         "items": {
@@ -67925,6 +67960,7 @@
                     "children",
                     "createdAt",
                     "descendantsCount",
+                    "embeddedVideos",
                     "hasChildren",
                     "icon",
                     "id",
@@ -68116,6 +68152,14 @@
                         "type": "boolean",
                         "readOnly": true
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "videos": {
                         "type": "array",
                         "items": {
@@ -68131,6 +68175,7 @@
                     "commentsCount",
                     "contentPreview",
                     "createdAt",
+                    "embeddedVideos",
                     "id",
                     "likes",
                     "likesCount",
@@ -68202,6 +68247,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "category": {
                         "type": "integer",
                         "readOnly": true,
@@ -68235,6 +68288,7 @@
                 "required": [
                     "category",
                     "createdAt",
+                    "embeddedVideos",
                     "id",
                     "mainImagePath",
                     "publishedAt",
@@ -72324,6 +72378,14 @@
                         "readOnly": true,
                         "title": "Ενημερώθηκε στις"
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "contentHashes": {
                         "type": "object",
                         "additionalProperties": {
@@ -72337,6 +72399,7 @@
                 "required": [
                     "contentHashes",
                     "createdAt",
+                    "embeddedVideos",
                     "id",
                     "publishedAt",
                     "slug",
@@ -73107,6 +73170,25 @@
                 },
                 "required": [
                     "types"
+                ]
+            },
+            "EmbeddedVideo": {
+                "type": "object",
+                "properties": {
+                    "videoId": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "madeForKids": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "Αν το YouTube λέει ότι το βίντεο είναι για παιδιά (Made For Kids). Null όταν δεν είναι γνωστό, που δεν σημαίνει ποτέ όχι: αντιμετωπίστε το σαν βίντεο για παιδιά."
+                    }
+                },
+                "required": [
+                    "madeForKids",
+                    "videoId"
                 ]
             },
             "ErrorResponse": {
@@ -81118,6 +81200,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "id": {
                         "type": "integer",
                         "readOnly": true
@@ -81208,6 +81298,7 @@
                 "required": [
                     "cost",
                     "createdAt",
+                    "embeddedVideos",
                     "freeThreshold",
                     "iconFilename",
                     "id",
@@ -81833,6 +81924,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "slug": {
                         "type": "string",
                         "maxLength": 255,
@@ -82068,6 +82167,7 @@
                     "category",
                     "createdAt",
                     "effectivePrice",
+                    "embeddedVideos",
                     "finalPrice",
                     "gtin",
                     "id",
@@ -82348,6 +82448,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "slug": {
                         "type": "string",
                         "readOnly": true,
@@ -82469,6 +82577,7 @@
                     "category",
                     "createdAt",
                     "effectivePrice",
+                    "embeddedVideos",
                     "finalPrice",
                     "id",
                     "lowStockThreshold",
@@ -82546,6 +82655,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "slug": {
                         "type": "string",
                         "maxLength": 255,
@@ -82600,6 +82717,7 @@
                 },
                 "required": [
                     "createdAt",
+                    "embeddedVideos",
                     "id",
                     "level",
                     "mainImageAlt",
@@ -82672,6 +82790,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "slug": {
                         "type": "string",
                         "maxLength": 255,
@@ -82734,6 +82860,7 @@
                 "required": [
                     "children",
                     "createdAt",
+                    "embeddedVideos",
                     "id",
                     "level",
                     "mainImageAlt",
@@ -83148,6 +83275,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "slug": {
                         "type": "string",
                         "maxLength": 255,
@@ -83389,6 +83524,7 @@
                     "category",
                     "createdAt",
                     "effectivePrice",
+                    "embeddedVideos",
                     "finalPrice",
                     "gtin",
                     "id",
@@ -83479,6 +83615,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "slug": {
                         "type": "string",
                         "maxLength": 255,
@@ -83720,6 +83864,7 @@
                     "category",
                     "createdAt",
                     "effectivePrice",
+                    "embeddedVideos",
                     "finalPrice",
                     "gtin",
                     "id",
@@ -83979,6 +84124,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "slug": {
                         "type": "string",
                         "maxLength": 255,
@@ -84225,6 +84378,7 @@
                     "category",
                     "createdAt",
                     "effectivePrice",
+                    "embeddedVideos",
                     "finalPrice",
                     "gtin",
                     "hasNoIdentifiers",
@@ -85072,6 +85226,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "slug": {
                         "type": "string",
                         "maxLength": 255,
@@ -85329,6 +85491,7 @@
                     "category",
                     "createdAt",
                     "effectivePrice",
+                    "embeddedVideos",
                     "finalPrice",
                     "gtin",
                     "id",
@@ -85819,6 +85982,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        },
+                        "readOnly": true,
+                        "description": "Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά."
+                    },
                     "slug": {
                         "type": "string",
                         "readOnly": true,
@@ -85911,6 +86082,7 @@
                     "attributeValues",
                     "discountPercent",
                     "effectivePrice",
+                    "embeddedVideos",
                     "finalPrice",
                     "id",
                     "mainImagePath",
@@ -86655,9 +86827,16 @@
                         "items": {
                             "$ref": "#/components/schemas/PublishedPageEntry"
                         }
+                    },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        }
                     }
                 },
                 "required": [
+                    "embeddedVideos",
                     "groups",
                     "locale",
                     "pages",
@@ -86691,9 +86870,16 @@
                     },
                     "page": {
                         "$ref": "#/components/schemas/ResolvedDocument"
+                    },
+                    "embeddedVideos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmbeddedVideo"
+                        }
                     }
                 },
                 "required": [
+                    "embeddedVideos",
                     "groups",
                     "locale",
                     "page",

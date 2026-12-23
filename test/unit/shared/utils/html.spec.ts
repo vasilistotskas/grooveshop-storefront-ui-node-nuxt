@@ -15,8 +15,23 @@ import {
   youTubeVideoIds,
 } from '~~/shared/utils/html'
 
+/** Videos YouTube says are not Made For Kids: the only ones with a player. */
+const PLAYABLE = ['eIiZ-JHL5aw', 'vrd010OWYBg', 'frC_MO1lVaE', 'AAAAAAAAAAA', 'BBBBBBBBBBB', 'CCCCCCCCCCC', 'DDDDDDDDDDD']
+  .map(videoId => ({ videoId, madeForKids: false }))
+
+const VIDEO_TEXTS = {
+  play: 'Αναπαραγωγή βίντεο',
+  watch: 'Δείτε το βίντεο στο YouTube (ανοίγει σε νέα καρτέλα)',
+  external: 'Ανοίγει στο YouTube, σε νέα καρτέλα',
+  notice: 'Το βίντεο παίζει από το YouTube. Ισχύουν οι {terms} και η {privacy}.',
+  terms: 'Όροι Παροχής Υπηρεσιών του YouTube',
+  privacy: 'Πολιτική Απορρήτου της Google',
+  editor: null,
+}
+
 const OPTIONS = {
-  videoPlayLabel: 'Αναπαραγωγή βίντεο',
+  videoTexts: VIDEO_TEXTS,
+  embeddedVideos: PLAYABLE,
   mediaStreamBaseUrl: 'https://assets.example.gr/media_stream-image',
   externalLinksNewTab: false,
   storeHosts: ['example.gr', 'api.example.gr', 'assets.example.gr', 'static.example.gr'],
@@ -552,7 +567,7 @@ describe('sanitizeRichHtml: embed facades', () => {
     expect(root.querySelector('iframe')).toBeNull()
     const button = root.querySelector('button')
     expect(button?.getAttribute('type')).toBe('button')
-    expect(button?.getAttribute('aria-label')).toBe(OPTIONS.videoPlayLabel)
+    expect(button?.getAttribute('aria-label')).toBe(VIDEO_TEXTS.play)
     expect(button?.dataset.embedSrc).toBe('https://www.youtube-nocookie.com/embed/eIiZ-JHL5aw?autoplay=1')
     expect(button?.dataset.embedTitle).toBe('YouTube video player')
   })
@@ -561,8 +576,26 @@ describe('sanitizeRichHtml: embed facades', () => {
     const style = render(SHORT).querySelector('button')?.getAttribute('style')
 
     expect(style).toContain('--embed-w: 315px')
-    expect(style).toContain('--embed-h: 560px')
+    expect(style).toContain('--embed-ratio: 315 / 560')
     expect(style).toContain('url("https://assets.example.gr/media_stream-image/youtube/eIiZ-JHL5aw/480/360/cover/center/transparent/0/80.webp")')
+  })
+
+  // `.rich-embed` narrows the box to its column and keeps the proportion; only a
+  // percentage width has none to keep.
+  it.each([
+    ['a box in pixels', 'width="560" height="315"', ['--embed-w: 560px', '--embed-ratio: 560 / 315']],
+    ['no size, the browser\'s 300 by 150', '', ['--embed-ratio: 300 / 150']],
+    ['a width alone', 'width="600"', ['--embed-w: 600px', '--embed-ratio: 600 / 150']],
+    ['a height alone', 'height="400"', ['--embed-ratio: 300 / 400']],
+    ['a percentage width', 'width="100%" height="315"', ['--embed-w: 100%', '--embed-h: 315px']],
+    ['a percentage height', 'width="560" height="100%"', ['--embed-w: 560px', '--embed-ratio: 560 / 150']],
+    ['sizes in the style, over the attributes', 'width="560" height="315" style="width: 800px; HEIGHT: 450px; margin: 0"', ['--embed-w: 800px', '--embed-ratio: 800 / 450', 'margin: 0']],
+    ['a size in another unit, left as written', 'style="width: 40em"', ['--embed-ratio: 300 / 150', 'width: 40em']],
+  ])('sizes the facade from %s', (_, attributes, declarations) => {
+    const style = render(`<iframe src="https://player.vimeo.com/video/76979871" ${attributes}></iframe>`)
+      .querySelector('button')?.getAttribute('style')
+
+    expect(style?.split('; ')).toEqual(declarations)
   })
 
   it('keeps the author\'s own style and class on the facade', () => {
@@ -571,7 +604,7 @@ describe('sanitizeRichHtml: embed facades', () => {
       + 'src="https://www.youtube.com/embed/vrd010OWYBg" width="315" height="560"></iframe>',
     ).querySelector('button')
 
-    expect(button?.getAttribute('style')).toContain('display: table; margin-left: auto; margin-right: auto;')
+    expect(button?.getAttribute('style')).toContain('display: table; margin-left: auto; margin-right: auto')
     expect(button?.classList.contains('aligncenter')).toBe(true)
     expect(button?.classList.contains('rich-embed')).toBe(true)
   })
@@ -592,22 +625,13 @@ describe('sanitizeRichHtml: embed facades', () => {
       .querySelector('button')?.dataset.embedSrc).not.toContain('start=')
   })
 
-  it('gives a playlist a plain facade on the privacy-enhanced host', () => {
-    const root = render('<iframe src="https://www.youtube.com/embed/videoseries?list=PL123"></iframe>')
-    const button = root.querySelector('button')
-
-    expect(root.querySelector('iframe')).toBeNull()
-    expect(button?.dataset.embedSrc).toBe('https://www.youtube-nocookie.com/embed/videoseries?list=PL123&autoplay=1')
-    expect(button?.getAttribute('style')).not.toContain('background-image')
-  })
-
   it('gives a Vimeo embed a plain facade, keeping its box', () => {
     const root = render('<iframe src="https://player.vimeo.com/video/76979871" width="640" height="360"></iframe>')
     const button = root.querySelector('button')
 
     expect(root.querySelector('iframe')).toBeNull()
     expect(button?.dataset.embedSrc).toBe('https://player.vimeo.com/video/76979871?autoplay=1')
-    expect(button?.getAttribute('style')).toContain('--embed-w: 640px')
+    expect(button?.getAttribute('style')).toContain('--embed-ratio: 640 / 360')
     expect(button?.getAttribute('style')).not.toContain('background-image')
   })
 
@@ -627,6 +651,118 @@ describe('sanitizeRichHtml: embed facades', () => {
 
     expect(root.querySelectorAll('img, script')).toHaveLength(0)
     expect(root.querySelector('button')?.dataset.embedTitle).toBe('"><img src=x onerror=alert(1)>')
+  })
+})
+
+describe('sanitizeRichHtml: the line under a player', () => {
+  function render(html: string) {
+    const root = new Window().document.createElement('div')
+    root.innerHTML = sanitizeRichHtml(html, OPTIONS)
+    return root
+  }
+
+  const frame = (id: string) => `<p><iframe src="https://www.youtube.com/embed/${id}"></iframe></p>`
+
+  it('says it plays from YouTube, linking the terms and the privacy policy', () => {
+    const root = render(frame('AAAAAAAAAAA'))
+    const line = root.querySelector('.embed-terms')
+
+    expect(line?.textContent).toBe('Το βίντεο παίζει από το YouTube. Ισχύουν οι Όροι Παροχής Υπηρεσιών του YouTube και η Πολιτική Απορρήτου της Google.')
+    expect([...line!.querySelectorAll('a')].map(link => [link.textContent, link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel')])).toEqual([
+      ['Όροι Παροχής Υπηρεσιών του YouTube', 'https://www.youtube.com/t/terms', '_blank', 'noopener noreferrer'],
+      ['Πολιτική Απορρήτου της Google', 'https://policies.google.com/privacy', '_blank', 'noopener noreferrer'],
+    ])
+  })
+
+  it('is the description of its own play button, a span that stays inside the paragraph', () => {
+    const root = render(`${frame('AAAAAAAAAAA')}${frame('AAAAAAAAAAA')}`)
+    const paragraphs = [...root.querySelectorAll('p')]
+    const ids = paragraphs.map(paragraph => paragraph.querySelector('.embed-terms')?.id)
+
+    expect(paragraphs).toHaveLength(2)
+    expect(new Set(ids).size).toBe(2)
+    expect(paragraphs.map(paragraph => paragraph.querySelector('button')?.getAttribute('aria-describedby'))).toEqual(ids)
+    expect(paragraphs.map(paragraph => paragraph.querySelector('.embed-terms')?.tagName)).toEqual(['SPAN', 'SPAN'])
+  })
+
+  it('gives two bodies that embed one video ids of their own', () => {
+    const id = (html: string) => render(html).querySelector('.embed-terms')?.id
+
+    expect(id(frame('AAAAAAAAAAA'))).not.toBe(id(`<p>α</p>${frame('AAAAAAAAAAA')}`))
+  })
+
+  it('is not added under a player of another host', () => {
+    const root = render('<iframe src="https://player.vimeo.com/video/76979871"></iframe>')
+
+    expect(root.querySelector('button')?.hasAttribute('aria-describedby')).toBe(false)
+    expect(root.querySelector('.embed-terms, .embed-external')).toBeNull()
+  })
+
+  it('leaves a player without the line of a video that opens on YouTube', () => {
+    expect(render(frame('AAAAAAAAAAA')).querySelector('.embed-external')).toBeNull()
+  })
+})
+
+describe('sanitizeRichHtml: a YouTube video that may not play in the page', () => {
+  const ID = 'eIiZ-JHL5aw'
+  const VIDEO = `<p><iframe title="Βίντεο" src="https://www.youtube.com/embed/${ID}" width="315" height="560"></iframe></p>`
+
+  function render(html: string, options: Partial<typeof OPTIONS> | object = {}) {
+    const root = new Window().document.createElement('div')
+    root.innerHTML = sanitizeRichHtml(html, { ...OPTIONS, ...options })
+    return root
+  }
+
+  it.each([
+    ['Made For Kids', [{ videoId: ID, madeForKids: true }]],
+    ['not known', [{ videoId: ID, madeForKids: null }]],
+    ['not listed', [{ videoId: 'AAAAAAAAAAA', madeForKids: false }]],
+    ['listed nowhere', []],
+  ])('links a video that is %s to YouTube, and embeds nothing', (_, embeddedVideos) => {
+    const root = render(VIDEO, { embeddedVideos })
+    const link = root.querySelector('a.embed-facade')
+
+    expect(root.querySelectorAll('iframe, button, [data-embed-src], .embed-terms, .embed-note')).toHaveLength(0)
+    expect(link?.getAttribute('href')).toBe(`https://www.youtube.com/watch?v=${ID}`)
+    expect(link?.getAttribute('target')).toBe('_blank')
+    expect(link?.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(link?.getAttribute('aria-label')).toBe(VIDEO_TEXTS.watch)
+    // Under the poster, for the eye: the link's name already says it.
+    const line = root.querySelector('.embed-external')
+    expect(line?.textContent).toBe(VIDEO_TEXTS.external)
+    expect(line?.getAttribute('aria-hidden')).toBe('true')
+    // The poster is still the store's own, from its media service.
+    expect(link?.getAttribute('style')).toContain(`url("https://assets.example.gr/media_stream-image/youtube/${ID}/480/360/`)
+    expect(link?.getAttribute('style')).toContain('--embed-w: 315px')
+  })
+
+  it.each([
+    ['from where the embed starts', `https://www.youtube.com/embed/${ID}?start=42`, `https://www.youtube.com/watch?v=${ID}&t=42s`],
+    ['the playlist', 'https://www.youtube-nocookie.com/embed/videoseries?list=PL123', 'https://www.youtube.com/playlist?list=PL123'],
+    ['the same address on youtube.com', 'https://www.youtube-nocookie.com/embed?listType=user_uploads&list=store', 'https://www.youtube.com/embed?listType=user_uploads&list=store'],
+  ])('links %s', (_, src, href) => {
+    const root = render(`<iframe src="${src}"></iframe>`, { embeddedVideos: [] })
+
+    expect(root.querySelector('button')).toBeNull()
+    expect(root.querySelector('a')?.getAttribute('href')).toBe(href)
+  })
+
+  it.each([
+    ['Made For Kids', [{ videoId: ID, madeForKids: true }], 'παιδικό'],
+    ['not known', [{ videoId: ID, madeForKids: null }], 'άγνωστο'],
+    ['not listed', [], 'άγνωστο'],
+  ])('tells the editor why a video that is %s opens there', (_, embeddedVideos, why) => {
+    const root = render(VIDEO, { embeddedVideos, videoTexts: { ...VIDEO_TEXTS, editor: { madeForKids: 'παιδικό', unknown: 'άγνωστο' } } })
+    const note = root.querySelector('.embed-note')
+
+    expect(note?.textContent).toBe(why)
+    expect(root.querySelector('a.embed-facade')?.getAttribute('aria-describedby')).toBe(note?.id)
+  })
+
+  it('tells the editor nothing about a video that plays', () => {
+    const root = render(VIDEO, { videoTexts: { ...VIDEO_TEXTS, editor: { madeForKids: 'παιδικό', unknown: 'άγνωστο' } } })
+
+    expect(root.querySelector('.embed-note')).toBeNull()
   })
 })
 
@@ -931,6 +1067,16 @@ describe('youTubeVideoIds', () => {
   const facades = (html: string) => [...sanitizeRichHtml(html, OPTIONS).matchAll(/\/youtube\/([\w-]{11})/g)]
     .map(match => match[1])
 
+  it('reads no id for a video that opens on YouTube', () => {
+    const html = `${frame('https://www.youtube.com/embed/AAAAAAAAAAA')}${frame('https://www.youtube.com/embed/BBBBBBBBBBB')}${frame('https://www.youtube.com/embed/CCCCCCCCCCC')}`
+
+    expect([...youTubeVideoIds(html, [
+      { videoId: 'AAAAAAAAAAA', madeForKids: false },
+      { videoId: 'BBBBBBBBBBB', madeForKids: true },
+      { videoId: 'CCCCCCCCCCC', madeForKids: null },
+    ])]).toEqual(['AAAAAAAAAAA'])
+  })
+
   it.each([
     ['both YouTube hosts, once each', `${frame('https://www.youtube.com/embed/AAAAAAAAAAA?start=5')}<p>x</p>${frame('https://www.youtube-nocookie.com/embed/BBBBBBBBBBB')}${frame('https://www.youtube.com/embed/AAAAAAAAAAA')}`, ['AAAAAAAAAAA', 'BBBBBBBBBBB']],
     ['no player of another host, playlist or watch page', `${frame('https://player.vimeo.com/video/1')}${frame('https://www.youtube.com/embed/videoseries?list=PL1')}${frame('https://youtube.com.evil.example/embed/AAAAAAAAAAA')}<a href="https://www.youtube.com/watch?v=AAAAAAAAAAA">v</a>`, []],
@@ -940,7 +1086,7 @@ describe('youTubeVideoIds', () => {
     ['a player after a marker holding a self-closed SVG element', `<div data-builder-slot="blog-post-middle"><svg><path/></svg></div>${frame('https://www.youtube.com/embed/AAAAAAAAAAA')}`, ['AAAAAAAAAAA']],
     ['an id written with character references', frame('https://www.youtube.com/embed/AAAAAAAAAA&#65;'), ['AAAAAAAAAAA']],
   ])('reads %s, the videos the drawn page has a facade for', (_case, html, ids) => {
-    expect([...youTubeVideoIds(html)]).toEqual(ids)
+    expect([...youTubeVideoIds(html, PLAYABLE)]).toEqual(ids)
     expect([...new Set(facades(html))]).toEqual(ids)
   })
 })

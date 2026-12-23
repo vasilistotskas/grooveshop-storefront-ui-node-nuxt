@@ -18,7 +18,9 @@ const SHORT
 
 describe.each(trees(BlogContent, WebsideBlogContent))('embed-facade plugin, $tree Blog/BlogContent', ({ C }) => {
   async function render(html = SHORT) {
-    return mountSuspended(C, { route: false, attachTo: document.body, props: { html } })
+    // What Django says of the post's videos: only these may play in the page.
+    const embeddedVideos = [{ videoId: 'eIiZ-JHL5aw', madeForKids: false }]
+    return mountSuspended(C, { route: false, attachTo: document.body, props: { html, embeddedVideos } })
   }
 
   it('loads no player until the visitor presses play', async () => {
@@ -46,24 +48,29 @@ describe.each(trees(BlogContent, WebsideBlogContent))('embed-facade plugin, $tre
     const player = wrapper.get('iframe')
     expect(player.attributes('src')).toBe('https://www.youtube-nocookie.com/embed/eIiZ-JHL5aw?autoplay=1&start=12')
     expect(player.attributes('title')).toBe('YouTube video player')
-    expect(player.attributes('style')).toContain('--embed-w: 315px; --embed-h: 560px')
-    expect(player.attributes('style')).toContain('display: table; margin-left: auto;')
+    expect(player.attributes('style')).toContain('--embed-w: 315px; --embed-ratio: 315 / 560')
+    expect(player.attributes('style')).toContain('display: table; margin-left: auto')
     expect(player.classes()).toEqual(['rich-embed'])
     expect(player.attributes('allow')).toContain('autoplay')
     expect(document.activeElement).toBe(player.element)
   })
 
-  it('does the same for an embed with no poster: a playlist, and Vimeo', async () => {
-    const playlist = await render('<iframe src="https://www.youtube.com/embed/videoseries?list=PL123"></iframe>')
-    expect(playlist.find('iframe').exists()).toBe(false)
-    await playlist.get('button').trigger('click')
-    expect(playlist.get('iframe').attributes('src'))
-      .toBe('https://www.youtube-nocookie.com/embed/videoseries?list=PL123&autoplay=1')
-
+  it('does the same for an embed with no poster, from Vimeo', async () => {
     const vimeo = await render('<iframe src="https://player.vimeo.com/video/76979871"></iframe>')
     expect(vimeo.find('iframe').exists()).toBe(false)
     await vimeo.get('button').trigger('click')
     expect(vimeo.get('iframe').attributes('src')).toBe('https://player.vimeo.com/video/76979871?autoplay=1')
+  })
+
+  it('leaves a link to YouTube to the browser: pressing it loads no player', async () => {
+    const wrapper = await render('<iframe src="https://www.youtube.com/embed/videoseries?list=PL123"></iframe>')
+    const link = wrapper.get('a.embed-facade')
+    link.element.addEventListener('click', event => event.preventDefault())
+
+    await link.trigger('click')
+
+    expect(wrapper.find('iframe').exists()).toBe(false)
+    expect(link.attributes('href')).toBe('https://www.youtube.com/playlist?list=PL123')
   })
 
   it('ignores a button that only looks like a facade', async () => {

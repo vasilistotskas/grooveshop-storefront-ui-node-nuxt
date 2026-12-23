@@ -27,6 +27,8 @@ export function useHtmlContent() {
   const externalLinksNewTab = useStorePreference('externalLinksNewTab')
   const blogFaqFirstOpen = useStorePreference('blogFaqFirstOpen')
   const { $i18n } = useNuxtApp()
+  // Only the page editor's canvas says why a video opens on YouTube.
+  const onCanvas = useBuilderSurface() === 'canvas'
 
   /**
    * Get the default configuration for image optimization
@@ -125,20 +127,40 @@ export function useHtmlContent() {
     })
   }
 
+  const videoTexts = (): RichHtmlVideoTexts => ({
+    play: $i18n.t('a11y.play_video'),
+    watch: $i18n.t('a11y.watch_on_youtube'),
+    external: $i18n.t('video_embed.opens_on_youtube'),
+    // The two links are put where the placeholders are, after translation.
+    notice: $i18n.t('video_embed.notice', { terms: '{terms}', privacy: '{privacy}' }),
+    terms: $i18n.t('video_embed.terms'),
+    privacy: $i18n.t('video_embed.privacy'),
+    editor: onCanvas
+      ? {
+          madeForKids: $i18n.t('video_embed.editor_made_for_kids'),
+          unknown: $i18n.t('video_embed.editor_unknown'),
+        }
+      : null,
+  })
+
   /**
    * Sanitise admin-authored rich text for ``v-html`` (``sanitizeRichHtml``),
-   * naming a video facade's play button in the page's language, and
+   * naming a video facade in the page's language, and
    * opening links to other sites in a new tab where the store asks for it.
    * Images that open large get their name from ``imageZoomLabel``.
+   * `embeddedVideos` is what the record that carries the text says of its
+   * videos: without it every YouTube video is one whose status is not known.
    */
   const richHtml = (
     html: string | null | undefined,
+    embeddedVideos: readonly EmbeddedVideo[],
     imageZoomLabel: RichHtmlOptions['imageZoomLabel'],
     openFirstFaq = false,
   ): string => {
     return sanitizeRichHtml(html, {
       imageZoomLabel,
-      videoPlayLabel: $i18n.t('a11y.play_video'),
+      videoTexts: videoTexts(),
+      embeddedVideos,
       tableLabel: $i18n.t('a11y.table'),
       mediaStreamBaseUrl: mediaStreamBaseUrl(
         tenantStore.assetsDomain,
@@ -156,7 +178,8 @@ export function useHtmlContent() {
   }
 
   /** Rich text whose images stay as they are (a pay way's instructions). */
-  const sanitize = (html: string | null | undefined): string => richHtml(html, null)
+  const sanitize = (html: string | null | undefined, embeddedVideos: readonly EmbeddedVideo[]): string =>
+    richHtml(html, embeddedVideos, null)
 
   /**
    * Rich text read as an article (a post, a description, a store's page):
@@ -165,9 +188,11 @@ export function useHtmlContent() {
    */
   const sanitizeArticle = (
     html: string | null | undefined,
+    embeddedVideos: readonly EmbeddedVideo[],
     options?: { openFirstFaq?: boolean },
   ): string => richHtml(
     html,
+    embeddedVideos,
     alt => alt ? $i18n.t('a11y.enlarge_image_named', { alt }) : $i18n.t('a11y.enlarge_image'),
     Boolean(options?.openFirstFaq),
   )
@@ -180,8 +205,8 @@ export function useHtmlContent() {
    * player into a button that names it only in its attributes, so a text
    * that is a video alone would read as empty after it.
    */
-  const sanitizeVisibleArticle = (html: string | null | undefined): string =>
-    hasVisibleContent(html) ? sanitizeArticle(html) : ''
+  const sanitizeVisibleArticle = (html: string | null | undefined, embeddedVideos: readonly EmbeddedVideo[]): string =>
+    hasVisibleContent(html) ? sanitizeArticle(html, embeddedVideos) : ''
 
   /**
    * Extract image sources from HTML for preloading

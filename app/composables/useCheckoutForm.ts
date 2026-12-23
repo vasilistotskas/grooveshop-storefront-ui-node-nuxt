@@ -800,6 +800,7 @@ export async function useCheckoutForm() {
         settlement: payWay.settlement,
         value: payWay.id,
         mainImagePath: payWay.mainImagePath,
+        embeddedVideos: payWay.embeddedVideos,
         // Operator-authored in Django admin (PayWay → Περιγραφή /
         // Οδηγίες Πληρωμής). Both are TinyMCE HTML, so they are
         // sanitised at the render site like every other WYSIWYG field.

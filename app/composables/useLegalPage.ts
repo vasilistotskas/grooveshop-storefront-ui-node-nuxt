@@ -88,7 +88,7 @@ export async function useLegalPage(routeName: LegalRouteName) {
   // The store's rich text, sanitised as every article is (its images open
   // large), before the contents give its headings their anchors.
   const document = computed(() =>
-    buildLegalToc(sanitizeArticle(transformImages(resolved.value?.value ?? ''))),
+    buildLegalToc(sanitizeArticle(transformImages(resolved.value?.value ?? ''), page.value?.embeddedVideos ?? [])),
   )
   const body = computed(() => document.value.html)
   const tocLinks = computed(() => document.value.links)

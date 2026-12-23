@@ -102,6 +102,7 @@ function post(translations: Record<string, unknown>) {
     createdAt: FIXTURE_TIMESTAMP,
     updatedAt: FIXTURE_TIMESTAMP,
     videos: [],
+    embeddedVideos: [],
   }
 }
 
