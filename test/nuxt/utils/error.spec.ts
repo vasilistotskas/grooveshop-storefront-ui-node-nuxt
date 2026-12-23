@@ -73,10 +73,25 @@ describe('handleAllAuthClientError', () => {
     expect(toasts()).toEqual([{ title: useNuxtApp().$i18n.t(key), color }])
   })
 
+  it('says the sign-in has ended for a 409, which carries no error of its own', () => {
+    const { t } = useNuxtApp().$i18n
+
+    handleAllAuthClientError(thrown({ status: 409 }))
+
+    expect(toasts()).toEqual([{ title: t('auth.error.step_ended.title'), description: t('auth.error.step_ended.description'), color: 'warning' }])
+  })
+
+  it('says only what a 409 that carries an error says', () => {
+    // allauth refuses to add a passkey or an authenticator app before the
+    // address is verified with a 409, which is no step that has ended.
+    handleAllAuthClientError(thrown({ status: 409, errors: [{ code: 'unverified_email', message: 'You cannot activate two-factor authentication until you have verified your email address.' }] }))
+
+    expect(toasts()).toEqual([{ title: 'You cannot activate two-factor authentication until you have verified your email address.', color: 'error' }])
+  })
+
   it.each([
     ['an expired session (410)', { status: 410, data: { flows: [] }, meta: { is_authenticated: false } }],
     ['a forbidden answer (403)', { status: 403 }],
-    ['a conflict (409)', { status: 409 }],
   ])('shows nothing of its own for %s', (_case, body) => {
     // The auth:change pipeline and the calling form own these; a toast
     // here would be a second message for one event.

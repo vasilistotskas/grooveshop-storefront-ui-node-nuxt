@@ -1,0 +1,11 @@
+kind: fixed
+area: customers
+audience: staff
+feature: customer_accounts
+requires: []
+el:
+  title: Η σελίδα του κωδικού λέει πότε η σύνδεση έχει λήξει
+  body: "Όποιος έγραφε τον κωδικό από το email αφού η σύνδεση είχε λήξει δεν έβλεπε τίποτα. Τώρα η σελίδα το λέει και έχει το «Ξεκίνα ξανά», που ανοίγει τη σύνδεση με το email του συμπληρωμένο."
+en:
+  title: The code page says when the sign-in has ended
+  body: 'A shopper who typed the code from their email after the sign-in had ended saw nothing. The page now says so and offers "Start again", which opens sign-in with their email filled in.'

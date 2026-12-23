@@ -137,6 +137,9 @@ describe.each(trees(SignupForm, WebsideSignupForm))('$tree Account/Signup/Form',
 
     // The confirmation is checked here; allauth never receives it.
     expect(signup).toHaveBeenCalledWith({ email: 'new@example.com', password: 'Καλημέρα2024', marketing_opt_out: false })
+    // Kept to start again with, should the step this opens end.
+    expect(useAuthAddress().value).toBe('new@example.com')
+    useAuthAddress().value = ''
     expect(toastAdd).toHaveBeenCalledWith({ title: useNuxtApp().$i18n.t('auth.signup.success'), color: 'success' })
     expect(navigateToMock).not.toHaveBeenCalled()
   })

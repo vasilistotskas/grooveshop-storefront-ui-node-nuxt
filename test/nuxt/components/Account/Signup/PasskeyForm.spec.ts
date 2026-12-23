@@ -53,6 +53,9 @@ describe.each(trees(PasskeyForm, WebsidePasskeyForm))('$tree Account/Signup/Pass
     await submit(wrapper, 'new@example.com')
 
     expect(signUpByPasskey).toHaveBeenCalledWith({ email: 'new@example.com', marketing_opt_out: false })
+    // Kept to start again with, should the step this opens end.
+    expect(useAuthAddress().value).toBe('new@example.com')
+    useAuthAddress().value = ''
     expect(wrapper.emitted('signUpByPasskey')).toHaveLength(1)
   })
 

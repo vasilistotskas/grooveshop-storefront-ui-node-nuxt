@@ -379,7 +379,8 @@ el:
   author:
     deleted: Διαγραμμένος λογαριασμός
   add:
-    success: Το σχόλιο δημιουργήθηκε με επιτυχία και θα εμφανιστεί μόλις εγκριθεί
+    success: Το σχόλιό σου δημοσιεύτηκε
+    pending: Το σχόλιό σου θα εμφανιστεί μόλις εγκριθεί
     error: Σφάλμα δημιουργίας σχολίου
   reply:
     placeholder: Γράψε κάτι...
@@ -393,7 +394,8 @@ en:
   author:
     deleted: Deleted account
   add:
-    success: Your comment was created and will appear once approved
+    success: Your comment was published
+    pending: Your comment will appear once approved
     error: The comment could not be created
   reply:
     placeholder: Write something...
