@@ -1,0 +1,11 @@
+kind: fixed
+area: content
+audience: staff
+feature: blog_comments
+requires: []
+el:
+  title: Το μήνυμα μετά από σχόλιο σε άρθρο λέει αν δημοσιεύτηκε
+  body: Ο πελάτης που σχολιάζει ή απαντά σε άρθρο διάβαζε πάντα ότι το σχόλιό του περιμένει έγκριση, ακόμη κι όταν φαινόταν ήδη. Τώρα βλέπει ότι δημοσιεύτηκε, και ότι περιμένει μόνο όταν όντως περιμένει.
+en:
+  title: The message after commenting on a post says whether it is published
+  body: A shopper who commented or replied on a post was always told the comment awaits approval, even when it was already visible. Now they see that it was published, and that it is waiting only when it is.
