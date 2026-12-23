@@ -1,11 +1,16 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/search/trending.get'
-import { backend, cacheOptionsOf, callRoute, createTestEvent } from '~~/test/helpers/nitro'
+import { backend, cacheOptionsOf, callRoute, createTestEvent, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /** GET /api/search/trending: the last day's top searches, filters renamed to Django's snake_case. */
 
 const route = '/api/search/trending'
 const trending = { windowHours: 24, contentType: 'product', languageCode: 'el', results: [] }
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('GET /api/search/trending', () => {
   it('forwards only the filters given, under Django\'s names', async () => {

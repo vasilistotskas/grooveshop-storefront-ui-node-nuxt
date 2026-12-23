@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/products/brands/all.get'
-import { backend, callRoute, jsonResponse, log } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, log, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * GET /api/products/brands/all: the brand list the filters map facet ids
@@ -10,6 +11,10 @@ const route = '/api/products/brands/all'
 const brands = [{ id: 3, name: 'Kabelo' }, { id: 7, name: 'Voltra' }]
 
 const list = () => callRoute(handler, { route, url: route })
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('GET /api/products/brands/all', () => {
   it('GETs the unpaginated brand list from Django and returns it', async () => {

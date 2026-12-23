@@ -1,6 +1,7 @@
 import { getRouterParams, useRuntimeConfig } from 'nuxt/server'
 
 export default defineCachedRoute(async (event) => {
+  requireStoreFeature(event, 'blog')
   const config = useRuntimeConfig()
   try {
     const params = await parseRouterParams(

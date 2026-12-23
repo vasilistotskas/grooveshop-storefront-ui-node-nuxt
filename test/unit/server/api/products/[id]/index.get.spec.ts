@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/products/[id]/index.get'
 import { makeProduct } from '~~/test/fixtures/product'
-import { backend, callRoute } from '~~/test/helpers/nitro'
+import { backend, callRoute, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * GET /api/products/[id]: the product page's product. `Product.category`
@@ -16,6 +17,10 @@ const retrieved = (category: number | null) => ({
   ...makeProduct({ id: 42, category }),
   priceDropAlertsEnabled: false,
   ratingDistribution: [],
+})
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
 })
 
 describe('GET /api/products/[id]', () => {

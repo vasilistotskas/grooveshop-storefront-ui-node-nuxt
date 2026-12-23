@@ -1,3 +1,4 @@
+import { createError } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 
 /**
@@ -12,4 +13,19 @@ export function eventStoreFeature(
   name: StoreFeatureName,
 ): boolean {
   return storeFeatureOn(event.context.tenant, name)
+}
+
+/**
+ * 404 for a store without every one of `names`, before Django is asked: the
+ * route proxies their API, which Django refuses too. A cached route asks
+ * without the visitor's headers, so a walk of it by a stranger would reach
+ * Django uncached and be logged as a refusal of the store's own.
+ */
+export function requireStoreFeature(
+  event: Pick<RequestEvent, 'context'>,
+  ...names: StoreFeatureName[]
+): void {
+  if (!names.every(name => eventStoreFeature(event, name))) {
+    throw createError({ status: 404, statusText: 'Not Found' })
+  }
 }
