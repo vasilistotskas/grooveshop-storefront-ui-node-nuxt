@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { SelectMenuItem } from '@nuxt/ui'
+import { inputIdInjectionKey } from '#ui/composables/useFormField'
 
 type PhoneCountryItem = {
   label: string
@@ -39,6 +40,20 @@ const pickedCountry = defineModel<string | undefined>('country')
 const { t, locale } = useStoreI18n('components/Form/PhoneInput')
 const { data } = usePhoneCountries()
 const pickerId = useId()
+
+/**
+ * Draws the picker without letting it take the field's id: a control given an
+ * `id` inside a `UFormField` makes it the field's, the number then drew the
+ * same one, and the label pointed at the picker (at nothing, in the server's
+ * markup). The picker sets an id of its own here, and the field's stays the
+ * number's; the rest of the field (its error, its events) reaches it as before.
+ */
+const BesideTheNumber = defineComponent({
+  setup(_, { slots }) {
+    provide(inputIdInjectionKey, ref<string>())
+    return () => slots.default?.()
+  },
+})
 
 // The national digits as typed. Shallow so ``triggerRef`` can re-render the
 // input when a stripped ``+code`` leaves this string unchanged. Starts as the
@@ -80,6 +95,18 @@ const countryName = computed(() =>
 const dialCode = computed(() => dialCodeLabel(country.value))
 const e164 = computed(() => normalizePhone(national.value, country.value))
 
+// The last E.164 this component wrote. The model changing to that is our own
+// output coming back, not news: reading it as an external write re-parsed the
+// OLD number against the NEW follow country and made the picker sticky
+// (and, re-rendering the parent, looped).
+let lastEmitted = modelValue.value
+
+/** The ONE place the E.164 value is written. */
+function write(value: string) {
+  lastEmitted = value
+  if (value !== modelValue.value) modelValue.value = value
+}
+
 const searchTerm = ref('')
 
 // The pinned group ends with a divider drawn by the last pinned row itself,
@@ -109,6 +136,11 @@ const items = computed<SelectMenuItem[]>(() => {
 // Typing, pasting or browser autofill of ``+<code>…`` / ``00<code>…``: the
 // code names the country, so it becomes the (sticky) pick and only the
 // national digits stay in the input.
+//
+// The number is written before this returns: a form filler dispatches `input`
+// and `change` in one task and the form validates on `change`. The country is
+// the one just detected, because `country` still holds the old pick until the
+// parent has rendered the new one.
 function onInput(raw: string) {
   const detected = detectPhoneCountry(raw, countries.value, country.value?.alpha2)
   if (detected) {
@@ -118,11 +150,14 @@ function onInput(raw: string) {
   // character of the number: the dial code is shown next to the input.
   national.value = (detected?.national ?? raw).trimStart()
   triggerRef(national)
+  write(normalizePhone(national.value, detected?.country ?? country.value))
 }
 
-// Changing the picker keeps the digits: only the dial code in front changes.
+// Changing the picker keeps the digits: only the dial code in front changes,
+// and before this returns, since the picker's own `change` validates too.
 function pick(alpha2: string) {
   pickedCountry.value = alpha2
+  write(normalizePhone(national.value, resolvePhoneCountry(countries.value, alpha2)))
 }
 
 // Inbound: an E.164 value written from OUTSIDE (a saved address, a reset).
@@ -140,63 +175,61 @@ function hydrate(value: string) {
   triggerRef(national)
 }
 
-// The last E.164 this component wrote. The model changing to that is our own
-// output coming back, not news: reading it as an external write re-parsed the
-// OLD number against the NEW follow country and made the picker sticky
-// (and, re-rendering the parent, looped).
-let lastEmitted = modelValue.value
-
 watch(modelValue, (value) => {
   if (value !== lastEmitted) hydrate(value)
 })
 
 // The list arriving (once) is what lets a saved number, or a ``+code`` typed
-// before it, name its country. Its identity is not watched: only its size.
+// before it, name its country. It reads what the field holds, not the model: a
+// national number typed without a list was written with no dial code
+// (``+69…``), which names Micronesia. Its identity is not watched: only its size.
 watch(() => countries.value.length, (size, previous) => {
-  if (size && !previous) hydrate(modelValue.value)
+  if (size && !previous) hydrate(national.value)
 }, { immediate: true })
 
-// Outbound: the ONE place the E.164 value is produced.
-watch(e164, (value) => {
-  lastEmitted = value
-  if (value !== modelValue.value) modelValue.value = value
-})
+// What changes the number without the shopper touching the field: the followed
+// country, the list arriving, a value written from outside.
+watch(e164, write)
 </script>
 
 <template>
   <UFormField :label="label" :name="name" :required="required">
     <UFieldGroup :size="size" class="w-full">
-      <USelectMenu
-        :id="pickerId"
-        v-model:search-term="searchTerm"
-        :model-value="country?.alpha2"
-        :items="items"
-        value-key="value"
-        :filter-fields="['label', 'searchTerms']"
-        :search-input="{ placeholder: t('search_placeholder'), icon: 'i-lucide:search' }"
-        virtualize
-        :aria-label="t('country_label', { country: countryName, code: dialCode })"
-        :content="{ align: 'start' }"
-        :ui="{ base: 'w-auto shrink-0 pe-8',
-               content: `w-72 max-w-[calc(100vw-2rem)]`,
-               placeholder: `hidden` }"
-        @update:model-value="(value) => pick(String(value))"
-      >
-        <FormCountryFlag v-if="country" :alpha2="country.alpha2" />
+      <!-- A name of its own too: a form filler would find two phones. -->
+      <BesideTheNumber>
+        <USelectMenu
+          :id="pickerId"
+          v-model:search-term="searchTerm"
+          :name="`${name}Country`"
+          :model-value="country?.alpha2"
+          :items="items"
+          value-key="value"
+          :filter-fields="['label', 'searchTerms']"
+          :search-input="{ placeholder: t('search_placeholder'), icon: 'i-lucide:search' }"
+          virtualize
+          :aria-label="t('country_label', { country: countryName, code: dialCode })"
+          :content="{ align: 'start' }"
+          :ui="{ base: 'w-auto shrink-0 pe-8',
+                 content: `w-72 max-w-[calc(100vw-2rem)]`,
+                 placeholder: `hidden` }"
+          @update:model-value="(value) => pick(String(value))"
+        >
+          <FormCountryFlag v-if="country" :alpha2="country.alpha2" />
 
-        <template #item-leading="{ item }">
-          <FormCountryFlag :alpha2="(item as PhoneCountryItem).value" />
-        </template>
+          <template #item-leading="{ item }">
+            <FormCountryFlag :alpha2="(item as PhoneCountryItem).value" />
+          </template>
 
-        <template #item-label="{ item }">
-          <span class="truncate">{{ (item as PhoneCountryItem).label }}</span>
-          <span class="ms-2 text-muted">{{ (item as PhoneCountryItem).dialCode }}</span>
-        </template>
+          <template #item-label="{ item }">
+            <span class="truncate">{{ (item as PhoneCountryItem).label }}</span>
+            <span class="ms-2 text-muted">{{ (item as PhoneCountryItem).dialCode }}</span>
+          </template>
 
-        <template #empty>
-          {{ t('no_results') }}
-        </template>
-      </USelectMenu>
+          <template #empty>
+            {{ t('no_results') }}
+          </template>
+        </USelectMenu>
+      </BesideTheNumber>
 
       <!--
         The dial code is fixed text in the input's own leading slot, and the
