@@ -13,6 +13,7 @@ export function makeBuilderSection(overrides: Partial<BuilderSection> = {}): Bui
     id: `section-${sectionCount}`,
     componentType: 'spacer',
     props: {},
+    embeddedVideos: [],
     ...overrides,
   }
 }

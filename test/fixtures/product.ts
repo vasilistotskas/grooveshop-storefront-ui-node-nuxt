@@ -52,6 +52,7 @@ export function makeProduct(overrides: ProductOverrides = {}): Product {
   const vatValue = cents((price * vatPercent) / 100)
 
   return {
+    embeddedVideos: [],
     id,
     potentialPoints: 0,
     translations: {
@@ -123,6 +124,7 @@ export function makeProductCard(overrides: Partial<ProductCard> & { discountPerc
   const { el, en } = product.translations
 
   return {
+    embeddedVideos: [],
     id: product.id,
     potentialPoints: product.potentialPoints,
     translations: {
@@ -162,6 +164,7 @@ export function makeProductCategory(overrides: Partial<ProductCategory> = {}): P
   const id = overrides.id ?? 1
 
   return {
+    embeddedVideos: [],
     id,
     translations: { el: { name: `Κατηγορία ${id}` }, en: { name: `Category ${id}` } },
     slug: `category-${id}`,

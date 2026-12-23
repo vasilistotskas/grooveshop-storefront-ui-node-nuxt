@@ -109,6 +109,21 @@ describe.each(trees(ProductsCategory, WebsideProductsCategory))('$tree Storefron
     return wrapper
   }
 
+  it('plays the videos of its texts that are not Made For Kids, by the category\'s own list', async () => {
+    const frame = '<p><iframe src="https://www.youtube.com/embed/AAAAAAAAAAA"></iframe></p>'
+    serve({
+      ...CATEGORY,
+      translations: { el: { ...CATEGORY.translations.el, description: frame, footerText: frame } },
+      embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: false }],
+    })
+
+    const wrapper = await mount()
+
+    // webside draws an intro above the list too.
+    expect(wrapper.findAll('button.embed-facade')).toHaveLength(tree === 'webside' ? 2 : 1)
+    expect(wrapper.find('a.embed-facade').exists()).toBe(false)
+  })
+
   it('asks for the category in the route, in the page language', async () => {
     await mount()
 

@@ -22,6 +22,7 @@ const PUBLISHED = {
 
 const summary = (settings: unknown) => ({
   release: 3,
+  embeddedVideos: [],
   locale: 'el',
   theme: settings === null ? null : { key: 'theme', version: 1, sections: {}, order: [], settings },
   groups: {},

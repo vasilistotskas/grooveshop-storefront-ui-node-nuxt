@@ -356,6 +356,45 @@ describe.each([
 })
 
 /**
+ * A video in the description, in every design: the product's own list says
+ * whether it may play in the page.
+ */
+describe.each([
+  ['default', ProductDetail],
+  ['webside', WebsideProductDetail],
+])('ProductDetail description videos (%s tree)', (_tree, Component) => {
+  const empty = { count: 0, next: null, previous: null, results: [] }
+
+  it.each([
+    ['not Made For Kids', false, 'button.embed-facade'],
+    ['Made For Kids', true, 'a.embed-facade'],
+  ])('draws one that is %s as the product says', async (_, madeForKids, facade) => {
+    clearNuxtData()
+    setTenant({ assetsDomain: 'assets.shop.test' })
+    api.routes({
+      '/api/products/123': makeProduct({
+        id: 123,
+        translations: { el: { name: 'Φορτιστής', description: '<p><iframe src="https://www.youtube.com/embed/AAAAAAAAAAA"></iframe></p>' } },
+        embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids }],
+      }),
+      '/api/products/123/images': [],
+      '/api/products/categories/all': [],
+      '/api/products/123/recommendations': NO_SUGGESTIONS,
+      '/api/products/123/*': empty,
+      '/api/shipping/policy': [],
+      '/api/*': empty,
+    })
+
+    const wrapper = await mountSuspended(Component, { route: false })
+    await flushPromises()
+
+    await vi.waitFor(() => expect(wrapper.find('.embed-facade').exists()).toBe(true))
+    expect(wrapper.findAll('.embed-facade').map(node => node.element.matches(facade))).toEqual([true])
+    wrapper.unmount()
+  })
+})
+
+/**
  * Where the product sits, in every design: the breadcrumb a shopper sees,
  * the BreadcrumbList and the Product's category are one trail, Home ›
  * the category's ancestors › the category › the product's NAME (never

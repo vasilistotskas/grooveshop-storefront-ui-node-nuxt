@@ -46,7 +46,7 @@ describe('useBuilderPage', () => {
   })
 
   describe('on the editor\'s preview', () => {
-    const section = (id: string): BuilderSection => ({ id, componentType: 'spacer', props: {} })
+    const section = (id: string): BuilderSection => ({ id, componentType: 'spacer', props: {}, embeddedVideos: [] })
     const published = answer({ sections: [section('published')] })
 
     beforeEach(() => {
@@ -99,8 +99,8 @@ describe('useBuilderPage', () => {
 
   it('draws the page of a share link from the preview it holds, as the canvas does', async () => {
     surface.mockReturnValue('share')
-    mockUseFetchFn.mockReturnValue(answer({ sections: [{ id: 'published', componentType: 'spacer', props: {} }] }))
-    useBuilderCanvasPreview().value = { pages: { 'page:about': { sections: [{ id: 'shared', componentType: 'spacer', props: {} }] } }, navigation: {} }
+    mockUseFetchFn.mockReturnValue(answer({ sections: [{ id: 'published', componentType: 'spacer', props: {}, embeddedVideos: [] }] }))
+    useBuilderCanvasPreview().value = { pages: { 'page:about': { sections: [{ id: 'shared', componentType: 'spacer', props: {}, embeddedVideos: [] }] } }, navigation: {} }
 
     const { sections } = await callUseBuilderPage('about')
 
@@ -122,8 +122,8 @@ describe('useBuilderPage', () => {
   it('gives the sections of the published page as the route answered them, in that order', async () => {
     mockUseFetchFn.mockReturnValue(answer({
       sections: [
-        { id: 'a', componentType: 'hero_carousel', props: {} },
-        { id: 'b', componentType: 'spacer', props: { height: 'lg' } },
+        { id: 'a', componentType: 'hero_carousel', props: {}, embeddedVideos: [] },
+        { id: 'b', componentType: 'spacer', props: { height: 'lg' }, embeddedVideos: [] },
       ],
     }))
 
