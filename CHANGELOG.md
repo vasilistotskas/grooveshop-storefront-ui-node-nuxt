@@ -1,3 +1,9 @@
+# [3.402.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.401.3...v3.402.0) (2026-12-23)
+
+### Features
+
+* **checkout:** a buyer can refuse marketing email at checkout and sign-up ([#743](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/743)) ([90d1885](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/90d18859c0685563f983eb3603f273cecf942ad5)), closes [vasilistotskas/grooveshop-django-api#1199](https://github.com/vasilistotskas/grooveshop-django-api/issues/1199) [#738](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/738)
+
 ## [3.401.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.401.2...v3.401.3) (2026-12-23)
 
 ### Bug Fixes
