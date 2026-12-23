@@ -29,6 +29,7 @@ const FONTS_STYLE = `<style>${[
 function publishTheme(fonts: { sans: string, display: string, mono: string } | null, design: 'volt' | null = 'volt') {
   backend.reply({
     release: 3,
+    embeddedVideos: [],
     locale: 'el',
     theme: fonts && { key: 'theme', version: 1, sections: {}, order: [], settings: { ...themeDefaultsFor(design), fonts } },
     groups: {},

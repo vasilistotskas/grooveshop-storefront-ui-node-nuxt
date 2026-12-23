@@ -13,10 +13,16 @@ import { parseUrl } from './url'
 import {
   EMBED_IFRAME_ATTRS,
   embedPlayerUrl,
+  GOOGLE_PRIVACY_POLICY_URL,
   isAllowedEmbedUrl,
+  isYouTubeEmbedUrl,
   parseYouTubeEmbed,
+  playableVideoIds,
+  YOUTUBE_TERMS_URL,
   youTubePosterSource,
+  youTubeWatchUrl,
 } from './embeds'
+import { fnv1a } from './fnv1a'
 
 /**
  * DOMPurify hooks are registered on the module singleton, so this must
@@ -55,12 +61,34 @@ function installEmbedOriginHook(): void {
 type PurifiedElement = Parameters<ElementHook>[0]
 type PurifiedNode = PurifiedElement['childNodes'][number]
 
-export interface RichHtmlOptions {
+/** The words around an embedded video, in the page's language. */
+export interface RichHtmlVideoTexts {
+  /** Accessible name of a player facade's play button. */
+  play: string
+  /** Accessible name of the link a video that does not play in the page is. */
+  watch: string
+  /** The line a sighted visitor reads under that link. */
+  external: string
+  /** The line under a player, with `{terms}` and `{privacy}` where the two links go. */
+  notice: string
+  terms: string
+  privacy: string
   /**
-   * Accessible name of a video facade's play button, in the page's
-   * language. Supplied by ``useHtmlContent().sanitize``.
+   * On the page editor's canvas, why a video opens on YouTube: for one YouTube
+   * marks as Made For Kids, and for one it has not answered about yet.
+   * `null` for a visitor, who is told nothing.
    */
-  videoPlayLabel: string
+  editor: { madeForKids: string, unknown: string } | null
+}
+
+export interface RichHtmlOptions {
+  videoTexts: RichHtmlVideoTexts
+  /**
+   * What Django knows of the videos of the texts drawn (`embeddedVideos`
+   * of the record that carries them): only one it says is not Made For Kids
+   * gets a player.
+   */
+  embeddedVideos: readonly EmbeddedVideo[]
   /** The store's Media Stream base URL, which serves a video's poster. */
   mediaStreamBaseUrl: string
   /**
@@ -88,6 +116,12 @@ export interface RichHtmlOptions {
   tableLabel: string
 }
 
+/** The size the browser gives an iframe that states none. */
+const DEFAULT_EMBED_WIDTH = 300
+const DEFAULT_EMBED_HEIGHT = 150
+/** The proportion of a player whose height is a share of a box: a video's. */
+const VIDEO_PROPORTION = '16 / 9'
+
 /** YouTube's poster, the 480x360 frame every video has, as it fills a facade. */
 const VIDEO_POSTER_VARIANT: MediaStreamVariant = {
   width: 480,
@@ -101,27 +135,76 @@ const VIDEO_POSTER_VARIANT: MediaStreamVariant = {
 }
 
 /**
- * The CSS length an iframe's ``width`` / ``height`` attribute stands
- * for: a bare number is pixels, a percentage stays one. Anything else
- * is dropped, and the facade falls back to the iframe's default size.
+ * The CSS length an iframe's ``width`` / ``height`` stands for: a bare
+ * number is pixels, `px` and a percentage stay. Anything else is `null`.
  */
-function embedLength(value: string | null): string | null {
+function embedLength(value: string | null | undefined): string | null {
   if (!value) return null
-  const match = /^(\d+(?:\.\d+)?)(%?)$/.exec(value.trim())
+  const match = /^(\d+(?:\.\d+)?)(px|%)?$/i.exec(value.trim())
   if (!match) return null
-  return `${match[1]}${match[2] || 'px'}`
+  return `${match[1]}${(match[2] ?? 'px').toLowerCase()}`
+}
+
+/** The pixels of a length ``embedLength`` answered, `undefined` for a percentage or none. */
+const pixels = (length: string | null): number | undefined =>
+  length?.endsWith('px') ? Number.parseFloat(length) : undefined
+
+/**
+ * The CSS that gives a facade the iframe's box and lets `.rich-embed` narrow
+ * it to its column: the width, then the box's proportion where the width is in
+ * pixels, so a narrower column makes it lower too, else its height. A
+ * dimension not given is the iframe's default (300 by 150). The author's own
+ * `width` and `height` declarations win over the attributes, as they do on an
+ * iframe, and are taken out of the style kept, or they would undo the
+ * narrowing. A percentage height, declaration or attribute, is kept as
+ * written: it fills a box the author sized around the player (Vimeo's
+ * responsive embed code). Where nothing sized that box a percentage of it is
+ * no height at all, so it also takes a video's 16:9 as its proportion.
+ */
+function embedBox(frame: PurifiedElement): string[] {
+  const authored: Partial<Record<'width' | 'height', string>> = {}
+  const kept: string[] = []
+  let percentHeight = false
+  for (const declaration of splitDeclarations(frame.getAttribute('style') ?? '')) {
+    const { property, value } = readDeclaration(declaration)
+    const length = embedLength(value)
+    if (length && (property === 'width' || (property === 'height' && !length.endsWith('%')))) {
+      authored[property] = length
+      continue
+    }
+    if (property === 'height' && length) percentHeight = true
+    kept.push(declaration)
+  }
+  const width = authored.width ?? embedLength(frame.getAttribute('width'))
+  const height = authored.height ?? embedLength(frame.getAttribute('height'))
+  const across = width ? pixels(width) : DEFAULT_EMBED_WIDTH
+  const down = pixels(height) ?? DEFAULT_EMBED_HEIGHT
+  // A share given as an attribute has no declaration of its own to stay in.
+  const share = height?.endsWith('%') ? height : null
+  const proportion = percentHeight || share
+    ? VIDEO_PROPORTION
+    : across && `${across} / ${down}`
+  return [
+    width ? `--embed-w: ${width}` : '',
+    share ? `--embed-h: ${share}` : '',
+    proportion ? `--embed-ratio: ${proportion}` : `--embed-h: ${down}px`,
+    ...kept,
+  ]
 }
 
 /**
- * The facade an embedded player is replaced with: a button the size of
- * the iframe, showing a YouTube video's poster, that loads the player only
- * when pressed (``app/plugins/embed-facade.client.ts``). A player any
- * other embed names has no poster we can serve, so its facade is plain.
+ * The facade an embedded player is replaced with, the size of the iframe,
+ * showing a YouTube video's poster. A player that may run is a button that
+ * loads it only when pressed (``app/plugins/embed-facade.client.ts``); a
+ * YouTube video that may not (`playableVideoIds`) is a link that opens it on
+ * YouTube in a new tab, and nothing here ever embeds it. A player any other
+ * embed names has no poster we can serve, so its facade is plain.
  *
- * The box is carried as ``--embed-w`` / ``--embed-h`` beside the
+ * The box is carried as ``--embed-*`` variables (``embedBox``) beside the
  * author's own ``style`` and ``class``, and ``.rich-embed``
  * (``app/assets/css/main.css``) sizes the facade and the player from
- * them, so the video lands exactly where its poster was. The poster is
+ * them, so the video lands exactly where its poster was, never wider than
+ * its column. The poster is
  * a background, not an ``<img>``: every renderer styles the images in a
  * body (radius, margins, ``height: auto``), and none of that may reach
  * the poster.
@@ -129,17 +212,26 @@ function embedLength(value: string | null): string | null {
 function buildEmbedFacade(
   frame: PurifiedElement,
   src: string,
+  plays: boolean,
   options: RichHtmlOptions,
 ) {
-  const button = frame.ownerDocument.createElement('button')
-  button.type = 'button'
-  button.className = ['rich-embed', 'embed-facade', frame.getAttribute('class')]
+  const facade = frame.ownerDocument.createElement(plays ? 'button' : 'a')
+  facade.className = ['rich-embed', 'embed-facade', frame.getAttribute('class')]
     .filter(Boolean)
     .join(' ')
-  button.dataset.embedSrc = embedPlayerUrl(src)
-  const title = frame.getAttribute('title')
-  if (title) button.dataset.embedTitle = title
-  button.setAttribute('aria-label', options.videoPlayLabel)
+  if (plays) {
+    facade.setAttribute('type', 'button')
+    facade.setAttribute('data-embed-src', embedPlayerUrl(src))
+    const title = frame.getAttribute('title')
+    if (title) facade.setAttribute('data-embed-title', title)
+    facade.setAttribute('aria-label', options.videoTexts.play)
+  }
+  else {
+    facade.setAttribute('href', youTubeWatchUrl(src))
+    facade.setAttribute('target', '_blank')
+    facade.setAttribute('rel', NEW_TAB_REL.join(' '))
+    facade.setAttribute('aria-label', options.videoTexts.watch)
+  }
 
   const video = parseYouTubeEmbed(src)
   const poster = video && buildMediaStreamImageUrl(
@@ -148,32 +240,104 @@ function buildEmbedFacade(
     VIDEO_POSTER_VARIANT,
   )
 
-  const width = embedLength(frame.getAttribute('width'))
-  const height = embedLength(frame.getAttribute('height'))
-  button.setAttribute('style', [
-    width && `--embed-w: ${width}`,
-    height && `--embed-h: ${height}`,
+  facade.setAttribute('style', [
     poster && `background-image: url("${poster}")`,
-    frame.getAttribute('style'),
+    ...embedBox(frame),
   ].filter(Boolean).join('; '))
 
   const icon = frame.ownerDocument.createElement('span')
   icon.className = 'embed-facade__play'
   icon.setAttribute('aria-hidden', 'true')
-  button.append(icon)
+  facade.append(icon)
 
-  return button
+  return facade
+}
+
+/** A line under a facade, tied to it as its description. A `span` set as a block: a facade stands inside a paragraph as often as not. */
+function describeFacade(
+  facade: PurifiedElement,
+  id: string,
+  className: string,
+): PurifiedElement {
+  const line = facade.ownerDocument.createElement('span')
+  line.id = id
+  line.className = className
+  facade.setAttribute('aria-describedby', id)
+  return line
+}
+
+/**
+ * The line under a link to YouTube, for the eye: the badge of a poster says
+ * it plays, and this one does not. A screen reader has it from the link's own
+ * name, so the line is hidden from it.
+ */
+function buildExternalNote(facade: PurifiedElement, text: string): PurifiedElement {
+  const line = facade.ownerDocument.createElement('span')
+  line.className = 'embed-external'
+  line.setAttribute('aria-hidden', 'true')
+  line.textContent = text
+  return line
+}
+
+/** The line under a player: it plays from YouTube, whose terms and Google's privacy policy apply. */
+function buildVideoNotice(
+  facade: PurifiedElement,
+  id: string,
+  texts: RichHtmlVideoTexts,
+): PurifiedElement {
+  const line = describeFacade(facade, id, 'embed-terms')
+  const link = (href: string, label: string) => {
+    const anchor = facade.ownerDocument.createElement('a')
+    anchor.setAttribute('href', href)
+    anchor.setAttribute('target', '_blank')
+    anchor.setAttribute('rel', NEW_TAB_REL.join(' '))
+    anchor.textContent = label
+    return anchor
+  }
+  for (const part of texts.notice.split(/(\{terms\}|\{privacy\})/)) {
+    if (part === '{terms}') line.append(link(YOUTUBE_TERMS_URL, texts.terms))
+    else if (part === '{privacy}') line.append(link(GOOGLE_PRIVACY_POLICY_URL, texts.privacy))
+    else if (part) line.append(part)
+  }
+  return line
 }
 
 /**
  * Turn every embedded player under ``root`` into a facade: a player contacts
- * its host as soon as it loads, so none loads before the visitor asks for it.
- * The sanitiser has already removed any iframe on another origin.
+ * its host as soon as it loads, so none loads before the visitor asks for it,
+ * and a YouTube video that may not play in the page never does. The sanitiser
+ * has already removed any iframe on another origin. `key` sets the ids of
+ * this body's descriptions apart from another's.
  */
-function replaceEmbeds(root: PurifiedElement, options: RichHtmlOptions): void {
-  for (const frame of root.querySelectorAll('iframe')) {
+function replaceEmbeds(root: PurifiedElement, options: RichHtmlOptions, key: string): void {
+  const playable = playableVideoIds(options.embeddedVideos)
+  const statuses = new Map(options.embeddedVideos.map(video => [video.videoId, video.madeForKids]))
+  for (const [index, frame] of [...root.querySelectorAll('iframe')].entries()) {
     const src = frame.getAttribute('src')
-    if (src) frame.replaceWith(buildEmbedFacade(frame, src, options))
+    if (!src) continue
+    const youTube = isYouTubeEmbedUrl(src)
+    const video = parseYouTubeEmbed(src)
+    const plays = !youTube || (video !== null && playable.has(video.id))
+    const facade = buildEmbedFacade(frame, src, plays, options)
+    const lines: PurifiedElement[] = []
+    if (youTube && plays) {
+      lines.push(buildVideoNotice(facade, `video-notice-${key}-${index}`, options.videoTexts))
+    }
+    else if (!plays) {
+      lines.push(buildExternalNote(facade, options.videoTexts.external))
+      if (options.videoTexts.editor) {
+        const note = describeFacade(facade, `video-note-${key}-${index}`, 'embed-note')
+        note.textContent = video && statuses.get(video.id) === true
+          ? options.videoTexts.editor.madeForKids
+          : options.videoTexts.editor.unknown
+        lines.push(note)
+      }
+    }
+    // A facade that fills a wrapper would lie over the lines too, and their
+    // links could not be pressed: they go after the wrapper.
+    const wrapper = filledWrapper(frame, root)
+    frame.replaceWith(facade, ...(wrapper ? [] : lines))
+    wrapper?.after(...lines)
   }
 }
 
@@ -211,15 +375,17 @@ export function hasFaqAccordion(html: string): boolean {
 }
 
 /**
- * The ids of the YouTube videos ``html``, drawn, shows a facade for: one per
- * iframe ``parseYouTubeEmbed`` reads, which ``sanitizeRichHtml`` turns into the
- * button with the video's poster.
+ * The ids of the YouTube videos ``html``, drawn, plays in the page: one per
+ * iframe ``parseYouTubeEmbed`` reads that ``sanitizeRichHtml`` turns into the
+ * play button (`playableVideoIds`). A video that only links to YouTube is not
+ * embedded on the page.
  */
-export function youTubeVideoIds(html: string): Set<string> {
+export function youTubeVideoIds(html: string, embeddedVideos: readonly EmbeddedVideo[]): Set<string> {
+  const playable = playableVideoIds(embeddedVideos)
   const ids = new Set<string>()
   for (const frame of drawnBody(html).querySelectorAll('iframe')) {
     const video = parseYouTubeEmbed(frame.getAttribute('src'))
-    if (video) ids.add(video.id)
+    if (video && playable.has(video.id)) ids.add(video.id)
   }
   return ids
 }
@@ -307,6 +473,49 @@ function splitDeclarations(style: string): string[] {
   }
   declarations.push(style.slice(start))
   return declarations.map(declaration => declaration.trim()).filter(Boolean)
+}
+
+/** A declaration's property, lower-cased, and its value without ``!important``. */
+function readDeclaration(declaration: string): { property: string, value: string } {
+  const colon = declaration.indexOf(':')
+  return {
+    property: declaration.slice(0, colon).trim().toLowerCase(),
+    value: declaration.slice(colon + 1).replace(/!\s*important\s*$/i, '').trim().toLowerCase(),
+  }
+}
+
+/** True when ``element``'s inline style gives it one of ``positions``; the last declaration wins, as in CSS. */
+function isPositioned(element: PurifiedElement, positions: readonly string[]): boolean {
+  const declared = splitDeclarations(element.getAttribute('style') ?? '')
+    .map(readDeclaration)
+    .findLast(({ property }) => property === 'position')
+  return declared !== undefined && positions.includes(declared.value)
+}
+
+/** The positions that take a box out of the flow, so it lies over what follows it. */
+const OUT_OF_FLOW = ['absolute', 'fixed']
+
+/**
+ * The box that a frame laid over what follows it is laid out in: responsive
+ * embed codes take the frame, or a box around it, out of the flow, and size a
+ * positioned box around that to the video's proportion. From whatever is out
+ * of the flow, the frame or an ancestor below ``root``, this climbs to the
+ * nearest positioned box, and on while that one is out of the flow too.
+ */
+function filledWrapper(frame: PurifiedElement, root: PurifiedElement): PurifiedElement | null {
+  let wrapper: PurifiedElement | null = null
+  let laidOver = false
+  for (let node: PurifiedElement | null = frame; node && node !== root; node = node.parentElement) {
+    const outOfFlow = isPositioned(node, OUT_OF_FLOW)
+    if (laidOver && (outOfFlow || isPositioned(node, ['relative', 'sticky']))) {
+      wrapper = node
+      laidOver = outOfFlow
+    }
+    else if (outOfFlow) {
+      laidOver = true
+    }
+  }
+  return wrapper
 }
 
 /**
@@ -516,7 +725,10 @@ function drawnBody(html: string): PurifiedElement {
       // Belt and braces: ``srcdoc`` is not in the default allow-list and
       // is not added above, but forbidding it explicitly means a future
       // widening of ADD_ATTR cannot quietly let it back in.
-      FORBID_ATTR: ['srcdoc'],
+      // ``data-embed-src`` is what makes a facade play
+      // (``embed-facade.client.ts``), so only ``replaceEmbeds`` may set
+      // it: an authored one would skip its check.
+      FORBID_ATTR: ['srcdoc', 'data-embed-src'],
       RETURN_DOM: true,
     }) as PurifiedElement
   }
@@ -563,7 +775,7 @@ export function sanitizeRichHtml(
   const body = drawnBody(html)
   cleanAnchors(body)
   setLinkTargets(body, options)
-  replaceEmbeds(body, options)
+  replaceEmbeds(body, options, `${fnv1a(html, 0x811C9DC5).toString(36)}`)
   wrapTables(body, options)
   markZoomableImages(body, options)
   openFirstFaqAccordion(body, options)

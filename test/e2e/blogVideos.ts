@@ -31,6 +31,11 @@ const HOSTILE = makeBlogVideo({
 const SECOND = makeBlogVideo({ videoId: 'BBBBBBBBBBB', description: '' })
 const IN_MARKER = makeBlogVideo({ videoId: 'CCCCCCCCCCC' })
 const NOT_IN_BODY = makeBlogVideo({ videoId: 'DDDDDDDDDDD' })
+/** Made For Kids: the page links it to YouTube and declares no video for it. */
+const KIDS = makeBlogVideo({ videoId: 'EEEEEEEEEEE' })
+/** What Django knows of each video a body embeds: only one not Made For Kids has a player. */
+const statuses = (videos: ReadonlyArray<{ videoId: string }>) =>
+  videos.map(({ videoId }) => ({ videoId, madeForKids: videoId === KIDS.videoId }))
 const frame = (id: string) => `<iframe src="https://www.youtube.com/embed/${id}"></iframe>`
 
 /** The posts the fake Django serves, by id: their body and the videos Django lists for it. */
@@ -42,8 +47,9 @@ const POSTS = {
       frame(SECOND.videoId),
       frame(HOSTILE.videoId),
       `<div data-builder-slot="blog-post-middle">${frame(IN_MARKER.videoId)}</div>`,
+      frame(KIDS.videoId),
     ].join('<p>x</p>'),
-    videos: [HOSTILE, SECOND, IN_MARKER, NOT_IN_BODY],
+    videos: [HOSTILE, SECOND, IN_MARKER, NOT_IN_BODY, KIDS],
   },
   43: { body: '<p>Κείμενο</p>', videos: [] },
 }
@@ -72,6 +78,7 @@ export function blogVideosUpstream(req: IncomingMessage, res: ServerResponse, ur
       translations: { el: { title: 'Άρθρο', subtitle: '', body } },
       category: CATEGORY,
       videos,
+      embeddedVideos: statuses(videos),
     }))
     return true
   }
@@ -121,8 +128,11 @@ export function describeBlogVideos(): void {
       expect(markupWithoutScriptsAndStyles(page.html)).not.toContain('<iframe')
     }, 120000)
 
-    it('are declared once each, only for a facade the page draws, an empty description left out', async () => {
+    it('are declared once each, only for a video the page plays, an empty description left out', async () => {
       const page = await render(host, 42)
+
+      // The Made For Kids one is drawn as a link to YouTube, and not declared.
+      expect(page.html).toContain(`href="https://www.youtube.com/watch?v=${KIDS.videoId}"`)
 
       expect(page.videos).toEqual([node(page.id, HOSTILE), node(page.id, SECOND)])
       expect(page.article.video).toEqual([{ '@id': page.id(HOSTILE.videoId) }, { '@id': page.id(SECOND.videoId) }])

@@ -62,6 +62,7 @@ const items = computed(() => [
       <LazyBlogContent
         hydrate-never
         :html="pageBody"
+        :embedded-videos="contentPage?.embeddedVideos ?? []"
       />
     </article>
   </PageWrapper>

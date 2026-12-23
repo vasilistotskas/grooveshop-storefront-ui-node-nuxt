@@ -597,6 +597,7 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
                 <WebsideProductDescriptionPanel
                   v-if="item.value === 'description'"
                   :html="sanitizedDescription"
+                  :embedded-videos="product?.embeddedVideos ?? []"
                 />
                 <WebsideProductSpecificationsPanel
                   v-else-if="item.value === 'specifications'"
@@ -604,6 +605,16 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
                 />
               </template>
             </UAccordion>
+
+            <!-- Who makes it and its warnings (EU 2023/988 art. 19): on
+                 its own and open, below the description. -->
+            <template v-if="product.productSafety">
+              <USeparator />
+              <ProductSafety
+                :safety="product.productSafety"
+                :embedded-videos="product.embeddedVideos"
+              />
+            </template>
           </div>
         </div>
 

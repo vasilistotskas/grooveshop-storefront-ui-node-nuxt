@@ -24,6 +24,7 @@ const GB128 = 21
 function variant(id: number, values: Record<number, number>, finalPrice: number, mainImagePath: string): ProductVariant {
   return {
     id,
+    embeddedVideos: [],
     translations: { el: { name: `Κινητό ${id}` } },
     slug: `phone-${id}`,
     active: true,

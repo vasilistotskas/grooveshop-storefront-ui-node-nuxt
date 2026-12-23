@@ -30,6 +30,7 @@ export function parseBuilderPage(featureOn: (feature: StoreFeatureName) => boole
 export async function renderBuilderPage(
   event: RequestEvent,
   parsed: BuilderDocument,
+  embeddedVideos: readonly EmbeddedVideo[],
   options: BuilderReadOptions = {},
 ): Promise<BuilderPage> {
   const { document: withData } = await resolveBuilderData(event, parsed, options)
@@ -38,14 +39,14 @@ export async function renderBuilderPage(
     ...(document.settings && { settings: document.settings }),
     sections: document.order.map((id) => {
       const node = document.sections[id]!
-      return { id, componentType: parseVersionedType(node.type)!.type, props: sectionProps(node, id, builderBlocks) }
+      return { id, componentType: parseVersionedType(node.type)!.type, props: sectionProps(node, id, builderBlocks), embeddedVideos }
     }),
   }
 }
 
-/** A page document of Django, parsed and rendered in one go: the editor's preview and a share link, whose document is not cached. */
-export async function builderPageOf(event: RequestEvent, raw: unknown, options: BuilderReadOptions = {}): Promise<BuilderPage> {
-  return renderBuilderPage(event, parseBuilderPage(storeFeatureOf(event), raw), options)
+/** A page of Django, parsed and rendered in one go: the editor's preview and a share link, whose document is not cached. */
+export async function builderPageOf(event: RequestEvent, resolved: { page: unknown, embeddedVideos: readonly EmbeddedVideo[] }, options: BuilderReadOptions = {}): Promise<BuilderPage> {
+  return renderBuilderPage(event, parseBuilderPage(storeFeatureOf(event), resolved.page), resolved.embeddedVideos, options)
 }
 
 /**

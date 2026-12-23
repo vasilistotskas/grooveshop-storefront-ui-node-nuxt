@@ -266,14 +266,15 @@ export async function useBlogPostPage(options: {
   })
 
   // The videos the article shows, as Django knows them from YouTube, each
-  // listed once: only one whose facade is in the body drawn here is declared.
+  // listed once: only one that plays in the body drawn here is declared, so a
+  // video that opens on YouTube (Made For Kids, or not known) is not.
   // A raw node, not `defineVideo`: that one writes "No description" for an
   // empty description and copies the page's cover in as the video's image
   // (nuxt-schema-org's `videoResolver`). The facade stays the only player on
   // the page, so nobody is contacted before the visitor presses it.
   // The body is parsed only for a post Django lists a video of.
   const shownVideoIds = blogPost.value.videos.length
-    ? youTubeVideoIds(blogPostBody.value)
+    ? youTubeVideoIds(blogPostBody.value, blogPost.value.embeddedVideos)
     : new Set<string>()
   const videos = blogPost.value.videos
     .filter(video => shownVideoIds.has(video.videoId))

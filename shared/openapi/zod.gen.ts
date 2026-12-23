@@ -314,29 +314,6 @@ export const zBlankEnum = z.enum([''])
 /**
  * Serializer that saves :class:`TranslatedFieldsField` automatically.
  */
-export const zBlogAuthor = z.object({
-  translations: z.object({
-    el: z.object({
-      bio: z.string().optional(),
-    }).optional(),
-    en: z.object({
-      bio: z.string().optional(),
-    }).optional(),
-  }),
-  id: z.int().readonly(),
-  uuid: z.uuid().readonly(),
-  user: z.int().readonly(),
-  website: z.string().max(200).readonly().nullable(),
-  sameAs: z.array(z.url().max(500)).readonly(),
-  createdAt: z.iso.datetime({ offset: true }).readonly(),
-  updatedAt: z.iso.datetime({ offset: true }).readonly(),
-  numberOfPosts: z.int().readonly(),
-  totalLikesReceived: z.int().readonly(),
-})
-
-/**
- * Serializer that saves :class:`TranslatedFieldsField` automatically.
- */
 export const zBlogAuthorWriteRequest = z.object({
   translations: z.object({
     el: z.object({
@@ -381,53 +358,6 @@ export const zBlogCategory = z.object({
   icon: z.string().readonly(),
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   updatedAt: z.iso.datetime({ offset: true }).readonly(),
-})
-
-/**
- * Serializer that saves :class:`TranslatedFieldsField` automatically.
- */
-export const zBlogCategoryDetail = z.object({
-  id: z.int().readonly(),
-  translations: z.object({
-    el: z.object({
-      name: z.string().optional(),
-      description: z.string().optional(),
-      introText: z.string().optional(),
-      footerText: z.string().optional(),
-      seoTitle: z.string().optional(),
-      seoDescription: z.string().optional(),
-      seoKeywords: z.string().optional(),
-    }).optional(),
-    en: z.object({
-      name: z.string().optional(),
-      description: z.string().optional(),
-      introText: z.string().optional(),
-      footerText: z.string().optional(),
-      seoTitle: z.string().optional(),
-      seoDescription: z.string().optional(),
-      seoKeywords: z.string().optional(),
-    }).optional(),
-  }),
-  slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
-  parent: z.int().nullish(),
-  level: z.int().readonly(),
-  sortOrder: z.int().readonly().nullable(),
-  postCount: z.int().readonly(),
-  hasChildren: z.boolean().readonly(),
-  mainImagePath: z.string().readonly(),
-  mainImageWidth: z.int().readonly().nullable(),
-  mainImageHeight: z.int().readonly().nullable(),
-  icon: z.string().readonly(),
-  createdAt: z.iso.datetime({ offset: true }).readonly(),
-  updatedAt: z.iso.datetime({ offset: true }).readonly(),
-  children: z.array(zBlogCategory).readonly(),
-  ancestors: z.array(zBlogCategory).readonly(),
-  siblingsCount: z.int().readonly(),
-  descendantsCount: z.int().readonly(),
-  recursivePostCount: z.int().readonly(),
-  categoryPath: z.string().readonly(),
-  treeId: z.int().readonly(),
-  uuid: z.uuid().readonly(),
 })
 
 export const zBlogCategoryReorderItemRequest = z.object({
@@ -548,72 +478,6 @@ export const zBlogPost = z.object({
   mainImageHeight: z.int().readonly().nullable(),
   readingTime: z.int().readonly(),
   contentPreview: z.string().readonly(),
-})
-
-/**
- * A post's category: the detail's tree fields, the list's texts.
- */
-export const zBlogPostCategory = z.object({
-  id: z.int().readonly(),
-  translations: z.object({
-    el: z.object({
-      name: z.string().optional(),
-      description: z.string().optional(),
-    }).optional(),
-    en: z.object({
-      name: z.string().optional(),
-      description: z.string().optional(),
-    }).optional(),
-  }),
-  slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
-  parent: z.int().nullish(),
-  level: z.int().readonly(),
-  sortOrder: z.int().readonly().nullable(),
-  postCount: z.int().readonly(),
-  hasChildren: z.boolean().readonly(),
-  mainImagePath: z.string().readonly(),
-  mainImageWidth: z.int().readonly().nullable(),
-  mainImageHeight: z.int().readonly().nullable(),
-  icon: z.string().readonly(),
-  createdAt: z.iso.datetime({ offset: true }).readonly(),
-  updatedAt: z.iso.datetime({ offset: true }).readonly(),
-  children: z.array(zBlogCategory).readonly(),
-  ancestors: z.array(zBlogCategory).readonly(),
-  siblingsCount: z.int().readonly(),
-  descendantsCount: z.int().readonly(),
-  recursivePostCount: z.int().readonly(),
-  categoryPath: z.string().readonly(),
-  treeId: z.int().readonly(),
-  uuid: z.uuid().readonly(),
-})
-
-/**
- * One item of the RSS feed.
- *
- * The feed needs every article's body, so it has its own shape and
- * its own endpoint rather than a request per post for the detail.
- */
-export const zBlogPostFeed = z.object({
-  id: z.int().readonly(),
-  uuid: z.uuid().readonly(),
-  slug: z.string().regex(/^[-a-zA-Z0-9_]+$/).readonly(),
-  translations: z.object({
-    el: z.object({
-      title: z.string().optional(),
-      subtitle: z.string().optional(),
-      body: z.string().optional(),
-    }).optional(),
-    en: z.object({
-      title: z.string().optional(),
-      subtitle: z.string().optional(),
-      body: z.string().optional(),
-    }).optional(),
-  }),
-  category: z.int().readonly().nullable(),
-  mainImagePath: z.string().readonly(),
-  publishedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
-  createdAt: z.iso.datetime({ offset: true }).readonly(),
-  updatedAt: z.iso.datetime({ offset: true }).readonly(),
 })
 
 export const zBlogPostLikedPostsRequestRequest = z.object({
@@ -1316,44 +1180,6 @@ export const zContentPage = z.object({
 })
 
 /**
- * The detail tier: every translated field, the body and the SEO
- * copy included.
- *
- * A legal page's body is served with its generated blocks filled in
- * with the store's facts of now (``page_config.legal_disclosures``),
- * and a checkout legal page with the version of each language's text,
- * which the order placed after reading it sends back
- * (``ShownLegalDocumentsSerializer``).
- */
-export const zContentPageDetail = z.object({
-  id: z.int().readonly(),
-  uuid: z.uuid().readonly(),
-  slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
-  translations: z.object({
-    el: z.object({
-      seoTitle: z.string().optional(),
-      seoDescription: z.string().optional(),
-      seoKeywords: z.string().optional(),
-      title: z.string().optional(),
-      body: z.string().optional(),
-    }).optional(),
-    en: z.object({
-      seoTitle: z.string().optional(),
-      seoDescription: z.string().optional(),
-      seoKeywords: z.string().optional(),
-      title: z.string().optional(),
-      body: z.string().optional(),
-    }).optional(),
-  }),
-  translatedLocales: z.array(z.string()).readonly(),
-  isPublished: z.boolean().optional(),
-  publishedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
-  createdAt: z.iso.datetime({ offset: true }).readonly(),
-  updatedAt: z.iso.datetime({ offset: true }).readonly(),
-  contentHashes: z.record(z.string(), z.string()).readonly().nullable(),
-})
-
-/**
  * Enforce that the configured default-language translation is present.
  *
  * Parler treats translations as optional at the model layer, so any
@@ -1503,6 +1329,190 @@ export const zEmailPreferenceChoiceRequest = z.object({
 
 export const zEmailPreferences = z.object({
   types: z.array(zEmailPreference).readonly(),
+})
+
+export const zEmbeddedVideo = z.object({
+  videoId: z.string().readonly(),
+  madeForKids: z.boolean().readonly().nullable(),
+})
+
+/**
+ * Serializer that saves :class:`TranslatedFieldsField` automatically.
+ */
+export const zBlogAuthor = z.object({
+  translations: z.object({
+    el: z.object({
+      bio: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      bio: z.string().optional(),
+    }).optional(),
+  }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
+  id: z.int().readonly(),
+  uuid: z.uuid().readonly(),
+  user: z.int().readonly(),
+  website: z.string().max(200).readonly().nullable(),
+  sameAs: z.array(z.url().max(500)).readonly(),
+  createdAt: z.iso.datetime({ offset: true }).readonly(),
+  updatedAt: z.iso.datetime({ offset: true }).readonly(),
+  numberOfPosts: z.int().readonly(),
+  totalLikesReceived: z.int().readonly(),
+})
+
+/**
+ * Serializer that saves :class:`TranslatedFieldsField` automatically.
+ */
+export const zBlogCategoryDetail = z.object({
+  id: z.int().readonly(),
+  translations: z.object({
+    el: z.object({
+      name: z.string().optional(),
+      description: z.string().optional(),
+      introText: z.string().optional(),
+      footerText: z.string().optional(),
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      seoKeywords: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      name: z.string().optional(),
+      description: z.string().optional(),
+      introText: z.string().optional(),
+      footerText: z.string().optional(),
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      seoKeywords: z.string().optional(),
+    }).optional(),
+  }),
+  slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
+  parent: z.int().nullish(),
+  level: z.int().readonly(),
+  sortOrder: z.int().readonly().nullable(),
+  postCount: z.int().readonly(),
+  hasChildren: z.boolean().readonly(),
+  mainImagePath: z.string().readonly(),
+  mainImageWidth: z.int().readonly().nullable(),
+  mainImageHeight: z.int().readonly().nullable(),
+  icon: z.string().readonly(),
+  createdAt: z.iso.datetime({ offset: true }).readonly(),
+  updatedAt: z.iso.datetime({ offset: true }).readonly(),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
+  children: z.array(zBlogCategory).readonly(),
+  ancestors: z.array(zBlogCategory).readonly(),
+  siblingsCount: z.int().readonly(),
+  descendantsCount: z.int().readonly(),
+  recursivePostCount: z.int().readonly(),
+  categoryPath: z.string().readonly(),
+  treeId: z.int().readonly(),
+  uuid: z.uuid().readonly(),
+})
+
+/**
+ * A post's category: the detail's tree fields, the list's texts.
+ */
+export const zBlogPostCategory = z.object({
+  id: z.int().readonly(),
+  translations: z.object({
+    el: z.object({
+      name: z.string().optional(),
+      description: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      name: z.string().optional(),
+      description: z.string().optional(),
+    }).optional(),
+  }),
+  slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
+  parent: z.int().nullish(),
+  level: z.int().readonly(),
+  sortOrder: z.int().readonly().nullable(),
+  postCount: z.int().readonly(),
+  hasChildren: z.boolean().readonly(),
+  mainImagePath: z.string().readonly(),
+  mainImageWidth: z.int().readonly().nullable(),
+  mainImageHeight: z.int().readonly().nullable(),
+  icon: z.string().readonly(),
+  createdAt: z.iso.datetime({ offset: true }).readonly(),
+  updatedAt: z.iso.datetime({ offset: true }).readonly(),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
+  children: z.array(zBlogCategory).readonly(),
+  ancestors: z.array(zBlogCategory).readonly(),
+  siblingsCount: z.int().readonly(),
+  descendantsCount: z.int().readonly(),
+  recursivePostCount: z.int().readonly(),
+  categoryPath: z.string().readonly(),
+  treeId: z.int().readonly(),
+  uuid: z.uuid().readonly(),
+})
+
+/**
+ * One item of the RSS feed.
+ *
+ * The feed needs every article's body, so it has its own shape and
+ * its own endpoint rather than a request per post for the detail.
+ */
+export const zBlogPostFeed = z.object({
+  id: z.int().readonly(),
+  uuid: z.uuid().readonly(),
+  slug: z.string().regex(/^[-a-zA-Z0-9_]+$/).readonly(),
+  translations: z.object({
+    el: z.object({
+      title: z.string().optional(),
+      subtitle: z.string().optional(),
+      body: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      title: z.string().optional(),
+      subtitle: z.string().optional(),
+      body: z.string().optional(),
+    }).optional(),
+  }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
+  category: z.int().readonly().nullable(),
+  mainImagePath: z.string().readonly(),
+  publishedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
+  createdAt: z.iso.datetime({ offset: true }).readonly(),
+  updatedAt: z.iso.datetime({ offset: true }).readonly(),
+})
+
+/**
+ * The detail tier: every translated field, the body and the SEO
+ * copy included.
+ *
+ * A legal page's body is served with its generated blocks filled in
+ * with the store's facts of now (``page_config.legal_disclosures``),
+ * and a checkout legal page with the version of each language's text,
+ * which the order placed after reading it sends back
+ * (``ShownLegalDocumentsSerializer``).
+ */
+export const zContentPageDetail = z.object({
+  id: z.int().readonly(),
+  uuid: z.uuid().readonly(),
+  slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
+  translations: z.object({
+    el: z.object({
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      seoKeywords: z.string().optional(),
+      title: z.string().optional(),
+      body: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      seoKeywords: z.string().optional(),
+      title: z.string().optional(),
+      body: z.string().optional(),
+    }).optional(),
+  }),
+  translatedLocales: z.array(z.string()).readonly(),
+  isPublished: z.boolean().optional(),
+  publishedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
+  createdAt: z.iso.datetime({ offset: true }).readonly(),
+  updatedAt: z.iso.datetime({ offset: true }).readonly(),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
+  contentHashes: z.record(z.string(), z.string()).readonly().nullable(),
 })
 
 /**
@@ -3339,6 +3349,7 @@ export const zProductCard = z.object({
       description: z.string().optional(),
     }).optional(),
   }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   slug: z.string().regex(/^[-a-zA-Z0-9_]+$/).readonly(),
   category: z.int().readonly().nullable(),
   brandName: z.string().readonly().nullable(),
@@ -3396,6 +3407,7 @@ export const zProductCategory = z.object({
       seoKeywords: z.string().optional(),
     }).optional(),
   }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
   active: z.boolean().optional(),
   parent: z.int().nullish(),
@@ -3445,6 +3457,7 @@ export const zProductCategoryDetail = z.object({
       seoKeywords: z.string().optional(),
     }).optional(),
   }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
   active: z.boolean().optional(),
   parent: z.int().nullish(),
@@ -4194,6 +4207,7 @@ export const zPublishedIndex = z.object({
   theme: zResolvedDocument.nullable(),
   groups: z.record(z.string(), zResolvedDocument),
   pages: z.array(zPublishedPageEntry),
+  embeddedVideos: z.array(zEmbeddedVideo),
 })
 
 /**
@@ -4205,6 +4219,7 @@ export const zPublishedPage = z.object({
   theme: zResolvedDocument.nullable(),
   groups: z.record(z.string(), zResolvedDocument),
   page: zResolvedDocument,
+  embeddedVideos: z.array(zEmbeddedVideo),
 })
 
 export const zResolvedMedia = z.object({
@@ -4268,6 +4283,39 @@ export const zReviewStatus = z.enum([
 export const zRollbackWriteRequest = z.object({
   release: z.int().gte(1),
   note: z.string().max(255).optional().default(''),
+})
+
+/**
+ * Who makes the product or answers for it in the European Union.
+ *
+ * A member is null when it is not known. Lines of the postal address are
+ * separated by a line break.
+ */
+export const zSafetyContact = z.object({
+  name: z.string().readonly().nullable(),
+  postalAddress: z.string().readonly().nullable(),
+  email: z.string().readonly().nullable(),
+  website: z.url().readonly().nullable(),
+})
+
+/**
+ * What Regulation (EU) 2023/988 art. 19 asks an offer to show.
+ *
+ * The product's manufacturer (its own, else its brand's), the responsible
+ * person when the manufacturer is outside the European Union, and the
+ * warnings and safety information in each language they are written in.
+ */
+export const zProductSafety = z.object({
+  manufacturer: zSafetyContact.nullable(),
+  responsiblePerson: zSafetyContact.nullable(),
+  translations: z.object({
+    el: z.object({
+      safetyInformation: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      safetyInformation: z.string().optional(),
+    }).optional(),
+  }).readonly(),
 })
 
 /**
@@ -4374,6 +4422,7 @@ export const zProduct = z.object({
       feedTitle: z.string().optional(),
     }).optional(),
   }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
   gtin: z.string().readonly(),
   mpn: z.string().readonly(),
@@ -4631,6 +4680,7 @@ export const zProductDetail = z.object({
       feedTitle: z.string().optional(),
     }).optional(),
   }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
   gtin: z.string().readonly(),
   mpn: z.string().readonly(),
@@ -4698,6 +4748,7 @@ export const zProductDetailResponse = z.object({
       feedTitle: z.string().optional(),
     }).optional(),
   }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
   gtin: z.string().readonly(),
   mpn: z.string().readonly(),
@@ -4802,6 +4853,7 @@ export const zProductFeed = z.object({
       feedTitle: z.string().optional(),
     }).optional(),
   }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
   gtin: z.string().readonly(),
   mpn: z.string().readonly(),
@@ -4898,7 +4950,7 @@ export const zProductImageDetail = z.object({
  *
  * ``ProductDetailSerializer`` is also nested in list payloads
  * (favourites), where the distribution query would run once per row,
- * so the extra field lives on this single-object subclass.
+ * so the extra fields live on this single-object subclass.
  */
 export const zProductRetrieve = z.object({
   id: z.int().readonly(),
@@ -4920,6 +4972,7 @@ export const zProductRetrieve = z.object({
       feedTitle: z.string().optional(),
     }).optional(),
   }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
   gtin: z.string().readonly(),
   mpn: z.string().readonly(),
@@ -4963,6 +5016,7 @@ export const zProductRetrieve = z.object({
   variantGroupTitle: z.string().readonly().nullable(),
   priceDropAlertsEnabled: z.boolean().readonly(),
   ratingDistribution: z.array(zRatingDistribution).readonly(),
+  productSafety: zProductSafety.nullable(),
 })
 
 /**
@@ -4992,6 +5046,7 @@ export const zProductVariant = z.object({
       feedTitle: z.string().optional(),
     }).optional(),
   }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   slug: z.string().regex(/^[-a-zA-Z0-9_]+$/).readonly(),
   active: z.boolean().readonly(),
   stock: z.int().readonly(),
@@ -5094,6 +5149,7 @@ export const zPayWay = z.object({
       confirmationNote: z.string().optional(),
     }).optional(),
   }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   id: z.int().readonly(),
   key: zPayWayKeyEnum,
   active: z.boolean().optional(),
@@ -7190,6 +7246,7 @@ export const zBlogAuthorDetail = z.object({
       bio: z.string().optional(),
     }).optional(),
   }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   id: z.int().readonly(),
   uuid: z.uuid().readonly(),
   user: zUserPublic,
@@ -7320,8 +7377,8 @@ export const zBlogPostDetail = z.object({
   mainImageHeight: z.int().readonly().nullable(),
   readingTime: z.int().readonly(),
   contentPreview: z.string().readonly(),
-  likes: z.array(z.int()).readonly(),
   userHasLiked: z.boolean().readonly(),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   videos: z.array(zBlogPostVideo).readonly(),
 })
 
@@ -9379,7 +9436,7 @@ export const zProductImageDetailWritable = z.object({
  *
  * ``ProductDetailSerializer`` is also nested in list payloads
  * (favourites), where the distribution query would run once per row,
- * so the extra field lives on this single-object subclass.
+ * so the extra fields live on this single-object subclass.
  */
 export const zProductRetrieveWritable = z.object({
   translations: z.object({
@@ -9461,6 +9518,15 @@ export const zProductReviewDetailWritable = z.object({
 })
 
 /**
+ * What Regulation (EU) 2023/988 art. 19 asks an offer to show.
+ *
+ * The product's manufacturer (its own, else its brand's), the responsible
+ * person when the manufacturer is outside the European Union, and the
+ * warnings and safety information in each language they are written in.
+ */
+export const zProductSafetyWritable = z.record(z.string(), z.unknown())
+
+/**
  * A single sibling product within a variant group, trimmed to what a
  * storefront swatch card needs: identity, image, price and its
  * variant-axis attribute values (Colour, Memory, …). Its price fields
@@ -9495,6 +9561,30 @@ export const zProductVariantWritable = z.object({
 export const zProductVariantsResponseWritable = z.object({
   axes: z.array(zVariantAxis),
   variants: z.array(zProductVariantWritable),
+})
+
+/**
+ * ``GET published``: the chrome and the list of pages.
+ */
+export const zPublishedIndexWritable = z.object({
+  release: z.int(),
+  locale: z.string(),
+  theme: zResolvedDocument.nullable(),
+  groups: z.record(z.string(), zResolvedDocument),
+  pages: z.array(zPublishedPageEntry),
+  embeddedVideos: z.array(z.unknown()),
+})
+
+/**
+ * ``GET published/<pageKey>`` and ``POST preview/resolve``.
+ */
+export const zPublishedPageWritable = z.object({
+  release: z.int(),
+  locale: z.string(),
+  theme: zResolvedDocument.nullable(),
+  groups: z.record(z.string(), zResolvedDocument),
+  page: zResolvedDocument,
+  embeddedVideos: z.array(z.unknown()),
 })
 
 export const zQuoteAppliedPromotionWritable = z.object({

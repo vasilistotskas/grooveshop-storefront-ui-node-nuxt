@@ -18,7 +18,6 @@ const {
   postStatus,
   authorName,
   authorBioHtml,
-  authorBioText,
   totalPosts,
   totalLikes,
   avatarSrc,
@@ -131,7 +130,7 @@ const items = computed(() => [
         </div>
 
         <div
-          v-if="authorBioText"
+          v-if="authorBioHtml"
           class="
             article max-w-2xl text-sm text-pretty text-muted
             md:text-base

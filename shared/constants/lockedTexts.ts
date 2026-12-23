@@ -23,6 +23,21 @@ const ANY_KEY = /^/
 
 export const LOCKED_TEXTS: readonly LockedTextRule[] = [
   {
+    // YouTube's developer policies require its Terms of Service and Google's
+    // Privacy Policy to be shown with a player of theirs.
+    namespace: GLOBAL,
+    key: /^video_embed\.(?:notice|terms|privacy)$/,
+    reason: 'YouTube terms and privacy notice',
+  },
+  {
+    // Who the offer says makes the product and answers for it in the Union,
+    // and that what follows are its warnings (Regulation (EU) 2023/988
+    // art. 19): rewording one could name the wrong party to the shopper.
+    namespace: component('Product/Safety'),
+    key: /^(?:title|manufacturer|responsible_person|warnings)$/,
+    reason: 'Product safety labels (EU law)',
+  },
+  {
     // The label beside the struck-through price names the reference the
     // EU Omnibus rule requires: the lowest price of the 30 days BEFORE the
     // reduction began. Rewording it could misstate that to the shopper.

@@ -620,10 +620,12 @@ describe('useCheckoutForm', () => {
     const withFee = makePayWay({ id: 3, cost: 2.5, freeThreshold: 50 })
 
     it('carries the name, the provider, how it settles and the threshold, and no price of its own', async () => {
-      api.routes({ ...defaultRoutes(), '/api/pay-way': paginated([withFee]) })
+      const embeddedVideos = [{ videoId: 'AAAAAAAAAAA', madeForKids: false }]
+      api.routes({ ...defaultRoutes(), '/api/pay-way': paginated([{ ...withFee, embeddedVideos }]) })
 
       const { payWayOptions } = await setup()
 
+      expect(payWayOptions.value[0]!.embeddedVideos).toEqual(embeddedVideos)
       expect(payWayOptions.value[0]).toMatchObject({
         name: useNuxtApp().$i18n.t('payment_methods.PAY_ON_DELIVERY'),
         value: 3,

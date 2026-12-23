@@ -99,6 +99,41 @@ describe('PageSection/Renderer', () => {
     })
   })
 
+  it.each([
+    ['not Made For Kids', false, 'button.embed-facade'],
+    ['Made For Kids', true, 'a.embed-facade'],
+    ['not known', null, 'a.embed-facade'],
+  ])('hands a rich text section the page\'s videos: one %s', async (_, madeForKids, facade) => {
+    const value = makeBuilderSection({
+      componentType: 'rich_text',
+      props: { content: '<p><iframe src="https://www.youtube.com/embed/eIiZ-JHL5aw"></iframe></p>' },
+      embeddedVideos: [{ videoId: 'eIiZ-JHL5aw', madeForKids }],
+    })
+
+    const wrapper = await mountSection(value)
+
+    await vi.waitFor(() => expect(wrapper.find('.embed-facade').exists()).toBe(true))
+    expect(wrapper.findAll('.embed-facade').map(node => node.element.matches(facade))).toEqual([true])
+  })
+
+  it.each([
+    ['canvas', ['Μόνο στον επεξεργαστή']],
+    ['share', []],
+    [null, []],
+  ] as const)('says why a video opens on YouTube on the %s surface only', async (where, notes) => {
+    surface.mockReturnValue(where)
+    const value = makeBuilderSection({
+      componentType: 'rich_text',
+      props: { content: '<iframe src="https://www.youtube.com/embed/eIiZ-JHL5aw"></iframe>' },
+    })
+
+    const wrapper = await mountSection(value)
+
+    await vi.waitFor(() => expect(wrapper.find('a.embed-facade').exists()).toBe(true))
+    expect(wrapper.findAll('.embed-note').map(note => note.text().split(':')[0])).toEqual(notes)
+    surface.mockReturnValue(null)
+  })
+
   it('renders nothing for a section type it does not know', async () => {
     // A block type this build has no component for.
     const wrapper = await mountSection(section('no_such_section'))

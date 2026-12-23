@@ -106,6 +106,7 @@ export function makeCategory(
   const id = rest.id ?? 1
   return {
     id,
+    embeddedVideos: [],
     translations: {
       el: { name: name?.el ?? `Κατηγορία ${id}`, description: '', seoTitle: '', seoDescription: '', seoKeywords: '' },
       en: { name: name?.en ?? `Category ${id}`, description: '', seoTitle: '', seoDescription: '', seoKeywords: '' },
