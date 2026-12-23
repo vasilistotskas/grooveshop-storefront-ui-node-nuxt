@@ -1,0 +1,11 @@
+kind: fixed
+area: content
+audience: admin
+feature: null
+guide: /admin/content/storefront-texts
+el:
+  title: Όλες οι προτάσεις συναίνεσης είναι κλειδωμένες
+  body: Ό,τι αποδέχεται ο πελάτης στην εγγραφή και στη φόρμα επικοινωνίας δεν αλλάζει πια από τα κείμενα του καταστήματος, σε κανένα σχέδιο. Αν είχατε αλλάξει κάποια από αυτές τις προτάσεις, οι πελάτες βλέπουν πλέον τη διατύπωση της πλατφόρμας.
+en:
+  title: Every consent sentence is locked
+  body: What a customer accepts when signing up or using the contact form can no longer be changed in the storefront texts, in any design. If you had reworded one of these sentences, customers now see the platform's wording.
