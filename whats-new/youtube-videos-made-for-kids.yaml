@@ -2,9 +2,11 @@ kind: improved
 area: content
 audience: staff
 feature: null
+requires:
+  - grooveshop-django-api#1279
 el:
   title: Τα βίντεο του YouTube στα κείμενα ακολουθούν τους κανόνες του YouTube
-  body: Κάτω από κάθε βίντεο που παίζει μέσα στη σελίδα υπάρχει πλέον μια γραμμή με τους όρους του YouTube και την πολιτική απορρήτου της Google. Ένα βίντεο που το YouTube χαρακτηρίζει «για παιδιά», ή για το οποίο δεν το ξέρουμε ακόμη, δεν παίζει στη σελίδα, αλλά ανοίγει στο YouTube σε νέα καρτέλα.
+  body: Κάτω από κάθε βίντεο που παίζει στη σελίδα υπάρχουν οι όροι του YouTube και η πολιτική της Google. Βίντεο «για παιδιά», ή που δεν ξέρουμε ακόμη αν είναι, ανοίγουν στο YouTube και το λένε. Και κανένα βίντεο δεν βγαίνει πια έξω από την οθόνη του κινητού.
 en:
   title: YouTube videos in your texts follow YouTube's rules
-  body: Under every video that plays in the page there is now a line with YouTube's terms and Google's Privacy Policy. A video that YouTube marks as made for kids, or one we do not know about yet, does not play in the page but opens on YouTube in a new tab.
+  body: Under every video that plays in the page are links to YouTube's terms and Google's Privacy Policy. A video made for kids, or not known yet, opens on YouTube and says so. And no video spills off a phone screen any more.
