@@ -108,6 +108,21 @@ describe.each(trees(StepPayment, WebsideStepPayment))('$tree Checkout/StepPaymen
   })
 })
 
+describe.each(trees(StepPayment, WebsideStepPayment))('$tree Checkout/StepPayment text from the editor', ({ C }) => {
+  // The class is the contract: `.pay-way-text` gives the editor's lists their
+  // markers and its paragraphs their spacing, which Tailwind's preflight takes away.
+  it('styles the description and the instructions alike', async () => {
+    const wrapper = await mountSuspended(C, {
+      route: false,
+      props: makeProps({ payWayOptions: [{ ...makePayWayOptions()[0]!, description: '<ol><li>Περιγραφή</li></ol>', instructions: '<ol><li>Οδηγία</li></ol>' }] }),
+    })
+
+    await buttonByText(wrapper, 'Οδηγίες πληρωμής')!.trigger('click')
+
+    expect(wrapper.findAll('.pay-way-text li').map(item => item.text())).toEqual(['Περιγραφή', 'Οδηγία'])
+  })
+})
+
 describe('Webside Checkout/StepPayment', () => {
   const C = WebsideStepPayment
   const mount = (overrides: Record<string, unknown> = {}) =>
