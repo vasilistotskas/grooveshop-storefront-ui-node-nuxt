@@ -1542,7 +1542,7 @@ export type BlogPostDetail = {
   readonly likes: Array<number>
   readonly userHasLiked: boolean
   /**
-     * The YouTube videos the body embeds, in the order they stand in it, in the language asked for. Each video is listed once. A video whose details are not known is left out.
+     * Τα βίντεο YouTube που ενσωματώνει το κείμενο, με τη σειρά που βρίσκονται σε αυτό, στη γλώσσα που ζητήθηκε. Κάθε βίντεο αναφέρεται μία φορά. Ένα βίντεο του οποίου τα στοιχεία δεν είναι γνωστά παραλείπεται.
      */
   readonly videos: Array<BlogPostVideo>
 }
@@ -1646,7 +1646,7 @@ export type BlogPostMeiliSearchResult = {
  */
 export type BlogPostVideo = {
   /**
-     * YouTube video ID
+     * ID βίντεο YouTube
      */
   readonly videoId: string
   /**
@@ -1657,6 +1657,9 @@ export type BlogPostVideo = {
      * Περιγραφή
      */
   readonly description: string
+  /**
+     * URL μικρογραφίας
+     */
   readonly thumbnailUrl: string
   readonly uploadDate: string
   /**

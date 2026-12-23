@@ -68122,7 +68122,7 @@
                             "$ref": "#/components/schemas/BlogPostVideo"
                         },
                         "readOnly": true,
-                        "description": "The YouTube videos the body embeds, in the order they stand in it, in the language asked for. Each video is listed once. A video whose details are not known is left out."
+                        "description": "Τα βίντεο YouTube που ενσωματώνει το κείμενο, με τη σειρά που βρίσκονται σε αυτό, στη γλώσσα που ζητήθηκε. Κάθε βίντεο αναφέρεται μία φορά. Ένα βίντεο του οποίου τα στοιχεία δεν είναι γνωστά παραλείπεται."
                     }
                 },
                 "required": [
@@ -68373,7 +68373,7 @@
                     "videoId": {
                         "type": "string",
                         "readOnly": true,
-                        "title": "YouTube video ID"
+                        "title": "ID βίντεο YouTube"
                     },
                     "name": {
                         "type": "string",
@@ -68388,7 +68388,8 @@
                     "thumbnailUrl": {
                         "type": "string",
                         "format": "uri",
-                        "readOnly": true
+                        "readOnly": true,
+                        "title": "URL μικρογραφίας"
                     },
                     "uploadDate": {
                         "type": "string",
