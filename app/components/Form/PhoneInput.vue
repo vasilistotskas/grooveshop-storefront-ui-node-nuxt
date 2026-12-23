@@ -35,7 +35,17 @@ const modelValue = defineModel<string>({ default: '' })
  * The phone country the shopper chose (alpha-2); empty while the picker
  * follows ``followCountry``. Sticky once set. Also what validation reads.
  */
-const pickedCountry = defineModel<string | undefined>('country')
+const pickedModel = defineModel<string | undefined>('country')
+// The pick as of now. The model still reads the old one until the parent has
+// rendered the new: a number written in between would take the old country's code.
+const pickedCountry = ref(pickedModel.value)
+watch(pickedModel, (alpha2) => {
+  pickedCountry.value = alpha2
+})
+function setPick(alpha2: string) {
+  pickedCountry.value = alpha2
+  pickedModel.value = alpha2
+}
 
 const { t, locale } = useStoreI18n('components/Form/PhoneInput')
 const { data } = usePhoneCountries()
@@ -142,52 +152,47 @@ const items = computed<SelectMenuItem[]>(() => {
 // national digits stay in the input.
 //
 // The number is written before this returns: a form filler dispatches `input`
-// and `change` in one task and the form validates on `change`. The country is
-// the one just detected, because `country` still holds the old pick until the
-// parent has rendered the new one.
+// and `change` in one task and the form validates on `change`.
 function onInput(raw: string) {
   const detected = detectPhoneCountry(raw, countries.value, country.value?.alpha2)
-  if (detected) {
-    pickedCountry.value = detected.country.alpha2
-  }
+  if (detected) setPick(detected.country.alpha2)
   // A space typed after the code ("+357 9612…") must not become the first
   // character of the number: the dial code is shown next to the input.
   national.value = (detected?.national ?? raw).trimStart()
   triggerRef(national)
-  write(normalizePhone(national.value, detected?.country ?? country.value))
+  write(e164.value)
 }
 
 // Changing the picker keeps the digits: only the dial code in front changes,
 // and before this returns, since the picker's own `change` validates too.
 function pick(alpha2: string) {
-  pickedCountry.value = alpha2
-  write(normalizePhone(national.value, resolvePhoneCountry(countries.value, alpha2)))
+  setPick(alpha2)
+  write(e164.value)
 }
 
 // Inbound: a number written from OUTSIDE (a saved address, a reset, what was
 // typed before the page was live). Its country is a choice only when it differs
-// from the one being followed. Answers the country it is a number of.
-function hydrate(value: string): Country | undefined {
+// from the one being followed.
+function hydrate(value: string) {
   const detected = detectPhoneCountry(value, countries.value, country.value?.alpha2)
   if (!detected) {
     national.value = value
-    return country.value
+    return
   }
   if (detected.country.alpha2 !== props.followCountry || pickedCountry.value) {
-    pickedCountry.value = detected.country.alpha2
+    setPick(detected.country.alpha2)
   }
   national.value = detected.national
   triggerRef(national)
-  return detected.country
 }
 
 watch(modelValue, (value) => {
   if (value === lastEmitted) return
-  const numberCountry = hydrate(value)
+  hydrate(value)
   // The model holds E.164 whatever was written. The `e164` watcher alone would
   // leave "691 2345678" there when that is the number the field already had.
   // Without the list there is no code to write yet: its arrival does.
-  if (numberCountry) write(normalizePhone(national.value, numberCountry))
+  if (country.value) write(e164.value)
 })
 
 // The list arriving (once) is what lets a saved number, or a ``+code`` typed
