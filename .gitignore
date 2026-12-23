@@ -28,6 +28,8 @@ dist
 
 # Tests
 coverage
+# Blob reports of a sharded run
+.vitest
 
 # Cache
 .eslintcache

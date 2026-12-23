@@ -159,7 +159,9 @@ export default defineConfig({
   test: {
     coverage: {
       enabled: false,
-      provider: 'v8',
+      // V8, with what CI needs to split the run into shards.
+      provider: 'custom',
+      customProviderModule: './test/helpers/shardedCoverage.ts',
       reportsDirectory: './coverage',
       reporter: ['text', 'html', 'lcov', 'json', 'json-summary'],
       // A red run is exactly when the report is needed.

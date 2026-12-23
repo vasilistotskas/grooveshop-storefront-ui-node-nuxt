@@ -38,6 +38,7 @@ docker-compose*
 # its 1,100+ files went into every image build's context).
 test
 coverage
+.vitest
 
 # Node dependencies
 node_modules
