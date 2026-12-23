@@ -588,11 +588,13 @@ describe('sanitizeRichHtml: embed facades', () => {
     ['a width alone', 'width="600"', ['--embed-w: 600px', '--embed-ratio: 600 / 150']],
     ['a height alone', 'height="400"', ['--embed-ratio: 300 / 400']],
     ['a percentage width', 'width="100%" height="315"', ['--embed-w: 100%', '--embed-h: 315px']],
-    ['a percentage height', 'width="560" height="100%"', ['--embed-w: 560px', '--embed-ratio: 560 / 150']],
+    ['a percentage height', 'width="560" height="100%"', ['--embed-w: 560px', '--embed-ratio: 16 / 9']],
+    ['a percentage height in the style, over a height in pixels', 'width="560" height="315" style="height: 100% !important"', ['--embed-w: 560px', '--embed-ratio: 16 / 9', 'height: 100% !important']],
     ['sizes in the style, over the attributes', 'width="560" height="315" style="width: 800px; HEIGHT: 450px; margin: 0"', ['--embed-w: 800px', '--embed-ratio: 800 / 450', 'margin: 0']],
     ['a size in another unit, left as written', 'style="width: 40em"', ['--embed-ratio: 300 / 150', 'width: 40em']],
     // Vimeo's responsive embed code: the frame fills a box padded to the video's proportion.
-    ['a percentage height in the style, left as written', 'style="position:absolute;top:0;left:0;width:100%;height:100%"', ['--embed-w: 100%', '--embed-h: 150px', 'position:absolute', 'top:0', 'left:0', 'height:100%']],
+    // A share of a box nothing sized is no height, so the proportion holds it up.
+    ['a percentage height in the style, left as written', 'style="position:absolute;top:0;left:0;width:100%;height:100%"', ['--embed-w: 100%', '--embed-ratio: 16 / 9', 'position:absolute', 'top:0', 'left:0', 'height:100%']],
   ])('sizes the facade from %s', (_, attributes, declarations) => {
     const style = render(`<iframe src="https://player.vimeo.com/video/76979871" ${attributes}></iframe>`)
       .querySelector('button')?.getAttribute('style')
@@ -765,6 +767,56 @@ describe('sanitizeRichHtml: a YouTube video that may not play in the page', () =
     const root = render(VIDEO, { videoTexts: { ...VIDEO_TEXTS, editor: { madeForKids: 'παιδικό', unknown: 'άγνωστο' } } })
 
     expect(root.querySelector('.embed-note')).toBeNull()
+  })
+})
+
+// The embed codes that keep a video's proportion in any column lay the frame
+// over a box they size: a facade laid there must not cover its lines.
+describe('sanitizeRichHtml: a video in a responsive wrapper', () => {
+  const WRAPPERS = [
+    ['padded at the top', 'padding:56.25% 0 0 0;position:relative'],
+    ['padded at the bottom, with no height', 'position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden'],
+    ['of a 16:9 proportion', 'aspect-ratio:16/9;position:relative'],
+  ] as const
+  const FILL = 'position:absolute;top:0;left:0;width:100%;height:100%'
+  const FACADES = [
+    ['a player', false, 'button', '.embed-terms'],
+    ['a link to YouTube', true, 'a', '.embed-external'],
+  ] as const
+
+  function render(html: string, madeForKids: boolean) {
+    const root = new Window().document.createElement('div')
+    root.innerHTML = sanitizeRichHtml(html, { ...OPTIONS, embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids }] })
+    return root
+  }
+
+  const frame = (style: string) => `<iframe src="https://www.youtube.com/embed/AAAAAAAAAAA" style="${style}"></iframe>`
+
+  describe.each(FACADES)('%s', (_, madeForKids, tag, line) => {
+    it.each(WRAPPERS)('keeps its line after a wrapper %s', (_wrapper, style) => {
+      const root = render(`<div style="max-width:560px"><div style="${style}"><span>${frame(FILL)}</span></div></div>`, madeForKids)
+      // The first positioned box in the document: the facade comes after it.
+      const wrapper = root.querySelector('[style*="position"]')!
+
+      expect(wrapper.querySelector(`${tag}.embed-facade`)).not.toBeNull()
+      expect(wrapper.querySelector('.embed-terms, .embed-external')).toBeNull()
+      expect(wrapper.nextElementSibling?.matches(line)).toBe(true)
+    })
+  })
+
+  it.each([
+    ['a frame in the flow of a positioned box', `<div style="position:relative">${frame('width:100%')}</div>`],
+    ['a frame out of the flow with no positioned box around it', `<div>${frame(FILL)}</div>`],
+  ])('leaves the line beside %s', (_, html) => {
+    const root = render(html, false)
+
+    expect(root.querySelector('.embed-facade')?.nextElementSibling?.matches('.embed-terms')).toBe(true)
+  })
+
+  it('keeps the button described by the line it moved', () => {
+    const root = render(`<div style="position:relative">${frame(FILL)}</div>`, false)
+
+    expect(root.querySelector('button')?.getAttribute('aria-describedby')).toBe(root.querySelector('.embed-terms')?.id)
   })
 })
 
