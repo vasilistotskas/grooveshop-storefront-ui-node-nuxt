@@ -72,6 +72,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   const isRetryReentry = ref(false)
   const MAX_RETRIES = 3
   const retryTimeoutId = ref<ReturnType<typeof setTimeout> | null>(null)
+  // The shopper has left the checkout: no retry of an attempt runs after it.
+  let checkoutLeft = false
   // The idempotency key of the current checkout attempt, with the
   // fingerprint of the inputs it was minted for (`orderFingerprint`).
   // Django replays the first outcome for a repeated key, so every submit
@@ -386,6 +388,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
 
   const handleRetryableError = (errorInfo: { title: string, description?: string, shouldRetry: boolean, code?: string, requestId?: string, paymentInProgress?: CheckoutFailure['paymentInProgress'] }) => {
     if (errorInfo.shouldRetry) {
+      // A retry reserves stock and orders again, which only a shopper still
+      // on the checkout asked for.
+      if (checkoutLeft) return
       if (retryCount.value >= MAX_RETRIES) {
         failCheckout({
           title: t('form.submit.error.general'),
@@ -1167,8 +1172,11 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     }
   }
 
-  // Release reservations if user leaves checkout without completing
+  // Leaving the checkout drops a pending retry, and releases the stock held
+  // for an order that was not placed.
   onBeforeUnmount(() => {
+    checkoutLeft = true
+    if (retryTimeoutId.value) clearTimeout(retryTimeoutId.value)
     if (reservationIds.value.length > 0 && !createdOrder.value) {
       releaseReservations(reservationIds.value)
         .catch(error => log.error({ action: 'checkout:releaseReservations', error }))

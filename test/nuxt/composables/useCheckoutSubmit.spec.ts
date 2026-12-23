@@ -14,8 +14,10 @@
  * carry the same Idempotency-Key.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { setActivePinia, createPinia } from 'pinia'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { mount } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
+import { setActivePinia, createPinia, getActivePinia, piniaSymbol } from 'pinia'
 import { computed, defineComponent, nextTick } from 'vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
@@ -183,21 +185,34 @@ function makeFormState(overrides: Record<string, any> = {}): Record<string, any>
 /** The checkout the last `setup()` built, to read the failure it is showing. */
 let current: ReturnType<typeof useCheckoutSubmit>
 const lastFailure = () => current.submitError.value!
+/** The component that `setup()` mounted: unmounting it is the shopper leaving the checkout. */
+let checkoutPage: VueWrapper
 
 function setup(payWay: PayWay, options: {
   formState?: Record<string, any>
   selectedCountry?: Country
   refetchShippingOptions?: () => Promise<boolean>
   shippingOverWeight?: Ref<ShippingOverWeight | null>
+  /** Pay ways the shopper can switch to, beside the selected one. */
+  otherPayWays?: PayWay[]
 } = {}) {
-  current = useCheckoutSubmit({
-    formState: options.formState ?? makeFormState(),
-    selectedPayWay: ref<PayWay | null>(payWay),
-    payWays: ref<Pagination<PayWay>>({ count: 1, results: [payWay] }),
-    selectedCountry: ref(options.selectedCountry),
-    refetchShippingOptions: options.refetchShippingOptions,
-    shippingOverWeight: options.shippingOverWeight,
-    onOrderCreated: m.onOrderCreated,
+  const payWays = [payWay, ...options.otherPayWays ?? []]
+  checkoutPage = mount(defineComponent({
+    setup: () => {
+      current = useCheckoutSubmit({
+        formState: options.formState ?? makeFormState(),
+        selectedPayWay: ref<PayWay | null>(payWay),
+        payWays: ref<Pagination<PayWay>>({ count: payWays.length, results: payWays }),
+        selectedCountry: ref(options.selectedCountry),
+        refetchShippingOptions: options.refetchShippingOptions,
+        shippingOverWeight: options.shippingOverWeight,
+        onOrderCreated: m.onOrderCreated,
+      })
+    },
+    render: () => null,
+  }), {
+    // The app's provides (i18n, router), with the test's Pinia over the app's.
+    global: { provide: { ...useNuxtApp().vueApp._context.provides, [piniaSymbol]: getActivePinia()! } },
   })
   return current
 }
@@ -765,19 +780,11 @@ describe('useCheckoutSubmit', () => {
       const cod = makePayWay({ id: 2 })
       const card = makePayWay({ id: 3, providerCode: 'stripe', settlement: 'online' })
       const formState = makeFormState({ payWay: cod.id, payWayId: cod.id })
-      current = useCheckoutSubmit({
-        formState,
-        selectedPayWay: ref<PayWay | null>(cod),
-        payWays: ref<Pagination<PayWay>>({ count: 2, results: [cod, card] }),
-        selectedCountry: ref(undefined),
-        refetchShippingOptions: undefined,
-        shippingOverWeight: undefined,
-        onOrderCreated: m.onOrderCreated,
-      })
+      const { onSubmit, createdOrder } = setup(cod, { formState, otherPayWays: [card] })
       api.routes({ '/api/orders': orderCreated() })
       const lookup = holdGa4Lookup()
 
-      const submitted = current.onSubmit()
+      const submitted = onSubmit()
       await lookup.started()
       formState.payWay = card.id
       formState.payWayId = card.id
@@ -787,7 +794,7 @@ describe('useCheckoutSubmit', () => {
       expect(orderBodies()[0]).toMatchObject({ payWayId: card.id })
       // The card flow asks for payment; the unpaid order is not shown as done.
       expect(m.navigateTo).not.toHaveBeenCalled()
-      expect(current.createdOrder.value).not.toBeNull()
+      expect(createdOrder.value).not.toBeNull()
     })
 
     it('reads ad consent for Meta once the GA4 tag answered', async () => {
@@ -1164,24 +1171,6 @@ describe('useCheckoutSubmit', () => {
       expect(orderBodies()).toEqual([])
     })
 
-    /**
-     * Mount the composable in a component, so leaving checkout is an
-     * unmount. A mounted component injects the app's own Pinia, not the
-     * test's, so the cart goes on that store.
-     */
-    async function mountCheckout() {
-      let submit!: ReturnType<typeof setup>
-      const wrapper = await mountSuspended(defineComponent({
-        setup: () => {
-          useCartStore().cart = makeCart()
-          submit = setup(COD)
-          return {}
-        },
-        render: () => null,
-      }), { route: false })
-      return { wrapper, submit }
-    }
-
     it('releases the holds when the shopper leaves mid-order', async () => {
       let answerOrder!: () => void
       api.routes({
@@ -1189,11 +1178,11 @@ describe('useCheckoutSubmit', () => {
           answerOrder = () => resolve({})
         }),
       })
-      const { wrapper, submit } = await mountCheckout()
+      const { onSubmit } = setup(COD)
 
-      const submitting = submit.onSubmit()
+      const submitting = onSubmit()
       await vi.waitFor(() => expect(api.callsTo('/api/orders')).toHaveLength(1))
-      wrapper.unmount()
+      checkoutPage.unmount()
 
       expect(m.releaseReservations).toHaveBeenCalledWith([42])
       answerOrder()
@@ -1202,10 +1191,10 @@ describe('useCheckoutSubmit', () => {
 
     it('keeps the holds of a placed order when the shopper leaves', async () => {
       api.routes({ '/api/orders': orderCreated() })
-      const { wrapper, submit } = await mountCheckout()
-      await submit.onSubmit()
+      const { onSubmit } = setup(COD)
+      await onSubmit()
 
-      wrapper.unmount()
+      checkoutPage.unmount()
 
       expect(m.releaseReservations).not.toHaveBeenCalled()
     })
@@ -2198,6 +2187,37 @@ describe('useCheckoutSubmit', () => {
       expect(vi.getTimerCount()).toBe(0)
       await vi.advanceTimersByTimeAsync(1000)
       expect(api.callsTo('/api/orders')).toHaveLength(2)
+    })
+
+    it('drops the pending retry when the shopper leaves the checkout', async () => {
+      rejectFirst(1)
+      const { onSubmit } = setup(COD)
+
+      await onSubmit()
+      checkoutPage.unmount()
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(m.reserveStock).toHaveBeenCalledTimes(1)
+      expect(api.callsTo('/api/orders')).toHaveLength(1)
+    })
+
+    it('schedules no retry for an answer that arrives after the shopper left', async () => {
+      let resolveReserve!: (ids: number[]) => void
+      m.reserveStock.mockImplementationOnce(() => new Promise((resolve) => {
+        resolveReserve = resolve
+      }))
+      rejectFirst(1)
+      const { onSubmit } = setup(COD)
+
+      const submitting = onSubmit()
+      await vi.waitFor(() => expect(m.reserveStock).toHaveBeenCalled())
+      checkoutPage.unmount()
+      resolveReserve([42])
+      await submitting
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(m.reserveStock).toHaveBeenCalledTimes(1)
+      expect(api.callsTo('/api/orders')).toHaveLength(1)
     })
   })
 })
