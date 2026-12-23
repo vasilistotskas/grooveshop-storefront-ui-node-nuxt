@@ -196,7 +196,7 @@ export async function useBlogPostComments(options: {
       })
       options.onReplyAdd(created)
       toast.add({
-        title: t('add.success'),
+        title: t(created.approved ? 'add.success' : 'add.pending'),
         color: 'success',
       })
     }

@@ -76,6 +76,16 @@ describe.each(trees(LoginCodeForm, WebsideLoginCodeForm))('$tree Account/Login/C
     expect(wrapper.text()).not.toContain(COPY.errorTitle)
   })
 
+  it('remembers the address, to start again with if the step ends', async () => {
+    useAuthAddress().value = ''
+    const wrapper = await mountForm()
+
+    await submitEmail(wrapper, 'maria@example.com')
+
+    expect(useAuthAddress().value).toBe('maria@example.com')
+    useAuthAddress().value = ''
+  })
+
   it('reads allauth\'s pending `login_by_code` as sent and moves to the confirm step, keeping `next`', async () => {
     requestLoginCode.mockRejectedValue(CODE_SENT)
     const wrapper = await mountForm(`${CODE_PAGE()}?next=/account/orders`)

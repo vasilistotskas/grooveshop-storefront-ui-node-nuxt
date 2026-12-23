@@ -1,3 +1,10 @@
+## [3.403.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.403.0...v3.403.1) (2026-12-23)
+
+### Bug Fixes
+
+* **checkout:** in-app browsers can save and fill the shopper's details ([#769](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/769)) ([fe33b96](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/fe33b96a4092f73cb7310da87a027b76d54c770a))
+* **header:** a phone no longer gets the sign-in button before the page starts, and five small fixes ([#772](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/772)) ([629f074](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/629f074e0bbeb9f24cd8623afd08027791bcc19e)), closes [#768](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/768) [#758](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/758) [#691](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/691), references [vasilistotskas/grooveshop-django-api#1059](https://github.com/vasilistotskas/grooveshop-django-api/issues/1059) [vasilistotskas/grooveshop-django-api#1152](https://github.com/vasilistotskas/grooveshop-django-api/issues/1152) [#699](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/699) [vasilistotskas/grooveshop-docs#285](https://github.com/vasilistotskas/grooveshop-docs/issues/285) [vasilistotskas/grooveshop-django-api#1184](https://github.com/vasilistotskas/grooveshop-django-api/issues/1184)
+
 # [3.403.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.402.3...v3.403.0) (2026-12-23)
 
 ### Features

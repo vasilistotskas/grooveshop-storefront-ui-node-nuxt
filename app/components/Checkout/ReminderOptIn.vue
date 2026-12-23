@@ -19,19 +19,14 @@ const props = defineProps<{
   newTickText: string
 }>()
 
-const { t, locale } = useStoreI18n('components/Checkout/ReminderOptIn')
+const { locale } = useI18n()
 const { loggedIn } = useUserSession()
-const { notify } = useApiError()
 const store = useCheckoutReminderStore()
+const { setTicked } = useCheckoutReminder()
 
 const reminders = useStorePreference('checkoutReminders')
 
 const consent = computed(() => checkoutReminderConsent(locale.value))
-
-function report(failure: CheckoutReminderFailure | null) {
-  if (!failure) return
-  notify('checkout:reminder', failure.error, { title: t(`failed.${failure.kind}`) })
-}
 
 // Pressing the box leaves the email field first, and a change of the address
 // unticks the box before the click lands. The click is for the box as it was
@@ -48,15 +43,8 @@ function onKey() {
 const wanted = computed({
   get: () => store.ticked,
   set: (value: boolean) => {
-    void store.setTicked(value && !pressedTicked, props.email).then(report)
+    setTicked(value && !pressedTicked, props.email)
     pressedTicked = false
-  },
-})
-
-// The step calls this on the email field's `change`, never on a keystroke.
-defineExpose({
-  commit: (email: string) => {
-    void store.commit(email).then(report)
   },
 })
 </script>
@@ -81,14 +69,3 @@ defineExpose({
     </p>
   </div>
 </template>
-
-<i18n lang="yaml">
-el:
-  failed:
-    save: Δεν αποθηκεύτηκε η υπενθύμιση
-    withdraw: Δεν ακυρώθηκε η υπενθύμιση
-en:
-  failed:
-    save: The reminder was not saved
-    withdraw: The reminder was not cancelled
-</i18n>

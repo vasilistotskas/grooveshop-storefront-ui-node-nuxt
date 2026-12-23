@@ -1,0 +1,10 @@
+kind: fixed
+area: sales
+audience: admin
+feature: cart
+el:
+  title: Τα στοιχεία του πελάτη δεν χάνονται στην ολοκλήρωση αγοράς
+  body: Ό,τι συμπληρώνεται όσο φορτώνει η σελίδα μένει, και ένα τηλέφωνο από αυτόματη συμπλήρωση δεν βγαίνει πια «Απαιτούμενο». Μέσα από το Facebook ή το Instagram, ο πελάτης μπορεί να αποθηκεύσει τα στοιχεία του, αν το προσφέρει η εφαρμογή.
+en:
+  title: Customer details are no longer lost at checkout
+  body: What is filled in while the page is loading stays, and a phone number filled in automatically is no longer marked "Required". Inside Facebook or Instagram, customers can save their details if the app offers it.

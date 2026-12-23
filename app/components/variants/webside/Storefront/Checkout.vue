@@ -166,12 +166,8 @@ const handleStockRetry = () => {
   onSubmit()
 }
 
-// Active step component exposes `submit()` (see StepPersonalInfo /
-// StepShipping / StepPayment). The sidebar CTA proxies through this
-// ref so the primary action lives next to the order total without
-// losing the per-step Zod validation that used to gate the in-card
-// button.
-const stepRef = ref<{ submit: () => void | Promise<void> } | null>(null)
+// The button, the stepper and the retry all submit the active step's form.
+const { submitButton, submitStep, onStepSelect } = useCheckoutStepForm(currentStep)
 
 const sidebarCtaLabel = computed(() =>
   currentStep.value === 2
@@ -192,28 +188,6 @@ const sidebarCtaDisabled = computed(() =>
 // Hide the sidebar CTA while the online-payment view owns the main
 // column — that view ships its own Pay / Back controls.
 const showSidebarCta = computed(() => !awaitsOnlinePayment.value)
-
-const onSidebarCta = async () => {
-  await stepRef.value?.submit()
-}
-
-// Click handler for the stepper headers. The stepper itself is no
-// longer ``disabled``, so headers receive native clicks — but we
-// can't let raw clicks bypass Zod. Backward jumps are free (the
-// shopper has already passed the checks for prior steps); forward
-// jumps route through the active step's ``submit()`` so the
-// per-step schema gates the advance exactly like the sidebar CTA.
-// Reka's ``linear: true`` already blocks 2-step skips forward, so
-// only the immediate-next case needs handling.
-const onStepperUpdate = async (target: number | string | undefined) => {
-  if (typeof target !== 'number') return
-  if (target === currentStep.value) return
-  if (target < currentStep.value) {
-    currentStep.value = target
-    return
-  }
-  await stepRef.value?.submit()
-}
 
 // After every step change snap the viewport to the absolute top.
 // On mobile the sidebar CTA lives below the order summary; firing it
@@ -272,7 +246,7 @@ useSeoMeta({
           :error="submitError"
           :retry-wait="retryWait"
           :can-retry="currentStep === 2 && !sidebarCtaDisabled && !quotePending && !isSubmitting"
-          @retry="onSidebarCta"
+          @retry="submitStep"
         />
 
         <WebsideCheckoutStockErrorAlert
@@ -282,7 +256,7 @@ useSeoMeta({
           @retry="handleStockRetry"
         />
 
-        <!-- Stepper. Header clicks go through ``onStepperUpdate`` so
+        <!-- Stepper. Header clicks go through ``onStepSelect`` so
              the per-step Zod schema gates forward jumps the same way
              the sidebar "Συνέχεια" / "Ολοκλήρωση Παραγγελίας" CTA
              does, while backward jumps are free. ``:linear="false"``
@@ -298,7 +272,7 @@ useSeoMeta({
             { title: t('steps.payment'), icon: 'i-heroicons-credit-card' },
           ]"
           class="mb-6"
-          @update:model-value="onStepperUpdate"
+          @update:model-value="onStepSelect"
         />
 
         <NuxtErrorBoundary @error="onBoundaryError">
@@ -316,7 +290,6 @@ useSeoMeta({
           <!-- Step 0: Personal Info -->
           <WebsideCheckoutStepPersonalInfo
             v-else-if="currentStep === 0"
-            ref="stepRef"
             v-model:form-state="formState"
             :schema="step1Schema"
             :country-options="countryOptions"
@@ -324,7 +297,7 @@ useSeoMeta({
             :saved-addresses="savedAddresses"
             :selected-saved-address-id="selectedSavedAddressId"
             :mode="addressEntryMode"
-            @next="nextStep"
+            @next="() => nextStep(CHECKOUT_STEP.details)"
             @select-saved-address="selectSavedAddress"
             @use-new-address="useNewAddress"
             @edit-address="editSelectedAddress"
@@ -333,7 +306,6 @@ useSeoMeta({
           <!-- Step 1: Delivery: the method, the point or the address -->
           <WebsideCheckoutStepShipping
             v-else-if="currentStep === 1"
-            ref="stepRef"
             v-model:form-state="formState"
             :schema="step2Schema"
             :api-options="shippingOptions"
@@ -349,7 +321,7 @@ useSeoMeta({
             :mode="addressEntryMode"
             :selected-saved-address-id="selectedSavedAddressId"
             :server-errors="stepErrors[CHECKOUT_STEP.delivery]"
-            @next="nextStep"
+            @next="() => nextStep(CHECKOUT_STEP.delivery)"
             @back="prevStep"
             @retry-options="retryShippingOptions"
           />
@@ -357,7 +329,6 @@ useSeoMeta({
           <!-- Step 2: Payment -->
           <WebsideCheckoutStepPayment
             v-else-if="currentStep === 2"
-            ref="stepRef"
             v-model:form-state="formState"
             :schema="step3Schema"
             :pay-way-options="quotedPayWayOptions"
@@ -450,6 +421,7 @@ useSeoMeta({
               />
               <UButton
                 v-if="showSidebarCta"
+                v-bind="submitButton"
                 size="lg"
                 color="success"
                 block
@@ -460,7 +432,6 @@ useSeoMeta({
                 :aria-describedby="currentStep === 2 && retryWait > 0 ? 'checkout-cta-wait' : undefined"
                 data-testid="checkout-sidebar-cta"
                 :ui="{ trailingIcon: 'ms-0' }"
-                @click="onSidebarCta"
               >
                 {{ sidebarCtaLabel }}
               </UButton>

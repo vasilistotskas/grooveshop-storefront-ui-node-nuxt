@@ -42,7 +42,11 @@
       },
       "verify_email": "Verify your email",
       "mfa_authenticate": "You need to verify your account",
-      "not_authenticated": "You are not authorised"
+      "not_authenticated": "You are not authorised",
+      "step_ended": {
+        "title": "This sign-in has ended",
+        "description": "Start again from the sign-in page."
+      }
     }
   }
 }

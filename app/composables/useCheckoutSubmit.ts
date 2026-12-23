@@ -1040,12 +1040,16 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     }
   }
 
-  const nextStep = async () => {
-    if (currentStep.value < 2) {
-      const leavingStep = currentStep.value
+  /**
+   * On from `leavingStep`, which validated. Nothing when the shopper is not on
+   * it any more: two submits of one step in one task both validate, and the
+   * second would skip the next step and its rules.
+   */
+  const nextStep = async (leavingStep: CheckoutStep) => {
+    if (currentStep.value === leavingStep && leavingStep < CHECKOUT_STEP.payment) {
       // Leaving a step means it validated: any server errors it was
       // showing are answered.
-      const { [currentStep.value as CheckoutStep]: _answered, ...unanswered } = stepErrors.value
+      const { [leavingStep]: _answered, ...unanswered } = stepErrors.value
       stepErrors.value = unanswered
       currentStep.value++
 

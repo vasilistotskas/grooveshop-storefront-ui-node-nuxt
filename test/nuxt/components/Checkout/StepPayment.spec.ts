@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
@@ -7,6 +7,7 @@ import * as z from 'zod'
 import StepPayment from '~/components/Checkout/StepPayment.vue'
 import WebsideStepPayment from '~/components/variants/webside/Checkout/StepPayment.vue'
 import { makePayWay } from '~~/test/fixtures/payWay'
+import { submitForm } from '~~/test/helpers/form'
 import { newsletterConsent } from '~~/shared/i18n/newsletterConsent'
 
 /**
@@ -170,9 +171,7 @@ describe('Webside Checkout/StepPayment', () => {
     expect(wrapper.emitted('back')).toHaveLength(1)
   })
 
-  describe('submit()', () => {
-    const submit = (wrapper: VueWrapper) =>
-      (wrapper.vm as unknown as { $: { exposed: { submit: () => Promise<void> } } }).$.exposed.submit()
+  describe('submitting the step', () => {
     const mountValidated = (formState: Record<string, any>) =>
       mount({ formState: reactive(formState), schema: z.object({ payWay: z.number().min(1) }) })
 
@@ -187,16 +186,15 @@ describe('Webside Checkout/StepPayment', () => {
     it('emits submit for a valid pay way', async () => {
       const wrapper = await mountValidated({ payWay: 6 })
 
-      await submit(wrapper)
+      await submitForm(wrapper)
 
-      await vi.waitFor(() => expect(wrapper.emitted('submit')).toHaveLength(1))
+      expect(wrapper.emitted('submit')).toHaveLength(1)
     })
 
     it('refuses without a pay way', async () => {
       const wrapper = await mountValidated({ payWay: undefined })
 
-      await submit(wrapper)
-      await flushPromises()
+      await submitForm(wrapper)
 
       expect(wrapper.emitted('submit')).toBeUndefined()
     })
@@ -205,9 +203,8 @@ describe('Webside Checkout/StepPayment', () => {
 
 /**
  * The redesigned step: one radio card per pay way, the Review card and
- * the terms notice. The page owns Back and Pay; it calls the exposed
- * `submit()`, which validates the pay way and guards against double
- * submission.
+ * the terms notice. The page owns Back and Pay, which submits the step's
+ * form: it validates the pay way and guards against double submission.
  */
 const payWayOption = (overrides: Record<string, unknown> & { value: number }, payWay: Parameters<typeof makePayWay>[0] = {}) => {
   const fixture = makePayWay({ id: overrides.value, ...payWay })
@@ -466,11 +463,11 @@ describe('Checkout/StepPayment (redesign)', () => {
 })
 
 /**
- * Placing the order: the page's Pay button calls the exposed `submit()`.
- * It validates the pay way, places nothing twice, and shows the terms
+ * Placing the order: the page's Pay button submits the step's form. It
+ * validates the pay way, places nothing twice, and shows the terms
  * notice linking the terms of use and the privacy policy.
  */
-describe('Checkout/StepPayment submit()', () => {
+describe('Checkout/StepPayment, submitted', () => {
   const C = StepPayment
 
   const mountStep = (overrides: Record<string, unknown> = {}, form: Record<string, unknown> = {}) =>
@@ -486,9 +483,6 @@ describe('Checkout/StepPayment submit()', () => {
         ...overrides,
       },
     })
-
-  const submit = (wrapper: VueWrapper) =>
-    (wrapper.vm as unknown as { $: { exposed: { submit: () => Promise<void> } } }).$.exposed.submit()
 
   it('shows the terms notice linking the terms of use and the privacy policy in a new tab, with no checkbox', async () => {
     const wrapper = await mountStep()
@@ -512,16 +506,15 @@ describe('Checkout/StepPayment submit()', () => {
   it('emits submit for a valid pay way without a terms checkbox', async () => {
     const wrapper = await mountStep()
 
-    await submit(wrapper)
+    await submitForm(wrapper)
 
-    await vi.waitFor(() => expect(wrapper.emitted('submit')).toHaveLength(1))
+    expect(wrapper.emitted('submit')).toHaveLength(1)
   })
 
   it('validates the pay way before emitting submit', async () => {
     const wrapper = await mountStep({}, { payWay: undefined })
 
-    await submit(wrapper)
-    await flushPromises()
+    await submitForm(wrapper)
 
     expect(wrapper.emitted('submit')).toBeUndefined()
   })
@@ -529,8 +522,7 @@ describe('Checkout/StepPayment submit()', () => {
   it('does nothing while an order is already being placed', async () => {
     const wrapper = await mountStep({ isSubmitting: true })
 
-    await submit(wrapper)
-    await flushPromises()
+    await submitForm(wrapper)
 
     expect(wrapper.emitted('submit')).toBeUndefined()
   })

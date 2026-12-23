@@ -16,6 +16,7 @@ export function useSignUpByPasskey(options: { created?: () => ToastInput, onSign
   // Race-free reference for tryAdvanceToPendingFlow (see app/utils/auth.ts).
   const formPath = useRoute().path
 
+  const address = useAuthAddress()
   const loading = ref(false)
   const hasError = ref(false)
   const { marketingOptOut } = useMarketingOptOut()
@@ -29,6 +30,7 @@ export function useSignUpByPasskey(options: { created?: () => ToastInput, onSign
     try {
       loading.value = true
       hasError.value = false
+      address.value = event.data.email
 
       await signUpByPasskey({ ...event.data, marketing_opt_out: marketingOptOut.value })
 

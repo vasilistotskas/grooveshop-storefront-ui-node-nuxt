@@ -200,7 +200,8 @@ el:
   write: Γράψε σχόλιο
   add:
     error: Σφάλμα δημιουργίας σχολίου
-    success: Το σχόλιο δημιουργήθηκε με επιτυχία και θα εμφανιστεί μόλις εγκριθεί
+    success: Το σχόλιό σου δημοσιεύτηκε
+    pending: Το σχόλιό σου θα εμφανιστεί μόλις εγκριθεί
   reply:
     login: Συνδέσου για να απαντήσεις
     placeholder: Γράψε κάτι...
@@ -215,7 +216,8 @@ en:
   write: Write a comment
   add:
     error: The comment could not be created
-    success: Your comment was created and will appear once approved
+    success: Your comment was published
+    pending: Your comment will appear once approved
   reply:
     login: Sign in to reply
     placeholder: Write something...

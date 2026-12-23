@@ -402,13 +402,18 @@ const appTitle = computed(() => tenantStore.storeName || '')
 
           <CartButton v-if="cartEnabled" />
 
-          <ChromeAccountMenu
+          <!-- The classes sit on a wrapper: `ChromeAccountMenu` is
+               `ClientOnly`, which gives the classes it is passed to the
+               mounted control but not to the server's fallback button. -->
+          <div
             v-if="accountServing"
             class="
               hidden
               lg:ms-2 lg:flex
             "
-          />
+          >
+            <ChromeAccountMenu />
+          </div>
         </div>
       </UContainer>
     </header>

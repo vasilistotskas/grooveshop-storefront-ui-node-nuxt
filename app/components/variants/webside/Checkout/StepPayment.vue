@@ -54,16 +54,6 @@ const instructionsOpen = ref(false)
 watch(() => formState.value.payWay, () => {
   instructionsOpen.value = false
 })
-
-const formRef = useTemplateRef<{ submit: () => Promise<void> }>('formRef')
-
-// The page's place-order button (in the checkout sidebar, under the
-// terms notice) calls submit(): Zod validation of the pay way, then
-// the `submit` emit.
-async function submit() {
-  await formRef.value?.submit()
-}
-defineExpose({ submit })
 </script>
 
 <template>
@@ -74,7 +64,16 @@ defineExpose({ submit })
       </h2>
     </template>
 
-    <UForm ref="formRef" :state="formState" :schema="schema" class="space-y-6" @error="scrollToFirstFormError" @submit="emit('submit')">
+    <!-- The place-order button, in the checkout sidebar under the terms
+         notice, submits this form. -->
+    <UForm
+      :id="CHECKOUT_STEP_FORM_ID[CHECKOUT_STEP.payment]"
+      :state="formState"
+      :schema="schema"
+      class="space-y-6"
+      @error="scrollToFirstFormError"
+      @submit="emit('submit')"
+    >
       <UFormField
         :label="t('form.payment_method')"
         name="payWay"

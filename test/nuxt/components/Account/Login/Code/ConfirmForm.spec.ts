@@ -34,6 +34,14 @@ const MFA_PENDING = asProxiedError(makePendingFlowResponse('mfa_authenticate', {
 /** `login_by_code` still pending: allauth wants the same step again. */
 const SAME_STEP = asProxiedError(makePendingFlowResponse('login_by_code'))
 
+/** allauth's 409: nothing is pending any more, so there is no sign-in to confirm. */
+const NOTHING_PENDING = asProxiedError({ status: 409 })
+
+const ENDED = {
+  el: { title: 'Αυτή η διαδικασία σύνδεσης έληξε', action: 'Ξεκίνα ξανά' },
+  en: { title: 'This sign-in has ended', action: 'Start again' },
+}
+
 const INCORRECT_CODE = asProxiedError(makeBadResponse({ code: 'incorrect_code', param: 'code', message: 'Incorrect code.' }))
 
 /** The component's own `<i18n>` copy (el) — the strings this form owns. */
@@ -51,7 +59,7 @@ const TOTP_PAGE = () => useLocalePath()('account-2fa-authenticate-totp')
 
 beforeEach(() => {
   // A store with customer accounts: every page under /account names its gate (`customer-accounts-enabled`).
-  setTenant()
+  setTenant({ availableLocales: ['el', 'en'] })
   confirmLoginCode.mockResolvedValue({ status: 200 })
 })
 
@@ -135,6 +143,83 @@ describe.each(trees(LoginCodeConfirmForm, WebsideLoginCodeConfirmForm))('$tree A
     const alert = wrapper.findComponent({ name: 'UAlert' })
     await alert.find('button').trigger('click')
     expect(wrapper.text()).not.toContain(COPY.errorTitle)
+  })
+
+  it.each(['el', 'en'] as const)('says the sign-in has ended and links to start again (%s)', async (language) => {
+    const { setLocale } = useNuxtApp().$i18n
+    await setLocale(language)
+    try {
+      confirmLoginCode.mockRejectedValue(NOTHING_PENDING)
+      const wrapper = await mountForm()
+
+      await typeCode(wrapper, '482913')
+
+      // The message is in a live region that was there before it spoke.
+      expect(wrapper.findAll('[role="status"]').map(region => region.text()).join(' ')).toContain(ENDED[language].title)
+      expect(wrapper.text()).not.toContain(COPY.errorTitle)
+      const startAgain = wrapper.findAll('a').find(a => a.text() === ENDED[language].action)!
+      expect(startAgain.attributes('href')).toBe(useLocalePath()('account-login'))
+      expect(toastAdd).not.toHaveBeenCalled()
+    }
+    finally {
+      await setLocale('el')
+    }
+  })
+
+  it('ignores a second submit until the first one and its navigation are done', async () => {
+    let answer!: (value: { status: number }) => void
+    confirmLoginCode.mockReturnValue(new Promise((resolve) => {
+      answer = resolve
+    }))
+    let arrive!: () => void
+    const push = vi.spyOn(useRouter(), 'push').mockReturnValue(new Promise<undefined>((resolve) => {
+      arrive = () => resolve(undefined)
+    }))
+    const wrapper = await mountForm()
+    await typeCode(wrapper, '482913')
+
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    answer({ status: 200 })
+    await flushPromises()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(confirmLoginCode).toHaveBeenCalledTimes(1)
+    arrive()
+    await flushPromises()
+    push.mockRestore()
+  })
+
+  it('sends the corrected code when the one on its way is refused', async () => {
+    let refuse!: (error: unknown) => void
+    confirmLoginCode.mockReturnValueOnce(new Promise((_, reject) => {
+      refuse = reject
+    }))
+    const wrapper = await mountForm()
+    await typeCode(wrapper, '000000')
+    await typeCode(wrapper, '000001')
+    expect(confirmLoginCode).toHaveBeenCalledTimes(1)
+
+    refuse(INCORRECT_CODE)
+    await flushPromises()
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '000000' }], [{ code: '000001' }]])
+  })
+
+  it('takes down the ended message when the next try is answered differently', async () => {
+    confirmLoginCode.mockRejectedValueOnce(NOTHING_PENDING)
+    const wrapper = await mountForm()
+    await typeCode(wrapper, '482913')
+    expect(wrapper.text()).toContain(ENDED.el.title)
+
+    confirmLoginCode.mockRejectedValueOnce(INCORRECT_CODE)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(confirmLoginCode).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain(COPY.errorTitle)
+    expect(wrapper.text()).not.toContain(ENDED.el.title)
   })
 
   it('reports a failure when allauth asks for this same step again', async () => {

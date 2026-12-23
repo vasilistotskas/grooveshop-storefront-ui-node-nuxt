@@ -48,7 +48,8 @@ const items = computed(() => [
         `,
       }"
       class="
-        relative mx-auto w-auto max-w-xl bg-transparent px-4! pt-2!
+        relative mx-auto w-auto max-w-full bg-transparent px-4! pt-2!
+        sm:max-w-xl
         md:mb-5 md:w-full md:pt-0!
         dark:bg-transparent
       "

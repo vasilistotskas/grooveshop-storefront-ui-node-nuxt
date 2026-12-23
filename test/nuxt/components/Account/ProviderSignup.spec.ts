@@ -96,6 +96,9 @@ describe.each(trees(ProviderSignup, WebsideProviderSignup))('$tree Account/Provi
     expect(providerSignup).toHaveBeenCalledExactlyOnceWith({ email: 'new@example.com', marketing_opt_out: false })
     expect(toastAdd).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ color: 'success' }))
     expect(wrapper.emitted('providerSignup')).toHaveLength(1)
+    // Kept to start again with, should the step this opens end.
+    expect(useAuthAddress().value).toBe('new@example.com')
+    useAuthAddress().value = ''
   })
 
   it('refuses an address that is not an email without asking allauth', async () => {

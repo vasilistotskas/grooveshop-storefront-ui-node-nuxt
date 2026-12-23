@@ -297,6 +297,11 @@ export interface BlockCatalogue {
    */
   templates: string[]
   /**
+   * The `templates` no route renders by itself (`staticLayoutPath`), such
+   * as the ones laid out on every blog post: a link cannot lead to one.
+   */
+  templatesWithoutAddress: string[]
+  /**
    * The first path segments no custom page can take (`RESERVED_SEGMENTS`): the
    * storefront's routes, its locales, the gateway's paths and every page type
    * a static route renders. A `page:<slug>` whose slug is neither one of the

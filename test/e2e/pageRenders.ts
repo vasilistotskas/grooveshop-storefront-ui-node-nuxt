@@ -7,7 +7,8 @@ import { makeCategory, makeProductSearchResponse } from '../fixtures/productFilt
 import { makePublicValues } from '../fixtures/publicValues'
 import { validTenantConfig } from '../fixtures/tenantConfig'
 import { zCheckoutLegalDocumentEnum } from '../../shared/openapi/zod.gen'
-import { BROWSER_ACCEPT, requestWithHost, sendJson, waitUntilServing } from '../helpers/e2e'
+import { BROWSER_ACCEPT, markupWithoutScriptsAndStyles, requestWithHost, sendJson, waitUntilServing } from '../helpers/e2e'
+import { Window } from 'happy-dom'
 
 /**
  * Does a PAGE still render?
@@ -758,6 +759,28 @@ export function describePageRenders(): void {
 
       expect(statusCode).toBe(200)
       expect(body).not.toContain(FOOTER_INVITATION)
+    }, 60000)
+
+    // The header's sign-in button is for a wide screen, in the page the
+    // server sends too, not only once the account menu has mounted: a phone
+    // drew it until the scripts ran, wider than a 320 px screen.
+    it('hides the sign-in button below lg in the header the server sends', async () => {
+      const { statusCode, body } = await request('/')
+      expect(statusCode).toBe(200)
+
+      const window = new Window()
+      window.document.body.innerHTML = markupWithoutScriptsAndStyles(body)
+      // By its label: the favourites link beside it goes to sign-in too.
+      const signIn = [...window.document.querySelectorAll('header a[href^="/account/login"]')]
+        .find(link => link.textContent.trim() === 'Σύνδεση')
+      const classes: string[] = []
+      for (let node = signIn ?? null; node && node.localName !== 'header'; node = node.parentElement) {
+        classes.push(...node.classList)
+      }
+
+      expect(signIn, 'the header has no sign-in button').toBeDefined()
+      expect(classes).toEqual(expect.arrayContaining(['hidden', 'lg:flex']))
+      await window.happyDOM.close()
     }, 60000)
 
     // `Accept-Language`, which nothing here sent before — and that is

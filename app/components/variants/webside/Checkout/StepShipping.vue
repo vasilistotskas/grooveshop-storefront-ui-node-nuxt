@@ -58,7 +58,6 @@ const { t, n } = useStoreI18n('components/variants/webside/Checkout/StepShipping
 const localePath = useLocalePath()
 
 const formRef = useTemplateRef<{
-  submit: () => Promise<void>
   validate: (opts?: { name?: string | string[], silent?: boolean }) => Promise<unknown>
   setErrors: (errors: FormError[]) => void
 }>('formRef')
@@ -69,14 +68,15 @@ const {
   lockerCompartmentSize,
   lockerSizePending,
   pickerOpen,
-  submit,
+  onFormSubmit,
+  onFormError,
 } = useCheckoutShippingStep({
   formState,
   apiOptions: () => props.apiOptions,
   quotedOptions: () => props.quotedOptions,
   quotePending: () => props.quotePending,
-  optionsError: () => props.optionsError,
   form: formRef,
+  next: () => emit('next'),
 })
 
 const homeDelivery = computed(() => formState.value.shippingMethod === 'home_delivery')
@@ -99,9 +99,6 @@ async function markSavedAddressErrors() {
 }
 onMounted(markSavedAddressErrors)
 watch(homeDelivery, markSavedAddressErrors, { flush: 'post' })
-
-// The sidebar CTA calls this to validate the step and move on.
-defineExpose({ submit })
 </script>
 
 <template>
@@ -121,8 +118,8 @@ defineExpose({ submit })
     </template>
 
     <!-- Live options failed to load — there is no local price to fall
-         back to, so retry is the only path forward; the sidebar CTA
-         (which proxies through ``submit()``) is blocked the same way. -->
+         back to, so retry is the only path forward: there is no form for
+         the sidebar CTA to submit. -->
     <UAlert
       v-if="optionsError"
       color="error"
@@ -136,14 +133,19 @@ defineExpose({ submit })
       ]"
     />
 
-    <!-- The sidebar CTA calls the exposed ``submit()``, which opens the
-         picker when no locker is picked yet (the Zod ``superRefine``
-         would otherwise only mark the field) and else submits this
-         form: the method, the point or a home delivery's address, and
-         the receipt or invoice. -->
+    <!-- The sidebar CTA submits this form: the method, the point or a home
+         delivery's address, and the receipt or invoice. A missing locker
+         also opens the picker (``useCheckoutShippingStep``): the schema
+         only marks the field. -->
     <UForm
-      v-else ref="formRef" :state="formState" :schema="schema" class="space-y-6" @error="scrollToFirstFormError"
-      @submit="emit('next')"
+      v-else
+      :id="CHECKOUT_STEP_FORM_ID[CHECKOUT_STEP.delivery]"
+      ref="formRef"
+      :state="formState"
+      :schema="schema"
+      class="space-y-6"
+      @error="onFormError"
+      @submit="onFormSubmit"
     >
       <!-- No method can carry the cart (Django would refuse the order):
            each card names its own limit, this says what to do about it.

@@ -26,6 +26,7 @@ export function useLogin() {
   const formPath = router.currentRoute.value.path
 
   const isSubmitting = ref(false)
+  const address = useAuthAddress()
 
   const schema = z.object({
     email: useAuthEmailSchema(),
@@ -39,12 +40,13 @@ export function useLogin() {
   type Schema = z.output<typeof schema>
 
   const state = reactive<Partial<Schema>>({
-    email: undefined,
+    email: address.value || undefined,
     password: undefined,
   })
 
   const performLogin = async (email: string, password: string) => {
     isSubmitting.value = true
+    address.value = email
     try {
       await rememberSignInReturn(router)
 
