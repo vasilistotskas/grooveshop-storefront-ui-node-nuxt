@@ -27,6 +27,7 @@ export function useVerifyEmail(options: {
 
   const hasError = ref(false)
   const ended = ref(false)
+  const submitting = ref(false)
   const code = ref<string[]>([])
   const codeString = computed(() => code.value.join(''))
 
@@ -37,8 +38,14 @@ export function useVerifyEmail(options: {
   })
 
   async function verify(key: string): Promise<void> {
+    // One at a time, until the navigation after it has finished: a second
+    // one (Enter, the button) would find nothing pending and say the
+    // sign-in has ended while it succeeds.
+    if (submitting.value) return
+    submitting.value = true
     try {
       hasError.value = false
+      ended.value = false
 
       const data = await emailVerify({ key })
 
@@ -62,6 +69,9 @@ export function useVerifyEmail(options: {
       // answer) is the toast's alone.
       hasError.value = isRefusedStepClientError(error)
       handleAllAuthClientError(error)
+    }
+    finally {
+      submitting.value = false
     }
   }
 

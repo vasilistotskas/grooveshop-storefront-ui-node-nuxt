@@ -81,6 +81,14 @@ describe('handleAllAuthClientError', () => {
     expect(toasts()).toEqual([{ title: t('auth.error.step_ended.title'), description: t('auth.error.step_ended.description'), color: 'warning' }])
   })
 
+  it('says only what a 409 that carries an error says', () => {
+    // allauth refuses to add a passkey or an authenticator app before the
+    // address is verified with a 409, which is no step that has ended.
+    handleAllAuthClientError(thrown({ status: 409, errors: [{ code: 'unverified_email', message: 'You cannot activate two-factor authentication until you have verified your email address.' }] }))
+
+    expect(toasts()).toEqual([{ title: 'You cannot activate two-factor authentication until you have verified your email address.', color: 'error' }])
+  })
+
   it.each([
     ['an expired session (410)', { status: 410, data: { flows: [] }, meta: { is_authenticated: false } }],
     ['a forbidden answer (403)', { status: 403 }],

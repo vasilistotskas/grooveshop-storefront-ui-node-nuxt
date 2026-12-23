@@ -23,6 +23,7 @@ export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConf
 
   const hasError = ref(false)
   const ended = ref(false)
+  const submitting = ref(false)
   const code = ref<string[]>([])
   const codeString = computed(() => code.value.join(''))
 
@@ -34,8 +35,14 @@ export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConf
   type Schema = z.output<typeof schema>
 
   async function onSubmit(event: FormSubmitEvent<Schema>) {
+    // One at a time, until the navigation after it has finished: a second
+    // one (Enter, the button) would find nothing pending and say the
+    // sign-in has ended while it succeeds.
+    if (submitting.value) return
+    submitting.value = true
     try {
       hasError.value = false
+      ended.value = false
 
       await confirmLoginCode({ code: event.data.code })
 
@@ -54,6 +61,9 @@ export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConf
       // answer) is the toast's alone.
       hasError.value = isRefusedStepClientError(error)
       handleAllAuthClientError(error)
+    }
+    finally {
+      submitting.value = false
     }
   }
 

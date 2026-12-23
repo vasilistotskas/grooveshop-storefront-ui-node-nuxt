@@ -166,6 +166,46 @@ describe.each(trees(LoginCodeConfirmForm, WebsideLoginCodeConfirmForm))('$tree A
     }
   })
 
+  it('ignores a second submit until the first one and its navigation are done', async () => {
+    let answer!: (value: { status: number }) => void
+    confirmLoginCode.mockReturnValue(new Promise((resolve) => {
+      answer = resolve
+    }))
+    let arrive!: () => void
+    const push = vi.spyOn(useRouter(), 'push').mockReturnValue(new Promise<undefined>((resolve) => {
+      arrive = () => resolve(undefined)
+    }))
+    const wrapper = await mountForm()
+    await typeCode(wrapper, '482913')
+
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    answer({ status: 200 })
+    await flushPromises()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(confirmLoginCode).toHaveBeenCalledTimes(1)
+    arrive()
+    await flushPromises()
+    push.mockRestore()
+  })
+
+  it('takes down the ended message when the next try is answered differently', async () => {
+    confirmLoginCode.mockRejectedValueOnce(NOTHING_PENDING)
+    const wrapper = await mountForm()
+    await typeCode(wrapper, '482913')
+    expect(wrapper.text()).toContain(ENDED.el.title)
+
+    confirmLoginCode.mockRejectedValueOnce(INCORRECT_CODE)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(confirmLoginCode).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain(COPY.errorTitle)
+    expect(wrapper.text()).not.toContain(ENDED.el.title)
+  })
+
   it('reports a failure when allauth asks for this same step again', async () => {
     confirmLoginCode.mockRejectedValue(SAME_STEP)
     const wrapper = await mountForm()
