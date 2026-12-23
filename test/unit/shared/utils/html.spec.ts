@@ -21,6 +21,7 @@ const OPTIONS = {
   storeHosts: ['example.gr', 'api.example.gr', 'assets.example.gr', 'static.example.gr'],
   imageZoomLabel: null,
   openFirstFaq: false,
+  tableLabel: 'Πίνακας',
 }
 
 /** The text a reader gets from sanitised HTML. */
@@ -860,6 +861,25 @@ describe('sanitizeRichHtml: images that open large', () => {
   it('leaves every image as it is without a label', () => {
     expect(images(HTML, null).map(({ tabindex, role, haspopup, label }) => [tabindex, role, haspopup, label]))
       .toEqual(Array.from({ length: 4 }, () => [null, null, null, null]))
+  })
+})
+
+describe('sanitizeRichHtml: tables', () => {
+  it('puts each table in a named box the keyboard reaches, where it scrolls', () => {
+    const table = '<table><tbody><tr><td>α</td></tr></tbody></table>'
+
+    const out = sanitizeRichHtml(`<p>Πριν</p>${table}${table}`, OPTIONS)
+
+    const actual = new Window().document.createElement('div')
+    actual.innerHTML = out
+    expect(actual.children).toHaveLength(3)
+    for (const wrapper of [...actual.children].slice(1)) {
+      expect(wrapper.getAttribute('class')).toBe('rich-table')
+      expect(wrapper.getAttribute('tabindex')).toBe('0')
+      expect(wrapper.getAttribute('role')).toBe('group')
+      expect(wrapper.getAttribute('aria-label')).toBe('Πίνακας')
+      expect(wrapper.innerHTML).toBe(table)
+    }
   })
 })
 
