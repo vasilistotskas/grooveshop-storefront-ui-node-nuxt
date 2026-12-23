@@ -927,7 +927,7 @@ async function handleReorder() {
                         dark:text-gray-100
                       "
                     >
-                      {{ order.fullAddress }}
+                      {{ addressLine(order) }}
                     </p>
                   </div>
                 </div>

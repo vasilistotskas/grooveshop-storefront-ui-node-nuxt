@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { joinStreetNumber, NO_STREET_NUMBER, splitStreetNumber, streetBeforeNumber } from '~/utils/streetNumber'
+import { addressLine, guessHouseNumber, holdsNumber, joinStreetNumber, NO_STREET_NUMBER, splitKnownStreetNumber, splitStreetNumber, streetBeforeNumber } from '~/utils/streetNumber'
 
 /** A line, and the street and the number it is taken apart into. */
 const LINES = [
@@ -36,10 +36,16 @@ const LINES = [
   ['28 Οκτωβρίου 15Α', '28 Οκτωβρίου', '15Α'],
   ['3ης Σεπτεμβρίου 56', '3ης Σεπτεμβρίου', '56'],
   ['Λεωφόρος 62 Μαρτύρων 100', 'Λεωφόρος 62 Μαρτύρων', '100'],
-  ['Πλατεία 1821 5', 'Πλατεία 1821', '5'], // Greeklish, and addresses abroad.
+  ['40 Εκκλησιών 5', '40 Εκκλησιών', '5'],
+  ['17 Νοέμβρη 9', '17 Νοέμβρη', '9'],
+  ['2ας Μεραρχίας 14', '2ας Μεραρχίας', '14'],
+  ['Οδός 5ου Συντάγματος 3', 'Οδός 5ου Συντάγματος', '3'],
+  ['Πλατεία 1821 5', 'Πλατεία 1821', '5'],
+  // Greeklish, and addresses abroad.
   ['Street 12', 'Street', '12'],
   ['Ermou 12A', 'Ermou', '12A'],
   ['Leoforos Kifisias 124', 'Leoforos Kifisias', '124'],
+  ['Ap. Pavlou 12', 'Ap. Pavlou', '12'],
   ['25is Martiou 8', '25is Martiou', '8'],
   ['Ag. Ioannou 33-35', 'Ag. Ioannou', '33-35'],
   ['Tsimiski 12 kai 14', 'Tsimiski', '12 kai 14'],
@@ -80,6 +86,29 @@ describe('splitStreetNumber', () => {
     ['a post-office box', 'Τ.Θ. 40'],
     ['a post-office box', 'PO Box 40'],
     ['a floor', 'Ερμού 12 όροφος 3'],
+    ['a floor', 'Ερμού 12 ορ. 3'],
+    ['a floor', 'Ερμού 12 όροφος Β 3'],
+    ['a floor', 'Ερμού 12 ημιώροφος 1'],
+    ['a floor', 'Ερμού 12 υπόγειο 1'],
+    ['a floor', 'Ermou 12 fl 3'],
+    ['a flat', 'Ermou 12 ap. 3'],
+    ['a flat and no house number', 'Ermou ap. 3'],
+    ['a building', 'Ερμού 12 κτ. 3'],
+    ['an office', 'Ερμού 12 γραφ. 3'],
+    ['a bell', 'Ερμού 12 κουδούνι 4'],
+    ['a door', 'Ερμού 12 πόρτα 3'],
+    ['a door', 'Ermou 12 door 3'],
+    ['a unit and no house number', 'Ερμού κτίριο Β 3'],
+    ['a second place', 'Ερμού 12 Θεσσαλονίκη 5'],
+    ['a house number first, as abroad', '12 Main St 3'],
+    ['a second address', '12 Ερμού 3'],
+    ['a number no name has', 'Οδός 12 Ερμού 3'],
+    ['two numbers after a kind of street', 'Οδός 25 7'],
+    ['two numbers after a kind of street', 'Πάροδος 3 12'],
+    ['a number of four digits', 'Ερμού 1234'],
+    ['a number of two letters', 'Ερμού 12ΑΒ'],
+    ['three numbers in one', 'Ερμού 12-14-16'],
+    ['a letter before the number', 'Ερμού Β12'],
     ['a flat', 'Ερμού 12, διαμ. 5'],
     ['a flat', 'Ermou 12 apt 5'],
     ['an ordinal', 'Ερμού 3ος'],
@@ -92,6 +121,113 @@ describe('splitStreetNumber', () => {
     ['a dangling separator', 'Ερμού # 12'],
   ])('leaves a line with %s as it is: %j', (_why, line) => {
     expect(splitStreetNumber(line)).toBeNull()
+  })
+})
+
+/**
+ * Django splits a street line too, for a caller that sends one
+ * (`split_street_line`, `src/country/address.py`). These are its own cases
+ * (`tests/unit/country/test_address_validators.py`): the two never put a
+ * different number on the same line.
+ */
+describe('splitStreetNumber and Django\'s split_street_line', () => {
+  it.each([
+    ['Ερμού 12', 'Ερμού', '12'],
+    ['Κηφισίας 123Α', 'Κηφισίας', '123Α'],
+    ['ΕΡΜΟΥ 12', 'ΕΡΜΟΥ', '12'],
+    ['Ιπποκράτους 33', 'Ιπποκράτους', '33'],
+    ['Main St 12', 'Main St', '12'],
+    ['Ermou 12-14', 'Ermou', '12-14'],
+    ['Ermou 12/3', 'Ermou', '12/3'],
+    ['Ερμού\u{a0}12', 'Ερμού', '12'],
+    ['Ερμού\u{202f}12', 'Ερμού', '12'],
+    ['Ερμού 12'.normalize('NFD'), 'Ερμού', '12'],
+    ['Λεωφ. Κηφισίας 12', 'Λεωφ. Κηφισίας', '12'],
+    ['Αγ. Παρασκευής 5', 'Αγ. Παρασκευής', '5'],
+    ['Main St. 12', 'Main St.', '12'],
+    ['Γ\' Σεπτεμβρίου 12', 'Γ\' Σεπτεμβρίου', '12'],
+    ['Παπαδιαμάντη-Καραϊσκάκη 7', 'Παπαδιαμάντη-Καραϊσκάκη', '7'],
+    ['28ης Οκτωβρίου 15', '28ης Οκτωβρίου', '15'],
+    ['28η Οκτωβρίου 15', '28η Οκτωβρίου', '15'],
+    ['28 Οκτωβρίου 15', '28 Οκτωβρίου', '15'],
+    ['25ης Μαρτίου 3', '25ης Μαρτίου', '3'],
+    ['Οδός 1ης Μαΐου 3', 'Οδός 1ης Μαΐου', '3'],
+    ['Οδός 25ης Μαρτίου 3', 'Οδός 25ης Μαρτίου', '3'],
+    ['28ΗΣ ΟΚΤΩΒΡΙΟΥ 15', '28ΗΣ ΟΚΤΩΒΡΙΟΥ', '15'],
+    ['Ερμού Νο 12', 'Ερμού', '12'],
+    ['Ερμού αριθμός 12', 'Ερμού', '12'],
+    ['Ερμού αρ. 12', 'Ερμού', '12'],
+    ['Ερμού No. 12', 'Ερμού', '12'],
+    ['Ermou nr 12', 'Ermou', '12'],
+  ])('both split %j', (line, street, streetNumber) => {
+    expect(splitStreetNumber(line)).toEqual({ street, streetNumber })
+  })
+
+  // The range is the same number; Django also writes it one way ("12-14").
+  it.each(['12 - 14', '12–14', '12—14', '12 / 3'])('both read the range %j as the number', (streetNumber) => {
+    expect(splitStreetNumber(`Ερμού ${streetNumber}`)).toEqual({ street: 'Ερμού', streetNumber })
+  })
+
+  it.each([
+    'Ερμού', '', '12', '12 14', '12 Main Street', '12 Main St', '28 Οκτωβρίου', '32 Οκτωβρίου 5',
+    'Ερμού 12, όροφος 3', 'Εγνατίας 12, 546 22', 'Ερμού, Αθήνα 12', 'Ερμού 12Α 3', 'Ερμού 12ος 3',
+    'Αρτέμιδος 2 και Κοσμά Αιτωλού 3', 'Ερμού - 12', 'Ερμού / 12',
+    'Ερμού \u{661}\u{662}', 'Ερμού \u{ff11}\u{ff12}', 'Ερμού 12²',
+    'Ερμού, όροφος 3', 'Ερμού όροφος 3', 'Ερμού ΟΡΟΦΟΣ 3', 'Ερμού οροφ. 2', 'Ερμού ορ. 3', 'Ερμού ισόγειο 1',
+    'Ερμού διαμέρισμα 5', 'Ερμού διαμ. 4', 'Ερμού ημιόροφος 2', 'Ermou Floor 3', 'Ermou fl. 3', 'Ermou Apt 4',
+    'Ermou apartment 7', 'Ermou Unit 2', 'Ermou Suite 4', 'Ermou flat 2', 'Ερμού 3ος όροφος 12',
+  ])('both leave %j to be asked about', (line) => {
+    expect(splitStreetNumber(line)).toBeNull()
+  })
+})
+
+describe('guessHouseNumber', () => {
+  it.each([
+    ['Οδός 25 7', '7'],
+    ['Πάροδος 3 12', '12'],
+    ['Ερμού 1234', '1234'],
+    ['Ερμού 12ΑΒ', '12ΑΒ'],
+    ['Ερμού Β12', 'Β12'],
+    ['Ερμού 12-14-16', '12-14-16'],
+    ['Ερμού 12Α1', '12Α1'],
+    ['Ερμού 12 bis', '12'],
+    ['Ερμού 12, 2ος όροφος', '12'],
+    ['Ερμού 12 ορ. 3', '12'],
+    ['Ερμού 12, διαμ. 5', '12'],
+  ])('reads the one number %j can mean', (line, streetNumber) => {
+    expect(guessHouseNumber(line)).toBe(streetNumber)
+  })
+
+  it.each([
+    ['no number', 'Πλατεία Χωριού'],
+    ['a year in the name', 'Πλατεία 1821'],
+    ['a date', '28ης Οκτωβρίου'],
+    ['a count in the name', 'Λεωφόρος 62 Μαρτύρων'],
+    ['a street that is only its number', 'Οδός 25'],
+    ['a kilometre', 'Εθνική Οδός χλμ. 12'],
+    ['a floor and no house number', 'Ερμού, όροφος 3'],
+    ['an ordinal', 'Ερμού 3ος'],
+    ['a postcode', 'Ερμού 54621'],
+    ['two that could be it', 'Ερμού 12 Θεσσαλονίκη 5'],
+  ])('offers nothing for %s: %j', (_why, line) => {
+    expect(guessHouseNumber(line)).toBe('')
+  })
+})
+
+describe('addressLine', () => {
+  const address = { street: 'Ερμού', streetNumber: '12', addressLine2: '3ος όροφος', zipcode: '10563', city: 'Αθήνα' }
+
+  it('is Django\'s full_address', () => {
+    expect(addressLine(address)).toBe('Ερμού 12, 3ος όροφος, 10563 Αθήνα')
+    expect(addressLine({ ...address, addressLine2: '' })).toBe('Ερμού 12, 10563 Αθήνα')
+  })
+
+  it('leaves out the words of a street without a number', () => {
+    expect(addressLine({ ...address, street: 'Πλατεία Χωριού', streetNumber: NO_STREET_NUMBER, addressLine2: null })).toBe('Πλατεία Χωριού, 10563 Αθήνα')
+  })
+
+  it('is empty for no address', () => {
+    expect(addressLine({ street: '', streetNumber: '', zipcode: '', city: '' })).toBe('')
   })
 })
 
@@ -134,7 +270,37 @@ describe('streetBeforeNumber', () => {
     ['a line without it', 'Οδός 25', '7'],
     ['nothing before it', '7', '7'],
     ['no known number', 'Οδός 25 7', ''],
+    ['a floor that is the same number', 'Ερμού 12, όροφος 3', '3'],
+    ['a line with a house number of its own', 'Ερμού 12 Βόλος 3', '3'],
   ])('takes nothing from %s', (_why, line, streetNumber) => {
     expect(streetBeforeNumber(line, streetNumber)).toBeNull()
+  })
+})
+
+describe('splitKnownStreetNumber', () => {
+  it.each([
+    ['the known number, when it says more than the line alone', 'Ερμού 12 Β1', '12 Β1', 'Ερμού', '12 Β1'],
+    ['the known number, whose start the line alone gives to the street', 'Ερμού Α 12', 'Α 12', 'Ερμού', 'Α 12'],
+    ['the known number, with a unit in it', 'Ερμού 12 κτ. 3', '12 κτ. 3', 'Ερμού', '12 κτ. 3'],
+    ['the known number, where the line alone has two', 'Οδός 25 7', '7', 'Οδός 25', '7'],
+    ['the line\'s own number, once it is another', 'Ερμού 14', '7', 'Ερμού', '14'],
+    ['the line\'s own number, of which the known one is the end', 'Ερμού 12 Α', 'Α', 'Ερμού', '12 Α'],
+  ])('takes %s', (_which, line, known, street, streetNumber) => {
+    expect(splitKnownStreetNumber(line, known)).toEqual({ street, streetNumber })
+  })
+
+  it('takes no floor for the known number it equals', () => {
+    expect(splitKnownStreetNumber('Ερμού 12, όροφος 3', '3')).toBeNull()
+  })
+})
+
+describe('holdsNumber', () => {
+  it.each([
+    ['Οδός 25 7', '7', true],
+    ['Ερμού 12, 2ος όροφος', '12', true],
+    ['Οδός 27', '7', false],
+    ['Ερμού 12Α', '12', false],
+  ])('%j and %j: %s', (line, streetNumber, held) => {
+    expect(holdsNumber(line, streetNumber)).toBe(held)
   })
 })

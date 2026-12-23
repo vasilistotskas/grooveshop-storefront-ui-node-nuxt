@@ -337,6 +337,18 @@ describe.each(trees(OrderDetailPage, WebsideOrderDetailPage))('$tree Storefront/
     expect(wrapper.text()).not.toContain('Παρακολούθηση')
   })
 
+  // storefront #767: the words are the courier's; Django's `fullAddress` holds them.
+  it('leaves out of the address the words of a street without a number', async () => {
+    state.order = makeOrder({ id: 3, street: 'Πλατεία Χωριού', streetNumber: NO_STREET_NUMBER, addressLine2: '', zipcode: '10563', city: 'Αθήνα', fullAddress: `Πλατεία Χωριού ${NO_STREET_NUMBER}, 10563 Αθήνα` })
+
+    const wrapper = await mountPage(C)
+    for (const closed of wrapper.findAll('button[aria-expanded="false"]')) await closed.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Πλατεία Χωριού, 10563 Αθήνα')
+    expect(wrapper.text()).not.toContain(NO_STREET_NUMBER)
+  })
+
   it.runIf(defaultOnly)('lists the items and adds the totals up the order\'s way', async () => {
     state.order = makeOrder({
       id: 3,

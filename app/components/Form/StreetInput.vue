@@ -13,10 +13,11 @@ import { formBusInjectionKey, formErrorsInjectionKey, formInputsInjectionKey } f
  * split from the line on every change (`splitStreetNumber`). The line shows
  * what was typed, never a rewritten one.
  *
- * A line with no number in it that can be told apart leaves the number
- * blank, and the form's own rule refuses it under `numberName`. That error is
- * this field's: it asks for the number in words, and offers to say that the
- * street has none (`NO_STREET_NUMBER`), which keeps the line as it is.
+ * A line whose number cannot be told apart leaves it blank, and the form's own
+ * rule refuses it under `numberName`. That error is this field's: it asks for
+ * the number, in an input of its own when the line holds a digit (filled in
+ * when there is one honest guess), and offers to say that the street has none
+ * (`NO_STREET_NUMBER`). The line stays as it is either way.
  */
 const props = defineProps<{
   label: string
@@ -39,14 +40,32 @@ const formInputs = inject(formInputsInjectionKey, undefined)
 
 /** The line as the shopper sees it. */
 const line = ref('')
-/** The shopper said that the street has no number. */
-const withoutNumber = ref(false)
+/** What the shopper answered when asked, as typed: the number, `NO_STREET_NUMBER`, or '' for no answer yet. */
+const answer = ref('')
+const answered = computed(() => answer.value.trim())
+const withoutNumber = computed(() => answered.value === NO_STREET_NUMBER)
+/** The question stays on screen while its answer is what is sent. */
+const asked = ref(false)
+// The answered number was a part of the line: it goes when the line loses it.
+let answerFromLine = false
+// The line a guess was last offered for: once cleared, it is not put back.
+let guessedFor = ''
 // The number that came with the address (a saved one, the courier's
 // suggestion): it stays the number while the line still ends in it.
 let known = ''
 // The last pair this field wrote. The models changing to it is our own output
 // coming back; anything else is an address written from outside.
 let written = { street: '', streetNumber: '' }
+
+const errorOf = (name: string) => formErrors?.value.find(error => error.name === name)?.message
+
+/** The street is there and its number is not: what the form refuses is ours to ask. */
+const numberMissing = computed(() => /\p{L}/u.test(street.value ?? '') && !streetNumber.value?.trim())
+const asksForNumber = computed(() => numberMissing.value && Boolean(errorOf(props.numberName)))
+const asking = computed(() => asked.value || asksForNumber.value)
+const holdsDigit = computed(() => /\d/.test(line.value))
+const error = computed(() => errorOf(props.name)
+  ?? (asksForNumber.value ? t(holdsDigit.value ? 'number_unclear' : 'number_missing') : errorOf(props.numberName)))
 
 // Never compared with the models first: they still read the values of the last
 // render, so a line cleared and filled again in one task would look unchanged.
@@ -62,34 +81,31 @@ function write(next: { street: string, streetNumber: string }) {
  * on `change`.
  */
 function take(value: string) {
-  line.value = value
   const text = value.trim()
-  if (!text) withoutNumber.value = false
-  const parts = splitStreetNumber(text)
-  const before = parts ? null : streetBeforeNumber(text, known)
-  if (parts) write(parts)
-  else if (before) write({ street: before, streetNumber: known })
-  else write({ street: text, streetNumber: withoutNumber.value ? NO_STREET_NUMBER : '' })
+  line.value = value
+  if (!text || (answerFromLine && !holdsNumber(text, answered.value))) setAnswer('')
+  const parts = splitKnownStreetNumber(text, known)
+  asked.value = Boolean(text) && !parts && (asking.value || answered.value !== '')
+  write(parts ?? { street: streetBeforeNumber(text, answered.value) ?? text, streetNumber: answered.value })
+}
+
+function setAnswer(value: string) {
+  answer.value = value
+  answerFromLine = answered.value !== '' && holdsNumber(line.value, answered.value)
 }
 
 watch([street, streetNumber], () => {
   const outside = { street: street.value ?? '', streetNumber: streetNumber.value ?? '' }
   if (outside.street === written.street && outside.streetNumber === written.streetNumber) return
   written = outside
-  withoutNumber.value = outside.streetNumber === NO_STREET_NUMBER
-  known = withoutNumber.value ? '' : outside.streetNumber.trim()
+  const none = outside.streetNumber === NO_STREET_NUMBER
+  known = none ? '' : outside.streetNumber.trim()
   line.value = joinStreetNumber(outside.street, outside.streetNumber)
+  setAnswer(none ? NO_STREET_NUMBER : '')
+  asked.value = none
   // A line stored whole, with no number beside it.
   if (!outside.streetNumber.trim()) take(line.value)
 }, { immediate: true })
-
-const errorOf = (name: string) => formErrors?.value.find(error => error.name === name)?.message
-
-/** The street is there and its number is not: what the form refuses is ours to ask. */
-const numberMissing = computed(() => /\p{L}/u.test(street.value ?? '') && !streetNumber.value?.trim())
-const asksForNumber = computed(() => numberMissing.value && Boolean(errorOf(props.numberName)))
-const error = computed(() => errorOf(props.name)
-  ?? (asksForNumber.value ? t('number_missing') : errorOf(props.numberName)))
 
 /** Validated with the street: an error on either is this field's. */
 const errorPattern = computed(() => new RegExp(`^${props.numberName}$`))
@@ -100,11 +116,43 @@ watch(() => formInputs?.value[props.name], (input) => {
   if (formInputs && input) formInputs.value[props.numberName] = { id: input.id }
 }, { immediate: true })
 
-function sayWithoutNumber(value: boolean) {
-  withoutNumber.value = value
+/** The `inputType`s that put a text in whole. An autofill and a script have none. */
+const WHOLE_VALUE_INPUTS: ReadonlySet<string> = new Set(['insertFromPaste', 'insertFromDrop', 'insertReplacementText'])
+
+function onInput(event: Event) {
+  const { value } = event.target as HTMLInputElement
+  const inputType = event instanceof InputEvent ? event.inputType : ''
+  // Another line, not a correction of this one: what was answered was about the other.
+  const replaced = !inputType || WHOLE_VALUE_INPUTS.has(inputType)
+    || (inputType === 'insertText' && value.charAt(0) !== line.value.charAt(0))
+  if (replaced) {
+    setAnswer('')
+    asked.value = false
+  }
+  take(value)
+}
+
+/** The shopper is done with the line: a number found in it settles the question. */
+function onChange() {
+  if (!asked.value) setAnswer('')
+  if (asksForNumber.value) offerGuess()
+}
+
+function answerWith(value: string) {
+  setAnswer(value)
   take(line.value)
   formBus?.emit({ type: 'change', name: props.name })
 }
+
+function offerGuess() {
+  if (guessedFor === line.value) return
+  guessedFor = line.value
+  const guess = guessHouseNumber(line.value)
+  if (guess) answerWith(guess)
+}
+watch(asksForNumber, (asks) => {
+  if (asks) offerGuess()
+})
 </script>
 
 <template>
@@ -124,15 +172,29 @@ function sayWithoutNumber(value: boolean) {
         maxlength="255"
         :placeholder="t('placeholder')"
         class="w-full"
-        @update:model-value="(value) => take(String(value ?? ''))"
+        @input="onInput"
+        @change="onChange"
+      />
+    </UFormField>
+    <UFormField
+      v-if="asking && holdsDigit && !withoutNumber"
+      :label="t('number')"
+      :help="t('number_help')"
+    >
+      <UInput
+        :model-value="answer"
+        :size="size"
+        autocomplete="off"
+        class="w-32"
+        @update:model-value="(value) => answerWith(String(value ?? ''))"
       />
     </UFormField>
     <UCheckbox
-      v-if="asksForNumber || withoutNumber"
+      v-if="asking"
       :model-value="withoutNumber"
       :label="t('no_number')"
       color="neutral"
-      @update:model-value="(value) => sayWithoutNumber(value === true)"
+      @update:model-value="(value) => answerWith(value === true ? NO_STREET_NUMBER : '')"
     />
   </div>
 </template>
@@ -140,10 +202,16 @@ function sayWithoutNumber(value: boolean) {
 <i18n lang="yaml">
 el:
   placeholder: π.χ. Ερμού 12
-  number_missing: Δεν βρίσκουμε τον αριθμό. Γράψε την οδό και μετά μόνο τον αριθμό, π.χ. Ερμού 12.
+  number_missing: Δεν βρίσκουμε τον αριθμό. Γράψε τον μετά την οδό, π.χ. Ερμού 12.
+  number_unclear: Δεν ξεχωρίζουμε τον αριθμό της οδού. Γράψε τον από κάτω.
+  number: Αριθμός οδού
+  number_help: Έλεγξε ότι είναι ο σωστός.
   no_number: Δεν έχει αριθμό. Κράτησε την οδό όπως την έγραψα.
 en:
   placeholder: e.g. Ermou 12
-  number_missing: We can't find the number. Write the street and then only the number, e.g. Ermou 12.
+  number_missing: We can't find the number. Write it after the street, e.g. Ermou 12.
+  number_unclear: We can't tell the street number apart. Write it below.
+  number: Street number
+  number_help: Check that it is right.
   no_number: It has no number. Keep the street as I wrote it.
 </i18n>
