@@ -1,0 +1,10 @@
+kind: fixed
+area: content
+audience: admin
+feature: null
+el:
+  title: Οι πίνακες στα κείμενα δεν βγαίνουν πια έξω από την οθόνη
+  body: Σε κινητό, ένας φαρδύς πίνακας σε σελίδα, άρθρο ή περιγραφή προϊόντος κυλάει πλέον οριζόντια μέσα στο πλαίσιό του. Οι λέξεις του δεν κόβονται και η σελίδα μένει στη θέση της.
+en:
+  title: Tables in your texts no longer spill off the screen
+  body: On a phone, a wide table in a page, a post or a product description now scrolls sideways inside its own box. Its words are not broken and the page stays put.

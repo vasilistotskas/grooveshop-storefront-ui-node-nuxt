@@ -142,7 +142,7 @@ useHead({
       <article
         :lang="documentLocale"
         class="
-          article text-primary-950
+          article min-w-0 text-primary-950
           dark:text-primary-50
         "
       >

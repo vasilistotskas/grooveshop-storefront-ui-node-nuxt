@@ -157,7 +157,7 @@ useHead({
 .legal-prose :deep(ul),
 .legal-prose :deep(ol),
 .legal-prose :deep(blockquote),
-.legal-prose :deep(table) {
+.legal-prose :deep(.rich-table) {
   margin-block-end: 1.25rem;
 }
 
@@ -215,12 +215,6 @@ useHead({
   color: var(--ui-text-highlighted);
 }
 
-/* A table fits the column: its cells wrap, and a long name such as
-   `sessionStorage` breaks where it must. It used to scroll sideways
-   (`display: block; overflow-x: auto`), and a scrolling region needs a
-   tabindex the merchant's HTML never carries, so a keyboard could not
-   reach the overflow: WCAG 2.1 AA failed (axe scrollable-region-focusable)
-   on a phone's cookie table, 473px in a 358px column. */
 .legal-prose :deep(table) {
   border-collapse: collapse;
   width: 100%;
@@ -229,7 +223,6 @@ useHead({
 .legal-prose :deep(th),
 .legal-prose :deep(td) {
   border: 1px solid var(--ui-border);
-  overflow-wrap: anywhere;
   padding: 0.5rem 0.75rem;
   text-align: start;
 }

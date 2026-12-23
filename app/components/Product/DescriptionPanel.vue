@@ -18,7 +18,7 @@ const hasHtml = computed(() => sanitizedHtml.value.trim().length > 0)
 <template>
   <div
     v-if="hasHtml"
-    class="article max-w-none text-[1.0625rem]/[1.65]"
+    class="article max-w-none min-w-0 text-[1.0625rem]/[1.65]"
     v-html="sanitizedHtml"
   />
   <p

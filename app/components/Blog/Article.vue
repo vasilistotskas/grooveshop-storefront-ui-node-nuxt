@@ -50,7 +50,7 @@ const sanitizedHtml = computed(() => sanitizeArticle(props.html, { openFirstFaq:
 .blog-article :deep(ul),
 .blog-article :deep(ol),
 .blog-article :deep(blockquote),
-.blog-article :deep(table),
+.blog-article :deep(.rich-table),
 .blog-article :deep(pre) {
   margin-block-end: 1.25rem;
 }
@@ -236,9 +236,7 @@ const sanitizedHtml = computed(() => sanitizeArticle(props.html, { openFirstFaq:
 }
 
 .blog-article :deep(table) {
-  display: block;
   font-size: 0.9375rem;
-  overflow-x: auto;
 }
 
 .blog-article :deep(th),
