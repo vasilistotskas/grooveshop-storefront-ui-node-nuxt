@@ -1,5 +1,5 @@
 {
-  "hash": "6970d659be51fabb",
+  "hash": "ae466c14810d07e3",
   "blocks": [
     {
       "type": "about_content",
@@ -6611,6 +6611,10 @@
     "what-is-microlearning",
     "why-microlearning",
     "withdrawal"
+  ],
+  "templatesWithoutAddress": [
+    "blog-post",
+    "blog-post-middle"
   ],
   "reservedSegments": [
     "about",
