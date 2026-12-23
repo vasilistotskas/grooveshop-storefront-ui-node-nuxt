@@ -413,7 +413,7 @@ describe('useCheckoutSubmit', () => {
       await onSubmit()
       await nextTick()
 
-      expect(readAwaitingPaymentOrder()).toBe(order.uuid)
+      expect(keptAwaitingPaymentOrder()?.uuid).toBe(order.uuid)
     })
 
     it('releases the holds when the order request itself fails', async () => {
@@ -590,7 +590,7 @@ describe('useCheckoutSubmit', () => {
       await onSubmit()
       await nextTick()
 
-      expect(readAwaitingPaymentOrder()).toBeNull()
+      expect(keptAwaitingPaymentOrder()).toBeNull()
     })
 
     it('clears the failure of the last attempt when a new one starts', async () => {

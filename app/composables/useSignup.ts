@@ -14,6 +14,9 @@ import * as z from 'zod'
  * the account; a signup that needs the email confirmed answers with a
  * pending flow — the account exists, the next step is the code — which
  * `onPendingFlow` hears before the shopper is sent there.
+ *
+ * `marketingOptOut` is the refusal box (`MarketingOptOut`), which the
+ * drawing binds: it goes in the sign-up request itself.
  */
 export function useSignup(options: {
   messages: { email: () => string, minimum: (min: number) => string }
@@ -41,11 +44,16 @@ export function useSignup(options: {
   })
 
   const isSubmitting = ref(false)
+  const { marketingOptOut } = useMarketingOptOut()
 
   async function signup(values: { email: string, password: string }) {
     isSubmitting.value = true
     try {
-      await requestSignup({ email: values.email, password: values.password })
+      await requestSignup({
+        email: values.email,
+        password: values.password,
+        marketing_opt_out: marketingOptOut.value,
+      })
       await options.onCreated?.(values.email)
       toast.add({ title: t('auth.signup.success'), color: 'success' })
     }
@@ -61,5 +69,5 @@ export function useSignup(options: {
     }
   }
 
-  return { email, password, isSubmitting, signup }
+  return { email, password, marketingOptOut, isSubmitting, signup }
 }

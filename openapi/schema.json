@@ -28288,7 +28288,7 @@
         "/api/v1/giftcard/check": {
             "post": {
                 "operationId": "checkGiftCard",
-                "description": "Έλεγχος υπολοίπου δωροκάρτας",
+                "description": "Όσα μπορεί να πληρώσει η κάρτα στο ταμείο. Όταν το αίτημα ορίζει το καλάθι του, όπως το βρίσκει κάθε endpoint του καλαθιού (header X-Cart-Id ή συνδεδεμένος πελάτης), περιλαμβάνονται και όσα κρατούν από την κάρτα οι απλήρωτες παραγγελίες αυτού του καλαθιού, επειδή η επόμενη παραγγελία του τις αντικαθιστά. Χωρίς καλάθι, το υπόλοιπο της κάρτας.",
                 "summary": "Έλεγχος υπολοίπου δωροκάρτας",
                 "tags": [
                     "Gift Cards"
@@ -29351,7 +29351,7 @@
         "/api/v1/loyalty/summary": {
             "get": {
                 "operationId": "getLoyaltySummary",
-                "description": "Λήψη σύνοψης Loyalty",
+                "description": "Οι πόντοι, το επίπεδο και η βαθμίδα του πελάτη. Στους πόντους περιλαμβάνονται και όσοι κρατούν οι απλήρωτες παραγγελίες του καλαθιού του, επειδή η επόμενη παραγγελία του τις αντικαθιστά.",
                 "summary": "Λήψη σύνοψης Loyalty",
                 "tags": [
                     "Loyalty"
@@ -75328,14 +75328,14 @@
             },
             "OrderCreateError": {
                 "type": "object",
-                "description": "The 400 or 409 body of ``POST /order``.\n\n409 is ``legal_document_unavailable`` (a checkout legal text the\nstore cannot show in the order's language) or ``total_changed``\n(the request's ``expectedTotal`` is not the amount due computed\nnow) or ``cart_changed`` (its ``expectedCartDigest`` is not the\ncart digest computed now) or ``legal_document_changed`` (a\n``legalDocuments`` version is not the one in force). Tell the last\nthree by ``code`` and the status: their ``error.type`` is\n``invalid_order_data`` until every client lists the new values.\n\nA refusal the order service understands carries ``error.type``; a\nmalformed payload is DRF's field-error map instead (``{field:\n[messages]}``), which is why every key here is optional.",
+                "description": "The 400 or 409 body of ``POST /order``.\n\n409 is ``legal_document_unavailable`` (a checkout legal text the\nstore cannot show in the order's language) or ``total_changed``\n(the request's ``expectedTotal`` is not the amount due computed\nnow) or ``cart_changed`` (its ``expectedCartDigest`` is not the\ncart digest computed now) or ``legal_document_changed`` (a\n``legalDocuments`` version is not the one in force) or\n``payment_in_progress`` (the cart's earlier unpaid order was paid,\nmay still be, or could not be closed). Tell the last four by\n``code`` and the status: their ``error.type`` is\n``invalid_order_data`` until every client lists the new values.\n\nA refusal the order service understands carries ``error.type``; a\nmalformed payload is DRF's field-error map instead (``{field:\n[messages]}``), which is why every key here is optional.",
                 "properties": {
                     "detail": {
                         "type": "string"
                     },
                     "code": {
                         "type": "string",
-                        "description": "Τι απέρριψε την παραγγελία: η ίδια τιμή με το ``error.type``, εκτός από τα ``total_changed``, ``cart_changed`` και ``legal_document_changed``, των οποίων το ``error.type`` είναι ``invalid_order_data``."
+                        "description": "Τι απέρριψε την παραγγελία: η ίδια τιμή με το ``error.type``, εκτός από τα ``total_changed``, ``cart_changed``, ``legal_document_changed`` και ``payment_in_progress``, των οποίων το ``error.type`` είναι ``invalid_order_data``."
                     },
                     "error": {
                         "$ref": "#/components/schemas/OrderCreateErrorDetail"
@@ -75704,6 +75704,12 @@
                         "type": "boolean",
                         "writeOnly": true,
                         "description": "Ο αγοραστής αποδέχεται τους όρους χρήσης και την πολιτική απορρήτου του καταστήματος. Πρέπει να είναι true."
+                    },
+                    "marketingOptOut": {
+                        "type": "boolean",
+                        "writeOnly": true,
+                        "default": false,
+                        "description": "Ο αγοραστής αρνείται τα email marketing που το κατάστημα μπορεί να στέλνει στους πελάτες του χωρίς να ρωτήσει πρώτα (υπενθύμιση κριτικής, υπενθύμιση ολοκλήρωσης αγοράς). Καταγράφεται για τη διεύθυνση email της παραγγελίας. Ένα newsletter που έχει επιβεβαιώσει συνεχίζεται. Με false ή χωρίς τιμή δεν αλλάζει τίποτα: δεν αίρεται προηγούμενη άρνηση."
                     }
                 },
                 "required": [

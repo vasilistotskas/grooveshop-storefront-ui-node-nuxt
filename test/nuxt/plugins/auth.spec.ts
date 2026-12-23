@@ -281,6 +281,17 @@ describe('auth plugin', () => {
       expect(useNuxtData('loyalty-referral').data.value).toBeUndefined()
     })
 
+    it('forgets the refusal of marketing email ticked on a sign-up form', async () => {
+      const refused = useState<boolean | undefined>(MARKETING_OPT_OUT_STATE)
+      refused.value = true
+      const change = await install()
+      await change(SIGNED_IN)
+
+      await change(SESSION_GONE, true)
+
+      expect(refused.value).toBeFalsy()
+    })
+
     it('tells the visitor when the server ended the session', async () => {
       const change = await install()
       await change(SIGNED_IN)

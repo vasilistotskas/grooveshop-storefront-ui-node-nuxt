@@ -5290,8 +5290,10 @@ export type OrderCreateDocumentType = 'RECEIPT' | 'INVOICE'
  * (the request's ``expectedTotal`` is not the amount due computed
  * now) or ``cart_changed`` (its ``expectedCartDigest`` is not the
  * cart digest computed now) or ``legal_document_changed`` (a
- * ``legalDocuments`` version is not the one in force). Tell the last
- * three by ``code`` and the status: their ``error.type`` is
+ * ``legalDocuments`` version is not the one in force) or
+ * ``payment_in_progress`` (the cart's earlier unpaid order was paid,
+ * may still be, or could not be closed). Tell the last four by
+ * ``code`` and the status: their ``error.type`` is
  * ``invalid_order_data`` until every client lists the new values.
  *
  * A refusal the order service understands carries ``error.type``; a
@@ -5301,7 +5303,7 @@ export type OrderCreateDocumentType = 'RECEIPT' | 'INVOICE'
 export type OrderCreateError = {
   detail?: string
   /**
-     * Τι απέρριψε την παραγγελία: η ίδια τιμή με το ``error.type``, εκτός από τα ``total_changed``, ``cart_changed`` και ``legal_document_changed``, των οποίων το ``error.type`` είναι ``invalid_order_data``.
+     * Τι απέρριψε την παραγγελία: η ίδια τιμή με το ``error.type``, εκτός από τα ``total_changed``, ``cart_changed``, ``legal_document_changed`` και ``payment_in_progress``, των οποίων το ``error.type`` είναι ``invalid_order_data``.
      */
   code?: string
   error?: OrderCreateErrorDetail
@@ -13600,8 +13602,10 @@ export type OrderWritable = {
  * (the request's ``expectedTotal`` is not the amount due computed
  * now) or ``cart_changed`` (its ``expectedCartDigest`` is not the
  * cart digest computed now) or ``legal_document_changed`` (a
- * ``legalDocuments`` version is not the one in force). Tell the last
- * three by ``code`` and the status: their ``error.type`` is
+ * ``legalDocuments`` version is not the one in force) or
+ * ``payment_in_progress`` (the cart's earlier unpaid order was paid,
+ * may still be, or could not be closed). Tell the last four by
+ * ``code`` and the status: their ``error.type`` is
  * ``invalid_order_data`` until every client lists the new values.
  *
  * A refusal the order service understands carries ``error.type``; a
@@ -13611,7 +13615,7 @@ export type OrderWritable = {
 export type OrderCreateErrorWritable = {
   detail?: string
   /**
-     * Τι απέρριψε την παραγγελία: η ίδια τιμή με το ``error.type``, εκτός από τα ``total_changed``, ``cart_changed`` και ``legal_document_changed``, των οποίων το ``error.type`` είναι ``invalid_order_data``.
+     * Τι απέρριψε την παραγγελία: η ίδια τιμή με το ``error.type``, εκτός από τα ``total_changed``, ``cart_changed``, ``legal_document_changed`` και ``payment_in_progress``, των οποίων το ``error.type`` είναι ``invalid_order_data``.
      */
   code?: string
   error?: OrderCreateErrorDetailWritable
@@ -13872,6 +13876,10 @@ export type OrderCreateFromCartRequestWritable = {
      * Ο αγοραστής αποδέχεται τους όρους χρήσης και την πολιτική απορρήτου του καταστήματος. Πρέπει να είναι true.
      */
   termsAccepted: boolean
+  /**
+     * Ο αγοραστής αρνείται τα email marketing που το κατάστημα μπορεί να στέλνει στους πελάτες του χωρίς να ρωτήσει πρώτα (υπενθύμιση κριτικής, υπενθύμιση ολοκλήρωσης αγοράς). Καταγράφεται για τη διεύθυνση email της παραγγελίας. Ένα newsletter που έχει επιβεβαιώσει συνεχίζεται. Με false ή χωρίς τιμή δεν αλλάζει τίποτα: δεν αίρεται προηγούμενη άρνηση.
+     */
+  marketingOptOut?: boolean
 }
 
 export type OrderDetailWritable = {

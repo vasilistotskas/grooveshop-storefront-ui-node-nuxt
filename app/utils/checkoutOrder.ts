@@ -95,6 +95,15 @@ export function clearPickupPoint(formState: Record<string, unknown>, method: str
   }
 }
 
+/** A failure that stops the checkout, shown on the page until the shopper acts again. */
+export interface CheckoutFailure extends DescribedApiError {
+  /** The order was refused for an earlier one of the cart that may be paid. */
+  paymentInProgress?: {
+    /** The wait the answer's `Retry-After` asks for (`retryAfterSeconds`). */
+    retryAfterSeconds: number
+  }
+}
+
 /** Django's field errors by the step whose form shows each under its input. */
 export type StepFieldErrors = Partial<Record<CheckoutStep, FormError[]>>
 
@@ -131,6 +140,15 @@ const CART_CHANGED = 'cart_changed'
  * text. Told by `code` alone, as `TOTAL_CHANGED`.
  */
 const LEGAL_DOCUMENT_CHANGED = 'legal_document_changed'
+
+/**
+ * The `code` of the 409 Django answers when an earlier unpaid order of the
+ * same cart was paid, may still be, or could not be closed: a second order
+ * would ask the shopper to pay twice, so none was placed. `Retry-After` says
+ * when to ask again; the answer names no order. Told by `code` alone, as
+ * `TOTAL_CHANGED`.
+ */
+const PAYMENT_IN_PROGRESS = 'payment_in_progress'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
 type FormatNumber = (value: number, format: string) => string
@@ -177,6 +195,12 @@ export interface OrderErrorInfo {
    * next attempt prices without it.
    */
   loyaltyRefused?: boolean
+  /**
+   * Django placed no order because an earlier one of this cart may already be
+   * paid (`payment_in_progress`): the caller offers a retry once the answer's
+   * `Retry-After` has passed.
+   */
+  paymentInProgress?: boolean
 }
 
 /** The loyalty program's reason, when Django refused the redeemed points. */
@@ -300,7 +324,8 @@ export function describeLegalTextUnavailable(t: Translate): { title: string, des
  * First an order still being placed under the same idempotency key, then
  * a total or a cart that changed (`TOTAL_CHANGED`, `CART_CHANGED`, the
  * amount due now from the quote Django sent), then a legal text that
- * changed (`LEGAL_DOCUMENT_CHANGED`). Then branches on Django's stable `error.type` (`OrderCreateErrorType` in
+ * changed (`LEGAL_DOCUMENT_CHANGED`), then an earlier order that may be
+ * paid (`PAYMENT_IN_PROGRESS`). Then branches on Django's stable `error.type` (`OrderCreateErrorType` in
  * the OpenAPI contract), never on `detail` / `cart` TEXT: Django answers
  * in the page's language, so a message match works in one language at
  * most. Then a `cart` field error (a missing or empty cart), then
@@ -371,6 +396,17 @@ export function classifyOrderError(errorData: any, t: Translate, n: FormatNumber
       quoteChanged: false,
       pickupPointRefused: false,
       legalDocumentsChanged: Array.isArray(documents) ? documents.filter(slug => typeof slug === 'string') : [],
+    }
+  }
+  if (errorData?.code === PAYMENT_IN_PROGRESS) {
+    return {
+      title: t('form.submit.error.payment_in_progress'),
+      description: t('form.submit.error.payment_in_progress_description'),
+      shouldRetry: false,
+      stepErrors,
+      quoteChanged: false,
+      pickupPointRefused: false,
+      paymentInProgress: true,
     }
   }
   if (errorType === 'legal_document_unavailable') {
@@ -531,6 +567,7 @@ export function buildOrderCreateBody(
     // reads a bare number against the delivery country.
     phone: normalizePhone(formState.phone, ctx.selectedCountry),
     customerNotes: formState.customerNotes,
+    marketingOptOut: formState.marketingOptOut,
     // B2B billing — only meaningful when documentType=INVOICE. The
     // server strips EL/GR prefix and uppercases country, but we
     // send whatever the user entered; empty strings are tolerated.

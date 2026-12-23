@@ -5,7 +5,12 @@ import type { VueWrapper } from '@vue/test-utils'
 import ProviderSignup from '~/components/Account/ProviderSignup.vue'
 import WebsideProviderSignup from '~/components/variants/webside/Account/ProviderSignup.vue'
 import { asProxiedError, makeBadResponse } from '~~/test/fixtures/allauth'
+import refusalSource from '~/components/MarketingOptOut.vue?raw'
+import { checkboxLabelled } from '~~/test/helpers/checkbox'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 import { trees } from '~~/test/helpers/trees'
+
+const REFUSAL = componentTexts(refusalSource, 'MarketingOptOut.vue').t('refuse')
 
 /**
  * The last step of signing up through a social provider: the email the
@@ -21,12 +26,15 @@ mockNuxtImport('useAllAuthAuthentication', () => () => ({ providerSignup }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 
 beforeEach(() => {
+  clearNuxtState(MARKETING_OPT_OUT_STATE)
   providerSignup.mockResolvedValue({ status: 200 })
 })
 
+const termsBox = (wrapper: VueWrapper) => checkboxLabelled(wrapper, 'Αποδέχομαι')!
+
 async function submit(wrapper: VueWrapper, email: string, { acceptTerms = true } = {}) {
   await wrapper.find('input[type="email"]').setValue(email)
-  if (acceptTerms) await wrapper.find('button[role="checkbox"]').trigger('click')
+  if (acceptTerms) await termsBox(wrapper).trigger('click')
   await wrapper.find('form').trigger('submit')
   await flushPromises()
 }
@@ -42,9 +50,33 @@ describe.each(trees(ProviderSignup, WebsideProviderSignup))('$tree Account/Provi
 
     expect(submitButton().attributes('disabled')).toBeDefined()
 
-    await wrapper.find('button[role="checkbox"]').trigger('click')
+    await termsBox(wrapper).trigger('click')
 
     expect(submitButton().attributes('disabled')).toBeUndefined()
+  })
+
+  it('sends the refusal of marketing email with the sign-up', async () => {
+    const wrapper = await mountForm()
+    const box = checkboxLabelled(wrapper, REFUSAL)!
+    expect(box.attributes('aria-checked')).toBe('false')
+
+    await box.trigger('click')
+    await submit(wrapper, 'new@example.com')
+
+    expect(providerSignup).toHaveBeenCalledExactlyOnceWith({ email: 'new@example.com', marketing_opt_out: true })
+  })
+
+  it('starts ticked for a shopper who refused before choosing the provider, and can be taken back', async () => {
+    document.cookie = 'marketing-opt-out=refused; path=/'
+    const wrapper = await mountForm()
+    document.cookie = 'marketing-opt-out=; path=/; max-age=0'
+    const box = checkboxLabelled(wrapper, REFUSAL)!
+    expect(box.attributes('aria-checked')).toBe('true')
+
+    await box.trigger('click')
+    await submit(wrapper, 'new@example.com')
+
+    expect(providerSignup).toHaveBeenCalledExactlyOnceWith({ email: 'new@example.com', marketing_opt_out: false })
   })
 
   it('makes no account without the terms, even when the form is submitted past the disabled button', async () => {
@@ -61,7 +93,7 @@ describe.each(trees(ProviderSignup, WebsideProviderSignup))('$tree Account/Provi
 
     await submit(wrapper, 'new@example.com')
 
-    expect(providerSignup).toHaveBeenCalledExactlyOnceWith({ email: 'new@example.com' })
+    expect(providerSignup).toHaveBeenCalledExactlyOnceWith({ email: 'new@example.com', marketing_opt_out: false })
     expect(toastAdd).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ color: 'success' }))
     expect(wrapper.emitted('providerSignup')).toHaveLength(1)
   })

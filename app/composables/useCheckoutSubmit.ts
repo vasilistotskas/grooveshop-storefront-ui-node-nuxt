@@ -160,7 +160,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
 
   // A failure that stops the checkout stays on the page until the shopper
   // acts again: a toast times out, and a shopper who looked away would not
-  // know why «Pay» did nothing (`<ApiErrorAlert>` on the checkout page).
+  // know why «Pay» did nothing (`<CheckoutSubmitError>` on the checkout page).
   const CHECKOUT_STEP_NAMES: Record<CheckoutStep, string> = {
     [CHECKOUT_STEP.details]: 'details',
     [CHECKOUT_STEP.delivery]: 'delivery',
@@ -190,8 +190,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       )
     }
   }
-  const submitError = ref<DescribedApiError | null>(null)
-  const failCheckout = (failure: { title: string, description?: string, code?: string, requestId?: string }) => {
+  const submitError = ref<CheckoutFailure | null>(null)
+  const failCheckout = (failure: { title: string, description?: string, code?: string, requestId?: string, paymentInProgress?: CheckoutFailure['paymentInProgress'] }) => {
     submitError.value = {
       title: failure.title,
       description: failure.description ?? '',
@@ -199,6 +199,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       requestId: failure.requestId,
       fieldErrors: [],
       serverFault: false,
+      paymentInProgress: failure.paymentInProgress,
     }
     trackCheckoutFailure(failure.code)
   }
@@ -207,6 +208,10 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     submitError.value = described
     trackCheckoutFailure(described.code)
   }
+
+  // An earlier order of the cart may already be paid: no order goes out
+  // before the time Django gave, from the alert's retry or the order button.
+  const { remaining: retryWait, start: startRetryWait } = useWaitCountdown()
 
   // Stock error state
   const stockError = ref<{
@@ -289,7 +294,11 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // What the shopper quotes to support: the refusal's stable code and
     // the request's id (`describeApiError` reads both).
     const { code, requestId } = describeApiError({ status: response.status, data: errorData, response }, {})
-    return { ...errorInfo, code, requestId }
+    const paymentInProgress = errorInfo.paymentInProgress
+      ? { retryAfterSeconds: retryAfterSeconds(response.headers?.get('retry-after')) }
+      : undefined
+    if (paymentInProgress) startRetryWait(paymentInProgress.retryAfterSeconds)
+    return { ...errorInfo, code, requestId, paymentInProgress }
   }
 
   /**
@@ -377,7 +386,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       })
   }
 
-  const handleRetryableError = (errorInfo: { title: string, description?: string, shouldRetry: boolean, code?: string, requestId?: string }) => {
+  const handleRetryableError = (errorInfo: { title: string, description?: string, shouldRetry: boolean, code?: string, requestId?: string, paymentInProgress?: CheckoutFailure['paymentInProgress'] }) => {
     if (errorInfo.shouldRetry) {
       // A retry reserves stock and orders again, which only a shopper still
       // on the checkout asked for.
@@ -411,6 +420,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         description: errorInfo.description,
         code: errorInfo.code,
         requestId: errorInfo.requestId,
+        paymentInProgress: errorInfo.paymentInProgress,
       })
     }
   }
@@ -699,6 +709,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     }
 
     if (isSubmitting.value) return
+    // The page says when the order can be sent again; this also stops a
+    // submit by keyboard.
+    if (retryWait.value > 0) return
     // The cart and its quote are being asked again after a change: the
     // page does not show yet what an order would be made of, so there is
     // nothing to accept (the order button waits on `quotePending`; this
@@ -1188,6 +1201,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // terms notice links them until the next submit.
     legalTextsChanged: legalTexts.changed,
     submitError,
+    // Seconds until an order refused for an earlier one's payment can be sent
+    // again; 0 when nothing waits.
+    retryWait,
     createdOrder,
     isSubmitting,
     loyaltyDiscount,

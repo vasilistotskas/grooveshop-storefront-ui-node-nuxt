@@ -8,7 +8,7 @@ const localePath = useLocalePath()
 // Links between auth pages keep the destination the shopper came with.
 const { authLink } = useAuthLinks()
 
-const { schema, loading, hasError, onSubmit } = useSignUpByPasskey({
+const { schema, loading, hasError, marketingOptOut, onSubmit } = useSignUpByPasskey({
   created: () => ({
     title: t('success.title'),
     description: t('success.description'),
@@ -45,7 +45,9 @@ const fields: AuthFormField[] = [
       }"
       @submit="onSubmit"
     >
+      <!-- The slot between the email field and the submit button. -->
       <template #validation>
+        <MarketingOptOut v-model="marketingOptOut" />
         <UAlert
           v-if="hasError"
           color="error"

@@ -150,6 +150,8 @@ watch(editingSavedAddress, markSavedAddressErrors, { flush: 'post' })
         </div>
       </div>
 
+      <MarketingOptOut v-model="formState.marketingOptOut" />
+
       <CheckoutReminderOptIn
         ref="reminder"
         :email="formState.email"
@@ -178,6 +180,13 @@ watch(editingSavedAddress, markSavedAddressErrors, { flush: 'post' })
         :mode="mode ?? 'new'"
         @select="onSelectSaved"
         @new="onUseNew"
+      />
+
+      <!-- The email field is hidden with the contact card, and the order
+           still collects its address. -->
+      <MarketingOptOut
+        v-if="isSavedMode"
+        v-model="formState.marketingOptOut"
       />
 
       <!-- The typed recipient — hidden while a saved address is picked:

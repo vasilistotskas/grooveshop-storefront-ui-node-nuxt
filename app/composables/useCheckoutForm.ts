@@ -41,6 +41,9 @@ export async function useCheckoutForm() {
     // optional, printed under the street for the courier.
     addressLine2: '',
     customerNotes: '',
+    // The buyer refuses the marketing email sent without asking first
+    // (`MarketingOptOut`); it goes with the order alone.
+    marketingOptOut: false,
     // Shipping method (Step 1 — new)
     shippingMethod: 'home_delivery' as ShippingMethodKey,
     boxnowLockerId: '' as string,

@@ -97,7 +97,7 @@ describe('OrderPayNow', () => {
     await flushPromises()
     vi.setSystemTime(new Date('2026-11-20T10:35:00Z'))
 
-    expect(readAwaitingPaymentOrder()).toBe(order.uuid)
+    expect(keptAwaitingPaymentOrder()?.uuid).toBe(order.uuid)
   })
 
   it('still sends the browser to the provider when this browser cannot keep the order', async () => {

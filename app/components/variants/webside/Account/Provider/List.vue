@@ -8,7 +8,7 @@ defineProps({
 
 const { t } = useStoreI18n('components/variants/webside/Account/Provider/List')
 const localePath = useLocalePath()
-const { providers, hasProviders, signIn: loginWithProvider } = useSocialProviders()
+const { providers, hasProviders, signIn } = useSocialProviders()
 
 const providerColor = (provider: string) => {
   switch (provider) {
@@ -49,7 +49,7 @@ const providerColor = (provider: string) => {
           size="xl"
           type="button"
           :variant="provider.id === 'google' ? 'outline' : 'solid'"
-          @click="loginWithProvider(provider)"
+          @click="signIn(provider)"
         >
           <template #leading>
             <AccountProviderIcon

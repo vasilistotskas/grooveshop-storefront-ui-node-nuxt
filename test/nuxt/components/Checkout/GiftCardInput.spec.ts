@@ -79,7 +79,7 @@ describe.each(trees(GiftCardInput, WebsideGiftCardInput))('$tree Checkout/GiftCa
       await submitCode(wrapper, ' gc-aaaa-bbbb-cccc ')
 
       expect(checks()).toEqual([
-        { url: '/api/giftcard/check', options: expect.objectContaining({ method: 'POST', body: { code: 'GC-AAAA-BBBB-CCCC' } }) },
+        { url: '/api/giftcard/check', options: expect.objectContaining({ method: 'POST', body: { code: 'GC-AAAA-BBBB-CCCC', forCart: true } }) },
       ])
       expect(wrapper.emitted('applied')).toEqual([[{ code: 'GC-AAAA-BBBB-CCCC', balance: 25 }]])
       expect((wrapper.find('input').element as HTMLInputElement).value).toBe('')

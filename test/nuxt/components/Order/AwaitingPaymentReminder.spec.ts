@@ -68,7 +68,7 @@ describe('OrderAwaitingPaymentReminder', () => {
     const wrapper = await mount()
 
     expect(wrapper.text()).toContain(texts.t('reminder.title', { id: 42 }))
-    expect(readAwaitingPaymentOrder()).toBe(UUID)
+    expect(keptAwaitingPaymentOrder()?.uuid).toBe(UUID)
   })
 
   it('drops an order past its deadline without asking Django', async () => {
@@ -89,7 +89,7 @@ describe('OrderAwaitingPaymentReminder', () => {
     await mount()
     vi.setSystemTime(new Date('2026-11-20T10:40:00Z'))
 
-    expect(readAwaitingPaymentOrder()).toBe(UUID)
+    expect(keptAwaitingPaymentOrder()?.uuid).toBe(UUID)
   })
 
   it('leaves a newer deadline, kept while its read was on its way, as it is', async () => {
@@ -105,7 +105,7 @@ describe('OrderAwaitingPaymentReminder', () => {
     await mount()
     vi.setSystemTime(new Date('2026-11-20T10:40:00Z'))
 
-    expect(readAwaitingPaymentOrder()).toBe(UUID)
+    expect(keptAwaitingPaymentOrder()?.uuid).toBe(UUID)
   })
 
   it.each([
@@ -132,7 +132,7 @@ describe('OrderAwaitingPaymentReminder', () => {
     const wrapper = await mount()
 
     expect(wrapper.text()).toBe('')
-    expect(readAwaitingPaymentOrder()).toBe(UUID)
+    expect(keptAwaitingPaymentOrder()?.uuid).toBe(UUID)
   })
 
   it('keeps the order for the next page when the read fails', async () => {
@@ -142,6 +142,6 @@ describe('OrderAwaitingPaymentReminder', () => {
     const wrapper = await mount()
 
     expect(wrapper.text()).toBe('')
-    expect(readAwaitingPaymentOrder()).toBe(UUID)
+    expect(keptAwaitingPaymentOrder()?.uuid).toBe(UUID)
   })
 })

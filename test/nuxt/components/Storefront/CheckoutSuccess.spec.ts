@@ -638,7 +638,7 @@ describe.each([
       await mount()
       await flushPromises()
 
-      expect(readAwaitingPaymentOrder()).toBeNull()
+      expect(keptAwaitingPaymentOrder()).toBeNull()
     })
 
     it('offers it on the order\'s own link (the payment-failed email\'s)', async () => {

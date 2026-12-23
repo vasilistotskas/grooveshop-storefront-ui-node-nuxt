@@ -16,7 +16,8 @@ import { trees } from '~~/test/helpers/trees'
  * for a provider without credentials or one that offers only allauth's
  * redirect flow (GitHub, Discord), which Django serves no browser for.
  * Each button runs the storefront's own OAuth route. Mocked at
- * `useAllAuthAuthentication`.
+ * `useAllAuthAuthentication`. The refusal of marketing email a button keeps
+ * is in `useMarketingOptOut.spec.ts`.
  */
 const { providerRedirect } = vi.hoisted(() => ({
   providerRedirect: vi.fn((_provider: unknown) => {}),

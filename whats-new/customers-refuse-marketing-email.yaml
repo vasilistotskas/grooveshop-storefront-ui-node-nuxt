@@ -1,0 +1,12 @@
+kind: new
+area: marketing
+audience: staff
+feature: null
+requires:
+  - grooveshop-django-api#1218
+el:
+  title: Ο πελάτης μπορεί να αρνηθεί τα email marketing που δεν ζήτησε
+  body: Κάτω από το email, στην Ολοκλήρωση αγοράς και στην εγγραφή, ένα κουτί σταματά τις υπενθυμίσεις κριτικής και ολοκλήρωσης αγοράς και το «Μας λείπετε». Στην αγορά μετρά μόλις γίνει η παραγγελία. Ό,τι ζήτησε χωριστά (newsletter, υπενθύμιση) μένει. Στη σελίδα του βλέπετε τι αρνήθηκε.
+en:
+  title: Customers can refuse the marketing emails they did not ask for
+  body: A box under their email, at Checkout and at sign-up, stops the review reminder, the checkout reminder and the "We miss you" email. At Checkout it counts once the order is placed. A newsletter or a reminder asked for separately goes on. The customer's page shows what they refused.

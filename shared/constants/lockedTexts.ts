@@ -106,6 +106,14 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Consent wording',
   },
   {
+    // How a shopper refuses the marketing email a store may send without
+    // asking (Law 3471/2006 art. 11(3)): the law wants it said clearly where
+    // the address is collected.
+    namespace: component('MarketingOptOut'),
+    key: ANY_KEY,
+    reason: 'Marketing refusal wording',
+  },
+  {
     namespace: component('Account/Provider/List'),
     key: /^terms\./,
     reason: 'Consent wording',

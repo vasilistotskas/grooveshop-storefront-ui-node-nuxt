@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
@@ -9,7 +9,10 @@ import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
 import { makeContentPage } from '~~/test/fixtures/contentPage'
 import { makeCartQuote, makeCheckoutQuote } from '~~/test/fixtures/checkoutQuote'
+import { makeOrder } from '~~/test/fixtures/order'
 import { makePayWay } from '~~/test/fixtures/payWay'
+import submitErrorSource from '~/components/Checkout/SubmitError.vue?raw'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 import { setTenant } from '~~/test/helpers/tenant'
 
 /**
@@ -70,6 +73,7 @@ mockNuxtImport('useCheckoutQuote', () => () => ({
   quotedFor: computed(() => null),
   pending: computed(() => false),
   refusal: computed(() => null),
+  refusalCode: computed(() => null),
   current: () => Promise.resolve({ quote: QUOTE, error: null }),
   refresh: () => Promise.resolve(),
 }))
@@ -141,15 +145,17 @@ const NextStep = (name: string) => defineComponent({
   },
 })
 const Quiet = (name: string) => defineComponent({ name, setup: () => () => h('div') })
-const QUIET = ['CheckoutItems', 'CheckoutCouponInput', 'CheckoutGiftCardInput', 'CheckoutPointsEarned', 'CheckoutGuestLoyaltyCTA', 'CheckoutPointsPanel', 'LoyaltyRedemption', 'CheckoutOnlinePaymentView', 'CheckoutLegalFooter', 'CheckoutSidebar']
+const QUIET = ['CheckoutItems', 'CheckoutCouponInput', 'CheckoutGiftCardInput', 'CheckoutPointsEarned', 'CheckoutGuestLoyaltyCTA', 'CheckoutPointsPanel', 'LoyaltyRedemption', 'CheckoutOnlinePaymentView', 'CheckoutLegalFooter']
+/** The sidebar, reduced to webside's order button, which it holds in a slot. */
+const Sidebar = defineComponent({ name: 'CheckoutSidebar', setup: (_props, { slots }) => () => h('div', slots.button?.()) })
 
 /**
  * Django refused the order: ofetch rejects with a FetchError whose `data` is
  * the body and whose response carries the request id (the checkout reads
  * the refusal from it).
  */
-const refused = (body: Record<string, unknown>, status = 400, requestId = 'req-checkout-42') => () => {
-  const response = { ok: false, status, _data: body, headers: new Headers({ 'x-request-id': requestId }) }
+const refused = (body: Record<string, unknown>, status = 400, headers: Record<string, string> = {}) => () => {
+  const response = { ok: false, status, _data: body, headers: new Headers({ 'x-request-id': 'req-checkout-42', ...headers }) }
   throw Object.assign(new Error(`${status}`), { status, response, data: body })
 }
 
@@ -166,6 +172,10 @@ const legalPages = {
   '/api/content-pages/privacy': () => ({ page: makeContentPage({ id: 2, slug: 'privacy', contentHashes: { el: PRIVACY_VERSION } }) }),
 }
 
+/** The order this browser placed before, which still waits to be paid. */
+const EARLIER = '0b8e4c6a-5f0d-4a39-9d58-3f2b1c7a9e10'
+const EARLIER_ORDER = makeOrder({ uuid: EARLIER, user: null, isOnlinePayment: true, paymentStatus: 'PENDING', paymentHoldExpiresAt: new Date(Date.now() + 30 * 60_000).toISOString() })
+
 describe.each([
   ['default', Checkout, ''],
   ['webside', WebsideCheckout, 'Webside'],
@@ -177,14 +187,15 @@ describe.each([
     window.sessionStorage.clear()
   })
 
-  async function placeOrder(body: Record<string, unknown>, status = 400): Promise<VueWrapper> {
-    api.routes({ '/api/orders': refused(body, status), ...legalPages })
+  async function placeOrder(body: Record<string, unknown>, status = 400, headers: Record<string, string> = {}): Promise<VueWrapper> {
+    api.routes({ '/api/orders': refused(body, status, headers), [`/api/orders/uuid/${EARLIER}`]: () => EARLIER_ORDER, ...legalPages })
     const wrapper = await mountSuspended(Page, {
       route: false,
       global: {
         stubs: {
           // The webside tree has its own copy of each part, named with a prefix.
           ...Object.fromEntries(QUIET.flatMap(name => [[name, Quiet(name)], [`${prefix}${name}`, Quiet(name)]])),
+          [`${prefix}CheckoutSidebar`]: Sidebar,
           [`${prefix}CheckoutStepPersonalInfo`]: NextStep('CheckoutStepPersonalInfo'),
           [`${prefix}CheckoutStepShipping`]: NextStep('CheckoutStepShipping'),
           [`${prefix}CheckoutStepPayment`]: PaymentStep,
@@ -238,6 +249,113 @@ describe.each([
     const alert = wrapper.get('[role="alert"]')
     expect(alert.text()).toContain(t('form.submit.error.total_changed'))
     expect(alert.text()).toContain(t('form.submit.error.total_changed_description', { total: useNuxtApp().$i18n.n(71.4, 'currency') }))
+  })
+
+  describe('for an earlier order of the cart that may already be paid', () => {
+    const PAYMENT_IN_PROGRESS = {
+      detail: 'Από το Django.',
+      error: { type: 'invalid_order_data' },
+      code: 'payment_in_progress',
+    }
+    const texts = componentTexts(submitErrorSource, 'SubmitError.vue')
+    const buttons = (wrapper: VueWrapper) => wrapper.findAll('button, a')
+    const retry = (wrapper: VueWrapper) => buttons(wrapper).find(button => button.text().startsWith(texts.t('retry')))!
+    const earlier = (wrapper: VueWrapper) => buttons(wrapper).find(button => button.text() === texts.t('earlier_order'))
+    const orderButton = (wrapper: VueWrapper) => wrapper.get(`[data-testid="${prefix ? 'checkout-sidebar-cta' : 'checkout-cta'}"]`)
+    const announced = (wrapper: VueWrapper) => wrapper.get('[data-testid="checkout-retry-status"]').text()
+    const orderWait = (wrapper: VueWrapper) => wrapper.find('[data-testid="checkout-cta-wait"]')
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+      window.localStorage.clear()
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('says so in its own words, links the order and sends it again only once the time Django gave has passed', async () => {
+      rememberAwaitingPaymentOrder(EARLIER, EARLIER_ORDER.paymentHoldExpiresAt!)
+      const wrapper = await placeOrder(PAYMENT_IN_PROGRESS, 409, { 'retry-after': '7' })
+
+      expect(wrapper.get('[role="alert"]').text()).toContain(t('form.submit.error.payment_in_progress'))
+      expect(wrapper.get('[role="alert"]').text()).toContain(t('form.submit.error.payment_in_progress_description'))
+      expect(earlier(wrapper)!.attributes('href')).toBe(`/checkout/success/${EARLIER}`)
+
+      await vi.advanceTimersByTimeAsync(6_999)
+      expect(retry(wrapper).attributes('aria-disabled')).toBe('true')
+      await retry(wrapper).trigger('click')
+      await flushPromises()
+      expect(api.callsTo('/api/orders')).toHaveLength(1)
+
+      await vi.advanceTimersByTimeAsync(1)
+      expect(retry(wrapper).attributes('aria-disabled')).toBe('false')
+      await retry(wrapper).trigger('click')
+      await flushPromises()
+      const [first, second] = api.callsTo('/api/orders')
+      expect(second!.options.body).toEqual(first!.options.body)
+      // Refused again: the wait starts over.
+      expect(retry(wrapper).attributes('aria-disabled')).toBe('true')
+    })
+
+    it('counts the wait down on the retry button, and tells a screen reader when it starts and ends, not every second', async () => {
+      const wrapper = await placeOrder(PAYMENT_IN_PROGRESS, 409, { 'retry-after': '7' })
+      expect(retry(wrapper).text()).toBe(texts.t('retry_in', { time: '0:07' }))
+      expect(announced(wrapper)).toBe(texts.t('opens_in', { seconds: 7 }))
+
+      await vi.advanceTimersByTimeAsync(2_000)
+      expect(retry(wrapper).text()).toBe(texts.t('retry_in', { time: '0:05' }))
+      expect(announced(wrapper)).toBe(texts.t('opens_in', { seconds: 7 }))
+
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(retry(wrapper).text()).toBe(texts.t('retry'))
+      expect(announced(wrapper)).toBe(texts.t('open'))
+    })
+
+    it('holds the order button for the same time, says until when, and refuses a submit that goes round it', async () => {
+      const wrapper = await placeOrder(PAYMENT_IN_PROGRESS, 409, { 'retry-after': '7' })
+
+      expect(orderButton(wrapper).attributes('disabled')).toBeDefined()
+      expect(orderWait(wrapper).text()).toBe(t('form.submit.error.payment_in_progress_wait', { time: '0:07' }))
+      expect(orderButton(wrapper).attributes('aria-describedby')).toBe(orderWait(wrapper).attributes('id'))
+      await wrapper.get('[data-testid="place-order"]').trigger('click')
+      await flushPromises()
+      expect(api.callsTo('/api/orders')).toHaveLength(1)
+
+      await vi.advanceTimersByTimeAsync(7_000)
+      expect(orderButton(wrapper).attributes('disabled')).toBeUndefined()
+      expect(orderWait(wrapper).exists()).toBe(false)
+    })
+
+    it('waits the shortest time when the answer does not say how long', async () => {
+      const wrapper = await placeOrder(PAYMENT_IN_PROGRESS, 409)
+
+      expect(retry(wrapper).text()).toBe(texts.t('retry_in', { time: '0:05' }))
+    })
+
+    it('links no order when this browser placed none', async () => {
+      const wrapper = await placeOrder(PAYMENT_IN_PROGRESS, 409, { 'retry-after': '7' })
+
+      expect(retry(wrapper)).toBeDefined()
+      expect(earlier(wrapper)).toBeUndefined()
+    })
+
+    it('offers no retry for another refusal', async () => {
+      const wrapper = await placeOrder({ detail: 'Από το Django.', code: 'product_unavailable' })
+
+      expect(retry(wrapper)).toBeUndefined()
+    })
+
+    it('drops the wait when the shopper leaves the page', async () => {
+      const started = vi.spyOn(globalThis, 'setInterval')
+      const cleared = vi.spyOn(globalThis, 'clearInterval')
+      const wrapper = await placeOrder(PAYMENT_IN_PROGRESS, 409, { 'retry-after': '7' })
+      const wait = started.mock.results[started.mock.calls.findIndex(([, ms]) => ms === 1_000)]!.value
+      expect(cleared).not.toHaveBeenCalledWith(wait)
+
+      wrapper.unmount()
+
+      expect(cleared).toHaveBeenCalledWith(wait)
+    })
   })
 
   it('reports add_shipping_info on leaving delivery, add_payment_info on submit, and checkout_error on refusal', async () => {

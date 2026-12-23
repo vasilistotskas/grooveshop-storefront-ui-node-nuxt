@@ -94,6 +94,7 @@ export const zAllAuthRequestPassword = z.object({
 
 export const zAllAuthBaseSignup = z.object({
   email: zAllAuthEmail,
+  marketing_opt_out: z.boolean().optional(),
 })
 
 export const zAllAuthProviderSignup = zAllAuthBaseSignup

@@ -114,6 +114,8 @@ mockNuxtImport('useCheckoutSubmit', () => (options: { onOrderCreated: (order: Or
     retryQuote: vi.fn(),
     createdOrder: ref(state.orderCreated ? { id: 7 } : null),
     isSubmitting: ref(state.submitting),
+    submitError: ref(null),
+    retryWait: ref(0),
     loyaltyDiscount: ref(state.redemption),
     giftCards: ref([]),
     stockError: ref(null),

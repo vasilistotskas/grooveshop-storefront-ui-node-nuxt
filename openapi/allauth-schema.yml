@@ -3748,6 +3748,8 @@ components:
       properties:
         email:
           $ref: '#/components/schemas/Email'
+        marketing_opt_out:
+          type: boolean
       required:
       - email
     Signup:

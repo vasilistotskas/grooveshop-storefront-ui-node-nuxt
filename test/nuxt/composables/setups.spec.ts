@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { injectHead } from '#imports'
 import { getAllCookieIdsString } from '#cookie-control/methods'
 import { COOKIE_ID_SEPARATOR } from '#cookie-control/types'
 import { setConsent } from '~~/test/helpers/consent'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { dropKeptRefusal, keepRefusalEarlier, keptRefusal } from '~~/test/helpers/marketingOptOut'
 import { asProxiedError, makeAllAuthConfig, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
 
 /**
@@ -137,6 +139,80 @@ describe('setupSocialLogin', () => {
     expect(toastAdd).toHaveBeenCalledTimes(1)
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'error' }))
     expect(navigateToMock).not.toHaveBeenCalled()
+  })
+
+  // The prompt opens over the sign-up page too, and its answer may make the
+  // account: the request must carry a refusal ticked there.
+  describe('the refusal of marketing email', () => {
+    /** The kept refusal at each request for the account. */
+    let sent: (string | undefined)[]
+    let signupForm: VueWrapper
+
+    beforeEach(async () => {
+      clearNuxtState(MARKETING_OPT_OUT_STATE)
+      await dropKeptRefusal()
+      sent = []
+      providerToken.mockImplementation(async () => {
+        sent.push(keptRefusal())
+      })
+    })
+    afterEach(dropKeptRefusal)
+
+    /** A sign-up form, whose box starts as `useMarketingOptOut` says; `tick` clicks it. */
+    async function openSignupForm({ tick = false } = {}): Promise<boolean> {
+      let shown = false
+      const wrapper = await mountSuspended(defineComponent({
+        setup() {
+          const { marketingOptOut } = useMarketingOptOut()
+          shown = marketingOptOut.value
+          if (tick) marketingOptOut.value = !shown
+          return () => h('form')
+        },
+      }), { route: false })
+      signupForm = wrapper
+      return shown
+    }
+
+    it('goes with the request when it was ticked on a sign-up form', async () => {
+      await openSignupForm({ tick: true })
+
+      await answerPrompt()
+
+      expect(sent).toEqual(['refused'])
+    })
+
+    it('is not sent for a visitor who left the box unticked, or never saw it', async () => {
+      await answerPrompt()
+      await openSignupForm()
+      await answerPrompt()
+
+      expect(sent).toEqual([undefined, undefined])
+    })
+
+    it('goes with the request when an earlier visit kept it', async () => {
+      await keepRefusalEarlier()
+
+      await answerPrompt()
+
+      expect(sent).toEqual(['refused'])
+    })
+
+    it('is gone for the next person once the first one signed in and out', async () => {
+      await openSignupForm({ tick: true })
+      await answerPrompt()
+
+      // The sign-in leaves the form and its answer drops the cookie; the
+      // sign-out drops the state. An initialiser One Tap left registered
+      // would fill the state again, from a cookie ref that may be stale.
+      signupForm.unmount()
+      await dropKeptRefusal()
+      clearNuxtState(MARKETING_OPT_OUT_STATE)
+      expect(useState(MARKETING_OPT_OUT_STATE).value).toBeUndefined()
+      await answerPrompt()
+
+      expect(sent).toEqual(['refused', undefined])
+      expect(await openSignupForm()).toBe(false)
+    })
   })
 })
 

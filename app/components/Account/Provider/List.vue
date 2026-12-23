@@ -18,7 +18,7 @@ defineProps({
 
 const { t } = useStoreI18n('components/Account/Provider/List')
 const localePath = useLocalePath()
-const { providers, hasProviders, signIn: loginWithProvider } = useSocialProviders()
+const { providers, hasProviders, signIn } = useSocialProviders()
 </script>
 
 <template>
@@ -46,7 +46,7 @@ const { providers, hasProviders, signIn: loginWithProvider } = useSocialProvider
           variant="outline"
           block
           type="button"
-          @click="loginWithProvider(provider)"
+          @click="signIn(provider)"
         >
           <template #leading>
             <AccountProviderIcon
