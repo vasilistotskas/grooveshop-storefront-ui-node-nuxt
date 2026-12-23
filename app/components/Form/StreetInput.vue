@@ -179,7 +179,7 @@ watch(asksForNumber, (asks) => {
     <UFormField
       v-if="asking && holdsDigit && !withoutNumber"
       :label="t('number')"
-      :help="t('number_help')"
+      :help="answered ? t('number_help') : undefined"
     >
       <UInput
         :model-value="answer"
