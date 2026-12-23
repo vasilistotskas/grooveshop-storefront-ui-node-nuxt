@@ -154,7 +154,8 @@ const pixels = (length: string | null): number | undefined =>
  * dimension not given is the iframe's default (300 by 150). The author's own
  * `width` and `height` declarations win over the attributes, as they do on an
  * iframe, and are taken out of the style kept, or they would undo the
- * narrowing.
+ * narrowing. A percentage `height` declaration stays as written: it fills a
+ * box the author sized around the player (Vimeo's responsive embed code).
  */
 function embedBox(frame: PurifiedElement): string[] {
   const authored: Partial<Record<'width' | 'height', string>> = {}
@@ -163,7 +164,7 @@ function embedBox(frame: PurifiedElement): string[] {
     const colon = declaration.indexOf(':')
     const property = declaration.slice(0, colon).trim().toLowerCase()
     const length = embedLength(declaration.slice(colon + 1))
-    if (length && (property === 'width' || property === 'height')) authored[property] = length
+    if (length && (property === 'width' || (property === 'height' && !length.endsWith('%')))) authored[property] = length
     else kept.push(declaration)
   }
   const width = authored.width ?? embedLength(frame.getAttribute('width'))
@@ -663,7 +664,10 @@ function drawnBody(html: string): PurifiedElement {
       // Belt and braces: ``srcdoc`` is not in the default allow-list and
       // is not added above, but forbidding it explicitly means a future
       // widening of ADD_ATTR cannot quietly let it back in.
-      FORBID_ATTR: ['srcdoc'],
+      // ``data-embed-src`` is what makes a facade play
+      // (``embed-facade.client.ts``), so only ``replaceEmbeds`` may set
+      // it: an authored one would skip its check.
+      FORBID_ATTR: ['srcdoc', 'data-embed-src'],
       RETURN_DOM: true,
     }) as PurifiedElement
   }

@@ -591,6 +591,8 @@ describe('sanitizeRichHtml: embed facades', () => {
     ['a percentage height', 'width="560" height="100%"', ['--embed-w: 560px', '--embed-ratio: 560 / 150']],
     ['sizes in the style, over the attributes', 'width="560" height="315" style="width: 800px; HEIGHT: 450px; margin: 0"', ['--embed-w: 800px', '--embed-ratio: 800 / 450', 'margin: 0']],
     ['a size in another unit, left as written', 'style="width: 40em"', ['--embed-ratio: 300 / 150', 'width: 40em']],
+    // Vimeo's responsive embed code: the frame fills a box padded to the video's proportion.
+    ['a percentage height in the style, left as written', 'style="position:absolute;top:0;left:0;width:100%;height:100%"', ['--embed-w: 100%', '--embed-h: 150px', 'position:absolute', 'top:0', 'left:0', 'height:100%']],
   ])('sizes the facade from %s', (_, attributes, declarations) => {
     const style = render(`<iframe src="https://player.vimeo.com/video/76979871" ${attributes}></iframe>`)
       .querySelector('button')?.getAttribute('style')
@@ -763,6 +765,17 @@ describe('sanitizeRichHtml: a YouTube video that may not play in the page', () =
     const root = render(VIDEO, { videoTexts: { ...VIDEO_TEXTS, editor: { madeForKids: 'παιδικό', unknown: 'άγνωστο' } } })
 
     expect(root.querySelector('.embed-note')).toBeNull()
+  })
+})
+
+describe('sanitizeRichHtml: a facade written by hand', () => {
+  // The press plays any facade that carries `data-embed-src`, so only the
+  // sanitiser may set it: an authored one would skip the Made For Kids check.
+  it('keeps no address to play', () => {
+    const html = sanitizeRichHtml('<button class="embed-facade" data-embed-src="https://www.youtube-nocookie.com/embed/eIiZ-JHL5aw?autoplay=1">x</button>', OPTIONS)
+
+    expect(html).toContain('embed-facade')
+    expect(html).not.toContain('data-embed-src')
   })
 })
 
