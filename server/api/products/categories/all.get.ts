@@ -1,6 +1,7 @@
 import { useRuntimeConfig } from 'nuxt/server'
 
 export default defineCachedRoute(async (event) => {
+  requireStoreFeature(event, 'catalogue')
   const config = useRuntimeConfig()
 
   try {
