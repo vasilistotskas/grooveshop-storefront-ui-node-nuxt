@@ -55,6 +55,7 @@ const state = reactive<Partial<Schema>>({
   password: undefined,
   password2: undefined,
 })
+useKeepTypedBeforeHydration(state)
 
 const onSubmit = (event: { data: Schema }) => signup(event.data)
 </script>

@@ -44,6 +44,8 @@ export function useLogin() {
     password: undefined,
   })
 
+  useKeepTypedBeforeHydration(state)
+
   const performLogin = async (email: string, password: string) => {
     isSubmitting.value = true
     address.value = email

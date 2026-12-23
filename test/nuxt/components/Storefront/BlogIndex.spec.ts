@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import YAML from 'yaml'
 import BlogIndex from '~/components/Storefront/BlogIndex.vue'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * The blog index: breadcrumb, heading and lead, a search that lives in
@@ -34,6 +35,16 @@ const mountPage = async () => {
 }
 
 describe('Storefront/BlogIndex', () => {
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const push = vi.spyOn(useRouter(), 'push').mockResolvedValue(undefined)
+    const values = { term: 'typed early' }
+
+    expect(await fillBeforeHydration(BlogIndex, values)).toEqual(values)
+    // The search sent is the one typed.
+    expect(push).toHaveBeenCalledExactlyOnceWith('/blog?search=typed+early')
+  })
+
   it('has Home › Blog above a visible h1 and its lead, then the list', async () => {
     const wrapper = await mountPage()
 

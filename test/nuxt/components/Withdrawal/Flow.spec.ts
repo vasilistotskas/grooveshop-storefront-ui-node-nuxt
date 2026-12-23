@@ -5,6 +5,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import WithdrawalFlow from '~/components/Withdrawal/Flow.vue'
 import flowSource from '~/components/Withdrawal/Flow.vue?raw'
 import identifySource from '~/components/Withdrawal/Identify.vue?raw'
+import WithdrawalIdentify from '~/components/Withdrawal/Identify.vue'
 import linesSource from '~/components/Withdrawal/Lines.vue?raw'
 import confirmSource from '~/components/Withdrawal/Confirm.vue?raw'
 import statementSource from '~/components/Withdrawal/Statement.vue?raw'
@@ -12,6 +13,7 @@ import { componentTexts } from '~~/test/helpers/componentTexts'
 import { failWith } from '~~/test/helpers/api'
 import { makeWithdrawal, makeWithdrawalEligibility } from '~~/test/fixtures/withdrawal'
 import { setTenantFeatures } from '~~/test/helpers/tenant'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * The withdrawal function as a shopper meets it, in every design: name the
@@ -72,6 +74,13 @@ async function confirm(wrapper: VueWrapper) {
 }
 
 describe('WithdrawalFlow', () => {
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { orderNumber: '1042', email: 'early@example.com' }
+
+    expect(await fillBeforeHydration(WithdrawalIdentify, values)).toEqual(values)
+  })
+
   it('takes a guest from the order to the recorded statement, with no reason asked', async () => {
     const wrapper = await mountGuest()
 

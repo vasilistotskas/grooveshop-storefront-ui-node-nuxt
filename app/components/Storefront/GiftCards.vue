@@ -22,6 +22,7 @@ const formState = reactive({
   message: '',
   deliverDate: '',
 })
+useKeepTypedBeforeHydration(formState)
 
 const {
   minAmount,

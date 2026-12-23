@@ -17,13 +17,54 @@ export function appInNuxt(render: () => VNode) {
 }
 
 /**
+ * What a visitor types into for the field `name`: the field itself, or, for
+ * a pin or a number input, whose named field is hidden, its boxes or its
+ * spin button.
+ */
+function typedInto(container: Element, name: string): Array<HTMLInputElement | HTMLTextAreaElement> {
+  const named = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(`input[name="${name}"]:not([type="hidden"]), textarea[name="${name}"]`)
+  if (!named) throw new Error(`no text field "${name}"`)
+  if (named.getAttribute('aria-hidden') !== 'true') return [named]
+  const beside = [...named.parentElement!.children].filter((child): child is HTMLInputElement => child.tagName === 'INPUT' && child !== named)
+  if (!beside.length) throw new Error(`nothing to type into beside the hidden field "${name}"`)
+  return beside
+}
+
+/**
+ * The server's render of `render`. It runs in this Nuxt app and
+ * `renderToString` stops no component's scope, so what its components
+ * registered stays: `release` gives that back, or the next test's component
+ * would read their data and their `useState` defaults.
+ */
+async function renderAsTheServer(render: () => VNode) {
+  const nuxtApp = useNuxtApp()
+  const defaults = new Map(Object.entries(nuxtApp._state).map(([key, inits]) => [key, new Set(inits?.keys())]))
+  const readers = new Map(Object.entries(nuxtApp._asyncData).map(([key, data]) => [key, data?._deps ?? 0]))
+  const html = await renderToString(appInNuxt(render))
+  const release = () => {
+    for (const [key, inits] of Object.entries(nuxtApp._state)) {
+      if (!inits) continue
+      for (const scope of [...inits.keys()]) if (!defaults.get(key)?.has(scope)) inits.delete(scope)
+      if (!inits.size) Reflect.deleteProperty(nuxtApp._state, key)
+    }
+    for (const [key, data] of Object.entries(nuxtApp._asyncData)) {
+      if (!data) continue
+      data._deps = readers.get(key) ?? 0
+      if (!data._deps) data._off()
+    }
+  }
+  return { html, release }
+}
+
+/**
  * Draws `C` as the server does and leaves it there, live HTML that a visitor
  * can reach before any of its scripts have run. `takeOver` lets Vue hydrate
  * it, `submit` sends its form and `remove` takes it off the page.
  */
-export async function drawnByTheServer(C: Component) {
+export async function drawnByTheServer(C: Component, props: Record<string, unknown> = {}) {
+  const server = await renderAsTheServer(() => h(C, props))
   const container = document.createElement('div')
-  container.innerHTML = await renderToString(appInNuxt(() => h(C)))
+  container.innerHTML = server.html
   document.body.append(container)
   let app: ReturnType<typeof appInNuxt> | undefined
   const settle = async () => {
@@ -39,7 +80,7 @@ export async function drawnByTheServer(C: Component) {
       return found
     },
     async takeOver() {
-      app = appInNuxt(() => h(C))
+      app = appInNuxt(() => h(C, props))
       app.mount(container)
       await settle()
     },
@@ -50,6 +91,7 @@ export async function drawnByTheServer(C: Component) {
     remove() {
       app?.unmount()
       container.remove()
+      server.release()
     },
   }
 }
@@ -57,15 +99,21 @@ export async function drawnByTheServer(C: Component) {
 /**
  * Puts `values` (by field name) in the server's live HTML of `C` as a visitor
  * or their browser would, lets Vue take it over, submits the form and answers
- * what those fields held. A text area shows what was typed even where the form
- * never learned of it: only what is sent tells.
+ * what those fields held. A pin's value is typed one character per box. A text
+ * area shows what was typed even where the form never learned of it: only what
+ * is sent tells.
  */
-export async function fillBeforeHydration(C: Component, values: Record<string, string>): Promise<Record<string, string>> {
-  const page = await drawnByTheServer(C)
-  for (const [name, value] of Object.entries(values)) page.field(name).value = value
+export async function fillBeforeHydration(C: Component, values: Record<string, string>, props: Record<string, unknown> = {}): Promise<Record<string, string>> {
+  const page = await drawnByTheServer(C, props)
+  for (const [name, value] of Object.entries(values)) {
+    const fields = typedInto(page.container, name)
+    fields.forEach((field, index) => {
+      field.value = fields.length === 1 ? value : value[index] ?? ''
+    })
+  }
   await page.takeOver()
-  const held = Object.fromEntries(Object.keys(values).map(name => [name, page.field(name).value]))
-  await page.submit()
+  const held = Object.fromEntries(Object.keys(values).map(name => [name, typedInto(page.container, name).map(field => field.value).join('')]))
+  if (page.container.querySelector('form')) await page.submit()
   page.remove()
   return held
 }

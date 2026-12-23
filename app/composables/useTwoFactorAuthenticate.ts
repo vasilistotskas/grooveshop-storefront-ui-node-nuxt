@@ -40,6 +40,9 @@ export function useTwoFactorAuthenticate(options: {
     options.recoveryInOneField && isRecovery.value ? recoveryCode.value.trim() : code.value.join(''),
   )
 
+  // The recovery code's text field and the pin boxes are both named `code`.
+  useKeepTypedBeforeHydration(reactive({ code: options.recoveryInOneField && isRecovery.value ? recoveryCode : code }))
+
   const schema = computed(() => z.object({
     code: z.string()
       .min(1, t('validation.required'))

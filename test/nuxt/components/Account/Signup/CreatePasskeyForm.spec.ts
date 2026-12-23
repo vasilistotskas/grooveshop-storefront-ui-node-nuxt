@@ -6,6 +6,7 @@ import CreatePasskeyForm from '~/components/Account/Signup/CreatePasskeyForm.vue
 import WebsideCreatePasskeyForm from '~/components/variants/webside/Account/Signup/CreatePasskeyForm.vue'
 import { trees } from '~~/test/helpers/trees'
 import { setTenant } from '~~/test/helpers/tenant'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * The second step of a passkey sign-up: create the credential for the
@@ -55,6 +56,13 @@ async function submit(wrapper: VueWrapper, name: string) {
 
 describe.each(trees(CreatePasskeyForm, WebsideCreatePasskeyForm))('$tree Account/Signup/CreatePasskeyForm', ({ C }) => {
   const mountForm = () => mountSuspended(C, { route: '/account/signup/passkey/create' })
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { name: 'My laptop' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('creates the passkey for allauth\'s challenge under the name given', async () => {
     const wrapper = await mountForm()

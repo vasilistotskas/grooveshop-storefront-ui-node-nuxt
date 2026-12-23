@@ -8,6 +8,7 @@ import { trees } from '~~/test/helpers/trees'
 import { asProxiedError, makeBadResponse, makePendingFlowResponse, makeSessionResponse } from '~~/test/fixtures/allauth'
 import type { AllAuthFlow } from '~~/shared/openapi-allauth/types.gen'
 import { setTenant } from '~~/test/helpers/tenant'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * The second-factor code step of sign-in (TOTP or a recovery code). It
@@ -50,6 +51,13 @@ async function enterRecoveryCode(wrapper: VueWrapper, code: string) {
 describe.each(trees(AuthenticateCode, WebsideAuthenticateCode))('$tree Account/2Fa/AuthenticateCode', ({ tree, C }) => {
   const mountCode = (authenticatorType = 'totp') =>
     mountSuspended(C, { props: { authenticatorType }, route: '/account/2fa/authenticate/totp' })
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { code: '1234' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('signs in as soon as the sixth digit is entered', async () => {
     const wrapper = await mountCode()

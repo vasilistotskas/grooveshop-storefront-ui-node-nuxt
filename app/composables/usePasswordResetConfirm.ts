@@ -40,6 +40,7 @@ export async function usePasswordResetConfirm(options: {
 
   const newPassword1 = ref('')
   const newPassword2 = ref('')
+  useKeepTypedBeforeHydration(reactive({ newPassword1, newPassword2 }))
 
   const schema = z.object({
     newPassword1: z.string()

@@ -31,11 +31,14 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     icon: 'i-heroicons-check-circle',
   })
 }
+
+useKeepTypedInAuthForm(useTemplateRef('authForm'), ['email'])
 </script>
 
 <template>
   <div>
     <UAuthForm
+      ref="authForm"
       :schema="schema"
       :fields="fields"
       :loading="loading"

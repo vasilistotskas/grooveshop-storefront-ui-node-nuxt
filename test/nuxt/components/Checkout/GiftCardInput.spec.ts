@@ -7,6 +7,7 @@ import WebsideGiftCardInput from '~/components/variants/webside/Checkout/GiftCar
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { failWith } from '~~/test/helpers/api'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * The gift-card field at checkout. A code is checked with Django (`POST
@@ -71,6 +72,13 @@ describe.each(trees(GiftCardInput, WebsideGiftCardInput))('$tree Checkout/GiftCa
   }
 
   const checks = () => api.callsTo('/api/giftcard/check')
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { code: 'GIFT-123456' }
+
+    expect(await fillBeforeHydration(C, values, { appliedCards: [] })).toEqual(values)
+  })
 
   describe('adding a card', () => {
     it('checks the code upper-cased and hands the card to the page with its balance', async () => {

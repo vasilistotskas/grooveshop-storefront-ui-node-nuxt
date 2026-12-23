@@ -6,6 +6,7 @@ useHead({ title: () => t('title') })
 await useAuthEventGuard(AuthChangeEvent.REAUTHENTICATION_REQUIRED)
 
 const code = ref<string[]>([])
+useKeepTypedBeforeHydration(reactive({ code }))
 
 const { submitting, submit } = useCodeReauthentication(() => ({
   title: t('success'),
@@ -33,6 +34,7 @@ async function onSubmit() {
       >
         <UPinInput
           v-model="code"
+          name="code"
           :length="6"
           type="text"
           otp

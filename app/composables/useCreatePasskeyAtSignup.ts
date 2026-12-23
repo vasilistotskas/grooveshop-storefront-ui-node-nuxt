@@ -39,6 +39,8 @@ export function useCreatePasskeyAtSignup(options: {
 
   type Schema = z.output<typeof schema>
 
+  useKeepTypedBeforeHydration(reactive({ name: deviceName }))
+
   async function onSubmit(event: FormSubmitEvent<Schema>): Promise<void> {
     if (isSubmitting.value) return
     isSubmitting.value = true

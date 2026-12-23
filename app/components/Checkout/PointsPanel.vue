@@ -84,6 +84,7 @@ const schema = computed(() => z.object({
 }))
 
 const state = reactive({ points: undefined as number | undefined })
+useKeepTypedBeforeHydration(state)
 
 const redeem = (event: FormSubmitEvent<z.output<typeof schema.value>>) => {
   const points = event.data.points

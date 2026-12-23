@@ -11,6 +11,7 @@ import { trees } from '~~/test/helpers/trees'
 import type { AllAuthProvider } from '~~/shared/openapi-allauth/types.gen'
 import { asProxiedError, makeAllAuthConfig, makeBadResponse, makePendingFlowResponse, makeSessionResponse, makeSocialProvider } from '~~/test/fixtures/allauth'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * The email + password sign-in. Mocked at `useAllAuthAuthentication`
@@ -71,6 +72,13 @@ describe.each(trees(LoginForm, WebsideLoginForm))('$tree Account/Login/Form', ({
   // From the cart to sign-in, across to sign-up and back: every hop keeps
   // the destination, so signing in or up ends on the cart. The sign-up
   // form is the same design's.
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { email: 'early@example.com', password: 'typed early 1' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
+
   it('keeps the shopper\'s destination from sign-in to sign-up and back', async () => {
     const login = await mountForm('/account/login?next=/cart')
     const toSignup = login.get('a[href^="/account/signup"]').attributes('href')!

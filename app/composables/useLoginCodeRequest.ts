@@ -26,6 +26,8 @@ export function useLoginCodeRequest(options: { sent: () => ToastInput, onRequest
 
   const state = reactive<Partial<Schema>>({ email: undefined })
 
+  useKeepTypedBeforeHydration(state)
+
   async function onSubmit(event: FormSubmitEvent<Schema>) {
     try {
       loading.value = true

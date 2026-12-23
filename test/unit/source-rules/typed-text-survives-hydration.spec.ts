@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { resolve } from 'node:path'
-import { APP, COMPONENTS, componentsByName, readSource, relativeLabel, sfcScript, sfcTemplate, vueFiles, walkElements } from '../../helpers/sourceText'
+import { APP, COMPONENTS, componentsByName, composableFiles, readSource, relativeLabel, sfcScript, sfcTemplate, vueFiles, walkElements } from '../../helpers/sourceText'
 
 /**
  * A text field a visitor can type into before its component hydrates
@@ -18,7 +18,7 @@ import { APP, COMPONENTS, componentsByName, readSource, relativeLabel, sfcScript
  * mechanism, itself or through `useNewsletterSignup`, which calls it
  * before its first `await`.
  */
-const MECHANISM = /\buse(KeepTypedBeforeHydration|NewsletterSignup)\(/
+const MECHANISM = /\buse(KeepTypedBeforeHydration|KeepTypedInAuthForm|NewsletterSignup)\(/
 
 /**
  * Components in a lazily hydrated tree whose text field the server never
@@ -84,6 +84,93 @@ function drawsTextField(file: string): boolean {
   })
   return draws
 }
+
+/**
+ * Forms need not keep what was typed when the server never draws them, so
+ * no one can type into them before hydration.
+ */
+const NEVER_SERVER_DRAWN = new Map<string, string>([
+  ['Account/2Fa/WebAuthn/List.vue', 'the rename field opens at a click'],
+  ['Account/EmailManage.vue', 'the add form opens at a click'],
+  ['FeedbackForm.vue', 'asks one question at a time, and the first asks for no text'],
+  ['Checkout/StepPayment.vue', 'the server draws the details step alone'],
+  ['Checkout/StepShipping.vue', 'the server draws the details step alone'],
+  ['Product/NotifyMe.vue', 'drawn in a dialog'],
+  ['Product/Review.vue', 'drawn in a sheet'],
+  ['Storefront/Auth/ReauthenticateByCode.vue', 'its form has no field, only the button that mails the code'],
+  ['Withdrawal/Lines.vue', 'drawn once the order is identified, in the browser'],
+  ['variants/webside/Account/2Fa/WebAuthn/List.vue', 'the rename field opens at a click'],
+  ['variants/webside/Checkout/StepPayment.vue', 'the server draws the details step alone'],
+  ['variants/webside/Checkout/StepShipping.vue', 'the server draws the details step alone'],
+  ['variants/webside/Product/NotifyMe.vue', 'drawn in a dialog'],
+  ['variants/webside/Storefront/Auth/ReauthenticateByCode.vue', 'its form has no field, only the button that mails the code'],
+])
+
+/** The composables that keep their form's typed text. */
+const KEEPING_COMPOSABLES = composableFiles()
+  .filter(file => readSource(file).includes('useKeepTypedBeforeHydration('))
+  .map(file => file.replace(/^.*\/|\.ts$/g, ''))
+  .filter(name => name !== 'useKeepTypedBeforeHydration')
+
+/** Whether a component keeps what was typed in its forms. */
+function keeps(file: string): boolean {
+  const script = sfcScript(file)
+  if (MECHANISM.test(script) || KEEPING_COMPOSABLES.some(name => new RegExp(`\\b${name}\\(`).test(script))) return true
+  // A component whose only forms are `DynamicForm`s is kept by it.
+  return !drawsOwnForm(file) && drawsDynamicForm(file)
+}
+
+function drawsOwnForm(file: string): boolean {
+  let draws = false
+  walkElements(sfcTemplate(file), (node) => {
+    if (node.tag === 'UForm' || node.tag === 'form' || node.tag === 'UAuthForm') draws = true
+  })
+  return draws
+}
+
+function drawsDynamicForm(file: string): boolean {
+  let draws = false
+  walkElements(sfcTemplate(file), (node) => {
+    if (/^(Lazy)?DynamicForm$/.test(node.tag)) draws = true
+  })
+  return draws
+}
+
+describe('a form a visitor can fill before its page hydrates', () => {
+  const forms = files.filter(file => drawsOwnForm(file) || drawsDynamicForm(file))
+  const label = (file: string) => relativeLabel(COMPONENTS, file)
+  // The page editor is drawn in the browser (`app/pages/_builder.vue`).
+  const shopperForms = forms.filter(file => !label(file).startsWith('Builder/'))
+
+  it('keeps what was typed, or is listed as never drawn by the server', () => {
+    // Canary: the sign-in, checkout and account forms of every design.
+    expect(shopperForms.length).toBeGreaterThanOrEqual(60)
+    expect(shopperForms.map(label).filter(name => !NEVER_SERVER_DRAWN.has(name) && !keeps(resolve(COMPONENTS, name)))).toEqual([])
+  })
+
+  // After an await a composable has no component to register with.
+  it('is kept by a composable before its first await', () => {
+    const late = composableFiles()
+      .filter(file => KEEPING_COMPOSABLES.includes(file.replace(/^.*\/|\.ts$/g, '')))
+      .filter((file) => {
+        const source = readSource(file)
+        const body = source.slice(source.indexOf('export '))
+        const kept = body.indexOf('useKeepTypedBeforeHydration(')
+        const awaited = body.indexOf('await ')
+        return /^export async function/.test(body) && awaited !== -1 && kept > awaited
+      })
+
+    expect(KEEPING_COMPOSABLES.length).toBeGreaterThanOrEqual(12)
+    expect(late).toEqual([])
+  })
+
+  it('lists as never server-drawn only forms that do not keep it', () => {
+    for (const name of NEVER_SERVER_DRAWN.keys()) {
+      expect(shopperForms.map(label)).toContain(name)
+      expect(keeps(resolve(COMPONENTS, name))).toBe(false)
+    }
+  })
+})
 
 describe('text typed before hydration', () => {
   const roots = [...lazySections(), ...lazilyHydratedElements()]

@@ -8,6 +8,7 @@ await useAuthEventGuard(AuthChangeEvent.REAUTHENTICATION_REQUIRED)
 const { maskedAddress, submitting, hasError, confirm, resend } = useEmailCodeReauthentication()
 
 const code = ref<string[]>([])
+useKeepTypedBeforeHydration(reactive({ code }))
 
 async function onSubmit() {
   const codeValue = code.value.join('')
@@ -35,6 +36,7 @@ async function onSubmit() {
       >
         <UPinInput
           v-model="code"
+          name="code"
           :length="6"
           type="text"
           otp

@@ -5,6 +5,7 @@ import { defineComponent, h } from 'vue'
 import { injectHead } from '#imports'
 import { setTenant, setTenantPreferences } from '~~/test/helpers/tenant'
 import ErrorScreen from '~/components/ErrorScreen.vue'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * The error page body: the store's own chrome around the status code,
@@ -33,6 +34,13 @@ beforeEach(() => {
 })
 
 describe('ErrorScreen', () => {
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { term: 'typed early' }
+
+    expect(await fillBeforeHydration(ErrorScreen, values, { error: error(404) })).toEqual(values)
+  })
+
   it('draws the store\'s header, then the page, then the footer and the tab bar', async () => {
     const wrapper = await mountScreen()
 
