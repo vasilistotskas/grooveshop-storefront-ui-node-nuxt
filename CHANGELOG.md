@@ -1,3 +1,9 @@
+# [3.403.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.402.3...v3.403.0) (2026-12-23)
+
+### Features
+
+* **blog:** an article's YouTube video is in its structured data ([#756](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/756)) ([8f61194](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/8f611944d20a3e6ba5f8406904075e7008813f11)), closes [vasilistotskas/grooveshop-django-api#1239](https://github.com/vasilistotskas/grooveshop-django-api/issues/1239)
+
 ## [3.402.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.402.2...v3.402.3) (2026-12-23)
 
 ### Bug Fixes
