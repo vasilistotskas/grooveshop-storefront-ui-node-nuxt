@@ -12,6 +12,7 @@ import {
   sanitizeRichHtml,
   stripCloudflareImagePrefix,
   transformHtmlImages,
+  youTubeVideoIds,
 } from '~~/shared/utils/html'
 
 const OPTIONS = {
@@ -923,6 +924,27 @@ describe('sanitizeRichHtml: open first FAQ accordion', () => {
   })
 })
 
+describe('youTubeVideoIds', () => {
+  const frame = (src: string) => `<iframe src="${src}" width="560" height="315"></iframe>`
+
+  /** The videos whose facade `sanitizeRichHtml` really draws. */
+  const facades = (html: string) => [...sanitizeRichHtml(html, OPTIONS).matchAll(/\/youtube\/([\w-]{11})/g)]
+    .map(match => match[1])
+
+  it.each([
+    ['both YouTube hosts, once each', `${frame('https://www.youtube.com/embed/AAAAAAAAAAA?start=5')}<p>x</p>${frame('https://www.youtube-nocookie.com/embed/BBBBBBBBBBB')}${frame('https://www.youtube.com/embed/AAAAAAAAAAA')}`, ['AAAAAAAAAAA', 'BBBBBBBBBBB']],
+    ['no player of another host, playlist or watch page', `${frame('https://player.vimeo.com/video/1')}${frame('https://www.youtube.com/embed/videoseries?list=PL1')}${frame('https://youtube.com.evil.example/embed/AAAAAAAAAAA')}<a href="https://www.youtube.com/watch?v=AAAAAAAAAAA">v</a>`, []],
+    ['nothing inside a slot marker or a comment', `<div data-builder-slot="blog-post-middle">${frame('https://www.youtube.com/embed/AAAAAAAAAAA')}</div><!-- ${frame('https://www.youtube.com/embed/BBBBBBBBBBB')} -->${frame('https://www.youtube.com/embed/CCCCCCCCCCC')}`, ['CCCCCCCCCCC']],
+    // HTML ignores the slash of a `<div/>`, so the marker stays open over the player.
+    ['nothing a self-closed slot marker holds open', `<div data-builder-slot="blog-post-middle"/>${frame('https://www.youtube.com/embed/AAAAAAAAAAA')}`, []],
+    ['a player after a marker holding a self-closed SVG element', `<div data-builder-slot="blog-post-middle"><svg><path/></svg></div>${frame('https://www.youtube.com/embed/AAAAAAAAAAA')}`, ['AAAAAAAAAAA']],
+    ['an id written with character references', frame('https://www.youtube.com/embed/AAAAAAAAAA&#65;'), ['AAAAAAAAAAA']],
+  ])('reads %s, the videos the drawn page has a facade for', (_case, html, ids) => {
+    expect([...youTubeVideoIds(html)]).toEqual(ids)
+    expect([...new Set(facades(html))]).toEqual(ids)
+  })
+})
+
 describe('hasFaqAccordion', () => {
   it('detects details.mce-accordion in raw HTML and ignores other details elements', () => {
     expect(hasFaqAccordion('<details class="mce-accordion"><summary>Q?</summary><p>A</p></details>')).toBe(true)
@@ -938,6 +960,7 @@ describe('hasFaqAccordion', () => {
 
     expect(hasFaqAccordion(`<p>Πριν</p>${inMarker}`)).toBe(false)
     expect(hasFaqAccordion(`${inMarker}<details class="mce-accordion"><summary>Q?</summary></details>`)).toBe(true)
-    expect(hasFaqAccordion('<div data-builder-slot="blog-post-middle"/><details class="mce-accordion"><summary>Q?</summary></details>')).toBe(true)
+    // HTML ignores the slash of a `<div/>`: the accordion is inside the marker.
+    expect(hasFaqAccordion('<div data-builder-slot="blog-post-middle"/><details class="mce-accordion"><summary>Q?</summary></details>')).toBe(false)
   })
 })

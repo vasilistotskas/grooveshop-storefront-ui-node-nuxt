@@ -146,6 +146,9 @@ function parseStartSeconds(value: string | null): number {
  * other ``src``: another origin, a playlist (``/embed/videoseries``),
  * or an id that is not one. ``start`` (the embed's own parameter) wins
  * over ``t`` (the share-link one) when both are present.
+ *
+ * Django reads a post's videos by the same rule (``youtube_video_id``,
+ * ``src/core/utils/embeds.py``): change them together.
  */
 export function parseYouTubeEmbed(src: string | null | undefined): YouTubeEmbed | null {
   if (!src || !isYouTubeEmbedUrl(src)) return null

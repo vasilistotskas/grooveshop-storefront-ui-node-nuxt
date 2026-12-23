@@ -42,22 +42,25 @@ export async function useProductsIndexPage(t: ReturnType<typeof useI18n>['t']) {
   const { ogImageUrl } = useTenantBranding()
   const baseUrl = useSiteConfig().url
 
+  const inPageScope = useSetupScope()
   const { request, offset } = useProductListingSearch(undefined)
   const { data: seoProducts } = await request
 
-  useSeoMeta({
-    // `seo.title`, not `title`: the latter is also the page's h1.
-    title: () => t('seo.title'),
-    description: () => t('seo.description'),
-    ogTitle: () => t('seo.title'),
-    ogDescription: () => t('seo.description'),
-    ogType: 'website',
-    // The tenant's own logo, so a social preview carries its brand.
-    ogImage: ogImageUrl.value,
-    ogImageAlt: () => t('title'),
-  })
+  inPageScope(() => {
+    useSeoMeta({
+      // `seo.title`, not `title`: the latter is also the page's h1.
+      title: () => t('seo.title'),
+      description: () => t('seo.description'),
+      ogTitle: () => t('seo.title'),
+      ogDescription: () => t('seo.description'),
+      ogType: 'website',
+      // The tenant's own logo, so a social preview carries its brand.
+      ogImage: ogImageUrl.value,
+      ogImageAlt: () => t('title'),
+    })
 
-  itemListNode(baseUrl, () => t('title'), seoProducts, offset)
+    itemListNode(baseUrl, () => t('title'), seoProducts, offset)
+  })
 }
 
 /** The category an `/products/category/[id]/[slug]` route names. */
@@ -83,6 +86,7 @@ export async function useProductCategoryPage(categoryId: string | undefined, t: 
   // stores (see useBlogPostPage).
   const { declare, canonicalUrl } = useDocumentLocales()
   const { sanitizeVisibleArticle } = useHtmlContent()
+  const inPageScope = useSetupScope()
 
   // Started before the category is awaited: it needs only the id, and a
   // request a composable starts after an await has no component instance,
@@ -170,20 +174,22 @@ export async function useProductCategoryPage(categoryId: string | undefined, t: 
       : t('title')
   })
 
-  useSeoMeta({
-    title: () => categoryDocumentTitle.value,
-    ogUrl: () => canonicalUrl.value,
-    description: () => categoryDescription.value,
-    ogTitle: () => categoryName.value || t('title'),
-    ogDescription: () => categoryDescription.value,
-    ogType: 'website',
-    ogImage: () => ogImage.value.url,
-    ogImageWidth: () => ogImage.value.width,
-    ogImageHeight: () => ogImage.value.height,
-    ogImageAlt: () => categoryName.value || t('title'),
-  })
+  inPageScope(() => {
+    useSeoMeta({
+      title: () => categoryDocumentTitle.value,
+      ogUrl: () => canonicalUrl.value,
+      description: () => categoryDescription.value,
+      ogTitle: () => categoryName.value || t('title'),
+      ogDescription: () => categoryDescription.value,
+      ogType: 'website',
+      ogImage: () => ogImage.value.url,
+      ogImageWidth: () => ogImage.value.width,
+      ogImageHeight: () => ogImage.value.height,
+      ogImageAlt: () => categoryName.value || t('title'),
+    })
 
-  itemListNode(baseUrl, () => categoryName.value || t('title'), seoProducts, offset)
+    itemListNode(baseUrl, () => categoryName.value || t('title'), seoProducts, offset)
+  })
 
   // The store's own text above and below the products, as the rich text
   // it wrote; `categoryDescription` is the plain text of the head.
@@ -193,7 +199,7 @@ export async function useProductCategoryPage(categoryId: string | undefined, t: 
   const categoryFooter = computed(() =>
     sanitizeVisibleArticle(extractTranslated(category.value, 'footerText', locale.value)),
   )
-  useFaqSchema(`${categoryIntro.value}${categoryFooter.value}`)
+  inPageScope(() => useFaqSchema(`${categoryIntro.value}${categoryFooter.value}`))
 
   return { category, categoryName, categoryDescription, categoryIntro, categoryFooter }
 }

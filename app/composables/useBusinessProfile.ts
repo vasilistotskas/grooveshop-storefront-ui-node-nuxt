@@ -21,6 +21,7 @@ export async function useBusinessProfile(options: {
 }) {
   const { t } = options
   const toast = useToast()
+  const inPageScope = useSetupScope()
   const { reportFailure } = useApiFormErrors(options.form, { fields: () => Object.keys(schema.shape) })
 
   const schema = zBusinessProfileWriteRequest.extend({
@@ -51,7 +52,7 @@ export async function useBusinessProfile(options: {
     state.billingZipcode = saved?.billingZipcode || undefined
   }
 
-  watch(profile, reset, { immediate: true })
+  inPageScope(() => watch(profile, reset, { immediate: true }))
 
   const isSubmitting = ref(false)
 

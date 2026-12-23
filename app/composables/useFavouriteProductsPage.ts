@@ -24,6 +24,7 @@ export async function useFavouriteProductsPage(options: {
   const catalogueEnabled = useStoreFeature('catalogue')
 
   const page = computed(() => pageOfQuery(route.query))
+  const inPageScope = useSetupScope()
 
   const { data: favourites, status, error, refresh } = await useApi<GetUserAccountFavouriteProductsResponse>(`/api/user/account/${user.value?.id}/favourite-products`, {
     key: `favourite-products-${user.value?.id}`,
@@ -36,14 +37,16 @@ export async function useFavouriteProductsPage(options: {
     await Promise.all([refresh(), refreshNuxtData(favouriteCountKey('products', user.value?.id))])
   }
 
-  watch(favourites, (value) => {
-    updateFavouriteProducts((value?.results ?? []).map(favourite => ({
-      id: favourite.id,
-      userId: favourite.userId,
-      productId: favourite.product.id,
-      createdAt: favourite.createdAt,
-    })))
-  }, { immediate: true })
+  inPageScope(() => {
+    watch(favourites, (value) => {
+      updateFavouriteProducts((value?.results ?? []).map(favourite => ({
+        id: favourite.id,
+        userId: favourite.userId,
+        productId: favourite.product.id,
+        createdAt: favourite.createdAt,
+      })))
+    }, { immediate: true })
+  })
 
   return { favourites, status, error, refresh, page, onRemoved }
 }

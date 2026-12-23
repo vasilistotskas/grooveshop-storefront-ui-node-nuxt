@@ -1,0 +1,12 @@
+kind: new
+area: content
+audience: staff
+feature: blog
+requires:
+  - grooveshop-django-api#1242
+el:
+  title: Τα βίντεο YouTube των άρθρων Blog περιγράφονται στις μηχανές αναζήτησης
+  body: 'Ένα άρθρο με βίντεο YouTube δίνει στις μηχανές αναζήτησης τον τίτλο, τη διάρκεια και την εικόνα του βίντεο. Γίνεται αυτόματα, και για τα άρθρα που έχετε ήδη. Βοηθά στην κατανόηση της σελίδας, δεν εξασφαλίζει θέση στα αποτελέσματα βίντεο.'
+en:
+  title: Blog posts with a YouTube video describe it to search engines
+  body: A post with a YouTube video gives search engines the video's title, length and picture. It happens by itself, also for the posts you already have. It helps them understand the page; it does not secure a place in video results.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { zBlogAuthorDetail, zBlogCategory, zBlogCategoryDetail, zBlogComment, zBlogCommentDetail, zBlogPost, zBlogPostDetail, zBlogTag } from '~~/shared/openapi/zod.gen'
-import { makeBlogAuthor, makeBlogCategory, makeBlogCategoryDetail, makeBlogComment, makeBlogCommentDetail, makeBlogPost, makeBlogPostDetail, makeBlogTag } from '~~/test/fixtures/blog'
+import { zBlogAuthorDetail, zBlogCategory, zBlogCategoryDetail, zBlogComment, zBlogCommentDetail, zBlogPost, zBlogPostDetail, zBlogPostVideo, zBlogTag } from '~~/shared/openapi/zod.gen'
+import { makeBlogAuthor, makeBlogCategory, makeBlogCategoryDetail, makeBlogComment, makeBlogCommentDetail, makeBlogPost, makeBlogPostDetail, makeBlogTag, makeBlogVideo } from '~~/test/fixtures/blog'
 import { problems } from '~~/test/unit/fixtures/strictSchema'
 
 /**
@@ -78,6 +78,19 @@ describe('makeBlogPostDetail', () => {
 
     expect(problems(zBlogPostDetail, post)).toEqual([])
     expect(post).toMatchObject({ slug: 'post-7', translations: { el: { title: 'Άρθρο 7', body: '<p>Κείμενο 7</p>' } } })
+  })
+})
+
+describe('makeBlogVideo', () => {
+  it('builds a default video that parses through zBlogPostVideo', () => {
+    expect(problems(zBlogPostVideo, makeBlogVideo())).toEqual([])
+  })
+
+  it('derives the addresses from the video id', () => {
+    expect(makeBlogVideo({ videoId: 'AAAAAAAAAAA' })).toMatchObject({
+      thumbnailUrl: 'https://i.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/AAAAAAAAAAA',
+    })
   })
 })
 

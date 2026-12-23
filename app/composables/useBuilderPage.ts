@@ -41,6 +41,7 @@ export async function useBuilderPage(
   // composable is valid, and `$i18n` can be undefined there (the module
   // injects it from its own setup plugin).
   const { locale } = useI18n({ useScope: 'global' })
+  const inPageScope = useSetupScope()
   const { data, status, error } = await useApi<BuilderPageResponse>(
     `/api/builder/pages/${pageKey}`,
     { key: () => `builder-page-${pageKey}-${locale.value}` },
@@ -73,22 +74,24 @@ export async function useBuilderPage(
   // are not emitted: search engines ignore them.
   const seoTitle = computed(() => settingText(page.value, 'seoTitle'))
   const seoDescription = computed(() => settingText(page.value, 'seoDescription'))
-  useHead(() => {
-    // Bands under another page speak for nothing but themselves.
-    if (options.placement === 'below-content') return {}
-    return {
-      ...(seoTitle.value ? { title: seoTitle.value } : {}),
-      meta: [
-        ...(seoTitle.value ? [{ property: 'og:title', content: seoTitle.value }] : []),
-        ...(seoDescription.value
-          ? [
-              { name: 'description', content: seoDescription.value },
-              { property: 'og:description', content: seoDescription.value },
-            ]
-          : []),
-      ],
-    }
-  }, { tagPriority: 'high' })
+  inPageScope(() => {
+    useHead(() => {
+      // Bands under another page speak for nothing but themselves.
+      if (options.placement === 'below-content') return {}
+      return {
+        ...(seoTitle.value ? { title: seoTitle.value } : {}),
+        meta: [
+          ...(seoTitle.value ? [{ property: 'og:title', content: seoTitle.value }] : []),
+          ...(seoDescription.value
+            ? [
+                { name: 'description', content: seoDescription.value },
+                { property: 'og:description', content: seoDescription.value },
+              ]
+            : []),
+        ],
+      }
+    }, { tagPriority: 'high' })
+  })
 
   // The page's h1 text where its body would otherwise draw the store's name
   // (`BUILDER_HEADING_DOCUMENTS`); empty when the page sets none.

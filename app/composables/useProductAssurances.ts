@@ -74,7 +74,7 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
   // The mounted flag and the scope of the watchers below are made before the
   // first `await`, while the component instance is current.
   const mounted = useMounted()
-  const scope = getCurrentScope()
+  const inPageScope = useSetupScope()
   // Both start before either is awaited: a composable keeps its Nuxt context
   // only until its first `await`.
   const [facts, { data: shipping, refresh }] = await Promise.all([
@@ -106,7 +106,7 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
     if (left > 0) expiryTimer = setTimeout(() => judgeExpiry(until), Math.min(left, MAX_TIMER_DELAY_MS))
   }
 
-  scope?.run(() => {
+  inPageScope(() => {
     watchEffect((onCleanup) => {
       const until = validUntil.value
       if (!mounted.value || until === undefined) {

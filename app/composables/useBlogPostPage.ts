@@ -2,9 +2,10 @@
  * Everything a blog post page needs that is not its drawing: the post,
  * its category and author, the 404/503 a missing or failing post
  * becomes, the title, subtitle and sanitised-for-media body, the head
- * (title, description, author, canonical, Open Graph, schema.org), the
- * view count, the read event and the related posts. The breadcrumb's schema
- * is each drawing's own, from the trail it draws.
+ * (title, description, author, canonical, Open Graph, schema.org with the
+ * videos the body shows), the view count, the read event and the related
+ * posts. The breadcrumb's schema is each drawing's own, from the trail it
+ * draws.
  *
  * Shared by every drawing of the post (`Storefront/BlogPost.vue` and the
  * tenants' own), so the request, its keys and the SEO are decided once.
@@ -34,6 +35,7 @@ export async function useBlogPostPage(options: {
   const { transformImages } = useHtmlContent()
   const { declare, canonicalUrl } = useDocumentLocales()
   const { blogPostUrl } = useUrls()
+  const inPageScope = useSetupScope()
 
   const blogPostId = computed(() => (Number.isInteger(options.postId) && options.postId > 0 ? options.postId : null))
 
@@ -104,15 +106,16 @@ export async function useBlogPostPage(options: {
   // Critical data (needed for initial render): the category. The author
   // is the post's own `author`, the same record `/api/blog/authors/{id}`
   // answers with, so it is read from there, not fetched a second time.
-  const { data: blogPostCategory } = await useApi(`/api/blog/categories/${blogPost.value.category.id}`, {
-    key: `blogCategory-${blogPost.value.category.id}`,
+  const categoryId = blogPost.value.category.id
+  const { data: blogPostCategory } = await inPageScope(() => useApi(`/api/blog/categories/${categoryId}`, {
+    key: `blogCategory-${categoryId}`,
     method: 'GET',
     headers: useRequestHeaders(),
     query: {
       languageCode: locale,
     },
     pick: ['id', 'translations'],
-  })
+  }))
 
   const blogPostAuthor = computed(() => blogPost.value?.author)
 
@@ -238,47 +241,76 @@ export async function useBlogPostPage(options: {
     blogPostUrl(blogPost.value.id, blogPost.value.slug),
   )
 
-  useSeoMeta({
-    // '%s' because the brand suffix is applied conditionally above; the
-    // global template would append it unconditionally.
-    titleTemplate: '%s',
-    title: () => blogPostDocumentTitle.value,
-    description: () => blogPostDescription.value,
-    ogDescription: () => blogPostDescription.value,
-    ogImage: () => ogImage.value?.url,
-    ogImageWidth: () => ogImage.value?.width,
-    ogImageHeight: () => ogImage.value?.height,
-    // Only beside the cover: without one the og:image is the store's logo,
-    // which app.vue's default alt (the store's name) describes.
-    ogImageAlt: () => (ogImage.value ? blogPostTitle.value : undefined),
-    ogType: 'article',
-    ogUrl: () => canonicalUrl.value,
-    twitterCard: 'summary_large_image',
-    // The post's author, over the store's `seoAuthor` that
-    // setupPageHeader writes on every page; the page's Markdown copy
-    // (nuxt-ai-ready) reads its `author` from this tag too.
-    author: () => blogAuthorFullName.value || undefined,
+  inPageScope(() => {
+    useSeoMeta({
+      // '%s' because the brand suffix is applied conditionally above; the
+      // global template would append it unconditionally.
+      titleTemplate: '%s',
+      title: () => blogPostDocumentTitle.value,
+      description: () => blogPostDescription.value,
+      ogDescription: () => blogPostDescription.value,
+      ogImage: () => ogImage.value?.url,
+      ogImageWidth: () => ogImage.value?.width,
+      ogImageHeight: () => ogImage.value?.height,
+      // Only beside the cover: without one the og:image is the store's logo,
+      // which app.vue's default alt (the store's name) describes.
+      ogImageAlt: () => (ogImage.value ? blogPostTitle.value : undefined),
+      ogType: 'article',
+      ogUrl: () => canonicalUrl.value,
+      twitterCard: 'summary_large_image',
+      // The post's author, over the store's `seoAuthor` that
+      // setupPageHeader writes on every page; the page's Markdown copy
+      // (nuxt-ai-ready) reads its `author` from this tag too.
+      author: () => blogAuthorFullName.value || undefined,
+    })
   })
 
-  useSchemaOrg([
-    ...articleImages,
-    // The post's cover, not the store's logo, which the schema module puts
-    // there when the page names nothing.
-    defineWebPage(computed(() => ({
-      primaryImageOfPage: coverPath.value ? { '@id': coverImageId(PRIMARY_IMAGE_SIZE) } : undefined,
-    }))),
-    defineArticle(computed(() => ({
-      author: { '@id': authorPersonId.value },
-      keywords: blogPostSeoKeywords.value ? [blogPostSeoKeywords.value] : undefined,
-      headline: blogPostSeoTitle.value,
-      description: blogPostDescription.value,
-      image: coverPath.value ? ARTICLE_IMAGE_SIZES.map(size => ({ '@id': coverImageId(size) })) : undefined,
-      datePublished: blogPost.value?.publishedAt || undefined,
-      dateModified: blogPost.value?.updatedAt || undefined,
-      articleSection: blogPostCategoryName.value ? [blogPostCategoryName.value] : undefined,
-    }))),
-  ])
-  useFaqSchema(extractTranslated(blogPost.value, 'body', locale.value))
+  // The videos the article shows, as Django knows them from YouTube, each
+  // listed once: only one whose facade is in the body drawn here is declared.
+  // A raw node, not `defineVideo`: that one writes "No description" for an
+  // empty description and copies the page's cover in as the video's image
+  // (nuxt-schema-org's `videoResolver`). The facade stays the only player on
+  // the page, so nobody is contacted before the visitor presses it.
+  // The body is parsed only for a post Django lists a video of.
+  const shownVideoIds = blogPost.value.videos.length
+    ? youTubeVideoIds(blogPostBody.value)
+    : new Set<string>()
+  const videos = blogPost.value.videos
+    .filter(video => shownVideoIds.has(video.videoId))
+    .map(video => ({
+      '@type': 'VideoObject',
+      '@id': `${canonicalUrl.value}#/schema/video/${video.videoId}`,
+      'name': video.name,
+      'description': video.description,
+      'thumbnailUrl': video.thumbnailUrl,
+      'uploadDate': video.uploadDate,
+      'duration': video.duration,
+      'embedUrl': video.embedUrl,
+    }))
+
+  inPageScope(() => {
+    useSchemaOrg([
+      ...articleImages,
+      ...videos,
+      // The post's cover, not the store's logo, which the schema module puts
+      // there when the page names nothing.
+      defineWebPage(computed(() => ({
+        primaryImageOfPage: coverPath.value ? { '@id': coverImageId(PRIMARY_IMAGE_SIZE) } : undefined,
+      }))),
+      defineArticle(computed(() => ({
+        author: { '@id': authorPersonId.value },
+        keywords: blogPostSeoKeywords.value ? [blogPostSeoKeywords.value] : undefined,
+        headline: blogPostSeoTitle.value,
+        description: blogPostDescription.value,
+        image: coverPath.value ? ARTICLE_IMAGE_SIZES.map(size => ({ '@id': coverImageId(size) })) : undefined,
+        datePublished: blogPost.value?.publishedAt || undefined,
+        dateModified: blogPost.value?.updatedAt || undefined,
+        articleSection: blogPostCategoryName.value ? [blogPostCategoryName.value] : undefined,
+        video: videos.length ? videos.map(video => ({ '@id': video['@id'] })) : undefined,
+      }))),
+    ])
+    useFaqSchema(extractTranslated(blogPost.value, 'body', locale.value))
+  })
 
   return {
     canonicalUrl,

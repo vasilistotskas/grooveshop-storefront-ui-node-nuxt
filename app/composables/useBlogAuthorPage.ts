@@ -21,6 +21,7 @@ export async function useBlogAuthorPage(options: {
   const { blogAuthorUrl } = useUrls()
   const { sanitizeArticle } = useHtmlContent()
   const { declare, canonicalUrl } = useDocumentLocales()
+  const inPageScope = useSetupScope()
 
   const paginationType = PaginationTypeEnum.PAGE_NUMBER
   const authorId = 'id' in route.params ? route.params.id : undefined
@@ -147,21 +148,23 @@ export async function useBlogAuthorPage(options: {
     authorName.value ? options.documentTitle(authorName.value) : '',
   )
 
-  useSeoMeta({
-    title: () => documentTitle.value,
-    ogUrl: () => canonicalUrl.value,
-    description: () => metaDescription.value,
-    ogDescription: () => metaDescription.value,
-    ogImage: () => ogImage.value?.url,
-    ogImageWidth: () => ogImage.value?.width,
-    ogImageHeight: () => ogImage.value?.height,
-    // Only beside the author's own picture: without one the og:image is
-    // the store's logo, which app.vue's default alt describes.
-    ogImageAlt: () => (ogImage.value ? authorName.value : undefined),
-  })
+  inPageScope(() => {
+    useSeoMeta({
+      title: () => documentTitle.value,
+      ogUrl: () => canonicalUrl.value,
+      description: () => metaDescription.value,
+      ogDescription: () => metaDescription.value,
+      ogImage: () => ogImage.value?.url,
+      ogImageWidth: () => ogImage.value?.width,
+      ogImageHeight: () => ogImage.value?.height,
+      // Only beside the author's own picture: without one the og:image is
+      // the store's logo, which app.vue's default alt describes.
+      ogImageAlt: () => (ogImage.value ? authorName.value : undefined),
+    })
 
-  useHead({
-    title: documentTitle,
+    useHead({
+      title: documentTitle,
+    })
   })
 
   return {

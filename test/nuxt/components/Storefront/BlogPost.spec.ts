@@ -79,6 +79,7 @@ const POST = {
   publishedAt: FIXTURE_TIMESTAMP,
   createdAt: FIXTURE_TIMESTAMP,
   updatedAt: FIXTURE_TIMESTAMP,
+  videos: [],
 }
 
 describe.each([
@@ -385,6 +386,52 @@ describe.each([
     expect(likeButton.attributes('aria-label')).toBe(texts.t('with_count', { text: texts.t('liked'), count: 9 }))
     expect(post.likesCount).toBe(0)
     wrapper.unmount()
+  })
+})
+
+/**
+ * The category is read after the post, so the page's composable starts that
+ * request after an await. Left unbound it outlived the article, and a change
+ * of language anywhere later asked Django for it again.
+ */
+describe.each([
+  ['default', BlogPost],
+  ['webside', WebsideBlogPost],
+  ['ekfyseosfyteias', FyteiaBlogPost],
+])('BlogPost requests (%s tree)', (_tree, Component) => {
+  const category = () => api.callsTo('/api/blog/categories/2').length
+
+  beforeEach(async () => {
+    clearNuxtData()
+    clearCursorState()
+    setTenant({ blogEnabled: true, availableLocales: ['el', 'en'] })
+    setTenantFeatures({ blog: true, blogComments: true })
+    await useNuxtApp().$i18n.setLocale('el')
+    api.routes({
+      '/api/blog/posts/7': POST,
+      '/api/blog/categories/2': POST.category,
+      '/api/*': { count: 0, next: null, previous: null, results: [] },
+    })
+  })
+
+  afterEach(async () => {
+    await useNuxtApp().$i18n.setLocale('el')
+  })
+
+  it('asks for the category in the new language while the article is open, and no more once it is left', async () => {
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
+    await flushPromises()
+    const open = category()
+    await useNuxtApp().$i18n.setLocale('en')
+    await flushPromises()
+    expect(category()).toBe(open + 1)
+
+    wrapper.unmount()
+    await flushPromises()
+    await useNuxtApp().$i18n.setLocale('el')
+    await flushPromises()
+
+    expect(category()).toBe(open + 1)
   })
 })
 

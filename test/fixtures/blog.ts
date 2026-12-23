@@ -118,6 +118,30 @@ export function makeBlogPostDetail(overrides: Partial<BlogPostDetail> = {}): Blo
     tags: [],
     likes: [],
     userHasLiked: false,
+    videos: [],
+    ...overrides,
+  }
+}
+
+/**
+ * One of a `BlogPostDetail`'s `videos`: what Django knows of a YouTube video
+ * the body embeds, valid against `zBlogPostDetail` (proved by
+ * `test/unit/fixtures/blog.spec.ts`).
+ *
+ * Defaults: a video of 4 minutes 13 seconds; the addresses follow
+ * `videoId`. An explicit override wins.
+ */
+export function makeBlogVideo(overrides: Partial<BlogPostDetail['videos'][number]> = {}): BlogPostDetail['videos'][number] {
+  const videoId = overrides.videoId ?? 'dQw4w9WgXcQ'
+
+  return {
+    videoId,
+    name: `Βίντεο ${videoId}`,
+    description: `Περιγραφή ${videoId}`,
+    thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    uploadDate: '2026-04-02T09:30:00+00:00',
+    duration: 'PT4M13S',
+    embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
     ...overrides,
   }
 }

@@ -69,6 +69,7 @@ const POST = {
   createdAt: FIXTURE_TIMESTAMP,
   updatedAt: FIXTURE_TIMESTAMP,
   mainImagePath: 'https://assets.example.test/post-7.jpg',
+  videos: [],
 }
 
 const RELATED = makeBlogPost({
