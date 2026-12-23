@@ -47,8 +47,11 @@ const CARD = 'flex flex-col gap-5 rounded-[1.25rem] bg-default p-5 ring ring-def
 const HEADING = 'font-display text-[1.375rem] font-bold text-highlighted'
 
 // The page is live HTML before it hydrates: what the shopper or their browser
-// filled in by then stays.
-useKeepTypedBeforeHydration(formState.value)
+// filled in by then stays. An email kept is one committed: the reminder's
+// consent, still ticked from before a reload, was given for another address.
+useKeepTypedBeforeHydration(formState.value, ({ email }) => {
+  if (email !== undefined) reminder.value?.commit(email)
+})
 
 const formRef = useTemplateRef<{
   validate: (opts: { name?: string[], silent?: boolean }) => Promise<unknown>

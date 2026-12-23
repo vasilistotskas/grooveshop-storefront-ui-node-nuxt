@@ -28,9 +28,14 @@ const TYPED_FIELDS = new Set(['text', 'email', 'search', 'tel', 'url', 'number',
  * server element and keeps nothing.
  *
  * Call it in setup before any `await`, with the reactive object the
- * form's inputs are bound to.
+ * form's inputs are bound to. `onKept` is told what was kept, by field name,
+ * for a form that acts on a field's `change`: the browser fired that one
+ * before anything listened, and it does not come again.
  */
-export function useKeepTypedBeforeHydration(state: Record<string, unknown>): void {
+export function useKeepTypedBeforeHydration(
+  state: Record<string, unknown>,
+  onKept?: (kept: Readonly<Record<string, string>>) => void,
+): void {
   const instance = getCurrentInstance()
   let typed: Array<[string, string]> = []
 
@@ -44,6 +49,7 @@ export function useKeepTypedBeforeHydration(state: Record<string, unknown>): voi
 
   onMounted(() => {
     for (const [name, value] of typed) state[name] = value
+    if (typed.length) onKept?.(Object.fromEntries(typed))
     typed = []
   })
 }

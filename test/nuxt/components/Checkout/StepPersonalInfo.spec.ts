@@ -631,6 +631,30 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
       return Object.assign(app, { $nuxt: nuxtApp, __VUE_I18N_SYMBOL__: Reflect.get(nuxtApp.vueApp, '__VUE_I18N_SYMBOL__') })
     }
 
+    // The browser fired that email's `change` before anything listened.
+    it('takes back a reminder consent given before a reload, for whatever address it was', async () => {
+      setTenantPreferences({ checkoutReminders: true })
+      reminder.requests.length = 0
+      useCartStore().cart = null
+      useCheckoutReminderStore().reset()
+      useCartStore().cart = makeCart({ checkoutReminderRequested: true })
+      const container = document.createElement('div')
+      container.innerHTML = await renderToString(appOf(makeProps()))
+      document.body.append(container)
+      const ticked = () => [...container.querySelectorAll('[role="checkbox"]')].map(control => control.getAttribute('aria-checked'))
+      expect(ticked()).toEqual(['false', 'true'])
+      container.querySelector<HTMLInputElement>('input[type="email"]')!.value = 'maria@example.gr'
+
+      const app = appOf(makeProps())
+      app.mount(container)
+
+      await vi.waitFor(() => expect(reminder.requests).toEqual(['DELETE']))
+      expect(ticked()).toEqual(['false', 'false'])
+      expect(container.textContent).toContain('Για υπενθύμιση στη νέα διεύθυνση')
+      app.unmount()
+      container.remove()
+    })
+
     it('keeps every field as it was filled, on the page and in the order', async () => {
       // Vue's development build reports the typed note, and only that, as a
       // mismatch: once as a warning, once as the error it always adds.
