@@ -632,6 +632,7 @@ export default defineNuxtConfig({
     // specs and their harness join the server context.
     appTsConfig: { include: ['../test/unit/app/**/*', '../test/unit/shared/**/*', '../test/unit/openapi/**/*', '../test/unit/fixtures/**/*', '../test/unit/source-rules/**/*', '../test/unit/scripts/**/*', '../test/unit/modules/**/*', '../test/e2e/**/*'] },
     serverTsConfig: { include: ['../test/unit/server/**/*', '../test/helpers/nitro/**/*'] },
+    nodeTsConfig: { include: ['../test/helpers/shardedCoverage.ts'] },
   },
   debug: false,
   hooks: {

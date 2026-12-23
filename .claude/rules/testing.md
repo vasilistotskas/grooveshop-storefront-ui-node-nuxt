@@ -238,7 +238,9 @@ least N of them, so it cannot go blind silently.
 
 - One file: `pnpm vitest run test/unit/app/utils/str.spec.ts`
 - One project: `pnpm vitest run --project=unit` (or `nuxt`)
-- CI's run: `pnpm test:ci` (unit + nuxt with coverage); e2e: `pnpm test:e2e`
+- CI's run: `pnpm test:ci` (unit + nuxt with coverage), split over runners
+  with `--shard` and put together with `--merge-reports`
+  (`.claude/rules/ci-and-release.md`); e2e: `pnpm test:e2e`
 - Coverage floors (`coverage.thresholds` in vitest.config.mts) are measured
   on that whole unit + nuxt run, so a subset run with `--coverage` reports
   them as failed by design. Raise a floor when coverage rises; never lower

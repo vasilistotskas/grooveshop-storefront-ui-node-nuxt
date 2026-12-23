@@ -166,12 +166,22 @@ jobs:
       - name: Lint
         run: pnpm lint:ci
 
-  test:
-    name: Unit & Nuxt Tests
+  # The unit and nuxt tests, split over runners with vitest's own sharding.
+  # Each shard writes a blob report; the `test` job merges them, judges the
+  # coverage thresholds on the whole, and is red unless every shard passed.
+  # A shard reports only the files its tests loaded and no threshold
+  # (test/helpers/shardedCoverage.ts).
+  test-shard:
+    name: Test shard ${{ matrix.shard }}/${{ strategy.job-total }}
     needs: tested-in-pr
     if: needs.tested-in-pr.outputs.tested != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      # Every shard runs to its end, so one red run names every failing test.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       redis:
         image: redis:8-alpine
@@ -203,11 +213,88 @@ jobs:
       - name: Prepare Nuxt
         run: pnpm run prepare
 
-      - name: Run tests with coverage
-        run: pnpm run test:ci
+      - name: Run a shard of the tests with coverage
+        run: >-
+          pnpm run test:ci --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+          --reporter=default --reporter=blob --coverage.reporter=json
         env:
           NODE_ENV: test
           CI: true
+
+      # The merge job's input, written when a test failed too.
+      - name: Upload the blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-blob-${{ matrix.shard }}
+          path: .vitest/blob/
+          include-hidden-files: true
+          if-no-files-found: error
+          # A re-run of a failed shard replaces its report.
+          overwrite: true
+          retention-days: 1
+
+  test:
+    name: Unit & Nuxt Tests
+    needs: [tested-in-pr, test-shard]
+    # `always()`: skipped because a shard failed or was cancelled, this job
+    # would read as passed to whatever waits for its name.
+    if: always() && needs.tested-in-pr.outputs.tested != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26.x'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare Nuxt
+        run: pnpm run prepare
+
+      - name: Download the blob reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: test-blob-*
+          path: .vitest/blob
+          merge-multiple: true
+
+      - name: Merge the shards' reports
+        # Each blob is named blob-<shard>-<shards>.json: a missing one would
+        # merge into a smaller, quieter report.
+        run: |
+          shopt -s nullglob
+          blobs=(.vitest/blob/blob-*.json)
+          shards=$(sed -E 's/.*-([0-9]+)\.json/\1/' <<<"${blobs[0]-}")
+          if [[ ${#blobs[@]} -eq 0 || ${#blobs[@]} -ne $shards ]]; then
+            echo "::error::${#blobs[@]} blob reports, expected one from each of ${shards:-the} shards"
+            exit 1
+          fi
+          pnpm run test:ci --merge-reports
+        env:
+          NODE_ENV: test
+          CI: true
+
+      - name: Every shard passed
+        if: always()
+        env:
+          SHARDS: ${{ needs.test-shard.result }}
+        run: |
+          if [ "$SHARDS" != success ]; then
+            echo "::error::a test shard did not pass ($SHARDS)"
+            exit 1
+          fi
 
       - name: Coverage summary
         if: always()
