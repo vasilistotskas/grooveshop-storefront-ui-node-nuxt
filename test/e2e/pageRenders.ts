@@ -150,6 +150,7 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
     sendJson(res, {
       release: 1,
       locale: 'el',
+      embeddedVideos: [],
       theme: host.startsWith(THEME_PUBLISHED_HOST_PREFIX)
         ? { key: 'theme', version: 1, sections: {}, order: [], settings: PUBLISHED_THEME }
         : null,
@@ -168,6 +169,7 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
     sendJson(res, {
       release: 1,
       locale: 'el',
+      embeddedVideos: [],
       theme: null,
       groups: {},
       page: {
@@ -257,6 +259,7 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
       ],
       priceDropAlertsEnabled: false,
       ratingDistribution: [],
+      productSafety: null,
     })
     return
   }
@@ -303,6 +306,7 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
       uuid: '00000000-0000-4000-8000-000000000000',
       slug,
       translations,
+      embeddedVideos: [],
       // Django names the languages whose body shows something: the
       // storefront's contract (`ContentPage.translatedLocales`).
       translatedLocales: Object.keys(translations),
