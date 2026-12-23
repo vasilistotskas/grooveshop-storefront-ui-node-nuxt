@@ -9,7 +9,7 @@ import DeliveryAddress from '~/components/Checkout/DeliveryAddress.vue'
 import WebsideDeliveryAddress from '~/components/variants/webside/Checkout/DeliveryAddress.vue'
 import { makeCountry } from '~~/test/fixtures/country'
 import { makeRegion } from '~~/test/fixtures/shippingPolicy'
-import { autofill } from '~~/test/helpers/textEntry'
+import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
 import { trees } from '~~/test/helpers/trees'
 
 /**
@@ -161,6 +161,30 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
 
       expect(formState).toMatchObject({ street: 'Ερμού', streetNumber: '12', addressLine2: '2ος όροφος, κουδούνι Παπαδόπουλος' })
       expect(wrapper.get<HTMLInputElement>('input[name="addressLine2"]').element.value).toBe('2ος όροφος, κουδούνι Παπαδόπουλος')
+    })
+
+    // Tab was on its way to the question under the line, and the answer takes it away.
+    it.each([
+      ['Tab', true],
+      ['a tap elsewhere', false],
+    ])('goes on to the second line when a corrected line is left with %s: %s', async (_how, focused) => {
+      const formState = makeFormState()
+      const wrapper = await mount({ formState }, {}, () => formState.streetNumber ? [] : [{ name: 'streetNumber', message: 'Required' }])
+      document.body.append(wrapper.element.parentElement!)
+      const street = wrapper.get<HTMLInputElement>('input[name="street"]')
+      await autofill(street, '28 Οκτωμβρίου')
+      await flushPromises()
+
+      street.element.focus()
+      await autofill(street, '')
+      await typeText(street, 'Ερμού 12 ορ. 3')
+      if (focused) await street.trigger('keydown', { key: 'Tab' })
+      await leave(street)
+      street.element.blur()
+      await vi.waitFor(() => expect(formState.addressLine2).toBe('ορ. 3'))
+      await new Promise(resolve => requestAnimationFrame(resolve))
+
+      expect(document.activeElement?.getAttribute('name') ?? null).toBe(focused ? 'addressLine2' : null)
     })
 
     it('tells the browser what each field of the address is', async () => {

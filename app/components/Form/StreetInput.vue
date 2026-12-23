@@ -58,6 +58,9 @@ const asked = ref(false)
 let answerFromLine = false
 // The line a guess was last offered for: once cleared, it is not put back.
 let guessedFor = ''
+// Nothing is filled in or moved while the shopper types: "Ερμού 12 ο" is on its
+// way to "ορ. 3", and the error of the line before may still be there.
+let typing = false
 // The number that came with the address (a saved one, the courier's
 // suggestion): it stays the number while the line still ends in it.
 let known = ''
@@ -133,8 +136,8 @@ function onInput(event: Event) {
   const { value } = event.target as HTMLInputElement
   const inputType = event instanceof InputEvent ? event.inputType : ''
   // Another line, not a correction of this one: what was answered was about the other.
-  const replaced = !inputType || WHOLE_VALUE_INPUTS.has(inputType)
-    || (inputType === 'insertText' && value.charAt(0) !== line.value.charAt(0))
+  typing = inputType !== '' && !WHOLE_VALUE_INPUTS.has(inputType)
+  const replaced = !typing || (inputType === 'insertText' && value.charAt(0) !== line.value.charAt(0))
   if (replaced) {
     setAnswer('')
     asked.value = false
@@ -144,6 +147,7 @@ function onInput(event: Event) {
 
 /** The shopper is done with the line: a number found in it settles the question. */
 function onChange() {
+  typing = false
   if (asked.value) moveRest()
   else setAnswer('')
   if (asksForNumber.value) offerGuess()
@@ -162,6 +166,18 @@ function moveRest() {
   addressLine2.value = withRest(taken.rest, addressLine2.value)
   take(`${taken.street} ${answered.value}`)
   formBus?.emit({ type: 'change', name: props.addressLine2Name })
+  if (tabbed) requestAnimationFrame(focusSecondLine)
+}
+
+// Tab can be on its way to the question, which goes once it is answered: the
+// focus would be nowhere, so it goes on to the field that was just filled.
+let tabbed = false
+function onKeydown(event: KeyboardEvent) {
+  tabbed = event.key === 'Tab' && !event.shiftKey
+}
+function focusSecondLine() {
+  const id = formInputs?.value[props.addressLine2Name ?? '']?.id
+  if (id && document.activeElement === document.body) document.getElementById(id)?.focus()
 }
 
 function offerGuess() {
@@ -173,12 +189,12 @@ function offerGuess() {
   moveRest()
 }
 watch(asksForNumber, (asks) => {
-  if (asks) offerGuess()
+  if (asks && !typing) offerGuess()
 })
 </script>
 
 <template>
-  <div class="flex flex-col gap-2">
+  <div class="flex flex-col gap-2" @keydown="onKeydown">
     <UFormField
       :label="label"
       :name="name"

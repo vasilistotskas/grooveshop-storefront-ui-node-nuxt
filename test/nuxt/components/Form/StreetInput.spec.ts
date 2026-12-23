@@ -340,6 +340,26 @@ describe('Form/StreetInput', () => {
       expect(submitted).toHaveBeenCalledTimes(1)
     })
 
+    // The error of the line before is still there while the next one is typed.
+    it('waits for a corrected line to be left, too', async () => {
+      const { state, field, shown } = await mountForm({ floor: '' })
+      await typeText(field, '28 Οκτωμβρίου')
+      await leave(field)
+      await flushPromises()
+
+      await replaceText(field, '', 'deleteContentBackward')
+      for (const key of 'Ερμού 12 ορ. 3') {
+        await typeText(field, key)
+        await flushPromises()
+      }
+      expect(shown()).toBe('Ερμού 12 ορ. 3')
+      expect(state).toEqual({ street: 'Ερμού 12 ορ. 3', houseNumber: '', floor: '' })
+
+      await leave(field)
+      await flushPromises()
+      expect(state).toEqual({ street: 'Ερμού', houseNumber: '12', floor: 'ορ. 3' })
+    })
+
     it.each([
       ['goes before what is there', 'κουδούνι Παπαδόπουλος', 'ορ. 3, κουδούνι Παπαδόπουλος'],
       ['is not written twice', 'ΟΡ 3, κουδούνι Παπαδόπουλος', 'ΟΡ 3, κουδούνι Παπαδόπουλος'],
