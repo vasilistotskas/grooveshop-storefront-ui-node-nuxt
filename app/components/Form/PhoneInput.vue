@@ -101,10 +101,14 @@ const e164 = computed(() => normalizePhone(national.value, country.value))
 // (and, re-rendering the parent, looped).
 let lastEmitted = modelValue.value
 
-/** The ONE place the E.164 value is written. */
+/**
+ * The ONE place the E.164 value is written. Always written, never compared
+ * with `modelValue` first: that still reads the value of the last render, so a
+ * number cleared and filled again in one task would look unchanged.
+ */
 function write(value: string) {
   lastEmitted = value
-  if (value !== modelValue.value) modelValue.value = value
+  modelValue.value = value
 }
 
 const searchTerm = ref('')
@@ -160,23 +164,30 @@ function pick(alpha2: string) {
   write(normalizePhone(national.value, resolvePhoneCountry(countries.value, alpha2)))
 }
 
-// Inbound: an E.164 value written from OUTSIDE (a saved address, a reset).
-// Its country is a choice only when it differs from the one being followed.
-function hydrate(value: string) {
+// Inbound: a number written from OUTSIDE (a saved address, a reset, what was
+// typed before the page was live). Its country is a choice only when it differs
+// from the one being followed. Answers the country it is a number of.
+function hydrate(value: string): Country | undefined {
   const detected = detectPhoneCountry(value, countries.value, country.value?.alpha2)
   if (!detected) {
     national.value = value
-    return
+    return country.value
   }
   if (detected.country.alpha2 !== props.followCountry || pickedCountry.value) {
     pickedCountry.value = detected.country.alpha2
   }
   national.value = detected.national
   triggerRef(national)
+  return detected.country
 }
 
 watch(modelValue, (value) => {
-  if (value !== lastEmitted) hydrate(value)
+  if (value === lastEmitted) return
+  const numberCountry = hydrate(value)
+  // The model holds E.164 whatever was written. The `e164` watcher alone would
+  // leave "691 2345678" there when that is the number the field already had.
+  // Without the list there is no code to write yet: its arrival does.
+  if (numberCountry) write(normalizePhone(national.value, numberCountry))
 })
 
 // The list arriving (once) is what lets a saved number, or a ``+code`` typed

@@ -297,7 +297,7 @@ useSeoMeta({
             :saved-addresses="savedAddresses"
             :selected-saved-address-id="selectedSavedAddressId"
             :mode="addressEntryMode"
-            @next="nextStep"
+            @next="() => nextStep(CHECKOUT_STEP.details)"
             @select-saved-address="selectSavedAddress"
             @use-new-address="useNewAddress"
             @edit-address="editSelectedAddress"
@@ -321,7 +321,7 @@ useSeoMeta({
             :mode="addressEntryMode"
             :selected-saved-address-id="selectedSavedAddressId"
             :server-errors="stepErrors[CHECKOUT_STEP.delivery]"
-            @next="nextStep"
+            @next="() => nextStep(CHECKOUT_STEP.delivery)"
             @back="prevStep"
             @retry-options="retryShippingOptions"
           />

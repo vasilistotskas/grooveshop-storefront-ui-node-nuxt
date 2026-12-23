@@ -215,6 +215,12 @@
       }
     }
   },
+  "reminder": {
+    "failed": {
+      "save": "The reminder was not saved",
+      "withdraw": "The reminder was not cancelled"
+    }
+  },
   "pay_way_free_above": "Free on orders over {amount}",
   "delivery_unlocks_payment": "Additional payment method:"
 }

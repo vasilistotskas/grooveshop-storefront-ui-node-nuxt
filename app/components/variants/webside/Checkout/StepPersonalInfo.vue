@@ -41,11 +41,12 @@ function onUseNew() {
   emit('use-new-address')
 }
 
+const reminder = useCheckoutReminder()
 // The page is live HTML before it hydrates: what the shopper or their browser
 // filled in by then stays. An email kept is one committed: the reminder's
 // consent, still ticked from before a reload, was given for another address.
 useKeepTypedBeforeHydration(formState.value, ({ email }) => {
-  if (email !== undefined) reminder.value?.commit(email)
+  if (email !== undefined) reminder.commit(email)
 })
 
 const formRef = useTemplateRef<{
@@ -53,8 +54,6 @@ const formRef = useTemplateRef<{
   setErrors: (errors: FormError[]) => void
   getErrors: () => FormErrorWithId[]
 }>('formRef')
-
-const reminder = useTemplateRef('reminder')
 
 // Errors on the fields the ``saved`` mode does not render open them first.
 const { onFormError, showServerErrors } = useSavedAddressErrors({
@@ -176,7 +175,7 @@ watch(() => props.serverErrors, applyServerErrors)
                 inputmode="email"
                 leading-icon="i-heroicons-envelope"
                 class="w-full"
-                @change="() => reminder?.commit(formState.email)"
+                @change="() => reminder.commit(formState.email)"
               />
             </UFormField>
 
@@ -195,7 +194,6 @@ watch(() => props.serverErrors, applyServerErrors)
           <MarketingOptOut v-model="formState.marketingOptOut" />
 
           <CheckoutReminderOptIn
-            ref="reminder"
             :email="formState.email"
             :new-tick-text="t('reminder_new_tick')"
           />

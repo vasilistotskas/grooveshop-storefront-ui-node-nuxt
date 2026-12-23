@@ -260,6 +260,20 @@ describe.each(trees(Checkout, WebsideCheckout))('$tree checkout page, moving for
     expect(shownForm(wrapper)).toBe(DELIVERY)
   })
 
+  // Both validate before the page can draw the next step.
+  it('leaves one step for two submits of it in one task', async () => {
+    form.shippingMethod = 'box_now_locker'
+    const wrapper = await mountPage()
+    const details = wrapper.get<HTMLFormElement>('form').element
+
+    details.requestSubmit()
+    details.requestSubmit()
+    await flushPromises()
+
+    expect(seen.map(submit => submit.form)).toEqual([DETAILS, DETAILS])
+    expect(shownForm(wrapper)).toBe(DELIVERY)
+  })
+
   it('places one order, however many times the payment step is submitted while it is on its way', async () => {
     let answer: () => void = () => {}
     const placed = new Promise<void>((resolve) => {

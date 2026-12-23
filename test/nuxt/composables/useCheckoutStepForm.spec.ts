@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { createSSRApp, defineComponent, h, ref } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, ref, Suspense } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 /**
@@ -23,6 +23,29 @@ describe('useCheckoutStepForm', () => {
 
     const wrapper = await mountSuspended(Button, { route: false })
     expect(wrapper.get('button').attributes()).toMatchObject({ type: 'submit', form: 'checkout-details-form' })
+  })
+
+  // The page mounts only once every async part of it is there; its form is live
+  // before that, and a tap on a plain button would do nothing.
+  it('serves the submit button as soon as the form is live, though a part of the page still loads', async () => {
+    let waits: Promise<void> = Promise.resolve()
+    const Pending = defineComponent({
+      async setup() {
+        await waits
+        return () => h('p')
+      },
+    })
+    const app = () => createSSRApp({ render: () => h(Suspense, null, () => h('div', [h(Button), h(Pending)])) })
+    const container = document.createElement('div')
+    container.innerHTML = await renderToString(app())
+    expect(container.querySelector('button')!.type).toBe('button')
+
+    waits = new Promise(() => {})
+    app().mount(container)
+    await nextTick()
+    await nextTick()
+
+    expect(container.querySelector('button')!.type).toBe('submit')
   })
 
   it('stays put when the stepper asks for the next step and this one shows no form', async () => {
