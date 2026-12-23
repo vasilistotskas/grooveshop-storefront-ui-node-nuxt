@@ -7,6 +7,7 @@ import { anonymousVisitorUpstream, describeAnonymousVisitor } from './anonymousV
 import { cartRestoreUpstream, describeCartRestore } from './cartRestore'
 import { describeNewsSitemap, newsSitemapUpstream } from './newsSitemap'
 import { describePageRenders, pageRenderUpstream } from './pageRenders'
+import { describeRegionsDown, regionsDownUpstream } from './regionsDown'
 import { describeRequestId, requestIdUpstream } from './requestId'
 import { describeReferral, referralUpstream } from './referral'
 import { describeTenantLookups, tenantLookupsUpstream } from './tenantLookups'
@@ -41,6 +42,7 @@ describe('storefront on a real dev server', async () => {
     if (requestIdUpstream(req, res, url)) return
     if (referralUpstream(req, res, url)) return
     if (cartRestoreUpstream(req, res, url)) return
+    if (regionsDownUpstream(req, res, url)) return
     if (shippingOptionsUpstream(req, res, url)) return
     if (sitemapOutageUpstream(req, res, url)) return
     if (newsSitemapUpstream(req, res, url)) return
@@ -66,6 +68,7 @@ describe('storefront on a real dev server', async () => {
   describeRequestId()
   describeReferral()
   describeCartRestore()
+  describeRegionsDown()
   describeShippingOptionsCache()
   describeTenantLookups()
   describeSitemapOutage()

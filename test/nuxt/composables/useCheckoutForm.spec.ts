@@ -31,6 +31,7 @@ import { makeCountry } from '~~/test/fixtures/country'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
 import { makePayWay } from '~~/test/fixtures/payWay'
 import { makeRegion } from '~~/test/fixtures/shippingPolicy'
+import { failWith } from '~~/test/helpers/api'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { makeBoxNowPickedLocker } from '~~/test/fixtures/boxnow'
 
@@ -258,6 +259,60 @@ describe('useCheckoutForm', () => {
 
       expect(formState.country).toBe('')
       expect(api.callsTo('/api/regions')).toEqual([])
+    })
+  })
+
+  // storefront #770: a required region with an empty, disabled list left the
+  // shopper of a one-country store no way on.
+  describe('regions that could not be read', () => {
+    const down = { '/api/regions': failWith(503) }
+
+    it('offers to ask again, and stops once they are there', async () => {
+      api.routes({ ...defaultRoutes(), ...down })
+      const { regionOptions, retryRegions } = await setup()
+      expect(regionOptions.value).toEqual([])
+      expect(retryRegions.value).toBeTypeOf('function')
+
+      api.routes(defaultRoutes())
+      await retryRegions.value!()
+
+      expect(regionOptions.value.map(o => o.value)).toEqual(['ATTIKI'])
+      expect(retryRegions.value).toBeUndefined()
+    })
+
+    it('keeps offering it when the second try fails too', async () => {
+      api.routes({ ...defaultRoutes(), ...down })
+      const { retryRegions } = await setup()
+
+      await retryRegions.value!()
+
+      expect(retryRegions.value).toBeTypeOf('function')
+    })
+
+    it('offers none of the previous country\'s regions for a country whose list failed', async () => {
+      api.routes({ ...defaultRoutes(), '/api/countries': paginated([GR, CY]) })
+      const { formState, regionOptions, retryRegions } = await setup()
+      expect(regionOptions.value.map(o => o.value)).toEqual(['ATTIKI'])
+      expect(retryRegions.value).toBeUndefined()
+
+      api.routes({ ...defaultRoutes(), ...down })
+      formState.country = 'CY'
+      await nextTick()
+      await flushPromises()
+
+      expect(regionOptions.value).toEqual([])
+      expect(retryRegions.value).toBeTypeOf('function')
+    })
+
+    it('drops a region the list does not hold once it is read', async () => {
+      api.routes({ ...defaultRoutes(), ...down })
+      const { formState, retryRegions } = await setup()
+      formState.region = 'GONE'
+
+      api.routes(defaultRoutes())
+      await retryRegions.value!()
+
+      expect(formState.region).toBe('')
     })
   })
 

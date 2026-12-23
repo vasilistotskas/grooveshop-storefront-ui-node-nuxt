@@ -10,6 +10,7 @@ import type { BusinessProfile } from '~~/shared/openapi/types.gen'
 import { makeBusinessProfile } from '~~/test/fixtures/business'
 import { inlineCopy } from '~~/test/helpers/inlineCopy'
 import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 import { trees } from '~~/test/helpers/trees'
 
 /**
@@ -64,6 +65,13 @@ const alert = (wrapper: VueWrapper) => wrapper.findComponent({ name: 'UAlert' })
 
 describe.each(trees(Business, WebsideBusiness))('$tree Storefront/Account/Business', ({ tree, C }) => {
   const words = tree === 'default' ? messages : websideMessages
+
+  // storefront #771: the server's form is live HTML until its scripts have run.
+  it('keeps what was filled in before the page hydrated', async () => {
+    const values = { companyName: 'Νέα Επωνυμία ΑΕ', taxOffice: 'Α΄ Πατρών', billingCity: 'Πάτρα' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it.runIf(tree === 'default')('says the approved profile is active, with its group, and that edits go back for review', async () => {
     const wrapper = await mountPage(C)

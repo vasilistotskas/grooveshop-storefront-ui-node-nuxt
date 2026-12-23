@@ -133,6 +133,7 @@ describe.each(trees(Checkout, WebsideCheckout))('$tree checkout page, moving for
       phoneCountry: '',
       country: 'GR',
       countryId: 'GR',
+      region: 'ATTIKI',
       street: 'Ερμού',
       streetNumber: '12',
       city: 'Αθήνα',

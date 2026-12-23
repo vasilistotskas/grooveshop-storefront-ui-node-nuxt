@@ -18,6 +18,7 @@ const {
   countryOptions,
   shippableCountryCodes,
   regionOptions,
+  retryRegions,
   floorOptions,
   locationTypeOptions,
   onSubmit,
@@ -182,6 +183,7 @@ const {
             :aria-label="t('form.region')"
             icon="i-heroicons-map"
             :items="regionOptions"
+            :retry="retryRegions"
             :placeholder="t('form.select_placeholder')"
             :disabled="!state.country"
             class="w-full"

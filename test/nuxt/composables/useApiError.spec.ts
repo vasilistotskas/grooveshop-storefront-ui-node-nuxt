@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 
 const toast = vi.hoisted(() => ({ add: vi.fn(), update: vi.fn() }))
@@ -52,6 +52,27 @@ describe('useApiError().notify', () => {
       actions: [],
       duration: 0,
     }))
+  })
+
+  // storefront #770: the toasts of a server render are written into the page's
+  // payload, and one function in there answered the whole page with a 500.
+  describe('while the server renders', () => {
+    afterEach(() => {
+      delete useNuxtApp().ssrContext
+    })
+
+    it('says the details in the text, with no button and nothing the payload cannot hold', () => {
+      // Nuxt gives the app its request's context on the server only.
+      Object.assign(useNuxtApp(), { ssrContext: {} })
+      const { notify } = useApiError()
+
+      notify('cart:add', failure({ detail: 'Εξαντλήθηκε.', code: 'out_of_stock' }, { 'x-request-id': 'req-5' }))
+
+      const added = toast.add.mock.calls[0]![0]
+      expect(added.description).toBe('Εξαντλήθηκε. (Κωδικός: out_of_stock · Αναγνωριστικό αιτήματος: req-5)')
+      expect(added.actions).toBeUndefined()
+      expect(Object.values(added).filter(value => typeof value === 'function')).toEqual([])
+    })
   })
 
   it('offers no details when the failure carried neither a code nor a request id', () => {

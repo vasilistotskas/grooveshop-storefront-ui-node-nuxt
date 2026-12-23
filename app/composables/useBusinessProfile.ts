@@ -31,14 +31,15 @@ export async function useBusinessProfile(options: {
   })
   type Schema = z.output<typeof schema>
 
+  const state = reactive<Partial<Schema>>({})
+  useKeepTypedBeforeHydration(state)
+
   const { data: profile, error, refresh } = await useApi('/api/b2b/profile', {
     key: 'account:b2b-profile',
     headers: useRequestHeaders(),
   })
 
   const absent = computed(() => error.value?.status === 404)
-
-  const state = reactive<Partial<Schema>>({})
 
   function reset() {
     const saved = profile.value

@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { describe, expect, it } from 'vitest'
-import { requestWithHost, sendJson } from '../helpers/e2e'
+import { cookieJar, requestWithHost, sendJson } from '../helpers/e2e'
 import { makeSessionResponse } from '../fixtures/allauth'
 import { makeUserDetails } from '../fixtures/user'
 
@@ -64,23 +64,6 @@ export function signOutUpstream(req: IncomingMessage, res: ServerResponse, url: 
     return true
   }
   return false
-}
-
-/** A browser's cookie jar for one visitor: keeps what each response sets. */
-function cookieJar() {
-  const cookies = new Map<string, string>()
-  return {
-    header: () => [...cookies].map(([name, value]) => `${name}=${value}`).join('; '),
-    keep(setCookie: string[] | undefined) {
-      for (const cookie of setCookie ?? []) {
-        const [pair] = cookie.split(';')
-        const [name, ...rest] = pair!.split('=')
-        const value = rest.join('=')
-        if (value && !/Max-Age=0/i.test(cookie)) cookies.set(name!.trim(), value)
-        else cookies.delete(name!.trim())
-      }
-    },
-  }
 }
 
 export function describeSignOut(): void {
