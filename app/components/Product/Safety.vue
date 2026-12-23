@@ -11,6 +11,8 @@
  */
 const props = defineProps<{
   safety: ProductSafety
+  /** The product's `embeddedVideos`: a warning may hold a video. */
+  embeddedVideos: readonly EmbeddedVideo[]
 }>()
 
 const { t, locale } = useStoreI18n('components/Product/Safety')
@@ -28,7 +30,7 @@ const contacts = computed(() => [
 const warnings = computed(() => {
   const found = resolveTranslated(props.safety, 'safetyInformation', locale.value, [tenantStore.defaultLocale])
   return found && {
-    html: sanitizeArticle(transformImages(found.value)),
+    html: sanitizeArticle(transformImages(found.value), props.embeddedVideos),
     lang: found.locale === locale.value ? undefined : found.locale,
   }
 })

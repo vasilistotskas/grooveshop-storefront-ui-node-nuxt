@@ -610,7 +610,10 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
                  its own and open, below the description. -->
             <template v-if="product.productSafety">
               <USeparator />
-              <ProductSafety :safety="product.productSafety" />
+              <ProductSafety
+                :safety="product.productSafety"
+                :embedded-videos="product.embeddedVideos"
+              />
             </template>
           </div>
         </div>

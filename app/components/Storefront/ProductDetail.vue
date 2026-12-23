@@ -596,6 +596,7 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
     >
       <ProductSafety
         :safety="product.productSafety"
+        :embedded-videos="product.embeddedVideos"
         class="max-w-3xl"
       />
     </UContainer>

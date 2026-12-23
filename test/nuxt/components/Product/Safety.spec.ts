@@ -9,7 +9,8 @@ describe('ProductSafety', () => {
     setTenant()
   })
 
-  const mount = (safety = makeProductSafety()) => mountSuspended(ProductSafety, { props: { safety }, route: false })
+  const mount = (safety = makeProductSafety(), embeddedVideos: EmbeddedVideo[] = []) =>
+    mountSuspended(ProductSafety, { props: { safety, embeddedVideos }, route: false })
 
   it('names the manufacturer and the person responsible in the Union, each with its addresses', async () => {
     const wrapper = await mount()
@@ -63,6 +64,18 @@ describe('ProductSafety', () => {
     expect(body.html()).toContain('<p>Προσοχή</p>')
     expect(body.html()).not.toContain('<script')
     expect(body.attributes('lang')).toBeUndefined()
+  })
+
+  it.each([
+    ['not Made For Kids', false, 'button.embed-facade'],
+    ['Made For Kids', true, 'a.embed-facade'],
+  ])('draws a video of the warnings that is %s by the product\'s own list', async (_, madeForKids, facade) => {
+    const wrapper = await mount(
+      makeProductSafety({ translations: { el: { safetyInformation: '<p><iframe src="https://www.youtube.com/embed/AAAAAAAAAAA"></iframe></p>' } } }),
+      [{ videoId: 'AAAAAAAAAAA', madeForKids }],
+    )
+
+    expect(wrapper.findAll('.embed-facade').map(node => node.element.matches(facade))).toEqual([true])
   })
 
   it('falls back to the store\'s language, and says which it is', async () => {

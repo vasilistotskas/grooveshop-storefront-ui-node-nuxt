@@ -857,14 +857,14 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail p
     device.mobileOrTablet = false
   })
 
-  async function mountWith(productSafety: ProductRetrieve['productSafety']) {
+  async function mountWith(productSafety: ProductRetrieve['productSafety'], embeddedVideos: EmbeddedVideo[] = []) {
     clearNuxtData()
     clearProductData()
     setTenant()
     const empty = { count: 0, next: null, previous: null, results: [] }
     api.routes({
       '/api/products/123': {
-        ...makeProduct({ id: 123, translations: { el: { name: 'Φορτιστής', description: `<p>${DESCRIPTION}</p>` } } }),
+        ...makeProduct({ id: 123, translations: { el: { name: 'Φορτιστής', description: `<p>${DESCRIPTION}</p>` } }, embeddedVideos }),
         ratingDistribution: [],
         productSafety,
       },
@@ -882,6 +882,15 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail p
 
   const heading = (wrapper: Awaited<ReturnType<typeof mountWith>>) =>
     wrapper.findAll('h2').find(h => h.text() === 'Ασφάλεια προϊόντος')
+
+  it('plays a video of its warnings that is not Made For Kids, by the product\'s own list', async () => {
+    const wrapper = await mountWith(
+      makeProductSafety({ translations: { el: { safetyInformation: '<p><iframe src="https://www.youtube.com/embed/AAAAAAAAAAA"></iframe></p>' } } }),
+      [{ videoId: 'AAAAAAAAAAA', madeForKids: false }],
+    )
+
+    await vi.waitFor(() => expect(wrapper.findAll('button.embed-facade')).toHaveLength(1))
+  })
 
   it.each(widths)('draws it open, outside any tab or accordion, below the description (phone: %s)', async (mobileOrTablet) => {
     device.mobileOrTablet = mobileOrTablet
