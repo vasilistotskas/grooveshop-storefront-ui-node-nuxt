@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/recommendations.get'
 import { makeProduct } from '~~/test/fixtures/product'
-import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse } from '~~/test/helpers/nitro'
+import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * GET /api/recommendations: a surface's suggestions with no seed product —
@@ -15,6 +16,10 @@ const suggestions = {
   surface: 'empty_cart',
   items: [{ product: makeProduct({ id: 7 }), reason: { strategy: 'popular', relationType: null, score: 0.5 } }],
 }
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('GET /api/recommendations', () => {
   it('asks Django for the surface with no seed, for the store the request is on', async () => {

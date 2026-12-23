@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { DOMWrapper, VueWrapper } from '@vue/test-utils'
 import { nextTick, reactive } from 'vue'
@@ -754,6 +754,16 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
     })
 
     expect(radio(wrapper, 'box_now_locker').attributes()).not.toHaveProperty('data-disabled')
+  })
+
+  // storefront #770
+  it('offers to ask for the regions again beside the region field', async () => {
+    const retryRegions = vi.fn(() => Promise.resolve())
+    const wrapper = await mount({ retryRegions })
+
+    await wrapper.get('[role="alert"] button').trigger('click')
+
+    expect(retryRegions).toHaveBeenCalledTimes(1)
   })
 
   describe('when the live options failed to load', () => {

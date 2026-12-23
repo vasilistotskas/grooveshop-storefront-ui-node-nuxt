@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/products/search.get'
 import { zProductMeiliSearchResponse } from '~~/shared/openapi/zod.gen'
 import {
@@ -8,7 +8,9 @@ import {
   createTestEvent,
   jsonResponse,
   log,
+  serveStore,
 } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * GET /api/products/search: the Meilisearch product search proxy. The
@@ -29,6 +31,10 @@ const emptyPage = {
 
 const search = (query = '', init: { headers?: Record<string, string>, context?: Record<string, unknown> } = {}) =>
   callRoute(handler, { route, url: `${route}${query ? `?${query}` : ''}`, ...init })
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('GET /api/products/search', () => {
   it('uses a response fixture the generated schema accepts', () => {

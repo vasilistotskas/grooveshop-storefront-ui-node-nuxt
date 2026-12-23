@@ -9,6 +9,8 @@ const formState = defineModel<Record<string, any>>('formState', { required: true
 
 const props = defineProps<{
   regionOptions: Array<{ label: string, value: string }>
+  /** Asks for the regions again; set only while they could not be read. */
+  retryRegions?: () => Promise<void>
   /** The selected country's ``postalCodeExample``, the postcode placeholder. */
   postcodeExample?: string
   /** The ``Country`` row of ``formState.country``: whether a region applies. */
@@ -100,6 +102,7 @@ const canOfferSave = computed(() => loggedIn.value && props.mode !== 'saved')
       <RegionPicker
         v-model="formState.region"
         :items="regionOptions"
+        :retry="retryRegions"
         size="xl"
         class="w-full"
         :disabled="!regionOptions.length"

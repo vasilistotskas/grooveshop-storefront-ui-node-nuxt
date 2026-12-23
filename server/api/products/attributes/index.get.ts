@@ -12,6 +12,7 @@ import { getQuery } from 'h3'
  * GET /api/products/attributes?languageCode=el&active=true
  */
 export default defineCachedRoute(async (event) => {
+  requireStoreFeature(event, 'catalogue')
   const config = useRuntimeConfig()
 
   try {

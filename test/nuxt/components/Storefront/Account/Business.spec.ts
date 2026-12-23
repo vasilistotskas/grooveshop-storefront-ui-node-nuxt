@@ -12,6 +12,7 @@ import { makeBusinessProfile } from '~~/test/fixtures/business'
 import { inlineCopy } from '~~/test/helpers/inlineCopy'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import { autofill } from '~~/test/helpers/textEntry'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 import { trees } from '~~/test/helpers/trees'
 
 /**
@@ -66,6 +67,15 @@ const alert = (wrapper: VueWrapper) => wrapper.findComponent({ name: 'UAlert' })
 
 describe.each(trees(Business, WebsideBusiness))('$tree Storefront/Account/Business', ({ tree, C }) => {
   const words = tree === 'default' ? messages : websideMessages
+
+  // storefront #771: the server's form is live HTML until its scripts have run.
+  it('keeps what was filled in before the page hydrated', async () => {
+    // The saved number belongs to the saved line, not to the one typed over it.
+    const values = { companyName: 'Νέα Επωνυμία ΑΕ', taxOffice: 'Α΄ Πατρών', billingStreet: 'Ερμού 12', billingCity: 'Πάτρα' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+    await vi.waitFor(() => expect(answer.saved).toEqual([expect.objectContaining({ ...values, billingStreet: 'Ερμού', billingStreetNumber: '12' })]))
+  })
 
   it.runIf(tree === 'default')('says the approved profile is active, with its group, and that edits go back for review', async () => {
     const wrapper = await mountPage(C)

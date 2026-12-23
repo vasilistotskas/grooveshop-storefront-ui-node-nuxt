@@ -15,7 +15,8 @@ import { failWith } from '~~/test/helpers/api'
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { ref } from 'vue'
+import { h, ref } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
@@ -23,6 +24,7 @@ import type { UserDetails } from '~~/shared/openapi/types.gen'
 import { makeUserDetails } from '~~/test/fixtures/user'
 import SettingsForm from '~/components/Account/SettingsForm.vue'
 import WebsideSettingsForm from '~/components/variants/webside/Account/SettingsForm.vue'
+import { appInNuxt, fillBeforeHydration } from '~~/test/helpers/hydration'
 import { trees } from '~~/test/helpers/trees'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
@@ -189,6 +191,24 @@ describe.each(trees(SettingsForm, WebsideSettingsForm))('$tree Account/SettingsF
     expect(api.callsTo(CHANGE_USERNAME)).toEqual([])
   })
 
+  // storefront #771: the server's form is live HTML until its scripts have run.
+  it('keeps what was filled in before the page hydrated', async () => {
+    const values = { firstName: 'Μαρία', city: 'Πάτρα', address: 'Ερμού 12', zipcode: '26221', phone: '96765432' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
+
+  // Its parts are text of the page, not inputs: what is typed there cannot be kept.
+  it.runIf(tree === 'default')('takes no birth date until the page has hydrated', async () => {
+    const editable = (root: ParentNode) => [...new Set([...root.querySelectorAll('[role="spinbutton"]')].map(part => part.getAttribute('contenteditable')))]
+    const server = document.createElement('div')
+    server.innerHTML = await renderToString(appInNuxt(() => h(C)))
+    expect(editable(server)).toEqual(['false'])
+
+    const wrapper = await mountForm()
+    expect(editable(wrapper.element.parentElement!)).toEqual(['true'])
+  })
+
   describe('Account/SettingsForm countries and regions', () => {
     it('lists every country from the unpaginated list, not one 12-row page', async () => {
       await mountForm()
@@ -222,18 +242,61 @@ describe.each(trees(SettingsForm, WebsideSettingsForm))('$tree Account/SettingsF
       expect(wrapper.find<HTMLSelectElement>('select[autocomplete="address-level1"]').element.value).toBe('choose')
     })
 
-    it('says so when the regions cannot be loaded', async () => {
-      api.routes({
+    it('puts the saved region back when the shopper returns to the saved country', async () => {
+      const wrapper = await mountForm()
+      await selectNamed(wrapper, 'country').setValue('CY')
+      await flushPromises()
+
+      await selectNamed(wrapper, 'country').setValue('GR')
+      await flushPromises()
+      await submit(wrapper)
+
+      expect(putBody()).toMatchObject({ country: 'GR', region: 'ATTIKI' })
+    })
+
+    // storefront #770
+    describe('regions that cannot be loaded', () => {
+      const routes = (regions: unknown) => api.routes({
         '/api/countries': { count: 2, results: [GR, CY] },
-        '/api/regions': failWith(502),
+        '/api/regions': regions,
+        [ACCOUNT]: {},
+      })
+      const regionValues = (wrapper: VueWrapper) =>
+        wrapper.findAll<HTMLOptionElement>('select[autocomplete="address-level1"] option').map(option => option.element.value)
+
+      it('are said beside the field, which asks again', async () => {
+        routes(failWith(502))
+        const wrapper = await mountForm()
+        const notice = wrapper.get('[role="alert"]')
+        expect(notice.text()).toContain('Η λίστα δεν φορτώθηκε.')
+
+        routes({ count: 1, results: [{ alpha: 'ATTIKI', translations: { el: { name: 'Αττική' } } }] })
+        await notice.get('button').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+        expect(regionValues(wrapper)).toEqual(['', 'choose', 'ATTIKI'])
       })
 
-      await mountForm()
+      it('leave the saved region as it was on a save', async () => {
+        routes(failWith(502))
+        const wrapper = await mountForm()
 
-      expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({
-        title: useNuxtApp().$i18n.t('error.default'),
-        color: 'error',
-      }))
+        await submit(wrapper)
+
+        expect(putBody()).toMatchObject({ country: 'GR', region: 'ATTIKI' })
+      })
+
+      it('still save a new country, without the old one\'s region', async () => {
+        routes(failWith(502))
+        const wrapper = await mountForm()
+        await selectNamed(wrapper, 'country').setValue('CY')
+        await flushPromises()
+
+        await submit(wrapper)
+
+        expect(putBody()).toMatchObject({ country: 'CY', region: null })
+      })
     })
 
     it('sends no country or region while either is still the placeholder', async () => {

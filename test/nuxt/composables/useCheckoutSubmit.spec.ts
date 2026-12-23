@@ -18,7 +18,7 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { setActivePinia, createPinia, getActivePinia, piniaSymbol } from 'pinia'
-import { computed, defineComponent, nextTick } from 'vue'
+import { computed, defineComponent, nextTick, reactive } from 'vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
 import { CART_DIGEST, makeCartQuote, makeCheckoutQuote, unpricedQuote } from '~~/test/fixtures/checkoutQuote'
@@ -284,7 +284,7 @@ describe('useCheckoutSubmit', () => {
       api.routes({ '/api/orders': orderCreated() })
       // A Greek mobile (+30, picked in the phone field) delivering to Cyprus.
       const { onSubmit } = setup(STRIPE, {
-        formState: makeFormState({ country: 'CY', phone: '+306912345678', phoneCountry: 'GR' }),
+        formState: makeFormState({ country: 'CY', region: 'NICOSIA', phone: '+306912345678', phoneCountry: 'GR' }),
         selectedCountry: CYPRUS,
       })
 
@@ -1771,6 +1771,61 @@ describe('useCheckoutSubmit', () => {
 
       expect(setup(COD).legalTextsChanged.value).toEqual(['privacy'])
       legal.changed.value = []
+    })
+  })
+
+  // A retried region list that no longer holds the accepted region empties
+  // it, with the shopper already past the step that asks for it.
+  describe('a region dropped after the delivery step', () => {
+    const expectAskedAgain = (submit: ReturnType<typeof useCheckoutSubmit>) => {
+      expect(submit.currentStep.value).toBe(CHECKOUT_STEP.delivery)
+      expect(submit.stepErrors.value).toEqual({
+        [CHECKOUT_STEP.delivery]: [{ name: 'region', message: t('validation.required') }],
+      })
+      expect(lastToast()).toEqual({
+        id: 'checkout:region',
+        title: t('saved_address_invalid_title'),
+        description: t('saved_address_invalid_description'),
+        color: 'warning',
+      })
+    }
+
+    it('sends the shopper back to delivery and says why', async () => {
+      const formState = reactive(makeFormState({ region: 'ATTIKI' }))
+      const submit = setup(COD, { formState, selectedCountry: makeCountry() })
+      submit.currentStep.value = CHECKOUT_STEP.payment
+
+      formState.region = ''
+      await nextTick()
+
+      expectAskedAgain(submit)
+    })
+
+    it('places no order without it, however the submit got there', async () => {
+      const submit = setup(COD, { formState: makeFormState({ region: '' }), selectedCountry: makeCountry() })
+      submit.currentStep.value = CHECKOUT_STEP.payment
+
+      await submit.onSubmit()
+
+      expect(api.callsTo('/api/orders')).toEqual([])
+      expectAskedAgain(submit)
+    })
+
+    it.each([
+      ['a pickup order', { shippingMethod: 'box_now_locker' }, makeCountry()],
+      ['a country without regions', {}, makeCountry({ hasRegions: false })],
+    ])('asks %s for none', async (_case, overrides, selectedCountry) => {
+      api.routes({ '/api/orders': orderCreated() })
+      const formState = reactive(makeFormState({ region: 'ATTIKI', ...overrides }))
+      const submit = setup(COD, { formState, selectedCountry })
+      submit.currentStep.value = CHECKOUT_STEP.payment
+
+      formState.region = ''
+      await nextTick()
+      expect(submit.currentStep.value).toBe(CHECKOUT_STEP.payment)
+      await submit.onSubmit()
+
+      expect(api.callsTo('/api/orders')).toHaveLength(1)
     })
   })
 

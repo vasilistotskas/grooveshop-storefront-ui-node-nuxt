@@ -70,6 +70,7 @@ const filteredFlows = computed(() => alternatives.value.map(method => ({
           color="neutral"
           size="lg"
           block
+          :ui="{ label: 'whitespace-normal' }"
         />
       </div>
     </div>

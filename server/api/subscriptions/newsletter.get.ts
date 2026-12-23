@@ -14,6 +14,7 @@ import { getQuery } from 'h3'
  * does not ask.
  */
 export default defineCachedRoute(async (event) => {
+  requireStoreFeature(event, 'newsletter')
   const config = useRuntimeConfig()
   try {
     const query = await getValidatedQuery(event, zGetNewsletterAvailabilityQuery)

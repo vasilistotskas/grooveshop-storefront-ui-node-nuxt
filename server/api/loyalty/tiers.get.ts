@@ -13,6 +13,7 @@ import { useRuntimeConfig } from 'nuxt/server'
  */
 export default defineCachedRoute(
   async (event) => {
+    requireStoreFeature(event, 'loyalty')
     const config = useRuntimeConfig()
 
     try {

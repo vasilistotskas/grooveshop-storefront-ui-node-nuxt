@@ -1,3 +1,10 @@
+## [3.403.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.403.1...v3.403.2) (2026-12-23)
+
+### Bug Fixes
+
+* **checkout:** the checkout opens when the regions cannot be read, and account forms keep what was typed ([#777](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/777)) ([c65574c](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c65574c29422bc4fb6df03eca26b10321187e5b4)), closes [#770](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/770) [#771](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/771)
+* **features:** a switched-off feature is refused before it reaches Django, and webside's two-step pages fit a phone ([#775](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/775)) ([14d9945](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/14d994561af9e8eeffcb756c0134fe2f92dd54cf)), references [vasilistotskas/grooveshop-django-api#1184](https://github.com/vasilistotskas/grooveshop-django-api/issues/1184)
+
 ## [3.403.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.403.0...v3.403.1) (2026-12-23)
 
 ### Bug Fixes

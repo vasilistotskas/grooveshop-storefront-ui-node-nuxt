@@ -18,6 +18,7 @@ import streetSource from '~/components/Form/StreetInput.vue?raw'
 import { failWith } from '~~/test/helpers/api'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import { autofill } from '~~/test/helpers/textEntry'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 import { trees } from '~~/test/helpers/trees'
 
 const { mockApi } = vi.hoisted(() => ({ mockApi: vi.fn() }))
@@ -91,6 +92,19 @@ describe.each(trees(EditAddressPage, WebsideEditAddressPage))('$tree address edi
     await flushPromises()
     return { wrapper, vm: wrapper.vm as unknown as { state: Record<string, unknown> } }
   }
+
+  // storefront #771: the server's form is live HTML until its scripts have run.
+  it('keeps what was typed over the saved address before the page hydrated', async () => {
+    // The saved number belongs to the saved line, not to the one typed over it.
+    const values = { firstName: 'Μαρία', street: 'Σταδίου 5', city: 'Πάτρα', notes: 'Δεύτερος όροφος' }
+
+    mockApi.mockReset().mockResolvedValue({})
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+
+    const [, sent] = mockApi.mock.calls.find(([url]) => url === '/api/user/addresses/5') ?? []
+    expect(sent?.body).toMatchObject({ ...values, street: 'Σταδίου', streetNumber: '5' })
+  })
 
   // storefront #767: one field on the page, the two the API keeps in the request.
   describe('the street and its number', () => {

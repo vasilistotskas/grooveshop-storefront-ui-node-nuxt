@@ -18,6 +18,7 @@ const {
   languageOptions,
   countryOptions,
   regionOptions,
+  retryRegions,
   onCountryChange,
   onSubmit,
 } = await useSettingsForm({ form, t })
@@ -193,6 +194,7 @@ const label = computed(() => {
         <RegionPicker
           v-model="state.region"
           :items="regionOptions"
+          :retry="retryRegions"
           color="neutral"
           class="w-full"
         />

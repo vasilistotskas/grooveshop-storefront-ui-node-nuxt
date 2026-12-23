@@ -230,6 +230,26 @@ describe('Form/PhoneInput', () => {
       expect(leading(wrapper).textContent).toContain('+357')
     })
 
+    it('keeps the country code of a number written from outside, for a parent that renders late', async () => {
+      const wrapper = await mountSuspended(PhoneInput, { route: false, props: {
+        'label': 'Τηλέφωνο',
+        'name': 'phone',
+        'followCountry': 'GR',
+        'modelValue': '+306912345678',
+        'country': '',
+        'onUpdate:modelValue': () => {},
+        'onUpdate:country': () => {},
+      } })
+      await countriesLoaded(wrapper)
+
+      // The parent has not handed the new country back yet.
+      await wrapper.setProps({ modelValue: '+35796123456' })
+      await flushPromises()
+
+      expect(wrapper.emitted('update:country')?.at(-1)).toEqual(['CY'])
+      expect((wrapper.emitted('update:modelValue') ?? []).filter(([number]) => number !== '+35796123456')).toEqual([])
+    })
+
     it('leaves the picker following when a saved number is the delivery country\'s', async () => {
       const wrapper = await mountField({ followCountry: 'GR', modelValue: '+306912345678' })
 

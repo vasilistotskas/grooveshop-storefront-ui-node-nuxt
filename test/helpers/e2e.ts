@@ -229,3 +229,20 @@ export async function waitUntilServing(path: string, host: string, timeoutMs: nu
   }
   throw new Error(`${path} never became ready: ${last?.statusCode} ${last?.body.slice(0, 800)}`)
 }
+
+/** A browser's cookie jar for one visitor: keeps what each response sets. */
+export function cookieJar() {
+  const cookies = new Map<string, string>()
+  return {
+    header: () => [...cookies].map(([name, value]) => `${name}=${value}`).join('; '),
+    keep(setCookie: string[] | undefined) {
+      for (const cookie of setCookie ?? []) {
+        const [pair] = cookie.split(';')
+        const [name, ...rest] = pair!.split('=')
+        const value = rest.join('=')
+        if (value && !/Max-Age=0/i.test(cookie)) cookies.set(name!.trim(), value)
+        else cookies.delete(name!.trim())
+      }
+    },
+  }
+}
