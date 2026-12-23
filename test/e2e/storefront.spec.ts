@@ -2,6 +2,7 @@ import { describe } from 'vitest'
 import { setupDevServer, startFakeDjango } from '../helpers/e2e'
 import { describeGiftCardProviders, giftCardProvidersUpstream } from './giftCardProviders'
 import { blogCommentsUpstream, describeBlogComments } from './blogComments'
+import { blogVideosUpstream, describeBlogVideos } from './blogVideos'
 import { anonymousVisitorUpstream, describeAnonymousVisitor } from './anonymousVisitor'
 import { cartRestoreUpstream, describeCartRestore } from './cartRestore'
 import { describeNewsSitemap, newsSitemapUpstream } from './newsSitemap'
@@ -44,6 +45,7 @@ describe('storefront on a real dev server', async () => {
     if (sitemapOutageUpstream(req, res, url)) return
     if (newsSitemapUpstream(req, res, url)) return
     if (blogCommentsUpstream(req, res, url)) return
+    if (blogVideosUpstream(req, res, url)) return
     if (giftCardProvidersUpstream(req, res, url)) return
     if (sharePreviewUpstream(req, res, url)) return
     // Only counts; the page-render stub below still answers.
@@ -69,6 +71,7 @@ describe('storefront on a real dev server', async () => {
   describeSitemapOutage()
   describeNewsSitemap()
   describeBlogComments()
+  describeBlogVideos()
   describeGiftCardProviders()
   describeSharePreview()
 })

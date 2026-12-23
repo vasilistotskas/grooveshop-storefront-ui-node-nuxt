@@ -197,14 +197,11 @@ function markZoomableImages(root: PurifiedElement, options: RichHtmlOptions): vo
 export const ZOOMABLE_IMAGE = 'img[aria-haspopup="dialog"]'
 
 /**
- * True when ``html``, drawn, shows a TinyMCE FAQ accordion
- * (``details.mce-accordion``). Used when a blog post is split around middle
- * sections so the second half opens its first accordion only when the first
- * half showed one. One inside a slot marker does not count:
- * ``sanitizeRichHtml`` removes every marker with its contents
- * (``removeSlotMarkers``).
+ * The elements ``html`` draws: every opening tag, without those inside a slot
+ * marker (the marker included), which ``sanitizeRichHtml`` removes with its
+ * contents (``removeSlotMarkers``).
  */
-export function hasFaqAccordion(html: string): boolean {
+function* drawnElements(html: string): Generator<{ tag: string, attributes: Map<string, string> }> {
   // Elements open inside a slot marker, the marker included.
   let removed = 0
   for (const [, closing, name, attributes = ''] of html.matchAll(MARKUP_TOKEN)) {
@@ -220,9 +217,35 @@ export function hasFaqAccordion(html: string): boolean {
       if (!opensAndCloses) removed++
       continue
     }
-    if (tag === 'details' && (attributeMap.get('class') ?? '').split(/\s+/).includes('mce-accordion')) return true
+    yield { tag, attributes: attributeMap }
+  }
+}
+
+/**
+ * True when ``html``, drawn, shows a TinyMCE FAQ accordion
+ * (``details.mce-accordion``). Used when a blog post is split around middle
+ * sections so the second half opens its first accordion only when the first
+ * half showed one.
+ */
+export function hasFaqAccordion(html: string): boolean {
+  for (const { tag, attributes } of drawnElements(html)) {
+    if (tag === 'details' && (attributes.get('class') ?? '').split(/\s+/).includes('mce-accordion')) return true
   }
   return false
+}
+
+/**
+ * The ids of the YouTube videos ``html``, drawn, shows a facade for: one per
+ * iframe ``parseYouTubeEmbed`` reads, which ``sanitizeRichHtml`` turns into the
+ * button with the video's poster.
+ */
+export function youTubeVideoIds(html: string): Set<string> {
+  const ids = new Set<string>()
+  for (const { tag, attributes } of drawnElements(html)) {
+    const video = tag === 'iframe' ? parseYouTubeEmbed(attributes.get('src')) : null
+    if (video) ids.add(video.id)
+  }
+  return ids
 }
 
 /**

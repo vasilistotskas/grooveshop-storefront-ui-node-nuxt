@@ -15993,6 +15993,18 @@ paths:
       operationId: checkGiftCard
       description: Όσα μπορεί να πληρώσει η κάρτα στο ταμείο. Όταν το αίτημα ορίζει το καλάθι του, όπως το βρίσκει κάθε endpoint του καλαθιού (header X-Cart-Id ή συνδεδεμένος πελάτης), περιλαμβάνονται και όσα κρατούν από την κάρτα οι απλήρωτες παραγγελίες αυτού του καλαθιού, επειδή η επόμενη παραγγελία του τις αντικαθιστά. Χωρίς καλάθι, το υπόλοιπο της κάρτας.
       summary: Έλεγχος υπολοίπου δωροκάρτας
+      parameters:
+        - in: header
+          name: X-Cart-Id
+          schema:
+            type: string
+            format: uuid
+          description: Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+        - in: header
+          name: X-Cart-Token
+          schema:
+            type: string
+          description: 'Cart token from ``POST /api/v1/cart/agent-token``: acts on the signed-in shopper''s own cart, for the shopping assistant. When sent, ``X-Cart-Id`` is ignored. An unknown, expired or revoked token is refused with 401, never answered with another cart; an endpoint that does not accept it refuses it with 403.'
       tags:
         - Gift Cards
       requestBody:
@@ -18621,6 +18633,11 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '409':
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds to wait before trying again. Sent with the code payment_in_progress.
           content:
             application/json:
               schema:
@@ -39611,6 +39628,12 @@ components:
         userHasLiked:
           type: boolean
           readOnly: true
+        videos:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlogPostVideo'
+          readOnly: true
+          description: The YouTube videos the body embeds, in the order they stand in it, in the language asked for. Each video is listed once. A video whose details are not known is left out.
       required:
         - author
         - category
@@ -39632,6 +39655,7 @@ components:
         - updatedAt
         - userHasLiked
         - uuid
+        - videos
         - viewCount
     BlogPostFeed:
       type: object
@@ -39803,6 +39827,48 @@ components:
         - slug
         - subtitle
         - title
+    BlogPostVideo:
+      type: object
+      description: |-
+        A video a post embeds, as a search engine is told about it
+        (schema.org ``VideoObject``).
+      properties:
+        videoId:
+          type: string
+          readOnly: true
+          title: YouTube video ID
+        name:
+          type: string
+          readOnly: true
+          title: Όνομα
+        description:
+          type: string
+          readOnly: true
+          title: Περιγραφή
+        thumbnailUrl:
+          type: string
+          format: uri
+          readOnly: true
+        uploadDate:
+          type: string
+          format: date-time
+          readOnly: true
+        duration:
+          type: string
+          readOnly: true
+          title: Διάρκεια
+        embedUrl:
+          type: string
+          format: uri
+          readOnly: true
+      required:
+        - description
+        - duration
+        - embedUrl
+        - name
+        - thumbnailUrl
+        - uploadDate
+        - videoId
     BlogPostWriteRequest:
       type: object
       description: Serializer that saves :class:`TranslatedFieldsField` automatically.
@@ -46325,7 +46391,7 @@ components:
         isFirstOrder:
           type: boolean
           readOnly: true
-          description: True when the customer (account, or email for a guest) has no earlier non-canceled order. Feeds the ``new_customer`` parameter of the Google Ads purchase conversion, which Google asks to be calculated rather than hardcoded.
+          description: 'True when the customer has no earlier non-canceled order: for an account''s order, the account''s orders and, once the account verified its email, the guest orders of that email; for a guest''s, the guest orders of its email. Feeds the ``new_customer`` parameter of the Google Ads purchase conversion, which Google asks to be calculated rather than hardcoded.'
         paymentHoldExpiresAt:
           type: string
           format: date-time

@@ -12,6 +12,7 @@ import {
   sanitizeRichHtml,
   stripCloudflareImagePrefix,
   transformHtmlImages,
+  youTubeVideoIds,
 } from '~~/shared/utils/html'
 
 const OPTIONS = {
@@ -900,6 +901,23 @@ describe('sanitizeRichHtml: open first FAQ accordion', () => {
       { question: 'Δεύτερη ερώτηση;', answer: 'Δεύτερη απάντηση.' },
     ])
     expect(faqFromHtml(opened)).toEqual(faqFromHtml(TWO_FAQS))
+  })
+})
+
+describe('youTubeVideoIds', () => {
+  const frame = (src: string) => `<iframe src="${src}" width="560" height="315"></iframe>`
+
+  /** The videos whose facade `sanitizeRichHtml` really draws. */
+  const facades = (html: string) => [...sanitizeRichHtml(html, OPTIONS).matchAll(/\/youtube\/([\w-]{11})/g)]
+    .map(match => match[1])
+
+  it.each([
+    ['both YouTube hosts, once each', `${frame('https://www.youtube.com/embed/AAAAAAAAAAA?start=5')}<p>x</p>${frame('https://www.youtube-nocookie.com/embed/BBBBBBBBBBB')}${frame('https://www.youtube.com/embed/AAAAAAAAAAA')}`, ['AAAAAAAAAAA', 'BBBBBBBBBBB']],
+    ['no player of another host, playlist or watch page', `${frame('https://player.vimeo.com/video/1')}${frame('https://www.youtube.com/embed/videoseries?list=PL1')}${frame('https://youtube.com.evil.example/embed/AAAAAAAAAAA')}<a href="https://www.youtube.com/watch?v=AAAAAAAAAAA">v</a>`, []],
+    ['nothing inside a slot marker or a comment', `<div data-builder-slot="blog-post-middle">${frame('https://www.youtube.com/embed/AAAAAAAAAAA')}</div><!-- ${frame('https://www.youtube.com/embed/BBBBBBBBBBB')} -->${frame('https://www.youtube.com/embed/CCCCCCCCCCC')}`, ['CCCCCCCCCCC']],
+  ])('reads %s, the videos the drawn page has a facade for', (_case, html, ids) => {
+    expect([...youTubeVideoIds(html)]).toEqual(ids)
+    expect([...new Set(facades(html))]).toEqual(ids)
   })
 })
 

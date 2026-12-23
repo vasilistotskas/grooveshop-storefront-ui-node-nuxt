@@ -2,9 +2,10 @@
  * Everything a blog post page needs that is not its drawing: the post,
  * its category and author, the 404/503 a missing or failing post
  * becomes, the title, subtitle and sanitised-for-media body, the head
- * (title, description, author, canonical, Open Graph, schema.org), the
- * view count, the read event and the related posts. The breadcrumb's schema
- * is each drawing's own, from the trail it draws.
+ * (title, description, author, canonical, Open Graph, schema.org with the
+ * videos the body shows), the view count, the read event and the related
+ * posts. The breadcrumb's schema is each drawing's own, from the trail it
+ * draws.
  *
  * Shared by every drawing of the post (`Storefront/BlogPost.vue` and the
  * tenants' own), so the request, its keys and the SEO are decided once.
@@ -260,8 +261,29 @@ export async function useBlogPostPage(options: {
     author: () => blogAuthorFullName.value || undefined,
   })
 
+  // The videos the article shows, as Django knows them from YouTube, each
+  // listed once: only one whose facade is in the body drawn here is declared.
+  // A raw node, not `defineVideo`: that one writes "No description" for an
+  // empty description and copies the page's cover in as the video's image
+  // (nuxt-schema-org's `videoResolver`). The facade stays the only player on
+  // the page, so nobody is contacted before the visitor presses it.
+  const shownVideoIds = youTubeVideoIds(blogPostBody.value)
+  const videos = blogPost.value.videos
+    .filter(video => shownVideoIds.has(video.videoId))
+    .map(video => ({
+      '@type': 'VideoObject',
+      '@id': `${canonicalUrl.value}#/schema/video/${video.videoId}`,
+      'name': video.name,
+      'description': video.description,
+      'thumbnailUrl': video.thumbnailUrl,
+      'uploadDate': video.uploadDate,
+      'duration': video.duration,
+      'embedUrl': video.embedUrl,
+    }))
+
   useSchemaOrg([
     ...articleImages,
+    ...videos,
     // The post's cover, not the store's logo, which the schema module puts
     // there when the page names nothing.
     defineWebPage(computed(() => ({
@@ -276,6 +298,7 @@ export async function useBlogPostPage(options: {
       datePublished: blogPost.value?.publishedAt || undefined,
       dateModified: blogPost.value?.updatedAt || undefined,
       articleSection: blogPostCategoryName.value ? [blogPostCategoryName.value] : undefined,
+      video: videos.length ? videos.map(video => ({ '@id': video['@id'] })) : undefined,
     }))),
   ])
   useFaqSchema(extractTranslated(blogPost.value, 'body', locale.value))

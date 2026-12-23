@@ -1541,6 +1541,10 @@ export type BlogPostDetail = {
   readonly contentPreview: string
   readonly likes: Array<number>
   readonly userHasLiked: boolean
+  /**
+     * The YouTube videos the body embeds, in the order they stand in it, in the language asked for. Each video is listed once. A video whose details are not known is left out.
+     */
+  readonly videos: Array<BlogPostVideo>
 }
 
 /**
@@ -1634,6 +1638,32 @@ export type BlogPostMeiliSearchResult = {
   rankingScore: number | null
   formatted: unknown
   contentType: string
+}
+
+/**
+ * A video a post embeds, as a search engine is told about it
+ * (schema.org ``VideoObject``).
+ */
+export type BlogPostVideo = {
+  /**
+     * YouTube video ID
+     */
+  readonly videoId: string
+  /**
+     * Όνομα
+     */
+  readonly name: string
+  /**
+     * Περιγραφή
+     */
+  readonly description: string
+  readonly thumbnailUrl: string
+  readonly uploadDate: string
+  /**
+     * Διάρκεια
+     */
+  readonly duration: string
+  readonly embedUrl: string
 }
 
 /**
@@ -5857,7 +5887,7 @@ export type OrderDetail = {
      */
   readonly currency: string
   /**
-     * True when the customer (account, or email for a guest) has no earlier non-canceled order. Feeds the ``new_customer`` parameter of the Google Ads purchase conversion, which Google asks to be calculated rather than hardcoded.
+     * True when the customer has no earlier non-canceled order: for an account's order, the account's orders and, once the account verified its email, the guest orders of that email; for a guest's, the guest orders of its email. Feeds the ``new_customer`` parameter of the Google Ads purchase conversion, which Google asks to be calculated rather than hardcoded.
      */
   readonly isFirstOrder: boolean
   /**
@@ -23225,6 +23255,16 @@ export type CreateFeedbackResponse = CreateFeedbackResponses[keyof CreateFeedbac
 
 export type CheckGiftCardData = {
   body: GiftCardCheckRequestRequest
+  headers?: {
+    /**
+         * Cart UUID for guest users. Used to identify and maintain guest cart sessions. Sequential integer IDs were enumerable metadata, so the public identifier is the UUID inherited from ``UUIDModel``.
+         */
+    'X-Cart-Id'?: string
+    /**
+         * Cart token from ``POST /api/v1/cart/agent-token``: acts on the signed-in shopper's own cart, for the shopping assistant. When sent, ``X-Cart-Id`` is ignored. An unknown, expired or revoked token is refused with 401, never answered with another cart; an endpoint that does not accept it refuses it with 403.
+         */
+    'X-Cart-Token'?: string
+  }
   path?: never
   query?: never
   url: '/api/v1/giftcard/check'

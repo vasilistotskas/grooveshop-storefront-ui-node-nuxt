@@ -54,6 +54,7 @@ function postDetail(id: number, slug: string, commentsCount: number) {
     category: CATEGORY,
     likes: [],
     userHasLiked: false,
+    videos: [],
   }
 }
 

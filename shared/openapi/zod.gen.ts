@@ -657,6 +657,20 @@ export const zBlogPostMeiliSearchResponse = z.object({
 })
 
 /**
+ * A video a post embeds, as a search engine is told about it
+ * (schema.org ``VideoObject``).
+ */
+export const zBlogPostVideo = z.object({
+  videoId: z.string().readonly(),
+  name: z.string().readonly(),
+  description: z.string().readonly(),
+  thumbnailUrl: z.url().readonly(),
+  uploadDate: z.iso.datetime({ offset: true }).readonly(),
+  duration: z.string().readonly(),
+  embedUrl: z.url().readonly(),
+})
+
+/**
  * Serializer that saves :class:`TranslatedFieldsField` automatically.
  */
 export const zBlogPostWriteRequest = z.object({
@@ -7308,6 +7322,7 @@ export const zBlogPostDetail = z.object({
   contentPreview: z.string().readonly(),
   likes: z.array(z.int()).readonly(),
   userHasLiked: z.boolean().readonly(),
+  videos: z.array(zBlogPostVideo).readonly(),
 })
 
 export const zPaginatedBlogCommentList = z.object({
@@ -14232,6 +14247,11 @@ export const zCreateFeedbackBody = zFeedbackWriteRequest
 export const zCreateFeedbackResponse = zFeedbackWrite
 
 export const zCheckGiftCardBody = zGiftCardCheckRequestRequest
+
+export const zCheckGiftCardHeaders = z.object({
+  'X-Cart-Id': z.uuid().optional(),
+  'X-Cart-Token': z.string().optional(),
+})
 
 export const zCheckGiftCardResponse = zGiftCardCheckResponse
 

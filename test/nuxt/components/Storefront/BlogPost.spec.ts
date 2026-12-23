@@ -79,6 +79,7 @@ const POST = {
   publishedAt: FIXTURE_TIMESTAMP,
   createdAt: FIXTURE_TIMESTAMP,
   updatedAt: FIXTURE_TIMESTAMP,
+  videos: [],
 }
 
 describe.each([
