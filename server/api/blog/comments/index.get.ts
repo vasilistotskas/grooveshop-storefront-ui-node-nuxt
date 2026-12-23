@@ -1,6 +1,7 @@
 import { getValidatedQuery, useRuntimeConfig } from 'nuxt/server'
 
 export default defineCachedRoute(async (event) => {
+  requireStoreFeature(event, 'blogComments')
   const config = useRuntimeConfig()
   try {
     const query = await getValidatedQuery(event, zListBlogCommentQuery)

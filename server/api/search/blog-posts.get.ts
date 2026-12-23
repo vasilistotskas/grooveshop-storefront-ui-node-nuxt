@@ -13,6 +13,7 @@ import { getQuery } from 'h3'
  * GET /api/search/blog-posts?query=power%20bank&languageCode=el&limit=3
  */
 export default defineCachedRoute(async (event) => {
+  requireStoreFeature(event, 'blog')
   const config = useRuntimeConfig()
   const wideLog = event.context.log
 

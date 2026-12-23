@@ -3,6 +3,7 @@ import { getValidatedQuery, useRuntimeConfig } from 'nuxt/server'
 import { getQuery } from 'h3'
 
 export default defineCachedRoute(async (event) => {
+  requireStoreFeature(event, 'catalogue')
   const config = useRuntimeConfig()
   const query = await getValidatedQuery(event, z.object({
     idIn: z.union([z.string(), z.array(z.string())]).optional(),

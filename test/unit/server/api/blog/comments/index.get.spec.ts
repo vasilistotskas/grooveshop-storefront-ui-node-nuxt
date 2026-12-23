@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/blog/comments/index.get'
-import { backend, callRoute } from '~~/test/helpers/nitro'
+import { backend, callRoute, serveStore } from '~~/test/helpers/nitro'
 import { makeBlogComment } from '~~/test/fixtures/blog'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * GET /api/blog/comments: a page of comments as Django answers it. A
@@ -10,6 +11,10 @@ import { makeBlogComment } from '~~/test/fixtures/blog'
  * page with a 422.
  */
 const route = '/api/blog/comments'
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('GET /api/blog/comments', () => {
   it('answers a page holding a comment by a deleted account', async () => {

@@ -502,7 +502,20 @@ export const backendFetch = vi.fn(async (input: RequestInfo | URL, _init?: Reque
 
 // ── Reset ─────────────────────────────────────────────────────────────
 
+/** The store a test's requests are for (`serveStore`). */
+export const testStore: { tenant?: object } = {}
+
+/**
+ * Every request the test makes from here on reaches its route with
+ * `tenant` as `context.tenant`, as `server/middleware/0.tenant.ts` leaves
+ * it. Unset between tests: a route that asks about the store then finds none.
+ */
+export function serveStore(tenant: object): void {
+  testStore.tenant = tenant
+}
+
 export function resetNitroRuntime(): void {
+  delete testStore.tenant
   runtimeConfig = defaultRuntimeConfig()
   storage = createStorage()
   sessionData = {}

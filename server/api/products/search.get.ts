@@ -22,6 +22,7 @@ import { getQuery } from 'h3'
 const zSearchProductQuery = zApiV1SearchProductRetrieveQuery
 
 export default defineCachedRoute(async (event) => {
+  requireStoreFeature(event, 'catalogue')
   const config = useRuntimeConfig()
   const wideLog = event.context.log
 
