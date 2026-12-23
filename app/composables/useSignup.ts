@@ -44,10 +44,12 @@ export function useSignup(options: {
   })
 
   const isSubmitting = ref(false)
+  const address = useAuthAddress()
   const { marketingOptOut } = useMarketingOptOut()
 
   async function signup(values: { email: string, password: string }) {
     isSubmitting.value = true
+    address.value = values.email
     try {
       await requestSignup({
         email: values.email,

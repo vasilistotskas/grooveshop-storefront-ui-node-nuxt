@@ -1,5 +1,5 @@
 {
-  "hash": "603c16e3d9213bce",
+  "hash": "530b4185585415b1",
   "blocks": [
     {
       "type": "alert",
@@ -6421,6 +6421,10 @@
     "products",
     "vision",
     "withdrawal"
+  ],
+  "templatesWithoutAddress": [
+    "blog-post",
+    "blog-post-middle"
   ],
   "reservedSegments": [
     "about",

@@ -292,6 +292,25 @@ describe.each(trees(BlogPostComments, WebsideBlogPostComments))('$tree BlogPostC
     expect(toastAdd).toHaveBeenCalledWith({ title: expect.any(String), color: 'success' })
   })
 
+  it.each([
+    ['published', true, 'Το σχόλιό σου δημοσιεύτηκε'],
+    ['waiting for approval', false, 'Το σχόλιό σου θα εμφανιστεί μόλις εγκριθεί'],
+  ])('says the comment is %s, as Django answered', async (_, approved, title) => {
+    session.loggedIn.value = true
+    session.user.value = { id: 7 }
+    api.routes({ [PROXY_URL]: page([]), '/api/blog/comments': makeBlogComment({ id: 9, approved }) })
+    const wrapper = await mount(0)
+    await flushPromises()
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+
+    await wrapper.get('[data-test="submit"]').trigger('click')
+    await flushPromises()
+
+    expect(toastAdd).toHaveBeenCalledTimes(1)
+    expect(toastAdd).toHaveBeenCalledWith({ title, color: 'success' })
+  })
+
   it('toasts an error when the comment is refused', async () => {
     session.loggedIn.value = true
     session.user.value = { id: 7 }

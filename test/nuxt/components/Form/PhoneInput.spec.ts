@@ -449,8 +449,10 @@ describe('Form/PhoneInput', () => {
 
       expect(state).toMatchObject({ phone: '+35796123456', phoneCountry: 'CY' })
       // The list closes first, which judges the number as it was; then the choice
-      // is made, and its `change` already finds the new code.
-      expect(validated).toEqual(['+3096123456', '+35796123456'])
+      // is made, and its `change` already finds the new code. UForm judges an
+      // `input` once more after its delay: on a slow run that is in the list too.
+      expect(validated.slice(0, 2)).toEqual(['+3096123456', '+35796123456'])
+      expect(new Set(validated.slice(1))).toEqual(new Set(['+35796123456']))
       expect(wrapper.find('[data-slot="error"]').exists()).toBe(false)
     })
   })

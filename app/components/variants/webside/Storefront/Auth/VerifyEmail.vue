@@ -6,7 +6,7 @@ const localePath = useLocalePath()
 const { authLink } = useAuthLinks()
 const { isMobileOrTablet } = useDevice()
 
-const { codeString, code, hasError, schema, onSubmit } = useVerifyEmail({
+const { codeString, code, hasError, ended, schema, onSubmit } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
   successDescription: () => t('success.description'),
   successIcon: 'i-heroicons-check-circle',
@@ -55,7 +55,8 @@ const items = computed(() => [
         `,
       }"
       class="
-        relative mx-auto w-auto max-w-xl bg-transparent px-4! pt-2!
+        relative mx-auto w-auto max-w-full bg-transparent px-4! pt-2!
+        sm:max-w-xl
         md:mb-5 md:w-full md:pt-0!
         dark:bg-transparent
       "
@@ -83,6 +84,8 @@ const items = computed(() => [
               {{ t('description') }}
             </p>
           </div>
+
+          <AuthStepEnded :ended="ended" />
 
           <UAlert
             v-if="hasError"
@@ -118,6 +121,7 @@ const items = computed(() => [
                   size="xl"
                   placeholder="○"
                   class="gap-2 pt-2"
+                  :ui="{ base: 'max-[22.5rem]:w-9' }"
                 />
               </div>
 

@@ -5,7 +5,7 @@ const { resendLoginCode } = useAllAuthAuthentication()
 
 const { t } = useStoreI18n('components/Account/Login/Code/ConfirmForm')
 
-const { code, codeString, hasError, schema, onSubmit } = useLoginCodeConfirm({
+const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConfirm({
   welcome: () => ({
     title: t('logged_in'),
     description: t('welcome_back'),
@@ -38,6 +38,8 @@ const { code, codeString, hasError, schema, onSubmit } = useLoginCodeConfirm({
         :aria-label="t('code_label')"
       />
     </UFormField>
+
+    <AuthStepEnded :ended="ended" />
 
     <UAlert
       v-if="hasError"

@@ -153,6 +153,22 @@ describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree B
     expect(retry.attributes('disabled')).toBeUndefined()
   })
 
+  it.each([
+    ['published', true, 'Το σχόλιό σου δημοσιεύτηκε'],
+    ['waiting for approval', false, 'Το σχόλιό σου θα εμφανιστεί μόλις εγκριθεί'],
+  ])('says the reply is %s, as Django answered', async (_, approved, title) => {
+    api.routes({ '/api/blog/comments': makeBlogComment({ id: 9, isReply: true, parent: 1, approved }), [REPLIES]: replyPage })
+    const wrapper = await mount()
+
+    await wrapper.findAll('button').find(b => b.attributes('aria-label') === 'Απάντηση')!.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="send-reply"]').exists()).toBe(true))
+    await wrapper.get('[data-test="send-reply"]').trigger('click')
+    await flushPromises()
+
+    expect(toastAdd).toHaveBeenCalledTimes(1)
+    expect(toastAdd).toHaveBeenCalledWith({ title, color: 'success' })
+  })
+
   it('posts a reply under the comment and shows it with the others', async () => {
     const created = makeBlogComment({ id: 9, isReply: true, parent: 1 })
     api.routes({ '/api/blog/comments': created, [REPLIES]: replyPage })

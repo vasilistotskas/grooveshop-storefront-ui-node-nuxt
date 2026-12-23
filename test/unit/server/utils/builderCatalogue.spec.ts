@@ -139,7 +139,7 @@ describe('buildBlockCatalogue', () => {
     })
 
     it('is that of an empty catalogue when no block is defined', () => {
-      expect(buildBlockCatalogue([])).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: expect.any(Object), documentKinds: expect.any(Object), templates: expect.any(Array), reservedSegments: expect.any(Array), pageSlugPattern: expect.any(String), icons: expect.any(Array) })
+      expect(buildBlockCatalogue([])).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: expect.any(Object), documentKinds: expect.any(Object), templates: expect.any(Array), templatesWithoutAddress: expect.any(Array), reservedSegments: expect.any(Array), pageSlugPattern: expect.any(String), icons: expect.any(Array) })
     })
 
     it('states the segments no custom page can take, sorted, with the page types a static route renders', () => {
@@ -230,6 +230,14 @@ describe('buildBlockCatalogue', () => {
       expect(buildBlockCatalogue([]).templates).toEqual(['about', 'blog', 'blog-post', 'blog-post-middle', 'contact', 'feedback', 'home', 'products', 'vision', 'what-is-microlearning', 'why-microlearning', 'withdrawal'])
     })
 
+    it('names the templates no route renders by itself, so that no link offers them', () => {
+      expect(buildBlockCatalogue([]).templatesWithoutAddress).toEqual(['blog-post', 'blog-post-middle'])
+    })
+
+    it('names no templates without an address for a set that lists none of them', () => {
+      expect(buildBlockCatalogue([], undefined, ['home', 'about']).templatesWithoutAddress).toEqual([])
+    })
+
     it('is a top-level field, and the template kind keeps only its root settings; it is part of the hash', () => {
       expect(buildBlockCatalogue([]).documentKinds.template).not.toHaveProperty('keys')
       expect(buildBlockCatalogue([], undefined, ['home']).hash).not.toBe(buildBlockCatalogue([]).hash)
@@ -284,8 +292,8 @@ describe('this build\'s catalogue', () => {
   it('serves the catalogue as JSON with its hash', () => {
     const { hash, json } = builderCatalogueDocument
 
-    const { blocks, dataLimits, documentKinds, templates, reservedSegments, pageSlugPattern, icons } = buildBlockCatalogue(fixtureBlocks)
+    const { blocks, dataLimits, documentKinds, templates, templatesWithoutAddress, reservedSegments, pageSlugPattern, icons } = buildBlockCatalogue(fixtureBlocks)
 
-    expect(JSON.parse(json)).toEqual({ hash, blocks, dataLimits, documentKinds, templates, reservedSegments, pageSlugPattern, icons })
+    expect(JSON.parse(json)).toEqual({ hash, blocks, dataLimits, documentKinds, templates, templatesWithoutAddress, reservedSegments, pageSlugPattern, icons })
   })
 })

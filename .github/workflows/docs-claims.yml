@@ -1,0 +1,20 @@
+# The documentation cites this repository's files and admin screens: a move or rename passes every check here and
+# breaks the next docs release. When this fails, fix the pages in a grooveshop-docs pull request from a branch of
+# the same name, then run the job again.
+name: Docs claims
+
+on:
+  pull_request:
+    branches: ['main']
+
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  claims:
+    name: Docs claims
+    uses: vasilistotskas/grooveshop-docs/.github/workflows/claims.yml@main

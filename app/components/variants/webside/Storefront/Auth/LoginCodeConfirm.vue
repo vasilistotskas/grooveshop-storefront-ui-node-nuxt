@@ -31,6 +31,7 @@ const items = computed(() => [
 </script>
 
 <template>
+  <!-- 5 minutes: Django's ACCOUNT_LOGIN_BY_CODE_TIMEOUT is 300 s. -->
   <WebsidePageWrapper
     class="
       mt-0! flex flex-col gap-0 p-0
@@ -53,7 +54,8 @@ const items = computed(() => [
         `,
       }"
       class="
-        relative mx-auto w-auto max-w-xl bg-transparent px-4! pt-2!
+        relative mx-auto w-auto max-w-full bg-transparent px-4! pt-2!
+        sm:max-w-xl
         md:mb-5 md:w-full md:pt-0!
         dark:bg-transparent
       "
@@ -100,7 +102,7 @@ const items = computed(() => [
 el:
   title: Επιβεβαίωση κωδικού
   description: Ο κωδικός λήγει σύντομα, οπότε πρέπει να είσαι γρήγορος.
-  countdown_text: Ο κωδικός λήγει μετά από 10 λεπτά.
+  countdown_text: Ο κωδικός λήγει μετά από 5 λεπτά.
   breadcrumb:
     items:
       account-login:

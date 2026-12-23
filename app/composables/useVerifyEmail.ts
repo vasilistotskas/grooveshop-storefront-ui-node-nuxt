@@ -7,7 +7,8 @@ import type { FormSubmitEvent } from '#ui/types'
  * digits, the form's schema, and the request, sent by itself as the sixth
  * digit lands. A confirmed address (allauth answers 200, or 401 when it
  * confirmed without signing the shopper in) toasts and goes to the
- * account.
+ * account. allauth's 409 means nothing is pending: `ended` then says so
+ * (`AuthStepEnded`).
  *
  * `lengthMessage` is the "the code has six digits" sentence and
  * `successDescription` the success toast's line, each in the drawing's own
@@ -25,6 +26,8 @@ export function useVerifyEmail(options: {
   const router = useRouter()
 
   const hasError = ref(false)
+  const ended = ref(false)
+  const submitting = ref(false)
   const code = ref<string[]>([])
   const codeString = computed(() => code.value.join(''))
 
@@ -35,8 +38,14 @@ export function useVerifyEmail(options: {
   })
 
   async function verify(key: string): Promise<void> {
+    // One at a time, until the navigation after it has finished: a second
+    // one (Enter, the button) would find nothing pending and say the
+    // sign-in has ended while it succeeds.
+    if (submitting.value) return
+    submitting.value = true
     try {
       hasError.value = false
+      ended.value = false
 
       const data = await emailVerify({ key })
 
@@ -52,10 +61,22 @@ export function useVerifyEmail(options: {
       }
     }
     catch (error) {
+      if (isConflictClientError(error)) {
+        ended.value = true
+        return
+      }
       // The page's alert is about the code: a refused request (throttled, no
       // answer) is the toast's alone.
       hasError.value = isRefusedStepClientError(error)
       handleAllAuthClientError(error)
+    }
+    finally {
+      submitting.value = false
+    }
+    // A digit corrected while the refused code was on its way was dropped
+    // by the guard above: the corrected code is sent now.
+    if (hasError.value && codeString.value.length === 6 && codeString.value !== key) {
+      await verify(codeString.value)
     }
   }
 
@@ -65,5 +86,5 @@ export function useVerifyEmail(options: {
     if (newCode.length === 6) verify(newCode)
   })
 
-  return { code, codeString, hasError, schema, onSubmit }
+  return { code, codeString, hasError, ended, schema, onSubmit }
 }

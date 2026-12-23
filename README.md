@@ -146,6 +146,8 @@ modules, and CI.
   schema freshness check on every pull request and on each push to `main`.
   A push whose tree its pull request already tested runs only Trivy before
   the release, plus the build when `main` has no fonts cache for that tree.
+- Every pull request is also checked against the documentation site's citations
+  of this repository (`docs-claims.yml`).
 - A push to `main` releases with semantic-release from Conventional Commits:
   version, `CHANGELOG.md` and a GitHub Release. Nothing is published to npm.
 - A published release builds the Docker image (`docker.yml`) and pushes it to
