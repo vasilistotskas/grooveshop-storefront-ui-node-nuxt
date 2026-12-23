@@ -63,6 +63,7 @@ const POST = {
   createdAt: FIXTURE_TIMESTAMP,
   updatedAt: FIXTURE_TIMESTAMP,
   videos: [],
+  embeddedVideos: [],
 }
 
 describe.each(['default', 'webside', 'ekfyseosfyteias'])('a share link of the blog post template (%s design)', (schemaName) => {
