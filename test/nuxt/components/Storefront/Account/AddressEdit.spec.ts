@@ -14,7 +14,9 @@ import { flushPromises } from '@vue/test-utils'
 import { getQuery } from 'h3'
 import EditAddressPage from '~/components/Storefront/Account/AddressEdit.vue'
 import WebsideEditAddressPage from '~/components/variants/webside/Storefront/Account/AddressEdit.vue'
+import streetSource from '~/components/Form/StreetInput.vue?raw'
 import { failWith } from '~~/test/helpers/api'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 import { autofill } from '~~/test/helpers/textEntry'
 import { trees } from '~~/test/helpers/trees'
 
@@ -48,9 +50,11 @@ const CY = country('CY', 357, 'Κύπρος', '96123456', ['\\d{4}', '1010'], ['
 const REGIONLESS = { ...country('XX', 999, 'Xland', '12345678', ['\\d{4}', '1234'], ['\\d{8}', [8]]), hasRegions: false }
 
 let savedPhone = '+35796123456'
+let savedStreet: { street: string, streetNumber: string }
 let regionRequests: unknown[] = []
 
 beforeEach(() => {
+  savedStreet = { street: 'Main St', streetNumber: '1' }
   clearNuxtData()
   savedPhone = '+35796123456'
   regionRequests = []
@@ -70,8 +74,7 @@ beforeEach(() => {
     title: 'Home',
     firstName: 'Test',
     lastName: 'User',
-    street: 'Main St',
-    streetNumber: '1',
+    ...savedStreet,
     city: 'Athens',
     addressLine2: '3ος όροφος',
     zipcode: '151 24',
@@ -105,6 +108,16 @@ describe.each(trees(EditAddressPage, WebsideEditAddressPage))('$tree address edi
       expect(wrapper.get<HTMLInputElement>('input[name="street"]').element.value).toBe('Main St 1')
       expect(wrapper.find('input[name="streetNumber"]').exists()).toBe(false)
       expect(await save(wrapper)).toEqual([expect.objectContaining({ street: 'Main St', streetNumber: '1' })])
+    })
+
+    it('open with the answer already given for a street that has no number, and are saved so', async () => {
+      savedStreet = { street: 'Πλατεία Χωριού', streetNumber: NO_STREET_NUMBER }
+      const { wrapper } = await mountPage()
+
+      expect(wrapper.get<HTMLInputElement>('input[name="street"]').element.value).toBe('Πλατεία Χωριού')
+      const noNumber = wrapper.findAll('label').find(label => label.text() === componentTexts(streetSource, 'StreetInput.vue').t('no_number'))!
+      expect(wrapper.get(`[id="${noNumber.attributes('for')}"]`).attributes('aria-checked')).toBe('true')
+      expect(await save(wrapper)).toEqual([expect.objectContaining(savedStreet)])
     })
 
     it('are saved apart again after an edit', async () => {

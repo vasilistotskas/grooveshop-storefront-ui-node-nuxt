@@ -101,6 +101,24 @@ describe('Form/StreetInput', () => {
       expect(validated).toEqual(['Ερμού|12'])
     })
 
+    // The models' local values move only once the parent has rendered.
+    it.each([
+      ['clears a line and fills it again', 'Ερμού 12', ['', 'Ερμού 12'], { street: 'Ερμού', houseNumber: '12' }],
+      ['fills an empty field and clears it', '', ['Ερμού 12', ''], { street: '', houseNumber: '' }],
+    ])('is what a script left that %s in one task', async (_what, before, values, held) => {
+      const { state, field, shown } = await mountForm()
+      if (before) await autofill(field, before)
+
+      for (const value of values) {
+        field.element.value = value
+        field.element.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+      await flushPromises()
+
+      expect(state).toEqual(held)
+      expect(shown()).toBe(values.at(-1))
+    })
+
     it('follows the line as it is typed, and never rewrites it', async () => {
       const { state, field, shown } = await mountForm()
 
@@ -243,6 +261,13 @@ describe('Form/StreetInput', () => {
 
       expect(shown()).toBe(line)
       expect(state).toEqual({ street, houseNumber })
+    })
+
+    it('shows that the street has no number, for an address saved so', async () => {
+      const { noNumber, error } = await mountForm({ street: 'Πλατεία Χωριού', houseNumber: NO_STREET_NUMBER })
+
+      expect(noNumber().attributes('aria-checked')).toBe('true')
+      expect(error()).toBeUndefined()
     })
 
     it('keeps the number it came with while the street is edited', async () => {

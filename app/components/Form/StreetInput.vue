@@ -48,10 +48,12 @@ let known = ''
 // coming back; anything else is an address written from outside.
 let written = { street: '', streetNumber: '' }
 
+// Never compared with the models first: they still read the values of the last
+// render, so a line cleared and filled again in one task would look unchanged.
 function write(next: { street: string, streetNumber: string }) {
   written = next
-  if ((street.value ?? '') !== next.street) street.value = next.street
-  if ((streetNumber.value ?? '') !== next.streetNumber) streetNumber.value = next.streetNumber
+  street.value = next.street
+  streetNumber.value = next.streetNumber
 }
 
 /**
