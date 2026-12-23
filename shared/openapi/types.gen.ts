@@ -9319,7 +9319,7 @@ export type ProductPromotion = {
  *
  * ``ProductDetailSerializer`` is also nested in list payloads
  * (favourites), where the distribution query would run once per row,
- * so the extra field lives on this single-object subclass.
+ * so the extra fields live on this single-object subclass.
  */
 export type ProductRetrieve = {
   readonly id: number
@@ -9432,6 +9432,7 @@ export type ProductRetrieve = {
      */
   readonly priceDropAlertsEnabled: boolean
   readonly ratingDistribution: Array<RatingDistribution>
+  productSafety: ProductSafety | null
 }
 
 /**
@@ -9535,6 +9536,26 @@ export type ProductReviewWriteRequest = {
     }
     en?: {
       comment?: string
+    }
+  }
+}
+
+/**
+ * What Regulation (EU) 2023/988 art. 19 asks an offer to show.
+ *
+ * The product's manufacturer (its own, else its brand's), the responsible
+ * person when the manufacturer is outside the European Union, and the
+ * warnings and safety information in each language they are written in.
+ */
+export type ProductSafety = {
+  manufacturer: SafetyContact | null
+  responsiblePerson: SafetyContact | null
+  readonly translations: {
+    el?: {
+      safetyInformation?: string
+    }
+    en?: {
+      safetyInformation?: string
     }
   }
 }
@@ -10503,6 +10524,19 @@ export type ReviewStatus = 'NEW' | 'TRUE' | 'FALSE'
 export type RollbackWriteRequest = {
   release: number
   note?: string
+}
+
+/**
+ * Who makes the product or answers for it in the European Union.
+ *
+ * A member is null when it is not known. Lines of the postal address are
+ * separated by a line break.
+ */
+export type SafetyContact = {
+  readonly name: string | null
+  readonly postalAddress: string | null
+  readonly email: string | null
+  readonly website: string | null
 }
 
 /**
@@ -15058,7 +15092,7 @@ export type ProductImageDetailWritable = {
  *
  * ``ProductDetailSerializer`` is also nested in list payloads
  * (favourites), where the distribution query would run once per row,
- * so the extra field lives on this single-object subclass.
+ * so the extra fields live on this single-object subclass.
  */
 export type ProductRetrieveWritable = {
   translations: {
@@ -15139,6 +15173,17 @@ export type ProductReviewDetailWritable = {
       comment?: string
     }
   }
+}
+
+/**
+ * What Regulation (EU) 2023/988 art. 19 asks an offer to show.
+ *
+ * The product's manufacturer (its own, else its brand's), the responsible
+ * person when the manufacturer is outside the European Union, and the
+ * warnings and safety information in each language they are written in.
+ */
+export type ProductSafetyWritable = {
+  [key: string]: unknown
 }
 
 /**

@@ -4271,6 +4271,39 @@ export const zRollbackWriteRequest = z.object({
 })
 
 /**
+ * Who makes the product or answers for it in the European Union.
+ *
+ * A member is null when it is not known. Lines of the postal address are
+ * separated by a line break.
+ */
+export const zSafetyContact = z.object({
+  name: z.string().readonly().nullable(),
+  postalAddress: z.string().readonly().nullable(),
+  email: z.string().readonly().nullable(),
+  website: z.url().readonly().nullable(),
+})
+
+/**
+ * What Regulation (EU) 2023/988 art. 19 asks an offer to show.
+ *
+ * The product's manufacturer (its own, else its brand's), the responsible
+ * person when the manufacturer is outside the European Union, and the
+ * warnings and safety information in each language they are written in.
+ */
+export const zProductSafety = z.object({
+  manufacturer: zSafetyContact.nullable(),
+  responsiblePerson: zSafetyContact.nullable(),
+  translations: z.object({
+    el: z.object({
+      safetyInformation: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      safetyInformation: z.string().optional(),
+    }).optional(),
+  }).readonly(),
+})
+
+/**
  * * `PENDING` - Εκκρεμεί σάρωση
  * * `CLEAN` - Καθαρό
  * * `INFECTED` - Μολυσμένο
@@ -4898,7 +4931,7 @@ export const zProductImageDetail = z.object({
  *
  * ``ProductDetailSerializer`` is also nested in list payloads
  * (favourites), where the distribution query would run once per row,
- * so the extra field lives on this single-object subclass.
+ * so the extra fields live on this single-object subclass.
  */
 export const zProductRetrieve = z.object({
   id: z.int().readonly(),
@@ -4963,6 +4996,7 @@ export const zProductRetrieve = z.object({
   variantGroupTitle: z.string().readonly().nullable(),
   priceDropAlertsEnabled: z.boolean().readonly(),
   ratingDistribution: z.array(zRatingDistribution).readonly(),
+  productSafety: zProductSafety.nullable(),
 })
 
 /**
@@ -9379,7 +9413,7 @@ export const zProductImageDetailWritable = z.object({
  *
  * ``ProductDetailSerializer`` is also nested in list payloads
  * (favourites), where the distribution query would run once per row,
- * so the extra field lives on this single-object subclass.
+ * so the extra fields live on this single-object subclass.
  */
 export const zProductRetrieveWritable = z.object({
   translations: z.object({
@@ -9459,6 +9493,15 @@ export const zProductReviewDetailWritable = z.object({
     }).optional(),
   }),
 })
+
+/**
+ * What Regulation (EU) 2023/988 art. 19 asks an offer to show.
+ *
+ * The product's manufacturer (its own, else its brand's), the responsible
+ * person when the manufacturer is outside the European Union, and the
+ * warnings and safety information in each language they are written in.
+ */
+export const zProductSafetyWritable = z.record(z.string(), z.unknown())
 
 /**
  * A single sibling product within a variant group, trimmed to what a

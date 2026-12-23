@@ -581,6 +581,21 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
       </UAccordion>
     </UContainer>
 
+    <!-- Who makes it and its warnings (EU 2023/988 art. 19): on its own,
+         open, below the description's tabs or accordion. -->
+    <UContainer
+      v-if="product.productSafety"
+      class="
+        pt-10 pb-8
+        lg:pb-12
+      "
+    >
+      <ProductSafety
+        :safety="product.productSafety"
+        class="max-w-3xl"
+      />
+    </UContainer>
+
     <PageSectionBand
       v-if="productReviewsEnabled"
       surface="muted"

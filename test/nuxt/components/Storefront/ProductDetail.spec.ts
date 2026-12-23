@@ -1,6 +1,6 @@
 import { nextTick } from 'vue'
 import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest'
-import type { ProductAttribute, PublicValues } from '~~/shared/openapi/types.gen'
+import type { ProductAttribute, PublicValues, ProductRetrieve } from '~~/shared/openapi/types.gen'
 import { mountSuspended, mockComponent, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { el as uiLocale } from '@nuxt/ui/locale'
@@ -8,7 +8,7 @@ import ProductDetail from '~/components/Storefront/ProductDetail.vue'
 import WebsideProductDetail from '~/components/variants/webside/Storefront/ProductDetail.vue'
 import websideProductDetailSource from '~/components/variants/webside/Storefront/ProductDetail.vue?raw'
 import PriorPrice from '~/components/Product/PriorPrice.vue'
-import { makeProduct, makeProductReview } from '~~/test/fixtures/product'
+import { makeProduct, makeProductReview, makeProductSafety } from '~~/test/fixtures/product'
 import { makeRegion, makeShippingPolicyRow } from '~~/test/fixtures/shippingPolicy'
 import { makePublicValues } from '~~/test/fixtures/publicValues'
 import { makePayWay } from '~~/test/fixtures/payWay'
@@ -802,6 +802,67 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail n
     await flushPromises()
 
     expect(wrapper.get('h1').text()).toBe('Travel charger')
+    wrapper.unmount()
+  })
+})
+
+// EU 2023/988 art. 19: who makes the product and its warnings are on the
+// page as it loads, on their own, below the description, in every design and
+// at both widths (the default design draws tabs on a desk, an accordion on a
+// phone); a product with nothing to show draws no section.
+describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail product safety', ({ tree, C }) => {
+  const DESCRIPTION = 'Φορτιστής ταξιδιού'
+  const widths = tree === 'default' ? [false, true] : [false]
+
+  afterEach(() => {
+    device.mobileOrTablet = false
+  })
+
+  async function mountWith(productSafety: ProductRetrieve['productSafety']) {
+    clearNuxtData()
+    clearProductData()
+    setTenant()
+    const empty = { count: 0, next: null, previous: null, results: [] }
+    api.routes({
+      '/api/products/123': {
+        ...makeProduct({ id: 123, translations: { el: { name: 'Φορτιστής', description: `<p>${DESCRIPTION}</p>` } } }),
+        ratingDistribution: [],
+        productSafety,
+      },
+      '/api/products/123/images': [],
+      '/api/products/categories/all': [],
+      '/api/products/123/recommendations': NO_SUGGESTIONS,
+      '/api/products/123/*': empty,
+      '/api/shipping/policy': [],
+      '/api/*': empty,
+    })
+    const wrapper = await mountSuspended(C, { route: false })
+    await flushPromises()
+    return wrapper
+  }
+
+  const heading = (wrapper: Awaited<ReturnType<typeof mountWith>>) =>
+    wrapper.findAll('h2').find(h => h.text() === 'Ασφάλεια προϊόντος')
+
+  it.each(widths)('draws it open, outside any tab or accordion, below the description (phone: %s)', async (mobileOrTablet) => {
+    device.mobileOrTablet = mobileOrTablet
+    const wrapper = await mountWith(makeProductSafety())
+
+    const section = heading(wrapper)!.element.closest('section')!
+    expect(section.closest('[role="tabpanel"], [role="region"]')).toBeNull()
+    expect(section.textContent).toContain('Volt Manufacturing Co.')
+    expect(section.textContent).toContain('Μην το βυθίζετε σε νερό.')
+    const description = wrapper.findAll('p').find(p => p.text() === DESCRIPTION)!.element
+    expect(description.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    wrapper.unmount()
+  })
+
+  it.each(widths)('draws nothing for a product with nothing to show (phone: %s)', async (mobileOrTablet) => {
+    device.mobileOrTablet = mobileOrTablet
+    const wrapper = await mountWith(null)
+
+    expect(wrapper.text()).toContain(DESCRIPTION)
+    expect(heading(wrapper)).toBeUndefined()
     wrapper.unmount()
   })
 })

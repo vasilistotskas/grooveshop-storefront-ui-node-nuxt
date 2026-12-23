@@ -52996,7 +52996,7 @@ components:
 
         ``ProductDetailSerializer`` is also nested in list payloads
         (favourites), where the distribution query would run once per row,
-        so the extra field lives on this single-object subclass.
+        so the extra fields live on this single-object subclass.
       properties:
         id:
           type: integer
@@ -53224,6 +53224,11 @@ components:
           items:
             $ref: '#/components/schemas/RatingDistribution'
           readOnly: true
+        productSafety:
+          allOf:
+            - $ref: '#/components/schemas/ProductSafety'
+          nullable: true
+          readOnly: true
       required:
         - active
         - announcedDiscountPercent
@@ -53247,6 +53252,7 @@ components:
         - price
         - priceDropAlertsEnabled
         - priorPrice
+        - productSafety
         - ratingDistribution
         - reductionStartedAt
         - reviewAverage
@@ -53445,6 +53451,44 @@ components:
       required:
         - product
         - rate
+        - translations
+    ProductSafety:
+      type: object
+      description: |-
+        What Regulation (EU) 2023/988 art. 19 asks an offer to show.
+
+        The product's manufacturer (its own, else its brand's), the responsible
+        person when the manufacturer is outside the European Union, and the
+        warnings and safety information in each language they are written in.
+      properties:
+        manufacturer:
+          allOf:
+            - $ref: '#/components/schemas/SafetyContact'
+          readOnly: true
+          nullable: true
+        responsiblePerson:
+          allOf:
+            - $ref: '#/components/schemas/SafetyContact'
+          readOnly: true
+          nullable: true
+        translations:
+          type: object
+          properties:
+            el:
+              type: object
+              properties:
+                safetyInformation:
+                  type: string
+            en:
+              type: object
+              properties:
+                safetyInformation:
+                  type: string
+          additionalProperties: false
+          readOnly: true
+      required:
+        - manufacturer
+        - responsiblePerson
         - translations
     ProductShipping:
       type: object
@@ -55125,6 +55169,36 @@ components:
           maxLength: 255
       required:
         - release
+    SafetyContact:
+      type: object
+      description: |-
+        Who makes the product or answers for it in the European Union.
+
+        A member is null when it is not known. Lines of the postal address are
+        separated by a line break.
+      properties:
+        name:
+          type: string
+          readOnly: true
+          nullable: true
+        postalAddress:
+          type: string
+          readOnly: true
+          nullable: true
+        email:
+          type: string
+          readOnly: true
+          nullable: true
+        website:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+      required:
+        - email
+        - name
+        - postalAddress
+        - website
     ScanStatusEnum:
       enum:
         - PENDING

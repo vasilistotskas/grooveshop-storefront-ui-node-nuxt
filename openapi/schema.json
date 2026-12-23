@@ -85014,7 +85014,7 @@
             },
             "ProductRetrieve": {
                 "type": "object",
-                "description": "The product page's own payload.\n\n``ProductDetailSerializer`` is also nested in list payloads\n(favourites), where the distribution query would run once per row,\nso the extra field lives on this single-object subclass.",
+                "description": "The product page's own payload.\n\n``ProductDetailSerializer`` is also nested in list payloads\n(favourites), where the distribution query would run once per row,\nso the extra fields live on this single-object subclass.",
                 "properties": {
                     "id": {
                         "type": "integer",
@@ -85309,6 +85309,15 @@
                             "$ref": "#/components/schemas/RatingDistribution"
                         },
                         "readOnly": true
+                    },
+                    "productSafety": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ProductSafety"
+                            }
+                        ],
+                        "nullable": true,
+                        "readOnly": true
                     }
                 },
                 "required": [
@@ -85334,6 +85343,7 @@
                     "price",
                     "priceDropAlertsEnabled",
                     "priorPrice",
+                    "productSafety",
                     "ratingDistribution",
                     "reductionStartedAt",
                     "reviewAverage",
@@ -85616,6 +85626,58 @@
                 "required": [
                     "product",
                     "rate",
+                    "translations"
+                ]
+            },
+            "ProductSafety": {
+                "type": "object",
+                "description": "What Regulation (EU) 2023/988 art. 19 asks an offer to show.\n\nThe product's manufacturer (its own, else its brand's), the responsible\nperson when the manufacturer is outside the European Union, and the\nwarnings and safety information in each language they are written in.",
+                "properties": {
+                    "manufacturer": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SafetyContact"
+                            }
+                        ],
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "responsiblePerson": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SafetyContact"
+                            }
+                        ],
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "translations": {
+                        "type": "object",
+                        "properties": {
+                            "el": {
+                                "type": "object",
+                                "properties": {
+                                    "safetyInformation": {
+                                        "type": "string"
+                                    }
+                                }
+                            },
+                            "en": {
+                                "type": "object",
+                                "properties": {
+                                    "safetyInformation": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "manufacturer",
+                    "responsiblePerson",
                     "translations"
                 ]
             },
@@ -87790,6 +87852,39 @@
                 },
                 "required": [
                     "release"
+                ]
+            },
+            "SafetyContact": {
+                "type": "object",
+                "description": "Who makes the product or answers for it in the European Union.\n\nA member is null when it is not known. Lines of the postal address are\nseparated by a line break.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "postalAddress": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "website": {
+                        "type": "string",
+                        "format": "uri",
+                        "readOnly": true,
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "email",
+                    "name",
+                    "postalAddress",
+                    "website"
                 ]
             },
             "ScanStatusEnum": {

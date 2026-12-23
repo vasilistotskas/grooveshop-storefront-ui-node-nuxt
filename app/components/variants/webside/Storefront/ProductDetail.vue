@@ -604,6 +604,13 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
                 />
               </template>
             </UAccordion>
+
+            <!-- Who makes it and its warnings (EU 2023/988 art. 19): on
+                 its own and open, below the description. -->
+            <template v-if="product.productSafety">
+              <USeparator />
+              <ProductSafety :safety="product.productSafety" />
+            </template>
           </div>
         </div>
 
