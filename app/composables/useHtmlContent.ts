@@ -139,6 +139,7 @@ export function useHtmlContent() {
     return sanitizeRichHtml(html, {
       imageZoomLabel,
       videoPlayLabel: $i18n.t('a11y.play_video'),
+      tableLabel: $i18n.t('a11y.table'),
       mediaStreamBaseUrl: mediaStreamBaseUrl(
         tenantStore.assetsDomain,
         config.public.mediaStreamPath as string | undefined,

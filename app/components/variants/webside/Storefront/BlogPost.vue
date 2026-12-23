@@ -167,7 +167,8 @@ onReactivated(async () => {
       >
         <div
           class="
-            mx-auto flex max-w-2xl flex-col items-start justify-center gap-4
+            mx-auto flex w-full max-w-2xl flex-col items-start justify-center
+            gap-4
           "
         >
           <h1
@@ -346,7 +347,7 @@ onReactivated(async () => {
 
           <div
             class="
-              mx-auto max-w-2xl text-primary-950
+              mx-auto w-full max-w-2xl text-primary-950
               dark:text-primary-50
             "
           >

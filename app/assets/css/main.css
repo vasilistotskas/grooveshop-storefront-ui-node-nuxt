@@ -746,7 +746,8 @@ button:disabled:active,
   code { @apply bg-neutral-100 dark:bg-neutral-800 rounded px-1.5 py-0.5 text-sm font-mono; }
   pre { @apply bg-neutral-100 dark:bg-neutral-800 rounded-lg p-4 overflow-x-auto my-4; }
   pre code { @apply bg-transparent p-0 rounded-none; }
-  table { @apply w-full border-collapse my-4; }
+  table { @apply w-full border-collapse; }
+  .rich-table { @apply my-4; }
   th, td { @apply border border-neutral-200 dark:border-neutral-700 px-3 py-2 text-sm; }
   th { @apply bg-neutral-50 dark:bg-neutral-800 font-semibold text-left; }
   a { @apply text-accent underline; }
@@ -845,6 +846,13 @@ button:disabled:active,
       transition: none;
     }
   }
+}
+
+/* A table in rich text sits in a box `sanitizeRichHtml` adds
+   (`wrapTables`, shared/utils/html.ts) and scrolls there, so no table
+   widens the page. The box is in the tab order, hence the focus ring. */
+.rich-table {
+  @apply overflow-x-auto outline-primary focus-visible:outline-3;
 }
 
 /* A video embedded in rich text, as a facade and once it plays.

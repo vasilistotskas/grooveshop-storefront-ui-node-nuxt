@@ -82,6 +82,11 @@ export interface RichHtmlOptions {
    * (the store's ``blogFaqFirstOpen`` preference, for blog articles).
    */
   openFirstFaq: boolean
+  /**
+   * Accessible name of the box a table scrolls in, in the page's language
+   * (``wrapTables``).
+   */
+  tableLabel: string
 }
 
 /** YouTube's poster, the 480x360 frame every video has, as it fills a facade. */
@@ -260,6 +265,28 @@ export function youTubeVideoIds(html: string): Set<string> {
 function openFirstFaqAccordion(root: PurifiedElement, options: RichHtmlOptions): void {
   if (!options.openFirstFaq) return
   root.querySelector('details.mce-accordion')?.setAttribute('open', '')
+}
+
+/**
+ * Put every table in a box of its own, so a table wider than the column
+ * scrolls inside it instead of widening the page. Its words stay whole: a
+ * table squeezed into a phone's width by breaking them was unreadable
+ * (a three-column privacy table at 390px, a letter to a line). The box is
+ * in the tab order and named, since a scrolling region a keyboard cannot
+ * reach fails WCAG 2.1 AA and the merchant's HTML carries no ``tabindex``.
+ * A ``group``, not a ``region``: a page with two tables would repeat a
+ * landmark's name.
+ */
+function wrapTables(root: PurifiedElement, options: RichHtmlOptions): void {
+  for (const table of root.querySelectorAll('table')) {
+    const box = table.ownerDocument.createElement('div')
+    box.className = 'rich-table'
+    box.setAttribute('tabindex', '0')
+    box.setAttribute('role', 'group')
+    box.setAttribute('aria-label', options.tableLabel)
+    table.replaceWith(box)
+    box.append(table)
+  }
 }
 
 /**
@@ -555,6 +582,7 @@ export function sanitizeRichHtml(
   cleanAnchors(body)
   setLinkTargets(body, options)
   replaceEmbeds(body, options)
+  wrapTables(body, options)
   markZoomableImages(body, options)
   openFirstFaqAccordion(body, options)
   return body.innerHTML

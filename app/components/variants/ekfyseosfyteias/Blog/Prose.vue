@@ -177,9 +177,7 @@ const sanitizedHtml = computed(() => sanitizeArticle(props.html, { openFirstFaq:
 }
 
 .fy-prose :deep(table) {
-  display: block;
   font-size: 1rem;
-  overflow-x: auto;
 }
 
 .fy-prose :deep(th),

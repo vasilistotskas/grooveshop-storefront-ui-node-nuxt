@@ -1,3 +1,9 @@
+## [3.402.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.402.2...v3.402.3) (2026-12-23)
+
+### Bug Fixes
+
+* **content:** a wide table scrolls in its own box and never widens the page ([#757](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/757)) ([35dd0ea](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/35dd0ea542788f6d87a9d0a1d569ffcb1d895fa6)), closes [#755](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/755)
+
 ## [3.402.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.402.1...v3.402.2) (2026-12-23)
 
 ### Bug Fixes
