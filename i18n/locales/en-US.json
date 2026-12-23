@@ -568,6 +568,7 @@
     "notice_no_accounts": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages."
   },
   "video_embed": {
+    "opens_on_youtube": "Opens on YouTube, in a new tab",
     "notice": "This video plays from YouTube. The {terms} and the {privacy} apply.",
     "terms": "YouTube Terms of Service",
     "privacy": "Google Privacy Policy",

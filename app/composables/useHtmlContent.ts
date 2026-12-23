@@ -130,6 +130,7 @@ export function useHtmlContent() {
   const videoTexts = (): RichHtmlVideoTexts => ({
     play: $i18n.t('a11y.play_video'),
     watch: $i18n.t('a11y.watch_on_youtube'),
+    external: $i18n.t('video_embed.opens_on_youtube'),
     // The two links are put where the placeholders are, after translation.
     notice: $i18n.t('video_embed.notice', { terms: '{terms}', privacy: '{privacy}' }),
     terms: $i18n.t('video_embed.terms'),

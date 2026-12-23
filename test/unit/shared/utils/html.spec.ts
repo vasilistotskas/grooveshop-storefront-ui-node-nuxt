@@ -22,6 +22,7 @@ const PLAYABLE = ['eIiZ-JHL5aw', 'vrd010OWYBg', 'frC_MO1lVaE', 'AAAAAAAAAAA', 'B
 const VIDEO_TEXTS = {
   play: 'Αναπαραγωγή βίντεο',
   watch: 'Δείτε το βίντεο στο YouTube (ανοίγει σε νέα καρτέλα)',
+  external: 'Ανοίγει στο YouTube, σε νέα καρτέλα',
   notice: 'Το βίντεο παίζει από το YouTube. Ισχύουν οι {terms} και η {privacy}.',
   terms: 'Όροι Παροχής Υπηρεσιών του YouTube',
   privacy: 'Πολιτική Απορρήτου της Google',
@@ -575,8 +576,26 @@ describe('sanitizeRichHtml: embed facades', () => {
     const style = render(SHORT).querySelector('button')?.getAttribute('style')
 
     expect(style).toContain('--embed-w: 315px')
-    expect(style).toContain('--embed-h: 560px')
+    expect(style).toContain('--embed-ratio: 315 / 560')
     expect(style).toContain('url("https://assets.example.gr/media_stream-image/youtube/eIiZ-JHL5aw/480/360/cover/center/transparent/0/80.webp")')
+  })
+
+  // `.rich-embed` narrows the box to its column and keeps the proportion; only a
+  // percentage width has none to keep.
+  it.each([
+    ['a box in pixels', 'width="560" height="315"', ['--embed-w: 560px', '--embed-ratio: 560 / 315']],
+    ['no size, the browser\'s 300 by 150', '', ['--embed-ratio: 300 / 150']],
+    ['a width alone', 'width="600"', ['--embed-w: 600px', '--embed-ratio: 600 / 150']],
+    ['a height alone', 'height="400"', ['--embed-ratio: 300 / 400']],
+    ['a percentage width', 'width="100%" height="315"', ['--embed-w: 100%', '--embed-h: 315px']],
+    ['a percentage height', 'width="560" height="100%"', ['--embed-w: 560px', '--embed-ratio: 560 / 150']],
+    ['sizes in the style, over the attributes', 'width="560" height="315" style="width: 800px; HEIGHT: 450px; margin: 0"', ['--embed-w: 800px', '--embed-ratio: 800 / 450', 'margin: 0']],
+    ['a size in another unit, left as written', 'style="width: 40em"', ['--embed-ratio: 300 / 150', 'width: 40em']],
+  ])('sizes the facade from %s', (_, attributes, declarations) => {
+    const style = render(`<iframe src="https://player.vimeo.com/video/76979871" ${attributes}></iframe>`)
+      .querySelector('button')?.getAttribute('style')
+
+    expect(style?.split('; ')).toEqual(declarations)
   })
 
   it('keeps the author\'s own style and class on the facade', () => {
@@ -585,7 +604,7 @@ describe('sanitizeRichHtml: embed facades', () => {
       + 'src="https://www.youtube.com/embed/vrd010OWYBg" width="315" height="560"></iframe>',
     ).querySelector('button')
 
-    expect(button?.getAttribute('style')).toContain('display: table; margin-left: auto; margin-right: auto;')
+    expect(button?.getAttribute('style')).toContain('display: table; margin-left: auto; margin-right: auto')
     expect(button?.classList.contains('aligncenter')).toBe(true)
     expect(button?.classList.contains('rich-embed')).toBe(true)
   })
@@ -612,7 +631,7 @@ describe('sanitizeRichHtml: embed facades', () => {
 
     expect(root.querySelector('iframe')).toBeNull()
     expect(button?.dataset.embedSrc).toBe('https://player.vimeo.com/video/76979871?autoplay=1')
-    expect(button?.getAttribute('style')).toContain('--embed-w: 640px')
+    expect(button?.getAttribute('style')).toContain('--embed-ratio: 640 / 360')
     expect(button?.getAttribute('style')).not.toContain('background-image')
   })
 
@@ -676,7 +695,11 @@ describe('sanitizeRichHtml: the line under a player', () => {
     const root = render('<iframe src="https://player.vimeo.com/video/76979871"></iframe>')
 
     expect(root.querySelector('button')?.hasAttribute('aria-describedby')).toBe(false)
-    expect(root.querySelector('.embed-terms')).toBeNull()
+    expect(root.querySelector('.embed-terms, .embed-external')).toBeNull()
+  })
+
+  it('leaves a player without the line of a video that opens on YouTube', () => {
+    expect(render(frame('AAAAAAAAAAA')).querySelector('.embed-external')).toBeNull()
   })
 })
 
@@ -704,6 +727,10 @@ describe('sanitizeRichHtml: a YouTube video that may not play in the page', () =
     expect(link?.getAttribute('target')).toBe('_blank')
     expect(link?.getAttribute('rel')).toBe('noopener noreferrer')
     expect(link?.getAttribute('aria-label')).toBe(VIDEO_TEXTS.watch)
+    // Under the poster, for the eye: the link's name already says it.
+    const line = root.querySelector('.embed-external')
+    expect(line?.textContent).toBe(VIDEO_TEXTS.external)
+    expect(line?.getAttribute('aria-hidden')).toBe('true')
     // The poster is still the store's own, from its media service.
     expect(link?.getAttribute('style')).toContain(`url("https://assets.example.gr/media_stream-image/youtube/${ID}/480/360/`)
     expect(link?.getAttribute('style')).toContain('--embed-w: 315px')

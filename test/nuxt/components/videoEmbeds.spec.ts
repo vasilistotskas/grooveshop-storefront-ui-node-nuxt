@@ -54,6 +54,10 @@ describe.each(RENDERERS)('%s', (_name, C) => {
     expect(link.attributes('href')).toBe(`https://www.youtube.com/watch?v=${ID}`)
     expect(link.attributes('target')).toBe('_blank')
     expect(link.attributes('aria-label')).toBe(useNuxtApp().$i18n.t('a11y.watch_on_youtube'))
+    // Said to the eye under the poster, and only there: the link's name says it to a screen reader.
+    const line = wrapper.get('.embed-external')
+    expect(line.text()).toBe(useNuxtApp().$i18n.t('video_embed.opens_on_youtube'))
+    expect(line.attributes('aria-hidden')).toBe('true')
     expect(wrapper.find('button, iframe, [data-embed-src], .embed-terms, .embed-note').exists()).toBe(false)
     link.element.addEventListener('click', event => event.preventDefault())
     await link.trigger('click')
