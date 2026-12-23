@@ -152,10 +152,14 @@ export function forgetAwaitingPaymentOrder(uuid: string): void {
 }
 
 /**
- * Whether the order is already paid when it is placed: the deductions (gift
- * cards, a promotion, points) covered the whole total, so Django settled it
- * at creation and there is nothing to pay on the provider's page.
+ * Whether the order was paid: its payment is COMPLETED, or PARTIALLY_REFUNDED
+ * after the money arrived. A part of a gift card or of points given back
+ * before the rest was paid leaves a paid order partly refunded, and so does a
+ * refund of a paid one. `paymentMethod`, which Django writes only as a payment
+ * arrives (`Order.mark_as_paid`), tells them from a charge it booked for
+ * review and left unpaid: part of that one can be refunded too.
  */
-export function isOrderPaid(order: Pick<OrderDetail, 'paymentStatus'>): boolean {
+export function isOrderPaid(order: Pick<OrderDetail, 'paymentStatus' | 'paymentMethod'>): boolean {
   return order.paymentStatus === zPaymentStatusEnum.enum.COMPLETED
+    || (order.paymentStatus === zPaymentStatusEnum.enum.PARTIALLY_REFUNDED && Boolean(order.paymentMethod))
 }
