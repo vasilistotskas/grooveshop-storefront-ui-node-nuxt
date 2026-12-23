@@ -3,17 +3,17 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, effectScope, h } from 'vue'
 import { injectHead } from '#imports'
 
-const URL = 'https://shop.test/late'
+const MARKER = 'declared-after-an-await'
 
-/** The head entries that declare `URL`. */
-const declared = () => [...injectHead().entries.values()].filter(entry => JSON.stringify(entry.input).includes(URL))
+/** The head entries that carry the `MARKER` meta. */
+const declared = () => [...injectHead().entries.values()].filter(entry => JSON.stringify(entry.input).includes(MARKER))
 
-/** A page composable that declares its address after it has awaited. */
+/** A page composable that adds to the head after it has awaited. */
 async function useLateHead() {
   const inPageScope = useSetupScope()
   await Promise.resolve()
   inPageScope(() => {
-    useHead({ meta: [{ property: 'og:url', content: URL }] })
+    useHead({ meta: [{ name: MARKER, content: 'yes' }] })
   })
 }
 
