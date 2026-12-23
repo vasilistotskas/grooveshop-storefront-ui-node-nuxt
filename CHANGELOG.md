@@ -1,3 +1,9 @@
+## [3.402.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.402.0...v3.402.1) (2026-12-23)
+
+### Bug Fixes
+
+* **account:** show the whole label of the Google button on a phone ([#752](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/752)) ([1000372](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/1000372deab696ebff7bdd10ed813866d6c96637)), closes [#751](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/751)
+
 # [3.402.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.401.3...v3.402.0) (2026-12-23)
 
 ### Features
