@@ -6,7 +6,6 @@ import {
   forgetAwaitingPaymentOrder,
   offersPaymentLink,
   orderPageLocation,
-  readAwaitingPaymentOrder,
   rememberAwaitingPaymentOrder,
 } from '~/utils/orderPayment'
 import { makeOrder } from '~~/test/fixtures/order'
@@ -71,14 +70,14 @@ describe('the order awaiting payment in this browser', () => {
     rememberAwaitingPaymentOrder('first', UNTIL)
     rememberAwaitingPaymentOrder('second', UNTIL)
 
-    expect(readAwaitingPaymentOrder()).toBe('second')
+    expect(keptAwaitingPaymentOrder()?.uuid).toBe('second')
   })
 
   it('drops the order once its deadline has passed, unasked', () => {
     rememberAwaitingPaymentOrder('first', UNTIL)
     vi.setSystemTime(new Date(UNTIL))
 
-    expect(readAwaitingPaymentOrder()).toBeNull()
+    expect(keptAwaitingPaymentOrder()).toBeNull()
     expect(store.size).toBe(0)
   })
 
@@ -86,12 +85,12 @@ describe('the order awaiting payment in this browser', () => {
     rememberAwaitingPaymentOrder('first', UNTIL)
     extendAwaitingPaymentOrder('other', '2026-11-20T11:00:00.000Z')
     vi.setSystemTime(new Date(UNTIL))
-    expect(readAwaitingPaymentOrder()).toBeNull()
+    expect(keptAwaitingPaymentOrder()).toBeNull()
 
     rememberAwaitingPaymentOrder('first', '2026-11-20T10:45:00.000Z')
     extendAwaitingPaymentOrder('first', '2026-11-20T11:00:00.000Z')
     vi.setSystemTime(new Date('2026-11-20T10:50:00Z'))
-    expect(readAwaitingPaymentOrder()).toBe('first')
+    expect(keptAwaitingPaymentOrder()?.uuid).toBe('first')
   })
 
   it('takes a read\'s deadline only while the kept order is still the one the read started from', () => {
@@ -115,7 +114,7 @@ describe('the order awaiting payment in this browser', () => {
     expect(() => rememberAwaitingPaymentOrder('first', UNTIL)).not.toThrow()
     expect(() => extendAwaitingPaymentOrder('first', UNTIL)).not.toThrow()
     expect(() => forgetAwaitingPaymentOrder('first')).not.toThrow()
-    expect(readAwaitingPaymentOrder()).toBeNull()
+    expect(keptAwaitingPaymentOrder()).toBeNull()
   })
 
   describe('where storage reads but cannot remove', () => {
@@ -143,7 +142,7 @@ describe('the order awaiting payment in this browser', () => {
     it('reads nothing it cannot parse, though the drop fails', () => {
       store.set(KEY, 'not json')
 
-      expect(readAwaitingPaymentOrder()).toBeNull()
+      expect(keptAwaitingPaymentOrder()).toBeNull()
       expect(removeItem).toHaveBeenCalledExactlyOnceWith(KEY)
     })
 
@@ -158,16 +157,16 @@ describe('the order awaiting payment in this browser', () => {
   it('drops what it cannot read', () => {
     store.set('order-awaiting-payment', 'not json')
 
-    expect(readAwaitingPaymentOrder()).toBeNull()
+    expect(keptAwaitingPaymentOrder()).toBeNull()
     expect(store.size).toBe(0)
   })
 
   it('forgets an order, but not a newer one that took its place', () => {
     rememberAwaitingPaymentOrder('second', UNTIL)
     forgetAwaitingPaymentOrder('first')
-    expect(readAwaitingPaymentOrder()).toBe('second')
+    expect(keptAwaitingPaymentOrder()?.uuid).toBe('second')
 
     forgetAwaitingPaymentOrder('second')
-    expect(readAwaitingPaymentOrder()).toBeNull()
+    expect(keptAwaitingPaymentOrder()).toBeNull()
   })
 })

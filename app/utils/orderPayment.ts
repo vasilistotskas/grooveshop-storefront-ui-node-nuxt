@@ -125,11 +125,6 @@ export function keptAwaitingPaymentOrder(): AwaitingPaymentOrder | null {
   return kept
 }
 
-/** The kept order's uuid while it can still be paid. */
-export function readAwaitingPaymentOrder(): string | null {
-  return keptAwaitingPaymentOrder()?.uuid ?? null
-}
-
 /** Moves the deadline of the kept order, when it is this one, to a new link's. */
 export function extendAwaitingPaymentOrder(uuid: string, until: string): void {
   if (keptOrder()?.uuid === uuid) {
