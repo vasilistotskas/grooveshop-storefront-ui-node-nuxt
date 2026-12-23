@@ -1,0 +1,11 @@
+kind: fixed
+area: platform
+audience: staff
+feature: customer_accounts
+requires: []
+el:
+  title: Το κουμπί «Σύνδεση» δεν εμφανίζεται πια στα κινητά όσο φορτώνει η σελίδα
+  body: Στο κεντρικό σχέδιο, το κουμπί της κεφαλίδας για μεγάλες οθόνες φαινόταν και στα κινητά ώσπου να φορτώσει η σελίδα, και στις πολύ στενές οθόνες την έκανε να κυλά στο πλάι.
+en:
+  title: The sign-in button no longer flashes on phones while the page loads
+  body: In the default design, the header button meant for wide screens also showed on phones until the page had loaded, and on very narrow screens it made the page scroll sideways.
