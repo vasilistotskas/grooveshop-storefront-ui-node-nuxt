@@ -18,7 +18,7 @@
  * calling ``$api``/raw ``$fetch`` directly, which bypass it).
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 import { mountSuspended, registerEndpoint, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { getQuery } from 'h3'
@@ -27,7 +27,7 @@ import WebsideNewAddressPage from '~/components/variants/webside/Storefront/Acco
 import { makeCountry } from '~~/test/fixtures/country'
 import { failWith } from '~~/test/helpers/api'
 import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
-import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { drawnByTheServer } from '~~/test/helpers/hydration'
 import { trees } from '~~/test/helpers/trees'
 
 const GR = makeCountry()
@@ -119,10 +119,32 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
   })
 
   // storefront #771: the server's form is live HTML until its scripts have run.
-  it('keeps what was filled in before the page hydrated', async () => {
-    const values = { title: 'Σπίτι', firstName: 'Μαρία', street: 'Ερμού', streetNumber: '12', city: 'Πάτρα', phone: '6912345678' }
+  it('keeps and saves what was filled in before the page hydrated', async () => {
+    const values = { title: 'Σπίτι', firstName: 'Μαρία', lastName: 'Παππά', street: 'Ερμού', streetNumber: '12', city: 'Πάτρα', zipcode: '262 21', phone: '6912345678', notes: 'Δεύτερος όροφος' }
+    const page = await drawnByTheServer(C)
+    onTestFinished(() => page.remove())
+    for (const [name, value] of Object.entries(values)) page.field(name).value = value
 
-    expect(await fillBeforeHydration(C, values)).toEqual(values)
+    await page.takeOver()
+
+    expect(Object.fromEntries(Object.keys(values).map(name => [name, page.field(name).value]))).toEqual(values)
+    // The selects are no text field: chosen once the page is live.
+    for (const [autocomplete, choice] of [['country', 'GR'], ['address-level1', 'ATTIKI']]) {
+      // The region's options arrive once the country is chosen.
+      const option = await vi.waitFor(() => {
+        const found = page.container.querySelector<HTMLOptionElement>(`select[autocomplete="${autocomplete}"] option[value="${choice}"]`)
+        expect(found).not.toBeNull()
+        return found!
+      })
+      const select = option.closest('select')!
+      select.value = choice!
+      // A browser's autofill fires both on a select.
+      select.dispatchEvent(new Event('input', { bubbles: true }))
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      await flushPromises()
+    }
+    await page.submit()
+    expect(mockApi.mock.calls.at(-1)?.[1]?.body).toMatchObject({ ...values, phone: '+306912345678', country: 'GR', region: 'ATTIKI' })
   })
 
   it('fetches the countries a home delivery reaches', async () => {
