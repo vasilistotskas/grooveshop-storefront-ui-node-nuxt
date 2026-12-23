@@ -39,39 +39,16 @@ const canOfferSave = computed(() => loggedIn.value && props.mode !== 'saved')
       {{ t('delivery_address') }}
     </h3>
 
-    <div
-      class="
-        grid grid-cols-1 gap-4
-        md:grid-cols-3
-      "
-    >
-      <UFormField
-        :label="t('form.street')"
-        name="street"
-        required
-        class="md:col-span-2"
-      >
-        <FormStreetInput
-          v-model="formState.street"
-          v-model:street-number="formState.streetNumber"
-          street-number-name="streetNumber"
-          size="xl"
-          autocomplete="address-line1"
-          :placeholder="t('form.street_placeholder')"
-          class="w-full"
-          icon="i-heroicons-map-pin"
-        />
-      </UFormField>
-
-      <UFormField :label="t('form.street_number')" name="streetNumber" required>
-        <UInput
-          v-model="formState.streetNumber"
-          size="xl"
-          :placeholder="t('form.street_number_placeholder')"
-          class="w-full"
-        />
-      </UFormField>
-    </div>
+    <FormStreetInput
+      v-model="formState.street"
+      v-model:street-number="formState.streetNumber"
+      :label="t('form.street')"
+      name="street"
+      number-name="streetNumber"
+      required
+      icon="i-heroicons-map-pin"
+      size="xl"
+    />
 
     <UFormField :label="t('form.address_line_2')" name="addressLine2">
       <UInput

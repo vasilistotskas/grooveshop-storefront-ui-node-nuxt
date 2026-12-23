@@ -6,10 +6,12 @@ import type { Component } from 'vue'
 import { createError, readBody, setResponseStatus } from 'h3'
 import Business from '~/components/Storefront/Account/Business.vue'
 import WebsideBusiness from '~/components/variants/webside/Storefront/Account/Business.vue'
+import streetSource from '~/components/Form/StreetInput.vue?raw'
 import type { BusinessProfile } from '~~/shared/openapi/types.gen'
 import { makeBusinessProfile } from '~~/test/fixtures/business'
 import { inlineCopy } from '~~/test/helpers/inlineCopy'
-import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
+import { componentTexts } from '~~/test/helpers/componentTexts'
+import { autofill } from '~~/test/helpers/textEntry'
 import { trees } from '~~/test/helpers/trees'
 
 /**
@@ -85,44 +87,34 @@ describe.each(trees(Business, WebsideBusiness))('$tree Storefront/Account/Busine
     expect(alert(wrapper).props('color')).toBe(color)
   })
 
-  // storefront #737: a browser holds the street and its number as one line.
-  describe('the number of a street line', () => {
-    const mountForm = async () => {
+  // storefront #767: one field on the page, the two the API keeps in the request.
+  describe('the street and its number', () => {
+    async function saveWith(line: string) {
       const wrapper = await mountPage(C)
-      const field = (name: string) => wrapper.get<HTMLInputElement>(`input[name="${name}"]`)
-      const street = field('billingStreet')
-      const number = field('billingStreetNumber')
-      // An empty pair, as a shopper starts one.
-      await street.setValue('')
-      await number.setValue('')
-      return { street, number, shown: () => [street.element.value, number.element.value] }
+      await autofill(wrapper.get('input[name="billingStreet"]'), line)
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      return wrapper
     }
 
-    it('moves to its own field when the browser fills the street', async () => {
-      const { street, shown } = await mountForm()
+    it('are typed in one field and saved apart', async () => {
+      const wrapper = await saveWith('Ερμού 12Α')
 
-      await autofill(street, 'Ερμού 12Α')
-
-      expect(shown()).toEqual(['Ερμού', '12Α'])
+      expect(wrapper.find('input[name="billingStreetNumber"]').exists()).toBe(false)
+      await vi.waitFor(() => expect(answer.saved).toEqual([expect.objectContaining({ billingStreet: 'Ερμού', billingStreetNumber: '12Α' })]))
     })
 
-    it('moves only once the shopper leaves a street they typed', async () => {
-      const { street, shown } = await mountForm()
+    it('ask for a number that cannot be found', async () => {
+      const wrapper = await saveWith('Πλατεία Χωριού')
 
-      await typeText(street, 'Ερμού 12')
-      expect(shown()).toEqual(['Ερμού 12', ''])
-
-      await leave(street)
-      expect(shown()).toEqual(['Ερμού', '12'])
+      expect(answer.saved).toEqual([])
+      expect(wrapper.text()).toContain(componentTexts(streetSource, 'StreetInput.vue').t('number_missing'))
     })
 
-    it('stays when the shopper typed a number', async () => {
-      const { street, number, shown } = await mountForm()
-      await typeText(number, '7')
+    it('are optional together', async () => {
+      await saveWith('')
 
-      await autofill(street, 'Ερμού 12')
-
-      expect(shown()).toEqual(['Ερμού 12', '7'])
+      await vi.waitFor(() => expect(answer.saved).toEqual([expect.objectContaining({ billingStreet: '', billingStreetNumber: '' })]))
     })
   })
 

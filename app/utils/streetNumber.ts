@@ -1,3 +1,11 @@
+/**
+ * What is stored and sent as the number of a street that has none. Django
+ * refuses a home delivery and a saved address without a number, and AADE a
+ * receipt, and the courier's voucher prints it after the street: so it is
+ * words a courier reads, in Greek whatever the page's language.
+ */
+export const NO_STREET_NUMBER = 'χωρίς αριθμό'
+
 /** A street line taken apart: the street's name and its house number. */
 export interface StreetWithNumber {
   street: string
@@ -58,4 +66,25 @@ export function splitStreetNumber(line: string): StreetWithNumber | null {
   if (STREET_THEN_NUMBER.test(street)) return null
 
   return { street, streetNumber }
+}
+
+/**
+ * A street and its number as the one line people write and read, for a field
+ * or a page. A street without a number is its name alone.
+ */
+export function joinStreetNumber(street: string | null | undefined, streetNumber: string | null | undefined): string {
+  const number = streetNumber?.trim()
+  return [street?.trim(), number === NO_STREET_NUMBER ? '' : number].filter(Boolean).join(' ')
+}
+
+/**
+ * The street of a line that ends in a number already known apart, or null
+ * when it does not end in it: "Οδός 25 7" is street "Οδός 25" for an address
+ * stored with number "7", though nothing in the line alone says so.
+ */
+export function streetBeforeNumber(line: string, streetNumber: string): string | null {
+  const text = line.trim()
+  if (!streetNumber || !text.endsWith(streetNumber)) return null
+  const street = text.slice(0, -streetNumber.length)
+  return /[\s,]$/.test(street) ? street.replace(/[\s,]+$/, '') || null : null
 }

@@ -4,7 +4,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { reactive } from 'vue'
 import DocumentChoice from '~/components/Checkout/DocumentChoice.vue'
 import WebsideDocumentChoice from '~/components/variants/webside/Checkout/DocumentChoice.vue'
-import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
+import { autofill } from '~~/test/helpers/textEntry'
 import { trees } from '~~/test/helpers/trees'
 
 /**
@@ -230,37 +230,19 @@ describe.each(trees(DocumentChoice, WebsideDocumentChoice))('$tree Checkout/Docu
         billingTaxOffice: 'off',
         billingActivity: 'off',
         billingStreet: 'address-line1',
-        billingStreetNumber: 'off',
         billingCity: 'address-level2',
         billingZipcode: 'postal-code',
       })
     })
 
-    it('moves the number of an autofilled street to its own field', async () => {
-      const { formState, street } = await mountInvoice()
+    // storefront #767: one field on the page, the two the API keeps in the order.
+    it('takes the street and its number from one field', async () => {
+      const { formState, wrapper, street } = await mountInvoice()
 
       await autofill(street, 'Ερμού 12Α')
 
       expect(formState).toMatchObject({ billingStreet: 'Ερμού', billingStreetNumber: '12Α' })
-    })
-
-    it('moves a typed number only once the shopper leaves the street', async () => {
-      const { formState, street } = await mountInvoice()
-
-      await typeText(street, 'Ερμού 12')
-      expect(formState).toMatchObject({ billingStreet: 'Ερμού 12', billingStreetNumber: '' })
-
-      await leave(street)
-      expect(formState).toMatchObject({ billingStreet: 'Ερμού', billingStreetNumber: '12' })
-    })
-
-    it('keeps the number the shopper typed', async () => {
-      const { formState, wrapper, street } = await mountInvoice()
-      await typeText(wrapper.get('input[name="billingStreetNumber"]'), '7')
-
-      await autofill(street, 'Ερμού 12')
-
-      expect(formState).toMatchObject({ billingStreet: 'Ερμού 12', billingStreetNumber: '7' })
+      expect(hasField(wrapper, 'billingStreetNumber')).toBe(false)
     })
   })
 
@@ -270,7 +252,7 @@ describe.each(trees(DocumentChoice, WebsideDocumentChoice))('$tree Checkout/Docu
       const wrapper = await mount({ formState: makeFormState({ shippingMethod, documentType: 'INVOICE', billingSameAsShipping: true }) })
 
       expect(wrapper.text()).not.toContain(t('form.invoice.billing_same_label'))
-      for (const name of ['billingStreet', 'billingStreetNumber', 'billingCity', 'billingZipcode']) {
+      for (const name of ['billingStreet', 'billingCity', 'billingZipcode']) {
         expect(hasField(wrapper, name), name).toBe(true)
       }
     })

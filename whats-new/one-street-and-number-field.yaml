@@ -1,0 +1,10 @@
+kind: improved
+area: sales
+audience: admin
+feature: cart
+el:
+  title: Οδός και αριθμός σε ένα πεδίο
+  body: Ο πελάτης γράφει «Ερμού 12Α» σε ένα πεδίο και ο browser του το συμπληρώνει πιο συχνά. Αν δεν φαίνεται αριθμός, τον ζητάμε. Αν δεν υπάρχει, το δηλώνει, και στην παραγγελία βλέπεις «χωρίς αριθμό». Ισχύει και στο τιμολόγιο και στον λογαριασμό.
+en:
+  title: Street and number in one field
+  body: Customers write "Ermou 12A" in one field, and their browser fills it in more often. If we can't see a number, we ask for it. If there is none, they say so and the order shows "χωρίς αριθμό" (no number). It also applies to invoices and the account.

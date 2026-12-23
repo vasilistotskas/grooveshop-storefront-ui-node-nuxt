@@ -32,8 +32,7 @@ export function useAcsAddressSuggestion(options: {
   // forms.
   const currentAddress = computed(() => {
     const parts = [
-      formState.value.street,
-      formState.value.streetNumber,
+      joinStreetNumber(String(formState.value.street ?? ''), String(formState.value.streetNumber ?? '')),
       formState.value.zipcode,
       formState.value.city,
     ]

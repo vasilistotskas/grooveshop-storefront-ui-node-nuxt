@@ -7,18 +7,16 @@ import DeliveryAddress from '~/components/Checkout/DeliveryAddress.vue'
 import WebsideDeliveryAddress from '~/components/variants/webside/Checkout/DeliveryAddress.vue'
 import { makeCountry } from '~~/test/fixtures/country'
 import { makeRegion } from '~~/test/fixtures/shippingPolicy'
-import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
+import { autofill } from '~~/test/helpers/textEntry'
 import { trees } from '~~/test/helpers/trees'
 
 /**
  * The address a home delivery goes to, on the delivery step (#767: a
  * pickup order is delivered to the point and asks for none of it).
  *
- * Prod order #316 put a postcode in the street-number field. The input
- * no longer claims `autocomplete="address-line2"` (a second street line,
- * not a house number) or a numeric keypad (numbers such as "12Α"), and
- * the postcode placeholder shows the selected country's format. Both
- * trees gate the ACS address chip on Greece and on `acsEnabled` (a
+ * Prod order #316 put a postcode in a field of the street number's own. The
+ * street and its number are one field now (`Form/StreetInput.spec.ts`), and
+ * the postcode placeholder shows the selected country's format. Both trees gate the ACS address chip on Greece and on `acsEnabled` (a
  * tenant without an ACS contract only ever gets 503s from the proxy).
  */
 
@@ -141,45 +139,15 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
       wrapper.unmount()
     })
 
-    it('the street-number input is neither an address line nor a keypad', async () => {
-      const wrapper = await mount()
-
-      const streetNumber = wrapper.find(`input[placeholder="${t('form.street_number_placeholder')}"]`)
-      // UInput's own default, not an address token.
-      expect(streetNumber.attributes('autocomplete')).toBe('off')
-      expect(streetNumber.attributes('inputmode')).toBeUndefined()
-    })
-
-    // storefront #737: a browser holds the street and its number as one line.
-    it('moves the number of an autofilled street to its own field', async () => {
+    // storefront #767: one field on the page, the two the API keeps in the order.
+    it('takes the street and its number from one field', async () => {
       const formState = makeFormState()
       const wrapper = await mount({ formState })
 
       await autofill(wrapper.get('input[name="street"]'), 'Ερμού 12Α')
 
       expect(formState).toMatchObject({ street: 'Ερμού', streetNumber: '12Α' })
-    })
-
-    it('moves a typed number only once the shopper leaves the street', async () => {
-      const formState = makeFormState()
-      const wrapper = await mount({ formState })
-      const street = wrapper.get('input[name="street"]')
-
-      await typeText(street, 'Ερμού 12')
-      expect(formState).toMatchObject({ street: 'Ερμού 12', streetNumber: '' })
-
-      await leave(street)
-      expect(formState).toMatchObject({ street: 'Ερμού', streetNumber: '12' })
-    })
-
-    it('keeps the number the shopper typed', async () => {
-      const formState = makeFormState()
-      const wrapper = await mount({ formState })
-      await typeText(wrapper.get('input[name="streetNumber"]'), '7')
-
-      await autofill(wrapper.get('input[name="street"]'), 'Ερμού 12')
-
-      expect(formState).toMatchObject({ street: 'Ερμού 12', streetNumber: '7' })
+      expect(hasField(wrapper, 'streetNumber')).toBe(false)
     })
 
     it('tells the browser what each field of the address is', async () => {
@@ -188,7 +156,6 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
       const tokens = Object.fromEntries(wrapper.findAll('input[name], select[name]').map(el => [el.attributes('name'), el.attributes('autocomplete')]))
       expect(tokens).toEqual({
         street: 'address-line1',
-        streetNumber: 'off',
         addressLine2: 'address-line2',
         zipcode: 'postal-code',
         city: 'address-level2',

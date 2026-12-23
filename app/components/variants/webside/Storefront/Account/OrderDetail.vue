@@ -1022,7 +1022,7 @@ async function handleReorder() {
                       </span>
                       <span v-if="order.billingStreet" class="block">
                         {{ [
-                          [order.billingStreet, order.billingStreetNumber].filter(Boolean).join(' '),
+                          joinStreetNumber(order.billingStreet, order.billingStreetNumber),
                           [order.billingZipcode, order.billingCity].filter(Boolean).join(' '),
                         ].filter(Boolean).join(', ') }}
                       </span>

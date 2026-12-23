@@ -1,90 +1,147 @@
 <script lang="ts" setup>
-import { formBusInjectionKey } from '#ui/composables/useFormField'
+import type { InputProps } from '@nuxt/ui'
+import { formBusInjectionKey, formErrorsInjectionKey, formInputsInjectionKey } from '#ui/composables/useFormField'
 
 /**
- * The street input of a form that asks for the house number apart, one for
- * every design; attributes and slots are UInput's. A browser holds "Ερμού 12Α"
- * as one line and HTML has no autofill token for a house number, so the
- * number is moved to its own field (`splitStreetNumber`):
+ * The one field a street and its number are typed in, for every design, with
+ * its label and its error. Browsers hold "Ερμού 12Α" as one line and HTML has
+ * no autofill token for a house number, so two fields stayed empty for many
+ * Greek addresses.
  *
- * - when a value arrives whole: autofill, a paste, a drop, a suggestion;
- * - when the shopper leaves the field, never while they type ("Ερμού 1" is
- *   on its way to "Ερμού 12").
+ * The API, the couriers and the documents keep the two apart, so the form
+ * does too: `v-model` is the street and `v-model:street-number` the number,
+ * split from the line on every change (`splitStreetNumber`). The line shows
+ * what was typed, never a rewritten one.
  *
- * A number the shopper typed is never replaced. One this input moved, and
- * nobody has touched since, follows the next address the browser fills in.
+ * A line with no number in it that can be told apart leaves the number
+ * blank, and the form's own rule refuses it under `numberName`. That error is
+ * this field's: it asks for the number in words, and offers to say that the
+ * street has none (`NO_STREET_NUMBER`), which keeps the line as it is.
  */
-defineOptions({ inheritAttrs: false })
+const props = defineProps<{
+  label: string
+  /** The street's name in the form. */
+  name: string
+  /** The number's name in the form, whose errors show here too. */
+  numberName: string
+  required?: boolean
+  size?: InputProps['size']
+  icon?: string
+}>()
 
 const street = defineModel<string>()
 const streetNumber = defineModel<string>('streetNumber')
 
-const props = defineProps<{
-  /** The number field's name in the form, checked again once it is filled. */
-  streetNumberName: string
-}>()
-
+const { t } = useStoreI18n('components/Form/StreetInput')
 const formBus = inject(formBusInjectionKey, undefined)
+const formErrors = inject(formErrorsInjectionKey, null)
+const formInputs = inject(formInputsInjectionKey, undefined)
 
-/** The `inputType`s that put text in at once; typing has others. */
-const WHOLE_VALUE_INPUTS: ReadonlySet<string> = new Set([
-  'insertFromPaste',
-  'insertFromDrop',
-  // Firefox's autofill, and a suggestion picked in any browser.
-  'insertReplacementText',
-])
+/** The line as the shopper sees it. */
+const line = ref('')
+/** The shopper said that the street has no number. */
+const withoutNumber = ref(false)
+// The number that came with the address (a saved one, the courier's
+// suggestion): it stays the number while the line still ends in it.
+let known = ''
+// The last pair this field wrote. The models changing to it is our own output
+// coming back; anything else is an address written from outside.
+let written = { street: '', streetNumber: '' }
 
-// The number this input moved, while its field still holds it.
-let moved: string | undefined
-watch(streetNumber, (value) => {
-  if (value !== moved) moved = undefined
-})
-
-function setStreetNumber(value: string) {
-  streetNumber.value = value
-  formBus?.emit({ type: 'change', name: props.streetNumberName })
+function write(next: { street: string, streetNumber: string }) {
+  written = next
+  if ((street.value ?? '') !== next.street) street.value = next.street
+  if ((streetNumber.value ?? '') !== next.streetNumber) streetNumber.value = next.streetNumber
 }
 
-function moveStreetNumber(input: HTMLInputElement, autofilled = false) {
-  const owned = moved !== undefined && streetNumber.value === moved
-  if (streetNumber.value?.trim() && !owned) return
-
-  const parts = splitStreetNumber(input.value)
-  if (parts) {
-    moved = parts.streetNumber
-    street.value = parts.street
-    // The model may already hold this street, and then nothing redraws it.
-    input.value = parts.street
-    setStreetNumber(parts.streetNumber)
-  }
-  else if (owned && autofilled) {
-    // Another address, without a number: the last one's is not its own.
-    moved = undefined
-    setStreetNumber('')
-  }
+/**
+ * Takes the line apart. The pair is written before this returns: a form
+ * filler dispatches `input` and `change` in one task, and the form validates
+ * on `change`.
+ */
+function take(value: string) {
+  line.value = value
+  const text = value.trim()
+  if (!text) withoutNumber.value = false
+  const parts = splitStreetNumber(text)
+  const before = parts ? null : streetBeforeNumber(text, known)
+  if (parts) write(parts)
+  else if (before) write({ street: before, streetNumber: known })
+  else write({ street: text, streetNumber: withoutNumber.value ? NO_STREET_NUMBER : '' })
 }
 
-async function onInput(event: Event) {
-  // Chromium and WebKit autofill with a plain `Event`, typing never does.
-  const autofilled = !(event instanceof InputEvent)
-  if (!autofilled && !WHOLE_VALUE_INPUTS.has(event.inputType)) return
-  const input = event.target as HTMLInputElement
-  // UInput writes the model after this listener.
-  await nextTick()
-  moveStreetNumber(input, autofilled)
-}
+watch([street, streetNumber], () => {
+  const outside = { street: street.value ?? '', streetNumber: streetNumber.value ?? '' }
+  if (outside.street === written.street && outside.streetNumber === written.streetNumber) return
+  written = outside
+  withoutNumber.value = outside.streetNumber === NO_STREET_NUMBER
+  known = withoutNumber.value ? '' : outside.streetNumber.trim()
+  line.value = joinStreetNumber(outside.street, outside.streetNumber)
+  // A line stored whole, with no number beside it.
+  if (!outside.streetNumber.trim()) take(line.value)
+}, { immediate: true })
 
-// Fired on leaving the field after typing, and by Enter before it submits.
-function onChange(event: Event) {
-  moveStreetNumber(event.target as HTMLInputElement)
+const errorOf = (name: string) => formErrors?.value.find(error => error.name === name)?.message
+
+/** The street is there and its number is not: what the form refuses is ours to ask. */
+const numberMissing = computed(() => /\p{L}/u.test(street.value ?? '') && !streetNumber.value?.trim())
+const asksForNumber = computed(() => numberMissing.value && Boolean(errorOf(props.numberName)))
+const error = computed(() => errorOf(props.name)
+  ?? (asksForNumber.value ? t('number_missing') : errorOf(props.numberName)))
+
+/** Validated with the street: an error on either is this field's. */
+const errorPattern = computed(() => new RegExp(`^${props.numberName}$`))
+
+// The form resolves an error to an input by its name (to show Django's, to
+// scroll to the first): the number's is this one.
+watch(() => formInputs?.value[props.name], (input) => {
+  if (formInputs && input) formInputs.value[props.numberName] = { id: input.id }
+}, { immediate: true })
+
+function sayWithoutNumber(value: boolean) {
+  withoutNumber.value = value
+  take(line.value)
+  formBus?.emit({ type: 'change', name: props.name })
 }
 </script>
 
 <template>
-  <UInput
-    v-model="street"
-    v-bind="$attrs"
-    @input="onInput"
-    @change="onChange"
-  />
+  <div class="flex flex-col gap-2">
+    <UFormField
+      :label="label"
+      :name="name"
+      :required="required"
+      :error="error"
+      :error-pattern="errorPattern"
+    >
+      <UInput
+        :model-value="line"
+        :size="size"
+        :icon="icon"
+        autocomplete="address-line1"
+        maxlength="255"
+        :placeholder="t('placeholder')"
+        class="w-full"
+        @update:model-value="(value) => take(String(value ?? ''))"
+      />
+    </UFormField>
+    <UCheckbox
+      v-if="asksForNumber || withoutNumber"
+      :model-value="withoutNumber"
+      :label="t('no_number')"
+      color="neutral"
+      @update:model-value="(value) => sayWithoutNumber(value === true)"
+    />
+  </div>
 </template>
+
+<i18n lang="yaml">
+el:
+  placeholder: π.χ. Ερμού 12
+  number_missing: Δεν βρίσκουμε τον αριθμό. Γράψε την οδό και μετά μόνο τον αριθμό, π.χ. Ερμού 12.
+  no_number: Δεν έχει αριθμό. Κράτησε την οδό όπως την έγραψα.
+en:
+  placeholder: e.g. Ermou 12
+  number_missing: We can't find the number. Write the street and then only the number, e.g. Ermou 12.
+  no_number: It has no number. Keep the street as I wrote it.
+</i18n>

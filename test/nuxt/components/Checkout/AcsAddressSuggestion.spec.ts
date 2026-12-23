@@ -68,6 +68,12 @@ describe.each(trees(AcsAddressSuggestion, WebsideAcsAddressSuggestion))('$tree C
       expect(acs.validate).toHaveBeenCalledWith('Πειραιώς 25 17778 Ταύρος')
     })
 
+    it('asks with the street alone for one that has no number', async () => {
+      await mount(reactive({ street: 'Πλατεία Χωριού', streetNumber: NO_STREET_NUMBER, zipcode: '63100', city: 'Πολύγυρος' }))
+
+      expect(acs.validate).toHaveBeenCalledWith('Πλατεία Χωριού 63100 Πολύγυρος')
+    })
+
     it('waits while any field is empty, and asks the moment the last one is typed', async () => {
       const formState = reactive({ street: 'Πειραιώς', streetNumber: '', zipcode: '17778', city: 'Ταύρος' })
       await mount(formState)

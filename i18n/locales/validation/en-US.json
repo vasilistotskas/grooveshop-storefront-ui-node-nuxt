@@ -45,12 +45,10 @@
     "street": {
       "required": "Street is required",
       "min": "The street must be at least {min} characters",
-      "no_letter": "Enter the street name here — the number goes in Street Number"
+      "no_letter": "Write the street name too, e.g. Ermou 12"
     },
     "street_number": {
-      "required": "Street number is required",
-      "min": "The street number must be at least {min} characters",
-      "looks_like_postcode": "This looks like a postcode — enter the street number here and the postcode under Postcode"
+      "looks_like_postcode": "The number looks like a postcode. Enter the street with its number here and the postcode under Postcode"
     },
     "zipcode": {
       "required": "Postcode is required",

@@ -28,7 +28,14 @@ export async function useBusinessProfile(options: {
     vatId: zBusinessProfileWriteRequest.shape.vatId.refine(isValidGreekAfm, {
       error: t('validation.billing_vat.checksum'),
     }),
-  })
+  }).superRefine((data, ctx) => {
+    // The address is optional; one with a street says its number or that it
+    // has none, as every address does (`FormStreetInput` asks).
+    if (data.billingStreet?.trim() && !data.billingStreetNumber?.trim()) {
+      ctx.addIssue({ path: ['billingStreetNumber'], code: 'custom', message: t('validation.required') })
+    }
+    // Asked with the other fields, not once they are all right.
+  }, { when: () => true })
   type Schema = z.output<typeof schema>
 
   const { data: profile, error, refresh } = await useApi('/api/b2b/profile', {

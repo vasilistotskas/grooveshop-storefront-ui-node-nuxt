@@ -47,6 +47,14 @@ describe.each(trees(AddressCard, WebsideAddressCard))('$tree Address/Card', ({ t
     expect(unserved.text()).toContain(notServed)
   })
 
+  // storefront #767: what is stored for a street with no number is for couriers.
+  it('shows a street without a number as its name', async () => {
+    const wrapper = await mountCard(makeUserAddress({ street: 'Πλατεία Χωριού', streetNumber: NO_STREET_NUMBER, addressLine2: '' }))
+
+    expect(wrapper.text()).toContain('Πλατεία Χωριού')
+    expect(wrapper.text()).not.toContain(NO_STREET_NUMBER)
+  })
+
   it('deletes it, says so, then reports the change', async () => {
     api.routes({ '/api/user/addresses/5': {} })
     const wrapper = await mountCard()

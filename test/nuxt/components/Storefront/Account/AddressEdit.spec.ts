@@ -15,7 +15,7 @@ import { getQuery } from 'h3'
 import EditAddressPage from '~/components/Storefront/Account/AddressEdit.vue'
 import WebsideEditAddressPage from '~/components/variants/webside/Storefront/Account/AddressEdit.vue'
 import { failWith } from '~~/test/helpers/api'
-import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
+import { autofill } from '~~/test/helpers/textEntry'
 import { trees } from '~~/test/helpers/trees'
 
 const { mockApi } = vi.hoisted(() => ({ mockApi: vi.fn() }))
@@ -89,44 +89,30 @@ describe.each(trees(EditAddressPage, WebsideEditAddressPage))('$tree address edi
     return { wrapper, vm: wrapper.vm as unknown as { state: Record<string, unknown> } }
   }
 
-  // storefront #737: a browser holds the street and its number as one line.
-  describe('the number of a street line', () => {
-    const mountForm = async () => {
-      const { wrapper } = await mountPage()
-      const field = (name: string) => wrapper.get<HTMLInputElement>(`input[name="${name}"]`)
-      const street = field('street')
-      const number = field('streetNumber')
-      // An empty pair, as a shopper starts one.
-      await street.setValue('')
-      await number.setValue('')
-      return { street, number, shown: () => [street.element.value, number.element.value] }
+  // storefront #767: one field on the page, the two the API keeps in the request.
+  describe('the street and its number', () => {
+    async function save(wrapper: Awaited<ReturnType<typeof mountPage>>['wrapper']) {
+      mockApi.mockReset().mockResolvedValue({})
+      await wrapper.find('input[type="tel"]').setValue('96123456')
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+      return mockApi.mock.calls.filter(([url]) => url === '/api/user/addresses/5').map(([, options]) => options.body)
     }
 
-    it('moves to its own field when the browser fills the street', async () => {
-      const { street, shown } = await mountForm()
+    it('open as the one line they make, and are saved as they were when left alone', async () => {
+      const { wrapper } = await mountPage()
 
-      await autofill(street, 'Ερμού 12Α')
-
-      expect(shown()).toEqual(['Ερμού', '12Α'])
+      expect(wrapper.get<HTMLInputElement>('input[name="street"]').element.value).toBe('Main St 1')
+      expect(wrapper.find('input[name="streetNumber"]').exists()).toBe(false)
+      expect(await save(wrapper)).toEqual([expect.objectContaining({ street: 'Main St', streetNumber: '1' })])
     })
 
-    it('moves only once the shopper leaves a street they typed', async () => {
-      const { street, shown } = await mountForm()
+    it('are saved apart again after an edit', async () => {
+      const { wrapper } = await mountPage()
 
-      await typeText(street, 'Ερμού 12')
-      expect(shown()).toEqual(['Ερμού 12', ''])
+      await autofill(wrapper.get('input[name="street"]'), 'Λεωφ. Κηφισίας 100-102')
 
-      await leave(street)
-      expect(shown()).toEqual(['Ερμού', '12'])
-    })
-
-    it('stays when the shopper typed a number', async () => {
-      const { street, number, shown } = await mountForm()
-      await typeText(number, '7')
-
-      await autofill(street, 'Ερμού 12')
-
-      expect(shown()).toEqual(['Ερμού 12', '7'])
+      expect(await save(wrapper)).toEqual([expect.objectContaining({ street: 'Λεωφ. Κηφισίας', streetNumber: '100-102' })])
     })
   })
 

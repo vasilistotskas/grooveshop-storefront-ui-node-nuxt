@@ -881,8 +881,8 @@ export async function useCheckoutForm() {
     // Format checked per country in ``superRefine`` below.
     zipcode: z.string().max(20, { error: t('validation.max', { max: 20 }) }).optional(),
     street: z.string().max(255, { error: t('validation.max', { max: 255 }) }).optional(),
-    // Django allows a blank street number; the courier voucher needs
-    // one, so requiring it here is deliberately stricter.
+    // The voucher and the receipt need one: ``FormStreetInput`` asks for it,
+    // or keeps that the street has none (``NO_STREET_NUMBER``).
     streetNumber: z.string().max(50, { error: t('validation.max', { max: 50 }) }).optional(),
     addressLine2: z.string().max(255, { error: t('validation.max', { max: 255 }) }).optional(),
     saveAddress: z.boolean().optional(),
@@ -922,7 +922,7 @@ export async function useCheckoutForm() {
     if (homeDelivery) {
       const country = countries.value?.results?.find(c => c.alpha2 === data.country)
       requireText(ctx, data.street, 'street')
-      requireText(ctx, data.streetNumber, 'streetNumber', t('validation.street_number.min', { min: 1 }))
+      requireText(ctx, data.streetNumber, 'streetNumber')
       requireText(ctx, data.city, 'city')
       requireText(ctx, data.zipcode, 'zipcode')
       // Postcode format + street/number mix-ups, against the selected

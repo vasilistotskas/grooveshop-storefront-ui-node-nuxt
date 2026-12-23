@@ -37,7 +37,7 @@ const deliveryDetail = computed(() => {
   if (shippingMethod === 'acs_smartpoint') {
     return join([acsStation?.name, acsStation?.addressLine1], ' · ')
   }
-  return join([join([street, streetNumber], ' '), addressLine2, join([zipcode, city], ' ')], ', ')
+  return join([joinStreetNumber(street, streetNumber), addressLine2, join([zipcode, city], ' ')], ', ')
 })
 
 const isInvoice = computed(() => props.formState.documentType === 'INVOICE')

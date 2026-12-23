@@ -106,7 +106,7 @@ const {
           size="xl"
         />
 
-        <!-- Address: country first (postcode format, regions, delivery), then street → number → zipcode → city → region -->
+        <!-- Address: country first (postcode format, regions, delivery), then street and number → zipcode → city → region -->
         <UFormField :label="t('form.country')" name="country" required>
           <USelect
             v-model="state.country"
@@ -120,25 +120,16 @@ const {
           />
         </UFormField>
 
-        <UFormField :label="t('form.street')" name="street" required>
-          <FormStreetInput
-            v-model="state.street"
-            v-model:street-number="state.streetNumber"
-            street-number-name="streetNumber"
-            :placeholder="t('form.street')"
-            autocomplete="address-line1"
-            icon="i-heroicons-map-pin"
-            size="xl"
-          />
-        </UFormField>
-
-        <UFormField :label="t('form.street_number')" name="streetNumber" required>
-          <UInput
-            v-model="state.streetNumber"
-            :placeholder="t('form.street_number')"
-            size="xl"
-          />
-        </UFormField>
+        <FormStreetInput
+          v-model="state.street"
+          v-model:street-number="state.streetNumber"
+          :label="t('form.street')"
+          name="street"
+          number-name="streetNumber"
+          required
+          icon="i-heroicons-map-pin"
+          size="xl"
+        />
 
         <UFormField :label="t('form.address_line_2')" name="addressLine2">
           <UInput
@@ -244,8 +235,7 @@ el:
     title: Διεύθυνση
     first_name: Όνομα
     last_name: Επίθετο
-    street: Δρόμος
-    street_number: Αριθμός δρόμου
+    street: Οδός και αριθμός
     address_line_2: Διαμέρισμα, όροφος, κτίριο
     address_line_2_placeholder: π.χ. 3ος όροφος, διαμ. 5
     city: Πόλη
@@ -279,8 +269,7 @@ en:
     title: Address
     first_name: First name
     last_name: Last name
-    street: Street
-    street_number: Street number
+    street: Street and number
     address_line_2: Apartment, floor, building
     address_line_2_placeholder: e.g. 3rd floor, apt. 5
     city: City
