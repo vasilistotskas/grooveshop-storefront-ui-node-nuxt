@@ -129,19 +129,15 @@ mockNuxtImport('useCheckoutForm', () => () => ({
 const PaymentStep = defineComponent({
   name: 'CheckoutStepPayment',
   emits: ['submit'],
-  setup(_props, { emit, expose }) {
-    expose({ submit: () => emit('submit') })
-    return () => h('button', { 'data-testid': 'place-order', 'onClick': () => emit('submit') }, 'order')
-  },
+  setup: (_props, { emit }) => () =>
+    h('button', { 'data-testid': 'place-order', 'onClick': () => emit('submit') }, 'order'),
 })
 /** An earlier step, reduced to the button that moves the shopper on. */
 const NextStep = (name: string) => defineComponent({
   name,
   emits: ['next'],
-  setup(_props, { emit, expose }) {
-    expose({ submit: () => emit('next') })
-    return () => h('button', { 'data-testid': 'next', 'onClick': () => emit('next') }, 'next')
-  },
+  setup: (_props, { emit }) => () =>
+    h('button', { 'data-testid': 'next', 'onClick': () => emit('next') }, 'next'),
 })
 const Quiet = (name: string) => defineComponent({ name, setup: () => () => h('div') })
 const QUIET = ['CheckoutItems', 'CheckoutCouponInput', 'CheckoutGiftCardInput', 'CheckoutPointsEarned', 'CheckoutGuestLoyaltyCTA', 'CheckoutPointsPanel', 'LoyaltyRedemption', 'CheckoutLegalFooter', 'CheckoutSidebar']

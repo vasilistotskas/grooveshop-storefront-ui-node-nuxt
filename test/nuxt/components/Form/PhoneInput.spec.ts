@@ -13,6 +13,8 @@ import { describe, it, expect, vi } from 'vitest'
 import { defineComponent, h, reactive } from 'vue'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
+import * as z from 'zod'
+import { UForm } from '#components'
 import PhoneInput from '~/components/Form/PhoneInput.vue'
 
 function row(alpha2: string, phoneCode: number, el: string, exampleMobile: string) {
@@ -29,8 +31,11 @@ function row(alpha2: string, phoneCode: number, el: string, exampleMobile: strin
   }
 }
 
+/** What the country list waits for before it answers. */
+const held: { until: Promise<void> } = { until: Promise.resolve() }
+
 // API order (sort_order), deliberately NOT alphabetical.
-registerEndpoint('/api/countries', () => ({
+registerEndpoint('/api/countries', () => held.until.then(() => ({
   count: 6,
   results: [
     row('US', 1, 'ΗΠΑ', '2015550123'),
@@ -39,8 +44,9 @@ registerEndpoint('/api/countries', () => ({
     row('CY', 357, 'Κύπρος', '96123456'),
     row('CA', 1, 'Καναδάς', '5062345678'),
     row('AL', 355, 'Αλβανία', '672123456'),
+    row('FM', 691, 'Μικρονησία', '3501234'),
   ],
-}))
+})))
 
 type Wrapper = Awaited<ReturnType<typeof mountField>>
 
@@ -130,9 +136,9 @@ describe('Form/PhoneInput', () => {
       const wrapper = await mountField()
 
       const items = picker(wrapper).props('items') as Array<Record<string, string>>
-      // Rest by localized name: Αλβανία, Γερμανία, ΗΠΑ, Καναδάς.
+      // Rest by localized name: Αλβανία, Γερμανία, ΗΠΑ, Καναδάς, Μικρονησία.
       expect(items.map(item => item.value)).toEqual(
-        ['GR', 'CY', 'AL', 'DE', 'US', 'CA'],
+        ['GR', 'CY', 'AL', 'DE', 'US', 'CA', 'FM'],
       )
     })
 
@@ -317,6 +323,170 @@ describe('Form/PhoneInput', () => {
       expect(wrapper.find('input').element.value).toBe('+3')
       expect(wrapper.emitted('update:country')).toBeUndefined()
     })
+  })
+
+  /** The field inside a `UForm` that validates it, wired as the forms wire it. */
+  async function mountForm(overrides: Partial<{ phone: string, phoneCountry: string, country: string }> = {}) {
+    const state = reactive({ phone: '', phoneCountry: '', country: 'GR', ...overrides })
+    const validated: string[] = []
+    const schema = z.object({
+      phone: z.string().min(1, { error: 'Required' }).refine((value) => {
+        validated.push(value)
+        return /^\+(30\d{10}|357\d{8})$/.test(value)
+      }, { error: 'Not a number of that country' }),
+    })
+    const Host = defineComponent({
+      setup: () => () => h(UForm, { state, schema }, () => h(PhoneInput, {
+        'label': 'Τηλέφωνο',
+        'name': 'phone',
+        'modelValue': state.phone,
+        'onUpdate:modelValue': (value: string | undefined) => { state.phone = value ?? '' },
+        'country': state.phoneCountry,
+        'onUpdate:country': (value: string | undefined) => { state.phoneCountry = value ?? '' },
+        'followCountry': state.country,
+        'pinnedCountries': ['GR', 'CY'],
+      })),
+    })
+    const wrapper = await mountSuspended(Host, { route: false })
+    await countriesLoaded(wrapper)
+    await flushPromises()
+    return { wrapper, state, validated }
+  }
+
+  // The label's control is the number: a tap on it, a screen reader and a
+  // form filler that reads labels all land where the shopper types.
+  it('labels the number, not the country picker, and no two elements share an id or a name', async () => {
+    // In a form, where the picker also draws the hidden input that carries it.
+    const { wrapper } = await mountForm()
+
+    const ids = wrapper.findAll('[id]').map(element => element.attributes('id'))
+    expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([])
+    expect(wrapper.get('label').attributes('for')).toBe(wrapper.get('input[type="tel"]').attributes('id'))
+    expect(wrapper.findAll('[name="phone"]').map(element => element.attributes('type'))).toEqual(['tel'])
+  })
+
+  /**
+   * A form filler (Meta's in-app browser) writes the value and dispatches
+   * `input` and `change` in one task. UForm validates on `change`, so the
+   * form must hold the number by then, not on the next tick.
+   */
+  describe('inside a form that validates it', () => {
+    /** What the filler does: the value, then both events, with nothing awaited between. */
+    function fill(wrapper: { find: Wrapper['find'] }, value: string) {
+      const input = wrapper.find('input[type="tel"]').element as HTMLInputElement
+      input.value = value
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    }
+
+    it.each([
+      ['6912345678', '+306912345678', '', '6912345678'],
+      ['+306912345678', '+306912345678', 'GR', '6912345678'],
+      ['+35796123456', '+35796123456', 'CY', '96123456'],
+    ])('holds %s as %s before the change event is judged, with no error', async (filled, phone, phoneCountry, shown) => {
+      const { wrapper, state, validated } = await mountForm()
+
+      fill(wrapper, filled)
+      expect(state).toMatchObject({ phone, phoneCountry })
+      await flushPromises()
+
+      expect(validated).toEqual([phone])
+      expect(wrapper.find('[data-slot="error"]').exists()).toBe(false)
+      expect((wrapper.find('input[type="tel"]').element as HTMLInputElement).value).toBe(shown)
+      expect(state).toMatchObject({ phone, phoneCountry })
+    })
+
+    // The model's local value moves only once the parent has rendered, so a
+    // comparison with it misses the way back to where the field started.
+    it.each([
+      ['clears a number and fills it again', '6912345678', ['', '6912345678'], '+306912345678'],
+      ['types into an empty field and clears it', '', ['69', ''], ''],
+    ])('holds what a script left that %s in one task', async (_what, before, values, phone) => {
+      const { wrapper, state } = await mountForm()
+      if (before) fill(wrapper, before)
+      await flushPromises()
+
+      for (const value of values) fill(wrapper, value)
+      expect(state.phone).toBe(phone)
+      await flushPromises()
+
+      expect(state.phone).toBe(phone)
+      expect((wrapper.find('input[type="tel"]').element as HTMLInputElement).value).toBe(values.at(-1))
+    })
+
+    // What was typed before hydration is written from outside, as it was typed.
+    it('holds a number written from outside as E.164, though it is the number it already had', async () => {
+      const { wrapper, state } = await mountForm({ phone: '+306912345678', country: 'CY' })
+      expect(state).toMatchObject({ phone: '+306912345678', phoneCountry: 'GR' })
+
+      state.phone = '691 2345678'
+      await flushPromises()
+
+      expect(state.phone).toBe('+306912345678')
+      expect((wrapper.find('input[type="tel"]').element as HTMLInputElement).value).toBe('691 2345678')
+    })
+
+    it('judges a picked country with its own dial code', async () => {
+      const { wrapper, state, validated } = await mountForm()
+      fill(wrapper, '96123456')
+      await flushPromises()
+      expect(wrapper.get('[data-slot="error"]').text()).toBe('Not a number of that country')
+
+      // The list is virtualized: it draws the rows that fit, and nothing fits in
+      // an environment without layout.
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+      const trigger = wrapper.findComponent({ name: 'USelectMenu' }).get('button')
+      await trigger.trigger('click')
+      const cyprus = await vi.waitFor(() => {
+        const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(row => row.textContent?.includes('Κύπρος'))
+        if (!option) throw new Error('the list shows no Cyprus')
+        return option
+      })
+      validated.length = 0
+      cyprus.click()
+      await flushPromises()
+
+      expect(state).toMatchObject({ phone: '+35796123456', phoneCountry: 'CY' })
+      // The list closes first, which judges the number as it was; then the choice
+      // is made, and its `change` already finds the new code. UForm judges an
+      // `input` once more after its delay: on a slow run that is in the list too.
+      expect(validated.slice(0, 2)).toEqual(['+3096123456', '+35796123456'])
+      expect(new Set(validated.slice(1))).toEqual(new Set(['+35796123456']))
+      expect(wrapper.find('[data-slot="error"]').exists()).toBe(false)
+    })
+  })
+
+  // On a client navigation the ~250 countries can arrive after the shopper has
+  // started typing: "+69…" without a list would read as Micronesia's +691.
+  it('keeps a national number typed before the country list arrived', async () => {
+    clearNuxtData('countries-phone')
+    let send: () => void = () => {}
+    held.until = new Promise((resolve) => {
+      send = resolve
+    })
+    const state = reactive({ phone: '', phoneCountry: '' })
+    const Host = defineComponent({
+      setup: () => () => h(PhoneInput, {
+        'label': 'Τηλέφωνο',
+        'name': 'phone',
+        'modelValue': state.phone,
+        'onUpdate:modelValue': (value: string | undefined) => { state.phone = value ?? '' },
+        'country': state.phoneCountry,
+        'onUpdate:country': (value: string | undefined) => { state.phoneCountry = value ?? '' },
+        'followCountry': 'GR',
+      }),
+    })
+    const wrapper = await mountSuspended(Host, { route: false })
+    expect(wrapper.findComponent({ name: 'USelectMenu' }).props('items')).toHaveLength(0)
+    await wrapper.find('input').setValue('6912345678')
+
+    send()
+    await countriesLoaded(wrapper)
+    await flushPromises()
+
+    expect(state).toEqual({ phone: '+306912345678', phoneCountry: '' })
+    expect(wrapper.find('input').element.value).toBe('6912345678')
   })
 
   describe('changing the picker', () => {

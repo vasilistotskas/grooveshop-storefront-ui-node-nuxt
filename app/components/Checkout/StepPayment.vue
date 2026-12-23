@@ -7,10 +7,9 @@ import type { ConsentSentence } from '~~/shared/i18n/consentSentence'
  * earlier steps chose and shows the terms notice.
  *
  * The page owns the navigation row — "Back" and the Pay / Place order
- * button sit under this step and call the exposed `submit()`. It
- * validates the chosen pay way with `schema` and emits `submit`; while
- * `isSubmitting` it does nothing, so a second tap on Pay cannot place a
- * second order.
+ * button sit under this step and submit its form. It validates the chosen
+ * pay way with `schema` and emits `submit`; while `isSubmitting` it does
+ * nothing, so a second tap on Pay cannot place a second order.
  */
 const formState = defineModel<Record<string, any>>('formState', { required: true })
 
@@ -126,15 +125,12 @@ watch(() => formState.value.payWay, () => {
   instructionsOpen.value = false
 })
 
-const formRef = useTemplateRef<{ submit: () => Promise<void> }>('formRef')
-
-// The page's Pay button calls submit(): guard against double submission,
-// then Zod validation and the `submit` emit.
-async function submit() {
-  if (props.isSubmitting) return
-  await formRef.value?.submit()
+// Whatever submits the form (the page's Pay button, a script's
+// `requestSubmit()`) reaches this once the pay way is valid: nothing more
+// while an order is being placed.
+function onFormSubmit() {
+  if (!props.isSubmitting) emit('submit')
 }
-defineExpose({ submit })
 </script>
 
 <template>
@@ -154,12 +150,12 @@ defineExpose({ submit })
       </h2>
 
       <UForm
-        ref="formRef"
+        :id="CHECKOUT_STEP_FORM_ID[CHECKOUT_STEP.payment]"
         :state="formState"
         :schema="schema"
         class="flex flex-col gap-4"
         @error="scrollToFirstFormError"
-        @submit="emit('submit')"
+        @submit="onFormSubmit"
       >
         <UFormField
           name="payWay"
