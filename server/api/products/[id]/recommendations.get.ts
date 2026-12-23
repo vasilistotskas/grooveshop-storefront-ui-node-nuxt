@@ -11,7 +11,6 @@ import { getQuery } from 'h3'
 // ``productRecommendations`` when a product, a curated relation or a slot
 // changes, so the TTL only bounds a missed purge.
 export default defineCachedRoute(async (event) => {
-  requireStoreFeature(event, 'productSuggestions')
   const config = useRuntimeConfig()
   try {
     const seed = Number(getRouterParam(event, 'id', { decode: true }))

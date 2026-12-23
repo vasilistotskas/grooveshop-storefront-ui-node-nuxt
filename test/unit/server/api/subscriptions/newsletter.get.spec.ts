@@ -1,13 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/subscriptions/newsletter.get'
-import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse, serveStore } from '~~/test/helpers/nitro'
-import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
+import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse } from '~~/test/helpers/nitro'
 
 const route = '/api/subscriptions/newsletter'
-
-beforeEach(() => {
-  serveStore(storeWithFeatures())
-})
 
 describe('GET /api/subscriptions/newsletter', () => {
   it('reads availability from the store\'s backend', async () => {

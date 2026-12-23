@@ -15,9 +15,6 @@ export default defineCachedRoute(async (event) => {
   const config = useRuntimeConfig()
   try {
     const query = await getValidatedQuery(event, zListTrendingSearchesQuery)
-    // The queries are product searches unless the blog's are asked for
-    // (Django gates the same way).
-    if (query.contentType !== 'blog') requireStoreFeature(event, 'catalogue')
     const backendQuery: Record<string, unknown> = {}
     if (query.languageCode) backendQuery.language_code = query.languageCode
     if (query.contentType) backendQuery.content_type = query.contentType

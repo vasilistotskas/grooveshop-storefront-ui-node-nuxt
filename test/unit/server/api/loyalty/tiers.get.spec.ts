@@ -1,8 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/loyalty/tiers.get'
-import { backend, callRoute, serveStore } from '~~/test/helpers/nitro'
+import { backend, callRoute } from '~~/test/helpers/nitro'
 import { makeTier } from '~~/test/fixtures/loyalty'
-import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * GET /api/loyalty/tiers: the store's tier ladder, for anyone. Django
@@ -13,10 +12,6 @@ import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 const route = '/api/loyalty/tiers'
 
 const TIER = makeTier()
-
-beforeEach(() => {
-  serveStore(storeWithFeatures())
-})
 
 describe('GET /api/loyalty/tiers', () => {
   it('answers a guest, reading the ladder as the caller\'s store', async () => {

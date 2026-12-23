@@ -25,7 +25,6 @@ const canonicalSeeds = (raw: string) =>
   [...new Set(raw.split(','))].sort((a, b) => Number(a) - Number(b)).join(',')
 
 export default defineCachedRoute(async (event) => {
-  requireStoreFeature(event, 'productSuggestions')
   const config = useRuntimeConfig()
   try {
     const query = await getValidatedQuery(

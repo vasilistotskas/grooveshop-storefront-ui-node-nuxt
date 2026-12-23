@@ -1,15 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/products/[id]/reviews.get'
 import { REVIEW_SORTS } from '~/utils/reviewSort'
-import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse, serveStore } from '~~/test/helpers/nitro'
-import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
+import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse } from '~~/test/helpers/nitro'
 
 const route = '/api/products/:id/reviews'
 const page = { count: 0, results: [] }
-
-beforeEach(() => {
-  serveStore(storeWithFeatures())
-})
 
 describe('GET /api/products/[id]/reviews', () => {
   it('forwards the page and ordering the product page asked for', async () => {

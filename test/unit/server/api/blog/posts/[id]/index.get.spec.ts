@@ -1,8 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/blog/posts/[id]/index.get'
 import { makeBlogPostDetail, makeBlogVideo } from '~~/test/fixtures/blog'
-import { backend, callRoute, serveStore } from '~~/test/helpers/nitro'
-import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
+import { backend, callRoute } from '~~/test/helpers/nitro'
 
 const route = '/api/blog/posts/:id'
 
@@ -11,10 +10,6 @@ const route = '/api/blog/posts/:id'
  * is: Google requires its name, thumbnail and upload date, so an answer
  * without one is refused here, not patched on the page.
  */
-beforeEach(() => {
-  serveStore(storeWithFeatures())
-})
-
 describe('GET /api/blog/posts/:id', () => {
   const read = (id: number, video: object) => {
     backend.reply({ ...makeBlogPostDetail({ id }), videos: [video] })

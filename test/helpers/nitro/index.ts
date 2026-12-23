@@ -31,7 +31,6 @@ import {
   createRequestLogger,
   runWithEvent,
   testSession,
-  testStore,
   useRuntimeConfig,
 } from './runtime'
 import type { NitroApp, NitroAppPlugin } from 'nitropack/types'
@@ -44,7 +43,6 @@ export {
   cacheOptionsOf,
   localFetch,
   log,
-  serveStore,
   setRuntimeConfig,
   testSession,
   useRuntimeConfig,
@@ -166,12 +164,11 @@ function isTestLogger(value: unknown): value is TestRequestLogger {
  * The context a request reaches a route with: the evlog request logger
  * (`context.log`, as the evlog Nitro plugin leaves it) and the store's
  * host (`context.tenantHost`, as `server/middleware/0.tenant.ts` sets it
- * on every request), the store the spec serves (`serveStore`), then
- * whatever the spec passes.
+ * on every request), then whatever the spec passes.
  */
 function requestContext(req: TestRequest): Record<string, unknown> {
   const logger = createRequestLogger()
-  const context = { log: logger, tenantHost: tenantHostOf(req.host ?? TEST_HOST), ...(testStore.tenant && { tenant: testStore.tenant }), ...req.context }
+  const context = { log: logger, tenantHost: tenantHostOf(req.host ?? TEST_HOST), ...req.context }
   testLoggers.add(logger)
   return context
 }

@@ -33,7 +33,6 @@ import { getQuery } from 'h3'
  * TTL is the backstop rather than the mechanism.
  */
 export default defineCachedRoute(async (event) => {
-  requireStoreFeature(event, 'promotions')
   const config = useRuntimeConfig()
   try {
     const params = await parseRouterParams(

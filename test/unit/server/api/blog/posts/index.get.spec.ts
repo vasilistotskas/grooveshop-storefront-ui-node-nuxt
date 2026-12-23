@@ -1,8 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/blog/posts/index.get'
-import { backend, cacheOptionsOf, callRoute, createTestEvent, serveStore } from '~~/test/helpers/nitro'
+import { backend, cacheOptionsOf, callRoute, createTestEvent } from '~~/test/helpers/nitro'
 import { makeBlogPost } from '~~/test/fixtures/blog'
-import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * GET /api/blog/posts: the blog's post lists, cached per store. The cache
@@ -25,10 +24,6 @@ const page = (...posts: ReturnType<typeof makeBlogPost>[]) => ({
   pageTotalResults: posts.length,
   page: 1,
   results: posts,
-})
-
-beforeEach(() => {
-  serveStore(storeWithFeatures())
 })
 
 describe('GET /api/blog/posts cache key', () => {

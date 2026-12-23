@@ -1,14 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/products/[id]/variants.get'
-import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse, serveStore } from '~~/test/helpers/nitro'
-import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
+import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse } from '~~/test/helpers/nitro'
 
 const route = '/api/products/:id/variants'
 const variants = { axes: [], variants: [] }
-
-beforeEach(() => {
-  serveStore(storeWithFeatures())
-})
 
 describe('GET /api/products/[id]/variants', () => {
   it('fetches the product\'s variants for the store the request is on', async () => {

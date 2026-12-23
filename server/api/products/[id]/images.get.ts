@@ -2,7 +2,6 @@ import { getRouterParam, getValidatedQuery, useRuntimeConfig } from 'nuxt/server
 import { getQuery } from 'h3'
 
 export default defineCachedRoute(async (event) => {
-  requireStoreFeature(event, 'catalogue')
   const config = useRuntimeConfig()
   try {
     const params = await parseRouterParams(event, zListProductImagesPath)

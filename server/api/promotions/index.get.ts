@@ -24,7 +24,6 @@ import { getQuery } from 'h3'
  * whichever locale asked first to everybody.
  */
 export default defineCachedRoute(async (event) => {
-  requireStoreFeature(event, 'promotions')
   const config = useRuntimeConfig()
   try {
     const query = await getValidatedQuery(event, zLocalizedQuery)

@@ -10,7 +10,6 @@ import { getRouterParam, useRuntimeConfig } from 'nuxt/server'
  * with the products surface whenever a price is recorded.
  */
 export default defineCachedRoute(async (event) => {
-  requireStoreFeature(event, 'catalogue', 'priceHistory')
   const config = useRuntimeConfig()
   try {
     const params = await parseRouterParams(event, zListProductPriceHistoryPath)

@@ -1,7 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/products/[id]/price-history.get'
-import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse, serveStore } from '~~/test/helpers/nitro'
-import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
+import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse } from '~~/test/helpers/nitro'
 
 const route = '/api/products/:id/price-history'
 const history = {
@@ -11,10 +10,6 @@ const history = {
     { validFrom: '2026-09-21T18:20:28+03:00', validTo: null, price: 39.58 },
   ],
 }
-
-beforeEach(() => {
-  serveStore(storeWithFeatures())
-})
 
 describe('GET /api/products/[id]/price-history', () => {
   it('fetches the product\'s price history for the store the request is on', async () => {

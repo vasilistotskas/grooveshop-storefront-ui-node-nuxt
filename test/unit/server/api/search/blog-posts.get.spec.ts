@@ -1,8 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/search/blog-posts.get'
 import { zBlogPostMeiliSearchResponse } from '~~/shared/openapi/zod.gen'
-import { backend, callRoute, serveStore } from '~~/test/helpers/nitro'
-import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
+import { backend, callRoute } from '~~/test/helpers/nitro'
 
 /**
  * GET /api/search/blog-posts: the blog post search, paged on its own so
@@ -32,10 +31,6 @@ const page = {
     contentType: 'blog_post',
   }],
 }
-
-beforeEach(() => {
-  serveStore(storeWithFeatures())
-})
 
 describe('GET /api/search/blog-posts', () => {
   it('uses a response fixture the generated schema accepts', () => {
