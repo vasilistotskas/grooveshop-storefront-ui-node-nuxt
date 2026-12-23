@@ -73,6 +73,11 @@ export function useVerifyEmail(options: {
     finally {
       submitting.value = false
     }
+    // A digit corrected while the refused code was on its way was dropped
+    // by the guard above: the corrected code is sent now.
+    if (hasError.value && codeString.value.length === 6 && codeString.value !== key) {
+      await verify(codeString.value)
+    }
   }
 
   const onSubmit = (event: FormSubmitEvent<z.output<typeof schema>>) => verify(event.data.key)

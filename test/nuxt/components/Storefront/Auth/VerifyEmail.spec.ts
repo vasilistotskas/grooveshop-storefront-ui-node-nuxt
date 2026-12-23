@@ -185,6 +185,22 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     push.mockRestore()
   })
 
+  it('sends the corrected code when the one on its way is refused', async () => {
+    let refuse!: (error: unknown) => void
+    emailVerify.mockReturnValueOnce(new Promise((_, reject) => {
+      refuse = reject
+    }))
+    const wrapper = await mountPage()
+    await typeCode(wrapper, '000000')
+    await typeCode(wrapper, '000001')
+    expect(emailVerify).toHaveBeenCalledTimes(1)
+
+    refuse(asProxiedError({ status: 400 as const, errors: [{ code: 'incorrect_code', message: 'Incorrect code.', param: 'key' }] }))
+    await flushPromises()
+
+    expect(emailVerify.mock.calls).toEqual([[{ key: '000000' }], [{ key: '000001' }]])
+  })
+
   it('takes down the ended message when the next try is answered differently', async () => {
     emailVerify.mockRejectedValueOnce(asProxiedError({ status: 409 as const }))
     const wrapper = await mountPage()

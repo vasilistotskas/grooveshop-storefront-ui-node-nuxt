@@ -65,6 +65,11 @@ export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConf
     finally {
       submitting.value = false
     }
+    // A digit corrected while the refused code was on its way was dropped
+    // by the guard above: the corrected code is sent now.
+    if (hasError.value && codeString.value.length === 6 && codeString.value !== event.data.code) {
+      await onSubmit({ data: { code: codeString.value } } as FormSubmitEvent<Schema>)
+    }
   }
 
   watch(codeString, (newCode) => {

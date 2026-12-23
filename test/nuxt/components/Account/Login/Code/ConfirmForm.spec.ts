@@ -191,6 +191,22 @@ describe.each(trees(LoginCodeConfirmForm, WebsideLoginCodeConfirmForm))('$tree A
     push.mockRestore()
   })
 
+  it('sends the corrected code when the one on its way is refused', async () => {
+    let refuse!: (error: unknown) => void
+    confirmLoginCode.mockReturnValueOnce(new Promise((_, reject) => {
+      refuse = reject
+    }))
+    const wrapper = await mountForm()
+    await typeCode(wrapper, '000000')
+    await typeCode(wrapper, '000001')
+    expect(confirmLoginCode).toHaveBeenCalledTimes(1)
+
+    refuse(INCORRECT_CODE)
+    await flushPromises()
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '000000' }], [{ code: '000001' }]])
+  })
+
   it('takes down the ended message when the next try is answered differently', async () => {
     confirmLoginCode.mockRejectedValueOnce(NOTHING_PENDING)
     const wrapper = await mountForm()
