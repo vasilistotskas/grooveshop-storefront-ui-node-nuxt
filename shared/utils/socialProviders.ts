@@ -7,8 +7,8 @@
  * the provider's OAuth itself (`server/routes/auth/`) and hands the
  * provider's token to allauth (`provider/token`), which takes a token only
  * from a provider that offers the `provider_token` flow. A provider that
- * offers only `provider_redirect` (GitHub, Discord) has no way in: allauth
- * documents that flow for its browser client, which Django does not serve
+ * offers only `provider_redirect` has no way in: allauth documents that
+ * flow for its browser client, which Django does not serve
  * (`HEADLESS_CLIENTS = ("app",)`), and the app client's redirect keeps the
  * OAuth state in a session no browser cookie points to.
  *

@@ -13,7 +13,7 @@ import { backend, createRequestEvent, jsonResponse } from '~~/test/helpers/nitro
 
 const GOOGLE: AllAuthProvider = { id: 'google', name: 'Google', flows: ['provider_redirect', 'provider_token'] }
 const FACEBOOK: AllAuthProvider = { id: 'facebook', name: 'Facebook', flows: ['provider_redirect', 'provider_token'] }
-const GITHUB: AllAuthProvider = { id: 'github', name: 'GitHub', client_id: 'github-app', flows: ['provider_redirect'] }
+const REDIRECT_ONLY: AllAuthProvider = { id: 'acme', name: 'Acme', client_id: 'acme-app', flows: ['provider_redirect'] }
 
 function offering(...providers: AllAuthProvider[]) {
   backend.reply(makeAllAuthConfig({ socialaccount: { providers } }))
@@ -41,9 +41,9 @@ describe('requireSocialProvider', () => {
   })
 
   it('answers 404 for a listed provider that offers only the redirect flow, which has no button', async () => {
-    offering(GOOGLE, GITHUB)
+    offering(GOOGLE, REDIRECT_ONLY)
 
-    await expect(check('github')).rejects.toMatchObject({ statusCode: 404 })
+    await expect(check('acme')).rejects.toMatchObject({ statusCode: 404 })
   })
 
   it('answers 404 when the store has social sign-in off altogether', async () => {

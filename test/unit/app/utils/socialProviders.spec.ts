@@ -5,8 +5,6 @@ describe('socialProviderIcon', () => {
   it.each([
     ['google', 'i-brand-google'],
     ['facebook', 'i-mdi-facebook'],
-    ['github', 'i-mdi-github'],
-    ['discord', 'i-mdi-discord'],
   ])('draws %s with its brand icon', (id, icon) => {
     expect(socialProviderIcon(id)).toBe(icon)
   })
