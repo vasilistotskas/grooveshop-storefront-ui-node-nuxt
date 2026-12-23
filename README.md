@@ -107,7 +107,7 @@ environment variables.
 | `pnpm lint:ci` | ESLint without fixing, as CI runs it |
 | `pnpm lint` | ESLint with `--fix` |
 | `pnpm test` | All Vitest projects |
-| `pnpm test:ci` | Unit and Nuxt projects with coverage, as CI runs them |
+| `pnpm test:ci` | Unit and Nuxt projects with coverage (CI splits this run into shards) |
 | `pnpm vitest run test/unit/app/utils/str.spec.ts` | One test file |
 | `pnpm generate:schema` | Fetch the OpenAPI schema from Django (`NUXT_DJANGO_URL`) into `openapi/schema.json` |
 | `pnpm openapi-ts` | Generate the types and Zod schemas in `shared/openapi/` |
