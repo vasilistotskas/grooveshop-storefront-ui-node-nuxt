@@ -101,10 +101,14 @@ const e164 = computed(() => normalizePhone(national.value, country.value))
 // (and, re-rendering the parent, looped).
 let lastEmitted = modelValue.value
 
-/** The ONE place the E.164 value is written. */
+/**
+ * The ONE place the E.164 value is written. Always written, never compared
+ * with `modelValue` first: that still reads the value of the last render, so a
+ * number cleared and filled again in one task would look unchanged.
+ */
 function write(value: string) {
   lastEmitted = value
-  if (value !== modelValue.value) modelValue.value = value
+  modelValue.value = value
 }
 
 const searchTerm = ref('')

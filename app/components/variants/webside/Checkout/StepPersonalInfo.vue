@@ -44,8 +44,8 @@ function onUseNew() {
 // The page is live HTML before it hydrates: what the shopper or their browser
 // filled in by then stays. An email kept is one committed: the reminder's
 // consent, still ticked from before a reload, was given for another address.
-useKeepTypedBeforeHydration(formState.value, ({ email }) => {
-  if (email !== undefined) reminder.value?.commit(email)
+useKeepTypedBeforeHydration(formState.value, (kept) => {
+  if ('email' in kept) reminder.value?.commit(formState.value.email)
 })
 
 const formRef = useTemplateRef<{

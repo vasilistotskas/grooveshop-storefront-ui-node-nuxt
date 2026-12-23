@@ -19,8 +19,9 @@ const TYPED_FIELDS = new Set(['text', 'email', 'search', 'tel', 'url', 'number',
  * So, just before the component's tree hydrates (`onBeforeMount`, when
  * its root is the server's element), every text field inside it whose
  * `name` is a key of `state` and whose value differs from the one the
- * server rendered is read; once it has hydrated (`onMounted`) those values
- * are written into `state`, which draws them back. Writing after
+ * server rendered is read; as soon as it has hydrated (`onHydrated`, before
+ * anything more can be typed) those values are written into `state`, which
+ * draws them back. Writing after
  * hydration, as Vue's `v-model` does, keeps the hydration itself free of a
  * mismatch: an input's is checked against its `value` attribute, which
  * typing does not change. (A textarea has none, so Vue's development build
@@ -29,8 +30,9 @@ const TYPED_FIELDS = new Set(['text', 'email', 'search', 'tel', 'url', 'number',
  *
  * Call it in setup before any `await`, with the reactive object the
  * form's inputs are bound to. `onKept` is told what was kept, by field name,
- * for a form that acts on a field's `change`: the browser fired that one
- * before anything listened, and it does not come again.
+ * once the component is mounted, for a form that acts on a field's `change`:
+ * the browser fired that one before anything listened, and it does not come
+ * again. Read what the field holds from `state`: it may have moved on.
  */
 export function useKeepTypedBeforeHydration(
   state: Record<string, unknown>,
@@ -47,9 +49,13 @@ export function useKeepTypedBeforeHydration(
       .map(field => [field.name, field.value])
   })
 
-  onMounted(() => {
+  onHydrated(() => {
     for (const [name, value] of typed) state[name] = value
-    if (typed.length) onKept?.(Object.fromEntries(typed))
-    typed = []
   })
+
+  // The tick puts it after the write above: a component mounted at once is
+  // mounted before that.
+  onMounted(() => nextTick(() => {
+    if (typed.length) onKept?.(Object.fromEntries(typed))
+  }))
 }

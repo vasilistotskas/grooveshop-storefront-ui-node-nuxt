@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { Suspense, createSSRApp, defineAsyncComponent, defineComponent, h, reactive } from 'vue'
+import { Suspense, createSSRApp, defineAsyncComponent, defineComponent, h, nextTick, reactive } from 'vue'
 import type { HydrationStrategy, VNode } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
@@ -80,6 +80,65 @@ describe('useKeepTypedBeforeHydration', () => {
     expect(form.querySelector<HTMLInputElement>('[name="email"]')!.value).toBe('ena@example.gr')
     expect(form.querySelector<HTMLInputElement>('[name="phone"]')!.value).toBe('+30 210 0000000')
     expect({ ...state }).toEqual({ email: 'ena@example.gr', phone: '+30 210 0000000', consent: false })
+  })
+
+  // A page mounts once every async part of it is there, which can be long
+  // after the form itself went live: `onMounted` comes only then.
+  describe('while another part of the page is still loading', () => {
+    /** Hydrates the form beside a part that waits, typed into before; `loaded` lets that part go on. */
+    async function hydrateBesidePending(typed: string, onKept?: (kept: Readonly<Record<string, string>>) => void) {
+      let loaded: () => void = () => {}
+      const Pending = defineComponent({
+        async setup() {
+          await waits
+          return () => h('p')
+        },
+      })
+      const Page = defineComponent({
+        setup() {
+          state = reactive({ email: '', phone: '', consent: false })
+          useKeepTypedBeforeHydration(state, onKept)
+          return () => h('div', [h('form', fields()), h(Pending)])
+        },
+      })
+      const app = () => createSSRApp({ render: () => h(Suspense, null, () => h(Page)) })
+      let waits: Promise<void> = Promise.resolve()
+      const container = document.createElement('div')
+      container.innerHTML = await renderToString(app())
+      document.body.append(container)
+      waits = new Promise((resolve) => {
+        loaded = resolve
+      })
+      const email = container.querySelector<HTMLInputElement>('[name="email"]')!
+      email.value = typed
+      app().mount(container)
+      await nextTick()
+      return { email, loaded }
+    }
+
+    it('gives the text back at once, and never over what was typed since', async () => {
+      const { email, loaded } = await hydrateBesidePending('ab')
+      expect(email.value).toBe('ab')
+
+      email.value = 'abc@x.gr'
+      email.dispatchEvent(new Event('input', { bubbles: true }))
+      loaded()
+      await flushPromises()
+
+      expect(state.email).toBe('abc@x.gr')
+      expect(email.value).toBe('abc@x.gr')
+    })
+
+    it('tells what was kept once the page is there, with the state already written', async () => {
+      const told: unknown[] = []
+      const { loaded } = await hydrateBesidePending('ab', kept => told.push([kept, state.email]))
+      expect(told).toEqual([])
+
+      loaded()
+      await flushPromises()
+
+      expect(told).toEqual([[{ email: 'ab' }, 'ab']])
+    })
   })
 
   it('leaves a form nobody typed into as the server drew it', async () => {

@@ -729,8 +729,8 @@ describe('useCheckoutSubmit', () => {
       const { onSubmit, fireInitiateCheckout, nextStep } = setup(COD)
 
       fireInitiateCheckout()
-      await nextStep()
-      await nextStep()
+      await nextStep(CHECKOUT_STEP.details)
+      await nextStep(CHECKOUT_STEP.delivery)
       await onSubmit()
 
       expect(orderBodies()[0].meta).toEqual({
@@ -921,11 +921,11 @@ describe('useCheckoutSubmit', () => {
         const { nextStep, prevStep, onSubmit, currentStep } = setup(COD)
         expect(m.clarity.setCheckoutStep.mock.calls).toEqual([['details']])
 
-        await nextStep()
-        await nextStep()
+        await nextStep(CHECKOUT_STEP.details)
+        await nextStep(CHECKOUT_STEP.delivery)
         prevStep()
         await nextTick()
-        await nextStep()
+        await nextStep(CHECKOUT_STEP.delivery)
         // A refused order sends the shopper back to the step with the error.
         await onSubmit()
         await nextTick()
@@ -944,7 +944,7 @@ describe('useCheckoutSubmit', () => {
       it('sets the step again once analytics are allowed after the page opened', async () => {
         m.clarity.canTrack.value = false
         const { nextStep } = setup(COD)
-        await nextStep()
+        await nextStep(CHECKOUT_STEP.details)
         m.clarity.setCheckoutStep.mockClear()
 
         m.clarity.canTrack.value = true
@@ -959,12 +959,12 @@ describe('useCheckoutSubmit', () => {
         formState: makeFormState({ shippingMethod: 'box_now_locker' }),
       })
 
-      await nextStep()
+      await nextStep(CHECKOUT_STEP.details)
       expect(m.ga4.trackAddShippingInfo).not.toHaveBeenCalled()
 
-      await nextStep()
+      await nextStep(CHECKOUT_STEP.delivery)
       prevStep()
-      await nextStep()
+      await nextStep(CHECKOUT_STEP.delivery)
 
       expect(currentStep.value).toBe(2)
       expect(m.ga4.trackAddShippingInfo).toHaveBeenCalledExactlyOnceWith({
@@ -979,13 +979,21 @@ describe('useCheckoutSubmit', () => {
       })
     })
 
+    it('leaves a step once, however many submits of it validated', async () => {
+      const { nextStep, currentStep } = setup(COD)
+
+      await Promise.all([nextStep(CHECKOUT_STEP.details), nextStep(CHECKOUT_STEP.details)])
+
+      expect(currentStep.value).toBe(CHECKOUT_STEP.delivery)
+    })
+
     it('skips add_shipping_info when leaving delivery with no shipping method chosen', async () => {
       const { nextStep } = setup(STRIPE, {
         formState: makeFormState({ shippingMethod: '' }),
       })
 
-      await nextStep()
-      await nextStep()
+      await nextStep(CHECKOUT_STEP.details)
+      await nextStep(CHECKOUT_STEP.delivery)
 
       expect(m.ga4.trackAddShippingInfo).not.toHaveBeenCalled()
     })
@@ -995,13 +1003,13 @@ describe('useCheckoutSubmit', () => {
       api.routes({ '/api/orders': orderCreated() })
       const { nextStep, prevStep, onSubmit, currentStep } = setup(stripeWithKey)
 
-      await nextStep()
+      await nextStep(CHECKOUT_STEP.details)
       expect(m.meta.trackAddPaymentInfo).not.toHaveBeenCalled()
 
-      await nextStep()
+      await nextStep(CHECKOUT_STEP.delivery)
       prevStep()
-      await nextStep()
-      await nextStep()
+      await nextStep(CHECKOUT_STEP.delivery)
+      await nextStep(CHECKOUT_STEP.delivery)
 
       expect(currentStep.value).toBe(2)
       expect(m.meta.trackAddPaymentInfo).toHaveBeenCalledOnce()
@@ -1031,8 +1039,8 @@ describe('useCheckoutSubmit', () => {
         '/api/orders': orderRejected(400, { detail: 'Coupon invalid', code: 'coupon_invalid' }),
       })
       const { nextStep, onSubmit, onPaymentError } = setup(STRIPE)
-      await nextStep()
-      await nextStep()
+      await nextStep(CHECKOUT_STEP.details)
+      await nextStep(CHECKOUT_STEP.delivery)
 
       await onSubmit()
 
@@ -1060,8 +1068,8 @@ describe('useCheckoutSubmit', () => {
       const { fireInitiateCheckout, nextStep, currentStep } = setup(COD)
 
       expect(() => fireInitiateCheckout()).not.toThrow()
-      await nextStep()
-      await nextStep()
+      await nextStep(CHECKOUT_STEP.details)
+      await nextStep(CHECKOUT_STEP.delivery)
       expect(currentStep.value).toBe(2)
     })
   })
@@ -1824,9 +1832,9 @@ describe('useCheckoutSubmit', () => {
       expect(lastFailure().description).toContain('Enter a valid postcode, e.g. 151 24.')
 
       // Passing each step again answers its own errors, and only those.
-      await nextStep()
+      await nextStep(CHECKOUT_STEP.details)
       expect(stepErrors.value).toEqual({ 1: [{ name: 'zipcode', message: 'Enter a valid postcode, e.g. 151 24.' }] })
-      await nextStep()
+      await nextStep(CHECKOUT_STEP.delivery)
       expect(stepErrors.value).toEqual({})
     })
 

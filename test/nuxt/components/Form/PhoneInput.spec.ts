@@ -396,20 +396,49 @@ describe('Form/PhoneInput', () => {
       expect(state).toMatchObject({ phone, phoneCountry })
     })
 
+    // The model's local value moves only once the parent has rendered, so a
+    // comparison with it misses the way back to where the field started.
+    it.each([
+      ['clears a number and fills it again', '6912345678', ['', '6912345678'], '+306912345678'],
+      ['types into an empty field and clears it', '', ['69', ''], ''],
+    ])('holds what a script left that %s in one task', async (_what, before, values, phone) => {
+      const { wrapper, state } = await mountForm()
+      if (before) fill(wrapper, before)
+      await flushPromises()
+
+      for (const value of values) fill(wrapper, value)
+      expect(state.phone).toBe(phone)
+      await flushPromises()
+
+      expect(state.phone).toBe(phone)
+      expect((wrapper.find('input[type="tel"]').element as HTMLInputElement).value).toBe(values.at(-1))
+    })
+
     it('judges a picked country with its own dial code', async () => {
       const { wrapper, state, validated } = await mountForm()
       fill(wrapper, '96123456')
       await flushPromises()
       expect(wrapper.get('[data-slot="error"]').text()).toBe('Not a number of that country')
-      validated.length = 0
 
-      // The virtualized rows need a layout to be drawn; the menu's own update is
-      // what a chosen row sends, and what makes it emit the form's `change`.
-      wrapper.findComponent({ name: 'ComboboxRoot' }).vm.$emit('update:modelValue', 'CY')
+      // The list is virtualized: it draws the rows that fit, and nothing fits in
+      // an environment without layout.
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+      const trigger = wrapper.findComponent({ name: 'USelectMenu' }).get('button')
+      await trigger.trigger('click')
+      const cyprus = await vi.waitFor(() => {
+        const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(row => row.textContent?.includes('Κύπρος'))
+        if (!option) throw new Error('the list shows no Cyprus')
+        return option
+      })
+      validated.length = 0
+      cyprus.click()
       await flushPromises()
 
       expect(state).toMatchObject({ phone: '+35796123456', phoneCountry: 'CY' })
-      expect(validated[0]).toBe('+35796123456')
+      // The list closes first, which judges the number as it was; then the choice
+      // is made, and its `change` already finds the new code.
+      expect(validated).toEqual(['+3096123456', '+35796123456'])
       expect(wrapper.find('[data-slot="error"]').exists()).toBe(false)
     })
   })

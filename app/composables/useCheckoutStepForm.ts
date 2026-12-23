@@ -11,7 +11,10 @@
  */
 export function useCheckoutStepForm(currentStep: Ref<number>) {
   const formId = computed(() => CHECKOUT_STEP_FORM_ID[currentStep.value as CheckoutStep])
-  const mounted = useMounted()
+  const live = ref(false)
+  onHydrated(() => {
+    live.value = true
+  })
 
   /**
    * What makes the page's button, which is outside the form, its submit
@@ -19,7 +22,7 @@ export function useCheckoutStepForm(currentStep: Ref<number>) {
    * submit would post the shopper's details to the page and reload it.
    */
   const submitButton = computed(() => ({
-    type: mounted.value ? 'submit' as const : 'button' as const,
+    type: live.value ? 'submit' as const : 'button' as const,
     form: formId.value,
   }))
 
