@@ -31,7 +31,14 @@ describe('isLockedText', () => {
     ['the social sign-in terms consent', 'components/Account/Provider/List', 'terms.before'],
     ['the webside social sign-in privacy link', 'components/variants/webside/Account/Provider/List', 'terms.privacy'],
     ['the contact form data consent', 'components/ContactForm', 'consent'],
-    ['a tenant contact panel data consent', 'components/PageSection/variants/ekfyseosfyteias/ContactPanel', 'panel.consent'],
+    ['the contact form privacy link', 'components/ContactForm', 'privacy'],
+    ['the webside sign-up consent sentence', 'components/variants/webside/Account/Signup/Form', 'i_approve'],
+    ['the webside sign-up terms link', 'components/variants/webside/Account/Signup/Form', 'terms'],
+    ['the provider sign-up terms consent', 'components/Account/ProviderSignup', 'terms.before'],
+    ['the webside provider sign-up consent sentence', 'components/variants/webside/Account/ProviderSignup', 'i_approve'],
+    ['the webside provider sign-up terms link', 'components/variants/webside/Account/ProviderSignup', 'terms'],
+    ['the word that marks a sign-up box optional', 'components/Account/Signup/Form', 'optional'],
+    ['the word that marks a checkout box optional', 'components/Checkout/ConsentOptIn', 'optional'],
   ])('locks %s', (_label, namespace, key) => {
     expect(isLockedText(namespace, key)).toBe(true)
   })

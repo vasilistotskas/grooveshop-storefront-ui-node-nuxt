@@ -89,11 +89,14 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Legal page titles',
   },
   {
-    // The sentence a shopper accepts by placing an order (checkout) or
-    // ticking a consent box (sign-up, contact form). It is the record of
-    // what was agreed, so a store may not reword it. The "tick the box"
-    // prompts (`consent_required`) are instructions, not consent, and
-    // stay open.
+    // The sentence a shopper accepts by placing an order (checkout),
+    // ticking a consent box (sign-up, contact form) or continuing with a
+    // provider. It is the record of what was agreed, so a store may not
+    // reword any part of it: the words, the link's name, or the
+    // "Optional." that closes an optional box. The "tick the box" prompts
+    // (`consent_required`) are instructions, not consent, and stay open.
+    // `test/unit/source-rules/consent-texts-are-locked.spec.ts` fails a
+    // box or a legal link whose text is not listed here.
     namespace: component('Checkout/TermsNotice'),
     key: ANY_KEY,
     reason: 'Consent wording',
@@ -119,18 +122,19 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Consent wording',
   },
   {
-    namespace: component('Account/Signup/Form'),
-    key: /^terms\./,
+    // `terms.*` in the default forms; `i_approve` and `terms` in webside's.
+    namespace: component('(?:Account/Signup/Form|Account/ProviderSignup)'),
+    key: /^(?:i_approve$|terms(?:\.|$))/,
+    reason: 'Consent wording',
+  },
+  {
+    namespace: component('(?:Account/Signup/Form|Checkout/ConsentOptIn)'),
+    key: /^optional$/,
     reason: 'Consent wording',
   },
   {
     namespace: component('ContactForm'),
-    key: /^consent$/,
-    reason: 'Consent wording',
-  },
-  {
-    namespace: /^components\/PageSection\/variants\/[^/]+\/ContactPanel$/,
-    key: /^panel\.consent$/,
+    key: /^(?:consent|privacy)$/,
     reason: 'Consent wording',
   },
   {
