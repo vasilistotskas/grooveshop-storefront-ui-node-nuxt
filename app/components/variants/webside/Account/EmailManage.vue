@@ -4,10 +4,11 @@ import type { TableColumn, DropdownMenuItem } from '#ui/types'
 
 const { t } = useI18n()
 
-const { rows: data, busy, schema: emailFormZodSchema, add: addEmail, resend: emailVerificationRequest, makePrimary: markAsPrimaryEmail, remove: removeEmail } = await useEmailAddresses({
+const { rows: data, busy, schema: emailFormZodSchema, add: addEmail, resend: emailVerificationRequest, enterCode, makePrimary: markAsPrimaryEmail, remove: removeEmail } = await useEmailAddresses({
   messages: () => ({
     added: t('email.added'),
     resent: t('email.verification_requested'),
+    resendRefused: t('email.resend_refused'),
     madePrimary: t('email.marked_as_primary'),
     removed: t('email.removed'),
   }),
@@ -74,6 +75,11 @@ const actionItems = (row: { email: string, verified: boolean, primary: boolean }
     })
   }
   if (!row.verified) {
+    items.push({
+      label: t('email.enter_code'),
+      icon: 'i-heroicons-key-20-solid',
+      onSelect: () => enterCode(row.email),
+    })
     items.push({
       label: t('email.request_verification'),
       icon: 'i-heroicons-envelope-20-solid',

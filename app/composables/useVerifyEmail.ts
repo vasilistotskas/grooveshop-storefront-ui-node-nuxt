@@ -10,6 +10,11 @@ import type { FormSubmitEvent } from '#ui/types'
  * account. allauth's 409 means nothing is pending: `ended` then says so
  * (`AuthStepEnded`).
  *
+ * A signed-in shopper is verifying an address they added or resent from
+ * their email addresses (`useEmailAddresses`, which keeps it in
+ * `useAuthAddress`): `addsAddress` says so, and a confirmed one goes back
+ * there. Django then makes it the account's email (`ACCOUNT_CHANGE_EMAIL`).
+ *
  * `lengthMessage` is the "the code has six digits" sentence and
  * `successDescription` the success toast's line, each in the drawing's own
  * words; `successIcon` dresses that toast.
@@ -24,6 +29,8 @@ export function useVerifyEmail(options: {
   const toast = useToast()
   const localePath = useLocalePath()
   const router = useRouter()
+  // Read once: a confirmed sign-up signs the shopper in.
+  const addsAddress = useUserSession().loggedIn.value
 
   const hasError = ref(false)
   const ended = ref(false)
@@ -59,7 +66,7 @@ export function useVerifyEmail(options: {
           icon: options.successIcon,
         })
 
-        await router.push(localePath('account'))
+        await router.push(localePath(addsAddress ? 'account-email' : 'account'))
       }
     }
     catch (error) {
@@ -88,5 +95,5 @@ export function useVerifyEmail(options: {
     if (newCode.length === 6) verify(newCode)
   })
 
-  return { code, codeString, hasError, ended, schema, onSubmit }
+  return { addsAddress, code, codeString, hasError, ended, schema, onSubmit }
 }

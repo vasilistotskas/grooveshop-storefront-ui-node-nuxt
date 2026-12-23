@@ -10,11 +10,13 @@ import type { AllAuthEmailAddress } from '~~/shared/openapi-allauth/types.gen'
 import { asProxiedError, makeBadResponse, makeEmailAddress } from '~~/test/fixtures/allauth'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 import { trees } from '~~/test/helpers/trees'
+import { AUTH_ADDRESS_STATE } from '~/composables/useAuthAddress'
 
 /**
  * The account's email addresses, through allauth's `/account/email`: the
- * address list, what can be done to each (resend the verification, make it
- * primary, remove it) and an add form. Mocked at `useAllAuthAccount`; the
+ * address list, what can be done to each (enter or resend its code, make it
+ * primary, remove it) and an add form. Adding and resending go on to the code
+ * page. Mocked at `useAllAuthAccount`; the
  * list is `useEmailAddresses`' `useAsyncData` (`emailAddresses`), read
  * again after every change that alters it. The two trees share that
  * logic; the default draws rows with buttons, the webside copy a table with
@@ -36,6 +38,8 @@ mockNuxtImport('useAllAuthAccount', () => () => ({
   changePrimaryEmailAddress,
 }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
+const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
+mockNuxtImport('navigateTo', () => navigateToMock)
 
 const messagesOf = (path: string) => YAML.parse(
   parseSfc(resolve(REPO, path)).customBlocks.find(block => block.type === 'i18n')!.content,
@@ -45,11 +49,11 @@ const messagesOf = (path: string) => YAML.parse(
 const COPY = {
   default: () => {
     const messages = messagesOf('app/components/Account/EmailManage.vue')
-    return { added: messages.added, resent: messages.resent, madePrimary: messages.made_primary, removed: messages.removed }
+    return { added: messages.added, resent: messages.resent, resendRefused: messages.resend_refused, madePrimary: messages.made_primary, removed: messages.removed }
   },
   webside: () => {
     const { t } = useNuxtApp().$i18n
-    return { added: t('email.added'), resent: t('email.verification_requested'), madePrimary: t('email.marked_as_primary'), removed: t('email.removed') }
+    return { added: t('email.added'), resent: t('email.verification_requested'), resendRefused: t('email.resend_refused'), madePrimary: t('email.marked_as_primary'), removed: t('email.removed') }
   },
 }
 
@@ -60,6 +64,7 @@ const NEW = makeEmailAddress({ email: 'new@example.com', primary: false, verifie
 const REFUSED = asProxiedError(makeBadResponse({ code: 'email_taken', param: 'email', message: 'A user is already registered with this email address.' }))
 
 beforeEach(() => {
+  clearNuxtState(AUTH_ADDRESS_STATE)
   clearNuxtData('emailAddresses')
   getEmailAddresses.mockResolvedValue({ status: 200, data: [PRIMARY, WORK, NEW] })
 })
@@ -84,6 +89,69 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
     await wrapper.find('form').trigger('submit')
     await flushPromises()
   }
+
+  /** Chooses a row's action: the default's button, or the webside row menu's item. */
+  async function choose(wrapper: VueWrapper, email: string, action: 'enterCode' | 'resend') {
+    if (tree === 'default') {
+      const messages = messagesOf('app/components/Account/EmailManage.vue')
+      const label = action === 'enterCode' ? messages.enter_code_for : messages.resend_to
+      await button(wrapper, label.replace('{email}', email)).trigger('click')
+    }
+    else {
+      const rowEl = wrapper.findAll('tr').find(item => item.text().includes(email))!
+      await rowEl.get('button[aria-haspopup="menu"]').trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      const label = useNuxtApp().$i18n.t(action === 'enterCode' ? 'email.enter_code' : 'email.request_verification')
+      ;[...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(item => item.textContent?.includes(label))!.click()
+    }
+    await flushPromises()
+  }
+
+  /** The code page was opened, naming `email`. */
+  function expectCodePageFor(email: string) {
+    expect(navigateToMock).toHaveBeenCalledExactlyOnceWith(useLocalePath()('account-verify-email'))
+    expect(useAuthAddress().value).toBe(email)
+  }
+
+  it('goes on to enter the code of an added address', async () => {
+    const wrapper = await mountEmails()
+
+    await addAddress(wrapper, 'added@example.com')
+
+    expectCodePageFor('added@example.com')
+  })
+
+  it('sends a new code and goes on to enter it, without reading the list again', async () => {
+    const wrapper = await mountEmails()
+    getEmailAddresses.mockClear()
+
+    await choose(wrapper, NEW.email, 'resend')
+
+    expect(requestEmailVerification).toHaveBeenCalledExactlyOnceWith({ email: NEW.email })
+    expect(getEmailAddresses).not.toHaveBeenCalled()
+    expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().resent, color: 'success' })
+    expectCodePageFor(NEW.email)
+  })
+
+  // allauth's 403: resent too often, or only just. The code mailed still works.
+  it('goes on to enter the code already mailed when a new one is refused', async () => {
+    requestEmailVerification.mockRejectedValue(asProxiedError({ status: 403 as const }))
+    const wrapper = await mountEmails()
+
+    await choose(wrapper, NEW.email, 'resend')
+
+    expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().resendRefused, color: 'warning' })
+    expectCodePageFor(NEW.email)
+  })
+
+  it('opens the code page for a code already mailed, sending nothing', async () => {
+    const wrapper = await mountEmails()
+
+    await choose(wrapper, NEW.email, 'enterCode')
+
+    expect(requestEmailVerification).not.toHaveBeenCalled()
+    expectCodePageFor(NEW.email)
+  })
 
   it('lists every address the account has', async () => {
     const wrapper = await mountEmails()
@@ -119,6 +187,7 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
 
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'error' }))
     expect(toastAdd).not.toHaveBeenCalledWith(expect.objectContaining({ color: 'success' }))
+    expect(navigateToMock).not.toHaveBeenCalled()
   })
 
   it.runIf(tree === 'default')('keeps what was typed when allauth refuses', async () => {
@@ -151,18 +220,6 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
       expect(getEmailAddresses).toHaveBeenCalledOnce()
       expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().madePrimary, color: 'success' })
     })
-
-    it('resends the verification from its menu without reading the list again', async () => {
-      const wrapper = await mountEmails()
-      getEmailAddresses.mockClear()
-
-      const items = await openMenu(wrapper, NEW.email)
-      items.find(item => item.textContent?.includes(useNuxtApp().$i18n.t('email.request_verification')))!.click()
-      await flushPromises()
-
-      expect(requestEmailVerification).toHaveBeenCalledExactlyOnceWith({ email: NEW.email })
-      expect(getEmailAddresses).not.toHaveBeenCalled()
-    })
   })
 
   describe.runIf(tree === 'default')('row actions', () => {
@@ -190,9 +247,9 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
 
       expect(actions(wrapper, PRIMARY.email)).toEqual([])
       expect(actions(wrapper, WORK.email)).toEqual(['Ορισμός του work@example.com ως κύριου', 'Αφαίρεση του work@example.com'])
-      expect(actions(wrapper, NEW.email)).toEqual(['Νέα αποστολή επαλήθευσης στο new@example.com', 'Αφαίρεση του new@example.com'])
+      expect(actions(wrapper, NEW.email)).toEqual(['Εισαγωγή του κωδικού για το new@example.com', 'Νέα αποστολή επαλήθευσης στο new@example.com', 'Αφαίρεση του new@example.com'])
       // An unverified primary can be verified, never removed.
-      expect(actions(wrapper, 'old@example.com')).toEqual(['Νέα αποστολή επαλήθευσης στο old@example.com'])
+      expect(actions(wrapper, 'old@example.com')).toEqual(['Εισαγωγή του κωδικού για το old@example.com', 'Νέα αποστολή επαλήθευσης στο old@example.com'])
     })
 
     it('makes an address primary, then reads the list again', async () => {
@@ -228,18 +285,6 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
       expect(removeEmailAddress).toHaveBeenCalledExactlyOnceWith({ email: WORK.email })
       expect(rows(wrapper).map(item => item.find('.font-medium').text())).toEqual([PRIMARY.email, NEW.email])
       expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().removed, color: 'success' })
-    })
-
-    it('resends the verification without reading the list again', async () => {
-      const wrapper = await mountEmails()
-      getEmailAddresses.mockClear()
-
-      await button(wrapper, 'Νέα αποστολή επαλήθευσης στο new@example.com').trigger('click')
-      await flushPromises()
-
-      expect(requestEmailVerification).toHaveBeenCalledExactlyOnceWith({ email: NEW.email })
-      expect(getEmailAddresses).not.toHaveBeenCalled()
-      expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().resent, color: 'success' })
     })
 
     it('closes the add form once the address is added', async () => {
