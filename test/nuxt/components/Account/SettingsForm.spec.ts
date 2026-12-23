@@ -222,18 +222,49 @@ describe.each(trees(SettingsForm, WebsideSettingsForm))('$tree Account/SettingsF
       expect(wrapper.find<HTMLSelectElement>('select[autocomplete="address-level1"]').element.value).toBe('choose')
     })
 
-    it('says so when the regions cannot be loaded', async () => {
-      api.routes({
+    // storefront #770
+    describe('regions that cannot be loaded', () => {
+      const routes = (regions: unknown) => api.routes({
         '/api/countries': { count: 2, results: [GR, CY] },
-        '/api/regions': failWith(502),
+        '/api/regions': regions,
+        [ACCOUNT]: {},
+      })
+      const regionValues = (wrapper: VueWrapper) =>
+        wrapper.findAll<HTMLOptionElement>('select[autocomplete="address-level1"] option').map(option => option.element.value)
+
+      it('are said beside the field, which asks again', async () => {
+        routes(failWith(502))
+        const wrapper = await mountForm()
+        const notice = wrapper.get('[role="alert"]')
+        expect(notice.text()).toContain('Η λίστα δεν φορτώθηκε.')
+
+        routes({ count: 1, results: [{ alpha: 'ATTIKI', translations: { el: { name: 'Αττική' } } }] })
+        await notice.get('button').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+        expect(regionValues(wrapper)).toEqual(['', 'choose', 'ATTIKI'])
       })
 
-      await mountForm()
+      it('leave the saved region as it was on a save', async () => {
+        routes(failWith(502))
+        const wrapper = await mountForm()
 
-      expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({
-        title: useNuxtApp().$i18n.t('error.default'),
-        color: 'error',
-      }))
+        await submit(wrapper)
+
+        expect(putBody()).toMatchObject({ country: 'GR', region: 'ATTIKI' })
+      })
+
+      it('still save a new country, without the old one\'s region', async () => {
+        routes(failWith(502))
+        const wrapper = await mountForm()
+        await selectNamed(wrapper, 'country').setValue('CY')
+        await flushPromises()
+
+        await submit(wrapper)
+
+        expect(putBody()).toMatchObject({ country: 'CY', region: null })
+      })
     })
 
     it('sends no country or region while either is still the placeholder', async () => {

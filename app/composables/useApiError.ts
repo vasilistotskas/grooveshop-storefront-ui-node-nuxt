@@ -8,12 +8,16 @@
  * (Nuxt UI 4.5+: `add` with an existing id merges), and a failure under the
  * id of a pending toast replaces it.
  *
+ * A toast raised while the server renders travels to the browser in the
+ * page's payload, which holds data and no functions: a button there fails
+ * the whole page. So that toast says its details in its own text.
+ *
  * Composables and stores use `describeApiError` directly with a toast of
  * their own; this is for setup scope.
  */
 export function useApiError() {
   const toast = useToast()
-  const { t } = useNuxtApp().$i18n
+  const { $i18n: { t }, ssrContext } = useNuxtApp()
 
   function describe(error: unknown, options: DescribeApiErrorOptions = {}): DescribedApiError {
     return describeApiError(error, options)
@@ -36,15 +40,16 @@ export function useApiError() {
   function notify(id: string, error: unknown, options: DescribeApiErrorOptions = {}): DescribedApiError {
     const described = describeApiError(error, options)
     const details = detailsOf(described)
+    const withDetails = `${described.description} (${details})`
     toast.add({
       id,
       // A toast under this id may be showing something else (a spinner while
       // the call ran); the failure takes its place whole.
       ...TOAST_RESET,
       title: described.title,
-      description: described.description,
+      description: details && ssrContext ? withDetails : described.description,
       color: 'error',
-      ...(details
+      ...(details && !ssrContext
         ? {
             actions: [{
               label: t('error.details'),
@@ -53,7 +58,7 @@ export function useApiError() {
               onClick: (event?: Event) => {
                 // Keep the toast open: the click reveals, it does not dismiss.
                 event?.stopPropagation()
-                toast.update(id, { description: `${described.description} (${details})`, actions: [], duration: 0 })
+                toast.update(id, { description: withDetails, actions: [], duration: 0 })
               },
             }],
           }

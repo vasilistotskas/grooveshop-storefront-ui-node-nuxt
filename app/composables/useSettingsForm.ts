@@ -44,10 +44,8 @@ export async function useSettingsForm(options: {
   const { changeUsername } = useChangeUsername()
   const { setLanguage } = useUserLanguage()
   const toast = useToast()
-  const { notify } = useApiError()
   const { reportFailure } = useApiFormErrors(options.form, { fields: () => Object.keys(schema.shape) })
 
-  const regions = ref<Pagination<Region> | null>(null)
   const userId = user.value?.id
 
   const selectPlaceholder = computed(() => t('form.select_placeholder'))
@@ -230,24 +228,9 @@ export async function useSettingsForm(options: {
     ]
   })
 
-  const fetchRegions = async () => {
-    if (state.country === defaultSelectOptionChoose) {
-      return
-    }
-
-    try {
-      regions.value = await $api<ListRegionResponse>('/api/regions', {
-        method: 'GET',
-        query: {
-          country: state.country,
-          languageCode: locale.value,
-        },
-      })
-    }
-    catch (error) {
-      notify('settings:regions', error, { title: t('error.default') })
-    }
-  }
+  const { regions, regionsRequest, retryRegions } = useCountryRegions(
+    () => state.country === defaultSelectOptionChoose ? undefined : state.country,
+  )
 
   useRegionFromPostcode(state, () => formCountry.value, () => regions.value?.results)
 
@@ -270,11 +253,10 @@ export async function useSettingsForm(options: {
     ]
   })
 
-  const onCountryChange = async (payload: string | undefined) => {
+  const onCountryChange = (payload: string | undefined) => {
     if (!payload) return
     state.country = String(payload)
     state.region = defaultSelectOptionChoose
-    await fetchRegions()
   }
 
   const onSubmit = async (event: FormSubmitEvent<Schema>) => {
@@ -282,13 +264,10 @@ export async function useSettingsForm(options: {
 
     const values = { ...event.data }
 
-    if (
-      values.region === defaultSelectOptionChoose
-      || values.country === defaultSelectOptionChoose
-    ) {
-      values.region = undefined
-      values.country = undefined
-    }
+    // A country counts without its region (none picked, or the list could
+    // not be read); the saved region is another country's then, so it goes.
+    const country = values.country === defaultSelectOptionChoose ? undefined : values.country
+    const region = values.region === defaultSelectOptionChoose ? null : values.region
 
     if (!userId) {
       isSubmitting.value = false
@@ -325,8 +304,8 @@ export async function useSettingsForm(options: {
           // shifts the day back for UTC+ timezones (e.g. Europe/Athens),
           // compounding one day per save.
           birthDate: calendarDate.value ? calendarDate.value.toString() : null,
-          country: values.country,
-          region: values.region,
+          country,
+          region: country ? region : undefined,
           languageCode: nextLanguage,
         },
       })
@@ -364,15 +343,12 @@ export async function useSettingsForm(options: {
   }, { immediate: true })
 
   // Everything that registers with the component is above; only now wait.
-  await countriesRequest
+  await Promise.all([countriesRequest, regionsRequest])
   formCountry.value = resolvePhoneCountry(
     countries.value?.results,
     user.value?.country,
     { fallbackToFirst: true },
   )
-  if (countries.value) {
-    await fetchRegions()
-  }
 
   return {
     schema,
@@ -384,6 +360,7 @@ export async function useSettingsForm(options: {
     languageOptions,
     countryOptions,
     regionOptions,
+    retryRegions,
     onCountryChange,
     onSubmit,
   }

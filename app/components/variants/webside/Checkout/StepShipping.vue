@@ -29,6 +29,8 @@ const props = defineProps<{
    */
   overWeight?: ShippingOverWeight | null
   regionOptions: Array<{ label: string, value: string }>
+  /** Asks for the regions again; set only while they could not be read. */
+  retryRegions?: () => Promise<void>
   /** The selected country's ``postalCodeExample``, the postcode placeholder. */
   postcodeExample?: string
   /** The ``Country`` row of ``formState.country``: whether a region applies. */
@@ -325,6 +327,7 @@ watch(homeDelivery, markSavedAddressErrors, { flush: 'post' })
         <WebsideCheckoutDeliveryAddress
           v-model:form-state="formState"
           :region-options="regionOptions"
+          :retry-regions="retryRegions"
           :postcode-example="postcodeExample"
           :selected-country="selectedCountry"
           :acs-enabled="acsEnabled"

@@ -110,22 +110,9 @@ export async function useAddressForm(options: {
   })
   const { data: countries } = countriesRequest
 
-  // The query is reactive, so a country change refetches by itself;
-  // `enabled` holds it back until there is a country to ask about.
-  const regionsRequest = useApi<Pagination<Region>>(
-    '/api/regions',
-    {
-      enabled: computed(() => !!state.country),
-      query: computed(() => ({
-        country: state.country,
-        languageCode: locale.value,
-        // A saved address is one a home delivery reaches: only the
-        // regions the store's shipping zones serve.
-        shippable: true,
-      })),
-    },
-  )
-  const { data: regions } = regionsRequest
+  // A saved address is one a home delivery reaches: only the regions the
+  // store's shipping zones serve.
+  const { regions, regionsRequest, retryRegions } = useCountryRegions(() => state.country, { shippable: true })
 
   // The row carrying the country's postcode format — the one Django
   // validates the address against.
@@ -252,6 +239,7 @@ export async function useAddressForm(options: {
     countryOptions,
     shippableCountryCodes,
     regionOptions,
+    retryRegions,
     floorOptions,
     locationTypeOptions,
     onSubmit,

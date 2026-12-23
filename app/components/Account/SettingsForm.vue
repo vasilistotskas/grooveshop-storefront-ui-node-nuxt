@@ -20,6 +20,7 @@ const {
   languageOptions,
   countryOptions,
   regionOptions,
+  retryRegions,
   onCountryChange,
   onSubmit,
 } = await useSettingsForm({ form, t })
@@ -237,6 +238,7 @@ watch(avatarFile, async (file) => {
         <RegionPicker
           v-model="state.region"
           :items="regionOptions"
+          :retry="retryRegions"
           color="neutral"
           class="w-full"
           size="xl"

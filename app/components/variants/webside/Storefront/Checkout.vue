@@ -42,6 +42,7 @@ const {
   countryOptions,
   postcodeExample,
   regionOptions,
+  retryRegions,
   payWayOptions,
   step1Schema,
   step2Schema,
@@ -314,6 +315,7 @@ useSeoMeta({
             :options-error="shippingOptionsError"
             :over-weight="shippingOverWeight"
             :region-options="regionOptions"
+            :retry-regions="retryRegions"
             :postcode-example="postcodeExample"
             :selected-country="selectedCountry"
             :acs-enabled="acsEnabled"

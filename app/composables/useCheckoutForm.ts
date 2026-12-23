@@ -6,7 +6,6 @@ export async function useCheckoutForm() {
   const n = $i18n.n.bind($i18n)
   const locale = computed(() => $i18n.locale.value)
   const toast = useToast()
-  const { notify } = useApiError()
   const { getPaymentMethodName } = usePaymentMethod()
 
   const cartStore = useCartStore()
@@ -136,7 +135,7 @@ export async function useCheckoutForm() {
   // is awaited in the SSR init path below, and a bare $fetch there
   // creates an internal request Nitro stamps with host: "localhost", so
   // tenant resolution 404s and the shopper gets an EMPTY region
-  // dropdown on first paint plus an error toast.
+  // dropdown on first paint.
   const requestFetch = useRequestApi()
 
   // Functions
@@ -147,7 +146,11 @@ export async function useCheckoutForm() {
   // belongs to the selected country: false when a newer request
   // superseded it or when it failed and the previous country's list is
   // still in place, so a caller never validates a region against it.
+  //
+  // A failure stays on the page, beside the region it leaves empty
+  // (``retryRegions``): a toast would time out on an earlier step.
   let regionsRequest = 0
+  const regionsFailed = ref(false)
   const fetchRegions = async (): Promise<boolean> => {
     const request = ++regionsRequest
     try {
@@ -165,11 +168,13 @@ export async function useCheckoutForm() {
       })
       if (request !== regionsRequest) return false
       regions.value = result
+      regionsFailed.value = false
       return true
     }
     catch (error) {
       if (request !== regionsRequest) return false
-      notify('checkout:regions', error, { title: t('error.default') })
+      log.warn({ tag: 'checkout/regions', message: 'Failed to fetch the regions', error })
+      regionsFailed.value = true
       return false
     }
   }
@@ -449,37 +454,42 @@ export async function useCheckoutForm() {
           formState.countryId = selectedCountry.alpha2
         }
       }
-      // Superseded by a newer country change, whose own run validates
-      // the region against the list it fetched, or failed and left the
-      // previous country's list in place.
-      if (!(await fetchRegions())) return
-      // Only clear ``region`` if the previously selected value is no
-      // longer valid for the new country. Unconditionally clearing here
-      // breaks saved-address prefill (which sets ``country`` and
-      // ``region`` together): the watcher would clobber the just-set
-      // region back to '', schema validation would silently fail (the
-      // address fields are hidden in ``saved`` mode so the shopper sees
-      // no error), and clicking "Continue" appears to do nothing.
-      const currentRegion = formState.region
-      if (currentRegion) {
-        const stillValid = regions.value?.results?.some(
-          r => r.alpha === currentRegion,
-        )
-        if (!stillValid) {
-          formState.region = ''
-          formState.regionId = undefined
-        }
-      }
-      else {
-        formState.regionId = undefined
-      }
-      // A saved address picked in another country: this run's request
-      // superseded ``selectSavedAddress``'s, so the check it skipped
-      // runs here, against the list just fetched.
-      if (addressEntryMode.value === 'saved') await validateAppliedAddress()
+      await loadRegions()
     },
     { flush: 'post' },
   )
+
+  /** Read the country's regions, then check the chosen region against them. */
+  async function loadRegions() {
+    // Superseded by a newer country change, whose own run validates
+    // the region against the list it fetched, or failed and left the
+    // previous country's list in place.
+    if (!(await fetchRegions())) return
+    // Only clear ``region`` if the previously selected value is no
+    // longer valid for the new country. Unconditionally clearing here
+    // breaks saved-address prefill (which sets ``country`` and
+    // ``region`` together): the watcher would clobber the just-set
+    // region back to '', schema validation would silently fail (the
+    // address fields are hidden in ``saved`` mode so the shopper sees
+    // no error), and clicking "Continue" appears to do nothing.
+    const currentRegion = formState.region
+    if (currentRegion) {
+      const stillValid = regions.value?.results?.some(
+        r => r.alpha === currentRegion,
+      )
+      if (!stillValid) {
+        formState.region = ''
+        formState.regionId = undefined
+      }
+    }
+    else {
+      formState.regionId = undefined
+    }
+    // A saved address picked in another country: this run's request
+    // superseded ``selectSavedAddress``'s, so the check it skipped
+    // runs here, against the list just fetched.
+    if (addressEntryMode.value === 'saved') await validateAppliedAddress()
+  }
 
   watch(() => formState.payWay, (newPayWayId) => {
     if (newPayWayId && payWays.value?.results) {
@@ -779,11 +789,18 @@ export async function useCheckoutForm() {
   })
 
   const regionOptions = computed(() => {
-    return regions.value?.results?.map(region => ({
-      label: extractTranslated(region, 'name', locale.value) ?? region.alpha,
-      value: region.alpha,
-    })) || []
+    // A new country's request that failed leaves the previous country's
+    // list in place: its regions are no choice for this one.
+    return regions.value?.results
+      ?.filter(region => region.country === formState.country)
+      .map(region => ({
+        label: extractTranslated(region, 'name', locale.value) ?? region.alpha,
+        value: region.alpha,
+      })) || []
   })
+  /** Asks for the regions again; set only while there are none to choose from because the request failed. */
+  const retryRegions = computed(() =>
+    regionsFailed.value && !regionOptions.value.length ? loadRegions : undefined)
 
   // The pay ways as the payment step lists them. What each costs is the
   // checkout quote's (`useQuotedPayWayOptions`), never worked out here.
@@ -1191,6 +1208,7 @@ export async function useCheckoutForm() {
     countryOptions,
     postcodeExample,
     regionOptions,
+    retryRegions,
     payWayOptions,
     step1Schema,
     step2Schema,

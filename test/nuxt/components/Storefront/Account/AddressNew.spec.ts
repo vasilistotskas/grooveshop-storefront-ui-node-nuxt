@@ -313,6 +313,24 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
       expect(regionLabel?.classes().join(' ')).toContain('after:content-[\'*\']')
     })
 
+    // storefront #770: the region is required, so an empty list is a dead end.
+    it('asks for the regions again when they could not be read', async () => {
+      const removeFailure = registerEndpoint('/api/regions', failWith(503))
+      const wrapper = await mountSuspended(C)
+      await flushPromises()
+      const vm = wrapper.vm as unknown as { state: Record<string, unknown> }
+      vm.state.country = 'GR'
+      const notice = await vi.waitFor(() => wrapper.get('[role="alert"]'))
+      expect(notice.text()).toContain('Η λίστα δεν φορτώθηκε.')
+
+      removeFailure()
+      await notice.get('button').trigger('click')
+
+      await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(false))
+      const options = wrapper.findAll<HTMLOptionElement>('select[autocomplete="address-level1"] option')
+      expect(options.map(option => option.element.value)).toEqual(['', 'ATTIKI'])
+    })
+
     it('is not rendered at all once a regionless country is selected', async () => {
       countriesResponse = { count: 2, next: null, previous: null, results: [GR, REGIONLESS] }
       registerEndpoint('/api/countries', () => countriesResponse)
