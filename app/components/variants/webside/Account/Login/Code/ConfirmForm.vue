@@ -52,6 +52,7 @@ const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConf
             size="xl"
             placeholder="○"
             class="gap-2"
+            :ui="{ base: 'max-[22.5rem]:w-9' }"
           />
         </div>
 
