@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
-import { defineComponent, h, nextTick, reactive, ref } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, reactive, ref, Suspense } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { getQuery, readBody } from 'h3'
 import * as z from 'zod'
 import StepPersonalInfo from '~/components/Checkout/StepPersonalInfo.vue'
@@ -14,6 +15,7 @@ import { checkoutReminderConsentText } from '~~/shared/i18n/checkoutReminderCons
 import refusalSource from '~/components/MarketingOptOut.vue?raw'
 import { checkboxLabelled } from '~~/test/helpers/checkbox'
 import { componentTexts } from '~~/test/helpers/componentTexts'
+import { submitForm } from '~~/test/helpers/form'
 import { setTenantPreferences } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 
@@ -373,7 +375,7 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
       })
       const { page, step } = await mountOpening()
 
-      await (step.vm as unknown as { $: { exposed: { submit: () => Promise<void> } } }).$.exposed.submit()
+      await submitForm(page)
 
       await vi.waitFor(() => expect(scrolled).toEqual([controlOf(page, t('form.last_name'))]))
       expect(step.emitted('edit-address')).toHaveLength(1)
@@ -603,10 +605,57 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
     })
   })
 
-  it('submits through the exposed submit() the sidebar CTA calls', async () => {
+  it('moves on once its form is submitted', async () => {
     const wrapper = await mount()
 
-    await (wrapper.vm as unknown as { $: { exposed: { submit: () => Promise<void> } } }).$.exposed.submit()
-    await vi.waitFor(() => expect(wrapper.emitted('next')).toHaveLength(1))
+    await submitForm(wrapper)
+
+    expect(wrapper.emitted('next')).toHaveLength(1)
+  })
+
+  /**
+   * The page is live HTML until its scripts have run: a shopper types into
+   * it, and an in-app browser fills it, before Vue takes it over.
+   */
+  describe('filled in before the page hydrated', () => {
+    /** An app that hydrates inside this Nuxt app: its plugins, its composables. */
+    function appOf(props: Record<string, unknown>) {
+      const nuxtApp = useNuxtApp()
+      const app = createSSRApp({ render: () => h(Suspense, null, () => h(C, props)) })
+      const { provides, components, directives, config } = nuxtApp.vueApp._context
+      Object.assign(app._context.provides, provides)
+      Object.assign(app._context.components, components)
+      Object.assign(app._context.directives, directives)
+      Object.assign(app.config.globalProperties, config.globalProperties)
+      // vue-i18n finds its instance through a symbol it leaves on the app.
+      return Object.assign(app, { $nuxt: nuxtApp, __VUE_I18N_SYMBOL__: Reflect.get(nuxtApp.vueApp, '__VUE_I18N_SYMBOL__') })
+    }
+
+    it('keeps every field as it was filled, on the page and in the order', async () => {
+      // Vue's development build reports the typed note, and only that, as a
+      // mismatch: once as a warning, once as the error it always adds.
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const warned = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const container = document.createElement('div')
+      const asServed = () => makeFormState({ country: 'GR', customerNotes: '' })
+      container.innerHTML = await renderToString(appOf(makeProps({ formState: asServed() })))
+      document.body.append(container)
+      const field = (name: string) => container.querySelector<HTMLInputElement | HTMLTextAreaElement>(`input[name="${name}"], textarea[name="${name}"]`)!
+      // The label is right before any script runs, for a filler that reads it.
+      expect(container.querySelectorAll(`label[for="${field('phone').id}"]`)).toHaveLength(1)
+      const filled = { firstName: 'Μαρία', lastName: 'Παπαδοπούλου', email: 'maria@example.gr', phone: '6912345678', customerNotes: 'Στον θυρωρό' }
+      for (const [name, value] of Object.entries(filled)) field(name).value = value
+
+      const formState = asServed()
+      const app = appOf(makeProps({ formState }))
+      app.mount(container)
+      await vi.waitFor(() => expect(formState.phone).toBe('+306912345678'))
+
+      expect(formState).toMatchObject({ ...filled, phone: '+306912345678' })
+      expect(Object.fromEntries(Object.keys(filled).map(name => [name, field(name).value]))).toEqual(filled)
+      expect(warned.mock.calls.filter(([message]) => String(message).includes('mismatch')).map(([, node]) => node)).toEqual([field('customerNotes')])
+      app.unmount()
+      container.remove()
+    })
   })
 })

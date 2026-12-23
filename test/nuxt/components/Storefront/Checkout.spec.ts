@@ -13,9 +13,10 @@ import { makeOrder } from '~~/test/fixtures/order'
 
 /**
  * The checkout page drives its three steps. Every forward move — the
- * primary button or a click on the progress — goes through the active
- * step's exposed `submit()`, so the per-step validation gates it; a jump
- * back is free.
+ * primary button or a click on the progress — is a native submit of the
+ * active step's form, so the per-step validation gates it; a jump back is
+ * free. `submit` counts those events (`CheckoutStepForm.spec.ts` runs the
+ * real steps).
  *
  * The checkout composables are replaced by the state the page reads:
  * what happens inside a step is each step component's own suite.
@@ -137,13 +138,19 @@ mockNuxtImport('useCheckoutSubmit', () => (options: { onOrderCreated: (order: Or
   }
 })
 
-/** A step body exposing `submit()`, the contract the page drives. */
+/** A step's form, which the page submits by its id. */
+const stepForm = (name: string) => ({
+  id: CHECKOUT_STEP_FORM_ID[STEPS.indexOf(name) as CheckoutStep],
+  onSubmit: (event: Event) => {
+    event.preventDefault()
+    submit()
+  },
+})
+
+/** A step body drawing its form, the contract the page drives. */
 const StepStub = (name: string) => defineComponent({
   name,
-  setup(_props, { expose }) {
-    expose({ submit })
-    return () => h('div', { 'data-step': name })
-  },
+  setup: () => () => h('form', { 'data-step': name, ...stepForm(name) }),
 })
 
 /** A part of the order summary, marked so a test can tell which are shown. */
@@ -161,9 +168,9 @@ const PaymentStepStub = defineComponent({
     newsletterWanted: { type: Boolean, default: false },
   },
   emits: ['update:newsletterWanted'],
-  setup(props, { expose, emit }) {
-    expose({ submit })
-    return () => h('div', {
+  setup(props, { emit }) {
+    return () => h('form', {
+      ...stepForm('CheckoutStepPayment'),
       'data-step': 'CheckoutStepPayment',
       'data-legal-changed': props.legalTextsChanged.join(','),
       'data-newsletter': props.newsletterConsent ? props.newsletterConsent.privacy : '',
@@ -205,6 +212,8 @@ describe('Checkout page (default)', () => {
     Object.assign(state, { step: index, ...overrides })
     const wrapper = await mountSuspended(Checkout, {
       route: false,
+      // A button submits a form by id only in the document.
+      attachTo: document.body,
       global: {
         stubs: {
           ...Object.fromEntries(STEPS.map(name => [name, StepStub(name)])),
@@ -473,6 +482,7 @@ describe('Checkout stepper headers (webside)', () => {
     const stubs = Object.fromEntries(STEPS.map(name => [`Webside${name}`, StepStub(name)]))
     const wrapper = await mountSuspended(WebsideCheckout, {
       route: false,
+      attachTo: document.body,
       global: {
         stubs: {
           ...stubs,
@@ -548,6 +558,7 @@ describe('Place order (webside)', () => {
     Object.assign(state, { step: index, payWay: 3, ...overrides })
     const wrapper = await mountSuspended(WebsideCheckout, {
       route: false,
+      attachTo: document.body,
       global: {
         stubs: {
           ...Object.fromEntries(STEPS.map(name => [`Webside${name}`, StepStub(name)])),
@@ -732,6 +743,7 @@ describe('Points cap (webside)', () => {
 
     const wrapper = await mountSuspended(WebsideCheckout, {
       route: false,
+      attachTo: document.body,
       global: {
         stubs: {
           ...Object.fromEntries(STEPS.map(name => [`Webside${name}`, StepStub(name)])),

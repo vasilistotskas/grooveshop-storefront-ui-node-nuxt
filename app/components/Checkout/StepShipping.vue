@@ -59,7 +59,6 @@ const headingId = useId()
 const localePath = useLocalePath()
 
 const formRef = useTemplateRef<{
-  submit: () => Promise<void>
   validate: (opts?: { name?: string | string[], silent?: boolean }) => Promise<unknown>
   setErrors: (errors: FormError[]) => void
 }>('formRef')
@@ -71,14 +70,15 @@ const {
   lockerSizePending,
   freeDeliveryApplied,
   pickerOpen,
-  submit,
+  onFormSubmit,
+  onFormError,
 } = useCheckoutShippingStep({
   formState,
   apiOptions: () => props.apiOptions,
   quotedOptions: () => props.quotedOptions,
   quotePending: () => props.quotePending,
-  optionsError: () => props.optionsError,
   form: formRef,
+  next: () => emit('next'),
 })
 
 const homeDelivery = computed(() => formState.value.shippingMethod === 'home_delivery')
@@ -117,15 +117,12 @@ function estimateText({ min, max }: { min: number, max: number }): string {
 
 const CARD = 'flex flex-col gap-5 rounded-[1.25rem] bg-default p-5 ring ring-default sm:p-6'
 const HEADING = 'font-display text-[1.375rem] font-bold text-highlighted'
-
-// The page's primary button calls this to validate the step and move on.
-defineExpose({ submit })
 </script>
 
 <template>
   <!-- Live options failed to load — there is no local price to fall
-       back to, so retry is the only path forward; the page's CTA
-       (which proxies through ``submit()``) is blocked the same way. -->
+       back to, so retry is the only path forward: there is no form for
+       the page's CTA to submit. -->
   <section
     v-if="optionsError"
     :aria-labelledby="headingId"
@@ -150,17 +147,18 @@ defineExpose({ submit })
     />
   </section>
 
-  <!-- The page's CTA calls the exposed ``submit()``, which opens the
-       picker when no locker is picked yet (the Zod ``superRefine`` would
-       otherwise only mark the field) and else submits this form. -->
+  <!-- The page's CTA submits this form. A missing locker also opens the
+       picker (``useCheckoutShippingStep``): the schema only marks the
+       field. -->
   <UForm
     v-else
+    :id="CHECKOUT_STEP_FORM_ID[CHECKOUT_STEP.delivery]"
     ref="formRef"
     :state="formState"
     :schema="schema"
     class="flex flex-col gap-6"
-    @error="scrollToFirstFormError"
-    @submit="emit('next')"
+    @error="onFormError"
+    @submit="onFormSubmit"
   >
     <section
       :aria-labelledby="headingId"

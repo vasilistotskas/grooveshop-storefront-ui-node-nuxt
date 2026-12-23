@@ -126,23 +126,24 @@ mockNuxtImport('useCheckoutForm', () => () => ({
   shippingOptions: ref([]),
 }))
 
-/** The payment step, reduced to the button that submits the order. */
+/** The payment step, reduced to its form and a button that submits it. */
 const PaymentStep = defineComponent({
   name: 'CheckoutStepPayment',
   emits: ['submit'],
-  setup(_props, { emit, expose }) {
-    expose({ submit: () => emit('submit') })
-    return () => h('button', { 'data-testid': 'place-order', 'onClick': () => emit('submit') }, 'order')
-  },
+  setup: (_props, { emit }) => () => h('form', {
+    id: CHECKOUT_STEP_FORM_ID[CHECKOUT_STEP.payment],
+    onSubmit: (event: Event) => {
+      event.preventDefault()
+      emit('submit')
+    },
+  }, h('button', { 'data-testid': 'place-order', 'type': 'submit' }, 'order')),
 })
 /** An earlier step, reduced to the button that moves the shopper on. */
 const NextStep = (name: string) => defineComponent({
   name,
   emits: ['next'],
-  setup(_props, { emit, expose }) {
-    expose({ submit: () => emit('next') })
-    return () => h('button', { 'data-testid': 'next', 'onClick': () => emit('next') }, 'next')
-  },
+  setup: (_props, { emit }) => () =>
+    h('button', { 'data-testid': 'next', 'onClick': () => emit('next') }, 'next'),
 })
 const Quiet = (name: string) => defineComponent({ name, setup: () => () => h('div') })
 const QUIET = ['CheckoutItems', 'CheckoutCouponInput', 'CheckoutGiftCardInput', 'CheckoutPointsEarned', 'CheckoutGuestLoyaltyCTA', 'CheckoutPointsPanel', 'LoyaltyRedemption', 'CheckoutOnlinePaymentView', 'CheckoutLegalFooter']
@@ -191,6 +192,8 @@ describe.each([
     api.routes({ '/api/orders': refused(body, status, headers), [`/api/orders/uuid/${EARLIER}`]: () => EARLIER_ORDER, ...legalPages })
     const wrapper = await mountSuspended(Page, {
       route: false,
+      // The retry submits the step's form, which it finds in the document.
+      attachTo: document.body,
       global: {
         stubs: {
           // The webside tree has its own copy of each part, named with a prefix.

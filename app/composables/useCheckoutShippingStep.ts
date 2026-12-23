@@ -1,12 +1,13 @@
+import type { FormErrorEvent } from '@nuxt/ui'
+
 /**
  * The delivery step of checkout: one card per delivery method the store
  * serves, what each costs and when it arrives, which ones the cart cannot
  * take and why, the chosen carrier's locker picker, and the rule for
  * moving on to payment. Both drawings of the step (the default and the
- * webside copy) render these; the step's own `submit()` is
- * `submit` here, and the step's form moves on once it validates (its
- * `@submit`): the method, the point or a home delivery's address, and
- * the receipt or invoice.
+ * webside copy) render these; the step's form holds the method, the point
+ * or a home delivery's address, and the receipt or invoice, and hands its
+ * `@submit` and `@error` to `onFormSubmit` and `onFormError` here.
  */
 export interface CheckoutShippingStepInputs {
   /** The checkout form (`useCheckoutForm`'s state), shared with the page. */
@@ -30,16 +31,12 @@ export interface CheckoutShippingStepInputs {
    * last one is still shown, but its locker size may be the old cart's.
    */
   quotePending: MaybeRefOrGetter<boolean | undefined>
-  /** The options fetch failed: the step shows a retry prompt, not the cards. */
-  optionsError: MaybeRefOrGetter<boolean | undefined>
-  /**
-   * The step's `UForm`: re-validated when a locker is picked, and
-   * submitted to move on (its `@submit` emits the step's `next`).
-   */
+  /** The step's `UForm`, re-validated when a locker is picked. */
   form: Readonly<Ref<{
-    submit: () => Promise<void>
     validate: (opts?: { name?: string | string[], silent?: boolean }) => Promise<unknown>
   } | null>>
+  /** The step is done: on to payment. */
+  next: () => void
 }
 
 // Brand metadata (icon, optional badge tagline) lives in
@@ -255,8 +252,8 @@ export function useCheckoutShippingStep(inputs: CheckoutShippingStepInputs) {
   const freeDeliveryApplied = computed(() => selectedOption.value?.price === 0)
 
   // The active carrier's picker modal. Only one carrier's picker renders at
-  // a time, so one flag serves them all, and `submit` can open it when no
-  // locker is picked yet.
+  // a time, so one flag serves them all, and a submit with no locker picked
+  // yet can open it.
   const pickerOpen = ref(false)
 
   const isLockerMissing = computed(() => {
@@ -298,25 +295,32 @@ export function useCheckoutShippingStep(inputs: CheckoutShippingStepInputs) {
     },
   )
 
-  async function submit() {
-    // The step shows the retry prompt (not the form) while the options
-    // failed to load: nothing to validate or advance past yet.
-    if (toValue(inputs.optionsError)) return
-    // A method that is no longer offered, or whose card is disabled (over
-    // every carrier's weight cap, or the cart too large for its parcels),
-    // must not advance to payment on a stale selection.
-    const selected = selectedOption.value
-    if (!selected || selected.disabled) return
-    // No locker picked yet: open the picker instead of failing silently.
-    // A disabled Continue gave no signal about what was missing — a real
-    // customer (order 53, 2026-05-12) bounced to ACS after staring at a
-    // disabled BoxNow Continue button for ~50 minutes.
-    if (isLockerMissing.value) {
-      pickerOpen.value = true
-      return
-    }
-    // The rest of the step: a home delivery's address, the invoice.
-    await inputs.form.value?.submit()
+  // A method that is no longer offered, or whose card is disabled (over
+  // every carrier's weight cap, or the cart too large for its parcels),
+  // must not advance to payment on a stale selection.
+  const methodOffered = computed(() =>
+    selectedOption.value !== undefined && !selectedOption.value.disabled)
+
+  /**
+   * No locker picked yet: opens the picker instead of failing silently.
+   * A disabled Continue gave no signal about what was missing — a real
+   * customer (order 53, 2026-05-12) bounced to ACS after staring at a
+   * disabled BoxNow Continue button for ~50 minutes.
+   */
+  function openPickerForMissingLocker(): boolean {
+    if (!methodOffered.value || !isLockerMissing.value) return false
+    pickerOpen.value = true
+    return true
+  }
+
+  /** The form validated. */
+  function onFormSubmit() {
+    if (methodOffered.value && !openPickerForMissingLocker()) inputs.next()
+  }
+
+  /** The form did not: a missing locker is one of its schema's refusals. */
+  function onFormError(event: FormErrorEvent) {
+    if (!openPickerForMissingLocker()) scrollToFirstFormError(event)
   }
 
   return {
@@ -326,6 +330,7 @@ export function useCheckoutShippingStep(inputs: CheckoutShippingStepInputs) {
     lockerSizePending,
     freeDeliveryApplied,
     pickerOpen,
-    submit,
+    onFormSubmit,
+    onFormError,
   }
 }

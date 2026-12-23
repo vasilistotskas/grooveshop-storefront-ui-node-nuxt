@@ -46,17 +46,15 @@ function onUseNew() {
 const CARD = 'flex flex-col gap-5 rounded-[1.25rem] bg-default p-5 ring ring-default sm:p-6'
 const HEADING = 'font-display text-[1.375rem] font-bold text-highlighted'
 
-// Expose the form's submit() so the primary CTA (it lives under the step,
-// in the checkout page) can trigger Zod validation + emit `next`.
+// The page is live HTML before it hydrates: what the shopper or their browser
+// filled in by then stays.
+useKeepTypedBeforeHydration(formState.value)
+
 const formRef = useTemplateRef<{
-  submit: () => Promise<void>
   validate: (opts: { name?: string[], silent?: boolean }) => Promise<unknown>
   setErrors: (errors: FormError[]) => void
   getErrors: () => FormErrorWithId[]
 }>('formRef')
-defineExpose({
-  submit: () => formRef.value?.submit(),
-})
 
 const reminder = useTemplateRef('reminder')
 
@@ -89,6 +87,7 @@ watch(editingSavedAddress, markSavedAddressErrors, { flush: 'post' })
 
 <template>
   <UForm
+    :id="CHECKOUT_STEP_FORM_ID[CHECKOUT_STEP.details]"
     ref="formRef"
     :state="formState"
     :schema="schema"

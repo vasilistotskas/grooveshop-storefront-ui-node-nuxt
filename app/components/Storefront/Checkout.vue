@@ -121,10 +121,8 @@ const handleStockRetry = () => {
   onSubmit()
 }
 
-// The active step exposes `submit()` (StepPersonalInfo / StepShipping /
-// StepPayment): it validates the step and moves on. The page's primary
-// button calls it, so the per-step Zod schema gates every forward move.
-const stepRef = ref<{ submit: () => void | Promise<void> } | null>(null)
+// The button, the stepper and the retry all submit the active step's form.
+const { submitButton, submitStep, onStepSelect } = useCheckoutStepForm(currentStep)
 
 // An order is only placed at a total the shopper sees: on the payment
 // step the button waits for one, and says why while there is none (the
@@ -143,28 +141,6 @@ const ctaLabel = computed(() => {
 // The online-payment view owns the main column once the order exists:
 // it has its own Pay / Back controls.
 const showNavigation = computed(() => !awaitsOnlinePayment.value)
-
-const onCta = async () => {
-  await stepRef.value?.submit()
-}
-
-// Click handler for the stepper headers. The stepper itself is no
-// longer ``disabled``, so headers receive native clicks — but we
-// can't let raw clicks bypass Zod. Backward jumps are free (the
-// shopper has already passed the checks for prior steps); forward
-// jumps route through the active step's ``submit()`` so the
-// per-step schema gates the advance exactly like the sidebar CTA.
-// Reka's ``linear: true`` already blocks 2-step skips forward, so
-// only the immediate-next case needs handling.
-const onStepperUpdate = async (target: number | string | undefined) => {
-  if (typeof target !== 'number') return
-  if (target === currentStep.value) return
-  if (target < currentStep.value) {
-    currentStep.value = target
-    return
-  }
-  await stepRef.value?.submit()
-}
 
 // After every step change snap the viewport to the absolute top.
 // On mobile the sidebar CTA lives below the order summary; firing it
@@ -219,12 +195,12 @@ useSeoMeta({
         class="sr-only"
       />
 
-      <!-- Clicks go through `onStepperUpdate`: backward jumps are free, a
-           forward one runs the active step's validation first. -->
+      <!-- Clicks go through `onStepSelect`: backward jumps are free, a
+           forward one submits the active step first. -->
       <CheckoutProgressSteps
         :current="currentStep"
         :payment-chosen="Boolean(formState.payWay)"
-        @select="onStepperUpdate"
+        @select="onStepSelect"
       />
 
       <div
@@ -240,7 +216,7 @@ useSeoMeta({
             :error="submitError"
             :retry-wait="retryWait"
             :can-retry="currentStep === 2 && Boolean(formState.payWay) && quoteAccepted && !quotePending && !isSubmitting"
-            @retry="onCta"
+            @retry="submitStep"
           />
 
           <CheckoutStockErrorAlert
@@ -264,7 +240,6 @@ useSeoMeta({
 
             <CheckoutStepPersonalInfo
               v-else-if="currentStep === 0"
-              ref="stepRef"
               v-model:form-state="formState"
               :schema="step1Schema"
               :country-options="countryOptions"
@@ -281,7 +256,6 @@ useSeoMeta({
 
             <CheckoutStepShipping
               v-else-if="currentStep === 1"
-              ref="stepRef"
               v-model:form-state="formState"
               :schema="step2Schema"
               :api-options="shippingOptions"
@@ -304,7 +278,6 @@ useSeoMeta({
 
             <CheckoutStepPayment
               v-else-if="currentStep === 2"
-              ref="stepRef"
               v-model:form-state="formState"
               v-model:newsletter-wanted="newsletter.wants.value"
               :schema="step3Schema"
@@ -361,6 +334,7 @@ useSeoMeta({
               />
               <span v-else />
               <UButton
+                v-bind="submitButton"
                 :label="ctaLabel"
                 :icon="currentStep === 2 ? 'i-lucide-lock' : undefined"
                 :trailing-icon="currentStep === 2 ? undefined : 'i-lucide-arrow-right'"
@@ -371,7 +345,6 @@ useSeoMeta({
                 size="xl"
                 data-testid="checkout-cta"
                 class="max-sm:flex-1 max-sm:justify-center"
-                @click="onCta"
               />
             </div>
           </div>

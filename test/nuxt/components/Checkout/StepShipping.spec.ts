@@ -14,6 +14,7 @@ import {
   boxNowLockerOption,
   makeShippingOption,
 } from '~~/test/fixtures/shippingOptions'
+import { submitForm } from '~~/test/helpers/form'
 import { setTenant } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { makeQuoteShippingOption } from '~~/test/fixtures/checkoutQuote'
@@ -21,8 +22,8 @@ import { makeQuoteShippingOption } from '~~/test/fixtures/checkoutQuote'
 /**
  * The shipping step of checkout: one radio card per delivery method the
  * store serves, in Django's priority order, plus the locker picker of the
- * chosen carrier. The page's sidebar CTA calls the step's exposed
- * `submit()` — the real contract, so the tests drive it the same way.
+ * chosen carrier. The page's button submits the step's form natively, so
+ * the tests do the same.
  *
  * The webside copy differs only in the prefixed child tags
  * (`WebsideCheckoutSelected*Locker`) and its Greek-only i18n block, so
@@ -70,11 +71,6 @@ function card(wrapper: VueWrapper, value: string): DOMWrapper<Element> {
 
 function radioValues(wrapper: VueWrapper): string[] {
   return wrapper.findAll('[role="radio"]').map(el => el.attributes('value')!)
-}
-
-/** The step's exposed `submit()`, which the sidebar CTA calls. */
-async function submitStep(wrapper: VueWrapper): Promise<void> {
-  await (wrapper.vm as unknown as { $: { exposed: { submit: () => Promise<void> } } }).$.exposed.submit()
 }
 
 const t = (key: string, params: Record<string, unknown> = {}): string => useNuxtApp().$i18n.t(key, params)
@@ -303,11 +299,11 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
     })
   })
 
-  describe('submit() — the sidebar CTA', () => {
+  describe('submitting the step', () => {
     it('advances with home delivery', async () => {
       const wrapper = await mount()
 
-      await submitStep(wrapper)
+      await submitForm(wrapper)
 
       expect(wrapper.emitted('next')).toHaveLength(1)
     })
@@ -326,7 +322,7 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
         apiOptions,
       })
 
-      await submitStep(wrapper)
+      await submitForm(wrapper)
 
       expect(wrapper.emitted('next')).toHaveLength(1)
     })
@@ -338,11 +334,25 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
       const picker = wrapper.findComponent({ name: own('CheckoutSelectedGenericLocker') })
       expect(picker.props('open')).toBe(false)
 
-      await submitStep(wrapper)
+      await submitForm(wrapper)
       await nextTick()
 
       expect(wrapper.emitted('next')).toBeUndefined()
       expect(picker.props('open')).toBe(true)
+    })
+
+    // The real schema refuses a missing locker too, so the form errors
+    // rather than submits: the picker opens all the same.
+    it('opens the picker when the schema refuses the missing locker', async () => {
+      const wrapper = await mount({
+        formState: makeFormState({ shippingMethod: 'box_now_locker' }),
+        schema: z.object({ boxnowLockerId: z.string().min(1, { error: 'Pick a locker' }) }),
+      })
+
+      await submitForm(wrapper)
+
+      expect(wrapper.emitted('next')).toBeUndefined()
+      expect(wrapper.findComponent({ name: own('CheckoutSelectedGenericLocker') }).props('open')).toBe(true)
     })
 
     it('does not advance on a method the store no longer serves', async () => {
@@ -351,7 +361,7 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
         apiOptions: [acsHomeDeliveryOption()],
       })
 
-      await submitStep(wrapper)
+      await submitForm(wrapper)
 
       expect(wrapper.emitted('next')).toBeUndefined()
     })
@@ -386,7 +396,7 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
         formState: makeFormState({ street: '' }),
       })
 
-      await submitStep(wrapper)
+      await submitForm(wrapper)
       await nextTick()
 
       expect(wrapper.emitted('next')).toBeUndefined()
@@ -433,7 +443,7 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
   })
 
   // The webside step has its own Back button; in the redesign the page
-  // draws Back and Continue under the card and drives `submit()`.
+  // draws Back and Continue under the card.
   it.runIf(tree === 'webside')('emits back from the back button', async () => {
     const wrapper = await mount()
 
@@ -637,7 +647,7 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
           ],
         })
 
-        await submitStep(wrapper)
+        await submitForm(wrapper)
 
         expect(wrapper.emitted('next')).toBeUndefined()
       })
@@ -664,7 +674,7 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
       it('does not advance', async () => {
         const wrapper = await mount({ apiOptions: allCapped(), overWeight })
 
-        await submitStep(wrapper)
+        await submitForm(wrapper)
 
         expect(wrapper.emitted('next')).toBeUndefined()
       })
@@ -710,7 +720,7 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
         formState: makeFormState({ shippingMethod: 'box_now_locker', boxnowLockerId: '4' }),
       })
 
-      await submitStep(wrapper)
+      await submitForm(wrapper)
 
       expect(wrapper.emitted('next')).toBeUndefined()
     })
@@ -730,7 +740,7 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
 
       expect(radio(wrapper, 'home_delivery').attributes()).toHaveProperty('data-disabled')
       expect(card(wrapper, 'home_delivery').text()).toContain(t('shipping.method.exceeds_parcel_size'))
-      await submitStep(wrapper)
+      await submitForm(wrapper)
       expect(wrapper.emitted('next')).toBeUndefined()
     })
   })
@@ -749,8 +759,8 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
   describe('when the live options failed to load', () => {
     /**
      * There is no local price to fall back to, so the step offers a
-     * retry instead of cards — and the sidebar CTA, which proxies through
-     * `submit()`, must not advance past it.
+     * retry instead of cards — and no form, so the page's button has
+     * nothing to submit and cannot advance past it.
      */
     // The page keeps the last rows it had; only the flag says they are stale.
     const failed = () => mount({ optionsError: true })
@@ -784,12 +794,10 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
       expect(wrapper.emitted('back')).toHaveLength(1)
     })
 
-    it('does not advance from the sidebar CTA', async () => {
+    it('draws no form for the page\'s button to submit', async () => {
       const wrapper = await failed()
 
-      await submitStep(wrapper)
-
-      expect(wrapper.emitted('next')).toBeUndefined()
+      expect(wrapper.find('form').exists()).toBe(false)
     })
   })
 })

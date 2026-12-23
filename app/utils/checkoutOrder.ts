@@ -5,6 +5,17 @@ export const CHECKOUT_STEP = { details: 0, delivery: 1, payment: 2 } as const
 export type CheckoutStep = typeof CHECKOUT_STEP[keyof typeof CHECKOUT_STEP]
 
 /**
+ * The id of each step's form, which the page's button outside it submits
+ * (`useCheckoutStepForm`). One per step, never shared: Nuxt UI keys a form's
+ * validation events on its id.
+ */
+export const CHECKOUT_STEP_FORM_ID: Readonly<Record<CheckoutStep, string>> = {
+  [CHECKOUT_STEP.details]: 'checkout-details-form',
+  [CHECKOUT_STEP.delivery]: 'checkout-delivery-form',
+  [CHECKOUT_STEP.payment]: 'checkout-payment-form',
+}
+
+/**
  * The details step's fields a picked saved address stands for: its card
  * replaces their inputs (``StepPersonalInfo``'s ``saved`` mode), so an
  * error on one of them has nowhere to show until the fields are opened.
