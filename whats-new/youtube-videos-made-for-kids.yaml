@@ -1,0 +1,10 @@
+kind: improved
+area: content
+audience: staff
+feature: null
+el:
+  title: Τα βίντεο του YouTube στα κείμενα ακολουθούν τους κανόνες του YouTube
+  body: Κάτω από κάθε βίντεο που παίζει μέσα στη σελίδα υπάρχει πλέον μια γραμμή με τους όρους του YouTube και την πολιτική απορρήτου της Google. Ένα βίντεο που το YouTube χαρακτηρίζει «για παιδιά», ή για το οποίο δεν το ξέρουμε ακόμη, δεν παίζει στη σελίδα, αλλά ανοίγει στο YouTube σε νέα καρτέλα.
+en:
+  title: YouTube videos in your texts follow YouTube's rules
+  body: Under every video that plays in the page there is now a line with YouTube's terms and Google's Privacy Policy. A video that YouTube marks as made for kids, or one we do not know about yet, does not play in the page but opens on YouTube in a new tab.
