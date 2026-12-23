@@ -37,13 +37,16 @@
  */
 export const YOUTUBE_PLAYER_ORIGIN = 'https://www.youtube-nocookie.com'
 
+/** YouTube's own site: where a video that does not play in the page is watched. */
+const YOUTUBE_SITE_ORIGIN = 'https://www.youtube.com'
+
 /**
  * The origins an author's YouTube iframe may name. ``youtube-nocookie``
  * is what TinyMCE emits when "privacy-enhanced mode" is on, so both
  * have to be accepted or embeds break depending on an editor toggle.
  */
 const YOUTUBE_EMBED_ORIGINS: readonly string[] = [
-  'https://www.youtube.com',
+  YOUTUBE_SITE_ORIGIN,
   YOUTUBE_PLAYER_ORIGIN,
 ]
 
@@ -125,7 +128,7 @@ function isYouTubeVideoId(id: string | null | undefined): id is string {
 }
 
 /** True when ``src`` is an iframe on either YouTube embed origin. */
-function isYouTubeEmbedUrl(src: string): boolean {
+export function isYouTubeEmbedUrl(src: string): boolean {
   try {
     return YOUTUBE_EMBED_ORIGINS.includes(new URL(src).origin)
   }
@@ -180,6 +183,46 @@ export function embedPlayerUrl(src: string): string {
   url.searchParams.set('autoplay', '1')
   if (video && video.start > 0) url.searchParams.set('start', String(video.start))
   return url.href
+}
+
+/** YouTube's Terms of Service, which its developer policies make every page with one of its players link. */
+export const YOUTUBE_TERMS_URL = 'https://www.youtube.com/t/terms'
+
+/** Google's Privacy Policy, the second link those policies ask for. */
+export const GOOGLE_PRIVACY_POLICY_URL = 'https://policies.google.com/privacy'
+
+/**
+ * The ids of the videos that may play in a page: YouTube's developer policies
+ * forbid tracking around the player of a Made For Kids video, so only one
+ * Django says is NOT (`madeForKids: false`) has a player here. `null`, a
+ * video Django lists nothing about and one not in the list are all not known,
+ * which is treated as Made For Kids.
+ */
+export function playableVideoIds(videos: readonly EmbeddedVideo[]): Set<string> {
+  return new Set(videos.filter(video => video.madeForKids === false).map(video => video.videoId))
+}
+
+/**
+ * Where a YouTube embed that does not play in the page is watched: the video's
+ * own page (from its start), the playlist's for `/embed/videoseries`, else the
+ * same address on youtube.com.
+ */
+export function youTubeWatchUrl(src: string): string {
+  const video = parseYouTubeEmbed(src)
+  const authored = new URL(src)
+  const list = authored.searchParams.get('list')
+  if (video) {
+    const url = new URL('/watch', YOUTUBE_SITE_ORIGIN)
+    url.searchParams.set('v', video.id)
+    if (video.start > 0) url.searchParams.set('t', `${video.start}s`)
+    return url.href
+  }
+  if (authored.pathname === '/embed/videoseries' && list) {
+    const url = new URL('/playlist', YOUTUBE_SITE_ORIGIN)
+    url.searchParams.set('list', list)
+    return url.href
+  }
+  return new URL(`${authored.pathname}${authored.search}`, YOUTUBE_SITE_ORIGIN).href
 }
 
 /**

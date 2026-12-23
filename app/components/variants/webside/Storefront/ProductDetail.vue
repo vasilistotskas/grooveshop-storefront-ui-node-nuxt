@@ -597,6 +597,7 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
                 <WebsideProductDescriptionPanel
                   v-if="item.value === 'description'"
                   :html="sanitizedDescription"
+                  :embedded-videos="product?.embeddedVideos ?? []"
                 />
                 <WebsideProductSpecificationsPanel
                   v-else-if="item.value === 'specifications'"

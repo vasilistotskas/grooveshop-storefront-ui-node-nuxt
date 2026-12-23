@@ -23,8 +23,8 @@ export default defineEventHandler(async (event): Promise<BuilderPageResponse> =>
   try {
     const { pageKey } = await parseRouterParams(event, ZodBuilderPageParams)
     // The page's language, clamped to the store's by `server/middleware/1.locale.ts`.
-    const document = await readPublishedPage(requestTenantHost(event), requestLocale(event), pageKey, storeFeatureOf(event))
-    return { page: document ? await renderBuilderPage(event, document) : null }
+    const published = await readPublishedPage(requestTenantHost(event), requestLocale(event), pageKey, storeFeatureOf(event))
+    return { page: published ? await renderBuilderPage(event, published.document, published.embeddedVideos) : null }
   }
   catch (error) {
     return handleError(event, error)

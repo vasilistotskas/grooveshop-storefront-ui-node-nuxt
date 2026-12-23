@@ -538,7 +538,10 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
             class="grid gap-16"
             :class="productSpecifications.length ? 'grid-cols-[1.2fr_1fr]' : undefined"
           >
-            <ProductDescriptionPanel :html="sanitizedDescription" />
+            <ProductDescriptionPanel
+              :html="sanitizedDescription"
+              :embedded-videos="product?.embeddedVideos ?? []"
+            />
             <ProductSpecificationsPanel
               v-if="productSpecifications.length"
               :specifications="productSpecifications"
@@ -572,6 +575,7 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
           <ProductDescriptionPanel
             v-if="item.value === 'description'"
             :html="sanitizedDescription"
+            :embedded-videos="product?.embeddedVideos ?? []"
           />
           <ProductSpecificationsPanel
             v-else-if="item.value === 'specifications'"

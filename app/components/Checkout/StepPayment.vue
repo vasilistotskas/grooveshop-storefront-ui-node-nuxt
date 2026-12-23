@@ -29,6 +29,8 @@ const props = defineProps<{
     /** Operator-authored TinyMCE HTML from Django admin. */
     description?: string
     instructions?: string
+    /** What Django knows of the videos in the pay way's texts. */
+    embeddedVideos: readonly EmbeddedVideo[]
     /** "Free above X" — only set while the fee is actually charged. */
     freeThresholdHint?: string
   }>
@@ -105,11 +107,12 @@ const finishLine = computed(() => {
 const { sanitize } = useHtmlContent()
 
 const selectedInstructions = computed(() =>
-  sanitize(selectedPayWay.value?.instructions),
+  sanitize(selectedPayWay.value?.instructions, selectedPayWay.value?.embeddedVideos ?? []),
 )
 
+// Judged on the stored text: a player becomes a button or a link with no text.
 const hasInstructions = computed(() =>
-  hasVisibleContent(selectedInstructions.value),
+  hasVisibleContent(selectedPayWay.value?.instructions),
 )
 
 // Collapsed by default. The instructions are operator-authored HTML —
@@ -237,7 +240,7 @@ defineExpose({ submit })
                 <div
                   v-if="item.description"
                   class="text-sm text-toned"
-                  v-html="sanitize(item.description)"
+                  v-html="sanitize(item.description, item.embeddedVideos)"
                 />
                 <p
                   v-if="item.freeThresholdHint"

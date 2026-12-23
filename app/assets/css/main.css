@@ -901,6 +901,21 @@ button:disabled:active,
   }
 }
 
+/* The lines `sanitizeRichHtml` adds under a video: that it plays from
+   YouTube, or, on the page editor's canvas, why it opens there. Spans set as
+   blocks, since a video stands inside a paragraph as often as not. */
+.embed-terms,
+.embed-note {
+  display: block;
+  margin-block-start: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.embed-terms a {
+  @apply underline underline-offset-2 outline-primary focus-visible:outline-3;
+}
+
 /* Long-form reading size: webside's blog post bodies and its product
    descriptions.
    ------------------------------------------------------------------

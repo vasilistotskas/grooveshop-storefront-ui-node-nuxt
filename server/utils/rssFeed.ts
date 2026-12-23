@@ -70,7 +70,7 @@ export const cachedRssBlogCategory = defineCachedFunction(
 export const cachedRssBlogPosts = defineCachedFunction(
   async (tenantKey: string, locale: string, url: string) => {
     const raw = await backendFetchFor({ tenantHost: tenantKey, locale })(url, { method: 'GET' })
-    return await parseDataAs(raw, zListBlogPostFeedResponse)
+    return await parseDataAs(raw, zListBlogPostFeedResponse) as ListBlogPostFeedResponse
   },
   {
     maxAge: RSS_CACHE_SECONDS,

@@ -390,6 +390,7 @@ onReactivated(async () => {
           <LazyBlogArticle
             hydrate-never
             :html="split?.before ?? article.html"
+            :embedded-videos="blogPost.embeddedVideos"
             open-first-faq
           />
           <template v-if="split">
@@ -410,6 +411,7 @@ onReactivated(async () => {
             <LazyBlogArticle
               hydrate-never
               :html="split.after"
+              :embedded-videos="blogPost.embeddedVideos"
               :open-first-faq="!hasFaqAccordion(split.before)"
             />
           </template>

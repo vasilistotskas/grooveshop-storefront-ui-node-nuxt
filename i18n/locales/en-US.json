@@ -3,6 +3,7 @@
     "enlarge_image": "Enlarge image",
     "enlarge_image_named": "Enlarge image: {alt}",
     "play_video": "Play video",
+    "watch_on_youtube": "Watch the video on YouTube (opens in a new tab)",
     "skip_to_content": "Skip to main content",
     "table": "Table"
   },
@@ -565,5 +566,12 @@
     "return_fees_free": "We pay the cost of returning the goods.",
     "notice": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages and, for an account's order, from the order's page.",
     "notice_no_accounts": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages."
+  },
+  "video_embed": {
+    "notice": "This video plays from YouTube. The {terms} and the {privacy} apply.",
+    "terms": "YouTube Terms of Service",
+    "privacy": "Google Privacy Policy",
+    "editor_made_for_kids": "Only in the editor: YouTube says this video is Made For Kids, so on your store it opens on YouTube and does not play in the page.",
+    "editor_unknown": "Only in the editor: we do not know yet whether this video is Made For Kids, so it opens on YouTube. YouTube is asked as soon as the page is saved. If it gives no answer for the video (for example, the video is private), it keeps opening on YouTube."
   }
 }

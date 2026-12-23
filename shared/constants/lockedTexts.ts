@@ -23,6 +23,13 @@ const ANY_KEY = /^/
 
 export const LOCKED_TEXTS: readonly LockedTextRule[] = [
   {
+    // YouTube's developer policies require its Terms of Service and Google's
+    // Privacy Policy to be shown with a player of theirs.
+    namespace: GLOBAL,
+    key: /^video_embed\.(?:notice|terms|privacy)$/,
+    reason: 'YouTube terms and privacy notice',
+  },
+  {
     // The label beside the struck-through price names the reference the
     // EU Omnibus rule requires: the lowest price of the 30 days BEFORE the
     // reduction began. Rewording it could misstate that to the shopper.
