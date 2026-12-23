@@ -2188,5 +2188,36 @@ describe('useCheckoutSubmit', () => {
       await vi.advanceTimersByTimeAsync(1000)
       expect(api.callsTo('/api/orders')).toHaveLength(2)
     })
+
+    it('drops the pending retry when the shopper leaves the checkout', async () => {
+      rejectFirst(1)
+      const { onSubmit } = setup(COD)
+
+      await onSubmit()
+      checkoutPage.unmount()
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(m.reserveStock).toHaveBeenCalledTimes(1)
+      expect(api.callsTo('/api/orders')).toHaveLength(1)
+    })
+
+    it('schedules no retry for an answer that arrives after the shopper left', async () => {
+      let resolveReserve!: (ids: number[]) => void
+      m.reserveStock.mockImplementationOnce(() => new Promise((resolve) => {
+        resolveReserve = resolve
+      }))
+      rejectFirst(1)
+      const { onSubmit } = setup(COD)
+
+      const submitting = onSubmit()
+      await vi.waitFor(() => expect(m.reserveStock).toHaveBeenCalled())
+      checkoutPage.unmount()
+      resolveReserve([42])
+      await submitting
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(m.reserveStock).toHaveBeenCalledTimes(1)
+      expect(api.callsTo('/api/orders')).toHaveLength(1)
+    })
   })
 })
