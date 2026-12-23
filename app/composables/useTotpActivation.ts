@@ -34,6 +34,7 @@ export async function useTotpActivation(options: {
 
   const loading = ref(false)
   const code = ref<number[]>([])
+  const inPageScope = useSetupScope()
 
   const { data, error, status } = await useAsyncData(
     'totpAuthenticatorStatus',
@@ -55,10 +56,12 @@ export async function useTotpActivation(options: {
     meta.value ? DOMPurify.sanitize(meta.value.totp_svg ?? '', { USE_PROFILES: { svg: true } }) : '',
   )
 
-  watchEffect(async () => {
-    if (error.value || data.value?.status === 200) {
-      await navigateTo(localePath('account-security'))
-    }
+  inPageScope(() => {
+    watchEffect(async () => {
+      if (error.value || data.value?.status === 200) {
+        await navigateTo(localePath('account-security'))
+      }
+    })
   })
 
   const isCodeComplete = computed(() =>

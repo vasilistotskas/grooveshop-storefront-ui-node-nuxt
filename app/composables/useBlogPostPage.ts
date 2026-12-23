@@ -106,15 +106,16 @@ export async function useBlogPostPage(options: {
   // Critical data (needed for initial render): the category. The author
   // is the post's own `author`, the same record `/api/blog/authors/{id}`
   // answers with, so it is read from there, not fetched a second time.
-  const { data: blogPostCategory } = await useApi(`/api/blog/categories/${blogPost.value.category.id}`, {
-    key: `blogCategory-${blogPost.value.category.id}`,
+  const categoryId = blogPost.value.category.id
+  const { data: blogPostCategory } = await inPageScope(() => useApi(`/api/blog/categories/${categoryId}`, {
+    key: `blogCategory-${categoryId}`,
     method: 'GET',
     headers: useRequestHeaders(),
     query: {
       languageCode: locale,
     },
     pick: ['id', 'translations'],
-  })
+  }))
 
   const blogPostAuthor = computed(() => blogPost.value?.author)
 

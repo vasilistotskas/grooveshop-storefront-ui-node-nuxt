@@ -5,20 +5,20 @@ import { APP, appLabel, parseScript, readSource, walkAst } from '../../helpers/s
 import type { AstNode } from '../../helpers/sourceText'
 
 /**
- * What an async composable adds to the head after an `await` is registered
- * through `useSetupScope`.
+ * What an async composable registers after an `await`, a head entry, a
+ * request or a watcher, is registered through `useSetupScope`.
  *
  * Vue restores the component after each top-level await of `<script setup>`,
- * not inside a composable. A `useHead`, `useSeoMeta` or `useSchemaOrg` call
- * there finds neither a component nor a scope, so its entry is never
- * disposed: after a click on the logo, the home page still declared the
- * article just left as its `og:url` (2026-12-23).
+ * not inside a composable. A call there finds neither a component nor a
+ * scope, so nothing disposes of what it registered: after a click on the
+ * logo, the home page still declared the article just left as its `og:url`,
+ * and switching language requested that article's category (2026-12-23).
  *
  * `<script setup>` itself is not covered: the compiler restores it there.
  */
 
-/** unhead's and nuxt-schema-org's registering composables, and the scope's own reader. */
-const HEAD_CALL = /^use(?:Head|HeadSafe|SeoMeta|ServerSeoMeta|SchemaOrg|SetupScope)$/
+/** Calls that register something for as long as their scope lives, and the scope's own reader. */
+const REGISTERS = /^(?:use(?:Head|HeadSafe|SeoMeta|ServerSeoMeta|SchemaOrg|Api|LazyApi|Fetch|LazyFetch|AsyncData|LazyAsyncData|SetupScope)|watch|watchEffect|watchPostEffect|watchSyncEffect)$/
 
 const FUNCTION = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression', 'ObjectMethod'])
 
@@ -43,8 +43,8 @@ const calledName = (node: AstNode): string | undefined =>
 const files = composableFiles(join(APP, 'composables'))
 const programs = files.map(file => ({ file, program: parseScript(readSource(file)) }))
 
-/** The composables of this app that add to the head as they run, however deep. */
-function headWrappers(): Set<string> {
+/** The composables of this app that register something as they run, however deep. */
+function registeringWrappers(): Set<string> {
   const declared: AstNode[] = []
   for (const { program } of programs) {
     walkAst(program, (node) => {
@@ -59,7 +59,7 @@ function headWrappers(): Set<string> {
       if (names.has(fn.id.name)) continue
       ownNodes(fn, (node) => {
         const name = calledName(node)
-        if (name && (HEAD_CALL.test(name) || names.has(name))) {
+        if (name && (REGISTERS.test(name) || names.has(name))) {
           names.add(fn.id.name)
           found = true
         }
@@ -69,9 +69,9 @@ function headWrappers(): Set<string> {
   return names
 }
 
-const WRAPPERS = headWrappers()
+const WRAPPERS = registeringWrappers()
 
-/** The head calls after the first `await` of each async function, scoped or not. */
+/** The registering calls after the first `await` of each async function, scoped or not. */
 function callsAfterAwait() {
   const scoped: string[] = []
   const unscoped: string[] = []
@@ -87,7 +87,7 @@ function callsAfterAwait() {
       if (awaitEnd === undefined) return
       walkAst(fn.body, (node, parents) => {
         const name = calledName(node)
-        if (!name || !(HEAD_CALL.test(name) || WRAPPERS.has(name)) || node.start! < awaitEnd!) return
+        if (!name || !(REGISTERS.test(name) || WRAPPERS.has(name)) || node.start! < awaitEnd!) return
         const site = `${appLabel(file)}:${node.loc?.start.line}: ${name}()`
         if (parents.some(parent => binders.has(calledName(parent) ?? ''))) scoped.push(site)
         else unscoped.push(site)
@@ -97,15 +97,15 @@ function callsAfterAwait() {
   return { scoped, unscoped }
 }
 
-describe('head entries added after an await go with the component', () => {
+describe('what is registered after an await goes with the component', () => {
   const { scoped, unscoped } = callsAfterAwait()
 
-  it('finds the composables that add to the head, and the calls it guards', () => {
+  it('finds the composables that register, and the calls it guards', () => {
     expect([...WRAPPERS]).toEqual(expect.arrayContaining(['useFaqSchema', 'useBlogAuthorPerson', 'itemListNode']))
     expect(scoped.length).toBeGreaterThanOrEqual(10)
   })
 
-  it('has no head call after an await outside the component scope', () => {
+  it('has no registering call after an await outside the component scope', () => {
     expect(unscoped).toEqual([])
   })
 })
