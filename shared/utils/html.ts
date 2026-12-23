@@ -8,7 +8,6 @@
 import DOMPurify, { type ElementHook } from 'isomorphic-dompurify'
 
 import { buildMediaStreamImageUrl, type MediaStreamVariant } from './mediaStream'
-import { MARKUP_TOKEN, VOID_ELEMENTS, parseAttributes } from './translations'
 import { parseUrl } from './url'
 
 import {
@@ -202,41 +201,13 @@ function markZoomableImages(root: PurifiedElement, options: RichHtmlOptions): vo
 export const ZOOMABLE_IMAGE = 'img[aria-haspopup="dialog"]'
 
 /**
- * The elements ``html`` draws: every opening tag, without those inside a slot
- * marker (the marker included), which ``sanitizeRichHtml`` removes with its
- * contents (``removeSlotMarkers``).
- */
-function* drawnElements(html: string): Generator<{ tag: string, attributes: Map<string, string> }> {
-  // Elements open inside a slot marker, the marker included.
-  let removed = 0
-  for (const [, closing, name, attributes = ''] of html.matchAll(MARKUP_TOKEN)) {
-    if (!name) continue
-    const tag = name.toLowerCase()
-    const opensAndCloses = VOID_ELEMENTS.has(tag) || (!closing && attributes.trimEnd().endsWith('/'))
-    if (closing) {
-      if (removed > 0 && !VOID_ELEMENTS.has(tag)) removed--
-      continue
-    }
-    const attributeMap = parseAttributes(attributes)
-    if (removed > 0 || attributeMap.has(BUILDER_SLOT_ATTRIBUTE)) {
-      if (!opensAndCloses) removed++
-      continue
-    }
-    yield { tag, attributes: attributeMap }
-  }
-}
-
-/**
  * True when ``html``, drawn, shows a TinyMCE FAQ accordion
  * (``details.mce-accordion``). Used when a blog post is split around middle
  * sections so the second half opens its first accordion only when the first
  * half showed one.
  */
 export function hasFaqAccordion(html: string): boolean {
-  for (const { tag, attributes } of drawnElements(html)) {
-    if (tag === 'details' && (attributes.get('class') ?? '').split(/\s+/).includes('mce-accordion')) return true
-  }
-  return false
+  return drawnBody(html).querySelector('details.mce-accordion') !== null
 }
 
 /**
@@ -246,8 +217,8 @@ export function hasFaqAccordion(html: string): boolean {
  */
 export function youTubeVideoIds(html: string): Set<string> {
   const ids = new Set<string>()
-  for (const { tag, attributes } of drawnElements(html)) {
-    const video = tag === 'iframe' ? parseYouTubeEmbed(attributes.get('src')) : null
+  for (const frame of drawnBody(html).querySelectorAll('iframe')) {
+    const video = parseYouTubeEmbed(frame.getAttribute('src'))
     if (video) ids.add(video.id)
   }
   return ids
@@ -520,6 +491,43 @@ function setLinkTargets(root: PurifiedElement, options: RichHtmlOptions): void {
 }
 
 /**
+ * The ``<body>`` every drawing of ``html`` starts from: parsed and cleaned by
+ * DOMPurify, its slot markers removed with their contents. What a check says
+ * the page draws is read here, by the parser that draws it, before
+ * ``sanitizeRichHtml`` rewrites anything.
+ */
+function drawnBody(html: string): PurifiedElement {
+  installEmbedOriginHook()
+  installWordCleanupHooks()
+
+  // ``RETURN_DOM`` hands back the sanitised ``<body>``, so the facades
+  // are built on the clean tree, after every hook has run, rather than
+  // by swapping nodes inside a hook while DOMPurify is walking them.
+  // DOMPurify types that ``<body>`` only as a ``Node``.
+  cleaningRichText = true
+  let body: PurifiedElement
+  try {
+    body = DOMPurify.sanitize(html, {
+      ADD_TAGS: ['iframe'],
+      // ``target`` for the editor's "open in a new tab": DOMPurify's
+      // default list leaves it out, and ``setLinkTargets`` keeps only
+      // ``_blank`` on a link, with ``noopener noreferrer``.
+      ADD_ATTR: [...EMBED_IFRAME_ATTRS, 'target'],
+      // Belt and braces: ``srcdoc`` is not in the default allow-list and
+      // is not added above, but forbidding it explicitly means a future
+      // widening of ADD_ATTR cannot quietly let it back in.
+      FORBID_ATTR: ['srcdoc'],
+      RETURN_DOM: true,
+    }) as PurifiedElement
+  }
+  finally {
+    cleaningRichText = false
+  }
+  removeSlotMarkers(body)
+  return body
+}
+
+/**
  * Sanitise admin-authored rich text for rendering with ``v-html``.
  *
  * Use this for EVERY WYSIWYG field — blog bodies, product
@@ -552,33 +560,7 @@ export function sanitizeRichHtml(
 ): string {
   if (!html) return ''
 
-  installEmbedOriginHook()
-  installWordCleanupHooks()
-
-  // ``RETURN_DOM`` hands back the sanitised ``<body>``, so the facades
-  // are built on the clean tree, after every hook has run, rather than
-  // by swapping nodes inside a hook while DOMPurify is walking them.
-  // DOMPurify types that ``<body>`` only as a ``Node``.
-  cleaningRichText = true
-  let body: PurifiedElement
-  try {
-    body = DOMPurify.sanitize(html, {
-      ADD_TAGS: ['iframe'],
-      // ``target`` for the editor's "open in a new tab": DOMPurify's
-      // default list leaves it out, and ``setLinkTargets`` keeps only
-      // ``_blank`` on a link, with ``noopener noreferrer``.
-      ADD_ATTR: [...EMBED_IFRAME_ATTRS, 'target'],
-      // Belt and braces: ``srcdoc`` is not in the default allow-list and
-      // is not added above, but forbidding it explicitly means a future
-      // widening of ADD_ATTR cannot quietly let it back in.
-      FORBID_ATTR: ['srcdoc'],
-      RETURN_DOM: true,
-    }) as PurifiedElement
-  }
-  finally {
-    cleaningRichText = false
-  }
-  removeSlotMarkers(body)
+  const body = drawnBody(html)
   cleanAnchors(body)
   setLinkTargets(body, options)
   replaceEmbeds(body, options)

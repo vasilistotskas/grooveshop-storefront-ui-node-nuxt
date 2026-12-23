@@ -271,7 +271,10 @@ export async function useBlogPostPage(options: {
   // empty description and copies the page's cover in as the video's image
   // (nuxt-schema-org's `videoResolver`). The facade stays the only player on
   // the page, so nobody is contacted before the visitor presses it.
-  const shownVideoIds = youTubeVideoIds(blogPostBody.value)
+  // The body is parsed only for a post Django lists a video of.
+  const shownVideoIds = blogPost.value.videos.length
+    ? youTubeVideoIds(blogPostBody.value)
+    : new Set<string>()
   const videos = blogPost.value.videos
     .filter(video => shownVideoIds.has(video.videoId))
     .map(video => ({
