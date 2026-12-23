@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import type { FormError } from '@nuxt/ui'
 import { defineComponent, effectScope, h, reactive } from 'vue'
 import { UForm } from '#components'
 import DeliveryAddress from '~/components/Checkout/DeliveryAddress.vue'
@@ -95,10 +97,10 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
 
   // Inside a form, as the delivery step renders it: a select draws its
   // native control (the one autofill reads) only within one.
-  const mount = (overrides: Record<string, unknown> = {}, stubs: Record<string, boolean> = {}) => {
+  const mount = (overrides: Record<string, unknown> = {}, stubs: Record<string, boolean> = {}, validate?: () => FormError[]) => {
     const props = makeProps(overrides)
     const InStep = defineComponent({
-      setup: () => () => h(UForm, { state: props.formState }, { default: () => h(C, props) }),
+      setup: () => () => h(UForm, { state: props.formState, validate }, { default: () => h(C, props) }),
     })
     return mountSuspended(InStep, { route: false, global: { stubs } })
   }
@@ -148,6 +150,17 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
 
       expect(formState).toMatchObject({ street: 'Ερμού', streetNumber: '12Α' })
       expect(hasField(wrapper, 'streetNumber')).toBe(false)
+    })
+
+    it('puts what follows the number on the second line, before what is there', async () => {
+      const formState = makeFormState({ addressLine2: 'κουδούνι Παπαδόπουλος' })
+      const wrapper = await mount({ formState }, {}, () => formState.streetNumber ? [] : [{ name: 'streetNumber', message: 'Required' }])
+
+      await autofill(wrapper.get('input[name="street"]'), 'Ερμού 12, 2ος όροφος')
+      await flushPromises()
+
+      expect(formState).toMatchObject({ street: 'Ερμού', streetNumber: '12', addressLine2: '2ος όροφος, κουδούνι Παπαδόπουλος' })
+      expect(wrapper.get<HTMLInputElement>('input[name="addressLine2"]').element.value).toBe('2ος όροφος, κουδούνι Παπαδόπουλος')
     })
 
     it('tells the browser what each field of the address is', async () => {

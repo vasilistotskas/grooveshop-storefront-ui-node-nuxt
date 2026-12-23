@@ -22,7 +22,7 @@ const ANNOUNCED = String.raw`(?:(?:αρ|αριθ|αριθμός|αριθμος|a
 const STREET_THEN_NUMBER = new RegExp(String.raw`^(.+?)[\s,]+${ANNOUNCED}(${HOUSE_NUMBER})$`, 'iu')
 
 /** A name ends as a word does ("Ερμού", "Γεωργίου Α'"), or in a year. */
-const NAME_ENDING = /(?:[\p{L}.)'’΄ʹ"»]|\s\d{4})$/u
+const NAME_ENDING = /(?:[\p{L}.)'’΄ʹ"»]|\s\d{4}(?:-\d{2,4})?)$/u
 /** A second part, or a second address: its number is not this street's. */
 const MORE_THAN_A_STREET = /[,;]/u
 
@@ -37,9 +37,11 @@ const STREET_KINDS: ReadonlySet<string> = new Set([
 const COUNTED_WORDS: ReadonlySet<string> = new Set([
   'ΤΟΜΕΑΣ', 'ΤΕΤΡΑΓΩΝΟ', 'ΟΤ', 'ΧΛΜ', 'ΧΙΛΙΟΜΕΤΡΟ', 'ΤΘ', 'ΘΥΡΙΔΑ', 'ΤΚ',
   'TOMEAS', 'TETRAGONO', 'OT', 'XLM', 'HLM', 'KM', 'BOX', 'TK', 'HIGHWAY', 'ROUTE',
-  // A flat's or a floor's, but a name can hold them: "Ap. Pavlou", "Κατ. Ράλλη".
-  'AP', 'OR', 'ΚΑΤ',
+  // A flat's, a gate's or a shop's, but a name can hold them: "Ap. Pavlou", "Κατ. Ράλλη", "Πύλη Αξιού".
+  'AP', 'OR', 'ΚΑΤ', 'ΠΥΛΗ', 'ΣΚΑΛΑ', 'ΚΛΙΜΑΚΙΟ', 'ΜΑΓΑΖΙ', 'ΜΠΛΟΚ',
 ])
+/** A distance along a road: the number before it is its own ("23 χλμ"). */
+const DISTANCES: ReadonlySet<string> = new Set(['ΧΛΜ', 'ΧΙΛΙΟΜΕΤΡΟ', 'XLM', 'HLM', 'KM'])
 /**
  * A floor, a flat, a door or a bell: a line that holds one, wherever, may end
  * in its number and not in the house's. Django's `UNIT_MARKERS`
@@ -47,9 +49,9 @@ const COUNTED_WORDS: ReadonlySet<string> = new Set([
  */
 const UNIT_WORDS: ReadonlySet<string> = new Set([
   'ΟΡΟΦΟΣ', 'ΟΡΟΦ', 'ΟΡ', 'ΗΜΙΟΡΟΦΟΣ', 'ΗΜΙΩΡΟΦΟΣ', 'ΙΣΟΓΕΙΟ', 'ΥΠΟΓΕΙΟ', 'ΔΙΑΜΕΡΙΣΜΑ', 'ΔΙΑΜ',
-  'ΚΤΙΡΙΟ', 'ΚΤΗΡΙΟ', 'ΚΤ', 'ΕΙΣΟΔΟΣ', 'ΠΟΡΤΑ', 'ΚΟΥΔΟΥΝΙ', 'ΓΡΑΦΕΙΟ', 'ΓΡΑΦ', 'ΚΑΤΑΣΤΗΜΑ',
+  'ΚΤΙΡΙΟ', 'ΚΤΗΡΙΟ', 'ΚΤ', 'ΕΙΣΟΔΟΣ', 'ΠΟΡΤΑ', 'ΚΟΥΔΟΥΝΙ', 'ΚΟΥΔ', 'ΓΡΑΦΕΙΟ', 'ΓΡΑΦ', 'ΚΑΤΑΣΤΗΜΑ',
   'OROFOS', 'OROF', 'IMIOROFOS', 'ISOGEIO', 'YPOGEIO', 'DIAMERISMA', 'DIAM',
-  'KTIRIO', 'KT', 'EISODOS', 'PORTA', 'KOUDOUNI', 'GRAFEIO', 'GRAF', 'KATASTIMA',
+  'KTIRIO', 'KT', 'EISODOS', 'PORTA', 'KOUDOUNI', 'KOUD', 'GRAFEIO', 'GRAF', 'KATASTIMA',
   'FLOOR', 'FL', 'APARTMENT', 'APT', 'FLAT', 'UNIT', 'SUITE', 'BUILDING', 'BLOCK', 'OFFICE', 'DOOR', 'BELL',
 ])
 /** The months a date in a street's name is in ("28ης Οκτωβρίου", "17 Νοέμβρη"). */
@@ -62,7 +64,7 @@ const MONTHS: ReadonlySet<string> = new Set([
 ])
 
 const DAY = /^(?:[1-9]|[12]\d|3[01])\p{L}*$/u
-const YEAR = /^(?:1[4-9]|20)\d\d$/
+const YEAR = /^(?:1[4-9]|20)\d\d(?:-\d{2,4})?$/
 /** "2ας Μεραρχίας", "5ου Συντάγματος": the genitive is a name's; a floor is "2ος". */
 const GENITIVE_ORDINAL = /^\d{1,3}(?:ΗΣ|ΑΣ|ΟΥ|ΩΝ)$/
 /** "62 Μαρτύρων", "40 Εκκλησιών". */
@@ -102,7 +104,7 @@ function isStreetName(words: readonly string[]): boolean {
  * "Πλατεία 1821"), and dates in Latin letters. A postcode stays in the line.
  */
 export function splitStreetNumber(line: string): StreetWithNumber | null {
-  const [, street, streetNumber] = STREET_THEN_NUMBER.exec(line.normalize('NFC').trim()) ?? []
+  const [, street, streetNumber] = STREET_THEN_NUMBER.exec(line.normalize('NFC').trim().replace(/[\s,;.]+$/, '')) ?? []
   if (!street || !streetNumber) return null
 
   if (!/\p{L}/u.test(street) || !NAME_ENDING.test(street) || MORE_THAN_A_STREET.test(street)) return null
@@ -115,10 +117,13 @@ export function splitStreetNumber(line: string): StreetWithNumber | null {
 
 /**
  * A street and its number as the one line people write and read, for a field
- * or a page. A street without a number is its name alone.
+ * or a page. A street without a number is its name alone, and one stored with
+ * its number in it ("Ερμού 12" and "12", from when a form had two fields) says
+ * it once.
  */
 export function joinStreetNumber(street: string | null | undefined, streetNumber: string | null | undefined): string {
   const number = streetNumber?.trim()
+  if (street && number && (splitStreetNumber(street)?.streetNumber ?? houseNumberIn(street)) === number) return street.trim()
   return [street?.trim(), number === NO_STREET_NUMBER ? '' : number].filter(Boolean).join(' ')
 }
 
@@ -174,28 +179,104 @@ export function splitKnownStreetNumber(line: string, known: string): StreetWithN
   return street ? { street, streetNumber: known } : parts
 }
 
-/** Whether a line holds a number as words of its own ("Οδός 25 7" holds "7", "Οδός 27" does not). */
-export function holdsNumber(line: string, streetNumber: string): boolean {
-  const spaced = (text: string) => ` ${text.trim().split(/[\s,;]+/).join(' ')} `
-  return spaced(line).includes(spaced(streetNumber))
+/** A word of a line: as typed, where it starts, and as the lists above are written. */
+interface LineWord {
+  text: string
+  start: number
+  word: string
+}
+
+function lineWords(line: string): LineWord[] {
+  return [...line.matchAll(/[^\s,;]+/g)].map(({ 0: typed, index }) => {
+    // "Ερμού 12.": the dot closes the line, not the number.
+    const text = /\d/.test(typed) ? typed.replace(/\.+$/, '') : typed
+    return { text, start: index, word: wordsOf(text)[0] ?? '' }
+  })
 }
 
 /** "2ος", "3rd": a floor's, not a house's. */
 const ORDINAL = /^\d+(?:ΟΣ|ΟΥ|Ο|Η|ΗΣ|ΑΣ|OS|OU|IS|ST|ND|RD|TH)$/
 
 /**
- * The number a line that cannot be split most likely means, to be shown to
- * the shopper and corrected: the only one in it that is not the name's, a
- * unit's, a floor's or a postcode. '' when there is none, or more than one.
+ * The words of a line that can be its house number: not the name's own, a
+ * floor's or a unit's, nor anything after a unit's word, nor a distance, a
+ * postcode or a telephone.
  */
-export function guessHouseNumber(line: string): string {
-  const typed = line.trim().split(/[\s,;]+/)
-  const words = typed.map(word => wordsOf(word)[0] ?? '')
-  const candidates = typed.filter((_, index) => {
-    const word = words[index]!
+function houseNumbersOf(line: readonly LineWord[]): LineWord[] {
+  const words = line.map(({ word }) => word)
+  const spacedPostcode = /^\d{3} \d{2}$/.test(words.slice(-2).join(' ')) ? words.length - 2 : words.length
+  return line.filter(({ word }, index) => {
     const before = words[index - 1] ?? ''
-    const owned = [UNIT_WORDS, STREET_KINDS, COUNTED_WORDS].some(owners => owners.has(before))
-    return /^\p{L}?\d/u.test(word) && !/^\d{5}$/.test(word) && !ORDINAL.test(word) && !owned && !isInName(words, index)
+    return /^\p{L}?\d/u.test(word)
+      && !/^\d{5,}$/.test(word)
+      && index < spacedPostcode
+      && !ORDINAL.test(word)
+      && !isInName(words, index)
+      && !STREET_KINDS.has(before) && !COUNTED_WORDS.has(before)
+      && !DISTANCES.has(words[index + 1] ?? '')
+      && !words.slice(0, index).some(earlier => UNIT_WORDS.has(earlier))
   })
-  return new Set(candidates).size === 1 ? candidates[0]! : ''
+}
+
+/**
+ * The house number of a line that cannot be split, or '' when it is not
+ * certain which it is: the only one the line can mean, right after the
+ * street's name. A line that starts with a number is never read: it is a name
+ * written in a way no list has ("28 Οκτ.", "40 Ekklision"), or an address from
+ * abroad, whose number comes first.
+ */
+export function houseNumberIn(line: string): string {
+  const all = lineWords(line)
+  const words = all.map(({ word }) => word)
+  if (/^\d+\p{L}?$/u.test(words[0] ?? '') && !ORDINAL.test(words[0]!) && !isInName(words, 0)) return ''
+
+  const [number, ...others] = houseNumbersOf(all)
+  if (!number || others.length) return ''
+  const index = all.indexOf(number)
+  const before = words[index - 1]
+  if (before === undefined) return ''
+  const followsName = !/\d/.test(before) || isInName(words, index - 1) || STREET_KINDS.has(words[index - 2] ?? '')
+  return followsName ? number.text : ''
+}
+
+/** Where a number stands in a line as words of its own ("Οδός 25 7" holds "7", "Οδός 27" does not), or -1. */
+function numberStart(line: string, streetNumber: string): number {
+  const starts: number[] = []
+  for (let at = line.indexOf(streetNumber); streetNumber && at >= 0; at = line.indexOf(streetNumber, at + 1)) {
+    if (/(?:^|[\s,;])$/.test(line.slice(0, at)) && /^\.*(?:$|[\s,;])/.test(line.slice(at + streetNumber.length))) starts.push(at)
+  }
+  const houses = new Set(houseNumbersOf(lineWords(line)).map(({ start }) => start))
+  return starts.find(start => houses.has(start)) ?? starts.at(-1) ?? -1
+}
+
+/** Whether a line holds a number as words of its own. */
+export function holdsNumber(line: string, streetNumber: string): boolean {
+  return numberStart(line, streetNumber) >= 0
+}
+
+/** A word that only announces the number after it: it goes with the number. */
+const ENDS_ANNOUNCING = /[\s,]+(?:(?:αρ|αριθ|αριθμός|αριθμος|ar|no|nr|νο)\.?|#)$/iu
+
+/**
+ * A line taken apart around the house number it holds, or null when it does
+ * not hold it: the street before the number, what follows it (`rest`, "ορ. 3")
+ * and the two as typed (`numberAndRest`, "12, ορ. 3"). A line that starts with
+ * its number is the street after it.
+ */
+export function takeNumberOut(line: string, streetNumber: string): { street: string, rest: string, numberAndRest: string } | null {
+  const text = line.trim()
+  const start = numberStart(text, streetNumber)
+  if (start < 0) return null
+  const street = text.slice(0, start).replace(/[\s,;]+$/, '').replace(ENDS_ANNOUNCING, '')
+  const rest = text.slice(start + streetNumber.length).replace(/^[\s,;.]+/, '')
+  if (!street) return { street: rest, rest: '', numberAndRest: streetNumber }
+  return { street, rest, numberAndRest: rest ? text.slice(start) : streetNumber }
+}
+
+/** What follows a street's number, put before what the second line of the address holds, once. */
+export function withRest(rest: string, addressLine2: string | null | undefined): string {
+  const held = addressLine2?.trim() ?? ''
+  const spaced = (text: string) => ` ${wordsOf(text).join(' ')} `
+  if (spaced(held).includes(spaced(rest))) return held
+  return [rest, held].filter(Boolean).join(', ')
 }

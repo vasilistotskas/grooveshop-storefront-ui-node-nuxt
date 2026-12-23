@@ -51,9 +51,11 @@ const canOfferSave = computed(() => loggedIn.value && props.mode !== 'saved')
     <FormStreetInput
       v-model="formState.street"
       v-model:street-number="formState.streetNumber"
+      v-model:address-line2="formState.addressLine2"
       :label="t('form.street')"
       name="street"
       number-name="streetNumber"
+      address-line2-name="addressLine2"
       required
       size="lg"
     />

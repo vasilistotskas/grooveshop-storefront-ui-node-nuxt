@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addressLine, guessHouseNumber, holdsNumber, joinStreetNumber, NO_STREET_NUMBER, splitKnownStreetNumber, splitStreetNumber, streetBeforeNumber } from '~/utils/streetNumber'
+import { addressLine, holdsNumber, houseNumberIn, joinStreetNumber, NO_STREET_NUMBER, splitKnownStreetNumber, splitStreetNumber, streetBeforeNumber, takeNumberOut, withRest } from '~/utils/streetNumber'
 
 /** A line, and the street and the number it is taken apart into. */
 const LINES = [
@@ -181,7 +181,7 @@ describe('splitStreetNumber and Django\'s split_street_line', () => {
   })
 })
 
-describe('guessHouseNumber', () => {
+describe('houseNumberIn', () => {
   it.each([
     ['Οδός 25 7', '7'],
     ['Πάροδος 3 12', '12'],
@@ -195,7 +195,7 @@ describe('guessHouseNumber', () => {
     ['Ερμού 12 ορ. 3', '12'],
     ['Ερμού 12, διαμ. 5', '12'],
   ])('reads the one number %j can mean', (line, streetNumber) => {
-    expect(guessHouseNumber(line)).toBe(streetNumber)
+    expect(houseNumberIn(line)).toBe(streetNumber)
   })
 
   it.each([
@@ -209,8 +209,9 @@ describe('guessHouseNumber', () => {
     ['an ordinal', 'Ερμού 3ος'],
     ['a postcode', 'Ερμού 54621'],
     ['two that could be it', 'Ερμού 12 Θεσσαλονίκη 5'],
+    ['a line that starts with a number', '10563 Αθήνα 5'],
   ])('offers nothing for %s: %j', (_why, line) => {
-    expect(guessHouseNumber(line)).toBe('')
+    expect(houseNumberIn(line)).toBe('')
   })
 })
 
@@ -254,6 +255,45 @@ describe('joinStreetNumber', () => {
 
   it('is empty for no address', () => {
     expect(joinStreetNumber(undefined, null)).toBe('')
+  })
+
+  // Saved from two fields, with the number written in both.
+  it.each([
+    ['Ερμού 12', '12', 'Ερμού 12'],
+    ['Ερμού 12 ορ. 3', '12', 'Ερμού 12 ορ. 3'],
+    ['Οδός 25', '25', 'Οδός 25 25'],
+    ['Ερμού 12', '14', 'Ερμού 12 14'],
+  ])('says the number of %j and %j once', (street, streetNumber, line) => {
+    expect(joinStreetNumber(street, streetNumber)).toBe(line)
+  })
+})
+
+describe('takeNumberOut', () => {
+  it.each([
+    ['Ερμού 12, ορ. 3', '12', 'Ερμού', 'ορ. 3', '12, ορ. 3'],
+    ['Οδός 25 7', '7', 'Οδός 25', '', '7'],
+    ['Οδός 7 7', '7', 'Οδός 7', '', '7'],
+    ['Ερμού 12 όροφος 12', '12', 'Ερμού', 'όροφος 12', '12 όροφος 12'],
+    ['Ερμού αρ. 12 ορ. 3', '12', 'Ερμού', 'ορ. 3', '12 ορ. 3'],
+    ['12 Ermou', '12', 'Ermou', '', '12'],
+  ])('takes %j apart around %j', (line, streetNumber, street, rest, numberAndRest) => {
+    expect(takeNumberOut(line, streetNumber)).toEqual({ street, rest, numberAndRest })
+  })
+
+  it.each([['Ερμού 12Α', '12'], ['Ερμού', '12'], ['Ερμού 12', '']])('finds in %j no %j', (line, streetNumber) => {
+    expect(takeNumberOut(line, streetNumber)).toBeNull()
+  })
+})
+
+describe('withRest', () => {
+  it.each([
+    ['ορ. 3', '', 'ορ. 3'],
+    ['ορ. 3', null, 'ορ. 3'],
+    ['ορ. 3', 'Κτίριο Α', 'ορ. 3, Κτίριο Α'],
+    ['ορ. 3', 'Κτίριο Α, Ορ 3', 'Κτίριο Α, Ορ 3'],
+    ['ορ. 3', 'ορ. 33', 'ορ. 3, ορ. 33'],
+  ])('puts %j before %j once', (rest, addressLine2, held) => {
+    expect(withRest(rest, addressLine2)).toBe(held)
   })
 })
 

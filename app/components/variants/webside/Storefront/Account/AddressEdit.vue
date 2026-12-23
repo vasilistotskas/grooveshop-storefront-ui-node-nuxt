@@ -140,9 +140,11 @@ const {
         <FormStreetInput
           v-model="state.street"
           v-model:street-number="state.streetNumber"
+          v-model:address-line2="state.addressLine2"
           :label="t('form.street')"
           name="street"
           number-name="streetNumber"
+          address-line2-name="addressLine2"
           required
           icon="i-heroicons-map-pin"
         />

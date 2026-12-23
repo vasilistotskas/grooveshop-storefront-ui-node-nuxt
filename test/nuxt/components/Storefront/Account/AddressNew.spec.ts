@@ -370,6 +370,22 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
       expect(call?.[1]).toMatchObject({ method: 'POST', body: { addressLine2: '3ος όροφος, διαμ. 5' } })
     })
 
+    it('puts what follows the house number on the address line 2', async () => {
+      mockApi.mockReset().mockResolvedValue({})
+      const wrapper = await mountSuspended(C)
+      await flushPromises()
+      await submitValid(wrapper)
+      mockApi.mockClear()
+
+      await autofill(wrapper.get('input[name="street"]'), 'Ερμού 12, 2ος όροφος')
+      await flushPromises()
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      const call = mockApi.mock.calls.find(([url]) => url === '/api/user/addresses')
+      expect(call?.[1].body).toMatchObject({ street: 'Ερμού', streetNumber: '12', addressLine2: '2ος όροφος' })
+    })
+
     it('puts the field errors Django names under their inputs and stays', async () => {
       mockApi.mockReset().mockImplementation(failWith(400, { fields: { title: [{ message: 'Ο τίτλος υπάρχει ήδη.', code: 'unique' }] } }))
       const wrapper = await mountSuspended(C)

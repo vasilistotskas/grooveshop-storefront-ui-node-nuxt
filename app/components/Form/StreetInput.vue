@@ -10,14 +10,19 @@ import { formBusInjectionKey, formErrorsInjectionKey, formInputsInjectionKey } f
  *
  * The API, the couriers and the documents keep the two apart, so the form
  * does too: `v-model` is the street and `v-model:street-number` the number,
- * split from the line on every change (`splitStreetNumber`). The line shows
- * what was typed, never a rewritten one.
+ * split from the line on every change (`splitStreetNumber`).
  *
  * A line whose number cannot be told apart leaves it blank, and the form's own
  * rule refuses it under `numberName`. That error is this field's: it asks for
  * the number, in an input of its own when the line holds a digit (filled in
- * when there is one honest guess), and offers to say that the street has none
- * (`NO_STREET_NUMBER`). The line stays as it is either way.
+ * when the line can mean only one: `houseNumberIn`), and offers to say that the
+ * street has none (`NO_STREET_NUMBER`), which keeps the line as it is.
+ *
+ * A number found inside the line leaves the street, or an address would say it
+ * twice. What follows it ("ορ. 3") moves to the form's second address line,
+ * and off this one, once the shopper is done with the number. A form without a
+ * second line keeps it with the number ("12 ορ. 3"), so it is printed as it
+ * was typed. Nothing is rewritten while it is typed.
  */
 const props = defineProps<{
   label: string
@@ -25,6 +30,8 @@ const props = defineProps<{
   name: string
   /** The number's name in the form, whose errors show here too. */
   numberName: string
+  /** The second address line's name in the form, for one that has it (`v-model:address-line2`). */
+  addressLine2Name?: string
   required?: boolean
   size?: InputProps['size']
   icon?: string
@@ -32,6 +39,7 @@ const props = defineProps<{
 
 const street = defineModel<string>()
 const streetNumber = defineModel<string>('streetNumber')
+const addressLine2 = defineModel<string | null>('addressLine2')
 
 const { t } = useStoreI18n('components/Form/StreetInput')
 const formBus = inject(formBusInjectionKey, undefined)
@@ -86,7 +94,9 @@ function take(value: string) {
   if (!text || (answerFromLine && !holdsNumber(text, answered.value))) setAnswer('')
   const parts = splitKnownStreetNumber(text, known)
   asked.value = Boolean(text) && !parts && (asking.value || answered.value !== '')
-  write(parts ?? { street: streetBeforeNumber(text, answered.value) ?? text, streetNumber: answered.value })
+  if (parts) return write(parts)
+  const taken = takeNumberOut(text, answered.value)
+  write({ street: taken?.street ?? text, streetNumber: taken?.numberAndRest ?? answered.value })
 }
 
 function setAnswer(value: string) {
@@ -134,7 +144,8 @@ function onInput(event: Event) {
 
 /** The shopper is done with the line: a number found in it settles the question. */
 function onChange() {
-  if (!asked.value) setAnswer('')
+  if (asked.value) moveRest()
+  else setAnswer('')
   if (asksForNumber.value) offerGuess()
 }
 
@@ -144,11 +155,22 @@ function answerWith(value: string) {
   formBus?.emit({ type: 'change', name: props.name })
 }
 
+/** What follows the answered number in the line goes to the second address line, if the form has one. */
+function moveRest() {
+  const taken = takeNumberOut(line.value, answered.value)
+  if (!props.addressLine2Name || !taken?.rest) return
+  addressLine2.value = withRest(taken.rest, addressLine2.value)
+  take(`${taken.street} ${answered.value}`)
+  formBus?.emit({ type: 'change', name: props.addressLine2Name })
+}
+
 function offerGuess() {
   if (guessedFor === line.value) return
   guessedFor = line.value
-  const guess = guessHouseNumber(line.value)
-  if (guess) answerWith(guess)
+  const number = houseNumberIn(line.value)
+  if (!number) return
+  answerWith(number)
+  moveRest()
 }
 watch(asksForNumber, (asks) => {
   if (asks) offerGuess()
@@ -187,6 +209,7 @@ watch(asksForNumber, (asks) => {
         autocomplete="off"
         class="w-32"
         @update:model-value="(value) => answerWith(String(value ?? ''))"
+        @change="moveRest"
       />
     </UFormField>
     <UCheckbox

@@ -104,6 +104,14 @@ describe.each(trees(Business, WebsideBusiness))('$tree Storefront/Account/Busine
       await vi.waitFor(() => expect(answer.saved).toEqual([expect.objectContaining({ billingStreet: 'Ερμού', billingStreetNumber: '12Α' })]))
     })
 
+    // The profile has no second line: what follows the number is saved, and printed, after it.
+    it('keep what follows the number beside it', async () => {
+      const wrapper = await saveWith('Ερμού 12, 2ος όροφος')
+      await wrapper.get('form').trigger('submit')
+
+      await vi.waitFor(() => expect(answer.saved).toEqual([expect.objectContaining({ billingStreet: 'Ερμού', billingStreetNumber: '12, 2ος όροφος' })]))
+    })
+
     it('ask for a number that cannot be found', async () => {
       const wrapper = await saveWith('Πλατεία Χωριού')
 

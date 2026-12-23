@@ -102,6 +102,15 @@ describe.each(trees(EditAddressPage, WebsideEditAddressPage))('$tree address edi
       return mockApi.mock.calls.filter(([url]) => url === '/api/user/addresses/5').map(([, options]) => options.body)
     }
 
+    it('put what follows the number on the address line 2, before what was saved there', async () => {
+      const { wrapper } = await mountPage()
+
+      await autofill(wrapper.get('input[name="street"]'), 'Ερμού 12, κουδούνι 4')
+      await flushPromises()
+
+      expect(await save(wrapper)).toEqual([expect.objectContaining({ street: 'Ερμού', streetNumber: '12', addressLine2: 'κουδούνι 4, 3ος όροφος' })])
+    })
+
     it('open as the one line they make, and are saved as they were when left alone', async () => {
       const { wrapper } = await mountPage()
 
