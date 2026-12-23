@@ -1,0 +1,12 @@
+kind: new
+area: catalog
+audience: staff
+feature: null
+requires:
+  - grooveshop-django-api#1274
+el:
+  title: Κατασκευαστής και προειδοποιήσεις στη σελίδα προϊόντος
+  body: Δηλώστε έναν κατασκευαστή και ορίστε τον στη μάρκα ή στο προϊόν. Αν είναι το κατάστημά σας, εμφανίζονται τα δικά σας στοιχεία. Οι ευρωπαϊκοί κανόνες το ζητούν για τα περισσότερα είδη, όχι για τρόφιμα, φάρμακα, φυτά, ζώα ή αντίκες.
+en:
+  title: Manufacturer and warnings on the product page
+  body: Add a manufacturer and set it on the brand or on the product. If it is your store, your own business details are shown. European rules ask for this on most goods, but not on food, medicines, plants, animals or antiques.
