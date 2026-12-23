@@ -134,6 +134,14 @@ export const handleAllAuthClientError = (error: unknown): void => {
       log.error({ action: 'allauth:notFound', error: error.data })
     }
     else if (isConflictResponseError(error.data)) {
+      // Nothing is pending: the step this belonged to is over, and allauth
+      // sends no error to show. A form that owns a 409 handles it before
+      // calling this.
+      toast.add({
+        title: t('auth.error.step_ended.title'),
+        description: t('auth.error.step_ended.description'),
+        color: 'warning',
+      })
       log.error({ action: 'allauth:conflict', error: error.data })
     }
     else {

@@ -6,7 +6,7 @@ const localePath = useLocalePath()
 // Links between auth pages keep the destination the shopper came with.
 const { authLink } = useAuthLinks()
 
-const { code, codeString, hasError, schema, onSubmit } = useLoginCodeConfirm({
+const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConfirm({
   welcome: () => ({
     title: t('logged_in'),
     description: t('welcome_back'),
@@ -19,6 +19,8 @@ const { code, codeString, hasError, schema, onSubmit } = useLoginCodeConfirm({
 
 <template>
   <div class="space-y-6">
+    <AuthStepEnded :ended="ended" />
+
     <UAlert
       v-if="hasError"
       color="error"

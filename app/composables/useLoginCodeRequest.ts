@@ -17,6 +17,7 @@ export function useLoginCodeRequest(options: { sent: () => ToastInput, onRequest
   // Race-free reference for tryAdvanceToPendingFlow (see app/utils/auth.ts).
   const formPath = useRoute().path
 
+  const address = useAuthAddress()
   const loading = ref(false)
   const hasError = ref(false)
 
@@ -29,6 +30,7 @@ export function useLoginCodeRequest(options: { sent: () => ToastInput, onRequest
     try {
       loading.value = true
       hasError.value = false
+      address.value = event.data.email
       await requestLoginCode(event.data)
 
       toast.add(options.sent())

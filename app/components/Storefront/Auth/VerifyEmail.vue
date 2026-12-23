@@ -7,8 +7,9 @@ const { addEmailAddress } = useAllAuthAccount()
 const { t } = useStoreI18n('components/Storefront/Auth/VerifyEmail')
 useHead({ title: () => t('title') })
 const toast = useToast()
+const address = useAuthAddress()
 
-const { code, codeString, hasError, schema, onSubmit } = useVerifyEmail({
+const { code, codeString, hasError, ended, schema, onSubmit } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
   successDescription: () => t('success.description'),
   successIcon: 'i-lucide-circle-check',
@@ -33,6 +34,7 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
   try {
     changeSaving.value = true
     await addEmailAddress({ email: event.data.email })
+    address.value = event.data.email
     toast.add({
       title: t('changed', { email: event.data.email }),
       color: 'success',
@@ -85,6 +87,8 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
           :aria-label="t('key')"
         />
       </UFormField>
+
+      <AuthStepEnded :ended="ended" />
 
       <UAlert
         v-if="hasError"

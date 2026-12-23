@@ -117,6 +117,28 @@ describe.each(trees(LoginForm, WebsideLoginForm))('$tree Account/Login/Form', ({
     })
   })
 
+  // "Start again" on a code page that has ended (`AuthStepEnded`) lands here.
+  it('fills in the address the shopper gave the step that ended', async () => {
+    useAuthAddress().value = 'maria@example.com'
+    try {
+      const wrapper = await mountForm()
+
+      expect(wrapper.find<HTMLInputElement>('input[type="email"]').element.value).toBe('maria@example.com')
+    }
+    finally {
+      useAuthAddress().value = ''
+    }
+  })
+
+  it('remembers the address it was signed in with, for the step it starts', async () => {
+    const wrapper = await mountForm()
+
+    await fillAndSubmit(wrapper, 'typed@example.com')
+
+    expect(useAuthAddress().value).toBe('typed@example.com')
+    useAuthAddress().value = ''
+  })
+
   it('signs in with the credentials typed, stores the session and refreshes the cart', async () => {
     const wrapper = await mountForm()
 

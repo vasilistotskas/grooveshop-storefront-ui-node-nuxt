@@ -6,7 +6,7 @@ const localePath = useLocalePath()
 const { authLink } = useAuthLinks()
 const { isMobileOrTablet } = useDevice()
 
-const { codeString, code, hasError, schema, onSubmit } = useVerifyEmail({
+const { codeString, code, hasError, ended, schema, onSubmit } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
   successDescription: () => t('success.description'),
   successIcon: 'i-heroicons-check-circle',
@@ -83,6 +83,8 @@ const items = computed(() => [
               {{ t('description') }}
             </p>
           </div>
+
+          <AuthStepEnded :ended="ended" />
 
           <UAlert
             v-if="hasError"

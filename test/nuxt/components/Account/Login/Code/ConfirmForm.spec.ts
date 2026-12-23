@@ -34,6 +34,14 @@ const MFA_PENDING = asProxiedError(makePendingFlowResponse('mfa_authenticate', {
 /** `login_by_code` still pending: allauth wants the same step again. */
 const SAME_STEP = asProxiedError(makePendingFlowResponse('login_by_code'))
 
+/** allauth's 409: nothing is pending any more, so there is no sign-in to confirm. */
+const NOTHING_PENDING = asProxiedError({ status: 409 })
+
+const ENDED = {
+  el: { title: 'Αυτή η διαδικασία σύνδεσης έληξε', action: 'Ξεκίνα ξανά' },
+  en: { title: 'This sign-in has ended', action: 'Start again' },
+}
+
 const INCORRECT_CODE = asProxiedError(makeBadResponse({ code: 'incorrect_code', param: 'code', message: 'Incorrect code.' }))
 
 /** The component's own `<i18n>` copy (el) — the strings this form owns. */
@@ -51,7 +59,7 @@ const TOTP_PAGE = () => useLocalePath()('account-2fa-authenticate-totp')
 
 beforeEach(() => {
   // A store with customer accounts: every page under /account names its gate (`customer-accounts-enabled`).
-  setTenant()
+  setTenant({ availableLocales: ['el', 'en'] })
   confirmLoginCode.mockResolvedValue({ status: 200 })
 })
 
@@ -135,6 +143,27 @@ describe.each(trees(LoginCodeConfirmForm, WebsideLoginCodeConfirmForm))('$tree A
     const alert = wrapper.findComponent({ name: 'UAlert' })
     await alert.find('button').trigger('click')
     expect(wrapper.text()).not.toContain(COPY.errorTitle)
+  })
+
+  it.each(['el', 'en'] as const)('says the sign-in has ended and links to start again (%s)', async (language) => {
+    const { setLocale } = useNuxtApp().$i18n
+    await setLocale(language)
+    try {
+      confirmLoginCode.mockRejectedValue(NOTHING_PENDING)
+      const wrapper = await mountForm()
+
+      await typeCode(wrapper, '482913')
+
+      // The message is in a live region that was there before it spoke.
+      expect(wrapper.findAll('[role="status"]').map(region => region.text()).join(' ')).toContain(ENDED[language].title)
+      expect(wrapper.text()).not.toContain(COPY.errorTitle)
+      const startAgain = wrapper.findAll('a').find(a => a.text() === ENDED[language].action)!
+      expect(startAgain.attributes('href')).toBe(useLocalePath()('account-login'))
+      expect(toastAdd).not.toHaveBeenCalled()
+    }
+    finally {
+      await setLocale('el')
+    }
   })
 
   it('reports a failure when allauth asks for this same step again', async () => {

@@ -14,6 +14,7 @@ export function useProviderSignup(options: { success: () => ToastInput, onSigned
   const { providerSignup } = useAllAuthAuthentication()
   const toast = useToast()
 
+  const address = useAuthAddress()
   const loading = ref(false)
   const acceptedTerms = ref(false)
   const { marketingOptOut } = useMarketingOptOut()
@@ -25,6 +26,7 @@ export function useProviderSignup(options: { success: () => ToastInput, onSigned
     if (!acceptedTerms.value) return
     try {
       loading.value = true
+      address.value = values.email
       await providerSignup({ ...values, marketing_opt_out: marketingOptOut.value })
       toast.add(options.success())
       options.onSignedUp()

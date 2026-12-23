@@ -215,6 +215,16 @@ describe('auth plugin', () => {
       expect(navigatedTo().path).toBe('/account')
     })
 
+    it('forgets the address the shopper gave a sign-in step', async () => {
+      useAuthAddress().value = 'maria@example.com'
+      await visit('/account/login')
+      const authChange = await install()
+
+      await authChange(SIGNED_IN)
+
+      expect(useAuthAddress().value).toBeFalsy()
+    })
+
     it('goes to the account without a next', async () => {
       const change = await install()
       await visit('/account/login')

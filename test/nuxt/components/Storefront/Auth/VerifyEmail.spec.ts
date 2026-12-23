@@ -49,8 +49,13 @@ const COPY = {
   resendNow: 'Στείλε τον ξανά',
 }
 
+const ENDED = {
+  el: { title: 'Αυτή η διαδικασία σύνδεσης έληξε', action: 'Ξεκίνα ξανά' },
+  en: { title: 'This sign-in has ended', action: 'Start again' },
+}
+
 beforeEach(() => {
-  setTenant({ codeResendCooldownSeconds: undefined })
+  setTenant({ codeResendCooldownSeconds: undefined, availableLocales: ['el', 'en'] })
   emailVerify.mockResolvedValue({ status: 200 })
   addEmailAddress.mockResolvedValue({ status: 200, data: [] })
 })
@@ -133,6 +138,28 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     expect(push).not.toHaveBeenCalled()
   })
 
+  it.each(['el', 'en'] as const)('says the sign-in has ended and links to start again (%s)', async (language) => {
+    const { setLocale } = useNuxtApp().$i18n
+    await setLocale(language)
+    try {
+      // allauth's 409: no verification is pending any more.
+      emailVerify.mockRejectedValue(asProxiedError({ status: 409 as const }))
+      const wrapper = await mountSuspended(C, { route: useLocalePath()('account-verify-email') })
+
+      await typeCode(wrapper, '482913')
+
+      // The message is in a live region that was there before it spoke.
+      expect(wrapper.findAll('[role="status"]').map(region => region.text()).join(' ')).toContain(ENDED[language].title)
+      expect(wrapper.text()).not.toContain(COPY[tree].invalidCode)
+      const startAgain = wrapper.findAll('a').find(a => a.text() === ENDED[language].action)!
+      expect(startAgain.attributes('href')).toBe(useLocalePath()('account-login'))
+      expect(toastAdd).not.toHaveBeenCalled()
+    }
+    finally {
+      await setLocale('el')
+    }
+  })
+
   describe.runIf(tree === 'default')('the in-place resend and the wrong-email form', () => {
     it('sends the code again in place, through the verification resend', async () => {
       const wrapper = await mountPage()
@@ -151,6 +178,16 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
       await openChangeForm(wrapper)
 
       expect(wrapper.find('input[type="email"]').exists()).toBe(true)
+    })
+
+    it('remembers the corrected address, to start again with if the step ends', async () => {
+      const wrapper = await mountPage()
+      await openChangeForm(wrapper)
+
+      await submitNewEmail(wrapper, 'right@example.com')
+
+      expect(useAuthAddress().value).toBe('right@example.com')
+      useAuthAddress().value = ''
     })
 
     it('points the verification at the corrected address, clears the digits and closes the form', async () => {

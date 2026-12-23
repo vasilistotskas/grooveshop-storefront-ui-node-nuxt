@@ -207,6 +207,8 @@ export default defineNuxtPlugin({
 
     async function handleLoggedIn() {
       try {
+        // Kept only for starting a sign-in again, which is now done.
+        clearNuxtState(AUTH_ADDRESS_STATE)
         const router = useRouter()
         // `returnPath` drops a destination off the store and one that is
         // an auth page itself (no return to the sign-in form).
