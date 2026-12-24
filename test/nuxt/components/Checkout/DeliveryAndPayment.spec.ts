@@ -1,0 +1,90 @@
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import DeliveryAndPayment from '~/components/Checkout/DeliveryAndPayment.vue'
+import { failWith } from '~~/test/helpers/api'
+import { makePayWay } from '~~/test/fixtures/payWay'
+import { makeRegion, makeShippingPolicyRow } from '~~/test/fixtures/shippingPolicy'
+import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+
+const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+mockNuxtImport('$api', () => api)
+mockNuxtImport('$fetch', () => api)
+
+/** The no-break space between a weight and its unit. */
+const NBSP = String.fromCharCode(160)
+const attica = makeRegion()
+const inAttica = { regionCodes: [attica.alpha], regions: [attica] }
+const PAY_WAYS = [makePayWay({ key: 'CREDIT_CARD' }), makePayWay({ key: 'PAY_ON_DELIVERY' })]
+const PAID = 'Τρόποι πληρωμής: Πληρωμή με Κάρτα, Αντικαταβολή.'
+
+/** The lines the page says, with the store's shipping policy answering `policy`. */
+async function lines(policy: ShippingPolicyRow[] | ReturnType<typeof failWith>) {
+  api.routes({
+    '/api/pay-way': () => ({ results: PAY_WAYS }),
+    '/api/shipping/policy': typeof policy === 'function' ? policy : () => policy,
+  })
+  const wrapper = await mountSuspended(DeliveryAndPayment, { route: false })
+  await flushPromises()
+  return wrapper.findAll('p').map(line => line.text())
+}
+
+describe('Checkout/DeliveryAndPayment', () => {
+  beforeEach(() => {
+    setTenant({ availableLocales: ['el', 'en'] })
+    setTenantFeatures({ cart: true, giftCards: false })
+    clearNuxtData(['shipping-policy', 'footer-pay-ways'])
+  })
+
+  it.each<[string, ShippingPolicyRow[], string]>([
+    ['one country without a limit', [makeShippingPolicyRow()], 'Χώρες παράδοσης: Ελλάδα.'],
+    [
+      'two countries, one served at pickup points up to a weight',
+      [makeShippingPolicyRow(), makeShippingPolicyRow({ countryCode: 'CY', kind: 'pickup_point', maxWeightGrams: 4000 })],
+      `Χώρες παράδοσης: Ελλάδα και Κύπρος. Κύπρος: μόνο σε σημείο παραλαβής, έως 4${NBSP}kg.`,
+    ],
+    [
+      'home delivery in some regions only',
+      [makeShippingPolicyRow(inAttica)],
+      'Χώρες παράδοσης: Ελλάδα. Ελλάδα: μόνο σε Αττική.',
+    ],
+    [
+      'some regions at home and pickup points elsewhere',
+      [makeShippingPolicyRow(inAttica), makeShippingPolicyRow({ kind: 'pickup_point' })],
+      'Χώρες παράδοσης: Ελλάδα. Ελλάδα: παράδοση στη διεύθυνση μόνο σε Αττική, αλλού σε σημείο παραλαβής.',
+    ],
+  ])('says %s, and how it takes payment', async (_case, policy, delivery) => {
+    expect(await lines(policy)).toEqual([delivery, PAID])
+  })
+
+  it('says it in English on the English page', async () => {
+    const { locale } = useNuxtApp().$i18n
+    locale.value = 'en'
+    onTestFinished(() => {
+      locale.value = 'el'
+    })
+    const policy = [makeShippingPolicyRow(), makeShippingPolicyRow({ countryCode: 'CY', kind: 'pickup_point', maxWeightGrams: 500 })]
+
+    expect((await lines(policy))[0]).toBe(`We deliver to: Greece and Cyprus. Cyprus: pickup points only, up to 0.5${NBSP}kg.`)
+  })
+
+  it('names the gift card of a store that sells them', async () => {
+    setTenantFeatures({ giftCards: true })
+
+    expect((await lines([makeShippingPolicyRow()]))[1]).toBe('Τρόποι πληρωμής: Πληρωμή με Κάρτα, Αντικαταβολή, Δωροκάρτα.')
+  })
+
+  it('still says how it takes payment when the shipping policy cannot be read', async () => {
+    expect(await lines(failWith(502))).toEqual(['Οι επιλογές παράδοσης εμφανίζονται στο επόμενο βήμα.', PAID])
+  })
+
+  it('says nothing about delivery for a store that ships nowhere yet', async () => {
+    expect(await lines([])).toEqual([PAID])
+  })
+
+  it('says nothing on a store that takes no orders', async () => {
+    setTenantFeatures({ cart: false })
+
+    expect(await lines([makeShippingPolicyRow()])).toEqual([])
+  })
+})

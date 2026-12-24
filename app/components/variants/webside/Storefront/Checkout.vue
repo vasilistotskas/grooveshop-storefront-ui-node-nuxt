@@ -276,6 +276,13 @@ useSeoMeta({
           @update:model-value="onStepSelect"
         />
 
+        <!-- Every order passes the first step: the store's delivery limits
+             and pay ways are stated above its form. -->
+        <CheckoutDeliveryAndPayment
+          v-if="currentStep === 0 && !awaitsOnlinePayment"
+          class="mb-6"
+        />
+
         <NuxtErrorBoundary @error="onBoundaryError">
           <!-- Online Payment View (Stripe or Viva Wallet) -->
           <WebsideCheckoutOnlinePaymentView
