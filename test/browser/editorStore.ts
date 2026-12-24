@@ -86,12 +86,12 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
   const page = editedPage(design)
   const answers: Record<string, () => unknown> = {
     'POST /builder/staff-session': () => ({ token: 'staff-token', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), staff: { id: 7, name: 'Μαρία', role: 'admin' } }),
-    'GET /builder/documents': () => [row(page)],
+    'GET /builder/documents': () => listed([row(page)]),
     [`GET /builder/documents/${KEY}`]: () => detail(page),
     'GET /builder/published/contact': () => release(page.published),
     'POST /builder/presence': () => ({ documents: {} }),
     'GET /whats-new/summary': () => ({ unread: 0, url: 'https://admin.example.com/whats-new/' }),
-    'GET /builder/assistant': () => ({ available: false, settingsUrl: null, budget: null }),
+    'GET /builder/assistant': () => ({ available: false, settingsUrl: null, budget: { exhausted: false, resetsAt: WHEN } }),
     'GET /builder/schedules': () => listed([]),
     'POST /builder/publish/check': () => ({ ok: true, changed: [KEY], problems: [] }),
   }
