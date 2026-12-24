@@ -1,6 +1,6 @@
-import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
+import { readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
-export default defineEventHandler(async (event) => {
+export default defineAllAuthHandler(async (event) => {
   const config = useRuntimeConfig()
   try {
     const validatedBody = await readValidatedBody(event, zPostAllauthAppV1AuthProviderTokenBody)

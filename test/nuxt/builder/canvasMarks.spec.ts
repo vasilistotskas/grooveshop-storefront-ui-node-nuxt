@@ -1,12 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import el from '~/builder/labels/el.json'
 import Renderer from '~/components/PageSection/Renderer.vue'
-import { builderPresetNode } from '~/utils/builderLibrary'
 import { sectionProps } from '~~/shared/builder/props'
-import { BUILDER_DEFAULT_PRESET } from '~~/shared/constants/builderEditor'
 import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
 import { makeResolvedAsset } from '~~/test/fixtures/media'
+import { filledSection, nodeType } from '~~/test/helpers/filledNode'
 import { setTenant } from '~~/test/helpers/tenant'
 
 const { surface } = vi.hoisted(() => ({ surface: vi.fn<() => BuilderSurface | null>(() => 'canvas') }))
@@ -39,42 +38,6 @@ const FILL: Record<string, Record<string, unknown>> = {
   testimonial: { name: 'Μαρία', text: 'Υπέροχη εξυπηρέτηση' },
 }
 
-let counter = 0
-const newId = () => `n${++counter}`
-
-/** How many children of each type a block allows are added to it when its preset made none: a list is drawn from more than one. */
-const LIST_CHILDREN = 2
-
-const typeOf = (node: BuilderNode) => node.type.split('@')[0]!
-
-/**
- * A node as the library inserts it, filled in as a merchant would: each block
- * given what it needs to show anything, and each list the block allows given
- * children.
- */
-function populate(node: BuilderNode): BuilderNode {
-  const type = typeOf(node)
-  const blocks: Record<string, BuilderNode> = {}
-  const blockOrder: string[] = []
-  for (const childId of node.blockOrder ?? []) {
-    blocks[childId] = populate(node.blocks![childId]!)
-    blockOrder.push(childId)
-  }
-  for (const allowed of builderEditorBlocks.get(type)!.children.allowed) {
-    if (blockOrder.some(childId => typeOf(blocks[childId]!) === allowed)) continue
-    for (let added = 0; added < LIST_CHILDREN; added++) {
-      const childId = newId()
-      blocks[childId] = populate(builderPresetNode(builderEditorBlocks.get(allowed)!, BUILDER_DEFAULT_PRESET, builderEditorBlocks, presetText, childId, newId))
-      blockOrder.push(childId)
-    }
-  }
-  return {
-    ...node,
-    settings: { ...node.settings, ...FILL[type] },
-    ...(blockOrder.length > 0 && { blocks, blockOrder }),
-  }
-}
-
 /**
  * The blocks a design does not draw at all, so their nodes have nothing to be
  * marked on. Each is a decision of the design (`<design>:<section>`), not a
@@ -88,7 +51,7 @@ const NOT_DRAWN: Record<string, readonly string[]> = {
 /** Every id of a node and of all it holds, when its type is one of `types`: the nodes left out of the check. */
 function idsOf(node: BuilderNode, id: string, types: readonly string[]): string[] {
   const all = (inner: BuilderNode, innerId: string): string[] => [innerId, ...(inner.blockOrder ?? []).flatMap(childId => all(inner.blocks![childId]!, childId))]
-  return types.includes(typeOf(node)) ? all(node, id) : (node.blockOrder ?? []).flatMap(childId => idsOf(node.blocks![childId]!, childId, types))
+  return types.includes(nodeType(node)) ? all(node, id) : (node.blockOrder ?? []).flatMap(childId => idsOf(node.blocks![childId]!, childId, types))
 }
 
 /** Every node id `sectionProps` handed down in `props`, at any depth. */
@@ -108,16 +71,12 @@ const fedByQueries = (block: BlockDefinition) => block.type === 'loyalty_hero' |
 const sections = [...builderEditorBlocks.values()].filter(block => block.kinds.includes('section') && !block.deprecated && !fedByQueries(block))
 
 describe('the canvas marks every node a section draws', () => {
-  beforeEach(() => {
-    counter = 0
-  })
-
   describe.each(DESIGNS)('%s', (design) => {
     const drawn = sections.filter(block => resolveSectionComponent(block.type, schemaOf(design)) !== undefined)
 
     it.each(drawn.map(block => [block.type, block] as const))('%s', async (type, block) => {
       setTenant({ schemaName: schemaOf(design) })
-      const node = populate(builderPresetNode(block, BUILDER_DEFAULT_PRESET, builderEditorBlocks, presetText, 'sec', newId))
+      const node = filledSection(block, 'sec', { blocks: builderEditorBlocks, presetText, settings: ({ type }) => FILL[type] ?? {} })
       const props = sectionProps(node, 'sec', builderEditorBlocks)
 
       const wrapper = await mountSuspended(Renderer, { route: false, props: { section: { id: 'sec', componentType: type, props, embeddedVideos: [] } } })

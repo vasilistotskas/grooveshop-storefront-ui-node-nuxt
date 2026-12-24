@@ -13,3 +13,6 @@
 *.pdf binary
 *.zip binary
 *.pbf binary
+# The EU notice of the legal guarantee, kept byte for byte as the Commission
+# publishes it (CRLF line endings included).
+app/assets/legal-guarantee/*.svg binary

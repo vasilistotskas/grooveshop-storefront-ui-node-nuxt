@@ -18,6 +18,7 @@ source of truth; each helper documents itself in its own JSDoc.
 | `unit` | `test/unit/**/*.spec.ts` | `node` | Pure logic: `app/utils`, `shared/**`, the whole Nitro server, source rules, fixture contracts |
 | `nuxt` | `test/nuxt/**/*.spec.ts` | `nuxt` (happy-dom) | Code that needs the Nuxt runtime: components, composables, stores, middleware, plugins, pages |
 | `e2e` | `test/e2e/**/*.spec.ts` | `node` | A real Nitro dev server driven over HTTP |
+| `browser` | `test/browser/**/*.spec.ts` | `node` | The production build in a headless Chromium: what only the real chunks, stylesheets and layout show |
 
 - Only `*.spec.ts` runs. A file named anything else under `test/` is a helper
   or a suite module (`test/e2e/pageRenders.ts` is imported by
@@ -39,6 +40,15 @@ source of truth; each helper documents itself in its own JSDoc.
 - `e2e` is serial (`fileParallelism: false`): Nuxt allows one dev server per
   project directory, so every e2e suite shares the single boot in
   `storefront.spec.ts`. Add a suite by adding a module there.
+- **`browser` tests what is in `.output`**: run `pnpm build` after a change
+  to the app, or it tests the last build. A spec starts the server and the
+  browser with `startStorefront()` (`test/browser/storefront.ts`), against the
+  fake Django of `test/browser/store.ts`: one store per design, at
+  `<design>.localhost`, every feature on, and a page per builder section
+  (`sectionPath`). What it lacks or answers wrongly fails the run (`faults`: a
+  read without an answer, an error of the server's log, a 4xx or 5xx in the
+  browser, a script error): put it right in `ANSWERS`. The browser reaches this machine only. Never use
+  `page.route` where a real answer will do: it turns the browser's cache off.
 - **Where a spec goes** — the path mirrors the source:
   `app/utils/str.ts` → `test/unit/app/utils/str.spec.ts`,
   `shared/utils/csp.ts` → `test/unit/shared/utils/csp.spec.ts`,
@@ -224,6 +234,28 @@ webside row. `test/nuxt/variants/webside/design-render.spec.ts` pins the
 design's markup; its snapshots change only when webside's design is meant to
 change.
 
+## The accessibility check
+
+`test/browser/accessibility.spec.ts` runs axe (WCAG 2.2 A and AA) over every
+section of each design's catalogue, filled from its preset
+(`test/helpers/filledNode.ts`), and over the header, the phone menu and the
+footer, light and dark, desktop and phone.
+
+- A new block is covered without a change here. It fails when it draws nothing:
+  give it what it needs to show in `FILL` (`store.ts`), as a merchant would.
+- A finding is fixed, not listed. `knownFindings.ts` holds what was there
+  already, each entry with its issue; an entry that no longer occurs fails, so
+  the fix deletes it.
+- axe leaves the contrast of a text undecided over a gradient, a picture or
+  another element, and that passes (8 of the 9 texts of the default design's
+  `hero_banner`). The snapshot pins how many each section has, so a change that
+  takes a text out of the check shows: `pnpm test:browser -u`, and look at the
+  text itself before you accept the number.
+- Each section is drawn once, with its default preset: its other looks, layouts
+  and surfaces are not checked. The colours a store picks are the theme's
+  contrast rules' (`shared/builder/documentRoots.ts`); the check draws each
+  design's defaults.
+
 ## Source rules
 
 `test/unit/source-rules/` holds invariants that are properties of the source
@@ -241,6 +273,9 @@ least N of them, so it cannot go blind silently.
 - CI's run: `pnpm test:ci` (unit + nuxt with coverage), split over runners
   with `--shard` and put together with `--merge-reports`
   (`.claude/rules/ci-and-release.md`); e2e: `pnpm test:e2e`
+- The browser project: `pnpm build && pnpm test:browser`, after
+  `pnpm exec playwright-core install --only-shell chromium` once per
+  Playwright version
 - Coverage floors (`coverage.thresholds` in vitest.config.mts) are measured
   on that whole unit + nuxt run, so a subset run with `--coverage` reports
   them as failed by design. Raise a floor when coverage rises; never lower
@@ -250,7 +285,7 @@ least N of them, so it cannot go blind silently.
   `vitest/expect-expect` sees the test assert.
 - Types: `pnpm typecheck` checks every spec, each in the Nuxt type context
   of the code it tests (the root tsconfig references all four):
-  `test/nuxt`, `test/e2e` and `test/unit/{app,shared,openapi,fixtures,
+  `test/nuxt`, `test/e2e`, `test/browser` and `test/unit/{app,shared,openapi,fixtures,
   source-rules,scripts,modules}` in the app context (`typescript.appTsConfig` in
   `nuxt.config.ts`); `test/unit/server` and `test/helpers/nitro` in the
   server context (`typescript.serverTsConfig`). A new spec directory goes
