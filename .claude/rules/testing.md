@@ -260,8 +260,9 @@ footer, light and dark, desktop and phone.
 
 `test/browser/failingSection.spec.ts` makes a section throw, on the server in
 setup, after an await and while it draws, and in the browser as it hydrates:
-the rest of the page stays, and what the server drew without it reaches no
-cache. The server loads the faulty section in place of the build's
+the rest of the page stays, and what the server drew without it is logged and
+reaches no cache. A click on it that fails, or a script of it that cannot be
+downloaded, leaves the section where it is. The server loads the faulty section in place of the build's
 (`startStorefront({ preload })`, `faultySection.mjs`), so the app holds no code
 for the test.
 

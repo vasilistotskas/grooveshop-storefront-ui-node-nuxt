@@ -37,15 +37,19 @@ if (onCanvas) provideBuilderMark()
 const event = useRequestEvent()
 function onSectionFailed(error: unknown) {
   if (!event) return
-  log.error({
-    tag: 'builder',
-    message: 'section failed, the page is drawn without it',
+  // The request's wide event: one error line carrying the store.
+  event.context.log?.error(error instanceof Error ? error : String(error), {
+    action: 'builder:section_failed',
     section: props.section.id,
     type: props.section.componentType,
-    error,
   })
   markDegradedRender(event)
 }
+
+// The editor's preview keeps a section that failed in its place, to be clicked
+// and put right, and draws it again on the next change of it.
+const boundary = useTemplateRef<{ clearBoundaryError: () => void }>('boundary')
+watch(() => props.section, () => boundary.value?.clearBoundaryError())
 
 // section.props is already validated and unknown keys STRIPPED by the
 // builder page route (`server/api/builder/pages/[pageKey].get.ts`, through
@@ -64,22 +68,35 @@ function onSectionFailed(error: unknown) {
        a comment node instead, which is what the pre-builder pages did.
        The wrapper carried no classes and nothing styles it. The canvas
        wrapper below is `display: contents` and exists only there. -->
-  <NuxtErrorBoundary
-    v-if="component"
-    @error="onSectionFailed"
+  <div
+    v-if="component && onCanvas"
+    v-bind="canvasMark"
+    class="contents"
   >
-    <div
-      v-if="onCanvas"
-      v-bind="canvasMark"
-      class="contents"
+    <NuxtErrorBoundary
+      ref="boundary"
+      @error="onSectionFailed"
     >
       <PageSectionBody
         :component="component"
         :section="section"
       />
-    </div>
+      <template #error>
+        <UAlert
+          color="warning"
+          variant="subtle"
+          icon="i-lucide-triangle-alert"
+          :title="$t('builder_canvas.section_failed.title')"
+          :description="$t('builder_canvas.section_failed.description')"
+        />
+      </template>
+    </NuxtErrorBoundary>
+  </div>
+  <NuxtErrorBoundary
+    v-else-if="component"
+    @error="onSectionFailed"
+  >
     <PageSectionBody
-      v-else
       :component="component"
       :section="section"
     />
