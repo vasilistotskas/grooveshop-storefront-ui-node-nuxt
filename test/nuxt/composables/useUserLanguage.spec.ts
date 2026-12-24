@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { setTenant } from '~~/test/helpers/tenant'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 /**
@@ -98,8 +99,35 @@ describe('useUserLanguage', () => {
     })
   })
 
+  describe('savedLanguageFor', () => {
+    beforeEach(() => {
+      setTenant({ availableLocales: ['el', 'en'] })
+    })
+
+    it('answers the saved language for an address that names none', () => {
+      signIn('en')
+
+      expect(useUserLanguage().savedLanguageFor('/account/settings')).toBe('en')
+    })
+
+    // A link opened in a language on purpose stays in it.
+    it.each(['el', 'en'])('leaves an address with a language prefix as it is, saved %s', (saved) => {
+      signIn(saved)
+
+      expect(useUserLanguage().savedLanguageFor('/en/account/settings')).toBeNull()
+    })
+
+    it('leaves the address as it is where the store does not serve the saved language', () => {
+      setTenant({ availableLocales: ['el'] })
+      signIn('en')
+
+      expect(useUserLanguage().savedLanguageFor('/account/settings')).toBeNull()
+    })
+  })
+
   describe('syncFromUser', () => {
     it('switches the UI to the language stored on the account', async () => {
+      setTenant({ availableLocales: ['el', 'en'] })
       signIn('en')
 
       await useUserLanguage().syncFromUser()

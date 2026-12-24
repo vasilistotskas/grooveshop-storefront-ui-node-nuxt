@@ -103,7 +103,9 @@ describe('setup plugin', () => {
           expect(stores[action], action).toHaveBeenCalledTimes(1)
         }
       })
-      expect(syncFromUser).toHaveBeenCalledTimes(1)
+      // The server redirected already (`saved-language.global.ts`): switching
+      // here, before hydration, would redraw the page it sent.
+      expect(syncFromUser).not.toHaveBeenCalled()
     })
 
     it('loads the config and session before the account and cart', async () => {
