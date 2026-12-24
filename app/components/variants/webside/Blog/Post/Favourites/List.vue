@@ -92,6 +92,11 @@ const { t, locale } = useStoreI18n('components/variants/webside/Blog/Post/Favour
           >
             {{ contentShorten(extractTranslated(favourite, 'title', locale), 0, 20) }}
           </Anchor>
+          <BlogLevel
+            v-if="favourite.level"
+            :level="favourite.level"
+            class="text-sm text-muted"
+          />
         </UCard>
       </template>
     </ul>

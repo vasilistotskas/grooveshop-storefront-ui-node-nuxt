@@ -224,7 +224,7 @@ Rules:
 
 Components in `app/components/` organized by domain:
 - **Account** — Login/Signup forms, 2FA flows (TOTP, WebAuthn, recovery codes), email/password/sessions/providers management, settings, auth navigation; the account pages' PageHeader and the favourites tabs. The signed-in frame is `Chrome/AccountShell.vue` (band + sidebar, mounted by `default.vue` on account routes), its navigation `useAccountNavigation` (the webside tree keeps `useAccountMenus`), its figures one BFF request (`server/api/user/account/summary.get.ts`)
-- **Blog** — Post lists/carousels, comments (with likes), categories, tags, content renderer
+- **Blog** — Post lists/carousels, comments (with likes), categories, tags, content renderer; `Level` (how hard a post is, in words, on the post and its cards) and, for a post of a series with more than one part to read, `SeriesPlace` (above the text) and `SeriesNext` (the card after it): one component each for every design, fed by `useBlogPostPage`'s `blogPostSeries`
 - **Cart** — Cart button (with item count), item cards
 - **Checkout** — Items list
 - **Cookie** — The consent preferences (`Preferences.vue`: a bottom sheet on a phone, a modal from `sm`); the banner itself is `Chrome/CookieConsent.vue`, one for every design

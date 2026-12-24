@@ -1,0 +1,13 @@
+kind: new
+area: content
+audience: staff
+feature: blog
+guide: /admin/content/blog/posts
+requires:
+  - grooveshop-django-api#1319
+el:
+  title: Άρθρα Blog σε σειρά, και πόσο δύσκολο είναι το καθένα
+  body: 'Στην καρτέλα «Δημοσίευση» ενός άρθρου διαλέγετε Σειρά και Επίπεδο. Ο αναγνώστης βλέπει ποιο μέρος διαβάζει, πάει στο προηγούμενο και στο επόμενο, και βλέπει το επίπεδο στο άρθρο και στις κάρτες του. Οι σειρές φτιάχνονται στο «Περιεχόμενο → Blog → Σειρές Blog».'
+en:
+  title: Blog posts in a series, and how hard each one is
+  body: 'On a post''s Publishing tab, choose its Series and its Level. Readers see which part they are reading, go to the previous and the next one, and see the level on the post and its cards. Make a series under Content, then Blog, then Blog Series.'

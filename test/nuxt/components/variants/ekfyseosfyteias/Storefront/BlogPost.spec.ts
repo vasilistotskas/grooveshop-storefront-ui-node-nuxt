@@ -70,6 +70,8 @@ const POST = {
   mainImagePath: 'https://assets.example.test/post-7.jpg',
   videos: [],
   embeddedVideos: [],
+  level: null,
+  series: null,
 }
 
 const RELATED = makeBlogPost({

@@ -27,6 +27,7 @@ const {
   blogPostSubtitle,
   blogPostBody,
   blogPostLanguage,
+  blogPostSeries,
   relatedPosts,
   relatedPostsStatus,
 } = await useBlogPostPage({ postId: props.postId, articleMaxWidth: WEBSIDE_ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
@@ -180,7 +181,7 @@ onReactivated(async () => {
             ref="articleTitle"
             :tabindex="readingAids ? -1 : undefined"
             class="
-              text-3xl font-bold tracking-tight text-primary-950
+              text-3xl font-bold tracking-tight wrap-anywhere text-primary-950
               md:text-4xl
               dark:text-primary-50
             "
@@ -219,6 +220,14 @@ onReactivated(async () => {
               class="font-medium"
             >{{ blogAuthorFullName }}</span>
           </div>
+
+          <UBadge
+            v-if="blogPost.level"
+            color="neutral"
+            variant="soft"
+          >
+            <BlogLevel :level="blogPost.level" />
+          </UBadge>
 
           <div
             class="
@@ -352,6 +361,15 @@ onReactivated(async () => {
             </div>
           </div>
 
+          <BlogSeriesPlace
+            v-if="blogPostSeries"
+            :series="blogPostSeries"
+            class="
+              text-primary-950
+              dark:text-primary-50
+            "
+          />
+
           <LazyBlogListen
             v-if="listen"
             :title="articleTitle"
@@ -414,6 +432,16 @@ onReactivated(async () => {
               :title="articleTitle"
             />
           </div>
+
+          <BlogSeriesNext
+            v-if="blogPostSeries?.next"
+            :series="blogPostSeries"
+            :next="blogPostSeries.next"
+            class="
+              w-full rounded-lg bg-primary-100 text-primary-950
+              dark:bg-primary-900 dark:text-primary-50
+            "
+          />
         </div>
       </article>
 

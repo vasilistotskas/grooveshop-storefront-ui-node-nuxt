@@ -139,6 +139,17 @@ const likeClicked = (event: { blogPostId: number, liked: boolean, likesCount: nu
           </span>
         </h2>
       </Anchor>
+      <!-- A tab in the picture's corner, 20px tall: a title of five lines
+           starts 24px down on a 320px phone's picture. Outside the link,
+           whose name is the title alone; a press on it falls through. -->
+      <BlogLevel
+        v-if="post.level"
+        :level="post.level"
+        class="
+          pointer-events-none absolute top-0 left-0 rounded-tl-lg rounded-br-lg
+          bg-primary-50 px-2.5 text-xs/5 font-medium text-primary-950
+        "
+      />
       <!-- Each count sits beside its icon, not under it, so the column is
            three 48px buttons tall whatever the counts: it fits the 16:10
            picture of a 320px phone (180px) with its 16px inset. The icons

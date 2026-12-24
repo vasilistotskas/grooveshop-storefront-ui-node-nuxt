@@ -57,6 +57,7 @@ const cards = computed(() => (posts.value?.results ?? []).map(post => ({
   image: post.mainImagePath,
   category: categoryNames.value.get(post.category),
   publishedAt: post.publishedAt,
+  level: post.level,
 })))
 
 const featured = computed(() => isFirstPage.value ? cards.value[0] : undefined)
@@ -199,11 +200,19 @@ const CHIP_OFF = `
               year="numeric"
               class="text-sm font-semibold text-(--fy-accent-text)"
             />
+            <BlogLevel
+              v-if="featured.level"
+              :level="featured.level"
+              class="
+                rounded-full border border-(--fy-text-muted) px-3 py-1
+                text-[13px] font-semibold text-(--fy-text)
+              "
+            />
           </p>
           <h2
             class="
               font-display text-[clamp(32px,3.4vw,50px)] leading-[1.04]
-              font-extrabold text-balance
+              font-extrabold text-balance wrap-anywhere
             "
           >
             {{ featured.title }}
@@ -283,8 +292,20 @@ const CHIP_OFF = `
                   text-(--fy-text)
                 `"
               />
+              <BlogLevel
+                v-if="card.level"
+                :level="card.level"
+                class="
+                  rounded-full border border-(--fy-text-muted) px-[11px]
+                  py-[3px] text-[12.5px] font-semibold text-(--fy-text)
+                "
+              />
             </p>
-            <h3 class="font-display text-[23px] leading-[1.15] font-bold">
+            <h3
+              class="
+                font-display text-[23px] leading-[1.15] font-bold wrap-anywhere
+              "
+            >
               {{ card.title }}
             </h3>
             <p
