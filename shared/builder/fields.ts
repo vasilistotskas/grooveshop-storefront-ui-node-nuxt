@@ -144,6 +144,10 @@ export const builderField = {
   mutedSurface: () => z.enum(['default']),
   /** The ground of a band whose component draws it dark (ink) when it is left out: either page ground is the choice. */
   inkSurface: () => z.enum(['default', 'muted']),
+  /** The ground of a band whose component draws it dark (`ink`) when it is left out: either page ground or the primary tint is the choice (`bandGroundClass`). */
+  inkBandSurface: () => z.enum(['default', 'muted', 'primary']),
+  /** The ground of a band whose component draws it on the primary tint when it is left out: either page ground or ink is the choice. */
+  primaryBandSurface: () => z.enum(['default', 'muted', 'ink']),
   /** Either page ground, for a band that paints none of its own when it is left out. */
   groundSurface: () => z.enum(['default', 'muted']),
   /** The colour scheme a band is held in, light or dark in both of the page's modes (`SECTION_COLOR_SCHEMES`); empty, it follows the page. */

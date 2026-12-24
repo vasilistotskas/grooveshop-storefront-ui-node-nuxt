@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import PartnerStrip from '~/components/PageSection/variants/ekfyseosfyteias/PartnerStrip.vue'
+import PartnerStrip from '~/components/PageSection/PartnerStrip.vue'
 
 /**
  * The ribbon is a list of names with a dot BETWEEN them. The dot is
@@ -14,7 +14,7 @@ const ITEMS = [
   { name: 'Τσάτνεϊ σύκου' },
 ]
 
-describe('ekfyseosfyteias partner_strip', () => {
+describe('partner_strip', () => {
   it('lists the names, with the label naming the band', async () => {
     const wrapper = await mountSuspended(PartnerStrip, {
       route: false,
@@ -46,6 +46,14 @@ describe('ekfyseosfyteias partner_strip', () => {
     })
 
     expect(wrapper.find('section').attributes('title')).toBeUndefined()
+  })
+
+  it('is an ink band unless the section chooses another ground', async () => {
+    const left = await mountSuspended(PartnerStrip, { route: false, props: { items: ITEMS } })
+    const chosen = await mountSuspended(PartnerStrip, { route: false, props: { items: ITEMS, surface: 'default' } })
+
+    expect(left.find('section').classes()).toContain('dark')
+    expect(chosen.find('section').classes()).not.toContain('dark')
   })
 
   it('renders nothing without names', async () => {

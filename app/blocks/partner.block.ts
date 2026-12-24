@@ -6,7 +6,6 @@ export default defineBlock({
   purpose: 'One partner of a partner strip: its name, which links to its site when a link is set. Add one per partner.',
   version: 1,
   kinds: ['block'],
-  designs: ['ekfyseosfyteias'],
   schema: z.object({
     name: builderField.requiredText(60),
     href: builderField.link().optional(),
