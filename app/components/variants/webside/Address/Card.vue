@@ -14,7 +14,7 @@ const emit = defineEmits<{
 
 const { address } = toRefs(props)
 
-const { t } = useStoreI18n('components/variants/webside/Address/Card')
+const { t, locale } = useStoreI18n('components/variants/webside/Address/Card')
 const toast = useToast()
 const { contentShorten } = useText()
 const localePath = useLocalePath()
@@ -61,7 +61,7 @@ const addressDetails = computed(() => {
   if (address.value.country || address.value.region) {
     details.push({
       icon: 'i-heroicons-globe-alt',
-      text: `${address.value.country} ${address.value.region}`,
+      text: [countryDisplayName(address.value.country ?? '', locale.value), address.value.region].filter(Boolean).join(' '),
     })
   }
 
