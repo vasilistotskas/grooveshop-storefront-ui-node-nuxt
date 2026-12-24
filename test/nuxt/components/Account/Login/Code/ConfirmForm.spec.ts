@@ -230,6 +230,20 @@ describe.each(trees(LoginCodeConfirmForm, WebsideLoginCodeConfirmForm))('$tree A
     expect(confirmLoginCode.mock.calls).toEqual([[{ code: '000000' }], [{ code: '000001' }]])
   })
 
+  it('sends nothing once the page is left, when the code on its way is then refused', async () => {
+    const refuse = holdTheFirstCode()
+    const wrapper = await mountForm()
+    await typeCode(wrapper, '000000')
+    await typeCode(wrapper, '000001')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+    wrapper.unmount()
+    await refuse()
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '000000' }]])
+  })
+
   // Every key over a full box is a whole six-digit code.
   it('sends nothing half-typed while the shopper types over a code that is refused', async () => {
     const refuse = holdTheFirstCode()

@@ -9,8 +9,10 @@ const recoveryCode = ref('')
 useKeepTypedBeforeHydration(reactive({ code: recoveryCode }))
 
 // Recovery codes are 8 digits (allauth MFA_RECOVERY_CODE_DIGITS default).
+// The field has no `maxlength`: a pasted code's spaces would push digits off it.
+const typed = computed(() => recoveryCode.value.replace(/\s/g, ''))
 const { submitting, submit: onSubmit } = useCodeEntry({
-  value: () => recoveryCode.value.trim(),
+  value: () => typed.value,
   clear: () => { recoveryCode.value = '' },
   length: 8,
   send: useCodeReauthentication(() => ({
@@ -45,14 +47,13 @@ const { submitting, submit: onSubmit } = useCodeEntry({
             icon="i-lucide-life-buoy"
             autocomplete="one-time-code"
             inputmode="numeric"
-            maxlength="8"
             class="w-full"
           />
         </UFormField>
         <UButton
           :label="t('submit')"
           :loading="submitting"
-          :disabled="recoveryCode.trim().length < 8"
+          :disabled="typed.length !== 8"
           size="lg"
           block
           type="submit"

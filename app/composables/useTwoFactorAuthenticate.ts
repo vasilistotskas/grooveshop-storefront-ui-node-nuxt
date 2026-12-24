@@ -36,8 +36,9 @@ export function useTwoFactorAuthenticate(options: {
 
   const code = ref<string[]>([])
   const recoveryCode = ref('')
+  // A pasted recovery code may bring white space with it.
   const codeString = computed(() =>
-    options.recoveryInOneField && isRecovery.value ? recoveryCode.value.trim() : code.value.join(''),
+    options.recoveryInOneField && isRecovery.value ? recoveryCode.value.replace(/\s/g, '') : code.value.join(''),
   )
 
   // The recovery code's text field and the pin boxes are both named `code`.

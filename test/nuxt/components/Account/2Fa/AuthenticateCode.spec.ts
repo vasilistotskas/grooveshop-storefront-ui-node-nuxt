@@ -106,6 +106,16 @@ describe.each(trees(AuthenticateCode, WebsideAuthenticateCode))('$tree Account/2
     wrapper.unmount()
   })
 
+  // The default takes it in one field, which a `maxlength` would cut off.
+  it.runIf(tree === 'default')('drops the white space of a pasted recovery code', async () => {
+    const wrapper = await mountCode('recovery_codes')
+    expect(wrapper.get('input[autocomplete="one-time-code"]').attributes('maxlength')).toBeUndefined()
+
+    await enterRecoveryCode(wrapper, ' 1234 5678 ')
+
+    expect(twoFaAuthenticate.mock.calls).toEqual([[{ code: '12345678' }]])
+  })
+
   it('puts the cursor back where a refused recovery code is typed', async () => {
     twoFaAuthenticate.mockRejectedValue(WRONG_CODE)
     const wrapper = await mountSuspended(C, { props: { authenticatorType: 'recovery_codes' }, route: '/account/2fa/authenticate/recovery-codes', attachTo: document.body })

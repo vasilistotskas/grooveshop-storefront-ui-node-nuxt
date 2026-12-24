@@ -53,22 +53,26 @@ describe.each(trees(ReauthenticateRecoveryCodes, WebsideReauthenticateRecoveryCo
     expect(await fillBeforeHydration(C, values)).toEqual(values)
   })
 
-  it('confirms with the code typed, trimmed', async () => {
+  // A `maxlength` would cut a pasted code off where its spaces fill it.
+  it('confirms with the code typed, its white space dropped', async () => {
     const wrapper = await mountPage()
+    expect(wrapper.find('input').attributes('maxlength')).toBeUndefined()
 
-    await submit(wrapper, '  12345678 ')
+    await submit(wrapper, '  1234 5678 ')
 
     expect(twoFaReauthenticate).toHaveBeenCalledExactlyOnceWith({ code: '12345678' })
     expect(toastAdd).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ color: 'success' }))
   })
 
-  it('sends nothing for a code shorter than eight digits', async () => {
+  it.each(['1234567', '123456789'])('sends nothing for %s, not eight digits, and says so', async (code) => {
     const wrapper = await mountPage()
 
-    await submit(wrapper, '1234567')
+    await submit(wrapper, code)
 
     expect(twoFaReauthenticate).not.toHaveBeenCalled()
+    // The webside design says it in a toast, the default by its disabled button.
     expect(toastAdd.mock.calls.map(([toast]) => toast.color)).toEqual(tree === 'webside' ? ['error'] : [])
+    expect(wrapper.find('button[type="submit"]').attributes('disabled') !== undefined).toBe(tree === 'default')
   })
 
   it('says what allauth refused and clears the field to type again', async () => {

@@ -12,8 +12,9 @@ const toast = useToast()
 const recoveryCode = ref('')
 useKeepTypedBeforeHydration(reactive({ recoveryCode }))
 
+const typed = computed(() => recoveryCode.value.replace(/\s/g, ''))
 const { submit } = useCodeEntry({
-  value: () => recoveryCode.value.trim(),
+  value: () => typed.value,
   clear: () => { recoveryCode.value = '' },
   length: 8,
   send: useCodeReauthentication(() => ({
@@ -27,7 +28,7 @@ const { submit } = useCodeEntry({
 })
 
 async function onSubmit() {
-  if (recoveryCode.value.trim().length < 8) {
+  if (typed.value.length !== 8) {
     toast.add({
       title: t('error.invalid_code'),
       color: 'error',

@@ -51,7 +51,6 @@ const { isRecovery, codeLength, code, recoveryCode, codeString, schema, showErro
           icon="i-lucide-life-buoy"
           autocomplete="one-time-code"
           inputmode="numeric"
-          :maxlength="codeLength"
           class="w-full"
         />
         <UPinInput

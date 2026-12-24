@@ -47,6 +47,8 @@ export function useCodeEntry(options: {
   const wrong = new Set<string>()
   // Set while a corrected code waits for the typing to rest.
   let settling: ReturnType<typeof setTimeout> | undefined
+  // Set once the page is left: an answer that arrives after it sends nothing.
+  let left = false
 
   function stopSettling(): void {
     clearTimeout(settling)
@@ -88,7 +90,7 @@ export function useCodeEntry(options: {
     finally {
       submitting.value = false
     }
-    if (!wasWrong) return
+    if (!wasWrong || left) return
 
     if (options.mailed) wrong.add(code)
     hasError.value = true
@@ -104,7 +106,10 @@ export function useCodeEntry(options: {
       else if (code.length === toValue(options.length)) submit()
     })
   }
-  onScopeDispose(stopSettling)
+  onScopeDispose(() => {
+    left = true
+    stopSettling()
+  })
 
   return { submitting, hasError, submit }
 }
