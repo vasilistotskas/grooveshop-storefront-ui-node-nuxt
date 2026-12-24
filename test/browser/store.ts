@@ -6,6 +6,10 @@ import { parsePointer } from '../../shared/builder/pointers'
 import type { BlockDefinition, BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { makeAllAuthConfig } from '../fixtures/allauth'
 import { makeBlogCategory, makeBlogPost } from '../fixtures/blog'
+import { makeCart } from '../fixtures/cart'
+import { makeCartQuote } from '../fixtures/checkoutQuote'
+import { makeContentPage } from '../fixtures/contentPage'
+import { makeCountry } from '../fixtures/country'
 import { makeTier } from '../fixtures/loyalty'
 import { makeResolvedAsset } from '../fixtures/media'
 import { makePayWay } from '../fixtures/payWay'
@@ -13,6 +17,7 @@ import { makeProductCard } from '../fixtures/product'
 import { makeCategory } from '../fixtures/productFilters'
 import { makePromotion } from '../fixtures/promotion'
 import { makePublicValues } from '../fixtures/publicValues'
+import { acsHomeDeliveryOption } from '../fixtures/shippingOptions'
 import { makeShippingPolicyRow } from '../fixtures/shippingPolicy'
 import { storeWithFeatures } from '../fixtures/tenantConfig'
 import { sendJson } from '../helpers/e2e'
@@ -134,6 +139,8 @@ const categories = () => ids(4).map(id => makeCategory({ id, mainImagePath: PICT
 
 const HOURS = { opens: '09:00', closes: '21:00' }
 
+const COUNTRY = makeCountry({ hasRegions: false })
+
 /** The menus of the store, one filled section each, and no theme of its own: every design is drawn in its default colours. */
 const RELEASE = { release: 1, locale: 'el', embeddedVideos: [], theme: null }
 const menus = () => Object.fromEntries(['header', 'mobile', 'footer'].map(group =>
@@ -142,6 +149,16 @@ const menus = () => Object.fromEntries(['header', 'mobile', 'footer'].map(group 
 /** What Django answers each read of a visitor's page with, by path. */
 const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/_allauth/app/v1/config': () => makeAllAuthConfig(),
+  '/cart': () => makeCart(),
+  '/cart/coupons': () => [],
+  '/cart/quote': () => makeCartQuote(),
+  '/content-page/privacy': () => makeContentPage({ slug: 'privacy' }),
+  '/content-page/terms': () => makeContentPage({ slug: 'terms' }),
+  // The list without its pages, for a reader that asks for it so.
+  '/country': query => query.get('pagination') === 'false' ? [COUNTRY] : page([COUNTRY]),
+  '/region': () => page([]),
+  '/shipping/cart': () => ({ estimate: null }),
+  '/shipping/options': () => [acsHomeDeliveryOption()],
   '/blog/category': () => page(ids(4).map(id => makeBlogCategory({ id, ...PICTURE, postCount: id }))),
   '/blog/post': () => page(ids(4).map(id => makeBlogPost({ id, ...PICTURE, viewCount: 12, likesCount: 3, commentsCount: 2 }))),
   '/builder/media/resolve': query => ({ results: query.get('ids')!.split(',').map(id => makeResolvedAsset({ id: Number(id) })) }),

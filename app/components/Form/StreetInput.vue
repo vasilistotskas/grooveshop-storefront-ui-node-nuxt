@@ -293,17 +293,19 @@ function putRest(next: MovedRest | null) {
 // appears in. The number's input takes it back, unless the shopper has since
 // done anything else: pressed somewhere, typed, or had the line filled.
 let leftFor: Element | null = null
-// A press moves the focus within its own task.
+// A press moves the focus before it is let go of. A release or a key ends it,
+// not a timer: a busy page runs the input waiting for it first.
 let pressing = false
 useEventListener('mousedown', () => {
   leftFor = null
   pressing = true
-  setTimeout(() => {
-    pressing = false
-  })
+}, { capture: true })
+useEventListener('mouseup', () => {
+  pressing = false
 }, { capture: true })
 useEventListener('keydown', () => {
   leftFor = null
+  pressing = false
 }, { capture: true })
 
 /** Remembers where the focus went when it left the line for a control after it. */
