@@ -44,8 +44,9 @@ source of truth; each helper documents itself in its own JSDoc.
   to the app, or it tests the last build. A spec starts the server and the
   browser with `startStorefront()` (`test/browser/storefront.ts`), against the
   fake Django of `test/browser/store.ts`: one store per design, at
-  `<design>.localhost`, every feature on, and a page per builder section
-  (`sectionPath`). What it lacks or answers wrongly fails the run (`faults`: a
+  `<design>.localhost`, every feature on, a page per builder section
+  (`sectionPath`), and a cart to anyone with a `cart-id` cookie, so the
+  checkout opens (`checkoutStreetNumber.spec.ts`). What it lacks or answers wrongly fails the run (`faults`: a
   read without an answer, an error of the server's log, a 4xx or 5xx in the
   browser, a script error): put it right in `ANSWERS`. The browser reaches this machine only. Never use
   `page.route` where a real answer will do: it turns the browser's cache off.

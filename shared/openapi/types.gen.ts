@@ -29389,6 +29389,27 @@ export type ApiV1RecommendationsEventsCreateResponses = {
 
 export type ApiV1RecommendationsEventsCreateResponse = ApiV1RecommendationsEventsCreateResponses[keyof ApiV1RecommendationsEventsCreateResponses]
 
+export type ApiV1RedirectsRetrieveData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/redirects'
+}
+
+export type ApiV1RedirectsRetrieveResponses = {
+  /**
+     * The store's active redirects as {old path: {to, permanent}}. An old path is percent-decoded, Unicode NFC, lower case, without a trailing slash or query; one without a language prefix also answers under each prefix, and in a language the store serves the target gets the same prefix. ``to`` is an ASCII path of the store, ready for a Location header; permanent is a 301, otherwise 302.
+     */
+  200: {
+    [key: string]: {
+      to: string
+      permanent: boolean
+    }
+  }
+}
+
+export type ApiV1RedirectsRetrieveResponse = ApiV1RedirectsRetrieveResponses[keyof ApiV1RedirectsRetrieveResponses]
+
 export type ListRegionData = {
   body?: never
   path?: never

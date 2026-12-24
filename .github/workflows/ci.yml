@@ -518,8 +518,9 @@ jobs:
       - name: Check build output
         run: pnpm run check:build
 
-      # The accessibility of every builder section in every design, drawn by
-      # the build above in a real browser (`browser` project, test/browser).
+      # The accessibility of every builder section in every design, and what
+      # the checkout does under real keys, drawn by the build above in a real
+      # browser (`browser` project, test/browser).
       # The headless shell alone: Playwright's own advice for CI, and its
       # system libraries are on the runner image already, with its Chrome.
       # Not cached: restoring one takes as long as the download.

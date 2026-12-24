@@ -24,6 +24,8 @@ declare module '@nuxt/schema' {
     tenant?: TenantConfig
     /** The one lookup of this request's store, shared by every caller: `requestTenantResult`. */
     tenantResult?: Promise<TenantResult>
+    /** The request's URL as it was sent, kept for the store's redirects (`server/plugins/store-redirects.ts`). */
+    askedUrl?: string
     /** The store's builder epoch as this request started, read once: `builderEpochOf`. */
     builderEpoch?: Promise<string | undefined>
     /** The theme this request's pages are drawn with, read once: `requestStoreTheme`. */

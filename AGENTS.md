@@ -45,7 +45,7 @@ touching its files from elsewhere or through other shell commands.
 - **Type check:** `pnpm typecheck` (= `nuxt typecheck`). This is the gate — it catches template errors `vue-tsc --noEmit` misses, notably Nuxt UI v4 typing `UButton`'s `onClick` as `(e: MouseEvent) => void | Promise<void>`, which rejects an inline `@click="open = true"` (the expression returns boolean). Use a block-bodied arrow: `@click="() => { open = true }"`.
 - **Run all tests:** `pnpm test` (its `browser` project needs `pnpm build` first, and once per Playwright version `pnpm exec playwright-core install --only-shell chromium`)
 - **Run CI tests (unit + nuxt with coverage):** `pnpm test:ci`
-- **Run the browser tests** (the accessibility check, on the production build): `pnpm build && pnpm test:browser`
+- **Run the browser tests** (on the production build: the accessibility check and the checkout's real keys): `pnpm build && pnpm test:browser`
 - **Run a single test file:** `pnpm vitest run test/unit/app/utils/str.spec.ts`
 - **Run a single test project:** `pnpm vitest run --project=unit` or `--project=nuxt`
 - **Generate OpenAPI types:** `pnpm openapi-ts` (requires `openapi/schema.json` — fetch with `pnpm generate:schema`), then **`pnpm sync:schema`, which is required, not optional** — it regenerates the derived `.yml` files and CI fails on any diff. `pnpm sync:allauth-schema` copies allauth's document from the Django checkout before `pnpm openapi-ts` (`.claude/rules/server-routes.md`). See `.claude/rules/server-routes.md`.

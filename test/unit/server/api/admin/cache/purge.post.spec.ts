@@ -15,6 +15,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import handler from '~~/server/api/admin/cache/purge.post'
 import { builderEpochKey, readBuilderEpoch } from '~~/server/utils/builderDocumentPurge'
 import { hashedCacheKey, tenantCacheKey } from '~~/server/utils/cacheKey'
+import { redirectEpochKey } from '~~/server/utils/redirects'
 import { clearTenantCache, getTenantConfig, tenantConfigEpoch } from '~~/server/utils/tenant'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 import { backend, callRoute, createTestEvent, log, setRuntimeConfig, useStorage } from '~~/test/helpers/nitro'
@@ -204,6 +205,19 @@ describe('POST /api/admin/cache/purge', () => {
 
       await purge({ patterns: PAGE_CONFIG_PATTERNS, tenantConfig: true })
       expect(await storedEpoch()).not.toBeNull()
+    })
+
+    it('move the store\'s redirect epoch with a purge of its redirect map, and with no other', async () => {
+      const redirectEpoch = (host: string) => useStorage('cache').getItem(redirectEpochKey(host))
+
+      await purge({ patterns: PAGE_CONFIG_PATTERNS, host: WEBSIDE })
+      await purge({ patterns: ['cache:nitro:functions:redirectMap*'], host: WEBSIDE, dryRun: true })
+      expect(await redirectEpoch(WEBSIDE)).toBeNull()
+
+      await purge({ patterns: ['cache:nitro:functions:redirectMap*'], host: WEBSIDE })
+
+      expect(await redirectEpoch(WEBSIDE)).not.toBeNull()
+      expect(await redirectEpoch(DEMO)).toBeNull()
     })
 
     it('are kept by a dry run, even one that follows a change', async () => {

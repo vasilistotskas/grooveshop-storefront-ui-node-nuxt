@@ -1,0 +1,287 @@
+{
+  "normalise": [
+    {
+      "raw": "/old-page",
+      "path": "/old-page"
+    },
+    {
+      "raw": "/Old-Page",
+      "path": "/old-page"
+    },
+    {
+      "raw": "/old-page/",
+      "path": "/old-page"
+    },
+    {
+      "raw": "/old-page//",
+      "path": "/old-page"
+    },
+    {
+      "raw": "/old-page?utm_source=x&p=1",
+      "path": "/old-page"
+    },
+    {
+      "raw": "/old-page#top",
+      "path": "/old-page"
+    },
+    {
+      "raw": "/shop/?orderby=price",
+      "path": "/shop"
+    },
+    {
+      "raw": "/%CF%80%CF%81%CE%BF%CF%8A%CF%8C%CE%BD/",
+      "path": "/προϊόν"
+    },
+    {
+      "raw": "/%ce%a0%ce%a1%ce%9f%ce%aa%ce%9f%ce%9d",
+      "path": "/προϊον"
+    },
+    {
+      "raw": "/ΟΔΟΣ",
+      "path": "/οδος"
+    },
+    {
+      "raw": "/Οδός/",
+      "path": "/οδός"
+    },
+    {
+      "raw": "/cafe%CC%81",
+      "path": "/café"
+    },
+    {
+      "raw": "/my%20file.pdf",
+      "path": "/my file.pdf"
+    },
+    {
+      "raw": "/a%3Fb",
+      "path": "/a?b"
+    },
+    {
+      "raw": "/100%25",
+      "path": "/100%"
+    },
+    {
+      "raw": "/wp-content/uploads/2024/05/A.jpg",
+      "path": "/wp-content/uploads/2024/05/a.jpg"
+    },
+    {
+      "raw": "/",
+      "path": "/"
+    },
+    {
+      "raw": "/en/Old/",
+      "path": "/en/old"
+    },
+    {
+      "raw": "/100%",
+      "path": null
+    },
+    {
+      "raw": "/a%zz",
+      "path": null
+    },
+    {
+      "raw": "/%CF",
+      "path": null
+    },
+    {
+      "raw": "/%ED%A0%80",
+      "path": null
+    },
+    {
+      "raw": "/a%00b",
+      "path": null
+    },
+    {
+      "raw": "/a%0Ab",
+      "path": null
+    },
+    {
+      "raw": "old-page",
+      "path": null
+    }
+  ],
+  "lookup": [
+    {
+      "name": "a store in Greek and English",
+      "locales": [
+        "el",
+        "en"
+      ],
+      "redirects": {
+        "/old": "/new",
+        "/en/special": "/en/offers",
+        "/special": "/sales",
+        "/to-home": "/",
+        "/to-search": "/search?query=shoe#results",
+        "/to-english": "/en/about",
+        "/παλιό": "/products/1/neo",
+        "/προσωρινό": "/νέο",
+        "/own": "/new",
+        "/en/own": "/en/new-en",
+        "/en/new": "/en/new-en",
+        "/en/only": "/sales"
+      },
+      "cases": [
+        {
+          "request": "/old",
+          "location": "/new"
+        },
+        {
+          "request": "/OLD/",
+          "location": "/new"
+        },
+        {
+          "request": "/old?utm_source=ad&gclid=1",
+          "location": "/new?utm_source=ad&gclid=1"
+        },
+        {
+          "request": "/en/old",
+          "location": "/en/new"
+        },
+        {
+          "request": "/en/old/?fbclid=2",
+          "location": "/en/new?fbclid=2"
+        },
+        {
+          "request": "/special",
+          "location": "/sales"
+        },
+        {
+          "request": "/en/special",
+          "location": "/en/offers"
+        },
+        {
+          "request": "/to-home",
+          "location": "/"
+        },
+        {
+          "request": "/en/to-home",
+          "location": "/en"
+        },
+        {
+          "request": "/en/to-home?a=1",
+          "location": "/en?a=1"
+        },
+        {
+          "request": "/to-search?page=2",
+          "location": "/search?query=shoe&page=2#results"
+        },
+        {
+          "request": "/en/to-search",
+          "location": "/en/search?query=shoe#results"
+        },
+        {
+          "request": "/en/to-english",
+          "location": "/en/about"
+        },
+        {
+          "request": "/%CF%80%CE%B1%CE%BB%CE%B9%CF%8C/",
+          "location": "/products/1/neo"
+        },
+        {
+          "request": "/el/old",
+          "location": null
+        },
+        {
+          "request": "/english/old",
+          "location": null
+        },
+        {
+          "request": "/old/more",
+          "location": null
+        },
+        {
+          "request": "/en",
+          "location": null
+        },
+        {
+          "request": "/",
+          "location": null
+        },
+        {
+          "request": "/missing",
+          "location": null
+        },
+        {
+          "request": "/old%",
+          "location": null
+        },
+        {
+          "request": "/own",
+          "location": "/new"
+        },
+        {
+          "request": "/en/own",
+          "location": "/en/new-en"
+        },
+        {
+          "request": "/en/new",
+          "location": "/en/new-en"
+        },
+        {
+          "request": "/en/only",
+          "location": "/sales"
+        },
+        {
+          "request": "/only",
+          "location": null
+        },
+        {
+          "request": "/en/en/only",
+          "location": null
+        },
+        {
+          "request": "/en/en/old",
+          "location": null
+        }
+      ]
+    },
+    {
+      "name": "a store in Greek only",
+      "locales": [
+        "el"
+      ],
+      "redirects": {
+        "/shop": "/products",
+        "/en/products": "/products",
+        "/to-home": "/",
+        "/to-english": "/en/about"
+      },
+      "cases": [
+        {
+          "request": "/shop",
+          "location": "/products"
+        },
+        {
+          "request": "/en/shop",
+          "location": "/products"
+        },
+        {
+          "request": "/en/shop?a=1",
+          "location": "/products?a=1"
+        },
+        {
+          "request": "/en/products",
+          "location": "/products"
+        },
+        {
+          "request": "/en/to-home",
+          "location": "/"
+        },
+        {
+          "request": "/en/to-english",
+          "location": "/en/about"
+        },
+        {
+          "request": "/en/en/shop",
+          "location": null
+        },
+        {
+          "request": "/products",
+          "location": null
+        }
+      ]
+    }
+  ]
+}
