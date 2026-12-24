@@ -1,3 +1,9 @@
+## [3.405.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.405.0...v3.405.1) (2026-12-24)
+
+### Bug Fixes
+
+* **checkout:** a corrected street number replaces the old one, never adding to it ([#791](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/791)) ([1341bf0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/1341bf0618fa022246ff997f3ff50dfae501560e)), references [#767](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/767)
+
 # [3.405.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.404.3...v3.405.0) (2026-12-24)
 
 ### Features
