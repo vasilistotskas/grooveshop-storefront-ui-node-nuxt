@@ -34,6 +34,7 @@ const {
   blogPostSubtitle,
   blogPostBody,
   blogPostLanguage,
+  blogPostSeries,
   relatedPosts,
 } = await useBlogPostPage({ postId: props.postId, articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
 
@@ -130,6 +131,15 @@ const CARD_FOCUS = `
             year="numeric"
             class="text-sm font-semibold text-(--fy-accent-text)"
           />
+          <template v-if="blogPost.level">
+            {{ ' ' }}<BlogLevel
+              :level="blogPost.level"
+              class="
+                rounded-full border border-(--fy-text-muted) px-3 py-1
+                text-[13px] font-semibold text-(--fy-text)
+              "
+            />
+          </template>
         </p>
         <!-- min-w-0 + wrap-anywhere: a long Greek word may break rather than run under the photograph. -->
         <h1
@@ -151,6 +161,10 @@ const CARD_FOCUS = `
         >
           {{ blogPostSubtitle }}
         </p>
+        <BlogSeriesPlace
+          v-if="blogPostSeries"
+          :series="blogPostSeries"
+        />
         <ClientOnly>
           <UButton
             v-if="isSupported"
@@ -251,6 +265,15 @@ const CARD_FOCUS = `
           :title="articleTitle"
         />
       </div>
+      <BlogSeriesNext
+        v-if="blogPostSeries?.next"
+        :series="blogPostSeries"
+        :next="blogPostSeries.next"
+        class="
+          mx-auto mb-[clamp(32px,4vw,48px)] max-w-[700px] rounded-[28px]
+          bg-(--fy-raised)
+        "
+      />
     </div>
 
     <nav
@@ -311,7 +334,11 @@ const CARD_FOCUS = `
                 uppercase
               "
             >{{ t('related') }}</span>
-            <span class="font-display text-[22px] leading-[1.15] font-bold">{{ related.title }}</span>
+            <span
+              class="
+                font-display text-[22px] leading-[1.15] font-bold wrap-anywhere
+              "
+            >{{ related.title }}</span>
           </span>
         </NuxtLink>
       </div>

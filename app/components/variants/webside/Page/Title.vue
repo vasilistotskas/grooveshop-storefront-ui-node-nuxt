@@ -1,10 +1,9 @@
 <script lang="ts" setup>
-defineProps({
-  text: {
-    type: String,
-    default: '',
-  },
-})
+withDefaults(defineProps<{
+  text?: string
+  /** `h2` where another part of the page has its h1 (`anchorHeading`). */
+  level?: 'h1' | 'h2'
+}>(), { text: '', level: 'h1' })
 defineSlots<{
   default(props: object): any
 }>()
@@ -22,13 +21,14 @@ defineSlots<{
          navbar logo instead, which made "Webside" the h1 of 15 unrelated
          URLs and gave a second h1 to the 15 pages that did have their
          own heading. -->
-    <h1
+    <component
+      :is="level"
       class="
         text-primary-950
         dark:text-primary-50
       "
     >
       <slot>{{ text }}</slot>
-    </h1>
+    </component>
   </div>
 </template>

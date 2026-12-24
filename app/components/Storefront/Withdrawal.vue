@@ -12,65 +12,53 @@ useHead({
   title: t('title'),
 })
 
-// Optional per-tenant branded band above the form — sections from the
-// published 'withdrawal' builder page. Fallback is EMPTY: the form alone.
-const { sections: brandSections } = await useBuilderPage('withdrawal')
+// The withdrawal page's anchor (`usePageAnchor`): the function itself, on every store.
+const { position, heading } = usePageAnchor()
 
-/** The band opposite whatever the layout ends on, as Contact paints its own. */
+/** The surface opposite the band it follows, as Contact paints its own. */
 const surface = computed<'default' | 'muted'>(() =>
-  brandSections.value.length % 2 === 0 ? 'default' : 'muted',
+  position.value % 2 === 0 ? 'default' : 'muted',
 )
 </script>
 
 <template>
-  <PageSectionsShell :sections="brandSections">
-    <template #title>
-      <UContainer
-        v-if="!sectionsProvideHeading(brandSections)"
-        class="pt-6"
-      >
-        <PageBreadcrumb />
-      </UContainer>
-    </template>
-    <template #after>
-      <PageSectionBand
-        :surface="surface"
-        padding="sm"
-      >
-        <div class="mx-auto flex w-full max-w-2xl flex-col gap-8">
-          <header class="flex flex-col gap-2">
-            <h1
-              v-if="!sectionsProvideHeading(brandSections)"
-              class="
-                font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
-                text-highlighted
-                lg:text-[2.25rem]/[1.1]
-              "
-            >
-              {{ t('title') }}
-            </h1>
-            <p class="text-toned">
-              {{ t('lead') }}
-            </p>
-            <p
-              v-if="customerAccounts"
-              class="text-toned"
-            >
-              {{ t('account_holders') }}
-              <ULink
-                :to="localePath('account-orders')"
-                class="font-semibold text-highlighted underline"
-              >
-                {{ t('sign_in') }}
-              </ULink>
-            </p>
-          </header>
+  <PageSectionBand
+    :surface="surface"
+    padding="sm"
+  >
+    <div class="mx-auto flex w-full max-w-2xl flex-col gap-8">
+      <header class="flex flex-col gap-2">
+        <component
+          :is="heading"
+          v-if="heading"
+          class="
+            font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
+            text-highlighted
+            lg:text-[2.25rem]/[1.1]
+          "
+        >
+          {{ t('title') }}
+        </component>
+        <p class="text-toned">
+          {{ t('lead') }}
+        </p>
+        <p
+          v-if="customerAccounts"
+          class="text-toned"
+        >
+          {{ t('account_holders') }}
+          <ULink
+            :to="localePath('account-orders')"
+            class="font-semibold text-highlighted underline"
+          >
+            {{ t('sign_in') }}
+          </ULink>
+        </p>
+      </header>
 
-          <WithdrawalFlow />
-        </div>
-      </PageSectionBand>
-    </template>
-  </PageSectionsShell>
+      <WithdrawalFlow />
+    </div>
+  </PageSectionBand>
 </template>
 
 <i18n lang="yaml">

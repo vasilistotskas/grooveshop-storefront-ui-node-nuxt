@@ -61,11 +61,17 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
     kinds: [...definition.kinds],
     ...(definition.groups && { groups: [...definition.groups] }),
     ...(definition.templates && { templates: [...definition.templates] }),
+    ...(definition.anchorOf && { anchorOf: [...definition.anchorOf] }),
     ...(definition.feature && { feature: definition.feature }),
     ...(definition.designs && { designs: [...definition.designs] }),
     ...(definition.deprecated && { deprecated: true }),
     ...(definition.presets && { presets: definition.presets.map(preset => structuredClone(preset)) }),
   }
+}
+
+/** What a store that saved no such template has: its anchor alone (`withPageAnchor` draws the same). */
+function templateDefault({ type, version }: CatalogueBlock): BuilderDocument {
+  return { sections: { [type]: { type: `${type}@${version}`, settings: {} } }, order: [type] }
 }
 
 /**
@@ -80,14 +86,15 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
  * document `template:<pageType>`, any other the custom page
  * `page:<pageType>`, and a block's `templates` names these.
  * `templatesWithoutAddress` names those of them no route renders by itself
- * (`staticLayoutPath`), so no link can lead to one. `reservedSegments`
+ * (`staticLayoutPath`), so no link can lead to one, and `templateDefaults`
+ * holds the document of each that has an anchor. `reservedSegments`
  * are the first path segments no custom page can take (`RESERVED_SEGMENTS`)
  * and `pageSlugPattern` the shape of one that can (`CUSTOM_PAGE_SLUG_PATTERN`):
  * Django refuses a `page:<slug>` that is neither a template nor a custom
  * page's address (`isCustomPageSlug`). `icons` is the
  * one list of icons the builder offers (`BUILDER_ICONS`), each with the
  * editor's label in every language, for the Django fields that hold one of
- * them outside a block, such as a blog category's icon. All six are part
+ * them outside a block, such as a blog category's icon. All seven are part
  * of the hash.
  *
  * Refuses a set that contradicts itself: two blocks of one type, a block
@@ -162,11 +169,15 @@ export function buildBlockCatalogue(
   )
   const names = templates.toSorted()
   const templatesWithoutAddress = names.filter(name => isStaticLayoutPageType(name) && staticLayoutPath(name) === undefined)
+  const templateDefaults = Object.fromEntries(names.flatMap((name) => {
+    const anchor = blocks.find(({ anchorOf }) => anchorOf?.includes(name))
+    return anchor ? [[name, templateDefault(anchor)]] : []
+  }))
   const dataLimits = { ...DATA_LIMITS }
   const iconList = catalogueIcons(icons)
   const reserved = reservedSegments.toSorted()
-  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, reservedSegments: reserved, pageSlugPattern, icons: iconList })).digest('hex').slice(0, 16)
-  return { hash, blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, reservedSegments: reserved, pageSlugPattern, icons: iconList }
+  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, reservedSegments: reserved, pageSlugPattern, icons: iconList })).digest('hex').slice(0, 16)
+  return { hash, blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, reservedSegments: reserved, pageSlugPattern, icons: iconList }
 }
 
 /**

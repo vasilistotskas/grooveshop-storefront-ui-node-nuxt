@@ -42,6 +42,7 @@ const items = computed(() => props.posts.map(post => ({
   title: extractTranslated(post, 'title', locale.value) ?? '',
   image: post.mainImagePath,
   minutes: post.readingTime,
+  level: post.level,
   to: localePath({ path: blogPostUrl(post.id, post.slug) }),
 })))
 </script>
@@ -153,13 +154,22 @@ const items = computed(() => props.posts.map(post => ({
               "
             >
               <p
-                v-if="post.minutes"
+                v-if="post.minutes || post.level"
                 class="
                   text-xs text-muted
                   lg:text-[0.8125rem] lg:font-semibold
                 "
               >
-                {{ t('reading_minutes', { minutes: post.minutes }) }}
+                <template v-if="post.minutes">
+                  {{ t('reading_minutes', { minutes: post.minutes }) }}
+                </template>
+                <template v-if="post.minutes && post.level">
+                  ·
+                </template>
+                <BlogLevel
+                  v-if="post.level"
+                  :level="post.level"
+                />
               </p>
               <h3
                 class="
