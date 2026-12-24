@@ -31,11 +31,7 @@ const busy = computed(() => removing.value ? 'delete' : settingDefault.value ? '
 
 const localePath = useLocalePath()
 
-const countryName = computed(() => {
-  const code = props.address.country
-  if (!code) return ''
-  return new Intl.DisplayNames([locale.value], { type: 'region' }).of(code) ?? code
-})
+const countryName = computed(() => countryDisplayName(props.address.country ?? '', locale.value))
 
 const lines = computed(() => {
   const address = props.address
