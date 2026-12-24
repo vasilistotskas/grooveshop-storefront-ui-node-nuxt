@@ -5,24 +5,28 @@ type AllAuthTokenName = 'session_token' | 'access_token'
 
 type MetaWithoutTokens<M> = M extends object ? Omit<M, AllAuthTokenName> : M
 
-/** An allauth body as the browser gets it: its `meta` has no place for a token. */
-export type WithoutAllAuthTokens<T> = T extends { meta?: object }
-  ? { [K in keyof T]: K extends 'meta' ? MetaWithoutTokens<T[K]> : T[K] }
+/** An allauth body as the browser gets it: no `meta`, however deep, has a place for a token. */
+export type WithoutAllAuthTokens<T> = T extends object
+  ? { [K in keyof T]: K extends 'meta' ? MetaWithoutTokens<T[K]> : WithoutAllAuthTokens<T[K]> }
   : T
 
 /**
- * An allauth body without the session and access tokens in its `meta`.
+ * An allauth body without the session and access tokens in its `meta`, or in
+ * the `meta` of anything it wraps.
  * Django hands them to the storefront's server, which keeps them in the
  * sealed session (`processAllAuthSession`, `handleAllAuthError`); the
  * browser never needs one, and a token it holds is one a script on the
  * page can read.
  */
 export function withoutAllAuthTokens<T>(body: T): WithoutAllAuthTokens<T> {
-  if (typeof body !== 'object' || body === null || !('meta' in body) || typeof body.meta !== 'object' || body.meta === null) {
-    return body as WithoutAllAuthTokens<T>
-  }
-  const meta = Object.entries(body.meta).filter(([name]) => name !== 'session_token' && name !== 'access_token')
-  return { ...body, meta: Object.fromEntries(meta) } as WithoutAllAuthTokens<T>
+  if (Array.isArray(body)) return body.map(item => withoutAllAuthTokens(item)) as WithoutAllAuthTokens<T>
+  if (typeof body !== 'object' || body === null) return body as WithoutAllAuthTokens<T>
+  return Object.fromEntries(Object.entries(body).map(([key, value]) => [
+    key,
+    key === 'meta' && typeof value === 'object' && value !== null
+      ? Object.fromEntries(Object.entries(value).filter(([name]) => name !== 'session_token' && name !== 'access_token'))
+      : withoutAllAuthTokens(value),
+  ])) as WithoutAllAuthTokens<T>
 }
 
 /**

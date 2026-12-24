@@ -257,6 +257,31 @@ describe('auth plugin', () => {
       expect(navigateToMock).not.toHaveBeenCalled()
     })
 
+    // The shopper signs in in another tab: this one syncs the session (the
+    // `login` broadcast, `websocket.client.ts`) and only then reads it.
+    it.each([SIGNED_OUT, SESSION_GONE])('stays where the shopper is when they sign in in another tab', async (earlier) => {
+      const change = await install()
+      await change(earlier)
+      await visit('/account/settings')
+      navigateToMock.mockClear()
+
+      signedInSession.value = true
+      await change(SIGNED_IN)
+
+      expect(navigateToMock).not.toHaveBeenCalled()
+    })
+
+    it('stays where the shopper is when the session turns into another shopper\'s', async () => {
+      signedInSession.value = true
+      await visit('/account/settings')
+      const change = await install()
+      await change(SIGNED_IN)
+
+      await change({ ...SIGNED_IN, data: { ...SIGNED_IN.data, user: { id: 2, email: 'other@example.com' } } })
+
+      expect(navigateToMock).not.toHaveBeenCalled()
+    })
+
     // `fetch()` is what turns `loggedIn` on, after the answer arrived.
     it('takes a sign-in for one although the session is synced before it decides', async () => {
       fetchSession.mockImplementation(async () => {

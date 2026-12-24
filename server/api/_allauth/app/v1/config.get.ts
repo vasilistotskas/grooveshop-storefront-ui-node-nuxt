@@ -29,11 +29,16 @@ export default defineAllAuthHandler(async (event) => {
       log.info('auth', 'Config: expired session (410), clearing and retrying without auth')
       await clearUserSession(event)
       const headers = createHeaders(event)
-      const response = await useBackendFetch(event)(`${config.djangoUrl}/_allauth/app/v1/config`, {
-        method: 'GET',
-        headers,
-      })
-      return await parseDataAs(response, zGetAllauthAppV1ConfigResponse)
+      try {
+        const response = await useBackendFetch(event)(`${config.djangoUrl}/_allauth/app/v1/config`, {
+          method: 'GET',
+          headers,
+        })
+        return await parseDataAs(response, zGetAllauthAppV1ConfigResponse)
+      }
+      catch (retryError) {
+        return await handleAllAuthError(event, retryError)
+      }
     }
     await handleAllAuthError(event, error)
   }

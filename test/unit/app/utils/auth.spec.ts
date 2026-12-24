@@ -363,14 +363,15 @@ describe('Utils - Auth', () => {
       expect(determineAuthChangeEvent(signedIn(), undefined, true)).toBeNull()
     })
 
-    it('reports a sign-in that follows a signed-out answer, even where the session was thought signed in', () => {
-      expect(determineAuthChangeEvent(signedIn(), signedOut(), true)).toBe(AuthChangeEvent.LOGGED_IN)
+    // Another tab signed in: this one recorded a signed-out answer, then
+    // synced the session before reading it.
+    it('reports nothing for a session this tab already knows, whatever it answered before', () => {
+      expect(determineAuthChangeEvent(signedIn(), signedOut(), true)).toBeNull()
     })
 
-    it('treats a different user as a new sign-in, not an unchanged session', () => {
-      // Without the reset, user 2 arriving on user 1's tab reads as
-      // "was and is authenticated" — no event, and user 1's stores stay.
-      expect(determineAuthChangeEvent(signedIn(2), signedIn(1), true)).toBe(AuthChangeEvent.LOGGED_IN)
+    it('reports nothing when another shopper\'s session takes this one\'s place', () => {
+      // The auth plugin resets the account state on the swap; the page stays.
+      expect(determineAuthChangeEvent(signedIn(2), signedIn(1), true)).toBeNull()
     })
   })
 

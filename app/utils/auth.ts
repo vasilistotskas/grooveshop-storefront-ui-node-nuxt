@@ -96,9 +96,12 @@ export const authInfo = (
 
 /**
  * What changed for the shopper, from the answer before this one to this one.
- * `signedInBefore` is whether the app already knew them as signed in when the
- * answer arrived: it tells a sign-in from the first read of a session that
- * was there when the page loaded, when there is no answer to compare with.
+ * `signedInBefore` is whether the app already knew a shopper as signed in
+ * when the answer arrived. A signed-in answer is a sign-in in this tab only
+ * when it did not: a page load reading its session, a sign-in made in another
+ * tab (`websocket.client.ts` syncs the session before anything reads allauth)
+ * and another shopper's session taking this one's place all leave the page
+ * where it is.
  */
 export const determineAuthChangeEvent = (
   newAuthState: AllAuthResponse | AllAuthResponseError,
@@ -141,7 +144,7 @@ export const determineAuthChangeEvent = (
   if (!wasAuthenticated && isAuthenticated) {
     log.info('auth', 'Was not authenticated and is authenticated')
     if (isReauthRequired) return AuthChangeEvent.REAUTHENTICATION_REQUIRED
-    if (previousAuthState || !signedInBefore) return AuthChangeEvent.LOGGED_IN
+    if (!signedInBefore) return AuthChangeEvent.LOGGED_IN
   }
   if (wasAuthenticated && isAuthenticated) {
     log.info('auth', 'Was authenticated and is authenticated')

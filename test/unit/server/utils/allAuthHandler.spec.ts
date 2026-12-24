@@ -23,6 +23,12 @@ describe('withoutAllAuthTokens', () => {
     expect(answer.meta).toEqual({ is_authenticated: true, ...TOKENS })
   })
 
+  it('drops them from the meta of anything the answer wraps', () => {
+    const wrapped = { session: { status: 200, meta: { is_authenticated: true, ...TOKENS } }, list: [{ meta: TOKENS }] }
+
+    expect(withoutAllAuthTokens(wrapped)).toEqual({ session: { status: 200, meta: { is_authenticated: true } }, list: [{ meta: {} }] })
+  })
+
   it.each([undefined, null, 'text', { status: 200 }, { meta: null }])('leaves %j as it is', (body) => {
     expect(withoutAllAuthTokens(body)).toEqual(body)
   })

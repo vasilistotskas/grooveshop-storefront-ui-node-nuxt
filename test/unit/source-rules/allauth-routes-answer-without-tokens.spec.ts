@@ -15,19 +15,22 @@ import { REPO, withoutComments } from '../../helpers/sourceText'
 const THROWS_ON_ITS_OWN = /\b(?:throw|createError|handleError|sendError)\b/
 const root = REPO.replaceAll('\\', '/')
 
-const files = ['server/api', 'server/routes'].flatMap((dir) => {
-  const from = resolve(REPO, dir)
-  return (readdirSync(from, { recursive: true }) as string[])
-    .filter(entry => entry.endsWith('.ts'))
-    .map(entry => resolve(from, entry))
-})
+// Asks allauth for the store's public sign-in providers and hands none of
+// its answer on.
+const NOT_A_ROUTE = 'server/utils/socialProvider.ts'
 
-const routes = files
+const server = resolve(REPO, 'server')
+
+// Every file under `server/`, so a helper or a handler that asks allauth is
+// seen as well as a route.
+const routes = (readdirSync(server, { recursive: true }) as string[])
+  .filter(entry => entry.endsWith('.ts'))
+  .map(entry => resolve(server, entry))
   .map(file => ({
     file: file.replaceAll('\\', '/').slice(root.length + 1),
     source: withoutComments(readFileSync(file, 'utf-8')),
   }))
-  .filter(({ file, source }) => file.startsWith('server/api/_allauth/') || source.includes('_allauth/app'))
+  .filter(({ file, source }) => file !== NOT_A_ROUTE && (file.startsWith('server/api/_allauth/') || source.includes('_allauth/')))
 
 const offenders = (breaks: (source: string) => boolean) =>
   routes.filter(({ source }) => breaks(source)).map(({ file }) => file)
@@ -35,6 +38,7 @@ const offenders = (breaks: (source: string) => boolean) =>
 describe('the routes that ask allauth', () => {
   it('are found (the rule has not gone blind)', () => {
     expect(routes.length).toBeGreaterThan(50)
+    expect(readFileSync(resolve(REPO, NOT_A_ROUTE), 'utf-8')).toContain('_allauth/')
   })
 
   it('are defined with defineAllAuthHandler', () => {
