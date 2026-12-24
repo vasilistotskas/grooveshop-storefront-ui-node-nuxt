@@ -23,15 +23,18 @@ const PAGES = Object.entries(PAGE_ANCHORS)
 const STORE_TEXT = 'Ενότητα του καταστήματος'
 const text = { type: 'rich_text@1', settings: { content: `<p>${STORE_TEXT}</p>` } }
 
-/** What Django holds for the page of an anchor, by the host's first word: a document's sections, or an answer of its own. */
-const SAVED = new Map<string, (anchor: string) => Record<string, unknown> | number>([
-  ['never', () => 404],
-  ['unreadable', () => 503],
-  ['without', () => ({ own: text })],
-  ['newer', anchor => ({ own: text, form: { type: `${anchor}@99`, settings: {} } })],
-  ['first', anchor => ({ form: { type: `${anchor}@1`, settings: {} }, own: text })],
-  ['twice', anchor => ({ form: { type: `${anchor}@1`, settings: {} }, own: text, again: { type: `${anchor}@1`, settings: {} } })],
-])
+/** What Django holds for each page of an anchor, by the host's first word: a document's sections, or the status of an answer without one. */
+const SAVED = new Map(PAGES.map(([page, anchor]) => {
+  const form = { type: `${anchor}@1`, settings: {} }
+  return [page, new Map<string, Record<string, unknown> | number>([
+    ['never', 404],
+    ['unreadable', 503],
+    ['without', { own: text }],
+    ['newer', { own: text, form: { type: `${anchor}@99`, settings: {} } }],
+    ['first', { form, own: text }],
+    ['twice', { form, own: text, again: form }],
+  ])]
+}))
 
 const hostOf = (saved: string, design: Design) => `${saved}-anchor-${design}.localhost`
 const HOST = /^(\w+)-anchor-(\w+)\.localhost$/
@@ -43,12 +46,11 @@ export function pageAnchorsUpstream(req: IncomingMessage, res: ServerResponse, u
     sendJson(res, { ...storeWithFeatures([], hostOf(resolved, design as Design)), schemaName: SCHEMAS[design as Design] })
     return true
   }
-  const saved = SAVED.get(HOST.exec(String(req.headers['x-forwarded-host']))?.[1] ?? '')
+  const saved = HOST.exec(String(req.headers['x-forwarded-host']))?.[1]
   const pageType = url.pathname.match(/\/builder\/published\/(.+)$/)?.[1]
-  const anchor = PAGES.find(([page]) => page === pageType)?.[1]
-  if (!saved || !anchor) return false
+  const answer = SAVED.get(pageType ?? '')?.get(saved ?? '')
+  if (answer === undefined) return false
 
-  const answer = saved(anchor)
   if (typeof answer === 'number') {
     sendJson(res, { detail: 'No page.', ...(answer === 404 && { code: 'page_not_published' }) }, answer)
     return true
