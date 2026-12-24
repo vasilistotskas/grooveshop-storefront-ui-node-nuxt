@@ -56,7 +56,7 @@ const columns: TableColumn<AllAuthEmailAddress>[] = [
   },
   {
     id: 'actions',
-    header: '',
+    header: screenReaderHeader(t('actions')),
   },
 ]
 

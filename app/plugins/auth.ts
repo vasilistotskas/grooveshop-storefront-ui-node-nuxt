@@ -14,7 +14,7 @@ export default defineNuxtPlugin({
       return
     }
 
-    const { fetch, clear, user } = useUserSession()
+    const { fetch, clear, user, loggedIn } = useUserSession()
     const authStore = useAuthStore()
     const userStore = useUserStore()
     const userNotificationStore = useUserNotificationStore()
@@ -84,6 +84,8 @@ export default defineNuxtPlugin({
     }
     nuxtApp.hook('auth:change', async ({ detail: newAuthState, explicit }) => {
       authState.value = newAuthState
+      // Read before `fetch()` moves it.
+      const signedInBefore = loggedIn.value
 
       // Sync nuxt-auth-utils' `loggedIn` ref from the server BEFORE
       // dispatching the navigation handler. Otherwise the route-change
@@ -93,7 +95,7 @@ export default defineNuxtPlugin({
         await fetch()
       }
 
-      const newEvent = determineAuthChangeEvent(newAuthState, previousAuthState.value)
+      const newEvent = determineAuthChangeEvent(newAuthState, previousAuthState.value, signedInBefore)
       previousAuthState.value = newAuthState
 
       // Django says `signed_up` once, on the first signed-in answer of the

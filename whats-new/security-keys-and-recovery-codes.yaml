@@ -1,0 +1,10 @@
+kind: fixed
+area: customers
+audience: staff
+feature: customer_accounts
+el:
+  title: Διορθώσεις στη σελίδα ασφαλείας του λογαριασμού πελάτη
+  body: Όποιος ανοίγει τους κωδικούς ανάκτησης πηγαίνει στην επιβεβαίωση ταυτότητας, όχι πίσω στην Ασφάλεια. Στο σχέδιο webside, η λίστα των κλειδιών ασφαλείας χωράει πλέον στην οθόνη του κινητού.
+en:
+  title: Fixes on the customer account's security page
+  body: Opening the recovery codes now asks the customer to confirm it is them, instead of returning them to Security. In the webside design, the list of security keys now fits a phone screen.

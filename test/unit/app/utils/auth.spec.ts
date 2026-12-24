@@ -339,8 +339,8 @@ describe('Utils - Auth', () => {
 
     it.each([
       ['a torn-down session (410), whatever came before', gone, signedOut(), AuthChangeEvent.LOGGED_OUT],
-      ['a new session that carries a session token', signedIn(1, { session_token: 's' }), null, AuthChangeEvent.LOGGED_IN],
-      ['a new session that carries an access token', signedIn(1, { access_token: 'a' }), signedOut(), AuthChangeEvent.LOGGED_IN],
+      ['a sign-in that is the first answer of the page', signedIn(), null, AuthChangeEvent.LOGGED_IN],
+      ['a sign-in after a signed-out answer', signedIn(), signedOut(), AuthChangeEvent.LOGGED_IN],
       ['a session that now asks to re-authenticate', reauthRequired, signedIn(), AuthChangeEvent.REAUTHENTICATION_REQUIRED],
       ['a re-authentication request on a fresh load', reauthRequired, null, AuthChangeEvent.REAUTHENTICATION_REQUIRED],
       ['a re-authentication that was asked for and given', signedIn(), reauthRequired, AuthChangeEvent.REAUTHENTICATED],
@@ -350,17 +350,28 @@ describe('Utils - Auth', () => {
       ['an anonymous visitor who stays anonymous', signedOut(), signedOut(), AuthChangeEvent.LOGGED_OUT],
       ['an anonymous visitor who reached a new flow step', signedOut([{ id: 'login_by_code', is_pending: true }]), signedOut(), AuthChangeEvent.FLOW_UPDATED],
     ])('reports %s', (_case, next, previous, event) => {
-      expect(determineAuthChangeEvent(next, previous)).toBe(event)
+      expect(determineAuthChangeEvent(next, previous, false)).toBe(event)
     })
 
     it('reports nothing for an unchanged session', () => {
-      expect(determineAuthChangeEvent(signedIn(), signedIn())).toBeNull()
+      expect(determineAuthChangeEvent(signedIn(), signedIn(), true)).toBeNull()
     })
 
-    it('treats a different user as a new sign-in, not an unchanged session', () => {
-      // Without the reset, user 2 arriving on user 1's tab reads as
-      // "was and is authenticated" — no event, and user 1's stores stay.
-      expect(determineAuthChangeEvent(signedIn(2, { session_token: 's' }), signedIn(1))).toBe(AuthChangeEvent.LOGGED_IN)
+    // A page load reads the session of a shopper it already knows: not a
+    // sign-in, or every load would send them to their account.
+    it('reports nothing for the first answer of a shopper already signed in', () => {
+      expect(determineAuthChangeEvent(signedIn(), undefined, true)).toBeNull()
+    })
+
+    // Another tab signed in: this one recorded a signed-out answer, then
+    // synced the session before reading it.
+    it('reports nothing for a session this tab already knows, whatever it answered before', () => {
+      expect(determineAuthChangeEvent(signedIn(), signedOut(), true)).toBeNull()
+    })
+
+    it('reports nothing when another shopper\'s session takes this one\'s place', () => {
+      // The auth plugin resets the account state on the swap; the page stays.
+      expect(determineAuthChangeEvent(signedIn(2), signedIn(1), true)).toBeNull()
     })
   })
 
