@@ -85,7 +85,18 @@ const startingAgain = ref(false)
 /** Puts the standard page in the draft: a change like any other, so undo brings back what was there. */
 function startAgain(): void {
   if (documentKey.value && standard.value) store.change(documentKey.value, standard.value)
+  startedAgain = true
   startingAgain.value = false
+}
+
+/** Whether the dialog closes because the page was started again: its button is then off and cannot take the focus back, so the line under it, which says where the page stands, does. */
+const startAgainState = useTemplateRef<HTMLElement>('startAgainState')
+let startedAgain = false
+function onStartAgainClosed(event: Event): void {
+  if (!startedAgain) return
+  startedAgain = false
+  event.preventDefault()
+  startAgainState.value?.focus()
 }
 
 function update(key: string, value: string): void {
@@ -154,6 +165,7 @@ function update(key: string, value: string): void {
       v-model:open="startingAgain"
       :title="t('startAgain.title')"
       :description="t('startAgain.description')"
+      :content="{ onCloseAutoFocus: onStartAgainClosed }"
     >
       <UButton
         icon="i-lucide-rotate-ccw"
@@ -176,7 +188,11 @@ function update(key: string, value: string): void {
         />
       </template>
     </UModal>
-    <p class="text-xs text-muted">
+    <p
+      ref="startAgainState"
+      tabindex="-1"
+      class="text-xs text-muted"
+    >
       {{ isStandard ? t('startAgain.already') : t('startAgain.help') }}
     </p>
   </div>

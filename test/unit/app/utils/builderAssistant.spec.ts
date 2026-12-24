@@ -868,6 +868,7 @@ describe('a page\'s working part, whatever the assistant proposes', () => {
     ['taken out', page({ text })],
     ['hidden', page({ text, form: { ...form, disabled: true } })],
     ['put in again', page({ text, form, again: form })],
+    ['put inside another section', page({ text: { ...text, blocks: { form }, blockOrder: ['form'] } })],
   ])('is not offered to be %s', (_case, proposed) => {
     expect(builderAssistantChanges(current, proposed)).toEqual([])
   })

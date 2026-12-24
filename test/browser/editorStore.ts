@@ -1,25 +1,31 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BuilderDocument } from '../../shared/types/builder'
+import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
 import { sendJson } from '../helpers/e2e'
 import { browserStoreUpstream, hostOf } from './store'
 import type { Design } from './store'
 
 /**
  * Django's side of the page editor for the `browser` project: one staff
- * member and the contact page of each store, saved before the page had a
- * working part of its own. It keeps what the editor saves and publishes, and
- * refuses a page without its form, or with it hidden, as Django does.
+ * member, the contact page of each store, saved before the page had a working
+ * part of its own, and the feedback and withdrawal pages, which nobody has
+ * saved. It keeps what the editor saves and publishes, creates a page with its
+ * first save, and refuses one without its form, or with it hidden, as Django
+ * does.
  */
 export const OLD_TEXT = 'Καλέστε μας όποτε θέλετε'
 const OLD_PAGE: BuilderDocument = { sections: { text: { type: 'rich_text@1', settings: { content: `<p>${OLD_TEXT}</p>` } } }, order: ['text'] }
 
-const KEY = 'template:contact'
+type AnchoredPage = keyof typeof PAGE_ANCHORS
 const WHEN = '2026-12-24T10:00:00+02:00'
 
 interface EditedPage {
+  key: string
+  form: string
+  /** 0 until the first save creates it. */
   revision: number
-  draft: BuilderDocument
-  published: BuilderDocument
+  draft?: BuilderDocument
+  published?: BuilderDocument
   /** The orders of the drafts saved, first to last. */
   saves: string[][]
   /** The code the next save is refused with, about the form. */
@@ -27,44 +33,45 @@ interface EditedPage {
 }
 const pages = new Map<string, EditedPage>()
 
-export function editedPage(design: Design): EditedPage {
-  const host = hostOf(design)
-  if (!pages.has(host)) pages.set(host, { revision: 1, draft: OLD_PAGE, published: OLD_PAGE, saves: [] })
-  return pages.get(host)!
+export function editedPage(design: Design, name: AnchoredPage): EditedPage {
+  const id = `${hostOf(design)}/${name}`
+  const stored = name === 'contact' ? { revision: 1, draft: OLD_PAGE, published: OLD_PAGE } : { revision: 0 }
+  if (!pages.has(id)) pages.set(id, { key: `template:${name}`, form: PAGE_ANCHORS[name], saves: [], ...stored })
+  return pages.get(id)!
 }
 
 const listed = <T>(results: T[]) => ({ count: results.length, links: { next: null, previous: null }, totalPages: 1, pageSize: 100, pageTotalResults: results.length, page: 1, results })
 const row = (page: EditedPage) => ({
-  key: KEY,
+  key: page.key,
   kind: 'template',
   draftRevision: page.revision,
   updatedAt: WHEN,
   updatedBy: null,
-  publishedVersion: 1,
+  publishedVersion: page.published ? 1 : null,
   hasUnpublishedChanges: JSON.stringify(page.draft) !== JSON.stringify(page.published),
 })
 const detail = (page: EditedPage) => ({ ...row(page), draft: page.draft, i18n: {}, draftCatalogueHash: 'h' })
-const release = (document: BuilderDocument) => ({
+const release = (key: string, document: BuilderDocument) => ({
   release: 1,
   locale: 'el',
   embeddedVideos: [],
   theme: null,
   groups: {},
-  page: { key: KEY, version: 1, settings: {}, ...document },
+  page: { key, version: 1, settings: {}, ...document },
 })
 
-/** Why Django does not take a draft of the contact page, or nothing. */
+/** Why Django does not take a draft of a page, or nothing. */
 function refusalOf(page: EditedPage, draft: BuilderDocument): { code: string, path: string } | undefined {
-  const forms = draft.order.filter(id => draft.sections[id]!.type.startsWith('contact_form@'))
+  const forms = draft.order.filter(id => draft.sections[id]!.type.startsWith(`${page.form}@`))
   if (forms.length === 0) return { code: 'anchor_missing', path: '/sections' }
   if (draft.sections[forms[0]!]!.disabled) return { code: 'anchor_hidden', path: `/sections/${forms[0]}/disabled` }
   return page.refuse
 }
 
-const invalid = ({ code, path }: { code: string, path: string }) => ({
+const invalid = (page: EditedPage, { code, path }: { code: string, path: string }) => ({
   detail: 'The document is not valid.',
   code: 'invalid_document',
-  errors: [{ document: KEY, path, code, message: 'Django\'s own words.', params: { type: 'contact_form', template: 'contact' } }],
+  errors: [{ document: page.key, path, code, message: 'Django\'s own words.', params: { type: page.form, template: page.key.split(':')[1]! } }],
 })
 
 const bodyOf = async <T>(req: IncomingMessage): Promise<T> => {
@@ -73,7 +80,7 @@ const bodyOf = async <T>(req: IncomingMessage): Promise<T> => {
   return JSON.parse(Buffer.concat(chunks).toString('utf-8')) as T
 }
 
-/** The editor's calls and the contact page; anything else is the store's own. */
+/** The editor's calls and the pages it edits; anything else is the store's own. */
 export function editorStoreUpstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
   void answer(req, res, url).then((answered) => {
     if (!answered) browserStoreUpstream(req, res, url)
@@ -83,17 +90,15 @@ export function editorStoreUpstream(req: IncomingMessage, res: ServerResponse, u
 async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
   const design = String(req.headers['x-forwarded-host']).split('.')[0] as Design
   const call = `${req.method} ${decodeURIComponent(url.pathname.replace('/api/v1', ''))}`
-  const page = editedPage(design)
+  const edited = (Object.keys(PAGE_ANCHORS) as AnchoredPage[]).map(name => editedPage(design, name))
   const answers: Record<string, () => unknown> = {
     'POST /builder/staff-session': () => ({ token: 'staff-token', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), staff: { id: 7, name: 'Μαρία', role: 'admin' } }),
-    'GET /builder/documents': () => listed([row(page)]),
-    [`GET /builder/documents/${KEY}`]: () => detail(page),
-    'GET /builder/published/contact': () => release(page.published),
+    'GET /builder/documents': () => listed(edited.filter(page => page.revision > 0).map(row)),
     'POST /builder/presence': () => ({ documents: {} }),
     'GET /whats-new/summary': () => ({ unread: 0, url: 'https://admin.example.com/whats-new/' }),
     'GET /builder/assistant': () => ({ available: false, settingsUrl: null, budget: { exhausted: false, resetsAt: WHEN } }),
     'GET /builder/schedules': () => listed([]),
-    'POST /builder/publish/check': () => ({ ok: true, changed: [KEY], problems: [] }),
+    'POST /builder/publish/check': () => ({ ok: true, changed: [], problems: [] }),
   }
   if (answers[call]) {
     sendJson(res, answers[call]())
@@ -101,24 +106,39 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
   }
   if (call === 'POST /builder/preview/resolve') {
     const { documents } = await bodyOf<{ documents: Record<string, { draft: BuilderDocument }> }>(req)
-    sendJson(res, release(documents[KEY]!.draft))
+    const [key, { draft }] = Object.entries(documents)[0]!
+    sendJson(res, release(key, draft))
     return true
   }
-  if (call === `PUT /builder/documents/${KEY}/draft`) {
+  if (call === 'POST /builder/publish') {
+    const { documents } = await bodyOf<{ documents: string[] }>(req)
+    for (const page of edited.filter(({ key }) => documents.includes(key))) page.published = page.draft
+    sendJson(res, { id: 2, number: 2, publishedAt: WHEN, publishedBy: null, note: '', rolledBackFrom: null, versions: {}, documents: [] })
+    return true
+  }
+  for (const page of edited) {
+    if (call === `GET /builder/published/${page.key.split(':')[1]}` && page.published) {
+      sendJson(res, release(page.key, page.published))
+      return true
+    }
+    if (call === `GET /builder/documents/${page.key}` && page.revision > 0) {
+      sendJson(res, detail(page))
+      return true
+    }
+    if (call !== `PUT /builder/documents/${page.key}/draft`) continue
     const { draft } = await bodyOf<{ draft: BuilderDocument }>(req)
     const refusal = refusalOf(page, draft)
     if (refusal) {
-      sendJson(res, invalid(refusal), 400)
+      sendJson(res, invalid(page, refusal), 400)
+      return true
+    }
+    if (req.headers['if-match'] !== String(page.revision)) {
+      sendJson(res, { detail: 'Someone saved it.', code: 'revision_conflict', currentRevision: page.revision, updatedBy: null, updatedAt: WHEN }, 409)
       return true
     }
     Object.assign(page, { draft, revision: page.revision + 1 })
     page.saves.push(draft.order)
     sendJson(res, detail(page))
-    return true
-  }
-  if (call === 'POST /builder/publish') {
-    page.published = page.draft
-    sendJson(res, { id: 2, number: 2, publishedAt: WHEN, publishedBy: null, note: '', rolledBackFrom: null, versions: {}, documents: [] })
     return true
   }
   return false

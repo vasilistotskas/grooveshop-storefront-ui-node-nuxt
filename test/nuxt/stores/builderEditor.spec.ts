@@ -4,7 +4,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useBuilderAutosaveStore } from '~/stores/builderAutosave'
 import { useBuilderEditorStore } from '~/stores/builderEditor'
 import { moveNode, setNodeHidden, setNodeSetting } from '~/utils/builderWorkingCopy'
+import { useBuilderHistoryStore } from '~/stores/builderHistory'
 import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
+import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
 /**
  * The editor's documents and its undo history: a change is recorded and
@@ -148,6 +150,79 @@ describe('a page saved before it had a working part of its own', () => {
 
     expect(store.takeTheirs(CONTACT, { ...envelope(CONTACT, { sections: {}, order: [] }), draftRevision: 9 })).toBe(true)
     expect(store.opened[CONTACT]!.copy.draft).toEqual({ sections: { contact_form: FORM }, order: ['contact_form'] })
+  })
+})
+
+describe('a page with a working part nobody has saved', () => {
+  const CONTACT = 'template:contact'
+  const STANDARD = { sections: { contact_form: { type: 'contact_form@1', settings: {} } }, order: ['contact_form'] }
+  const created = (_url: string, options: { body: { draft: unknown } }) => ({ ...envelope(CONTACT, options.body.draft), draftRevision: 1, publishedVersion: null, hasUnpublishedChanges: true })
+  const puts = () => api.callsTo(`${url(CONTACT)}/draft`).map(({ options }) => [options.headers, options.body])
+
+  beforeEach(() => {
+    setTenant()
+    api.routes({
+      '/api/builder/documents': [row(HOME), row(HEADER)],
+      [url(HEADER)]: envelope(HEADER, HEADER_DRAFT),
+      [`${url(CONTACT)}/draft`]: created,
+      [`${url(CONTACT)}/checkpoint`]: {},
+      [`${url(CONTACT)}/versions`]: { count: 0, results: [] },
+    })
+  })
+
+  async function openContact() {
+    const store = useBuilderEditorStore()
+    store.role = 'admin'
+    await store.open(CONTACT)
+    return store
+  }
+
+  it('is in the list with the stored ones, sorted, and not where the store does not serve it', async () => {
+    const store = await openContact()
+    expect(store.pages.map(({ key }) => key)).toEqual([CONTACT, 'template:feedback', HOME, 'template:withdrawal'])
+
+    setTenantFeatures({ feedback: false })
+    await store.open(CONTACT)
+    expect(store.pages.map(({ key }) => key)).toEqual([CONTACT, HOME, 'template:withdrawal'])
+  })
+
+  it('opens as the store draws it, asking Django for no draft and no history, and writes nothing', async () => {
+    const store = await openContact()
+    const history = useBuilderHistoryStore()
+    await history.load(CONTACT)
+    await vi.runAllTimersAsync()
+
+    expect(store.status).toBe('ready')
+    expect(store.opened[CONTACT]!.copy).toEqual({ draft: STANDARD, i18n: {} })
+    expect([history.status, history.versions]).toEqual(['ready', []])
+    expect(api.callsTo(url(CONTACT))).toEqual([])
+    expect(api.callsTo(`${url(CONTACT)}/versions`)).toEqual([])
+    expect(puts()).toEqual([])
+  })
+
+  it('is created by its first change, against no revision, and saved against Django\'s from then on', async () => {
+    const store = await openContact()
+    const seo = (title: string) => ({ ...store.opened[CONTACT]!.copy, draft: { ...store.opened[CONTACT]!.copy.draft, settings: { seoTitle: title } } })
+
+    store.change(CONTACT, seo('Μιλήστε μας'))
+    await vi.runAllTimersAsync()
+    store.change(CONTACT, seo('Ελάτε'))
+    await vi.runAllTimersAsync()
+
+    expect(puts()).toEqual([
+      [{ 'If-Match': '0' }, { draft: { ...STANDARD, settings: { seoTitle: 'Μιλήστε μας' } }, i18n: {} }],
+      [{ 'If-Match': '1' }, { draft: { ...STANDARD, settings: { seoTitle: 'Ελάτε' } }, i18n: {} }],
+    ])
+    expect(store.opened[CONTACT]!.meta.hasUnpublishedChanges).toBe(true)
+  })
+
+  it('is created before a version of it is named', async () => {
+    await openContact()
+
+    await useBuilderHistoryStore().save(CONTACT, 'Πρώτη')
+
+    expect(puts()).toEqual([[{ 'If-Match': '0' }, { draft: STANDARD, i18n: {} }]])
+    expect(api.callsTo(`${url(CONTACT)}/checkpoint`)).toHaveLength(1)
   })
 })
 

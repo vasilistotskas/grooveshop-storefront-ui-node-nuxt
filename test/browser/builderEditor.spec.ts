@@ -27,20 +27,20 @@ const FORM = 'Φόρμα επικοινωνίας'
 const drawn = (page: Pick<Page, 'locator'>) => page.locator('#main-content').evaluate((main, text) =>
   [...main.querySelectorAll('form, p')].flatMap(node => node.tagName === 'FORM' ? ['form'] : node.textContent === text ? ['text'] : []), OLD_TEXT)
 
-async function openEditor(design: Design) {
+async function openEditor(design: Design, name = 'contact', drawnFirst = ['text', 'form']) {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   const page = await visitor.newPage()
   page.setDefaultTimeout(15000)
-  await page.goto(storefront.url(design, '/_builder?ticket=once&doc=template:contact'))
+  await page.goto(storefront.url(design, `/_builder?ticket=once&doc=template:${name}`))
   const preview = page.frameLocator('iframe')
   const inPreview = (expected: string[]) => vi.waitFor(async () => expect(await drawn(preview)).toEqual(expected), { timeout: 20000, interval: 200 })
-  await inPreview(['text', 'form'])
+  await inPreview(drawnFirst)
   return { visitor, page, inPreview }
 }
 
 describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design %s', (design) => {
   it('opens an old page with its form, which moves, is published, and comes back from a new start by undo', async () => {
-    const saved = editedPage(design)
+    const saved = editedPage(design, 'contact')
     const { visitor, page, inPreview } = await openEditor(design)
 
     // Opening wrote nothing. The form is a row of the outline that says why it is locked.
@@ -67,7 +67,7 @@ describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design
     await page.getByRole('button', { name: 'Δημοσίευση', exact: true }).click()
     await page.getByRole('button', { name: 'Δημοσίευση τώρα' }).click()
     await page.getByText('Οι πελάτες βλέπουν πλέον τη δημοσίευση #2.').first().waitFor()
-    expect(saved.published.order).toEqual(['contact_form', 'text'])
+    expect(saved.published?.order).toEqual(['contact_form', 'text'])
 
     // Started again, and undone.
     await page.getByRole('button', { name: /^Ρυθμίσεις σελίδας/ }).click()
@@ -89,5 +89,34 @@ describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design
     await visitor.close()
     // Every call of the editor was answered. (The preview's links prefetch shop pages this store does not stock.)
     expect([...faults].filter(fault => fault.includes('no answer for') && fault.includes('/builder/'))).toEqual([])
+  })
+
+  it('opens a page nobody has saved from the switcher, and creates it with the first change', async () => {
+    const saved = editedPage(design, 'withdrawal')
+    const { visitor, page, inPreview } = await openEditor(design, 'feedback', ['form'])
+
+    await page.getByLabel('Σελίδα για επεξεργασία').click()
+    await page.getByRole('option', { name: 'Υπαναχώρηση' }).click()
+    await page.waitForURL(/doc=template:withdrawal/)
+    await inPreview(['form'])
+    const form = page.getByRole('treeitem', { name: 'Φόρμα υπαναχώρησης' })
+    await form.waitFor()
+    expect(saved.revision).toBe(0)
+
+    // The assistant opens beside the page: the editor stays there for a screen reader.
+    await page.getByRole('tab', { name: 'Βοηθός' }).click()
+    await page.keyboard.press('Control+k')
+    await form.waitFor()
+    expect(await page.getByRole('dialog').count()).toBe(0)
+    await page.getByRole('tab', { name: 'Ρυθμίσεις' }).click()
+
+    await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /^Κείμενο/ }).click()
+    await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => order.length)]).toEqual([1, [2]]), { timeout: 15000 })
+    expect(saved.saves[0]![0]).toBe('withdrawal_form')
+
+    await visitor.close()
+    // Each page is saved by the test that opens it: the one only looked at was never created.
+    expect(editedPage(design, 'feedback').revision).toBe(0)
   })
 })

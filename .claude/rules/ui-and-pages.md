@@ -102,9 +102,11 @@ with no settings, hydrates with the page, and is the one section whose failure i
 page's own. Its block says `anchorOf` (`app/blocks/contact_form.block.ts`).
 In the editor (`app/utils/builderAnchor.ts`) it is a section with a lock: moved like any
 other, never hidden, copied or removed, and not in the library. A document saved before
-its page had one is opened with it (`withBuilderAnchor`), which nobody has to publish; it
-is saved before a publish, a schedule or a share link asks Django to judge the draft
-(`anchorAdded`, `settle`). "Start again" in the page settings is
+its page had one is opened with it (`withBuilderAnchor`), and a page nobody has saved is in
+the switcher and opens as the standard page (`builderUnsavedPages`; Django lists only what
+is stored, and creates it with the first save, `If-Match: 0`). Nobody has to publish either;
+both are saved before a publish, a schedule, a share link or a named version asks Django to
+judge the draft (`completed`, `settle`). "Start again" in the page settings is
 `builderStandardPage`, the catalogue's `templateDefaults` of that page.
 `template-cases.json` holds the cases of both rules, shared with Django.
 

@@ -30,11 +30,11 @@ export interface BuilderHistoryDay {
 
 /** The history of a document, newest first: its draft when it has unpublished changes, then its versions. */
 export function builderHistoryRows(
-  document: Pick<DocumentDetail, 'updatedAt' | 'updatedBy' | 'publishedVersion' | 'hasUnpublishedChanges'> | undefined,
+  document: BuilderEditorDocumentMeta | undefined,
   versions: readonly VersionList[],
 ): BuilderHistoryRow[] {
-  const draft: BuilderHistoryRow[] = document?.hasUnpublishedChanges
-    ? [{ id: 'draft', kind: 'draft', restoredFrom: null, at: document.updatedAt, by: document.updatedBy, agent: null, assistant: false, note: '', live: false }]
+  const draft: BuilderHistoryRow[] = document?.hasUnpublishedChanges && document.updatedAt !== undefined
+    ? [{ id: 'draft', kind: 'draft', restoredFrom: null, at: document.updatedAt, by: document.updatedBy ?? null, agent: null, assistant: false, note: '', live: false }]
     : []
   return [
     ...draft,

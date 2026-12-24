@@ -164,8 +164,8 @@ const isAnchor = (node: BuilderNode, blocks: ReadonlyMap<string, BlockDefinition
  * node is hidden, which nodes were added (the copy has no such id) or removed
  * (the proposal has none), which were moved to another parent (with everything
  * below them), and the order of the nodes both copies list under one parent.
- * Nothing for what is the same, nor for a page's anchor hidden, taken out or
- * put in again: Django refuses a page without it once and shown, so it is no
+ * Nothing for what is the same, nor for a page's anchor hidden, taken out, put
+ * in again or put inside another section: Django refuses a page without it once and shown, so it is no
  * offer to make. A setting is `translatable` when its
  * block (or the document's root) writes it per language: only those carry
  * translations; any other is one value, the same in every language.
@@ -227,7 +227,7 @@ export function builderAssistantChanges(
       changes.push({ kind: 'added', id: `added:${id}`, nodeId: id, parentId: entry.parentId, index, section: sectionOf(entry.parentId) })
       continue
     }
-    if (was.parentId !== entry.parentId) changes.push({ kind: 'moved', id: `moved:${id}`, nodeId: id, parentId: entry.parentId, index, section: sectionOf(entry.parentId) })
+    if (was.parentId !== entry.parentId && !isAnchor(entry.node, blocks)) changes.push({ kind: 'moved', id: `moved:${id}`, nodeId: id, parentId: entry.parentId, index, section: sectionOf(entry.parentId) })
     changes.push(...settingChanges(id))
     if ((was.node.disabled === true) !== (entry.node.disabled === true) && !isAnchor(entry.node, blocks)) {
       changes.push({ kind: 'visibility', id: `visibility:${id}`, nodeId: id, hidden: entry.node.disabled === true })

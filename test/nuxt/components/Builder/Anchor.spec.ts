@@ -177,6 +177,8 @@ describe('starting again from the standard page', () => {
 
     expect(store.opened[CONTACT]!.copy).toEqual({ draft: { sections: { contact_form: FORM }, order: ['contact_form'] }, i18n: {} })
     expect(button(settings.t('startAgain.action')).disabled).toBe(true)
+    // The button cannot take the focus back: the line that says where the page stands does.
+    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(settings.t('startAgain.already')))
     store.undo()
     expect(store.opened[CONTACT]!.copy).toEqual(before)
   })

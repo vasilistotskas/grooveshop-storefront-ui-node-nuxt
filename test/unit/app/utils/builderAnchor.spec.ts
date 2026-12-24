@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import cases from '~~/test/fixtures/builder/template-cases.json'
-import { builderAnchorRule, builderStandardPage, withBuilderAnchor } from '~/utils/builderAnchor'
+import { builderAnchorRule, builderStandardPage, builderUnsavedPages, withBuilderAnchor } from '~/utils/builderAnchor'
 import { buildDesignCatalogue } from '~~/server/utils/builderCatalogue'
 import { PAGE_ANCHORS } from '~~/shared/utils/staticLayoutRoutes'
 import type { BuilderNode } from '~~/shared/types/builder'
 import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
 const blocks = new Map(realBlocks.map(block => [block.type, block]))
@@ -65,6 +66,17 @@ describe('builderStandardPage', () => {
   it('is none for a page without a working part of its own', () => {
     expect(builderStandardPage('template:home', blocks)).toBeUndefined()
     expect(builderStandardPage('theme', blocks)).toBeUndefined()
+  })
+})
+
+describe('builderUnsavedPages', () => {
+  it('names the pages with a working part nobody has saved, under either key', () => {
+    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:contact', 'template:feedback', 'template:withdrawal'])
+    expect(builderUnsavedPages(['template:contact', 'page:withdrawal'], storeWithFeatures())).toEqual(['template:feedback'])
+  })
+
+  it('leaves out a page the store does not serve', () => {
+    expect(builderUnsavedPages([], storeWithFeatures(['feedback']))).toEqual(['template:contact', 'template:withdrawal'])
   })
 })
 
