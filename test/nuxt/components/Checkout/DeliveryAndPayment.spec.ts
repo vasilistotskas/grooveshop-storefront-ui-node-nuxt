@@ -99,7 +99,7 @@ describe('Checkout/DeliveryAndPayment', () => {
   // Cyprus, so naming it for the whole store promised it there (art. 8(3)).
   it('names the ways some delivery takes, and each country that takes fewer', async () => {
     api.routes({
-      '/api/pay-way': () => ({ results: ['PAY_ON_DELIVERY', 'BOX_NOW_PAY_ON_THE_GO', 'CREDIT_CARD', 'BANK_TRANSFER'].map(key => makePayWay({ key })) }),
+      '/api/pay-way': () => ({ results: (['PAY_ON_DELIVERY', 'BOX_NOW_PAY_ON_THE_GO', 'CREDIT_CARD', 'BANK_TRANSFER'] as const).map(key => makePayWay({ key })) }),
       '/api/shipping/policy': () => [
         makeShippingPolicyRow({ kind: 'pickup_point', providerCode: 'boxnow', payWayKeys: ['BOX_NOW_PAY_ON_THE_GO', 'CREDIT_CARD'] }),
         makeShippingPolicyRow({ payWayKeys: ['PAY_ON_DELIVERY', 'CREDIT_CARD'] }),
