@@ -34,6 +34,7 @@ export async function useEmailAddresses(options: {
   const { t } = useNuxtApp().$i18n
   const localePath = useLocalePath()
   const added = useAddedEmail()
+  const askedByShopper = useSameShopper()
 
   const busy = ref<string | null>(null)
 
@@ -60,16 +61,22 @@ export async function useEmailAddresses(options: {
     }
   }
 
-  /** The page that takes the code allauth mailed. */
-  async function enterCode() {
+  /**
+   * The page that takes the code allauth mailed, for the row of `email`. It
+   * names an address only when this tab asked that one's code: a saved row
+   * can sit unverified beside a pending address, and one code is pending.
+   */
+  async function enterCode(email: string) {
+    if (added.value !== email.toLowerCase()) added.value = ''
     await navigateTo(localePath('account-verify-email'))
   }
 
   async function add(email: string) {
+    const sameShopper = askedByShopper()
     const done = await run('add', () => addEmailAddress({ email }), () => options.messages().added)
-    if (done) {
+    if (done && sameShopper()) {
       added.value = email
-      await enterCode()
+      await enterCode(email)
     }
     return done
   }
@@ -80,6 +87,7 @@ export async function useEmailAddresses(options: {
   // themselves. Where the address has a code pending (a 403, or one this tab
   // asked for), the mailed code still works: the shopper goes on to enter it.
   async function resend(email: string) {
+    const sameShopper = askedByShopper()
     busy.value = `resend:${email}`
     try {
       await requestEmailVerification({ email })
@@ -95,8 +103,9 @@ export async function useEmailAddresses(options: {
     finally {
       busy.value = null
     }
+    if (!sameShopper()) return false
     added.value = email
-    await enterCode()
+    await enterCode(email)
     return true
   }
 

@@ -31,7 +31,7 @@ mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 
 const session = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return { loggedIn: ref(false), user: ref(null), session: ref({}), ready: ref(true) }
+  return { loggedIn: ref(false), user: ref<{ id: number } | null>(null), session: ref({}), ready: ref(true) }
 })
 mockNuxtImport('useUserSession', () => () => ({
   ...session,
@@ -77,6 +77,7 @@ const ENDED = {
 
 beforeEach(() => {
   session.loggedIn.value = false
+  session.user.value = null
   clearNuxtState([ADDED_EMAIL_STATE, AUTH_ADDRESS_STATE])
   setTenant({ codeResendCooldownSeconds: undefined, availableLocales: ['el', 'en'] })
   emailVerify.mockResolvedValue({ status: 200 })
@@ -373,6 +374,25 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
       await submitNewEmail(wrapper, 'fixed@example.com')
 
       expect(wrapper.text()).not.toContain(message)
+    })
+
+    it.runIf(tree === 'default')('writes nothing for a change answered after the shopper signed out', async () => {
+      session.user.value = { id: 5 }
+      let answer!: () => void
+      addEmailAddress.mockReturnValueOnce(new Promise((resolve) => {
+        answer = () => resolve({ status: 200, data: [] })
+      }))
+      const wrapper = await mountPage()
+      await openChangeForm(wrapper)
+      await submitNewEmail(wrapper, 'fixed@example.com')
+
+      session.user.value = null
+      answer()
+      await flushPromises()
+
+      expect(useAddedEmail().value).toBe('new@example.com')
+      expect(useAuthAddress().value).toBe('')
+      expect(toastAdd).not.toHaveBeenCalled()
     })
 
     it.runIf(tree === 'default')('names the corrected address, leaving the sign-in forms\' one alone', async () => {

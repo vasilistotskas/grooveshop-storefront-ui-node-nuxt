@@ -78,7 +78,7 @@ const actionItems = (row: { email: string, verified: boolean, primary: boolean }
     items.push({
       label: t('email.enter_code'),
       icon: 'i-heroicons-key-20-solid',
-      onSelect: () => enterCode(),
+      onSelect: () => enterCode(row.email),
     })
     items.push({
       label: t('email.request_verification'),

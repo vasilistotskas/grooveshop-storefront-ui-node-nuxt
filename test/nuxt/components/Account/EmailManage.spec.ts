@@ -39,6 +39,15 @@ mockNuxtImport('useAllAuthAccount', () => () => ({
   changePrimaryEmailAddress,
 }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
+const session = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { loggedIn: ref(false), user: ref<{ id: number } | null>({ id: 5 }), session: ref({}), ready: ref(true) }
+})
+mockNuxtImport('useUserSession', () => () => ({
+  ...session,
+  fetch: () => Promise.resolve(),
+  clear: () => Promise.resolve(),
+}))
 const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
 mockNuxtImport('navigateTo', () => navigateToMock)
 
@@ -65,6 +74,7 @@ const NEW = makeEmailAddress({ email: 'new@example.com', primary: false, verifie
 const REFUSED = asProxiedError(makeBadResponse({ code: 'email_taken', param: 'email', message: 'A user is already registered with this email address.' }))
 
 beforeEach(() => {
+  session.user.value = { id: 5 }
   clearNuxtState([ADDED_EMAIL_STATE, AUTH_ADDRESS_STATE])
   clearNuxtData('emailAddresses')
   getEmailAddresses.mockResolvedValue({ status: 200, data: [PRIMARY, WORK, NEW] })
@@ -202,6 +212,65 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
 
     expect(requestEmailVerification).not.toHaveBeenCalled()
     expectCodePage('')
+  })
+
+  /** A request held in flight until the test lets it go. */
+  function held<T>(answer: () => Promise<T>) {
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    return { run: () => gate.then(answer), release }
+  }
+
+  // One code is pending: a row whose code this tab did not ask for is not
+  // the address the page should name.
+  it.each([
+    ['the address it asked for', NEW.email, NEW.email],
+    ['no address for another row', 'other@example.com', ''],
+  ])('names %s when a row\'s code is entered', async (_case, asked, named) => {
+    useAddedEmail().value = asked
+    const wrapper = await mountEmails()
+
+    await choose(wrapper, NEW.email, 'enterCode')
+
+    expectCodePage(named)
+  })
+
+  describe.each([
+    ['signed out', null],
+    ['was replaced by another account', { id: 9 }],
+  ])('an answer that comes back after the shopper %s', (_how, after) => {
+    it('keeps nothing of an added address and opens no page', async () => {
+      const request = held(() => Promise.resolve({ status: 200 }))
+      addEmailAddress.mockImplementationOnce(request.run)
+      const wrapper = await mountEmails()
+      await addAddress(wrapper, 'added@example.com')
+
+      session.user.value = after
+      request.release()
+      await flushPromises()
+
+      expect(useAddedEmail().value).toBe('')
+      expect(navigateToMock).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['a resent code', () => Promise.resolve({ status: 200 })],
+      ['a refused resend', () => Promise.reject(asProxiedError({ status: 403 as const }))],
+    ])('keeps nothing after %s and opens no page', async (_case, answer) => {
+      const request = held(answer)
+      requestEmailVerification.mockImplementationOnce(request.run)
+      const wrapper = await mountEmails()
+      await choose(wrapper, NEW.email, 'resend')
+
+      session.user.value = after
+      request.release()
+      await flushPromises()
+
+      expect(useAddedEmail().value).toBe('')
+      expect(navigateToMock).not.toHaveBeenCalled()
+    })
   })
 
   it('lists every address the account has', async () => {

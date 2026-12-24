@@ -9,6 +9,7 @@ useHead({ title: () => t('title') })
 const toast = useToast()
 const address = useAuthAddress()
 const added = useAddedEmail()
+const askedByShopper = useSameShopper()
 
 const { addsAddress, code, codeString, hasError, ended, taken, schema, onSubmit } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
@@ -38,9 +39,11 @@ type EmailSchema = z.output<typeof emailSchema>
 
 /** Points the pending verification at the corrected address; allauth mails it a fresh code. */
 async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void> {
+  const sameShopper = askedByShopper()
   try {
     changeSaving.value = true
     await addEmailAddress({ email: event.data.email })
+    if (!sameShopper()) return
     // Signed in, it is the address being added; signed out, the one a
     // sign-in would start again with.
     ;(addsAddress ? added : address).value = event.data.email
