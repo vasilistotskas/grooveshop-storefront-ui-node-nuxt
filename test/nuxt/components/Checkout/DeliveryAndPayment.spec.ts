@@ -46,12 +46,22 @@ describe('Checkout/DeliveryAndPayment', () => {
     [
       'home delivery in some regions only',
       [makeShippingPolicyRow(inAttica)],
-      'Χώρες παράδοσης: Ελλάδα. Ελλάδα: μόνο σε Αττική.',
+      'Χώρες παράδοσης: Ελλάδα. Ελλάδα: μόνο σε ορισμένες περιοχές (Αττική).',
     ],
     [
       'some regions at home and pickup points elsewhere',
       [makeShippingPolicyRow(inAttica), makeShippingPolicyRow({ kind: 'pickup_point' })],
-      'Χώρες παράδοσης: Ελλάδα. Ελλάδα: παράδοση στη διεύθυνση μόνο σε Αττική, αλλού σε σημείο παραλαβής.',
+      'Χώρες παράδοσης: Ελλάδα. Ελλάδα: παράδοση στη διεύθυνση μόνο σε ορισμένες περιοχές (Αττική), αλλού σε σημείο παραλαβής.',
+    ],
+    [
+      'a different weight limit at home and at pickup points',
+      [makeShippingPolicyRow({ maxWeightGrams: 2000 }), makeShippingPolicyRow({ kind: 'pickup_point', maxWeightGrams: 20000 })],
+      `Χώρες παράδοσης: Ελλάδα. Ελλάδα: στη διεύθυνση έως 2${NBSP}kg, σε σημείο παραλαβής έως 20${NBSP}kg.`,
+    ],
+    [
+      'a weight limit at home where pickup points have none',
+      [makeShippingPolicyRow({ maxWeightGrams: 2000 }), makeShippingPolicyRow({ kind: 'pickup_point' })],
+      `Χώρες παράδοσης: Ελλάδα. Ελλάδα: στη διεύθυνση έως 2${NBSP}kg.`,
     ],
   ])('says %s, and how it takes payment', async (_case, policy, delivery) => {
     expect(await lines(policy)).toEqual([delivery, PAID])
@@ -75,7 +85,18 @@ describe('Checkout/DeliveryAndPayment', () => {
   })
 
   it('still says how it takes payment when the shipping policy cannot be read', async () => {
-    expect(await lines(failWith(502))).toEqual(['Οι επιλογές παράδοσης εμφανίζονται στο επόμενο βήμα.', PAID])
+    expect(await lines(failWith(502))).toEqual(['Οι επιλογές παράδοσης εμφανίζονται κατά την ολοκλήρωση της παραγγελίας.', PAID])
+  })
+
+  it('still says where it delivers when the pay ways cannot be read', async () => {
+    api.routes({ '/api/pay-way': failWith(502), '/api/shipping/policy': () => [makeShippingPolicyRow()] })
+    const wrapper = await mountSuspended(DeliveryAndPayment, { route: false })
+    await flushPromises()
+
+    expect(wrapper.findAll('p').map(line => line.text())).toEqual([
+      'Χώρες παράδοσης: Ελλάδα.',
+      'Οι τρόποι πληρωμής εμφανίζονται κατά την ολοκλήρωση της παραγγελίας.',
+    ])
   })
 
   it('says nothing about delivery for a store that ships nowhere yet', async () => {

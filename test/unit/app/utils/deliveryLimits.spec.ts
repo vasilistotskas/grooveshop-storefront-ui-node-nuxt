@@ -10,7 +10,7 @@ const pickup = (overrides: Partial<ShippingPolicyRow> = {}) => makeShippingPolic
 const inRegions = (...regions: typeof attica[]) => ({ regionCodes: regions.map(region => region.alpha), regions })
 
 const inGreek = (region: ShippingPolicyRow['regions'][number]) => region.translations.el?.name
-const greece: CountryDelivery = { code: 'GR', home: true, homeRegions: [], pickup: false, maxWeightGrams: null }
+const greece: CountryDelivery = { code: 'GR', home: true, homeRegions: [], pickup: false, homeMaxWeightGrams: null, pickupMaxWeightGrams: null }
 
 describe('deliveryByCountry', () => {
   it.each<[string, ShippingPolicyRow[], CountryDelivery[]]>([
@@ -39,19 +39,24 @@ describe('deliveryByCountry', () => {
       [{ ...greece, homeRegions: ['GR-X'] }],
     ],
     [
-      'a weight every carrier caps: the heaviest any takes',
-      [home({ maxWeightGrams: 2000 }), pickup({ maxWeightGrams: 4000 })],
-      [{ ...greece, pickup: true, maxWeightGrams: 4000 }],
+      'region zones that add up to the whole country',
+      [home({ ...inRegions(attica), homeReachesEveryRegion: true }), pickup()],
+      [{ ...greece, pickup: true }],
     ],
     [
-      'a weight one carrier does not cap',
-      [home({ maxWeightGrams: 2000 }), pickup()],
-      [{ ...greece, pickup: true }],
+      'the heaviest each kind takes, when every carrier of the kind caps it',
+      [home({ maxWeightGrams: 2000 }), home({ providerCode: 'other', maxWeightGrams: 3000 }), pickup({ maxWeightGrams: 20000 })],
+      [{ ...greece, pickup: true, homeMaxWeightGrams: 3000, pickupMaxWeightGrams: 20000 }],
+    ],
+    [
+      'no limit for a kind one of whose carriers has none',
+      [home({ maxWeightGrams: 2000 }), pickup(), pickup({ providerCode: 'other', maxWeightGrams: 4000 })],
+      [{ ...greece, pickup: true, homeMaxWeightGrams: 2000 }],
     ],
     [
       'two countries, each judged on its own rows, in the policy\'s order',
       [home(), pickup({ countryCode: 'CY', maxWeightGrams: 4000 })],
-      [greece, { code: 'CY', home: false, homeRegions: [], pickup: true, maxWeightGrams: 4000 }],
+      [greece, { code: 'CY', home: false, homeRegions: [], pickup: true, homeMaxWeightGrams: null, pickupMaxWeightGrams: 4000 }],
     ],
   ])('reads %s', (_case, rows, expected) => {
     expect(deliveryByCountry(rows, inGreek)).toEqual(expected)

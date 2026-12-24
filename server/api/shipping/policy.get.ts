@@ -45,9 +45,18 @@ export default defineCachedRoute(async (event): Promise<ShippingPolicyRow[]> => 
     ))
     const regions = new Map(regionLists.flat().map(region => [region.alpha, region]))
 
+    // A country whose region zones add up to all of it is not a limit.
+    const atHome = new Set(entries
+      .filter(entry => entry.kind === 'home_delivery')
+      .flatMap(entry => entry.regionCodes))
+    const reachedEverywhere = new Set(regionalCountries.filter((country, index) =>
+      regionLists[index]!.every(region => atHome.has(region.alpha)),
+    ))
+
     return entries.map(entry => ({
       ...entry,
       regions: entry.regionCodes.flatMap(code => regions.get(code) ?? []),
+      homeReachesEveryRegion: reachedEverywhere.has(entry.countryCode),
     }))
   }
   catch (error) {

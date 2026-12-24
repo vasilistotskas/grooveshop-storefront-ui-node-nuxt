@@ -50,11 +50,13 @@ describe('GET /api/shipping/policy', () => {
     const response = await callRoute(handler, { route, url: '/api/shipping/policy' })
 
     expect(response.status).toBe(200)
+    // GR-A is in no zone, so Greece is delivered to at home in part only;
+    // Cyprus's one region is all of it.
     expect(response.body).toEqual([
-      { ...policy[0], regions: [] },
-      { ...policy[1], regions: [crete, attica] },
-      { ...policy[2], regions: [attica] },
-      { ...policy[3], regions: [famagusta] },
+      { ...policy[0], regions: [], homeReachesEveryRegion: false },
+      { ...policy[1], regions: [crete, attica], homeReachesEveryRegion: false },
+      { ...policy[2], regions: [attica], homeReachesEveryRegion: false },
+      { ...policy[3], regions: [famagusta], homeReachesEveryRegion: true },
     ])
     expect(backend.requests.map(request => request.path).sort()).toEqual([
       'http://backend.test/api/v1/shipping/policy',

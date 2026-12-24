@@ -11,8 +11,20 @@ export interface CountryDelivery {
   homeRegions: string[]
   /** Whether any carrier delivers to a pickup point. */
   pickup: boolean
-  /** The heaviest parcel any carrier takes there; `null` when some carrier states no limit. */
-  maxWeightGrams: number | null
+  /**
+   * The heaviest parcel any carrier takes to an address, and to a pickup
+   * point; `null` where there is none of the kind, or one of its carriers
+   * states no limit.
+   */
+  homeMaxWeightGrams: number | null
+  pickupMaxWeightGrams: number | null
+}
+
+/** The heaviest of the rows' caps, when every one of them has a cap. */
+function heaviest(rows: readonly ShippingPolicyRow[]): number | null {
+  return rows.length > 0 && rows.every(row => row.maxWeightGrams !== null)
+    ? Math.max(...rows.map(row => row.maxWeightGrams!))
+    : null
 }
 
 /**
@@ -22,7 +34,8 @@ export interface CountryDelivery {
  *
  * Django's rows say what there is, never what there is not, so a country with
  * no home-delivery row is served at pickup points only, and one whose every
- * home-delivery row names regions is served at home in those regions only.
+ * home-delivery row names regions is served at home in those regions only,
+ * unless they are all of them.
  */
 export function deliveryByCountry(
   rows: readonly ShippingPolicyRow[],
@@ -31,7 +44,9 @@ export function deliveryByCountry(
   return [...new Set(rows.map(row => row.countryCode))].map((code) => {
     const country = rows.filter(row => row.countryCode === code)
     const homeRows = country.filter(row => row.kind === 'home_delivery')
-    const regional = homeRows.length > 0 && homeRows.every(row => row.regionCodes.length > 0)
+    const pickupRows = country.filter(row => row.kind === 'pickup_point')
+    const regional = homeRows.length > 0
+      && homeRows.every(row => row.regionCodes.length > 0 && !row.homeReachesEveryRegion)
     const homeRegions = regional
       ? [...new Set(homeRows.flatMap(row => row.regionCodes.map((alpha) => {
           const region = row.regions.find(entry => entry.alpha === alpha)
@@ -42,10 +57,9 @@ export function deliveryByCountry(
       code,
       home: homeRows.length > 0,
       homeRegions,
-      pickup: country.some(row => row.kind === 'pickup_point'),
-      maxWeightGrams: country.every(row => row.maxWeightGrams !== null)
-        ? Math.max(...country.map(row => row.maxWeightGrams!))
-        : null,
+      pickup: pickupRows.length > 0,
+      homeMaxWeightGrams: heaviest(homeRows),
+      pickupMaxWeightGrams: heaviest(pickupRows),
     }
   })
 }

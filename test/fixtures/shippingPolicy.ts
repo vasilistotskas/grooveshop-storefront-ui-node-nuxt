@@ -52,6 +52,7 @@ export function makeShippingPolicyRow(overrides: Partial<ShippingPolicyRow> = {}
     deliveryDaysMax: null,
     maxWeightGrams: null,
     regions: [],
+    homeReachesEveryRegion: false,
     ...overrides,
   }
 }
