@@ -173,6 +173,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
     missingFields: [],
     isComplete: true,
   }),
+  '/redirects': () => ({}),
   '/texts/overrides': () => ({}),
 }
 
