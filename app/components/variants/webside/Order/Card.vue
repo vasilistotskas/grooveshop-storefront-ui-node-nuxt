@@ -155,9 +155,9 @@ const customerInitials = computed(() => {
           />
         </UFieldGroup>
 
-        <UFieldGroup v-if="order.isPaid || order.canBeCanceled">
+        <UFieldGroup v-if="isOrderPaid(order) || order.canBeCanceled">
           <UBadge
-            v-if="order.isPaid"
+            v-if="isOrderPaid(order)"
             color="success"
             variant="soft"
             icon="i-heroicons-check-circle"

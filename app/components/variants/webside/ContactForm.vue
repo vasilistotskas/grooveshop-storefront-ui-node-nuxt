@@ -24,6 +24,7 @@ const state = reactive<Partial<Schema>>({
   email: undefined,
   message: undefined,
 })
+useKeepTypedBeforeHydration(state)
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   if (!readyToSend()) return

@@ -7,6 +7,7 @@ import WebsideAddForm from '~/components/variants/webside/Account/2Fa/WebAuthn/A
 import { asProxiedError, makeAllAuthConfig, makeBadResponse } from '~~/test/fixtures/allauth'
 import { inlineCopy } from '~~/test/helpers/inlineCopy'
 import { trees } from '~~/test/helpers/trees'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * Adding a passkey or security key: allauth's creation options go to the
@@ -68,6 +69,13 @@ describe.each(trees(AddForm, WebsideAddForm))('$tree Account/2Fa/WebAuthn/AddFor
   }
 
   const mountForm = () => mountSuspended(C, { route: false })
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { name: 'My laptop' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it.each([false, true])('registers the key (passwordless: %s) under its name', async (passwordless) => {
     const wrapper = await mountForm()

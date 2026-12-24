@@ -7,6 +7,7 @@ import WebsideLoginCodeForm from '~/components/variants/webside/Account/Login/Co
 import { trees } from '~~/test/helpers/trees'
 import { asProxiedError, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
 import { setTenant } from '~~/test/helpers/tenant'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * Asking allauth to email a one-time sign-in code. Mocked at
@@ -64,6 +65,13 @@ const successToast = expect.objectContaining({
 
 describe.each(trees(LoginCodeForm, WebsideLoginCodeForm))('$tree Account/Login/Code/Form', ({ C }) => {
   const mountForm = (route = CODE_PAGE()) => mountSuspended(C, { route })
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { email: 'early@example.com' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('asks allauth to email a code to the address typed, then says so', async () => {
     const wrapper = await mountForm()

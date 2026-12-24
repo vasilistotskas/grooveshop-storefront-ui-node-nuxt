@@ -10,6 +10,7 @@ await useAuthEventGuard(AuthChangeEvent.REAUTHENTICATION_REQUIRED)
 
 const toast = useToast()
 const code = ref<number[]>([])
+useKeepTypedBeforeHydration(reactive({ code }))
 
 const { submit } = useCodeReauthentication(() => ({
   title: t('success.title'),

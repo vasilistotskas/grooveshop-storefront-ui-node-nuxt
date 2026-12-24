@@ -7,6 +7,7 @@ import WebsideReauthenticate from '~/components/variants/webside/Storefront/Auth
 import { asProxiedError, makeBadResponse } from '~~/test/fixtures/allauth'
 import { trees } from '~~/test/helpers/trees'
 import { setTenant } from '~~/test/helpers/tenant'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * Confirming a security change with the account password
@@ -41,6 +42,13 @@ async function submit(wrapper: VueWrapper, password: string) {
 
 describe.each(trees(Reauthenticate, WebsideReauthenticate))('$tree Storefront/Auth/Reauthenticate', ({ tree, C }) => {
   const mountPage = () => mountSuspended(C, { route: '/account/reauthenticate' })
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { password: 'typed early 1' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('sends the password to allauth, says it is confirmed and tells its parent', async () => {
     const wrapper = await mountPage()

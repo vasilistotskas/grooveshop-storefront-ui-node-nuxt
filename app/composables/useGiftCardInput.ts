@@ -34,6 +34,7 @@ export function useGiftCardInput(options: {
   })
 
   const formState = reactive({ code: '' })
+  useKeepTypedBeforeHydration(formState)
   const submitting = ref(false)
   const cardError = ref<string | null>(null)
 

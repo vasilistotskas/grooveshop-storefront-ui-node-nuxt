@@ -53,6 +53,7 @@ useHead({
 const digits = computed(() => String(status.value).split(''))
 
 const term = ref('')
+useKeepTypedBeforeHydration(reactive({ term }))
 const search = async () => {
   const query = term.value.trim()
   if (!query) return
@@ -118,6 +119,7 @@ const goTo = (name: 'products' | 'contact') =>
         >
           <UInput
             v-model="term"
+            name="term"
             type="search"
             icon="i-lucide-search"
             :placeholder="t('search.placeholder')"

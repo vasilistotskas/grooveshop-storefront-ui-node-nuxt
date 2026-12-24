@@ -92,6 +92,30 @@ describe.each(trees(OrderDetailPage, WebsideOrderDetailPage))('$tree Storefront/
     await vi.waitFor(() => expect(button(wrapper, 'Υπαναχώρηση από τη σύμβαση εδώ')).toBeDefined())
   })
 
+  // Partly refunded after the money arrived is paid; a charge booked for
+  // review, partly refunded, never was.
+  const PARTLY_REFUNDED = [{ paymentMethod: 'stripe', paid: true }, { paymentMethod: '', paid: false }]
+  const partlyRefunded = (paymentMethod: string) =>
+    makeOrder({ id: 3, isPaid: false, paymentStatus: 'PARTIALLY_REFUNDED', paymentStatusDisplay: 'Μερική επιστροφή', paymentMethod })
+
+  it.runIf(defaultOnly).each(PARTLY_REFUNDED)('totals a partly refunded order as paid ($paid) when its gateway is "$paymentMethod"', async ({ paymentMethod, paid }) => {
+    state.order = partlyRefunded(paymentMethod)
+    const wrapper = await mountPage(C)
+
+    const totals = wrapper.findAll('dl > div').map(row => row.get('dt').text())
+    expect(totals.at(-1)).toBe(paid ? 'Πληρώθηκαν' : 'Σύνολο')
+    const badge = wrapper.findAllComponents({ name: 'UBadge' }).find(found => found.props('label') === 'Μερική επιστροφή')!
+    expect(badge.props('color')).toBe(paid ? 'success' : 'warning')
+  })
+
+  it.runIf(!defaultOnly).each(PARTLY_REFUNDED)('badges a partly refunded order as paid ($paid) when its gateway is "$paymentMethod"', async ({ paymentMethod, paid }) => {
+    state.order = partlyRefunded(paymentMethod)
+    const wrapper = await mountPage(C)
+
+    const label = inlineCopy('app/components/variants/webside/Storefront/Account/OrderDetail.vue').paid
+    expect(wrapper.findAllComponents({ name: 'UBadge' }).some(badge => badge.props('label') === label)).toBe(paid)
+  })
+
   it('reads the order once, in the page\'s language', async () => {
     await mountPage(C)
 
@@ -354,6 +378,7 @@ describe.each(trees(OrderDetailPage, WebsideOrderDetailPage))('$tree Storefront/
       id: 3,
       items: [makeOrderItem({ id: 1, quantity: 2, totalPrice: 43.16 })],
       isPaid: true,
+      paymentStatus: 'COMPLETED',
       pricingBreakdown: { itemsSubtotal: 112.56, discount: 10, loyaltyDiscount: 4.9, giftCardAmount: 20, shippingCost: 0, grandTotal: 77.66 },
     })
     const { n } = useNuxtApp().$i18n

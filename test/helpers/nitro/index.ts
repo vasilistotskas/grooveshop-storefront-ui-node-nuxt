@@ -329,6 +329,8 @@ export interface BackendRequest {
   headers: Headers
   /** The body: parsed when JSON, as sent otherwise. */
   body: any
+  /** Whether the call follows a redirect (`fetch`'s default when unset). */
+  redirect?: RequestRedirect
 }
 
 /** A reply computed from the request: a value or a `Response`, or a promise of either. */
@@ -364,6 +366,7 @@ function toBackendRequest(input: RequestInfo | URL, init: RequestInit = {}): Bac
     query: Object.fromEntries(url.searchParams),
     headers,
     body,
+    redirect: init.redirect,
   }
 }
 

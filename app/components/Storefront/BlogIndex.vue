@@ -16,14 +16,16 @@ useHead({
   title: t('seo.title'),
 })
 
+// The search lives in the URL like the filters do, so a result page can
+// be shared and the back button undoes it.
+const term = ref(String(route.query.search ?? ''))
+useKeepTypedBeforeHydration(reactive({ term }))
+
 // Optional per-tenant branded band above the page content — sections
 // from the published 'blog' builder page. Fallback is EMPTY, so pages
 // without a layout render exactly as before.
 const { sections: brandSections } = await useBuilderPage('blog')
 
-// The search lives in the URL like the filters do, so a result page can
-// be shared and the back button undoes it.
-const term = ref(String(route.query.search ?? ''))
 watch(() => route.query.search, (value) => {
   term.value = String(value ?? '')
 })
@@ -90,6 +92,7 @@ const onSearch = async () => {
       >
         <UInput
           v-model="term"
+          name="term"
           type="search"
           icon="i-lucide-search"
           :placeholder="t('search.placeholder')"

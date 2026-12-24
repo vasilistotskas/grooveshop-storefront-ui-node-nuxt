@@ -121,14 +121,14 @@ describe('browseEventHeaders', () => {
     context: { tenant: validTenantConfig('shop.test', { metaPixelId }) },
   })
 
-  it('adds the storefront secret to the visitor\'s consent headers', () => {
+  // The secret itself is on every call to Django (`backendFetch.spec.ts`).
+  it('answers the visitor\'s consent headers and event id', () => {
     setRuntimeConfig({ cachePurgeToken: TOKEN })
 
     expect(browseEventHeaders(browseRequest())).toEqual({
       'X-Consent-Ads': 'granted',
       'X-Meta-Fbp': 'fb.1.1.1',
       'X-Meta-Event-Id': EVENT_ID,
-      'X-Internal-Token': TOKEN,
     })
   })
 

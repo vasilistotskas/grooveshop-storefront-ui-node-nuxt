@@ -6,6 +6,7 @@ import PasswordResetForm from '~/components/Account/Password/ResetForm.vue'
 import WebsidePasswordResetForm from '~/components/variants/webside/Account/Password/ResetForm.vue'
 import { trees } from '~~/test/helpers/trees'
 import { asProxiedError, makeBadResponse } from '~~/test/fixtures/allauth'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * Asking allauth to email a password-reset link. Mocked at
@@ -45,6 +46,13 @@ async function submitEmail(wrapper: VueWrapper, email: string | null = 'shopper@
 describe.each(trees(PasswordResetForm, WebsidePasswordResetForm))('$tree Account/Password/ResetForm', ({ tree, C }) => {
   const mountForm = () => mountSuspended(C, { route: false })
   const errorTitle = COPY[tree].errorTitle
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { email: 'early@example.com' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('asks allauth to email a reset link to the address typed', async () => {
     const wrapper = await mountForm()

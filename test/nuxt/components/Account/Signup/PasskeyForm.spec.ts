@@ -9,6 +9,7 @@ import { checkboxLabelled } from '~~/test/helpers/checkbox'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import { trees } from '~~/test/helpers/trees'
 import { asProxiedError, makePendingFlowResponse } from '~~/test/fixtures/allauth'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 const REFUSAL = componentTexts(refusalSource, 'MarketingOptOut.vue').t('refuse')
 
@@ -46,6 +47,13 @@ async function submit(wrapper: VueWrapper, email: string) {
 
 describe.each(trees(PasskeyForm, WebsidePasskeyForm))('$tree Account/Signup/PasskeyForm', ({ tree, C }) => {
   const mountForm = () => mountSuspended(C, { route: false })
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { email: 'early@example.com' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('starts the passkey sign-up for the email given', async () => {
     const wrapper = await mountForm()

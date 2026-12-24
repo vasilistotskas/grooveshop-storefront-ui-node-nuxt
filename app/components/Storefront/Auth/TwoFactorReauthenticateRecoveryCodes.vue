@@ -6,6 +6,7 @@ useHead({ title: () => t('title') })
 await useAuthEventGuard(AuthChangeEvent.REAUTHENTICATION_REQUIRED)
 
 const recoveryCode = ref('')
+useKeepTypedBeforeHydration(reactive({ code: recoveryCode }))
 
 const { submitting, submit } = useCodeReauthentication(() => ({
   title: t('success'),

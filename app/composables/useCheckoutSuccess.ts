@@ -94,7 +94,7 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
   const orderItems = computed(() => order.value?.items || [])
 
   const paymentStatus = computed(() => order.value?.paymentStatus || '')
-  const isPaid = computed(() => order.value?.isPaid || false)
+  const isPaid = computed(() => Boolean(order.value && isOrderPaid(order.value)))
 
   // The carrier collects this order's money on delivery — courier
   // cash-on-delivery, or a card at a BoxNow locker terminal.
@@ -238,7 +238,7 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     // re-fire the event.
     if (!fromCheckout.value) return
     // And only on a sale: an order placed offline (cash on delivery) when it
-    // is placed, an online payment once the provider confirmed it (``isPaid``,
+    // is placed, an online payment once the provider confirmed it (``isOrderPaid``,
     // which the poll below refreshes and the watcher re-checks). That is the
     // moment Django's server-side purchase reports it (``ga4_mp/signals.py``:
     // ``order_created`` for an order placed offline, ``order_paid`` for one
@@ -448,7 +448,7 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
 
     if (!fromCheckout.value || !order.value) return
 
-    if (order.value.isPaid || placedOffline.value) {
+    if (isPaid.value || placedOffline.value) {
       // Paid already, or a COD order that will stay unpaid until the
       // courier remits — either way there is no session to poll.
       sessionVerified.value = true
@@ -470,7 +470,7 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
       if (!isActive.value) return false
       if (!await reloadOrder()) return true
       const status = order.value?.paymentStatus?.toLowerCase() || ''
-      return !order.value?.isPaid && !SETTLED_PAYMENT_STATUSES.includes(status)
+      return !isPaid.value && !SETTLED_PAYMENT_STATUSES.includes(status)
     }
 
     let waiting = true

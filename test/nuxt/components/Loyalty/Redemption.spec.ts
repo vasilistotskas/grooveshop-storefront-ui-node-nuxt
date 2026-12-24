@@ -11,6 +11,7 @@ import { makeLoyaltySettings, makeSummary } from '~~/test/fixtures/loyalty'
 import type { Cart, LoyaltySummary } from '~~/shared/openapi/types.gen'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import redemptionSource from '~/components/Loyalty/Redemption.vue?raw'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /** The component's own texts, as it formats them. */
 const texts = componentTexts(redemptionSource, 'Redemption.vue')
@@ -87,6 +88,13 @@ describe('Loyalty/Redemption', () => {
   // No quote yet, or Django refused it: what the products are worth after
   // the offers is unknown, so no new points are taken (Django might not
   // accept them) and the component says why.
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { pointsToRedeem: '150' }
+
+    expect(await fillBeforeHydration(LoyaltyRedemption, values)).toEqual(values)
+  })
+
   it('takes no new points while there is no quote, and says why', async () => {
     const wrapper = await mountRedemption(null)
 

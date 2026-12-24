@@ -7,6 +7,7 @@ import WebsideVerifyEmail from '~/components/variants/webside/Storefront/Auth/Ve
 import { asProxiedError } from '~~/test/fixtures/allauth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * Verifying a new account's email with the emailed code
@@ -80,6 +81,13 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     await wrapper.findComponent({ name: 'UPinInput' }).setValue(digits.split(''))
     await flushPromises()
   }
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { key: '12345' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('titles the document', async () => {
     await mountPage()

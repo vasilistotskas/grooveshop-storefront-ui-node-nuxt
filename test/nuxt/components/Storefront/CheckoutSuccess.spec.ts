@@ -570,6 +570,38 @@ describe.each([
       expect(purchaseCounts()).toEqual([1, 1, 1, 1, 1, 1])
     })
 
+    // Part of a gift card went back before the rest was paid: Django reads it
+    // as partly refunded, and it is a sale all the same.
+    it('reports a paid, partly refunded order\'s purchase, says it is paid and asks no more', async () => {
+      route.query = { session_id: 'cs_test_1' }
+      serveOrders(
+        order({ paymentStatus: 'PENDING', metaEventIds: { purchase: 'event-1' } }),
+        order({ paymentStatus: 'PARTIALLY_REFUNDED', paymentMethod: 'stripe', metaEventIds: { purchase: 'event-1' } }),
+      )
+      const wrapper = await mount()
+
+      await vi.advanceTimersByTimeAsync(PAYMENT_WAIT)
+      await flushPromises()
+
+      expect(refreshes()).toBe(1)
+      expect(wrapper.text()).toContain(messages.payment.completed.title)
+      expect(purchaseCounts()).toEqual([1, 1, 1, 1, 1, 1])
+    })
+
+    // The other way an order reads partly refunded: a charge that did not
+    // match, booked for review and never marked paid.
+    it('reports no purchase for a partly refunded charge that was never marked paid', async () => {
+      route.query = { session_id: 'cs_test_1' }
+      serveOrders(order({ paymentStatus: 'PARTIALLY_REFUNDED', paymentMethod: '', metaEventIds: { purchase: 'event-1' } }))
+      const wrapper = await mount()
+
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL * 5)
+      await flushPromises()
+
+      expect(wrapper.text()).toContain(messages.payment.processing.title)
+      expect(purchaseCounts()).toEqual([0, 0, 0, 0, 0, 0])
+    })
+
     it('reports no purchase for an online payment the provider answered as failed', async () => {
       route.query = { session_id: 'cs_test_1' }
       serveOrders(
@@ -974,6 +1006,7 @@ describe('CheckoutSuccess (default layout)', () => {
   it('closes the timeline with the date Django promised while the order is on its way', async () => {
     serveOrders(order({
       isPaid: true,
+      paymentStatus: 'COMPLETED',
       status: 'SHIPPED',
       trackingDetails: { estimatedDelivery: '2026-10-08' },
     }))

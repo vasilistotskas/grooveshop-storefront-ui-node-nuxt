@@ -12,8 +12,6 @@ const HEADERS = {
   consent: 'X-Consent-Ads',
   fbp: 'X-Meta-Fbp',
   fbc: 'X-Meta-Fbc',
-  /** Proves the call is this server's: the secret Django and the storefront share. */
-  internalToken: 'X-Internal-Token',
 } as const
 
 /** Django's own rule: a UUID with or without hyphens (the pixel's ids have none). */
@@ -63,12 +61,11 @@ export function adConsentHeaders(event: RequestEvent): Record<string, string> {
  * beside the browser's pixel, or nothing: the store has a pixel, the visitor
  * allows advertising, the browser sent the id its own pixel event carries
  * (without it Meta would count two) and this server has the secret that proves
- * the call is its own.
+ * a call is its own (`storefrontProofHeaders`, on every call to Django),
+ * without which Django reports none.
  */
 export function browseEventHeaders(event: RequestEvent): Record<string, string> {
-  const token = useRuntimeConfig().cachePurgeToken as string | undefined
-  if (!token || !event.context.tenant?.metaPixelId) return {}
+  if (!useRuntimeConfig().cachePurgeToken || !event.context.tenant?.metaPixelId) return {}
   const headers = adConsentHeaders(event)
-  if (!headers[META_EVENT_ID_HEADER]) return {}
-  return { ...headers, [HEADERS.internalToken]: token }
+  return headers[META_EVENT_ID_HEADER] ? headers : {}
 }

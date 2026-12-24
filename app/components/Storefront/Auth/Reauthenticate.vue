@@ -9,6 +9,7 @@ useHead({ title: () => t('title') })
 await useAuthEventGuard(AuthChangeEvent.REAUTHENTICATION_REQUIRED)
 
 const password = ref('')
+useKeepTypedBeforeHydration(reactive({ password }))
 
 const { loading, submit } = usePasswordReauthentication(() => ({
   title: t('success'),

@@ -112,6 +112,7 @@ const redemptionSchema = z.object({
 const formState = reactive({
   pointsToRedeem: undefined as number | undefined,
 })
+useKeepTypedBeforeHydration(formState)
 
 // Handle redemption - just store intent locally, actual redemption happens at order creation
 const handleRedeem = async () => {

@@ -453,7 +453,7 @@ async function handleReorder() {
         />
 
         <UBadge
-          v-if="order.isPaid"
+          v-if="isOrderPaid(order)"
           color="success"
           :label="t('paid')"
           variant="soft"

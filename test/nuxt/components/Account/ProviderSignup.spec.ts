@@ -9,6 +9,7 @@ import refusalSource from '~/components/MarketingOptOut.vue?raw'
 import { checkboxLabelled } from '~~/test/helpers/checkbox'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import { trees } from '~~/test/helpers/trees'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 const REFUSAL = componentTexts(refusalSource, 'MarketingOptOut.vue').t('refuse')
 
@@ -44,6 +45,13 @@ describe.each(trees(ProviderSignup, WebsideProviderSignup))('$tree Account/Provi
 
   // Both trees ask for the terms before an account is made through a provider,
   // as the email sign-up does.
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { email: 'early@example.com' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
+
   it('holds the submit button until the terms are accepted', async () => {
     const wrapper = await mountForm()
     const submitButton = () => wrapper.find('button[type="submit"]')

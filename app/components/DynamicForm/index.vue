@@ -54,9 +54,11 @@ const combinedSchema = computed(() => {
 
 // Initialize form state with initial values
 const formState = reactive<Record<string, any>>({})
+useKeepTypedBeforeHydration(formState)
 const initializedFields = new Set<string>()
 
-// Set initial values only once per field
+// Set initial values only once per field. Every field is a key of the state
+// from the start, so that what is typed before hydration is kept.
 watchEffect(() => {
   const allFields = props.schema.steps
     ? props.schema.steps.flatMap(step => step.fields)
@@ -71,6 +73,9 @@ watchEffect(() => {
     ) {
       formState[field.name] = field.initialValue
       initializedFields.add(field.name)
+    }
+    else if (!(field.name in formState)) {
+      formState[field.name] = undefined
     }
   }
 })

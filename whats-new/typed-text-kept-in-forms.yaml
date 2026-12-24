@@ -1,0 +1,11 @@
+kind: fixed
+area: customers
+audience: staff
+feature: customer_accounts
+requires: []
+el:
+  title: Το κείμενο στις φόρμες δεν χάνεται όσο φορτώνει η σελίδα
+  body: Κείμενο που πληκτρολογείται ή συμπληρώνεται αυτόματα πριν ετοιμαστεί η σελίδα μένει πια στο πεδίο του, στις φόρμες σύνδεσης, εγγραφής και επαναφοράς κωδικού, στη φόρμα επικοινωνίας, στις δωροκάρτες και στις υπόλοιπες φόρμες του καταστήματος.
+en:
+  title: Typed text in forms is kept while the page loads
+  body: Text typed or filled in automatically before the page is ready now stays in its field, in the sign-in, sign-up and password-reset forms, the contact form, gift cards and the store's other forms.

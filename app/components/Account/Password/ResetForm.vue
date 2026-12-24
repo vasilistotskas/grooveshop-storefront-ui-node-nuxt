@@ -12,6 +12,7 @@ const { schema, loading, hasError, request } = usePasswordResetRequest()
 type Schema = z.output<typeof schema>
 
 const state = reactive<Partial<Schema>>({ email: undefined })
+useKeepTypedBeforeHydration(state)
 // Said in place once the request went through: Django answers the same
 // whether or not the address has an account, and so does the page.
 const sent = ref(false)

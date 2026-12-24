@@ -534,7 +534,7 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
         </div>
         <div class="flex justify-between gap-4 pt-1">
           <dt class="font-semibold text-highlighted">
-            {{ order.isPaid ? t('totals.paid') : t('totals.total') }}
+            {{ isOrderPaid(order) ? t('totals.paid') : t('totals.total') }}
           </dt>
           <dd class="font-mono font-bold text-highlighted">
             {{ n(order.pricingBreakdown?.grandTotal ?? order.amountDue, 'currency') }}
@@ -593,7 +593,7 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
         <UBadge
           v-if="order.paymentStatusDisplay"
           :label="order.paymentStatusDisplay"
-          :color="order.isPaid ? 'success' : 'warning'"
+          :color="isOrderPaid(order) ? 'success' : 'warning'"
           variant="soft"
         />
       </section>

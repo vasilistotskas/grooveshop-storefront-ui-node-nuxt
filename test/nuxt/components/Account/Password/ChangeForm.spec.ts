@@ -6,6 +6,7 @@ import ChangeForm from '~/components/Account/Password/ChangeForm.vue'
 import WebsideChangeForm from '~/components/variants/webside/Account/Password/ChangeForm.vue'
 import type { AllAuthAuthenticatedResponse } from '~~/shared/openapi-allauth/types.gen'
 import { trees } from '~~/test/helpers/trees'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * Changing — or, for an account created through a social provider,
@@ -53,6 +54,13 @@ const OWN = {
 describe.each(trees(ChangeForm, WebsideChangeForm))('$tree Account/Password/ChangeForm', ({ tree, C }) => {
   const own = OWN[tree]
   const mountForm = () => mountSuspended(C, { route: false })
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { new_password: 'typed early 1', confirm_password: 'typed early 1' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('changes the password with the current one, then goes to its account page', async () => {
     const wrapper = await mountForm()

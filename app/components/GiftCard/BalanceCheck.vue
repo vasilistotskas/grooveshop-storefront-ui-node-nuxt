@@ -16,6 +16,7 @@ const schema = z.object({
 })
 
 const formState = reactive({ code: '' })
+useKeepTypedBeforeHydration(formState)
 const checking = ref(false)
 const checkError = ref<string | null>(null)
 const result = ref<{
