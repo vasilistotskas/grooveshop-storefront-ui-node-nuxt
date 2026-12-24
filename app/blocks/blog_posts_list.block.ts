@@ -9,11 +9,11 @@ import * as z from 'zod'
  * before it is valid as it is.
  *
  * Its "see all" link is its static part, a `button` element (version 4 moved
- * its text and link into it). webside's list draws none.
+ * its text and link into it).
  */
 export default defineBlock({
   type: 'blog_posts_list',
-  purpose: 'Blog posts as cards: a row to swipe on smaller screens and a grid on wide ones, or a grid at every width in webside and while a load-more button reads the next posts. Use it for a blog index or any long run of posts.',
+  purpose: 'Blog posts as cards: a row to swipe on smaller screens and a grid on wide ones, or a grid at every width while a load-more button reads the next posts and in a store whose design has post cards of its own. Use it for a blog index or any long run of posts.',
   version: 4,
   kinds: ['section'],
   feature: 'blog',
@@ -29,8 +29,5 @@ export default defineBlock({
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { posts: { mode: 'filter', ordering: 'newest', limit: 6 } } }],
   editor: {
     category: 'blog',
-    designSettings: {
-      webside: ['posts', 'loadMore'],
-    },
   },
 })

@@ -1132,40 +1132,62 @@ exports[`webside design render > product card, sold out 1`] = `
 `;
 
 exports[`webside design render > section blog_categories 1`] = `
-"<div class="grid min-w-0 gap-2 md:flex w-full md:p-0!">
-  <div role="region" aria-roledescription="καρουζέλ" data-orientation="horizontal" tabindex="0" data-slot="root" class="relative focus:outline-none overflow-hidden md:w-full" aria-label="Κατηγορίες">
-    <div data-slot="viewport" class="overflow-hidden">
-      <div data-slot="container" class="flex items-start flex-row -ms-4" style="transform: translate3d(0px,0px,0px);">
-        <div role="group" aria-roledescription="διαφάνεια" data-slot="item" class="min-w-0 shrink-0 ps-4 flex basis-[33%] md:basis-[17%]"><a href="/blog/category/1/asfaleia" data-slot="base" class="rounded-md inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors cursor-pointer tap-press px-3 py-2 text-base gap-2 active:bg-secondary/75 outline-secondary/25 text-(--ui-on-secondary) bg-(--ui-secondary) hover:bg-(--ui-secondary)/75 disabled:bg-(--ui-secondary) aria-disabled:bg-(--ui-secondary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-secondary) w-full p-2! font-bold"><img width="25" height="25" data-nuxt-img="" srcset="/_ipx/pos_entropy&amp;f_svg&amp;q_80&amp;b_ffffff&amp;fit_fill&amp;s_25x25/img/placeholder.png 1x, /_ipx/pos_entropy&amp;f_svg&amp;q_80&amp;b_ffffff&amp;fit_fill&amp;s_50x50/img/placeholder.png 2x" class="aspect-square" alt="Ασφάλεια" style="aspect-ratio: 25 / 25;" src="/_ipx/pos_entropy&amp;f_svg&amp;q_80&amp;b_ffffff&amp;fit_fill&amp;s_25x25/img/placeholder.png"><span>Ασφάλεια</span>
-            <!--v-if-->
-          </a></div>
-      </div>
-    </div>
+"<section class="w-full border-y border-default bg-default py-8
+        lg:py-14">
+  <div class="w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-5 lg:gap-7">
     <!--v-if-->
+    <div class="grid min-w-0 gap-2 md:flex w-full p-0!">
+      <div role="region" aria-roledescription="καρουζέλ" data-orientation="horizontal" tabindex="0" data-slot="root" class="relative focus:outline-none overflow-hidden md:w-full" aria-label="Κατηγορίες">
+        <div data-slot="viewport" class="overflow-hidden">
+          <div data-slot="container" class="flex items-start flex-row -ms-4" style="transform: translate3d(0px,0px,0px);">
+            <div role="group" aria-roledescription="διαφάνεια" data-slot="item" class="min-w-0 shrink-0 ps-4 flex basis-[33%] md:basis-[17%]"><a href="/blog/category/1/asfaleia" data-slot="base" class="rounded-md inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors cursor-pointer tap-press px-3 py-2 text-base gap-2 active:bg-secondary/75 outline-secondary/25 text-(--ui-on-secondary) bg-(--ui-secondary) hover:bg-(--ui-secondary)/75 disabled:bg-(--ui-secondary) aria-disabled:bg-(--ui-secondary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-secondary) w-full p-2! font-bold"><img width="25" height="25" data-nuxt-img="" srcset="/_ipx/pos_entropy&amp;f_svg&amp;q_80&amp;b_ffffff&amp;fit_fill&amp;s_25x25/img/placeholder.png 1x, /_ipx/pos_entropy&amp;f_svg&amp;q_80&amp;b_ffffff&amp;fit_fill&amp;s_50x50/img/placeholder.png 2x" class="aspect-square" alt="Ασφάλεια" style="aspect-ratio: 25 / 25;" src="/_ipx/pos_entropy&amp;f_svg&amp;q_80&amp;b_ffffff&amp;fit_fill&amp;s_25x25/img/placeholder.png"><span>Ασφάλεια</span>
+                <!--v-if-->
+              </a></div>
+          </div>
+        </div>
+        <!--v-if-->
+      </div>
+      <!--v-if-->
+    </div>
   </div>
-  <!--v-if-->
-</div>"
+</section>"
 `;
 
 exports[`webside design render > section blog_posts_list 1`] = `
-"<ol class="grid w-full grid-cols-1 items-center justify-center gap-8 sm:grid-cols-1 md:grid-cols-2 md:p-0! lg:grid-cols-2 xl:grid-cols-3">
-  <li class="container grid w-full gap-6 rounded-lg bg-primary-100 p-0! text-primary-950 dark:bg-primary-900 dark:text-primary-50">
-    <div class="grid"><a href="/blog/post/82/ti-einai-ta-mah" class="w-full" aria-label="Τι είναι τα mAh"><img width="376" height="247" data-nuxt-img="" sizes="(max-width: 1023px) 360px, (max-width: 1279px) 480px, (max-width: 1535px) 480px, 520px" srcset="https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/360/236/cover/attention/transparent/0/100.avif 360w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/480/315/cover/attention/transparent/0/100.avif 480w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/520/342/cover/attention/transparent/0/100.avif 520w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/720/472/cover/attention/transparent/0/100.avif 720w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/960/630/cover/attention/transparent/0/100.avif 960w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/1040/684/cover/attention/transparent/0/100.avif 1040w" loading="lazy" fetchpriority="auto" class="h-auto w-full rounded-t-lg bg-primary-100" style="object-fit: cover; content-visibility: auto; aspect-ratio: 376 / 247;" alt="Τι είναι τα mAh" src="https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/1040/684/cover/attention/transparent/0/100.avif"></a></div>
-    <div class="grid gap-2 p-4">
-      <div class="flex flex-col gap-4 md:gap-x-12 lg:gap-x-6">
-        <h2 class="grid h-20 wrap-anywhere"><a href="/blog/post/82/ti-einai-ta-mah" class="w-full line-clamp-2 text-2xl font-bold tracking-tight text-primary-950 md:text-3xl dark:text-primary-50" aria-label="Τι είναι τα mAh">Τι είναι τα mAh</a></h2>
-      </div>
-      <div class="box-content flex min-h-13 justify-end gap-6 pt-5"><button type="button" data-slot="base" aria-label="Like (2)" title="Like (2)" class="rounded-md font-medium disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors tap-press text-base active:bg-elevated outline-inverted/25 focus-visible:outline-3 hover:disabled:bg-transparent dark:hover:disabled:bg-transparent hover:aria-disabled:bg-transparent dark:hover:aria-disabled:bg-transparent flex flex-col items-center gap-1 hover:bg-transparent cursor-pointer p-0 text-white md:text-black dark:text-white dark:md:text-white"><span class="iconify i-heroicons:hand-thumb-up shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span><span data-slot="label" class="truncate">2</span>
-          <!--v-if-->
-        </button>
-        <!--v-if--><a href="/blog/post/82/ti-einai-ta-mah#blog-post-comments" data-slot="base" aria-label="1 σχόλιο" title="1 σχόλιο" class="rounded-md font-medium disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors tap-press text-base text-default active:bg-elevated outline-inverted/25 focus-visible:outline-3 hover:disabled:bg-transparent dark:hover:disabled:bg-transparent hover:aria-disabled:bg-transparent dark:hover:aria-disabled:bg-transparent flex cursor-pointer flex-col items-center gap-1 p-0 hover:bg-transparent"><span class="iconify i-heroicons:chat-bubble-oval-left shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span><span data-slot="label" class="truncate">1</span>
-          <!--v-if-->
-        </a>
+"<section class="w-full border-y border-default bg-default py-12
+        lg:py-22">
+  <div class="w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-5 lg:gap-7">
+    <div class="flex justify-between gap-4 flex-col items-start
+              sm:flex-row sm:items-end">
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <!--v-if-->
+        <h2 class="font-display font-bold tracking-[-0.02em] text-balance wrap-break-word text-highlighted text-[1.625rem]/[1.1]
+                    lg:text-4xl/[1.1]">Από το blog</h2>
         <!--v-if-->
       </div>
+      <!--v-if-->
     </div>
-  </li>
-</ol>"
+    <ol class="grid w-full grid-cols-1 items-center justify-center gap-8 sm:grid-cols-1 md:grid-cols-2 md:p-0! lg:grid-cols-2 xl:grid-cols-3">
+      <li class="container grid w-full gap-6 rounded-lg bg-primary-100 p-0! text-primary-950 dark:bg-primary-900 dark:text-primary-50">
+        <div class="grid"><a href="/blog/post/82/ti-einai-ta-mah" class="w-full" aria-label="Τι είναι τα mAh"><img width="376" height="247" data-nuxt-img="" sizes="(max-width: 1023px) 360px, (max-width: 1279px) 480px, (max-width: 1535px) 480px, 520px" srcset="https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/360/236/cover/attention/transparent/0/100.avif 360w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/480/315/cover/attention/transparent/0/100.avif 480w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/520/342/cover/attention/transparent/0/100.avif 520w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/720/472/cover/attention/transparent/0/100.avif 720w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/960/630/cover/attention/transparent/0/100.avif 960w, https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/1040/684/cover/attention/transparent/0/100.avif 1040w" loading="lazy" fetchpriority="auto" class="h-auto w-full rounded-t-lg bg-primary-100" style="object-fit: cover; content-visibility: auto; aspect-ratio: 376 / 247;" alt="Τι είναι τα mAh" src="https://webside.gr/media_stream-image/media/webside/uploads/blog/mah.avif/1040/684/cover/attention/transparent/0/100.avif"></a></div>
+        <div class="grid gap-2 p-4">
+          <div class="flex flex-col gap-4 md:gap-x-12 lg:gap-x-6">
+            <h2 class="grid h-20 wrap-anywhere"><a href="/blog/post/82/ti-einai-ta-mah" class="w-full line-clamp-2 text-2xl font-bold tracking-tight text-primary-950 md:text-3xl dark:text-primary-50" aria-label="Τι είναι τα mAh">Τι είναι τα mAh</a></h2>
+          </div>
+          <div class="box-content flex min-h-13 justify-end gap-6 pt-5"><button type="button" data-slot="base" aria-label="Like (2)" title="Like (2)" class="rounded-md font-medium disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors tap-press text-base active:bg-elevated outline-inverted/25 focus-visible:outline-3 hover:disabled:bg-transparent dark:hover:disabled:bg-transparent hover:aria-disabled:bg-transparent dark:hover:aria-disabled:bg-transparent flex flex-col items-center gap-1 hover:bg-transparent cursor-pointer p-0 text-white md:text-black dark:text-white dark:md:text-white"><span class="iconify i-heroicons:hand-thumb-up shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span><span data-slot="label" class="truncate">2</span>
+              <!--v-if-->
+            </button>
+            <!--v-if--><a href="/blog/post/82/ti-einai-ta-mah#blog-post-comments" data-slot="base" aria-label="1 σχόλιο" title="1 σχόλιο" class="rounded-md font-medium disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors tap-press text-base text-default active:bg-elevated outline-inverted/25 focus-visible:outline-3 hover:disabled:bg-transparent dark:hover:disabled:bg-transparent hover:aria-disabled:bg-transparent dark:hover:aria-disabled:bg-transparent flex cursor-pointer flex-col items-center gap-1 p-0 hover:bg-transparent"><span class="iconify i-heroicons:chat-bubble-oval-left shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span><span data-slot="label" class="truncate">1</span>
+              <!--v-if-->
+            </a>
+            <!--v-if-->
+          </div>
+        </div>
+      </li>
+    </ol>
+    <!--v-if-->
+  </div>
+</section>"
 `;
 
 exports[`webside design render > section hero_carousel 1`] = `

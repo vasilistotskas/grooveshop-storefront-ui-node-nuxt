@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import type { ResolvedImage } from '~~/shared/types/builderData'
 import { makeResolvedImage } from '~~/test/fixtures/media'
 import { setTenant } from '~~/test/helpers/tenant'
-import HeroCarousel from '~/components/variants/webside/PageSection/HeroCarousel.vue'
+import PictureCarousel from '~/components/variants/webside/PictureCarousel.vue'
 
 const device = vi.hoisted(() => ({ mobile: { value: false } }))
 mockNuxtImport('useDevice', () => () => ({ isMobileOrTablet: device.mobile }))
@@ -17,9 +18,14 @@ const mediaUrl = (path: string, width: number, height: number, base = PLATFORM_P
 const deskUrl = (path: string, base = PLATFORM_PATH) => mediaUrl(path, 1194, 418, base)
 const phoneUrl = (path: string, base = PLATFORM_PATH) => mediaUrl(path, 510, 638, base)
 
-const mountCarousel = (props: Record<string, unknown>) => mountSuspended(HeroCarousel, { route: false, props })
+/** Slides of a picture alone: the desk's, a phone's own at the same place, and where they lead. */
+const slidesOf = (desk: (ResolvedImage | undefined)[], phone: (ResolvedImage | undefined)[] = [], to?: string): HeroSlide[] =>
+  Array.from({ length: Math.max(desk.length, phone.length) }, (_, index) => ({ image: { image: desk[index], mobileImage: phone[index] }, primaryButton: { to } }))
 
-describe('webside hero_carousel images', () => {
+const mountCarousel = (slides: HeroSlide[], props: Partial<HeroSlidesInput> = {}) => mountSuspended(PictureCarousel, { route: false, props: { slides, ...props } })
+
+/** The carousel of pictures webside's design draws for a hero whose slides have no words (`picture_carousel`). */
+describe('webside\'s picture carousel', () => {
   beforeEach(() => {
     device.mobile.value = false
     useRuntimeConfig().public.mediaStreamPath = PLATFORM_PATH
@@ -27,7 +33,7 @@ describe('webside hero_carousel images', () => {
   })
 
   it('draws a library image through the media service, never IPX, with the description of its asset', async () => {
-    const wrapper = await mountCarousel({ artworks: [makeResolvedImage(LIBRARY_PATH, 'Η προσφορά της εβδομάδας')] })
+    const wrapper = await mountCarousel(slidesOf([makeResolvedImage(LIBRARY_PATH, 'Η προσφορά της εβδομάδας')]))
 
     const img = wrapper.get('img')
     expect(img.attributes('src')).toBe(deskUrl(LIBRARY_PATH))
@@ -36,13 +42,13 @@ describe('webside hero_carousel images', () => {
 
   it('draws a library image from the own assets domain of the store when it has one', async () => {
     setTenant({ storeName: 'Webside', assetsDomain: 'assets.webside.test' })
-    const wrapper = await mountCarousel({ artworks: [makeResolvedImage(LIBRARY_PATH, 'Η προσφορά')] })
+    const wrapper = await mountCarousel(slidesOf([makeResolvedImage(LIBRARY_PATH, 'Η προσφορά')]))
 
     expect(wrapper.get('img').attributes('src')).toBe(deskUrl(LIBRARY_PATH, 'https://assets.webside.test/media_stream-image'))
   })
 
   it('draws a linked library image through the media service too', async () => {
-    const wrapper = await mountCarousel({ artworks: [makeResolvedImage(LIBRARY_PATH, 'Η προσφορά')], link: '/products' })
+    const wrapper = await mountCarousel(slidesOf([makeResolvedImage(LIBRARY_PATH, 'Η προσφορά')], [], '/products'))
 
     const img = wrapper.get('a[href="/products"] img')
     expect(img.attributes('src')).toBe(deskUrl(LIBRARY_PATH))
@@ -50,40 +56,40 @@ describe('webside hero_carousel images', () => {
   })
 
   it('names a library image with no description of its own by the store', async () => {
-    const wrapper = await mountCarousel({ artworks: [makeResolvedImage(LIBRARY_PATH)] })
+    const wrapper = await mountCarousel(slidesOf([makeResolvedImage(LIBRARY_PATH)]))
 
     expect(wrapper.get('img').attributes('alt')).toBe('Webside')
   })
 
   it('draws the artworks on a desk', async () => {
-    const wrapper = await mountCarousel({ artworks: DESK.map(path => makeResolvedImage(path)), mobileArtworks: PHONE.map(path => makeResolvedImage(path)) })
+    const wrapper = await mountCarousel(slidesOf(DESK.map(path => makeResolvedImage(path)), PHONE.map(path => makeResolvedImage(path))))
 
     expect(wrapper.findAll('img').map(img => img.attributes('src'))).toEqual(DESK.map(path => deskUrl(path)))
   })
 
-  it('draws the phone artworks instead, all of them, on a phone', async () => {
+  it('draws the phone\'s own picture on a phone, and the desk\'s where a slide has none', async () => {
     device.mobile.value = true
-    const wrapper = await mountCarousel({ artworks: DESK.map(path => makeResolvedImage(path)), mobileArtworks: PHONE.map(path => makeResolvedImage(path)) })
+    const wrapper = await mountCarousel(slidesOf(DESK.map(path => makeResolvedImage(path)), PHONE.map(path => makeResolvedImage(path))))
 
-    expect(wrapper.findAll('img').map(img => img.attributes('src'))).toEqual(PHONE.map(path => phoneUrl(path)))
+    expect(wrapper.findAll('img').map(img => img.attributes('src'))).toEqual([phoneUrl(PHONE[0]!), phoneUrl(DESK[1]!)])
   })
 
   it('draws the desk artworks on a phone that has none of its own', async () => {
     device.mobile.value = true
-    const wrapper = await mountCarousel({ artworks: DESK.map(path => makeResolvedImage(path)) })
+    const wrapper = await mountCarousel(slidesOf(DESK.map(path => makeResolvedImage(path))))
 
     expect(wrapper.findAll('img').map(img => img.attributes('src'))).toEqual(DESK.map(path => phoneUrl(path)))
   })
 
   it('links the artwork it draws when the layout gives a link', async () => {
-    const wrapper = await mountCarousel({ artworks: [makeResolvedImage(DESK[0]!)], link: '/products' })
+    const wrapper = await mountCarousel(slidesOf([makeResolvedImage(DESK[0]!)], [], '/products'))
 
     expect(wrapper.get('a[href="/products"] img').attributes('src')).toBe(deskUrl(DESK[0]!))
   })
 
   it('draws nothing when every artwork is gone, and does not let a gone first one hide the rest', async () => {
-    const none = await mountCarousel({ artworks: [{ status: 'missing' }, { status: 'failed' }], link: '/products' })
-    const rest = await mountCarousel({ artworks: [{ status: 'missing' }, makeResolvedImage(DESK[0]!), makeResolvedImage(DESK[1]!)] })
+    const none = await mountCarousel(slidesOf([{ status: 'missing' }, { status: 'failed' }], [], '/products'))
+    const rest = await mountCarousel(slidesOf([{ status: 'missing' }, makeResolvedImage(DESK[0]!), makeResolvedImage(DESK[1]!)]))
 
     expect(none.text().trim()).toBe('')
     expect(none.find('img').exists()).toBe(false)
@@ -93,14 +99,31 @@ describe('webside hero_carousel images', () => {
 
   it('draws the desk artworks on a phone whose own are all gone', async () => {
     device.mobile.value = true
-    const wrapper = await mountCarousel({ artworks: DESK.map(path => makeResolvedImage(path)), mobileArtworks: [{ status: 'missing' }] })
+    const wrapper = await mountCarousel(slidesOf(DESK.map(path => makeResolvedImage(path)), [{ status: 'missing' }]))
 
     expect(wrapper.findAll('img').map(img => img.attributes('src'))).toEqual(DESK.map(path => phoneUrl(path)))
   })
 
   it('draws nothing for an artwork that is gone', async () => {
-    const wrapper = await mountCarousel({ artworks: [{ status: 'missing' }, makeResolvedImage(DESK[1]!)] })
+    const wrapper = await mountCarousel(slidesOf([{ status: 'missing' }, makeResolvedImage(DESK[1]!)]))
 
     expect(wrapper.findAll('img').map(img => img.attributes('src'))).toEqual([deskUrl(DESK[1]!)])
+  })
+
+  it('follows each slide to its own destination, in the page\'s language', async () => {
+    const wrapper = await mountCarousel([...slidesOf([makeResolvedImage(DESK[0]!)], [], '/offers'), ...slidesOf([makeResolvedImage(DESK[1]!)], [], 'https://example.org/')])
+
+    expect(wrapper.findAll('a').map(a => a.attributes('href'))).toEqual(['/offers', 'https://example.org/'])
+  })
+
+  it.each([
+    ['banner', false, [1194, 597]],
+    ['banner', true, [510, 287]],
+    ['square', false, [1194, 1194]],
+  ] as const)('cuts a %s picture to its shape (on a phone: %s)', async (aspect, mobile, [width, height]) => {
+    device.mobile.value = mobile
+    const wrapper = await mountCarousel(slidesOf([makeResolvedImage(DESK[0]!)]), { aspect })
+
+    expect(wrapper.get('img').attributes('src')).toBe(mediaUrl(DESK[0]!, width, height))
   })
 })

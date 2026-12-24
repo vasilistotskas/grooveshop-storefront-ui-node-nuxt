@@ -28,8 +28,6 @@ export const KNOWN_FINDINGS: readonly KnownFinding[] = [
   { designs: ['default', 'webside', 'ekfyseosfyteias'], section: 'blog_posts_carousel', rule: 'label-content-name-mismatch', element: 'button "Μου αρέσει (3)"', times: 3, states: ['desktop light', 'desktop dark'], issue: 799 },
   { designs: ['default', 'webside', 'ekfyseosfyteias'], section: 'blog_posts_carousel', rule: 'label-content-name-mismatch', element: 'button "Μου αρέσει (3)"', times: 2, states: ['phone light', 'phone dark'], issue: 799 },
   { designs: ['webside'], section: 'blog_posts_list', rule: 'label-content-name-mismatch', element: 'button "Like (3)"', times: 4, states: EVERY_STATE, issue: 799 },
-  // webside's own list has no look: it draws the same cards.
-  { designs: ['webside'], section: 'blog_posts_list_magazine', rule: 'label-content-name-mismatch', element: 'button "Like (3)"', times: 4, states: EVERY_STATE, issue: 799 },
   // The row scrolls and nothing in it takes the focus.
   { designs: ['default', 'webside', 'ekfyseosfyteias'], section: 'trust_badges', rule: 'scrollable-region-focusable', element: 'ul.-mx-4', times: 1, states: ['phone light', 'phone dark'], issue: 799 },
   // The language switch shows «EN» and is named «English».

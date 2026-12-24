@@ -313,9 +313,6 @@
     "answer": {
       "label": "Απάντηση"
     },
-    "artworks": {
-      "label": "Εικόνες"
-    },
     "aspect": {
       "label": "Αναλογία"
     },
@@ -450,9 +447,6 @@
     },
     "marquee": {
       "label": "Κυλιόμενη σειρά"
-    },
-    "mobileArtworks": {
-      "label": "Εικόνες για κινητά"
     },
     "mobileImage": {
       "label": "Εικόνα για κινητά"

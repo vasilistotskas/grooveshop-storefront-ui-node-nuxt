@@ -64,9 +64,8 @@ describe('pageSections', () => {
 
     expect(sectionsProvideHeading(carousel({ slides: [{ image, heading: 'Charge fast' }] })))
       .toBe(true)
-    // Artwork only: the flat form, a slide without copy, a blank heading,
+    // Artwork only: a slide without copy, a blank heading,
     // or a heading on a LATER slide (rendered as an h2) owns no h1.
-    expect(sectionsProvideHeading(carousel({ artworks: [image] }))).toBe(false)
     expect(sectionsProvideHeading(carousel({ slides: [{ image }] }))).toBe(false)
     expect(sectionsProvideHeading(carousel({ slides: [{ image, heading: '  ' }] }))).toBe(false)
     expect(sectionsProvideHeading(carousel({
