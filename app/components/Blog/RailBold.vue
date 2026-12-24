@@ -123,6 +123,12 @@ const list = computed(() => props.phoneLayout === 'list')
         <template v-if="post.readingTime">
           {{ t('reading_minutes', { minutes: post.readingTime }) }}
         </template>
+        <template v-if="post.level">
+          <template v-if="categoryName?.(post.category) || post.readingTime">
+            ·
+          </template>
+          <BlogLevel :level="post.level" />
+        </template>
       </p>
       <!-- The card's meta: "category · minutes · date", the category in the accent. -->
       <p
@@ -140,7 +146,13 @@ const list = computed(() => props.phoneLayout === 'list')
         <template v-if="post.readingTime">
           {{ t('reading_minutes', { minutes: post.readingTime }) }}
         </template>
-        <template v-if="post.publishedAt && (post.readingTime || categoryName?.(post.category))">
+        <template v-if="post.level">
+          <template v-if="categoryName?.(post.category) || post.readingTime">
+            ·
+          </template>
+          <BlogLevel :level="post.level" />
+        </template>
+        <template v-if="post.publishedAt && (post.readingTime || post.level || categoryName?.(post.category))">
           ·
         </template>
         <NuxtTime
