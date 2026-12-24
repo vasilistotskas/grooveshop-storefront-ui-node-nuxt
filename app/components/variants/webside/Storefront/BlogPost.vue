@@ -361,6 +361,7 @@ onReactivated(async () => {
               class="article-lg"
               hydrate-never
               :html="split?.before ?? blogPostBody"
+              :embedded-videos="blogPost.embeddedVideos"
               open-first-faq
             />
             <template v-if="split">
@@ -382,6 +383,7 @@ onReactivated(async () => {
                 class="article-lg"
                 hydrate-never
                 :html="split.after"
+                :embedded-videos="blogPost.embeddedVideos"
                 :open-first-faq="!hasFaqAccordion(split.before)"
               />
             </template>

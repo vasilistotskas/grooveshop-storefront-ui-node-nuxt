@@ -1,4 +1,4 @@
-import type { PaginatedProductAlertList, Product, ProductAlert, ProductCategory, ProductReview } from '~~/shared/openapi/types.gen'
+import type { PaginatedProductAlertList, Product, ProductAlert, ProductCategory, ProductReview, ProductSafety, SafetyContact } from '~~/shared/openapi/types.gen'
 
 /** The timestamp every fixture carries; fixed so snapshots never drift. */
 export const FIXTURE_TIMESTAMP = '2026-01-01T00:00:00Z'
@@ -52,6 +52,7 @@ export function makeProduct(overrides: ProductOverrides = {}): Product {
   const vatValue = cents((price * vatPercent) / 100)
 
   return {
+    embeddedVideos: [],
     id,
     potentialPoints: 0,
     translations: {
@@ -123,6 +124,7 @@ export function makeProductCard(overrides: Partial<ProductCard> & { discountPerc
   const { el, en } = product.translations
 
   return {
+    embeddedVideos: [],
     id: product.id,
     potentialPoints: product.potentialPoints,
     translations: {
@@ -162,6 +164,7 @@ export function makeProductCategory(overrides: Partial<ProductCategory> = {}): P
   const id = overrides.id ?? 1
 
   return {
+    embeddedVideos: [],
     id,
     translations: { el: { name: `Κατηγορία ${id}` }, en: { name: `Category ${id}` } },
     slug: `category-${id}`,
@@ -239,4 +242,33 @@ export function makeProductAlert(overrides: Partial<ProductAlert> = {}): Product
  */
 export function makeProductAlertPage(results: ProductAlert[], next: string | null = null): PaginatedProductAlertList {
   return { links: { next, previous: null }, count: results.length, results }
+}
+
+/** A manufacturer or responsible person as Django serialises one. */
+export function makeSafetyContact(overrides: Partial<SafetyContact> = {}): SafetyContact {
+  return {
+    name: 'Volt Manufacturing Co.',
+    postalAddress: '12 Factory Road\n10001 Shenzhen, China',
+    email: 'safety@volt.example',
+    website: 'https://volt.example/safety',
+    ...overrides,
+  }
+}
+
+/** A product's safety information: a maker outside the Union, its person in it, and warnings in both languages. */
+export function makeProductSafety(overrides: Partial<ProductSafety> = {}): ProductSafety {
+  return {
+    manufacturer: makeSafetyContact(),
+    responsiblePerson: makeSafetyContact({
+      name: 'Volt Europe GmbH',
+      postalAddress: 'Hafenstraße 5\n20457 Hamburg, Germany',
+      email: 'eu@volt.example',
+      website: null,
+    }),
+    translations: {
+      el: { safetyInformation: '<p>Μην το βυθίζετε σε νερό.</p>' },
+      en: { safetyInformation: '<p>Do not immerse in water.</p>' },
+    },
+    ...overrides,
+  }
 }

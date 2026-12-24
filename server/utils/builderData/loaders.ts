@@ -138,9 +138,10 @@ async function readByIds<Item>(
  * generated schemas, as the storefront's own routes do.
  */
 export const RECORD_LOADERS: { [Kind in DataRecordKind]: (context: LoaderContext, ids: readonly number[]) => Promise<DataRecords[Kind][]> } = {
-  product: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readProducts(tenantHost, locale, builderEpoch, query), ids),
+  // The casts: the generated types say `Array` where the schemas' output is readonly.
+  product: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readProducts(tenantHost, locale, builderEpoch, query) as Promise<ListProductResponse>, ids),
   blogPost: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readBlogPosts(tenantHost, locale, builderEpoch, query), ids),
-  category: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readCategories(tenantHost, locale, builderEpoch, query), ids),
+  category: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readCategories(tenantHost, locale, builderEpoch, query) as Promise<ListProductCategoryResponse>, ids),
   blogCategory: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readBlogCategories(tenantHost, locale, builderEpoch, query), ids),
   media: (context, ids) => readByIds(
     (query) => {
@@ -161,18 +162,18 @@ const answerOf = <Item>({ results, count }: { results: Item[], count: number }):
  * in all.
  */
 export const QUERY_LOADERS: { [Source in DataSource]: (context: LoaderContext, descriptor: unknown) => Promise<QueryAnswer<DataItems[Source]>> } = {
-  product: async ({ tenantHost, locale, builderEpoch }, descriptor) => answerOf(await readProducts(tenantHost, locale, builderEpoch, productQuery(descriptor))),
+  product: async ({ tenantHost, locale, builderEpoch }, descriptor) => answerOf(await readProducts(tenantHost, locale, builderEpoch, productQuery(descriptor)) as ListProductResponse),
   blogPost: async ({ tenantHost, locale, builderEpoch }, descriptor) => answerOf(await readBlogPosts(tenantHost, locale, builderEpoch, blogPostQuery(descriptor))),
   category: async ({ tenantHost, locale, builderEpoch }, descriptor) => {
     const query = categoryQuery(descriptor)
-    const answer = answerOf(await readCategories(tenantHost, locale, builderEpoch, query))
+    const answer = answerOf(await readCategories(tenantHost, locale, builderEpoch, query) as ListProductCategoryResponse)
     // A catalogue hung under ONE root offers no choice at its top level: the
     // band would draw a single tile whose only job is to open the tree. Its
     // children are what the merchant means by "shop by category", so they are
     // listed instead; with two or more roots the roots are the choice.
     const [only] = answer.items
     if (query.isRoot !== true || answer.total !== 1 || !only) return answer
-    const children = answerOf(await readCategories(tenantHost, locale, builderEpoch, { parent: only.id, pageSize: query.pageSize ?? DATA_LIMITS.maxQueryLimit }))
+    const children = answerOf(await readCategories(tenantHost, locale, builderEpoch, { parent: only.id, pageSize: query.pageSize ?? DATA_LIMITS.maxQueryLimit }) as ListProductCategoryResponse)
     return children.items.length > 0 ? children : answer
   },
   blogCategory: async ({ tenantHost, locale, builderEpoch }, descriptor) => answerOf(await readBlogCategories(tenantHost, locale, builderEpoch, blogCategoryQuery(descriptor))),

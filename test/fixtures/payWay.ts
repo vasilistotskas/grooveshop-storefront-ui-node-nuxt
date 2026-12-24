@@ -22,6 +22,7 @@ export function makePayWay(overrides: Partial<PayWay> = {}): PayWay {
       en: { description: '', instructions: '' },
     },
     id,
+    embeddedVideos: [],
     key: 'PAY_ON_DELIVERY',
     active: true,
     cost: 0,

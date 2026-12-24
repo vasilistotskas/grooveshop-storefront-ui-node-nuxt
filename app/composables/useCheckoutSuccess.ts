@@ -129,7 +129,7 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
   const confirmationNote = computed(() => {
     const payWay = storePayWays.value?.results.find(row => row.id === order.value?.payWay)
     const note = extractTranslated(payWay, 'confirmationNote', locale.value)
-    return hasVisibleContent(note) ? sanitize(note) : ''
+    return hasVisibleContent(note) ? sanitize(note, payWay?.embeddedVideos ?? []) : ''
   })
 
   // Whether the page offers a new payment link (`OrderPayNow`, which also

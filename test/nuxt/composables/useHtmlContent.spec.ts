@@ -16,7 +16,7 @@ describe('useHtmlContent', () => {
     it('gives the text sanitised, as an article', () => {
       const { sanitizeVisibleArticle } = useHtmlContent()
 
-      expect(sanitizeVisibleArticle('<p>Κείμενο <em>εδώ</em></p><script>alert(1)</script>')).toBe('<p>Κείμενο <em>εδώ</em></p>')
+      expect(sanitizeVisibleArticle('<p>Κείμενο <em>εδώ</em></p><script>alert(1)</script>', [])).toBe('<p>Κείμενο <em>εδώ</em></p>')
     })
 
     // The article draws a player as a button with no text of its own.
@@ -24,9 +24,11 @@ describe('useHtmlContent', () => {
       const { sanitizeArticle, sanitizeVisibleArticle } = useHtmlContent()
       const html = '<p><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="Οδηγός"></iframe></p>'
 
-      const article = sanitizeVisibleArticle(html)
+      const videos = [{ videoId: 'dQw4w9WgXcQ', madeForKids: false }]
 
-      expect(article).toBe(sanitizeArticle(html))
+      const article = sanitizeVisibleArticle(html, videos)
+
+      expect(article).toBe(sanitizeArticle(html, videos))
       expect(article).toContain('data-embed-src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')
     })
 
@@ -37,7 +39,7 @@ describe('useHtmlContent', () => {
     ])('gives nothing for %s', (_case, html) => {
       const { sanitizeVisibleArticle } = useHtmlContent()
 
-      expect(sanitizeVisibleArticle(html)).toBe('')
+      expect(sanitizeVisibleArticle(html, [])).toBe('')
     })
   })
 })

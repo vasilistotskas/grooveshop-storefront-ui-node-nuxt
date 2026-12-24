@@ -19,7 +19,7 @@ export async function useBlogAuthorPage(options: {
   const ogImageOf = useOgImage()
   const tenantStore = useTenantStore()
   const { blogAuthorUrl } = useUrls()
-  const { sanitizeArticle } = useHtmlContent()
+  const { sanitizeVisibleArticle } = useHtmlContent()
   const { declare, canonicalUrl } = useDocumentLocales()
   const inPageScope = useSetupScope()
 
@@ -77,10 +77,10 @@ export async function useBlogAuthorPage(options: {
 
   // The bio is rich text (a Django `RichTextField`, like a post body):
   // sanitised for the page, reduced to plain text for meta and schema.org.
-  const authorBioHtml = computed(() =>
-    sanitizeArticle(extractTranslated(author.value, 'bio', locale.value)),
-  )
-  const authorBioText = computed(() => htmlToPlainText(authorBioHtml.value))
+  const authorBio = computed(() => extractTranslated(author.value, 'bio', locale.value) ?? '')
+  const authorBioHtml = computed(() => sanitizeVisibleArticle(authorBio.value, author.value?.embeddedVideos ?? []))
+  // From the stored text: the drawn one adds a line under a video.
+  const authorBioText = computed(() => htmlToPlainText(authorBio.value))
 
   // The author as the Person every one of their posts names. Before the
   // await: it reads the i18n and tenant state through the component's
@@ -173,7 +173,6 @@ export async function useBlogAuthorPage(options: {
     postStatus,
     authorName,
     authorBioHtml,
-    authorBioText,
     totalPosts,
     totalLikes,
     avatarSrc,

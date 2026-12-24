@@ -9,7 +9,9 @@ import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 const route = '/api/builder/pages/:pageKey'
 const API = 'http://backend.test/api/v1'
 
-const published = (page: unknown) => ({ release: 3, locale: 'el', theme: null, groups: {}, page })
+/** What Django knows of the videos the page embeds: every section is handed it. */
+const VIDEOS = [{ videoId: 'AAAAAAAAAAA', madeForKids: true }]
+const published = (page: unknown) => ({ release: 3, embeddedVideos: VIDEOS, locale: 'el', theme: null, groups: {}, page })
 const document = (overrides: Record<string, unknown> = {}) => ({
   key: 'page:about',
   version: 2,
@@ -56,8 +58,8 @@ describe('GET /api/builder/pages/[pageKey]', () => {
     expect(response.body).toEqual({
       page: {
         sections: [
-          { id: 'b', componentType: 'promo_banner', props: { title: 'Sale', tone: 'accent', items: [{ label: 'One', nodeId: 'x' }] } },
-          { id: 'a', componentType: 'promo_banner', props: { title: 'Plain', tone: 'info' } },
+          { id: 'b', componentType: 'promo_banner', props: { title: 'Sale', tone: 'accent', items: [{ label: 'One', nodeId: 'x' }] }, embeddedVideos: VIDEOS },
+          { id: 'a', componentType: 'promo_banner', props: { title: 'Plain', tone: 'info' }, embeddedVideos: VIDEOS },
         ],
       },
     })
@@ -71,7 +73,7 @@ describe('GET /api/builder/pages/[pageKey]', () => {
 
     const { body } = await get()
 
-    expect(body.page.sections).toEqual([{ id: 'a', componentType: 'promo_banner', props: { title: 'Old name', tone: 'info' } }])
+    expect(body.page.sections).toEqual([{ id: 'a', componentType: 'promo_banner', props: { title: 'Old name', tone: 'info' }, embeddedVideos: VIDEOS }])
   })
 
   it('carries the page\'s own settings: its SEO copy in the page\'s language', async () => {
@@ -99,7 +101,7 @@ describe('GET /api/builder/pages/[pageKey]', () => {
     /** Django as the page handler meets it: the page, the slugs of records, the release and the content pages. */
     const store = (page: unknown, slugs: Record<string, Record<string, unknown>> = {}) => backend.reply(({ path }) => {
       if (path.endsWith('/builder/link-targets')) return slugs
-      if (path.endsWith('/builder/published')) return { release: 3, locale: 'el', theme: null, groups: {}, pages: [{ key: 'about', kind: 'template', updatedAt: '2026-11-01T10:00:00Z' }] }
+      if (path.endsWith('/builder/published')) return { release: 3, embeddedVideos: [], locale: 'el', theme: null, groups: {}, pages: [{ key: 'about', kind: 'template', updatedAt: '2026-11-01T10:00:00Z' }] }
       if (path.endsWith('/content-page')) return { results: [{ slug: 'faq', translatedLocales: ['el'] }] }
       return page
     })

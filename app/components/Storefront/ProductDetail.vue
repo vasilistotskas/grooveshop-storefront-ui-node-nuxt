@@ -538,7 +538,10 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
             class="grid gap-16"
             :class="productSpecifications.length ? 'grid-cols-[1.2fr_1fr]' : undefined"
           >
-            <ProductDescriptionPanel :html="sanitizedDescription" />
+            <ProductDescriptionPanel
+              :html="sanitizedDescription"
+              :embedded-videos="product?.embeddedVideos ?? []"
+            />
             <ProductSpecificationsPanel
               v-if="productSpecifications.length"
               :specifications="productSpecifications"
@@ -572,6 +575,7 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
           <ProductDescriptionPanel
             v-if="item.value === 'description'"
             :html="sanitizedDescription"
+            :embedded-videos="product?.embeddedVideos ?? []"
           />
           <ProductSpecificationsPanel
             v-else-if="item.value === 'specifications'"
@@ -579,6 +583,22 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
           />
         </template>
       </UAccordion>
+    </UContainer>
+
+    <!-- Who makes it and its warnings (EU 2023/988 art. 19): on its own,
+         open, below the description's tabs or accordion. -->
+    <UContainer
+      v-if="product.productSafety"
+      class="
+        pt-10 pb-8
+        lg:pb-12
+      "
+    >
+      <ProductSafety
+        :safety="product.productSafety"
+        :embedded-videos="product.embeddedVideos"
+        class="max-w-3xl"
+      />
     </UContainer>
 
     <PageSectionBand

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/products/[id]/index.get'
-import { makeProduct } from '~~/test/fixtures/product'
+import { makeProduct, makeProductSafety } from '~~/test/fixtures/product'
 import { backend, callRoute, serveStore } from '~~/test/helpers/nitro'
 import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
@@ -17,6 +17,7 @@ const retrieved = (category: number | null) => ({
   ...makeProduct({ id: 42, category }),
   priceDropAlertsEnabled: false,
   ratingDistribution: [],
+  productSafety: null,
 })
 
 beforeEach(() => {
@@ -32,6 +33,16 @@ describe('GET /api/products/[id]', () => {
     expect(response.status).toBe(200)
     expect(response.body).toMatchObject({ id: 42, category: 3 })
     expect(backend.lastRequest.path).toBe('http://backend.test/api/v1/product/42')
+  })
+
+  it('serves the product safety information as Django answers it', async () => {
+    const productSafety = makeProductSafety()
+    backend.reply({ ...retrieved(3), productSafety })
+
+    const response = await callRoute(handler, { route, url: '/api/products/42' })
+
+    expect(response.status).toBe(200)
+    expect((response.body as { productSafety: unknown }).productSafety).toEqual(productSafety)
   })
 
   it('serves a product without a category', async () => {

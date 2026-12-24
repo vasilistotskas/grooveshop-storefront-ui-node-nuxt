@@ -18,8 +18,9 @@ const props = defineProps<{
 }>()
 
 const { sanitizeArticle } = useHtmlContent()
+const sectionVideos = useSectionVideos()
 
-const sanitizedContent = computed(() => sanitizeArticle(props.content))
+const sanitizedContent = computed(() => sanitizeArticle(props.content, sectionVideos()))
 </script>
 
 <template>

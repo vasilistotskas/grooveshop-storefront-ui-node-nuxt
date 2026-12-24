@@ -1,19 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { RequestEvent } from 'nuxt/server'
 import { requestLocale } from './locale'
-
-/**
- * 32-bit FNV-1a. Used (twice, differently seeded) to disambiguate
- * cache keys after Nitro's escaping — see tenantCacheKey.
- */
-function fnv1a(str: string, seed: number): number {
-  let h = seed >>> 0
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i)
-    h = Math.imul(h, 0x01000193) >>> 0
-  }
-  return h >>> 0
-}
+import { fnv1a } from '../../shared/utils/fnv1a'
 
 /**
  * Separates the tenant host from the inner key in a handler cache key.

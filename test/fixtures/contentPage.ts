@@ -15,6 +15,7 @@ export function makeContentPage(overrides: Partial<ContentPageDetail> = {}): Con
   const id = overrides.id ?? 1
 
   return {
+    embeddedVideos: [],
     id,
     uuid: fixtureUuid(21, id),
     slug: `page-${id}`,

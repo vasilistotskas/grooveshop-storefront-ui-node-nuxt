@@ -31,6 +31,7 @@ const COMMENTS = [3, 2, 1].map(id => makeBlogComment({
 /** The category as its detail serves it: the list's fields and the tree's. */
 const CATEGORY = {
   ...makeBlogCategory(),
+  embeddedVideos: [],
   children: [],
   ancestors: [],
   siblingsCount: 0,
@@ -52,7 +53,7 @@ function postDetail(id: number, slug: string, commentsCount: number) {
     translations: { el: { title: 'Άρθρο', subtitle: '', body: '<p>Το κείμενο.</p>' } },
     author: makeBlogAuthor(),
     category: CATEGORY,
-    likes: [],
+    embeddedVideos: [],
     userHasLiked: false,
     videos: [],
   }

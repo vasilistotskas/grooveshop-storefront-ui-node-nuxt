@@ -14,13 +14,15 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  */
 const props = defineProps<{
   html: string
+  /** What Django knows of the videos in `html` (the record's `embeddedVideos`). */
+  embeddedVideos: readonly EmbeddedVideo[]
   /** Open the first FAQ accordion when the store's `blogFaqFirstOpen` preference is on. */
   openFirstFaq?: boolean
 }>()
 
 const { sanitizeArticle } = useHtmlContent()
 
-const sanitizedHtml = computed(() => sanitizeArticle(props.html, { openFirstFaq: props.openFirstFaq }))
+const sanitizedHtml = computed(() => sanitizeArticle(props.html, props.embeddedVideos, { openFirstFaq: props.openFirstFaq }))
 </script>
 
 <template>
