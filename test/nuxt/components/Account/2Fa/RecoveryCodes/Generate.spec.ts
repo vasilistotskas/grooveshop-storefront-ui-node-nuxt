@@ -148,6 +148,19 @@ describe.each(trees(Generate, WebsideGenerate))('$tree Account/2Fa/RecoveryCodes
     expect(navigateToMock).not.toHaveBeenCalled()
   })
 
+  // The redirect may never leave the page (an answer that lists no way to
+  // confirm), and a set nobody read must not pass for an empty one.
+  it('offers no new set while the current one has not been read', async () => {
+    getRecoveryCodes.mockRejectedValue(refusal(401))
+
+    const wrapper = await mountGenerate()
+    expect(generateButton(wrapper).attributes('disabled')).toBeDefined()
+    await generateButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(generateRecoveryCodes).not.toHaveBeenCalled()
+  })
+
   it('says another failure is one, never that two-step verification is missing', async () => {
     getRecoveryCodes.mockRejectedValue(refusal(500))
 

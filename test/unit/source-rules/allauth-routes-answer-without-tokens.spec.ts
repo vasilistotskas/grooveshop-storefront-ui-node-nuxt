@@ -11,6 +11,8 @@ import { REPO, withoutComments } from '../../helpers/sourceText'
  * strips whatever the handler returns, and throws nothing of its own:
  * `handleAllAuthError` and `forwardAllAuthFlow` strip what they send.
  */
+// An error the route throws itself (or passes on) is not stripped by the wrapper.
+const THROWS_ON_ITS_OWN = /\b(?:throw|createError|handleError|sendError)\b/
 const root = REPO.replaceAll('\\', '/')
 
 const files = ['server/api', 'server/routes'].flatMap((dir) => {
@@ -40,6 +42,18 @@ describe('the routes that ask allauth', () => {
   })
 
   it('answer a failure only through the allauth error helpers', () => {
-    expect(offenders(source => /\b(?:createError|handleError|sendError)\b/.test(source))).toEqual([])
+    expect(offenders(source => THROWS_ON_ITS_OWN.test(source))).toEqual([])
+  })
+
+  it.each([
+    'catch (error) { throw error }',
+    'throw createError({ status: 401, data: error.data })',
+    'return handleError(event, error)',
+  ])('counts %j as a failure answered another way', (source) => {
+    expect(THROWS_ON_ITS_OWN.test(source)).toBe(true)
+  })
+
+  it('lets the allauth helpers through', () => {
+    expect(THROWS_ON_ITS_OWN.test('await handleAllAuthError(event, error)\nreturn await forwardAllAuthFlow(event, error)')).toBe(false)
   })
 })

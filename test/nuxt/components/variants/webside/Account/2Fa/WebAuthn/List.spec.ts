@@ -72,13 +72,15 @@ describe('webside Account/2Fa/WebAuthn/List', () => {
 
   // A table as wide as its columns puts the row's menu off a phone's screen.
   it('writes the type and the dates under the name where the box is narrow', async () => {
-    useAuthStore().authenticators = [{ ...KEY, last_used_at: KEY.created_at }]
+    // Two years apart, so a swapped or a missing date shows.
+    useAuthStore().authenticators = [{ ...KEY, created_at: Date.UTC(2024, 5, 15) / 1000, last_used_at: Date.UTC(2026, 5, 15) / 1000 }]
     const wrapper = await mountList()
+    const { t } = useNuxtApp().$i18n
 
     const under = wrapper.get('[data-slot="under"]').text()
     expect(under).toContain('WebAuthn')
-    expect(under).toContain(`${useNuxtApp().$i18n.t('ordering.created_at')}: `)
-    expect(under).toContain(`${useNuxtApp().$i18n.t('last_used_at')}: `)
+    expect(under).toMatch(new RegExp(`${t('ordering.created_at')}: [^:]*2024[^:]*:`))
+    expect(under).toMatch(new RegExp(`${t('last_used_at')}: [^:]*2026`))
   })
 
   it('names the key its row menu acts on', async () => {

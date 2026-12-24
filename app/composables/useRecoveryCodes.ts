@@ -31,6 +31,8 @@ export async function useRecoveryCodeSet() {
   }
 
   return {
+    /** Whether the set was read: nothing may be replaced on a guess that there is none. */
+    read: computed(() => data.value?.data !== undefined),
     codes: computed(() => data.value?.data.unused_codes ?? []),
     unused: computed(() => data.value?.data.unused_code_count ?? 0),
     total: computed(() => data.value?.data.total_code_count ?? 0),
