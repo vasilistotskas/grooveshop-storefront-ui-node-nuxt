@@ -52,6 +52,7 @@ export async function useBlogPostPage(options: {
   const { blogPostUrl } = useUrls()
   const localePath = useLocalePath()
   const inPageScope = useSetupScope()
+  const { holdWhile } = useRecordingHold()
 
   const blogPostId = computed(() => (Number.isInteger(options.postId) && options.postId > 0 ? options.postId : null))
 
@@ -238,6 +239,8 @@ export async function useBlogPostPage(options: {
   const blogPostQuiz = computed(() =>
     blogQuizItems(blogPost.value?.quiz ?? [], locale.value, useTenantStore().defaultLocale),
   )
+  // The quiz tells the reader that the answers are not sent to the store.
+  inPageScope(() => holdWhile(() => blogPostQuiz.value.length > 0))
 
   const blogAuthorFullName = computed(() => {
     const author = blogPostAuthor.value

@@ -1168,6 +1168,16 @@ describe.each([
     wrapper.unmount()
   })
 
+  // From the page's first render, not from the quiz's own code, which loads late.
+  it('is on a page nothing records, until the reader leaves it', async () => {
+    const { held } = useRecordingHold()
+    const wrapper = await mountPost({ ...POST, quiz: [makeBlogQuizQuestion({ id: 1 })] })
+    expect(held.value).toBe(true)
+
+    wrapper.unmount()
+    expect(held.value).toBe(false)
+  })
+
   // The second is a post cached by the release before this one.
   it.each([
     ['without a quiz', POST],
@@ -1177,6 +1187,7 @@ describe.each([
 
     expect(wrapper.get('h1').text()).toBe('Οδηγός άνοιξης')
     expect(wrapper.findComponent({ name: 'LazyBlogQuiz' }).exists() || wrapper.findComponent(BlogQuiz).exists()).toBe(false)
+    expect(useRecordingHold().held.value).toBe(false)
     wrapper.unmount()
   })
 })
