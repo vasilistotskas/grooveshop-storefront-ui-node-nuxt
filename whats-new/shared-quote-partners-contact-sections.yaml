@@ -1,0 +1,10 @@
+kind: new
+area: content
+audience: admin
+feature: null
+el:
+  title: Τρεις νέες ενότητες για κάθε κατάστημα
+  body: Το απόσπασμα με μεγάλα γράμματα, η σειρά με τους συνεργάτες και η ζώνη επικοινωνίας με το τηλέφωνο, τη διεύθυνση και το ωράριο προστίθενται πλέον σε κάθε κατάστημα, με επιλογή φόντου.
+en:
+  title: Three new sections for every store
+  body: The large pull quote, the row of partners and the contact band with your phone, address and opening hours can now be added on every store, each with a choice of background.
