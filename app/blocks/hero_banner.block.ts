@@ -9,7 +9,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'hero_banner',
-  purpose: `The top of a page: a large picture with an eyebrow, a heading, a subheading, up to two buttons and an optional proof row of figures, left or centre aligned on a light or dark theme (in ekfyseosfyteias the dark theme lays the text on a card over the picture's lower edge, and the proof row shows only in its standard layout). Use it as the first section of a home or landing page.`,
+  purpose: `The top of a page: a large picture with an eyebrow, a heading, a subheading, up to two buttons and an optional proof row of figures, left or centre aligned on a light or dark theme; or the picture in a dashed ring beside the copy, the copy on a card over the picture's lower edge, or large type alone. Use it as the first section of a home or landing page.`,
   version: 5,
   kinds: ['section'],
   schema: z.object({
@@ -20,6 +20,14 @@ export default defineBlock({
     decor: z.enum(['orbs', 'gradient']).optional(),
     align: z.enum(['left']).optional(),
     theme: z.enum(['light', 'dark']).optional(),
+    /**
+     * `ring`: the picture in a dashed ring beside the copy, on a tint of the
+     * store's primary colour; `card`: the copy on a card over the picture's
+     * lower edge; `type`: the copy alone. Left out, the copy over the picture.
+     */
+    layout: z.enum(['ring', 'card', 'type']).optional(),
+    /** One letter drawn huge and faint behind the copy of the `ring` layout. */
+    backdropLetter: builderField.text(2).optional(),
   }),
   translatable: ['/heading', '/subheading', '/eyebrow'],
   static: { primaryButton: 'button', secondaryButton: 'button', image: 'image' },
@@ -41,9 +49,6 @@ export default defineBlock({
   editor: {
     title: ['heading'],
     category: 'hero',
-    designSettings: {
-      ekfyseosfyteias: ['heading', 'subheading', 'eyebrow', 'decor', 'theme', 'primaryButton', 'secondaryButton', 'image'],
-    },
     partSettings: {
       image: ['image', 'mobileImage', 'decorative'],
     },

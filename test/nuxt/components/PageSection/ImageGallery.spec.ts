@@ -4,16 +4,15 @@ import type { ResolvedImage } from '~~/shared/types/builderData'
 import { makeResolvedImage } from '~~/test/fixtures/media'
 import { setTenant } from '~~/test/helpers/tenant'
 import ImageGallery from '~/components/PageSection/ImageGallery.vue'
-import EkfyGallery from '~/components/PageSection/variants/ekfyseosfyteias/ImageGallery.vue'
 
 type Item = { image?: ResolvedImage, imageDecorative?: boolean, caption?: string }
 
-describe.each([['default', ImageGallery], ['ekfyseosfyteias', EkfyGallery]])('%s image_gallery', (_design, Gallery) => {
+describe.each([['usual', undefined], ['magazine', 'magazine']] as const)('image_gallery in its %s look', (_name, look) => {
   beforeEach(() => {
     setTenant()
   })
 
-  const mountGallery = (items: Item[]) => mountSuspended(Gallery, { route: false, props: { items } })
+  const mountGallery = (items: Item[]) => mountSuspended(ImageGallery, { route: false, props: { items, look } })
 
   it('draws each picture with the description of its image and its caption', async () => {
     const wrapper = await mountGallery([{ image: makeResolvedImage('media/demo/uploads/a.jpg', 'Μια ελιά'), caption: 'Το κτήμα' }])

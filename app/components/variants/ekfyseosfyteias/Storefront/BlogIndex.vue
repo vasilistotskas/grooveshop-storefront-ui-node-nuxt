@@ -214,14 +214,14 @@ const CHIP_OFF = `
           >
             {{ featured.excerpt }}
           </p>
-          <PageSectionVariantsEkfyseosfyteiasLink
+          <VariantsEkfyseosfyteiasBlogLink
             :to="featured.url"
             look="ink"
             arrow
             class="mt-2"
           >
             {{ t('read_featured') }}<span class="sr-only">: {{ featured.title }}</span>
-          </PageSectionVariantsEkfyseosfyteiasLink>
+          </VariantsEkfyseosfyteiasBlogLink>
         </div>
       </article>
 
@@ -295,9 +295,9 @@ const CHIP_OFF = `
               {{ card.excerpt }}
             </p>
             <div class="mt-auto">
-              <PageSectionVariantsEkfyseosfyteiasLink :to="card.url">
+              <VariantsEkfyseosfyteiasBlogLink :to="card.url">
                 {{ t('read') }}<span class="sr-only">: {{ card.title }}</span>
-              </PageSectionVariantsEkfyseosfyteiasLink>
+              </VariantsEkfyseosfyteiasBlogLink>
             </div>
           </div>
         </li>

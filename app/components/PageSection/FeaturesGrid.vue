@@ -8,6 +8,11 @@
  * - `gradient_tiles` — the icon sits on a gradient tile;
  * - `none` — the plain cell.
  *
+ * `marker` puts a seal in place of the icon (`PageSection/Seal`), and
+ * `phoneLayout: 'row'` runs the cells as a row to swipe on a phone
+ * (`PageSection/PhoneRow`). `look: 'magazine'` draws the same parts as
+ * `PageSection/FeaturesGridMagazine`.
+ *
  * `prompt` is the cell at the end that answers "what if mine is not one
  * of these?", which is a link rather than a feature: the whole card goes
  * where its `promptButton` part goes.
@@ -26,8 +31,12 @@ const props = withDefaults(defineProps<{
   items?: Array<{ title: string, text?: string, icon?: string, nodeId?: string }>
   columns?: number
   decor?: 'none' | 'gradient_tiles' | 'framed'
+  /** A seal in place of the icon. */
+  marker?: FeatureMarker
+  phoneLayout?: 'row'
+  look?: 'magazine'
   prompt?: { title: string, text?: string }
-  surface?: 'default' | 'muted'
+  surface?: 'default' | 'muted' | 'primary'
   seeAllButton?: ButtonElementProps
   promptButton?: ButtonElementProps
 }>(), {
@@ -52,90 +61,130 @@ const columnsClass = computed(
 )
 
 const framed = computed(() => props.decor === 'framed')
+const row = computed(() => props.phoneLayout === 'row')
 
-const button = computed(() => buttonElement(props.seeAllButton, bandButtonLook(props.surface)))
+const button = computed(() => buttonElement(props.seeAllButton, bandButtonLook(props.surface, props.look)))
 
-const promptAction = computed(() => buttonElement(props.promptButton, { color: 'neutral', variant: 'link', size: 'md' }))
+const promptAction = computed(() => buttonElement(props.promptButton, props.look === 'magazine'
+  ? { color: 'secondary', variant: 'solid', size: 'xl' }
+  : { color: 'neutral', variant: 'link', size: 'md' }))
 
 /** Where the card goes: its button's link, also while the button has no label to draw. */
 const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButton.to) : undefined)
 </script>
 
 <template>
+  <PageSectionFeaturesGridMagazine
+    v-if="look === 'magazine' && items?.length"
+    :heading="heading || title"
+    :body="body"
+    :items="items"
+    :columns="columns"
+    :marker="marker"
+    :phone-layout="phoneLayout"
+    :prompt="prompt"
+    :surface="surface"
+    :button="button"
+    :prompt-action="promptAction"
+  />
   <PageSectionBand
-    v-if="items?.length"
+    v-else-if="items?.length"
     :heading="heading || title"
     :subheading="body"
     :button="button"
     :surface="surface"
   >
-    <div
-      :class="[
-        `
-          grid grid-cols-1 gap-px
-          sm:grid-cols-2
-        `,
-        columnsClass,
-        framed
-          ? 'overflow-hidden rounded-xl bg-accented ring ring-default'
-          : 'gap-5 bg-transparent',
-      ]"
+    <PageSectionPhoneRow
+      :row="row"
+      :label="heading || title"
     >
-      <UPageFeature
-        v-for="(item, idx) in items"
-        :key="idx"
-        v-bind="mark(item)"
-        orientation="vertical"
-        :icon="item.icon"
-        :title="item.title"
-        :description="item.text"
-        :ui="{
-          root: framed
-            ? 'bg-default p-6'
-            : 'rounded-xl bg-default p-6 ring ring-default',
-          title: 'font-display text-base font-semibold text-highlighted',
-          description: 'text-sm text-muted',
-          leadingIcon: decor === 'gradient_tiles'
-            ? 'text-inverted'
-            : 'text-secondary',
-          leading: decor === 'gradient_tiles'
-            ? `
-              mb-4 flex size-11 items-center justify-center rounded-lg
-              bg-secondary
-            `
-            : 'mb-4',
-        }"
-      />
-
-      <UPageCard
-        v-if="prompt"
-        :title="prompt.title"
-        :description="prompt.text"
-        :to="promptTo"
-        variant="soft"
-        :ui="{
-          root: framed ? 'rounded-none' : undefined,
-          title: 'font-display text-base font-semibold',
-          description: 'text-sm',
-        }"
+      <div
+        :class="[
+          row ? `
+            flex gap-px
+            sm:grid sm:grid-cols-2
+          ` : `
+            grid grid-cols-1 gap-px
+            sm:grid-cols-2
+          `,
+          columnsClass,
+          framed
+            ? ['rounded-xl bg-accented ring ring-default', row ? `
+              max-sm:w-max
+              sm:overflow-hidden
+            ` : 'overflow-hidden']
+            : 'gap-5 bg-transparent',
+        ]"
       >
-        <template
-          v-if="promptAction"
-          #footer
+        <UPageFeature
+          v-for="(item, idx) in items"
+          :key="idx"
+          v-bind="mark(item)"
+          orientation="vertical"
+          :class="row && PHONE_ROW_ITEM"
+          :icon="marker ? undefined : item.icon"
+          :title="item.title"
+          :description="item.text"
+          :ui="{
+            root: framed
+              ? 'bg-default p-6'
+              : 'rounded-xl bg-default p-6 ring ring-default',
+            title: 'font-display text-base font-semibold text-highlighted',
+            description: 'text-sm text-muted',
+            leadingIcon: decor === 'gradient_tiles'
+              ? 'text-inverted'
+              : 'text-secondary',
+            leading: decor === 'gradient_tiles' && !marker
+              ? `
+                mb-4 flex size-11 items-center justify-center rounded-lg
+                bg-secondary
+              `
+              : 'mb-4',
+          }"
         >
-          <UButton
-            v-bind="promptAction.mark"
-            :label="promptAction.label"
-            :to="promptAction.to"
-            :color="promptAction.color"
-            :variant="promptAction.variant"
-            :size="promptAction.size"
-            :icon="promptAction.icon"
-            :trailing-icon="promptAction.ownLook ? 'i-heroicons-arrow-right' : undefined"
-            :class="promptAction.ownLook && 'p-0'"
-          />
-        </template>
-      </UPageCard>
-    </div>
+          <template
+            v-if="marker"
+            #leading
+          >
+            <PageSectionSeal
+              :marker="marker"
+              :title="item.title"
+              :index="idx"
+            />
+          </template>
+        </UPageFeature>
+
+        <UPageCard
+          v-if="prompt"
+          :title="prompt.title"
+          :description="prompt.text"
+          :to="promptTo"
+          variant="soft"
+          :class="row && PHONE_ROW_ITEM"
+          :ui="{
+            root: framed ? 'rounded-none' : undefined,
+            title: 'font-display text-base font-semibold',
+            description: 'text-sm',
+          }"
+        >
+          <template
+            v-if="promptAction"
+            #footer
+          >
+            <UButton
+              v-bind="promptAction.mark"
+              :label="promptAction.label"
+              :to="promptAction.to"
+              :color="promptAction.color"
+              :variant="promptAction.variant"
+              :size="promptAction.size"
+              :icon="promptAction.icon"
+              :trailing-icon="promptAction.ownLook ? 'i-heroicons-arrow-right' : undefined"
+              :class="promptAction.ownLook && 'p-0'"
+            />
+          </template>
+        </UPageCard>
+      </div>
+    </PageSectionPhoneRow>
   </PageSectionBand>
 </template>

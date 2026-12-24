@@ -1,0 +1,227 @@
+<script lang="ts" setup>
+/**
+ * `media_text` in its magazine look (`look: 'magazine'`), every design: the
+ * photograph with its caption under it, the heading in large display type, the
+ * body as paragraphs and the bullets as rows between dashed rules. A bullet
+ * written `Label: value` prints its label beside its value.
+ *
+ * The caption is the `note`. Where it is also the picture's description (the
+ * picture has none of its own), it is hidden from assistive technology, which
+ * would read it twice. `decor` belongs to the usual look and draws nothing here.
+ */
+// The section hands over every setting it has; the ones this look does not
+// draw must not fall through onto the band as DOM attributes.
+defineOptions({ inheritAttrs: false })
+
+const props = defineProps<{
+  eyebrow?: string
+  heading?: string
+  body?: string
+  emphasis?: string
+  note?: string
+  bullets?: Array<{ text: string, nodeId?: string }>
+  specs?: Array<{
+    nodeId?: string
+    label?: string
+    name: string
+    subtitle?: string
+    rows?: Array<{ label: string, value: string, nodeId?: string }>
+  }>
+  image?: ImageElementProps
+  imagePosition?: 'left' | 'right'
+  primaryButton?: ButtonElementProps
+  surface?: BandGround
+}>()
+
+const mark = useBuilderMark()
+const imageElement = useImageElement()
+const buttonElement = useButtonElement()
+
+const picture = computed(() => imageElement(props.image))
+const shown = computed(() => imagePartShown(picture.value, false))
+
+/** The picture's description, else its caption, else the heading. */
+const alt = computed(() => imagePartAlt(picture.value, shown.value, props.note || props.heading || ''))
+
+const primary = computed(() => buttonElement(props.primaryButton, { color: 'neutral', variant: 'solid', size: 'xl' }))
+
+const paragraphs = computed(() => emphasisParagraphs(props.body ?? '', props.emphasis))
+
+/** `Label: value` as its two halves; a bullet without the separator is all value. */
+const rows = computed(() => (props.bullets ?? []).map(({ text, nodeId }) => {
+  const at = text.indexOf(': ')
+  return at === -1
+    ? { nodeId, label: '', value: text }
+    : { nodeId, label: text.slice(0, at), value: text.slice(at + 2) }
+}))
+</script>
+
+<template>
+  <PageSectionBandMagazine :surface="surface">
+    <div
+      class="grid items-center gap-x-18 gap-y-12"
+      :class="shown
+        ? 'grid-cols-[repeat(auto-fit,minmax(min(460px,100%),1fr))]'
+        : 'grid-cols-1'"
+    >
+      <figure
+        v-if="shown"
+        class="flex flex-col gap-3"
+        :class="imagePosition === 'right' && 'lg:order-2'"
+      >
+        <ImgWithFallback
+          v-bind="picture?.mark"
+          :src="shown.path"
+          :alt="alt"
+          :width="960"
+          :height="720"
+          sizes="xs:100vw sm:100vw md:100vw lg:100vw xl:640px"
+          class="
+            block aspect-4/3 w-full rounded-[28px] bg-elevated object-cover
+          "
+          fit="cover"
+          densities="x1 x2"
+          loading="lazy"
+        />
+        <figcaption
+          v-if="note"
+          :aria-hidden="alt === note ? 'true' : undefined"
+          class="text-sm text-muted"
+        >
+          {{ note }}
+        </figcaption>
+      </figure>
+
+      <div class="flex flex-col items-start gap-5">
+        <PageSectionEyebrow
+          v-if="eyebrow"
+          :text="eyebrow"
+          class="text-muted"
+        />
+        <PageSectionHeadline
+          v-if="heading"
+          :text="heading"
+        />
+
+        <p
+          v-for="(parts, index) in paragraphs"
+          :key="index"
+          class="text-lg/relaxed text-pretty whitespace-pre-line text-muted"
+        >
+          <template
+            v-for="(part, partIndex) in parts"
+            :key="partIndex"
+          >
+            <strong
+              v-if="part.strong"
+              class="font-bold text-highlighted"
+            >{{ part.text }}</strong>
+            <template v-else>
+              {{ part.text }}
+            </template>
+          </template>
+        </p>
+
+        <ul
+          v-if="rows.length"
+          class="w-full border-b-[1.5px] border-dashed border-current/30"
+        >
+          <li
+            v-for="(row, index) in rows"
+            :key="index"
+            v-bind="mark(row)"
+            class="
+              grid gap-x-6 gap-y-1 border-t-[1.5px] border-dashed
+              border-current/30 py-4 text-base/relaxed
+              sm:grid-cols-[minmax(150px,1fr)_2fr]
+            "
+          >
+            <strong
+              v-if="row.label"
+              class="text-sm font-bold"
+            >{{ row.label }}</strong>
+            <span :class="!row.label && 'sm:col-span-2'">{{ row.value }}</span>
+          </li>
+        </ul>
+
+        <div
+          v-if="specs?.length"
+          class="
+            grid w-full gap-4
+            sm:grid-cols-2
+          "
+        >
+          <article
+            v-for="(spec, index) in specs"
+            :key="index"
+            v-bind="mark(spec)"
+            class="
+              flex flex-col gap-2 rounded-3xl border-[1.5px] border-dashed
+              border-current/30 p-6
+            "
+          >
+            <PageSectionEyebrow
+              v-if="spec.label"
+              :text="spec.label"
+              class="text-muted"
+            />
+            <h3
+              class="
+                font-display text-[22px] leading-[1.15] font-bold
+                text-highlighted
+              "
+            >
+              {{ spec.name }}
+            </h3>
+            <p
+              v-if="spec.subtitle"
+              class="text-[15.5px]/relaxed text-muted"
+            >
+              {{ spec.subtitle }}
+            </p>
+            <dl
+              v-if="spec.rows?.length"
+              class="mt-1 flex flex-col"
+            >
+              <div
+                v-for="(row, rowIndex) in spec.rows"
+                :key="rowIndex"
+                v-bind="mark(row)"
+                class="
+                  flex justify-between gap-4 border-t-[1.5px] border-dashed
+                  border-current/30 py-2.5 text-[15.5px]/normal
+                "
+              >
+                <dt class="text-muted">
+                  {{ row.label }}
+                </dt>
+                <dd class="text-end font-bold text-highlighted tabular-nums">
+                  {{ row.value }}
+                </dd>
+              </div>
+            </dl>
+          </article>
+        </div>
+
+        <p
+          v-if="note && !shown"
+          class="text-sm text-muted"
+        >
+          {{ note }}
+        </p>
+
+        <UButton
+          v-if="primary"
+          v-bind="primary.mark"
+          :to="primary.to"
+          :label="primary.label"
+          :color="primary.color"
+          :variant="primary.variant"
+          :size="primary.size"
+          :icon="primary.icon"
+          :trailing-icon="primary.ownLook ? 'i-lucide:arrow-right' : undefined"
+        />
+      </div>
+    </div>
+  </PageSectionBandMagazine>
+</template>

@@ -1,6 +1,6 @@
 import type { ZodObject } from 'zod'
 
-import type { BLOCK_KINDS, BLOCK_REF_KINDS, BUILDER_DOCUMENT_KINDS, DATA_MISSING, DATA_RECORD_KINDS, DATA_SOURCES, LINK_REF_KINDS, LINK_ROUTES, LINK_SLUG_KINDS, PICKER_REF_KINDS, SECTION_COLOR_SCHEMES } from '../constants/builder'
+import type { BLOCK_KINDS, BLOCK_REF_KINDS, BUILDER_DOCUMENT_KINDS, DATA_MISSING, DATA_RECORD_KINDS, DATA_SOURCES, LINK_REF_KINDS, LINK_ROUTES, LINK_SLUG_KINDS, PICKER_REF_KINDS, FEATURE_MARKERS, SECTION_COLOR_SCHEMES } from '../constants/builder'
 import type { BlockUpgradeFailure } from '../builder/upgrade'
 import type { StoreFeatureName } from '../utils/storeFeature'
 import type { BUILDER_BLOCK_CATEGORIES } from '../constants/builderEditor'
@@ -15,6 +15,7 @@ export type DataSource = (typeof DATA_SOURCES)[number]
 export type DataRecordKind = (typeof DATA_RECORD_KINDS)[number]
 export type DataMissing = (typeof DATA_MISSING)[number]
 export type SectionColorScheme = (typeof SECTION_COLOR_SCHEMES)[number]
+export type FeatureMarker = (typeof FEATURE_MARKERS)[number]
 
 /**
  * What a data setting is and what the page does without its data: a record
