@@ -237,6 +237,7 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
     }
 
     it('makes an address primary from its menu, then reads the list again', async () => {
+      const readSession = vi.spyOn(useAuthStore(), 'setupSession').mockResolvedValue(undefined)
       const wrapper = await mountEmails()
       getEmailAddresses.mockClear()
 
@@ -247,6 +248,8 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
       expect(changePrimaryEmailAddress).toHaveBeenCalledExactlyOnceWith({ email: WORK.email, primary: true })
       expect(getEmailAddresses).toHaveBeenCalledOnce()
       expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().madePrimary, color: 'success' })
+      // The account's email changed with it.
+      expect(readSession).toHaveBeenCalledOnce()
     })
   })
 
@@ -281,6 +284,7 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
     })
 
     it('makes an address primary, then reads the list again', async () => {
+      const readSession = vi.spyOn(useAuthStore(), 'setupSession').mockResolvedValue(undefined)
       const wrapper = await mountEmails()
       getEmailAddresses.mockClear()
 
@@ -290,6 +294,8 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
       expect(changePrimaryEmailAddress).toHaveBeenCalledExactlyOnceWith({ email: WORK.email, primary: true })
       expect(getEmailAddresses).toHaveBeenCalledOnce()
       expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().madePrimary, color: 'success' })
+      // The account's email changed with it.
+      expect(readSession).toHaveBeenCalledOnce()
     })
 
     it('takes one change at a time', async () => {

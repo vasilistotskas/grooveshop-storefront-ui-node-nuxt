@@ -30,6 +30,7 @@ export async function useEmailAddresses(options: {
     changePrimaryEmailAddress,
   } = useAllAuthAccount()
   const toast = useToast()
+  const authStore = useAuthStore()
   const { t } = useNuxtApp().$i18n
   const localePath = useLocalePath()
   const added = useAddedEmail()
@@ -99,7 +100,12 @@ export async function useEmailAddresses(options: {
     return true
   }
 
-  const makePrimary = (email: string) => run(`primary:${email}`, () => changePrimaryEmailAddress({ email, primary: true }), () => options.messages().madePrimary)
+  // The account's email changes with it, so the session's user is read again.
+  async function makePrimary(email: string) {
+    const done = await run(`primary:${email}`, () => changePrimaryEmailAddress({ email, primary: true }), () => options.messages().madePrimary)
+    if (done) await authStore.setupSession()
+    return done
+  }
   async function remove(email: string) {
     const done = await run(`remove:${email}`, () => removeEmailAddress({ email }), () => options.messages().removed)
     if (done && added.value === email) added.value = ''

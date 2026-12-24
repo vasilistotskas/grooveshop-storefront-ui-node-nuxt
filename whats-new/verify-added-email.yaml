@@ -2,7 +2,8 @@ kind: fixed
 area: customers
 audience: staff
 feature: customer_accounts
-requires: []
+requires:
+- grooveshop-django-api#1294
 el:
   title: Ο πελάτης μπορεί να αλλάξει το email του λογαριασμού του
   body: Στην αλλαγή email ανοίγει η σελίδα του κωδικού που στέλνουμε στη νέα διεύθυνση. Μόλις την επιβεβαιώσει, παίρνει τη θέση της παλιάς, μένει συνδεδεμένος και αποσυνδέονται οι άλλες συσκευές του.

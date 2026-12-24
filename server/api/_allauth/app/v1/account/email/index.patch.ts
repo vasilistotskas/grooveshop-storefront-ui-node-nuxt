@@ -10,7 +10,11 @@ export default defineEventHandler(async (event) => {
       method: 'PATCH',
       headers,
     })
-    return await parseDataAs(response, zPatchAllauthAppV1AccountEmailResponse)
+    const addresses = await parseDataAs(response, zPatchAllauthAppV1AccountEmailResponse)
+    // A new primary address is a new email: Django ends the account's tokens
+    // and answers this session with a new one.
+    await processAllAuthSession(event, { status: addresses.status, meta: addresses.meta })
+    return addresses
   }
   catch (error) {
     // Account-management 4xx payloads (wrong password, duplicate email,
