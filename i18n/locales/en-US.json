@@ -237,8 +237,6 @@
     "remove": "Remove email",
     "request_verification": "Request verification",
     "verification_requested": "A verification email has been sent to you",
-    "enter_code": "Enter code",
-    "resend_refused": "We can't send another code right now. Enter the one we already sent.",
     "marked_as_primary": "The email was set as primary",
     "verification": {
       "requested": "A verification email has been sent to you",

@@ -14,11 +14,10 @@ import type { FormSubmitEvent } from '#ui/types'
  */
 const { t } = useStoreI18n('components/Account/EmailManage')
 
-const { rows, busy, schema, add: addEmail, resend, enterCode, makePrimary, remove } = await useEmailAddresses({
+const { rows, busy, schema, add: addEmail, resend, makePrimary, remove } = await useEmailAddresses({
   messages: () => ({
     added: t('added'),
     resent: t('resent'),
-    resendRefused: t('resend_refused'),
     madePrimary: t('made_primary'),
     removed: t('removed'),
   }),
@@ -111,7 +110,7 @@ async function add(event: FormSubmitEvent<z.output<typeof schema>>) {
         >
           <span>{{ t('columns.email') }}</span>
           <span>{{ t('columns.status') }}</span>
-          <span class="w-80" />
+          <span class="w-44" />
         </div>
         <ul class="flex flex-col divide-y divide-default">
           <li
@@ -142,20 +141,10 @@ async function add(event: FormSubmitEvent<z.output<typeof schema>>) {
             </span>
             <span
               class="
-                flex w-80 flex-wrap items-center justify-end gap-1
+                flex w-44 items-center justify-end gap-1
                 max-sm:w-auto max-sm:justify-start
               "
             >
-              <UButton
-                v-if="!row.verified"
-                :label="t('enter_code')"
-                :aria-label="t('enter_code_for', { email: row.email })"
-                :disabled="busy !== null"
-                color="neutral"
-                variant="outline"
-                size="sm"
-                @click="() => enterCode(row.email)"
-              />
               <UButton
                 v-if="!row.verified"
                 :label="t('resend')"
@@ -215,9 +204,6 @@ el:
   unverified: Μη επαληθευμένο
   resend: Νέα αποστολή
   resend_to: Νέα αποστολή επαλήθευσης στο {email}
-  enter_code: Εισαγωγή κωδικού
-  enter_code_for: Εισαγωγή του κωδικού για το {email}
-  resend_refused: Δεν μπορούμε να στείλουμε άλλον κωδικό τώρα. Γράψε αυτόν που σου στείλαμε.
   make_primary: Ορισμός ως κύριο
   make_primary_named: Ορισμός του {email} ως κύριου
   remove_named: Αφαίρεση του {email}
@@ -239,9 +225,6 @@ en:
   unverified: Unverified
   resend: Resend
   resend_to: Resend the verification to {email}
-  enter_code: Enter code
-  enter_code_for: Enter the code for {email}
-  resend_refused: We can't send another code right now. Enter the one we already sent.
   make_primary: Make primary
   make_primary_named: Make {email} the primary
   remove_named: Remove {email}

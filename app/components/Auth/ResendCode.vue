@@ -21,7 +21,7 @@ const props = defineProps<{
   /** Asks the API for the code again. */
   send: () => Promise<unknown>
   /** The step that issues a first code, for when nothing can be resent. */
-  startOver: 'account-login-code' | 'account-signup' | 'account-reauthenticate-code' | 'account-email'
+  startOver: 'account-login-code' | 'account-signup' | 'account-reauthenticate-code'
 }>()
 
 const emit = defineEmits<{ sent: [] }>()
@@ -50,10 +50,8 @@ function restart() {
 }
 
 // A re-authentication page is no sign-in page: its way back carries the
-// destination the shopper came with in `next`, as its other links do. The
-// email addresses are an account page, with no destination to carry.
+// destination the shopper came with in `next`, as its other links do.
 function startOverLink() {
-  if (props.startOver === 'account-email') return { name: props.startOver }
   if (props.startOver !== 'account-reauthenticate-code') return authLink(props.startOver)
   const next = returnPath(useRoute().query.next)
   return { name: props.startOver, query: next ? { next } : undefined }

@@ -5,18 +5,11 @@ const localePath = useLocalePath()
 // Links between auth pages keep the destination the shopper came with.
 const { authLink } = useAuthLinks()
 const { isMobileOrTablet } = useDevice()
-const { resendEmailVerificationCode } = useAllAuthAuthentication()
-const address = useAuthAddress()
 
-const { addsAddress, codeString, code, hasError, ended, schema, onSubmit } = useVerifyEmail({
+const { codeString, code, hasError, ended, schema, onSubmit } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
   successDescription: () => t('success.description'),
   successIcon: 'i-heroicons-check-circle',
-})
-
-const description = computed(() => {
-  if (!addsAddress) return t('description')
-  return address.value ? t('added.description', { email: address.value }) : t('added.description_unnamed')
 })
 
 const items = computed(() => [
@@ -25,17 +18,11 @@ const items = computed(() => [
     label: t('breadcrumb.items.index.label'),
     icon: t('breadcrumb.items.index.icon'),
   },
-  addsAddress
-    ? {
-        to: localePath('account-email'),
-        label: t('breadcrumb.items.account-email.label'),
-        icon: t('breadcrumb.items.account-email.icon'),
-      }
-    : {
-        to: localePath(authLink('account-login')),
-        label: t('breadcrumb.items.account-login.label'),
-        icon: t('breadcrumb.items.account-login.icon'),
-      },
+  {
+    to: localePath(authLink('account-login')),
+    label: t('breadcrumb.items.account-login.label'),
+    icon: t('breadcrumb.items.account-login.icon'),
+  },
   {
     to: localePath(authLink('account-verify-email')),
     label: t('breadcrumb.items.account-verify-email.label'),
@@ -94,14 +81,11 @@ const items = computed(() => [
               {{ t('title') }}
             </h1>
             <p class="mt-2 text-sm text-muted">
-              {{ description }}
+              {{ t('description') }}
             </p>
           </div>
 
-          <AuthStepEnded
-            :ended="ended"
-            :adding-email="addsAddress"
-          />
+          <AuthStepEnded :ended="ended" />
 
           <UAlert
             v-if="hasError"
@@ -161,11 +145,6 @@ const items = computed(() => [
             </UButton>
           </UForm>
 
-          <AuthResendCode
-            :send="resendEmailVerificationCode"
-            :start-over="addsAddress ? 'account-email' : 'account-signup'"
-          />
-
           <UAlert
             color="info"
             variant="soft"
@@ -185,9 +164,6 @@ el:
   key: Κωδικός
   code_hint: Εισάγετε τον 6-ψήφιο κωδικό από το email σας
   info_text: Δεν έλαβες το email; Ελέγξε τον φάκελο spam ή ζήτησε νέο κωδικό.
-  added:
-    description: Σου στείλαμε έναν κωδικό στο {email}. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, γίνεται το email του λογαριασμού σου.
-    description_unnamed: Σου στείλαμε έναν κωδικό στη νέα διεύθυνση. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, γίνεται το email του λογαριασμού σου.
   success:
     description: Το email σας επιβεβαιώθηκε επιτυχώς!
   error:
@@ -198,9 +174,6 @@ el:
       length: Ο κωδικός πρέπει να έχει 6 ψηφία
   breadcrumb:
     items:
-      account-email:
-        label: Email
-        icon: i-heroicons-envelope
       account-login:
         label: Σύνδεση
         icon: i-heroicons-arrow-right-on-rectangle
