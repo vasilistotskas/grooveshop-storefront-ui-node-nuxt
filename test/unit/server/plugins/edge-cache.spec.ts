@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import plugin from '~~/server/plugins/edge-cache'
-import { DEGRADED_RENDER_STATUS } from '~~/shared/constants/degradedRender'
+import { DEGRADED_RENDER_STATUS, DEGRADED_STATUS_HEADER } from '~~/shared/constants/degradedRender'
 import { createTestEvent, runNitroPlugin } from '~~/test/helpers/nitro'
 import type { TestNitroApp } from '~~/test/helpers/nitro'
 
@@ -17,6 +17,10 @@ let nitroApp: TestNitroApp
 let lastStatus: number
 /** The status the render answered with to Nitro's page cache, for a rendered response. */
 let vetoStatus: number
+/** The status header `render:response` added to the last rendered response, if any. */
+let addedVetoHeader: string | undefined
+/** The status header of a fallback render, if the response `respond` ended last still carried it. */
+let leftVetoHeader: unknown
 
 interface Respond {
   method?: string
@@ -24,9 +28,11 @@ interface Respond {
   status?: number
   headers?: Record<string, string | undefined>
   headersSent?: boolean
-  degradedRender?: { status?: number }
+  degradedRender?: boolean
   /** The page renderer's answer, when this response is a render: its `render:response` runs first. */
   rendered?: boolean
+  /** Whether Nitro's page cache runs that render (`event.context.cache`). */
+  cached?: boolean
 }
 
 /** Run the request hook, set the response as the handler would, then end it the way h3 does. */
@@ -34,16 +40,22 @@ async function respond(url: string, options: Respond = {}) {
   const event = createTestEvent({
     url,
     method: options.method,
-    context: { tenant: options.tenant === undefined ? { schemaName: 'demo' } : options.tenant, degradedRender: options.degradedRender },
+    context: {
+      tenant: options.tenant === undefined ? { schemaName: 'demo' } : options.tenant,
+      degradedRender: options.degradedRender,
+      ...(options.cached && { cache: {} }),
+    },
   })
   await nitroApp.hooks.callHook('request', event)
   const res = event.node.res
   res.statusCode = options.status ?? 200
   if (options.rendered) {
-    const response = { statusCode: res.statusCode }
+    const response: { statusCode: number, headers?: Record<string, string> } = { statusCode: res.statusCode }
     await nitroApp.hooks.callHook('render:response', response, { event })
     res.statusCode = response.statusCode
     vetoStatus = response.statusCode
+    addedVetoHeader = response.headers?.[DEGRADED_STATUS_HEADER]
+    for (const [name, value] of Object.entries(response.headers ?? {})) res.setHeader(name, value)
   }
   const headers = options.headers ?? { 'cache-control': NITRO_SWR, 'content-type': 'text/html;charset=utf-8' }
   for (const [name, value] of Object.entries(headers)) {
@@ -52,6 +64,7 @@ async function respond(url: string, options: Respond = {}) {
   if (options.headersSent) res.writeHead(res.statusCode)
   res.end('<html>')
   lastStatus = res.statusCode
+  leftVetoHeader = res.getHeader(DEGRADED_STATUS_HEADER)
   return {
     'cache-control': res.getHeader('cache-control'),
     'cloudflare-cdn-cache-control': res.getHeader('cloudflare-cdn-cache-control'),
@@ -191,13 +204,13 @@ describe('server/plugins/edge-cache', () => {
 
   describe('a render that fell back to defaults (shared/constants/degradedRender.ts)', () => {
     const PRIVATE = { 'cache-control': 'private, no-store', 'cloudflare-cdn-cache-control': undefined, 'cache-tag': undefined }
-    // A new mark for every request, which the plugin writes on.
-    const page = () => ({ rendered: true, degradedRender: {}, headers: { 'cache-control': NITRO_SWR, 'content-type': 'text/html;charset=utf-8' } })
+    const page = () => ({ rendered: true, cached: true, degradedRender: true, headers: { 'cache-control': NITRO_SWR, 'content-type': 'text/html;charset=utf-8' } })
 
     it('answers the page cache with a status it does not store, then the real one with no cache directive anywhere', async () => {
       expect(await respond('/products/12/phone', page())).toEqual(PRIVATE)
       expect(vetoStatus).toBe(DEGRADED_RENDER_STATUS)
       expect(lastStatus).toBe(200)
+      expect(leftVetoHeader).toBeUndefined()
     })
 
     it('does the same for the payload a client navigation fetches', async () => {
@@ -207,21 +220,37 @@ describe('server/plugins/edge-cache', () => {
       expect(lastStatus).toBe(200)
     })
 
+    // Nitro hands every visitor who arrived during the render the same answer.
+    it('gives a request that shared the render the real status, though it marked nothing', async () => {
+      const shared = { status: DEGRADED_RENDER_STATUS, headers: { 'content-type': 'text/html;charset=utf-8', [DEGRADED_STATUS_HEADER]: '200' } }
+
+      expect(await respond('/', shared)).toEqual(PRIVATE)
+      expect(lastStatus).toBe(200)
+      expect(leftVetoHeader).toBeUndefined()
+    })
+
     // An error page is never stored, and its status is the answer.
     it.each([404, 500, 503])('leaves a %i error page its own status', async (status) => {
       expect(await respond('/nope', { ...page(), status })).toEqual(PRIVATE)
+      expect(addedVetoHeader).toBeUndefined()
       expect(vetoStatus).toBe(status)
       expect(lastStatus).toBe(status)
     })
 
+    it('writes no status on a render no page cache runs, which is private anyway', async () => {
+      expect(await respond('/account', { ...page(), cached: false })).toEqual(PRIVATE)
+      expect(vetoStatus).toBe(200)
+      expect(lastStatus).toBe(200)
+    })
+
     it('keeps a route that is no page render private: the manifest reads the theme too', async () => {
-      expect(await respond('/manifest.webmanifest', { degradedRender: {}, headers: { 'cache-control': 'public, max-age=0, must-revalidate', 'content-type': 'application/manifest+json' } }))
+      expect(await respond('/manifest.webmanifest', { degradedRender: true, headers: { 'cache-control': 'public, max-age=0, must-revalidate', 'content-type': 'application/manifest+json' } }))
         .toEqual(PRIVATE)
       expect(lastStatus).toBe(200)
     })
 
     it('leaves a render that did not fall back alone', async () => {
-      await respond('/', { rendered: true })
+      await respond('/', { rendered: true, cached: true })
 
       expect(vetoStatus).toBe(200)
       expect(lastStatus).toBe(200)

@@ -1,6 +1,6 @@
 /** The part of h3's event a render marks itself degraded on. */
 export interface DegradableEvent {
-  context: { degradedRender?: { status?: number } }
+  context: { degradedRender?: boolean }
 }
 
 /**
@@ -12,5 +12,5 @@ export interface DegradableEvent {
  * (`shared/constants/degradedRender.ts`).
  */
 export function markDegradedRender(event: DegradableEvent): void {
-  event.context.degradedRender ??= {}
+  event.context.degradedRender = true
 }

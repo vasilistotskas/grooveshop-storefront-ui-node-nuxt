@@ -95,6 +95,8 @@ const TEXTS_DOWN_HOST_PREFIX = 'texts-down'
 const textsDownRequests: string[] = []
 
 const THEME_DOWN_HOST_PREFIX = 'theme-down'
+/** The store whose texts fail slowly: visitors who ask for a page together then share one render. */
+const TEXTS_DOWN_JOINED_HOST = 'texts-down-joined.localhost'
 const THEME_PUBLISHED_HOST_PREFIX = 'theme-published'
 /** One host per request the upstream got for the release of a store whose release cannot be read. */
 const themeDownRequests: string[] = []
@@ -187,7 +189,9 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
   if (reqUrl.pathname.endsWith('/texts/overrides')) {
     const host = String(req.headers['x-forwarded-host'])
     if (host.startsWith(TEXTS_DOWN_HOST_PREFIX)) textsDownRequests.push(host)
-    if (host.startsWith(TEXTS_DOWN_HOST_PREFIX)) sendJson(res, { detail: 'Service unavailable.' }, 503)
+    const down = () => sendJson(res, { detail: 'Service unavailable.' }, 503)
+    if (host === TEXTS_DOWN_JOINED_HOST) setTimeout(down, 500)
+    else if (host.startsWith(TEXTS_DOWN_HOST_PREFIX)) down()
     else sendJson(res, {})
     return
   }
@@ -591,6 +595,26 @@ export function describePageRenders(): void {
         expect(headers['cache-control']).toBe('private, no-store')
       }
       expect(themeDownRequests.length).toBeGreaterThanOrEqual(2)
+    }, 60000)
+
+    // Nitro renders a page once for the visitors who ask for it together, and
+    // only the first one's request knows it fell back.
+    it.each([
+      ['/contact', 200],
+      [`/products/${SLUG_PRODUCT_ID}/old-slug`, 301],
+    ])('answers every visitor who shares the render of %s with %i, uncached', async (path, status) => {
+      const answers = await Promise.all(Array.from({ length: 4 }, () => request(path, TEXTS_DOWN_JOINED_HOST, BROWSER_ACCEPT)))
+
+      // A redirect names where to; a page names nowhere.
+      const target = status === 301 ? `/products/${SLUG_PRODUCT_ID}/${SLUG_PRODUCT_SLUG}` : undefined
+      for (const { statusCode, body, headers, location } of answers) {
+        expect(statusCode, body.slice(0, 900)).toBe(status)
+        expect(headers['cache-control']).toBe('private, no-store')
+        expect(headers['cloudflare-cdn-cache-control']).toBeUndefined()
+        expect(headers['cache-tag']).toBeUndefined()
+        expect(headers['x-degraded-render-status']).toBeUndefined()
+        expect(location).toBe(target)
+      }
     }, 60000)
 
     // ...and an error page stays an error: a 200 here is a soft 404, and an

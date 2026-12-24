@@ -110,7 +110,7 @@ describe('requestStoreTheme', () => {
     const event = eventOf(schemaName)
 
     expect(await requestStoreTheme(event)).toEqual(themeDefaultsFor(design))
-    expect(event.context.degradedRender).toEqual({})
+    expect(event.context.degradedRender).toBe(true)
     expect(loggerOf(event).error).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ action: 'store-theme:unavailable', store: schemaName }))
   })
 })

@@ -35,11 +35,9 @@ declare module '@nuxt/schema' {
     /**
      * Set when the render had to use a fallback (the store's texts or
      * theme could not be loaded): the response must be kept out of every
-     * cache. `status` is the one a successful render answers with, held
-     * while Nitro's page cache sees `DEGRADED_RENDER_STATUS`
-     * (`shared/constants/degradedRender.ts`).
+     * cache (`shared/constants/degradedRender.ts`).
      */
-    degradedRender?: { status?: number }
+    degradedRender?: boolean
     /** The request's wide-event logger, put here by the evlog Nitro plugin. */
     log?: AuditableLogger
   }

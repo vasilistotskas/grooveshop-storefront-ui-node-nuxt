@@ -81,7 +81,7 @@ describe('server/plugins/tenant-theme', () => {
     const { head, event } = await render({ tenant: STORE })
 
     expect(head[2]).toBe(stylesheet(themeCss(themeDefaultsFor('volt'), 'volt')))
-    expect(event.context.degradedRender).toEqual({})
+    expect(event.context.degradedRender).toBe(true)
   })
 
   it('reads nothing and names the platform neutral as theme-color without a tenant', async () => {

@@ -29,10 +29,13 @@ export default defineNitroPlugin((nitroApp) => {
     const end = res.end.bind(res) as (...args: unknown[]) => typeof res
     res.end = ((...args: unknown[]) => {
       if (!res.headersSent) {
-        const degraded = event.context.degradedRender
-        if (degraded) {
-          // The status the page-cache veto replaced, when it is still the answer's.
-          if (degraded.status !== undefined && res.statusCode === DEGRADED_RENDER_STATUS) res.statusCode = degraded.status
+        // The status the page-cache veto replaced: this request's own render's, or one it shared.
+        const vetoed = res.getHeader(DEGRADED_STATUS_HEADER)
+        if (vetoed !== undefined) {
+          res.removeHeader(DEGRADED_STATUS_HEADER)
+          if (res.statusCode === DEGRADED_RENDER_STATUS) res.statusCode = Number(vetoed)
+        }
+        if (vetoed !== undefined || event.context.degradedRender) {
           res.setHeader('cache-control', PRIVATE_CACHE_CONTROL)
         }
         else if (isBuilderCanvasResponse(event)) {

@@ -11,5 +11,13 @@
  * real status back as the response ends. An error page keeps its own status,
  * which already keeps it out. Both are marked `private, no-store`, and the
  * next request renders again.
+ *
+ * Visitors who arrive while a page renders share that one render, and only
+ * the first one's request knows it fell back. So the real status travels on
+ * the response, in `DEGRADED_STATUS_HEADER`, which the plugin takes off
+ * before the response leaves.
  */
 export const DEGRADED_RENDER_STATUS = 503
+
+/** The status a shared fallback render really answers with, on the response between the renderer and `server/plugins/edge-cache.ts`. */
+export const DEGRADED_STATUS_HEADER = 'x-degraded-render-status'
