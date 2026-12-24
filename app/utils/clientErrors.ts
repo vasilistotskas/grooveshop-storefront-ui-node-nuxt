@@ -79,11 +79,12 @@ export function clientErrorPage(
  * apart by their location object, which Vue Router resolves once per
  * attempt and passes to every guard and `afterEach` (two attempts at one
  * URL share a path, not an object). A navigation that throws never lands
- * (Vue Router calls no `afterEach` for it), so its target stays until the
- * next one starts, and the reports its error causes name it.
+ * (Vue Router calls no `afterEach` for it), so its pattern stays until the
+ * next one starts, and the reports its error causes name it; its address goes
+ * with `fail`, since nothing heads there any more.
  */
 export function createNavigationTarget() {
-  let pending: { to: RouteLike & { fullPath: string }, pattern?: string } | undefined
+  let pending: { to: RouteLike & { fullPath: string }, pattern?: string, failed?: true } | undefined
   return {
     start(to: RouteLike & { fullPath: string }) {
       pending = { to, pattern: routePatternOf(to) }
@@ -91,9 +92,13 @@ export function createNavigationTarget() {
     settle(to: RouteLike) {
       if (pending?.to === to) pending = undefined
     },
+    /** The navigation threw. */
+    fail(to: RouteLike) {
+      if (pending?.to === to) pending.failed = true
+    },
     pattern: () => pending?.pattern,
-    /** The address it is heading for, to load again (`plugins/chunk-reload.client.ts`); never for a report, which names patterns only. */
-    fullPath: () => pending?.to.fullPath,
+    /** The address a navigation is heading for, to load again (`plugins/chunk-reload.client.ts`); never for a report, which names patterns only. */
+    fullPath: () => pending?.failed ? undefined : pending?.to.fullPath,
   }
 }
 

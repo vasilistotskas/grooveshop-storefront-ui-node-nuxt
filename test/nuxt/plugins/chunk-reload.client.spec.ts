@@ -10,6 +10,9 @@ mockNuxtImport('reloadNuxtApp', () => reload)
  * the plugin the test app registered at boot decides it. That a browser keeps
  * its page through a failed start is `test/browser/failedChunk.spec.ts`'s.
  */
+/** Far longer than a script on a stalled connection takes to fail, so its second failure loads nothing. */
+const FIVE_MINUTES = 300_000
+
 const at = (fullPath: string) => ({ fullPath, matched: [{ path: fullPath }] })
 
 describe('chunk-reload plugin', () => {
@@ -22,7 +25,7 @@ describe('chunk-reload plugin', () => {
   it('loads the address in the browser again while nothing is navigating', async () => {
     await failed()
 
-    expect(reload).toHaveBeenCalledExactlyOnceWith({})
+    expect(reload).toHaveBeenCalledExactlyOnceWith({ ttl: FIVE_MINUTES })
   })
 
   it('loads the address in the browser again while the first navigation heads for it', async () => {
@@ -31,7 +34,7 @@ describe('chunk-reload plugin', () => {
     await failed()
     navigationTargetOf(useNuxtApp()).settle(to)
 
-    expect(reload).toHaveBeenCalledExactlyOnceWith({})
+    expect(reload).toHaveBeenCalledExactlyOnceWith({ ttl: FIVE_MINUTES })
   })
 
   it('loads the page a navigation heads for', async () => {
@@ -40,7 +43,40 @@ describe('chunk-reload plugin', () => {
     await failed()
     navigationTargetOf(useNuxtApp()).settle(to)
 
-    expect(reload).toHaveBeenCalledExactlyOnceWith({ path: '/products?sort=price' })
+    expect(reload).toHaveBeenCalledExactlyOnceWith({ path: '/products?sort=price', ttl: FIVE_MINUTES })
+  })
+
+  it('loads the page the visitor is still on after a navigation that threw', async () => {
+    const router = useRouter()
+    const stop = router.beforeEach(() => {
+      throw new Error('the guard threw')
+    })
+    await expect(router.push('/contact')).rejects.toThrow('the guard threw')
+    stop()
+    await failed()
+
+    expect(reload).toHaveBeenCalledExactlyOnceWith({ ttl: FIVE_MINUTES })
+  })
+
+  describe('offline', () => {
+    beforeEach(() => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    })
+
+    it('keeps the page it shows', async () => {
+      await failed()
+
+      expect(reload).not.toHaveBeenCalled()
+    })
+
+    it('still loads the page a navigation heads for', async () => {
+      const to = at('/products')
+      navigationTargetOf(useNuxtApp()).start(to)
+      await failed()
+      navigationTargetOf(useNuxtApp()).settle(to)
+
+      expect(reload).toHaveBeenCalledExactlyOnceWith({ path: '/products', ttl: FIVE_MINUTES })
+    })
   })
 
   it('loads the page again when a newer build is out', async () => {

@@ -24,6 +24,9 @@ export default defineNuxtPlugin((nuxtApp) => {
   router.afterEach((to) => {
     navigation.settle(to)
   })
+  router.onError((_error, to) => {
+    navigation.fail(to)
+  })
 
   const report = createClientErrorReporter(
     (level, entry) => log[level](entry),
