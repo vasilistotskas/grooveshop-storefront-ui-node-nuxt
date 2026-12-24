@@ -1,3 +1,9 @@
+## [3.405.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.405.1...v3.405.2) (2026-12-24)
+
+### Bug Fixes
+
+* **account:** let a shopper change their email, entering the code and staying signed in ([#787](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/787)) ([9ab5e59](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/9ab5e59566002a114c97b156b7cfaafbca085046))
+
 ## [3.405.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.405.0...v3.405.1) (2026-12-24)
 
 ### Bug Fixes
