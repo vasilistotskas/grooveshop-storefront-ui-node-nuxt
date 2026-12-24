@@ -373,9 +373,11 @@ describe('createNavigationTarget', () => {
 
     target.start(to)
     expect(target.pattern()).toBe('/cart/recover/:uuid()')
+    expect(target.fullPath()).toBe('/cart/recover/abc')
 
     target.settle(to)
     expect(target.pattern()).toBeUndefined()
+    expect(target.fullPath()).toBeUndefined()
   })
 
   it('is not cleared by an earlier navigation that settles after a later one started', () => {
@@ -388,6 +390,20 @@ describe('createNavigationTarget', () => {
     target.settle(earlier)
 
     expect(target.pattern()).toBe('/cart')
+  })
+
+  it('heads nowhere once its navigation threw, and still names it for the reports', () => {
+    const target = createNavigationTarget()
+    const earlier = route('/blog', '/blog')
+    const to = route('/cart/recover/abc', '/cart/recover/:uuid()')
+
+    target.start(to)
+    target.fail(earlier)
+    expect(target.fullPath()).toBe('/cart/recover/abc')
+
+    target.fail(to)
+    expect(target.fullPath()).toBeUndefined()
+    expect(target.pattern()).toBe('/cart/recover/:uuid()')
   })
 
   it('tells two navigations to the same URL apart', () => {

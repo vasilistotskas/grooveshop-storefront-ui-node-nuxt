@@ -417,7 +417,8 @@ export default defineNuxtConfig({
     // evlog's `log`, which server code uses as an auto-import. Remove it
     // with the Nuxt 5 upgrade, once evlog provides `log` without it.
     nitroAutoImports: true,
-    emitRouteChunkError: 'automatic-immediate',
+    // The event alone: `app/plugins/chunk-reload.client.ts` reloads on it.
+    emitRouteChunkError: 'manual',
   },
   compatibilityDate: 'latest',
   nitro: {

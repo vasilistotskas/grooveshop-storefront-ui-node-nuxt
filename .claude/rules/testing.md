@@ -256,6 +256,14 @@ footer, light and dark, desktop and phone.
   contrast rules' (`shared/builder/documentRoots.ts`); the check draws each
   design's defaults.
 
+## The failed-script check
+
+`test/browser/failedChunk.spec.ts` drops each script the app starts from, and a
+section's, twice, in every design: the page the server drew stays, at its
+address (`startup-guard.client.ts`, `chunk-reload.client.ts`,
+`useChunkFailureBoundary`). It finds the scripts through the build's manifest
+(`chunkOf`), never by a file name.
+
 ## Source rules
 
 `test/unit/source-rules/` holds invariants that are properties of the source
