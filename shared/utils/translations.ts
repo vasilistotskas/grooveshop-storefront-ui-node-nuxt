@@ -1,3 +1,5 @@
+import { splitDeclarations, withoutStyleComments } from './inlineStyle'
+
 /** Media that shows something only when it has something to load: the attribute it loads from. */
 const SOURCE_ATTRIBUTES: Readonly<Record<string, string>> = {
   img: 'src',
@@ -59,14 +61,33 @@ function decodeWhiteSpace(data: string): string {
   })
 }
 
+// What hides an element from a reader and the sanitiser keeps: declarations
+// of its `style`, and the storefront's own utility classes (Tailwind's).
+const HIDING_STYLE = /^(?:display:none|visibility:(?:hidden|collapse)|content-visibility:hidden|opacity:(?:0+(?:\.0*)?|\.0+)%?)$/
+const HIDING_CLASSES: ReadonlySet<string> = new Set(['collapse', 'hidden', 'invisible', 'opacity-0', 'sr-only'])
+
+/**
+ * Whether a reader never sees what this element holds: the `hidden`
+ * attribute, or a hiding style or class. Text moved off the page or drawn in
+ * its background's colour is not looked for: no editor writes it by itself.
+ */
+function hidesContent(attributes: ReadonlyMap<string, string>): boolean {
+  if (attributes.has('hidden')) return true
+  if ((attributes.get('class') ?? '').split(/\s+/).some(name => HIDING_CLASSES.has(name))) return true
+  // The quotes of an attribute's value are stored as references, whose `;` ends no declaration.
+  const style = (attributes.get('style') ?? '').replace(/&(?:quot|#34);/g, '"').replace(/&(?:apos|#39);/g, '\'')
+  return splitDeclarations(withoutStyleComments(style))
+    .some(declaration => HIDING_STYLE.test(declaration.toLowerCase().replace(/\s+/g, '').replace(/!important$/, '')))
+}
+
 /**
  * Whether a translated field is WRITTEN: it shows something — text, or
  * media with a source (a size chart can be a page) — rather than markup
  * alone. An editor saves an emptied rich-text field as `""`, `<p></p>` or
  * `<p>&nbsp;</p>`, and parler keeps the key, so a key is no evidence of a
- * document. An element with the `hidden` attribute shows nothing, nor does
- * its content, and an image or frame with no source loads nothing; inline
- * `svg` counts.
+ * document. An element that hides itself (`hidesContent`) shows nothing, nor
+ * does its content, a frame's own text is never shown, and an image or frame
+ * with no source loads nothing; inline `svg` counts.
  *
  * The same rule as Django's `has_visible_content` (`src/core/utils/sanitize.py`),
  * which fills `ContentPage.translatedLocales`: change them together.
@@ -88,12 +109,12 @@ export function hasVisibleContent(value: string | null | undefined): value is st
       continue
     }
     const attributes = parseAttributes(attributeText)
-    // Hidden by an ancestor, or by the element's own `hidden` attribute
-    const hidden = attributes.has('hidden')
+    // Hidden by an ancestor, or by the element itself
+    const hidden = hidesContent(attributes)
     const source = SOURCE_ATTRIBUTES[tag]
     if (!hidden && !open.some(Boolean) && (tag === 'svg' || (source && (attributes.get(source) ?? '').trim() !== ''))) return true
     // `<x/>` opens and closes at once
-    if (!VOID_ELEMENTS.has(tag) && !attributeText.trimEnd().endsWith('/')) open.push(hidden)
+    if (!VOID_ELEMENTS.has(tag) && !attributeText.trimEnd().endsWith('/')) open.push(hidden || tag === 'iframe')
   }
   return false
 }

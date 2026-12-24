@@ -162,6 +162,18 @@ describe('splitStreetNumber and Django\'s split_street_line', () => {
     ['Ερμού αρ. 12', 'Ερμού', '12'],
     ['Ερμού No. 12', 'Ερμού', '12'],
     ['Ermou nr 12', 'Ermou', '12'],
+    // A number that is a part of the name, and a letter written apart from its number.
+    ['Λεωφόρος 62 Μαρτύρων 100', 'Λεωφόρος 62 Μαρτύρων', '100'],
+    ['40 Εκκλησιών 5', '40 Εκκλησιών', '5'],
+    ['2ας Μεραρχίας 14', '2ας Μεραρχίας', '14'],
+    ['Οδός 5ου Συντάγματος 3', 'Οδός 5ου Συντάγματος', '3'],
+    ['17 Νοέμβρη 9', '17 Νοέμβρη', '9'],
+    ['Πλατεία 1821 5', 'Πλατεία 1821', '5'],
+    ['Ερμού 12 Α', 'Ερμού', '12 Α'],
+    // A street whose name ends in a kind of street.
+    ['Ιερά Οδός 265', 'Ιερά Οδός', '265'],
+    ['ΙΕΡΑ ΟΔΟΣ 28', 'ΙΕΡΑ ΟΔΟΣ', '28'],
+    ['Iera Odos 10', 'Iera Odos', '10'],
   ])('both split %j', (line, street, streetNumber) => {
     expect(splitStreetNumber(line)).toEqual({ street, streetNumber })
   })
@@ -177,7 +189,11 @@ describe('splitStreetNumber and Django\'s split_street_line', () => {
     'Αρτέμιδος 2 και Κοσμά Αιτωλού 3', 'Ερμού - 12', 'Ερμού / 12',
     'Ερμού \u{661}\u{662}', 'Ερμού \u{ff11}\u{ff12}', 'Ερμού 12²',
     'Ερμού, όροφος 3', 'Ερμού όροφος 3', 'Ερμού ΟΡΟΦΟΣ 3', 'Ερμού οροφ. 2', 'Ερμού ορ. 3', 'Ερμού ισόγειο 1',
-    'Ερμού διαμέρισμα 5', 'Ερμού διαμ. 4', 'Ερμού ημιόροφος 2', 'Ermou Floor 3', 'Ermou fl. 3', 'Ermou Apt 4',
+    'Ερμού διαμέρισμα 5', 'Ερμού διαμ. 4', 'Ερμού ημιόροφος 2', 'Ermou Floor 3', 'Ερμού υπόγειο 1',
+    'Ερμού κτίριο 3', 'Ερμού κτ. 3', 'Ερμού πόρτα 3', 'Ερμού κουδούνι 4', 'Ερμού κουδ. 4', 'Ερμού γραφείο 3',
+    'Ερμού γραφ. 3', 'Ermou door 3',
+    // Letters written apart and the other spellings of a box.
+    'Τ. Θ. 40', 'Τ. Κ. 12', 'Ο. Τ. 5', 'PO-Box 40', 'P.O.Box 40', 'P.O. Box 40', 'Οδός 25', 'Πλατεία 3', 'Ermou fl. 3', 'Ermou Apt 4',
     'Ermou apartment 7', 'Ermou Unit 2', 'Ermou Suite 4', 'Ermou flat 2', 'Ερμού 3ος όροφος 12',
   ])('both leave %j to be asked about', (line) => {
     expect(splitStreetNumber(line)).toBeNull()
@@ -186,6 +202,7 @@ describe('splitStreetNumber and Django\'s split_street_line', () => {
 
 describe('houseNumberIn', () => {
   it.each([
+    ['Ιερά Οδός 265, 2ος όροφος', '265'],
     ['Οδός 25 7', '7'],
     ['Πάροδος 3 12', '12'],
     ['Ερμού 1234', '1234'],
@@ -205,6 +222,7 @@ describe('houseNumberIn', () => {
 
   it.each([
     ['no number', 'Πλατεία Χωριού'],
+    ['a post-office box, its letters apart', 'Τ. Θ. 40'],
     ['a year in the name', 'Πλατεία 1821'],
     ['a date', '28ης Οκτωβρίου'],
     ['a count in the name', 'Λεωφόρος 62 Μαρτύρων'],
