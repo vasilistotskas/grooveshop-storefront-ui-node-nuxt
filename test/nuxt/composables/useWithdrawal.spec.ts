@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { failWith } from '~~/test/helpers/api'
-import { makeWithdrawal, makeWithdrawalEligibility } from '~~/test/fixtures/withdrawal'
+import { makeGiftCardWithdrawal, makeGiftCardWithdrawalOffer, makeWithdrawal, makeWithdrawalEligibility } from '~~/test/fixtures/withdrawal'
 
 /**
  * The withdrawal flow's state. The `key` is what keeps a partial withdrawal
@@ -15,7 +15,11 @@ mockNuxtImport('$api', () => api)
 
 const LOOKUP = '/api/orders/withdrawal/lookup'
 const SEND = '/api/orders/withdrawal'
+const CARD_LOOKUP = '/api/giftcard/withdrawal/lookup'
+const CARD_SEND = '/api/giftcard/withdrawal'
 const ELIGIBILITY = '/api/orders/3/withdrawal-eligibility'
+
+const ORDER: WithdrawalSubject = { kind: 'order', number: 3, email: 'maria@example.com' }
 
 const DETAILS = {
   fullName: 'Μαρία Παπαδοπούλου',
@@ -34,7 +38,7 @@ beforeEach(() => {
 
 async function guestAtConfirmation() {
   const flow = useWithdrawal()
-  await flow.identify(3, 'maria@example.com')
+  await flow.identify(ORDER)
   flow.review(DETAILS)
   return flow
 }
@@ -76,7 +80,7 @@ describe('useWithdrawal', () => {
   it('names the guest\'s entered email, and the owner\'s order email, as where the acknowledgement goes', async () => {
     const guest = useWithdrawal()
     expect(guest.acknowledgementEmail.value).toBeNull()
-    await guest.identify(3, 'maria@example.com')
+    await guest.identify(ORDER)
     expect(guest.acknowledgementEmail.value).toBe('maria@example.com')
 
     expect(useWithdrawal({ orderId: 3, email: 'owner@example.com', eligibility: makeWithdrawalEligibility() }).acknowledgementEmail.value)
@@ -85,7 +89,7 @@ describe('useWithdrawal', () => {
 
   it('makes no key before the confirmation step', async () => {
     const flow = useWithdrawal()
-    await flow.identify(3, 'maria@example.com')
+    await flow.identify(ORDER)
 
     expect(flow.key.value).toBeNull()
     flow.review(DETAILS)
@@ -185,7 +189,7 @@ describe('useWithdrawal', () => {
     await flow.confirm()
 
     expect(flow.step.value).toBe('lines')
-    expect(flow.eligibility.value).toEqual(left)
+    expect(flow.offer.value).toEqual(left)
     expect(flow.error.value?.code).toBe(code)
     expect(flow.key.value).toBeNull()
     expect(api.callsTo(LOOKUP).at(-1)!.options.body).toEqual({ orderId: 3, email: 'maria@example.com' })
@@ -199,7 +203,7 @@ describe('useWithdrawal', () => {
 
     await flow.confirm()
 
-    expect(flow.eligibility.value).toEqual(left)
+    expect(flow.offer.value).toEqual(left)
     expect(flow.step.value).toBe('lines')
   })
 
@@ -214,11 +218,66 @@ describe('useWithdrawal', () => {
     expect(flow.error.value?.code).toBe('withdrawal_not_available')
   })
 
+  describe('for a gift card purchase', () => {
+    const GIFT_CARD: WithdrawalSubject = { kind: 'gift_card', number: 3, email: 'maria@example.com' }
+    const WHOLE = { ...DETAILS, lines: [] }
+
+    beforeEach(() => {
+      api.routes({ [CARD_LOOKUP]: makeGiftCardWithdrawalOffer(), [CARD_SEND]: makeGiftCardWithdrawal(), [LOOKUP]: makeWithdrawalEligibility(), [SEND]: failWith(502) })
+    })
+
+    it('reads and sends it by its own number, never as an order', async () => {
+      const flow = useWithdrawal()
+      await flow.identify(GIFT_CARD)
+      expect(flow.offer.value).toEqual(makeGiftCardWithdrawalOffer())
+      flow.review(WHOLE)
+      await flow.confirm()
+
+      expect(api.callsTo(CARD_LOOKUP).map(call => call.options.body)).toEqual([{ purchaseId: 3, email: 'maria@example.com' }])
+      expect(api.callsTo(CARD_SEND).map(call => call.options.body)).toEqual([{
+        purchaseId: 3,
+        email: 'maria@example.com',
+        key: expect.stringMatching(UUID),
+        fullName: 'Μαρία Παπαδοπούλου',
+        reason: '',
+      }])
+      expect(api.callsTo(LOOKUP)).toEqual([])
+      expect(api.callsTo(SEND)).toEqual([])
+      expect(flow.statement.value).toEqual(makeGiftCardWithdrawal())
+      expect(flow.step.value).toBe('done')
+    })
+
+    it('names no address for the acknowledgement of one bought signed in', async () => {
+      const flow = useWithdrawal()
+      await flow.identify({ kind: 'gift_card', number: 3 })
+
+      expect(flow.step.value).toBe('lines')
+      expect(flow.acknowledgementEmail.value).toBeNull()
+    })
+
+    it('keeps the key for a retry after a lost answer, and shares none with the order of the same number', async () => {
+      api.routes({ [CARD_LOOKUP]: makeGiftCardWithdrawalOffer(), [CARD_SEND]: failWith(502), [LOOKUP]: makeWithdrawalEligibility(), [SEND]: failWith(502) })
+      const card = useWithdrawal()
+      await card.identify(GIFT_CARD)
+      card.review(WHOLE)
+      await card.confirm()
+      await card.confirm()
+
+      const order = useWithdrawal()
+      await order.identify(ORDER)
+      order.review(WHOLE)
+
+      const keys = api.callsTo(CARD_SEND).map(call => (call.options.body as { key: string }).key)
+      expect(keys).toEqual([card.key.value, card.key.value])
+      expect(order.key.value).not.toBe(card.key.value)
+    })
+  })
+
   it('keeps a guest on the order\'s identity when the lookup is refused', async () => {
     api.routes({ [LOOKUP]: failWith(404, { code: 'withdrawal_not_available' }) })
     const flow = useWithdrawal()
 
-    await flow.identify(3, 'maria@example.com')
+    await flow.identify(ORDER)
 
     expect(flow.step.value).toBe('identify')
     expect(flow.error.value?.code).toBe('withdrawal_not_available')

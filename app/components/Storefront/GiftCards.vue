@@ -33,6 +33,7 @@ const {
   step,
   submitting,
   purchaseError,
+  legalTextsChanged,
   purchasedAmount,
   recipientEmailDisplay,
   startPurchase,
@@ -533,6 +534,7 @@ async function goTo(target: WizardStep) {
                 >
                   {{ cardError }}
                 </p>
+                <CheckoutTermsNotice purchase="gift_card" />
                 <UButton
                   size="lg"
                   color="neutral"
@@ -559,8 +561,14 @@ async function goTo(target: WizardStep) {
                   />
                 </UFormField>
 
+                <CheckoutTermsNotice
+                  purchase="gift_card"
+                  :changed="legalTextsChanged"
+                />
+
                 <p
                   v-if="purchaseError"
+                  role="alert"
                   class="text-sm text-error"
                 >
                   {{ purchaseError }}
@@ -657,6 +665,9 @@ el:
     description: Η δωροκάρτα θα σταλεί στο {email} μόλις επιβεβαιωθεί η πληρωμή
   errors:
     purchase_failed: Η αγορά δεν μπόρεσε να ξεκινήσει
+    legal_changed: Οι όροι χρήσης ή η πολιτική απορρήτου άλλαξαν, οπότε δεν έγινε χρέωση. Διάβασέ τα από τους συνδέσμους πάνω από το κουμπί και πάτησε ξανά την πληρωμή.
+    legal_unavailable: Οι όροι χρήσης ή η πολιτική απορρήτου δεν μπορούν να εμφανιστούν αυτή τη στιγμή στη γλώσσα σου, οπότε δεν έγινε χρέωση. Επικοινώνησε με το κατάστημα.
+    legal_unread: Δεν φορτώθηκαν οι όροι χρήσης και η πολιτική απορρήτου, οπότε δεν έγινε χρέωση. Δοκίμασε ξανά σε λίγο.
     payment_failed: Η πληρωμή απέτυχε — δοκίμασε ξανά
     stripe_init: Αδυναμία φόρτωσης του συστήματος πληρωμών
     no_provider: Δεν υπάρχει διαθέσιμος τρόπος online πληρωμής
@@ -718,6 +729,9 @@ en:
     description: The gift card will be sent to {email} as soon as the payment is confirmed
   errors:
     purchase_failed: The purchase could not be started
+    legal_changed: The terms of use or the privacy policy changed, so nothing was charged. Read them through the links above the button and press pay again.
+    legal_unavailable: The terms of use or the privacy policy cannot be shown in your language right now, so nothing was charged. Please contact the store.
+    legal_unread: We could not load the terms of use and the privacy policy, so nothing was charged. Please try again in a moment.
     payment_failed: The payment failed — please try again
     stripe_init: The payment system could not be loaded
     no_provider: No online payment method is available

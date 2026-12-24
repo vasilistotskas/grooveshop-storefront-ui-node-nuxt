@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import GiftCards from '~/components/Storefront/GiftCards.vue'
 import type { PublicValues } from '~~/shared/openapi/types.gen'
+import { makeContentPage } from '~~/test/fixtures/contentPage'
 import { makePayWay } from '~~/test/fixtures/payWay'
 import { makePublicValues } from '~~/test/fixtures/publicValues'
 import { setTenant } from '~~/test/helpers/tenant'
@@ -30,10 +31,18 @@ const settings = vi.hoisted(() => ({ values: undefined as PublicValues | undefin
 const VIVA = makePayWay({ id: 1, providerCode: 'viva_wallet', settlement: 'online' })
 const STRIPE = makePayWay({ id: 2, providerCode: 'stripe', settlement: 'online' })
 
+/** The legal texts a card is bought under, each with its version (`useCheckoutLegalTexts`). */
+const VERSIONS = [{ slug: 'terms', contentHash: 'a'.repeat(64) }, { slug: 'privacy', contentHash: 'b'.repeat(64) }]
+const legalPages = Object.fromEntries(VERSIONS.map(({ slug, contentHash }) =>
+  [`/api/content-pages/${slug}`, { page: makeContentPage({ slug, contentHashes: { el: contentHash } }) }]))
+const CHANGED = failWith(409, { detail: 'x', code: 'legal_document_changed', error: { type: 'invalid_order_data', documents: ['terms'] } })
+const NOTICE = 'Με την αγορά της δωροκάρτας αποδέχεστε τους Όρους χρήσης.'
+
 function routes(extra: Record<string, unknown> = {}) {
   api.routes({
     '/api/settings/public': () => ({ settings: {}, values: settings.values }),
     '/api/pay-way': { count: 1, results: [VIVA] },
+    ...legalPages,
     '/api/giftcard/purchase': {
       purchaseUuid: 'a1b2c3d4-0000-4000-8000-000000000001',
       provider: 'viva_wallet',
@@ -331,6 +340,37 @@ describe('Storefront/GiftCards', () => {
         paymentProvider: 'viva_wallet',
       })
       expect(lastBody().deliverAt).toBeUndefined()
+    })
+
+    it('shows the terms and the right of withdrawal above the pay button, and sends the versions shown', async () => {
+      settings.values = makePublicValues()
+      const wrapper = await mount()
+      expect(wrapper.text()).not.toContain(NOTICE)
+      await toPayment(wrapper)
+
+      const notice = wrapper.findAll('p').find(paragraph => paragraph.text().startsWith(NOTICE))!
+      expect(notice.text()).toContain('Η δωροκάρτα δεσμεύεται μόλις υπαναχωρήσετε')
+      const pay = button(wrapper, 'Πληρωμή 50,00 €')!
+      expect(notice.element.compareDocumentPosition(pay.element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+      await press(wrapper, 'Πληρωμή 50,00 €')
+
+      expect(lastBody().legalDocuments).toEqual(VERSIONS)
+      // The card is paid on this page: the notice stands above that button too.
+      expect(cardTitle(wrapper)).toBeDefined()
+      expect(wrapper.text()).toContain(NOTICE)
+    })
+
+    it('links a legal text that changed and starts no payment', async () => {
+      routes({ '/api/giftcard/purchase': CHANGED })
+      const wrapper = await mount()
+      await toPayment(wrapper)
+
+      await press(wrapper, 'Πληρωμή 50,00 €')
+
+      expect(wrapper.get('[data-testid="checkout-legal-changed"] a').attributes('href')).toBe('/terms-of-use')
+      expect(wrapper.get('p[role="alert"]').text()).toBe('Οι όροι χρήσης ή η πολιτική απορρήτου άλλαξαν, οπότε δεν έγινε χρέωση. Διάβασέ τα από τους συνδέσμους πάνω από το κουμπί και πάτησε ξανά την πληρωμή.')
+      expect(cardTitle(wrapper)).toBeUndefined()
     })
 
     it('schedules the delivery for midnight of the chosen day', async () => {
