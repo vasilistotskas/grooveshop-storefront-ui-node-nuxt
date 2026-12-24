@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { EventHandler } from 'h3'
-import { backend, callRoute } from '~~/test/helpers/nitro'
+import { backend, callRoute, testSession } from '~~/test/helpers/nitro'
 import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 const sources = import.meta.glob<string>('/server/{api,routes}/**/*.ts', { query: '?raw', import: 'default', eager: true })
@@ -222,6 +222,15 @@ describe('routes of a store feature that are not cached', () => {
     backend.reply({})
 
     expect((await send(file, [])).status).not.toBe(404)
+  })
+
+  it('answers "no review" without asking Django while reviews are off', async () => {
+    testSession.set({ user: { id: 1 }, secure: { accessToken: 'knox-1' } })
+
+    const response = await send('products/reviews/[id]/user-product-review.get', ['productReviews'])
+
+    expect(response.status).toBe(204)
+    expect(backend.requests).toEqual([])
   })
 
   it('refuses the product search of a store without a catalogue', async () => {

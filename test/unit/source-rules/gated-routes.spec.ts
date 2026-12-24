@@ -61,13 +61,35 @@ const gated = routes.filter(route => !UNGATED_ROUTES.includes(route.file)
   && route.paths.some(path => GATED_DJANGO_PATHS.some(pattern => pattern.test(path))))
 
 describe('routes to a feature-gated Django endpoint', () => {
-  // A route whose Django call is not spelt `apiBaseUrl}/…` would be missed.
-  it('reads the Django path of every cached route but the one that calls none here', () => {
-    const unread = routes.filter(route => /\bdefineCachedRoute\s*\(/.test(route.source) && route.paths.length === 0).map(route => route.file)
+  // A route whose Django call is not spelt `apiBaseUrl}/…` would be missed, so
+  // every route the rule reads no path in is named here. `_allauth/` proxies
+  // allauth's own API, which the customer-accounts middleware gates.
+  it('reads the Django path of every route but the ones named here', () => {
+    const unread = routes
+      .filter(route => route.paths.length === 0 && !route.file.startsWith('server/api/_allauth/'))
+      .map(route => route.file)
 
-    expect(unread).toEqual([
-      // Reads through `server/utils/builderTargets.ts`, no feature's API.
+    expect(unread.sort()).toEqual([
+      // No Django call.
+      'server/api/_alive.get.ts',
+      'server/api/admin/cache/purge.post.ts',
+      'server/api/analytics/cookie-consent.post.ts',
+      'server/api/auth/oauth-params.get.ts',
+      // Calls the agent gateway, not Django.
+      'server/api/builder/assistant.post.ts',
+      'server/api/builder/catalogue.get.ts',
+      // Read through `server/utils`, which leaves out what a switched-off
+      // feature holds.
       'server/api/builder/navigation.get.ts',
+      'server/api/builder/pages/[pageKey].get.ts',
+      // No Django call.
+      'server/api/builder/session.get.ts',
+      'server/api/cart/clear-session.post.ts',
+      'server/api/texts/catalogue.get.ts',
+      'server/api/texts/validate.post.ts',
+      // Builds its paths from a variable, and asks for each feature's part
+      // only while the store has it (its own spec).
+      'server/api/user/account/summary.get.ts',
     ])
   })
 
