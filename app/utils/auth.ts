@@ -94,9 +94,16 @@ export const authInfo = (
   }
 }
 
+/**
+ * What changed for the shopper, from the answer before this one to this one.
+ * `signedInBefore` is whether the app already knew them as signed in when the
+ * answer arrived: it tells a sign-in from the first read of a session that
+ * was there when the page loaded, when there is no answer to compare with.
+ */
 export const determineAuthChangeEvent = (
   newAuthState: AllAuthResponse | AllAuthResponseError,
-  previousAuthState?: AllAuthResponse | AllAuthResponseError | null,
+  previousAuthState: AllAuthResponse | AllAuthResponseError | null | undefined,
+  signedInBefore: boolean,
 ): AuthChangeEventType | null => {
   log.info({ tag: 'auth', message: 'Determining auth change event', newStatus: newAuthState.status, previousStatus: previousAuthState?.status })
 
@@ -130,13 +137,11 @@ export const determineAuthChangeEvent = (
   const isAuthenticated = currentAuthInfo.isAuthenticated
   const wasReauthRequired = effectivePreviousAuthInfo.requiresReauthentication
   const isReauthRequired = currentAuthInfo.requiresReauthentication
-  const hasAccessToken = newAuthState.status === 200 && newAuthState.meta?.access_token
-  const hasSessionToken = newAuthState.status === 200 && newAuthState.meta?.session_token
 
   if (!wasAuthenticated && isAuthenticated) {
     log.info('auth', 'Was not authenticated and is authenticated')
     if (isReauthRequired) return AuthChangeEvent.REAUTHENTICATION_REQUIRED
-    if (hasAccessToken || hasSessionToken) return AuthChangeEvent.LOGGED_IN
+    if (previousAuthState || !signedInBefore) return AuthChangeEvent.LOGGED_IN
   }
   if (wasAuthenticated && isAuthenticated) {
     log.info('auth', 'Was authenticated and is authenticated')

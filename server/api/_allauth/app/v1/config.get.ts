@@ -1,6 +1,6 @@
-import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
+import { useRuntimeConfig } from 'nuxt/server'
 
-export default defineEventHandler(async (event) => {
+export default defineAllAuthHandler(async (event) => {
   // During Nitro prerendering the external API may be unreachable
   // (e.g. Cloudflare managed challenge blocks CI runners).
   // Return a minimal response — the client will fetch the real config on

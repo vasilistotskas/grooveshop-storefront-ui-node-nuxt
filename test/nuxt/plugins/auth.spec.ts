@@ -22,7 +22,10 @@ mockNuxtImport('useGoogleTag', () => () => ({ gaId: 'G-TEST123456', gtag }))
  * app, so the previous auth state it remembers starts empty.
  */
 // The session's user, one ref every caller shares, so a test can swap it.
-const { sessionUser } = await vi.hoisted(async () => ({ sessionUser: (await import('vue')).ref<{ id: number } | null>(null) }))
+const { sessionUser, signedInSession } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { sessionUser: ref<{ id: number } | null>(null), signedInSession: ref(false) }
+})
 const { navigateToMock, fetchSession, clearSession, toastAdd } = vi.hoisted(() => ({
   navigateToMock: vi.fn(),
   fetchSession: vi.fn(() => Promise.resolve()),
@@ -32,7 +35,7 @@ const { navigateToMock, fetchSession, clearSession, toastAdd } = vi.hoisted(() =
 
 mockNuxtImport('navigateTo', () => navigateToMock)
 mockNuxtImport('useUserSession', () => () => ({
-  loggedIn: ref(false),
+  loggedIn: signedInSession,
   user: sessionUser,
   session: ref({}),
   ready: ref(true),
@@ -77,7 +80,7 @@ async function install(): Promise<AuthChange> {
 const SIGNED_IN = {
   status: 200,
   data: { user: { id: 1, email: 'maria@example.com' }, methods: [{ method: 'password', at: 1 }], flows: [] },
-  meta: { is_authenticated: true, session_token: 'st' },
+  meta: { is_authenticated: true },
 }
 const SIGNED_OUT = { status: 401, data: { flows: [{ id: 'login' }] }, meta: { is_authenticated: false } }
 const SESSION_GONE = { status: 410, data: { flows: [] }, meta: { is_authenticated: false } }
@@ -108,6 +111,7 @@ describe('auth plugin', () => {
     // A store with customer accounts: every page under /account names its gate (`customer-accounts-enabled`).
     setTenant()
     sessionUser.value = null
+    signedInSession.value = false
     useState('auth-state').value = undefined
     useState('auth:userInitiatedLogout').value = false
     await visit('/')
@@ -241,6 +245,29 @@ describe('auth plugin', () => {
 
       expect(fetchSession).toHaveBeenCalledTimes(1)
       expect(fetchSession.mock.invocationCallOrder[0]).toBeLessThan(navigateToMock.mock.invocationCallOrder[0]!)
+    })
+
+    it('stays where the shopper is when the page only reads the session they already had', async () => {
+      signedInSession.value = true
+      await visit('/account/settings')
+      const change = await install()
+
+      await change(SIGNED_IN)
+
+      expect(navigateToMock).not.toHaveBeenCalled()
+    })
+
+    // `fetch()` is what turns `loggedIn` on, after the answer arrived.
+    it('takes a sign-in for one although the session is synced before it decides', async () => {
+      fetchSession.mockImplementation(async () => {
+        signedInSession.value = true
+      })
+      await visit('/account/login')
+      const change = await install()
+
+      await change(SIGNED_IN)
+
+      expect(navigatedTo()).toMatchObject({ path: '/account' })
     })
 
     it('does nothing when the same signed-in state arrives again', async () => {
