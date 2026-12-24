@@ -153,6 +153,75 @@ describe('Form/StreetInput', () => {
     })
   })
 
+  // Leaving the line shows the question, by which time Tab (or a phone's
+  // "next") has taken the focus past the place it appears in.
+  describe('the focus, when the line is left and the question appears', () => {
+    async function mountBetween() {
+      const form = await mountForm()
+      const before = document.createElement('input')
+      const after = document.createElement('input')
+      form.wrapper.element.before(before)
+      form.wrapper.element.after(after)
+      const line = form.field.element
+      line.focus()
+      await typeText(form.field, 'Πλατεία 1821')
+      /** As a browser leaves an edited field: `change`, then the focus moves. */
+      const leaveFor = (target: HTMLElement) => {
+        line.dispatchEvent(new Event('change', { bubbles: true }))
+        line.dispatchEvent(new FocusEvent('blur', { relatedTarget: target }))
+        target.focus()
+      }
+      return { ...form, line, before, after, leaveFor }
+    }
+
+    it('goes to the number\'s input when it went on to the next control', async () => {
+      const { after, leaveFor, ownNumber } = await mountBetween()
+
+      leaveFor(after)
+      await flushPromises()
+
+      expect(document.activeElement).toBe(ownNumber().element)
+    })
+
+    it.each([
+      ['went back to the control before', (_after: HTMLElement) => {}, true],
+      ['was moved by a press', (after: HTMLElement) => after.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })), false],
+    ])('stays where it is when it %s', async (_what, act, backwards) => {
+      const { before, after, leaveFor, ownNumber } = await mountBetween()
+      const target = backwards ? before : after
+
+      act(after)
+      leaveFor(target)
+      await flushPromises()
+
+      expect(ownNumber().exists()).toBe(true)
+      expect(document.activeElement).toBe(target)
+    })
+
+    it('stays where it is when a key was pressed there before the question appeared', async () => {
+      const { after, leaveFor, ownNumber } = await mountBetween()
+
+      leaveFor(after)
+      after.dispatchEvent(new KeyboardEvent('keydown', { key: 'α', bubbles: true }))
+      await flushPromises()
+
+      expect(ownNumber().exists()).toBe(true)
+      expect(document.activeElement).toBe(after)
+    })
+
+    it('stays where it is when the line is filled while the focus is elsewhere', async () => {
+      const { after, field, line, ownNumber } = await mountBetween()
+      line.dispatchEvent(new FocusEvent('blur', { relatedTarget: after }))
+      after.focus()
+
+      await autofill(field, 'Πλατεία 1453')
+      await flushPromises()
+
+      expect(ownNumber().exists()).toBe(true)
+      expect(document.activeElement).toBe(after)
+    })
+  })
+
   describe('a line whose number cannot be told', () => {
     it.each([
       ['in the line, where it holds no digit', 'Πλατεία Χωριού', 'number_missing', false],
