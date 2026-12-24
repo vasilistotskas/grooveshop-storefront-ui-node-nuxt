@@ -1,7 +1,8 @@
 /**
- * The store's active pay ways, ONE entry for every reader: the footer's
- * "Pay with" row and the cart summary's. Readers of one key must pass
- * identical options, so both come here.
+ * The store's active pay ways, ONE entry for every reader (the footer, the
+ * cart page's and the checkout's "ways to pay" line, the assurances, the
+ * checkout's success page). Readers of one key must pass identical options,
+ * so all come here.
  *
  * The REQUEST is gated, not just the render: a store without the cart
  * has no checkout and asks for no pay ways.

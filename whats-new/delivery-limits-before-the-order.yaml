@@ -1,0 +1,11 @@
+kind: fixed
+area: shipping
+audience: staff
+feature: cart
+requires: []
+el:
+  title: "Οι πελάτες βλέπουν πού παραδίδετε πριν ξεκινήσουν την παραγγελία"
+  body: "Στο καλάθι και στο πρώτο βήμα στην ολοκλήρωση αγοράς γράφονται οι χώρες παράδοσης, κάθε περιορισμός (π.χ. μόνο σημείο παραλαβής ή ως κάποιο βάρος) και οι τρόποι πληρωμής, από τις ρυθμίσεις αποστολής και πληρωμής σας. Το ζητά ο νόμος."
+en:
+  title: "Shoppers see where you deliver before they start an order"
+  body: "The cart page and the first checkout step now say which countries you deliver to, any limit (such as pickup points only, or up to a weight) and how you take payment, from your shipping and payment settings. The law asks for it."

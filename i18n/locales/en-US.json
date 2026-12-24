@@ -580,5 +580,11 @@
     "privacy": "Google Privacy Policy",
     "editor_made_for_kids": "Only in the editor: YouTube says this video is Made For Kids, so on your store it opens on YouTube and does not play in the page.",
     "editor_unknown": "Only in the editor: we do not know yet whether this video is Made For Kids, so it opens on YouTube. YouTube is asked as soon as the page is saved. If it gives no answer for the video (for example, the video is private), it keeps opening on YouTube."
+  },
+  "builder_canvas": {
+    "section_failed": {
+      "title": "This section cannot be shown",
+      "description": "Only in the editor: on your store the page shows without it. Change its settings or remove it."
+    }
   }
 }

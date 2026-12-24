@@ -1,0 +1,10 @@
+kind: fixed
+area: content
+audience: admin
+feature: null
+el:
+  title: Ο Page Builder λέει πότε η αναζήτηση συνδέσμου δεν είναι διαθέσιμη
+  body: Όταν η αναζήτηση προϊόντος ή σελίδας δεν απαντά, το πεδίο το λέει και σας αφήνει να δοκιμάσετε ξανά, αντί για «Δεν βρέθηκε τίποτα». Και η προειδοποίηση σε σύνδεσμο που δεν ισχύει πια λέει ότι η δημοσίευση δεν γίνεται μέχρι να τον διορθώσετε.
+en:
+  title: The Page Builder says when the link search is not available
+  body: When the search for a product or a page does not answer, the field says so and lets you try again, instead of "Nothing found". And the warning on a link that no longer works says that publishing is refused until you fix it.

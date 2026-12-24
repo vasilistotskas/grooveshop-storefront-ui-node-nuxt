@@ -439,6 +439,8 @@ export interface BuilderSection {
 export interface BuilderPage {
   /** The page's own settings: its SEO copy, in the page's language. */
   settings?: Record<string, unknown>
+  /** The data of a section could not be read, so the page is drawn without it: a page no cache may keep. */
+  readFailed?: true
   sections: BuilderSection[]
 }
 

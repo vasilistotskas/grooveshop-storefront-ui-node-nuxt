@@ -15,9 +15,10 @@ interface SearchField {
  * and a page whose header has no search field (a design of a store's own)
  * still has the shortcut, on its section field.
  *
- * The fields register while they set up, on the server too, so the page is
- * rendered with the owner's hint and hydrates to the same; a field that goes
- * away takes itself out and the ownership moves to the next one. A header
+ * The fields register while they set up, on the server too. A section's field
+ * can be drawn there before the header's has registered, so it owns nothing
+ * until it is mounted: it would show a hint the browser takes away again. A
+ * field that goes away takes itself out and the ownership moves to the next one. A header
  * field that hydrates late (`hydrate-on-idle`) owns the shortcut from the
  * server render on and answers it once it has hydrated.
  *
@@ -40,7 +41,8 @@ export function useSearchShortcut(header: boolean, open: () => void) {
     fields.value = fields.value.filter(field => field.id !== id)
   })
 
-  const owner = computed(() => !onCanvas && (fields.value.find(field => field.header) ?? fields.value[0])?.id === id)
+  const mounted = useMounted()
+  const owner = computed(() => !onCanvas && (header || mounted.value) && (fields.value.find(field => field.header) ?? fields.value[0])?.id === id)
 
   defineShortcuts(computed(() => owner.value
     ? {

@@ -6,6 +6,10 @@ import { parsePointer } from '../../shared/builder/pointers'
 import type { BlockDefinition, BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { makeAllAuthConfig } from '../fixtures/allauth'
 import { makeBlogCategory, makeBlogPost } from '../fixtures/blog'
+import { makeCart } from '../fixtures/cart'
+import { makeCartQuote } from '../fixtures/checkoutQuote'
+import { makeContentPage } from '../fixtures/contentPage'
+import { makeCountry } from '../fixtures/country'
 import { makeTier } from '../fixtures/loyalty'
 import { makeResolvedAsset } from '../fixtures/media'
 import { makePayWay } from '../fixtures/payWay'
@@ -13,6 +17,7 @@ import { makeProductCard } from '../fixtures/product'
 import { makeCategory } from '../fixtures/productFilters'
 import { makePromotion } from '../fixtures/promotion'
 import { makePublicValues } from '../fixtures/publicValues'
+import { acsHomeDeliveryOption } from '../fixtures/shippingOptions'
 import { makeShippingPolicyRow } from '../fixtures/shippingPolicy'
 import { storeWithFeatures } from '../fixtures/tenantConfig'
 import { sendJson } from '../helpers/e2e'
@@ -104,6 +109,19 @@ function documentOf(type: string, kind: 'page' | 'group'): BuilderDocument {
 export const sectionPath = (type: string) => `/section-${type.replaceAll('_', '-')}`
 export const CHROME_PATH = '/chrome'
 
+/** The ways a section fails while the server draws it. */
+export const FAILURES = ['setup', 'await', 'render'] as const
+/** A page of three sections, whose middle one fails that way on a server that preloads `faultySection.mjs`. */
+export const failurePath = (failure: string) => `/failing-${failure}`
+const failureDocument = (failure: string): BuilderDocument => ({
+  sections: {
+    before: { type: 'rich_text@1', settings: { content: '<p>Πριν</p>' } },
+    failing: { type: `hero_banner@${blocks.get('hero_banner')!.version}`, settings: { heading: failure } },
+    after: { type: 'rich_text@1', settings: { content: '<p>Μετά</p>' } },
+  },
+  order: ['before', 'failing', 'after'],
+})
+
 const ids = (n: number) => Array.from({ length: n }, (_, index) => index + 1)
 const page = <T>(results: T[]) => ({ count: results.length, links: { next: null, previous: null }, totalPages: 1, pageSize: 100, pageTotalResults: results.length, page: 1, results })
 
@@ -121,6 +139,8 @@ const categories = () => ids(4).map(id => makeCategory({ id, mainImagePath: PICT
 
 const HOURS = { opens: '09:00', closes: '21:00' }
 
+const COUNTRY = makeCountry({ hasRegions: false })
+
 /** The menus of the store, one filled section each, and no theme of its own: every design is drawn in its default colours. */
 const RELEASE = { release: 1, locale: 'el', embeddedVideos: [], theme: null }
 const menus = () => Object.fromEntries(['header', 'mobile', 'footer'].map(group =>
@@ -129,6 +149,16 @@ const menus = () => Object.fromEntries(['header', 'mobile', 'footer'].map(group 
 /** What Django answers each read of a visitor's page with, by path. */
 const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/_allauth/app/v1/config': () => makeAllAuthConfig(),
+  '/cart': () => makeCart(),
+  '/cart/coupons': () => [],
+  '/cart/quote': () => makeCartQuote(),
+  '/content-page/privacy': () => makeContentPage({ slug: 'privacy' }),
+  '/content-page/terms': () => makeContentPage({ slug: 'terms' }),
+  // The list without its pages, for a reader that asks for it so.
+  '/country': query => query.get('pagination') === 'false' ? [COUNTRY] : page([COUNTRY]),
+  '/region': () => page([]),
+  '/shipping/cart': () => ({ estimate: null }),
+  '/shipping/options': () => [acsHomeDeliveryOption()],
   '/blog/category': () => page(ids(4).map(id => makeBlogCategory({ id, ...PICTURE, postCount: id }))),
   '/blog/post': () => page(ids(4).map(id => makeBlogPost({ id, ...PICTURE, viewCount: 12, likesCount: 3, commentsCount: 2 }))),
   '/builder/media/resolve': query => ({ results: query.get('ids')!.split(',').map(id => makeResolvedAsset({ id: Number(id) })) }),
@@ -223,8 +253,9 @@ function answerAs(req: IncomingMessage, res: ServerResponse, url: URL): void {
   const slug = path.match(/^\/builder\/published\/(.+)$/)?.[1]
   if (slug) {
     const type = [...blocks.keys()].find(type => sectionPath(type) === `/${slug}`)
-    if (!type && `/${slug}` !== CHROME_PATH) return sendJson(res, { detail: 'Not found.', code: 'page_not_published' }, 404)
-    const document = type ? documentOf(type, 'page') : { sections: {}, order: [] }
+    const failure = slug.match(/^failing-(\w+)$/)?.[1]
+    if (!type && !failure && `/${slug}` !== CHROME_PATH) return sendJson(res, { detail: 'Not found.', code: 'page_not_published' }, 404)
+    const document = type ? documentOf(type, 'page') : failure ? failureDocument(failure) : { sections: {}, order: [] }
     return sendJson(res, { ...RELEASE, groups: {}, page: { key: `page:${slug}`, version: 1, settings: {}, ...document } })
   }
 

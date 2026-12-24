@@ -89,7 +89,7 @@ describe('MerchantIdentity', () => {
     expect(address.exists()).toBe(true)
     const text = address.text().replace(/\s+/g, ' ')
     expect(text).toContain('Acme ΙΚΕ')
-    expect(text).toContain('Ερμού 1, 10563 Αθήνα, GR')
+    expect(text).toContain('Ερμού 1, 10563 Αθήνα, Ελλάδα')
     expect(text).toContain('ΓΕΜΗ 123456701000')
     expect(text).toContain('ΑΦΜ 801234567')
     expect(text).not.toContain('Υπό εκκαθάριση')

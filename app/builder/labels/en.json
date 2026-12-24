@@ -548,7 +548,9 @@
     },
     "surface": {
       "default": "Basic",
-      "muted": "Muted"
+      "muted": "Muted",
+      "ink": "Dark",
+      "primary": "Primary colour"
     },
     "colorScheme": {
       "light": "Light",

@@ -7,6 +7,7 @@ import Summary from '~/components/Cart/Summary.vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart, makeFreeShippingProgress } from '~~/test/fixtures/cart'
 import { makePayWay } from '~~/test/fixtures/payWay'
+import { makeShippingPolicyRow } from '~~/test/fixtures/shippingPolicy'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 
@@ -23,6 +24,9 @@ mockNuxtImport('$fetch', () => api)
 mockComponent('CheckoutCouponInput', { template: '<div data-stub="coupon" />' })
 mockComponent('CheckoutPointsEarned', { template: '<div data-stub="points" />' })
 
+// The store's shipping policy, which the delivery line reads: a route table
+// replaces the whole table, so each one names it.
+const NO_POLICY = { '/api/shipping/policy': () => [] }
 const messages = YAML.parse(
   parseSfc(resolve(REPO, 'app/components/Cart/Summary.vue')).customBlocks.find(block => block.type === 'i18n')!.content,
 ).el
@@ -34,9 +38,10 @@ const euro = (value: number) => useNuxtApp().$i18n.n(value, 'currency')
 beforeEach(() => {
   setTenant()
   setTenantFeatures({ giftCards: false })
-  clearNuxtData('footer-pay-ways')
+  clearNuxtData(['footer-pay-ways', 'shipping-policy'])
   clearNuxtData(key => key.startsWith('shipping:cart:'))
   api.routes({
+    ...NO_POLICY,
     '/api/pay-way': () => ({
       results: [makePayWay({ key: 'PAY_ON_DELIVERY' })],
     }),
@@ -64,6 +69,7 @@ describe('Cart/Summary', () => {
 
   it('says what delivery costs from while the cart does not ship free, as Django prices the cart', async () => {
     api.routes({
+      ...NO_POLICY,
       '/api/pay-way': () => ({ results: [makePayWay({ key: 'PAY_ON_DELIVERY' })] }),
       '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false } }),
     })
@@ -75,6 +81,7 @@ describe('Cart/Summary', () => {
 
   it('says delivery is free when Django prices the cheapest delivery at nothing', async () => {
     api.routes({
+      ...NO_POLICY,
       '/api/pay-way': () => ({ results: [makePayWay({ key: 'PAY_ON_DELIVERY' })] }),
       '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 0, currency: 'EUR', free: true } }),
     })
@@ -178,16 +185,21 @@ describe('Cart/Summary', () => {
     expect(wrapper.findAll('[aria-disabled="true"]').some(el => el.text() === messages.fix_stock_issues_first)).toBe(true)
   })
 
-  it('names the ways to pay from the store, and a gift card only when the store sells them', async () => {
-    const without = await mountSummary()
-    expect(without.text()).toContain(useNuxtApp().$i18n.t('payment_methods.PAY_ON_DELIVERY'))
-    expect(without.text()).not.toContain(messages.gift_card)
+  // Its words are `Checkout/DeliveryAndPayment`'s own spec.
+  it('says under the checkout button where the store delivers and how it takes payment, once', async () => {
+    api.routes({
+      '/api/pay-way': () => ({ results: [makePayWay({ key: 'PAY_ON_DELIVERY' })] }),
+      '/api/shipping/policy': () => [makeShippingPolicyRow()],
+    })
 
-    setTenantFeatures({ giftCards: true })
-    clearNuxtData('footer-pay-ways')
-    const withGift = await mountSummary()
+    const wrapper = await mountSummary()
 
-    expect(withGift.text()).toContain(messages.gift_card)
+    const stated = wrapper.get('[data-testid="delivery-and-payment"]')
+    const checkout = wrapper.findAll('a').find(candidate => candidate.text() === messages.checkout)!
+    expect(checkout.element.compareDocumentPosition(stated.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const way = useNuxtApp().$i18n.t('payment_methods.PAY_ON_DELIVERY')
+    expect(stated.findAll('p')).toHaveLength(2)
+    expect(wrapper.text().split(way)).toHaveLength(2)
   })
 
   it('says a wholesale cart is wholesale, and when it is under the minimum', async () => {

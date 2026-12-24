@@ -79,19 +79,26 @@ export function clientErrorPage(
  * apart by their location object, which Vue Router resolves once per
  * attempt and passes to every guard and `afterEach` (two attempts at one
  * URL share a path, not an object). A navigation that throws never lands
- * (Vue Router calls no `afterEach` for it), so its target stays until the
- * next one starts, and the reports its error causes name it.
+ * (Vue Router calls no `afterEach` for it), so its pattern stays until the
+ * next one starts, and the reports its error causes name it; its address goes
+ * with `fail`, since nothing heads there any more.
  */
 export function createNavigationTarget() {
-  let pending: { to: RouteLike, pattern?: string } | undefined
+  let pending: { to: RouteLike & { fullPath: string }, pattern?: string, failed?: true } | undefined
   return {
-    start(to: RouteLike) {
+    start(to: RouteLike & { fullPath: string }) {
       pending = { to, pattern: routePatternOf(to) }
     },
     settle(to: RouteLike) {
       if (pending?.to === to) pending = undefined
     },
+    /** The navigation threw. */
+    fail(to: RouteLike) {
+      if (pending?.to === to) pending.failed = true
+    },
     pattern: () => pending?.pattern,
+    /** The address a navigation is heading for, to load again (`plugins/chunk-reload.client.ts`); never for a report, which names patterns only. */
+    fullPath: () => pending?.failed ? undefined : pending?.to.fullPath,
   }
 }
 
@@ -99,8 +106,8 @@ const navigationTargets = new WeakMap<object, ReturnType<typeof createNavigation
 
 /**
  * The navigation target of one Nuxt app, shared by the route middleware that
- * sets it (`0.navigation-target.global.ts`) and the error-reporting plugin
- * that reads and settles it. Keyed by the app, so no state outlives it.
+ * sets it (`0.navigation-target.global.ts`), the error-reporting plugin that
+ * reads and settles it and the chunk-reload plugin that reads it. Keyed by the app, so no state outlives it.
  */
 export function navigationTargetOf(nuxtApp: object): ReturnType<typeof createNavigationTarget> {
   let target = navigationTargets.get(nuxtApp)

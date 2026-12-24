@@ -24,17 +24,21 @@ describe('makeRegion', () => {
 
 describe('makeShippingPolicyRow', () => {
   it('builds a whole-country row whose entry parses through zShippingPolicyEntry', () => {
-    const { regions, ...entry } = makeShippingPolicyRow()
+    const { regions, excludedRegions, homeReachesEveryRegion, ...entry } = makeShippingPolicyRow()
 
     expect(problems(zShippingPolicyEntry, entry)).toEqual([])
     expect(regions).toEqual([])
+    expect(excludedRegions).toEqual([])
+    expect(homeReachesEveryRegion).toBe(false)
   })
 
   it('builds a regional row whose entry parses through zShippingPolicyEntry', () => {
     const attica = makeRegion()
-    const { regions, ...entry } = makeShippingPolicyRow({ regionCodes: [attica.alpha], regions: [attica] })
+    const { regions, excludedRegions, homeReachesEveryRegion, ...entry } = makeShippingPolicyRow({ regionCodes: [attica.alpha], regions: [attica] })
 
     expect(problems(zShippingPolicyEntry, entry)).toEqual([])
+    expect(homeReachesEveryRegion).toBe(false)
+    expect(excludedRegions).toEqual([])
     expect(regions.map(region => problems(zRegion, region))).toEqual([[]])
   })
 })

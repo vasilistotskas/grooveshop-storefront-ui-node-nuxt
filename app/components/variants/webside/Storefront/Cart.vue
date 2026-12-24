@@ -450,6 +450,7 @@ useSeoMeta({
             >
               {{ hasStockIssues ? t('fix_stock_issues_first') : t('proceed_to_checkout') }}
             </UButton>
+            <CheckoutDeliveryAndPayment class="mt-3" />
           </template>
         </UCard>
       </div>

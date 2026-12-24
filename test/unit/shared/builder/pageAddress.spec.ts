@@ -34,7 +34,7 @@ function catalogueServes(design: string, slug: string): boolean {
 
 describe('the address a page key has, per design catalogue', () => {
   it('names every design the build serves a catalogue of', () => {
-    expect(DESIGNS).toEqual(['default', 'ekfyseosfyteias', 'webside'])
+    expect(DESIGNS).toEqual(['default', 'webside'])
     expect(cases.flatMap(({ servedOn }) => servedOn).every(design => DESIGNS.includes(design))).toBe(true)
   })
 

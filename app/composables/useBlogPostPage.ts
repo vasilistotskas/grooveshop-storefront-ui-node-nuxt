@@ -128,6 +128,13 @@ export async function useBlogPostPage(options: {
     extractTranslated(blogPost.value, 'title', locale.value) ?? '',
   )
 
+  // The language the body drawn is written in: an untranslated post shows
+  // another one than the page's, and is read aloud in it.
+  const blogPostLanguage = computed(() =>
+    resolveTranslated(blogPost.value, 'body', locale.value, [useTenantStore().defaultLocale])?.locale
+    ?? locale.value,
+  )
+
   const blogPostSubtitle = computed(() =>
     extractTranslated(blogPost.value, 'subtitle', locale.value) ?? '',
   )
@@ -324,6 +331,7 @@ export async function useBlogPostPage(options: {
     blogPostTitle,
     blogPostSubtitle,
     blogPostBody,
+    blogPostLanguage,
     relatedPosts,
     relatedPostsStatus,
   }

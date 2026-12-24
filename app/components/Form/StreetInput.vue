@@ -167,6 +167,7 @@ watch(() => formInputs?.value[props.name], (input) => {
 const WHOLE_VALUE_INPUTS: ReadonlySet<string> = new Set(['insertFromPaste', 'insertFromDrop', 'insertReplacementText'])
 
 function onInput(event: Event) {
+  leftFor = null
   const { value } = event.target as HTMLInputElement
   const inputType = event instanceof InputEvent ? event.inputType : ''
   // Another line, not a correction of this one: what was answered was about the other.
@@ -287,6 +288,51 @@ function putRest(next: MovedRest | null) {
   formBus?.emit({ type: 'change', name: props.addressLine2Name })
 }
 
+// The question comes only after the line is judged, when Tab (or a phone's
+// "next", which sends no key) has already taken the focus past the place it
+// appears in. The number's input takes it back, unless the shopper has since
+// done anything else: pressed somewhere, typed, or had the line filled.
+let leftFor: Element | null = null
+// A press moves the focus before it is let go of. A release or a key ends it,
+// not a timer: a busy page runs the input waiting for it first.
+let pressing = false
+useEventListener('mousedown', () => {
+  leftFor = null
+  pressing = true
+}, { capture: true })
+useEventListener('mouseup', () => {
+  pressing = false
+}, { capture: true })
+useEventListener('keydown', () => {
+  leftFor = null
+  pressing = false
+}, { capture: true })
+
+/** Remembers where the focus went when it left the line for a control after it. */
+function onBlur(event: FocusEvent) {
+  const to = event.relatedTarget
+  leftFor = !pressing
+    && to instanceof Element
+    && (event.target as Element).compareDocumentPosition(to) & Node.DOCUMENT_POSITION_FOLLOWING
+    ? to
+    : null
+  // The question can be drawn between `change` and `blur`, before this is
+  // known, and the focus lands only after this handler.
+  if (leftFor) {
+    setTimeout(() => {
+      const input = numberInput.value?.inputRef
+      if (input && leftFor && document.activeElement === leftFor) input.focus()
+    })
+  }
+}
+
+const numberInput = useTemplateRef('numberInput')
+watch(() => numberInput.value?.inputRef, (input) => {
+  if (!input) return
+  if (leftFor && document.activeElement === leftFor) input.focus()
+  leftFor = null
+}, { flush: 'post' })
+
 // Tab can be on its way to the question, which goes once it is answered: the
 // focus would be nowhere, so it goes on to the field that was just filled.
 let tabbed = false
@@ -330,6 +376,7 @@ watch(asksForNumber, (asks) => {
         class="w-full"
         @input="onInput"
         @change="onChange"
+        @blur="onBlur"
       />
     </UFormField>
     <UFormField
@@ -338,6 +385,7 @@ watch(asksForNumber, (asks) => {
       :help="answered ? t('number_help') : undefined"
     >
       <UInput
+        ref="numberInput"
         :model-value="answer"
         :size="size"
         autocomplete="off"

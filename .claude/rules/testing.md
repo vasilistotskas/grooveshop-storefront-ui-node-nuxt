@@ -44,8 +44,9 @@ source of truth; each helper documents itself in its own JSDoc.
   to the app, or it tests the last build. A spec starts the server and the
   browser with `startStorefront()` (`test/browser/storefront.ts`), against the
   fake Django of `test/browser/store.ts`: one store per design, at
-  `<design>.localhost`, every feature on, and a page per builder section
-  (`sectionPath`). What it lacks or answers wrongly fails the run (`faults`: a
+  `<design>.localhost`, every feature on, a page per builder section
+  (`sectionPath`), and a cart to anyone with a `cart-id` cookie, so the
+  checkout opens (`checkoutStreetNumber.spec.ts`). What it lacks or answers wrongly fails the run (`faults`: a
   read without an answer, an error of the server's log, a 4xx or 5xx in the
   browser, a script error): put it right in `ANSWERS`. The browser reaches this machine only. Never use
   `page.route` where a real answer will do: it turns the browser's cache off.
@@ -255,6 +256,24 @@ footer, light and dark, desktop and phone.
   and surfaces are not checked. The colours a store picks are the theme's
   contrast rules' (`shared/builder/documentRoots.ts`); the check draws each
   design's defaults.
+
+## The failed-script check
+
+`test/browser/failedChunk.spec.ts` drops each script the app starts from, and a
+section's, twice, in every design: the page the server drew stays, at its
+address (`startup-guard.client.ts`, `chunk-reload.client.ts`,
+`useChunkFailureBoundary`). It finds the scripts through the build's manifest
+(`chunkOf`), never by a file name.
+
+## The failing-section check
+
+`test/browser/failingSection.spec.ts` makes a section throw, on the server in
+setup, after an await and while it draws, and in the browser as it hydrates:
+the rest of the page stays, and what the server drew without it is logged and
+reaches no cache. A click on it that fails leaves the section where it is. The
+server loads the faulty section in place of the build's
+(`startStorefront({ preload })`, `faultySection.mjs`), so the app holds no code
+for the test.
 
 ## Source rules
 

@@ -9,6 +9,10 @@ const coverPosition = useBlogCoverPosition()
 const img = useMediaStreamImage()
 const { screens } = useImage().options
 const articleEnd = useTemplateRef<HTMLElement>('articleEnd')
+const articleTitle = useTemplateRef<HTMLElement>('articleTitle')
+const articleBody = useTemplateRef<HTMLElement>('articleBody')
+const readingAids = useStorePreference('blogReadingAids')
+const listen = useStorePreference('blogListen')
 
 const {
   canonicalUrl,
@@ -21,6 +25,7 @@ const {
   blogPostTitle,
   blogPostSubtitle,
   blogPostBody,
+  blogPostLanguage,
   relatedPosts,
   relatedPostsStatus,
 } = await useBlogPostPage({ postId: props.postId, articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
@@ -204,6 +209,8 @@ onReactivated(async () => {
 
     <header class="flex flex-col gap-5">
       <h1
+        ref="articleTitle"
+        :tabindex="readingAids ? -1 : undefined"
         class="
           max-w-4xl font-display text-[2rem]/[1.08] font-bold tracking-[-0.02em]
           text-balance text-highlighted
@@ -324,6 +331,13 @@ onReactivated(async () => {
           </ClientOnly>
         </div>
       </div>
+
+      <LazyBlogListen
+        v-if="listen"
+        :title="articleTitle"
+        :body="articleBody"
+        :language="blogPostLanguage"
+      />
     </header>
 
     <div
@@ -385,7 +399,10 @@ onReactivated(async () => {
       </aside>
 
       <div class="flex min-w-0 flex-col gap-10">
-        <article>
+        <article
+          ref="articleBody"
+          :data-reading-body="readingAids ? '' : undefined"
+        >
           <!-- Static HTML: hydrated never. -->
           <LazyBlogArticle
             hydrate-never
@@ -395,6 +412,7 @@ onReactivated(async () => {
           />
           <template v-if="split">
             <div
+              :data-listen-skip="listen ? '' : undefined"
               class="
                 grid gap-6
                 md:gap-10
@@ -418,6 +436,11 @@ onReactivated(async () => {
           <div
             ref="articleEnd"
             aria-hidden="true"
+          />
+          <!-- After the text, so Tab from its last link reaches the button. -->
+          <LazyBlogReadingAids
+            v-if="readingAids"
+            :title="articleTitle"
           />
         </article>
 

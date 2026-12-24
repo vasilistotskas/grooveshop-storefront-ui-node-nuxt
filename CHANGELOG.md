@@ -1,3 +1,50 @@
+## [3.408.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.408.1...v3.408.2) (2026-12-24)
+
+### Bug Fixes
+
+* **checkout:** keep the street number's focus on a busy page, and drive it with real keys ([#831](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/831)) ([9d78acc](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/9d78acc1955153e3ad0cbea0028bd5867e241f65))
+
+## [3.408.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.408.0...v3.408.1) (2026-12-24)
+
+### Bug Fixes
+
+* **builder:** a section that fails takes only itself away ([#829](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/829)) ([3ed5854](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3ed5854839c6a50d6c3636ba7303a025ad17e3ea))
+
+# [3.408.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.407.2...v3.408.0) (2026-12-24)
+
+### Features
+
+* **blog:** back to top, reading progress and listening on article pages ([#828](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/828)) ([da175bf](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/da175bf8f255cba1ebb1690cf3a8f847ae8d6aa8))
+
+## [3.407.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.407.1...v3.407.2) (2026-12-24)
+
+### Bug Fixes
+
+* **checkout:** say where the store delivers, and any limits, before the first step of an order ([#825](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/825)) ([b240720](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/b2407202092aa7edce4a27fdc6ed65b32f03e6e4))
+
+## [3.407.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.407.0...v3.407.1) (2026-12-24)
+
+### Bug Fixes
+
+* **app:** keep the page a visitor opened when a start-up script fails to download ([#827](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/827)) ([3a06749](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3a06749ebc59696057dbf8e60de9532d3a589109))
+
+# [3.407.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.406.2...v3.407.0) (2026-12-24)
+
+### Bug Fixes
+
+* street number focus, a link search that did not answer, and hidden text ([#823](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/823)) ([6a83022](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/6a830226f819a6d6d40b69a08f5c3ca699dc7378))
+* **video:** ask a portrait poster for a portrait embed box ([#822](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/822)) ([8c808d5](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/8c808d583de57e090b6c002d19ec984a9eb3daa1))
+
+### Features
+
+* **builder:** quote, partners and contact band reach every design ([#826](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/826)) ([eda3978](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/eda3978d5966ea401b83af023bfdb6c0721f14f8))
+
+## [3.406.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.406.1...v3.406.2) (2026-12-24)
+
+### Bug Fixes
+
+* **cache:** keep no page whose own sections could not be read ([#819](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/819)) ([ae8dea9](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ae8dea92cb631b0bfbe8f0125f04fc5e3daaf04d))
+
 ## [3.406.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.406.0...v3.406.1) (2026-12-24)
 
 ### Bug Fixes
