@@ -101,6 +101,10 @@ const canClear = computed(() => props.clearable && !props.disabled && props.valu
           <template v-if="term.trim() === ''">
             {{ t('typeToSearch') }}
           </template>
+          <!-- What the last search answered says nothing of a term not asked about yet. -->
+          <template v-else-if="term.trim() !== query">
+            {{ t('searching') }}
+          </template>
           <div
             v-else-if="searchStatus === 'error'"
             class="flex flex-col items-center gap-1"
@@ -115,7 +119,7 @@ const canClear = computed(() => props.clearable && !props.disabled && props.valu
             />
           </div>
           <template v-else>
-            {{ searchStatus === 'success' && term.trim() === query ? t('noResults') : t('searching') }}
+            {{ searchStatus === 'success' ? t('noResults') : t('searching') }}
           </template>
         </template>
       </USelectMenu>

@@ -104,6 +104,24 @@ describe('BuilderRecordPicker', () => {
     expect(document.querySelector('[role="option"]')!.textContent).toContain('Καλώδιο USB-C')
   })
 
+  it('drops a failed search as soon as the term is another', async () => {
+    api.routes({ [SEARCH]: failWith(503, { code: 'storefront_unavailable' }) })
+    const { wrapper } = await mount(undefined)
+    await search(wrapper, 'καλ')
+    const menu = () => document.querySelector('[data-slot="empty"]')!
+    expect(menu().querySelector('[role="alert"]')!.textContent).toBe('Η αναζήτηση δεν είναι διαθέσιμη τώρα.')
+
+    // Typed, and the delay before it is asked about not over.
+    const input = document.querySelector<HTMLInputElement>('input[placeholder="Αναζήτηση με όνομα ή διεύθυνση"]')!
+    input.value = 'καλώ'
+    input.dispatchEvent(new Event('input'))
+    await flushPromises()
+
+    expect(menu().textContent?.trim()).toBe('Αναζήτηση…')
+    expect(menu().querySelectorAll('button')).toHaveLength(0)
+    expect(api.callsTo(SEARCH)).toHaveLength(1)
+  })
+
   it('says it is searching until the store answers, and that nothing was found only then', async () => {
     let answer!: (value: unknown) => void
     api.routes({ [SEARCH]: () => new Promise((resolve) => {
