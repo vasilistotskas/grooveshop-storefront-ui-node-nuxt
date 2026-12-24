@@ -12,7 +12,10 @@
 # names the commit itself: the first step of its ``Already tested in its PR``
 # job is called ``Test merge <github.sha>`` (ci.yml). Actions writes that
 # name before any step runs, so nothing in the pull request chooses it
-# unless the workflow changes, which is refused (2). No artifact is read:
+# unless the workflow changes, which (2) refuses for the merged PR. Someone
+# with write access could still have another run of the same head name a
+# commit, from a second PR into a branch whose workflow they edited; a
+# fork cannot. No artifact is read:
 # whatever runs in a pull request can write one. Nor is
 # ``refs/pull/N/merge``: GitHub rebuilds and deletes it.
 #
@@ -23,7 +26,8 @@
 #   3. the NEWEST pull_request run of this workflow for the PR head, from
 #      this repository (not a fork), succeeded on its first attempt;
 #   4. each job that tests code succeeded in it;
-#   5. it names one test merge commit, whose second parent is the PR head;
+#   5. it names one test merge commit, of the previous tip of main (its
+#      first parent) and the PR head (its second);
 #   6. that commit and the pushed one have the same tree.
 # Anything else is "not tested", and the workflow runs in full. So does an
 # answer that is missing or is not what it should be: a failed API read, or
@@ -105,9 +109,11 @@ merge=$(sed -n 's/^merge\t//p' <<<"$jobs")
 
 merged=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$merge" \
   --jq '"\(.tree.sha) \([.parents[].sha] | join(" "))"')
-read -r tested_tree _ second more <<<"$merged"
+read -r tested_tree first second more <<<"$merged"
 [[ $second == "$head" && -z $more ]] \
   || untested "$merge is not a test merge of PR head $head"
+[[ $first == "$before" ]] \
+  || untested "$merge merged PR head $head into $first, not the previous tip $before"
 pushed_tree=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$sha" --jq .tree.sha)
 [[ $tested_tree =~ $oid && $pushed_tree =~ $oid ]] \
   || unreadable "the trees of $merge and $sha"
