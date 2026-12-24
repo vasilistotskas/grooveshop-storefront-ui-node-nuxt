@@ -33,7 +33,7 @@ const systemName = (userAgent: string) => operatingSystemOf(userAgent) ?? t('unk
 const columns: TableColumn<AllAuthSession>[] = [
   {
     accessorKey: 'is_current',
-    header: '',
+    header: screenReaderHeader(t('is_current')),
   },
   {
     accessorKey: 'device',
@@ -49,7 +49,7 @@ const columns: TableColumn<AllAuthSession>[] = [
   },
   {
     id: 'actions',
-    header: '',
+    header: screenReaderHeader(t('actions')),
   },
 ]
 

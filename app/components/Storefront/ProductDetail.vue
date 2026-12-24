@@ -462,6 +462,8 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
             />
           </div>
 
+          <LegalGuaranteeReminder />
+
           <ProductAssurances
             :rows="assurances.rows.value"
             :label="assurances.label.value"
