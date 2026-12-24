@@ -1,6 +1,7 @@
 /**
  * A page rendered with a fallback (the store's texts or theme could not be
- * loaded, so the build's defaults stand in) must reach no cache: neither
+ * loaded, so the build's defaults stand in, or its own sections or their data
+ * could not, so the page goes without them) must reach no cache: neither
  * Nitro's page cache, the Cloudflare edge nor a browser, or the fallback
  * would outlive the failure it stands in for.
  *
