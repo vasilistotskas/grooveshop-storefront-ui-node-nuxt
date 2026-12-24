@@ -32,7 +32,7 @@ const query = refDebounced(computed(() => searchTerm.value.trim()), BUILDER_LINK
 
 // Django answers a term shorter than its minimum with no results, so the
 // picker asks once something is typed and leaves the rest to it.
-const { data: found, status: searchStatus } = useLazyApi('/api/builder/link-search', {
+const { data: found, status: searchStatus, refresh: searchAgain } = useLazyApi('/api/builder/link-search', {
   query: computed(() => ({ q: query.value, kinds: props.kinds.join(',') })),
   enabled: computed(() => query.value !== ''),
 })
@@ -52,7 +52,7 @@ const selected = computed<RecordItem | undefined>(() => {
   return { value: builderRecordKey(ref), label: current.value?.label ?? t(`record.${ref.kind}`, { id: ref.id }), ref }
 })
 
-/** Whether the chosen record can no longer be linked (unpublished, inactive or gone): it is dropped from the page when published. */
+/** Whether the chosen record can no longer be linked (unpublished, inactive or gone): a publish that still names it is refused. */
 const unavailable = computed(() => labelStatus.value === 'success' && props.value !== undefined && current.value?.active !== true)
 
 const items = computed(() => builderRecordGroups(found.value?.results ?? []).map(({ kind, results }) => [
@@ -98,7 +98,25 @@ const canClear = computed(() => props.clearable && !props.disabled && props.valu
         @update:model-value="choose"
       >
         <template #empty="{ searchTerm: term }">
-          {{ term.trim() === '' ? t('typeToSearch') : t('noResults') }}
+          <template v-if="term.trim() === ''">
+            {{ t('typeToSearch') }}
+          </template>
+          <div
+            v-else-if="searchStatus === 'error'"
+            class="flex flex-col items-center gap-1"
+          >
+            <span role="alert">{{ t('searchFailed') }}</span>
+            <UButton
+              color="neutral"
+              variant="link"
+              size="xs"
+              :label="t('retry')"
+              @click="() => searchAgain()"
+            />
+          </div>
+          <template v-else>
+            {{ searchStatus === 'success' && term.trim() === query ? t('noResults') : t('searching') }}
+          </template>
         </template>
       </USelectMenu>
       <UTooltip
@@ -133,7 +151,10 @@ el:
   search: Αναζήτηση με όνομα ή διεύθυνση
   typeToSearch: Πληκτρολογήστε για αναζήτηση.
   noResults: Δεν βρέθηκε τίποτα.
-  unavailable: Δεν είναι πια διαθέσιμο· θα παραλειφθεί στη δημοσίευση.
+  searching: Αναζήτηση…
+  searchFailed: Η αναζήτηση δεν είναι διαθέσιμη τώρα.
+  retry: Δοκιμάστε ξανά
+  unavailable: Δεν είναι πια διαθέσιμο· η δημοσίευση δεν γίνεται μέχρι να το αλλάξετε ή να το αφαιρέσετε.
   clear: "Καθαρισμός: {label}"
   kinds:
     product: Προϊόντα
@@ -156,7 +177,10 @@ en:
   search: Search by name or address
   typeToSearch: Type to search.
   noResults: Nothing found.
-  unavailable: No longer available; it is left out when published.
+  searching: Searching…
+  searchFailed: Search is not available right now.
+  retry: Try again
+  unavailable: No longer available; publishing is refused until you change or remove it.
   clear: "Clear: {label}"
   kinds:
     product: Products
