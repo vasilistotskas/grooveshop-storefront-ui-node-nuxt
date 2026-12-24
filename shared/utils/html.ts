@@ -122,10 +122,12 @@ const DEFAULT_EMBED_HEIGHT = 150
 /** The proportion of a player whose height is a share of a box: a video's. */
 const VIDEO_PROPORTION = '16 / 9'
 
-/** YouTube's poster, the 480x360 frame every video has, as it fills a facade. */
-const VIDEO_POSTER_VARIANT: MediaStreamVariant = {
-  width: 480,
-  height: 360,
+/**
+ * YouTube's poster as it fills a facade: the media service picks the source
+ * picture for the size asked. A box taller than it is wide (a Short's) asks
+ * for a portrait picture, or a landscape one would be blown up to fill it.
+ */
+const VIDEO_POSTER_VARIANT: Omit<MediaStreamVariant, 'width' | 'height'> = {
   fit: 'cover',
   position: 'center',
   background: 'transparent',
@@ -133,6 +135,8 @@ const VIDEO_POSTER_VARIANT: MediaStreamVariant = {
   quality: 80,
   format: 'webp',
 }
+const LANDSCAPE_POSTER_SIZE = { width: 1280, height: 720 }
+const PORTRAIT_POSTER_SIZE = { width: 405, height: 720 }
 
 /**
  * The CSS length an iframe's ``width`` / ``height`` stands for: a bare
@@ -160,8 +164,9 @@ const pixels = (length: string | null): number | undefined =>
  * written: it fills a box the author sized around the player (Vimeo's
  * responsive embed code). Where nothing sized that box a percentage of it is
  * no height at all, so it also takes a video's 16:9 as its proportion.
+ * `portrait` says the box is known to be taller than it is wide.
  */
-function embedBox(frame: PurifiedElement): string[] {
+function embedBox(frame: PurifiedElement): { declarations: string[], portrait: boolean } {
   const authored: Partial<Record<'width' | 'height', string>> = {}
   const kept: string[] = []
   let percentHeight = false
@@ -184,12 +189,15 @@ function embedBox(frame: PurifiedElement): string[] {
   const proportion = percentHeight || share
     ? VIDEO_PROPORTION
     : across && `${across} / ${down}`
-  return [
-    width ? `--embed-w: ${width}` : '',
-    share ? `--embed-h: ${share}` : '',
-    proportion ? `--embed-ratio: ${proportion}` : `--embed-h: ${down}px`,
-    ...kept,
-  ]
+  return {
+    declarations: [
+      width ? `--embed-w: ${width}` : '',
+      share ? `--embed-h: ${share}` : '',
+      proportion ? `--embed-ratio: ${proportion}` : `--embed-h: ${down}px`,
+      ...kept,
+    ],
+    portrait: !percentHeight && !share && across !== undefined && down > across,
+  }
 }
 
 /**
@@ -234,15 +242,16 @@ function buildEmbedFacade(
   }
 
   const video = parseYouTubeEmbed(src)
+  const box = embedBox(frame)
   const poster = video && buildMediaStreamImageUrl(
     options.mediaStreamBaseUrl,
     youTubePosterSource(video.id),
-    VIDEO_POSTER_VARIANT,
+    { ...VIDEO_POSTER_VARIANT, ...(box.portrait ? PORTRAIT_POSTER_SIZE : LANDSCAPE_POSTER_SIZE) },
   )
 
   facade.setAttribute('style', [
     poster && `background-image: url("${poster}")`,
-    ...embedBox(frame),
+    ...box.declarations,
   ].filter(Boolean).join('; '))
 
   const icon = frame.ownerDocument.createElement('span')
