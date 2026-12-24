@@ -1,14 +1,16 @@
 import { ErrorCodes } from 'vue'
 
 /**
- * Where an error leaves a component undrawn: its setup, its render, and the
- * update that draws a change. Vue names the place to `onErrorCaptured` in
+ * Where an error leaves a component undrawn: its setup, its render, the update
+ * that draws a change, and its module, when that throws as it is evaluated (one
+ * that could not be downloaded has stopped before: `useChunkFailureBoundary`). Vue names the place to `onErrorCaptured` in
  * these words in development and by its code in a production build
  * (`handleError`, @vue/runtime-core); `failingSection.spec.ts` holds the second.
  */
 const UNDRAWN: ReadonlyArray<readonly [ErrorCodes, string]> = [
   [ErrorCodes.SETUP_FUNCTION, 'setup function'],
   [ErrorCodes.RENDER_FUNCTION, 'render function'],
+  [ErrorCodes.ASYNC_COMPONENT_LOADER, 'async component loader'],
   [ErrorCodes.SCHEDULER, 'scheduler flush'],
   [ErrorCodes.COMPONENT_UPDATE, 'component update'],
 ]

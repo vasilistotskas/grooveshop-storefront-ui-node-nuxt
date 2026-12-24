@@ -18,16 +18,19 @@ const { Band, surface } = vi.hoisted(() => ({
   surface: vi.fn<() => BuilderSurface | null>(() => null),
 }))
 vi.mock('~/components/PageSection/CtaBanner.vue', () => ({ __esModule: true, default: Band }))
+vi.mock('~/components/PageSection/Faq.vue', () => {
+  throw new Error('a fault in a module')
+})
 mockNuxtImport('useBuilderSurface', () => surface)
 
-const band = (heading: string) => makeBuilderSection({ id: 'band', componentType: 'cta_banner', props: { heading } })
+const band = (heading: string, componentType = 'cta_banner') => makeBuilderSection({ id: 'band', componentType, props: { heading } })
 
 /** A section on a page, and what the page and the error reports learn of its errors. */
-async function draw(heading: string) {
+async function draw(heading: string, componentType?: string) {
   const reached = vi.fn()
   const reported = vi.fn()
   const stop = useNuxtApp().hook('vue:error', error => reported((error as Error).message))
-  const section = ref(band(heading))
+  const section = ref(band(heading, componentType))
   const wrapper = await mountSuspended(defineComponent({
     setup() {
       onErrorCaptured((error) => {
@@ -74,6 +77,15 @@ describe('PageSection/Renderer, a section that fails', () => {
     await vi.waitFor(() => expect(reported.mock.calls).toEqual([['a fault in a click']]))
 
     expect(wrapper.get('button').text()).toBe('Προσφορά')
+    expect(reached).not.toHaveBeenCalled()
+  })
+
+  it('says so on the editor\'s preview when its module throws as it is loaded', async () => {
+    surface.mockReturnValue('canvas')
+    const { wrapper, reached, reported } = await draw('Ερωτήσεις', 'faq')
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain(useNuxtApp().$i18n.t('builder_canvas.section_failed.title')))
+    expect(reported).toHaveBeenCalledOnce()
     expect(reached).not.toHaveBeenCalled()
   })
 

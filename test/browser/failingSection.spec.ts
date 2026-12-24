@@ -1,6 +1,6 @@
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { DESIGNS, FAILURES, failurePath, faults } from './store'
+import { DESIGNS, FAILURES, failurePath, faults, hostOf } from './store'
 import type { Design } from './store'
 import { chunkOf, startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -55,7 +55,8 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
     expect(response!.headers()['cloudflare-cdn-cache-control']).toBeUndefined()
     expect(await words(page)).toEqual(expect.arrayContaining(['Πριν', 'Μετά']))
     await page.close()
-    await vi.waitFor(() => expect([...faults].filter(line => line.includes('builder:section_failed') && line.includes(failurePath(failure)))).not.toEqual([]))
+    await vi.waitFor(() => expect([...faults].filter(line =>
+      ['builder:section_failed', hostOf(design), failurePath(failure)].every(part => line.includes(part)))).not.toEqual([]))
   })
 
   it('keeps the page when a section fails in the browser', async () => {
