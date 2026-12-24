@@ -123,10 +123,12 @@ const DEFAULT_EMBED_HEIGHT = 150
 /** The proportion of a player whose height is a share of a box: a video's. */
 const VIDEO_PROPORTION = '16 / 9'
 
-/** YouTube's poster, the 480x360 frame every video has, as it fills a facade. */
-const VIDEO_POSTER_VARIANT: MediaStreamVariant = {
-  width: 480,
-  height: 360,
+/**
+ * YouTube's poster as it fills a facade: the media service picks the source
+ * picture for the size asked. A box taller than it is wide (a Short's) asks
+ * for a portrait picture, or a landscape one would be blown up to fill it.
+ */
+const VIDEO_POSTER_VARIANT: Omit<MediaStreamVariant, 'width' | 'height'> = {
   fit: 'cover',
   position: 'center',
   background: 'transparent',
@@ -134,6 +136,10 @@ const VIDEO_POSTER_VARIANT: MediaStreamVariant = {
   quality: 80,
   format: 'webp',
 }
+const LANDSCAPE_POSTER_SIZE = { width: 1280, height: 720 }
+const PORTRAIT_POSTER_SIZE = { width: 720, height: 1280 }
+/** The class of a facade, and of its player, whose box is taller than it is wide: a renderer that sizes videos 16:9 leaves it out. */
+const PORTRAIT_EMBED_CLASS = 'embed-portrait'
 
 /**
  * The CSS length an iframe's ``width`` / ``height`` stands for: a bare
@@ -150,6 +156,12 @@ function embedLength(value: string | null | undefined): string | null {
 const pixels = (length: string | null): number | undefined =>
   length?.endsWith('px') ? Number.parseFloat(length) : undefined
 
+/** An authored `aspect-ratio` (`9 / 16`, `0.5625`) as width over height, `undefined` for any other value. */
+function authoredRatio(value: string): number | undefined {
+  const match = /^(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+(?:\.\d+)?))?$/.exec(value)
+  return match ? Number(match[1]) / Number(match[2] ?? 1) : undefined
+}
+
 /**
  * The CSS that gives a facade the iframe's box and lets `.rich-embed` narrow
  * it to its column: the width, then the box's proportion where the width is in
@@ -161,13 +173,17 @@ const pixels = (length: string | null): number | undefined =>
  * written: it fills a box the author sized around the player (Vimeo's
  * responsive embed code). Where nothing sized that box a percentage of it is
  * no height at all, so it also takes a video's 16:9 as its proportion.
+ * `portrait` says the box is known to be taller than it is wide: by an
+ * authored `aspect-ratio`, else by its two sizes in pixels.
  */
-function embedBox(frame: PurifiedElement): string[] {
+function embedBox(frame: PurifiedElement): { declarations: string[], portrait: boolean } {
   const authored: Partial<Record<'width' | 'height', string>> = {}
   const kept: string[] = []
   let percentHeight = false
+  let ratio: number | undefined
   for (const declaration of splitDeclarations(frame.getAttribute('style') ?? '')) {
     const { property, value } = readDeclaration(declaration)
+    if (property === 'aspect-ratio') ratio = authoredRatio(value)
     const length = embedLength(value)
     if (length && (property === 'width' || (property === 'height' && !length.endsWith('%')))) {
       authored[property] = length
@@ -185,12 +201,15 @@ function embedBox(frame: PurifiedElement): string[] {
   const proportion = percentHeight || share
     ? VIDEO_PROPORTION
     : across && `${across} / ${down}`
-  return [
-    width ? `--embed-w: ${width}` : '',
-    share ? `--embed-h: ${share}` : '',
-    proportion ? `--embed-ratio: ${proportion}` : `--embed-h: ${down}px`,
-    ...kept,
-  ]
+  return {
+    declarations: [
+      width ? `--embed-w: ${width}` : '',
+      share ? `--embed-h: ${share}` : '',
+      proportion ? `--embed-ratio: ${proportion}` : `--embed-h: ${down}px`,
+      ...kept,
+    ],
+    portrait: ratio === undefined ? !percentHeight && !share && across !== undefined && down > across : ratio < 1,
+  }
 }
 
 /**
@@ -216,8 +235,9 @@ function buildEmbedFacade(
   plays: boolean,
   options: RichHtmlOptions,
 ) {
+  const box = embedBox(frame)
   const facade = frame.ownerDocument.createElement(plays ? 'button' : 'a')
-  facade.className = ['rich-embed', 'embed-facade', frame.getAttribute('class')]
+  facade.className = ['rich-embed', 'embed-facade', box.portrait ? PORTRAIT_EMBED_CLASS : null, frame.getAttribute('class')]
     .filter(Boolean)
     .join(' ')
   if (plays) {
@@ -238,12 +258,12 @@ function buildEmbedFacade(
   const poster = video && buildMediaStreamImageUrl(
     options.mediaStreamBaseUrl,
     youTubePosterSource(video.id),
-    VIDEO_POSTER_VARIANT,
+    { ...VIDEO_POSTER_VARIANT, ...(box.portrait ? PORTRAIT_POSTER_SIZE : LANDSCAPE_POSTER_SIZE) },
   )
 
   facade.setAttribute('style', [
     poster && `background-image: url("${poster}")`,
-    ...embedBox(frame),
+    ...box.declarations,
   ].filter(Boolean).join('; '))
 
   const icon = frame.ownerDocument.createElement('span')
