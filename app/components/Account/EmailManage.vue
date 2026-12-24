@@ -4,9 +4,10 @@ import type { FormSubmitEvent } from '#ui/types'
 
 /**
  * The shopper's email addresses, as the boards draw them: a section with
- * "Add email", one row per address — the primary one marked — saying
- * whether it is verified, with what can be done to it: resend the
- * verification, make it the primary, remove it. The primary address can
+ * "Change email", one row per address — the primary one marked — saying
+ * whether it is verified, with what can be done to it: enter or resend
+ * its code, make it the primary, remove it. A new address takes the old
+ * one's place once verified. The primary address can
  * be neither removed nor made primary again.
  *
  * Every change is allauth's (`useEmailAddresses`), and the list is read
@@ -14,10 +15,11 @@ import type { FormSubmitEvent } from '#ui/types'
  */
 const { t } = useStoreI18n('components/Account/EmailManage')
 
-const { rows, busy, schema, add: addEmail, resend, makePrimary, remove } = await useEmailAddresses({
+const { rows, canMakePrimary, busy, schema, add: addEmail, resend, enterCode, makePrimary, remove } = await useEmailAddresses({
   messages: () => ({
     added: t('added'),
     resent: t('resent'),
+    resendRefused: t('resend_refused'),
     madePrimary: t('made_primary'),
     removed: t('removed'),
   }),
@@ -41,7 +43,7 @@ async function add(event: FormSubmitEvent<z.output<typeof schema>>) {
       <UButton
         v-if="!adding"
         :label="t('add')"
-        icon="i-lucide-plus"
+        icon="i-lucide-pencil"
         color="neutral"
         variant="outline"
         size="sm"
@@ -61,6 +63,7 @@ async function add(event: FormSubmitEvent<z.output<typeof schema>>) {
     >
       <UFormField
         :label="t('new_address')"
+        :help="t('replaces')"
         name="email"
         class="flex-1"
       >
@@ -110,7 +113,7 @@ async function add(event: FormSubmitEvent<z.output<typeof schema>>) {
         >
           <span>{{ t('columns.email') }}</span>
           <span>{{ t('columns.status') }}</span>
-          <span class="w-44" />
+          <span class="w-80" />
         </div>
         <ul class="flex flex-col divide-y divide-default">
           <li
@@ -141,10 +144,20 @@ async function add(event: FormSubmitEvent<z.output<typeof schema>>) {
             </span>
             <span
               class="
-                flex w-44 items-center justify-end gap-1
+                flex w-80 flex-wrap items-center justify-end gap-1
                 max-sm:w-auto max-sm:justify-start
               "
             >
+              <UButton
+                v-if="!row.verified"
+                :label="t('enter_code')"
+                :aria-label="t('enter_code_for', { email: row.email })"
+                :disabled="busy !== null"
+                color="neutral"
+                variant="outline"
+                size="sm"
+                @click="() => enterCode(row.email)"
+              />
               <UButton
                 v-if="!row.verified"
                 :label="t('resend')"
@@ -181,6 +194,12 @@ async function add(event: FormSubmitEvent<z.output<typeof schema>>) {
             </span>
           </li>
         </ul>
+        <p
+          v-if="canMakePrimary"
+          class="pt-3 text-sm text-muted"
+        >
+          {{ t('primary_signs_out') }}
+        </p>
       </div>
       <template #fallback>
         <USkeleton class="h-12 w-full rounded-[0.75rem]" />
@@ -192,9 +211,10 @@ async function add(event: FormSubmitEvent<z.output<typeof schema>>) {
 <i18n lang="yaml">
 el:
   title: Διευθύνσεις email
-  add: Νέο email
+  add: Αλλαγή email
   new_address: Νέα διεύθυνση email
-  add_submit: Προσθήκη
+  replaces: Θα πάρει τη θέση της σημερινής μόλις την επιβεβαιώσεις.
+  add_submit: Αλλαγή
   cancel: Άκυρο
   columns:
     email: Email
@@ -204,18 +224,23 @@ el:
   unverified: Μη επαληθευμένο
   resend: Νέα αποστολή
   resend_to: Νέα αποστολή επαλήθευσης στο {email}
+  enter_code: Εισαγωγή κωδικού
+  enter_code_for: Εισαγωγή του κωδικού για το {email}
+  resend_refused: Δεν μπορούμε να στείλουμε άλλον κωδικό τώρα. Γράψε αυτόν που σου στείλαμε.
   make_primary: Ορισμός ως κύριο
   make_primary_named: Ορισμός του {email} ως κύριου
   remove_named: Αφαίρεση του {email}
   added: Στείλαμε email επαλήθευσης στη νέα διεύθυνση
   resent: Στείλαμε ξανά το email επαλήθευσης
   made_primary: Το κύριο email άλλαξε
+  primary_signs_out: Όταν ορίζεις άλλη διεύθυνση ως κύρια, αποσυνδέονται οι άλλες συσκευές σου.
   removed: Η διεύθυνση αφαιρέθηκε
 en:
   title: Email addresses
-  add: Add email
+  add: Change email
   new_address: New email address
-  add_submit: Add
+  replaces: It takes the old one's place once you confirm it.
+  add_submit: Change
   cancel: Cancel
   columns:
     email: Email
@@ -225,11 +250,15 @@ en:
   unverified: Unverified
   resend: Resend
   resend_to: Resend the verification to {email}
+  enter_code: Enter code
+  enter_code_for: Enter the code for {email}
+  resend_refused: We can't send another code right now. Enter the one we already sent.
   make_primary: Make primary
   make_primary_named: Make {email} the primary
   remove_named: Remove {email}
   added: We sent a verification email to the new address
   resent: We sent the verification email again
   made_primary: Your primary email changed
+  primary_signs_out: Making another address primary signs out your other devices.
   removed: Address removed
 </i18n>

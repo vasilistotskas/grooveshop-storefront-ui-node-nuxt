@@ -43,12 +43,16 @@ const ALLOWED: Record<string, string> = {
   'utils/route.ts': 'the auth pages\' names and paths, which every check reads',
   // The prop names the step to start over at; the component links to it through the accessor.
   'components/Account/Login/Code/ConfirmForm.vue "account-login-code"': 'a prop: `Auth/ResendCode` goes through `authLink`',
-  'components/Storefront/Auth/VerifyEmail.vue "account-signup"': 'a prop: `Auth/ResendCode` goes through `authLink`',
+  'components/Storefront/Auth/VerifyEmail.vue \'account-signup\'': 'a prop: `Auth/ResendCode` goes through `authLink`',
+  'components/variants/webside/Storefront/Auth/VerifyEmail.vue \'account-signup\'': 'a prop: `Auth/ResendCode` goes through `authLink`',
   'components/Auth/ResendCode.vue \'account-login-code\'': 'the prop\'s type',
   'components/Auth/ResendCode.vue \'account-signup\'': 'the prop\'s type',
   // Re-authentication confirms a signed-in shopper: its `next` is where to go
   // once they have, not a sign-in's destination to keep.
   'components/Storefront/Auth/Reauthenticate.vue \'account-password-reset\'': 'a reset from re-authentication keeps no sign-in destination',
+  // A signed-in shopper verifying an added address comes back to their email
+  // addresses: there is no sign-in destination to keep.
+  'composables/useEmailAddresses.ts \'account-verify-email\'': 'the code page of a signed-in shopper',
   // The other writer of `next`: it builds the link itself through `returnTarget`.
   'middleware/auth.global.ts RedirectToURLs.LOGIN_URL': 'writes `next` through `returnTarget`',
 }

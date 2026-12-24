@@ -8,11 +8,19 @@ const { t } = useStoreI18n('components/Storefront/Auth/VerifyEmail')
 useHead({ title: () => t('title') })
 const toast = useToast()
 const address = useAuthAddress()
+const added = useAddedEmail()
+const askedByShopper = useSameShopper()
 
-const { code, codeString, hasError, ended, schema, onSubmit } = useVerifyEmail({
+const { addsAddress, code, codeString, hasError, ended, taken, schema, onSubmit } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
   successDescription: () => t('success.description'),
   successIcon: 'i-lucide-circle-check',
+})
+const localePath = useLocalePath()
+
+const lead = computed(() => {
+  if (!addsAddress) return t('lead')
+  return added.value ? t('added.lead', { email: added.value }) : t('added.lead_unnamed')
 })
 
 const resend = useTemplateRef<{ restart: () => void }>('resend')
@@ -31,10 +39,14 @@ type EmailSchema = z.output<typeof emailSchema>
 
 /** Points the pending verification at the corrected address; allauth mails it a fresh code. */
 async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void> {
+  const sameShopper = askedByShopper()
   try {
     changeSaving.value = true
     await addEmailAddress({ email: event.data.email })
-    address.value = event.data.email
+    if (!sameShopper()) return
+    // Signed in, it is the address being added; signed out, the one a
+    // sign-in would start again with.
+    ;(addsAddress ? added : address).value = event.data.email
     toast.add({
       title: t('changed', { email: event.data.email }),
       color: 'success',
@@ -42,6 +54,8 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
     })
     code.value = []
     hasError.value = false
+    ended.value = false
+    taken.value = false
     changing.value = false
     newEmail.value = ''
     resend.value?.restart()
@@ -64,7 +78,7 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
   <AuthPanel
     icon="i-lucide-mail-check"
     :title="t('title')"
-    :lead="t('lead')"
+    :lead="lead"
   >
     <UForm
       :schema="schema"
@@ -88,7 +102,15 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
         />
       </UFormField>
 
-      <AuthStepEnded :ended="ended" />
+      <AuthStepEnded
+        :ended="ended"
+        :adding-email="addsAddress"
+      />
+
+      <AuthEmailTaken
+        :taken="taken"
+        @change="() => { changing = true }"
+      />
 
       <UAlert
         v-if="hasError"
@@ -112,7 +134,7 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
       <AuthResendCode
         ref="resend"
         :send="resendEmailVerificationCode"
-        start-over="account-signup"
+        :start-over="addsAddress ? 'account-email' : 'account-signup'"
       />
 
       <p class="text-center text-sm text-muted">
@@ -159,6 +181,20 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
         type="submit"
       />
     </UForm>
+
+    <p
+      v-if="addsAddress"
+      class="text-center text-sm"
+    >
+      <UButton
+        :label="t('added.back')"
+        :to="localePath('account-email')"
+        color="neutral"
+        variant="link"
+        size="sm"
+        class="px-0 font-semibold text-accent"
+      />
+    </p>
   </AuthPanel>
 </template>
 
@@ -166,6 +202,10 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
 el:
   title: Επιβεβαίωσε το email σου
   lead: Σου στείλαμε έναν κωδικό. Γράψε τον μέσα σε 5 λεπτά για να ολοκληρώσεις τη δημιουργία του λογαριασμού σου.
+  added:
+    lead: Σου στείλαμε έναν κωδικό στο {email}. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, παίρνει τη θέση του σημερινού email σου και αποσυνδέονται οι άλλες συσκευές σου.
+    lead_unnamed: Σου στείλαμε έναν κωδικό στη νέα διεύθυνση. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, παίρνει τη θέση του σημερινού email σου και αποσυνδέονται οι άλλες συσκευές σου.
+    back: Πίσω στις διευθύνσεις email
   key: Κωδικός 6 ψηφίων
   submit: Επιβεβαίωση email
   wrong_address: Λάθος email;
@@ -187,6 +227,10 @@ el:
 en:
   title: Confirm your email
   lead: We sent you a code. Enter it within 5 minutes to finish creating your account.
+  added:
+    lead: We sent a code to {email}. Enter it within 5 minutes. Once confirmed, it takes the place of your current email and your other devices are signed out.
+    lead_unnamed: We sent a code to your new address. Enter it within 5 minutes. Once confirmed, it takes the place of your current email and your other devices are signed out.
+    back: Back to your email addresses
   key: 6-digit code
   submit: Confirm email
   wrong_address: Wrong email?

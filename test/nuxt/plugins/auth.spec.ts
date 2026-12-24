@@ -267,6 +267,16 @@ describe('auth plugin', () => {
       expect(toastAdd).not.toHaveBeenCalled()
     })
 
+    it('forgets the address the signed-out shopper was adding', async () => {
+      useAddedEmail().value = 'added@example.com'
+      const change = await install()
+      await change(SIGNED_IN)
+
+      await change(SESSION_GONE, true)
+
+      expect(useAddedEmail().value).toBe('')
+    })
+
     it('forgets the account menus\' standing, which was the signed-out shopper\'s', async () => {
       useNuxtData('account-quick-menu-summary').data.value = { ordersCount: 1, loyalty: null, giftCardBalance: null, businessStatus: null }
       const change = await install()
@@ -351,6 +361,17 @@ describe('auth plugin', () => {
       await nextTick()
 
       expect(useUserStore().favouriteProductIds).toEqual({})
+    })
+
+    it('forgets the address the previous shopper was adding', async () => {
+      sessionUser.value = { id: 7 }
+      await install()
+      useAddedEmail().value = 'added@example.com'
+
+      sessionUser.value = { id: 8 }
+      await nextTick()
+
+      expect(useAddedEmail().value).toBe('')
     })
 
     it('reads the data on the page again for the new shopper', async () => {

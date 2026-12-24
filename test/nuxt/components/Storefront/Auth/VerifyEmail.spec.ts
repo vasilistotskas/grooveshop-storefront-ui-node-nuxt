@@ -8,14 +8,16 @@ import { asProxiedError } from '~~/test/fixtures/allauth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { ADDED_EMAIL_STATE } from '~/composables/useAddedEmail'
+import { AUTH_ADDRESS_STATE } from '~/composables/useAuthAddress'
 
 /**
- * Verifying a new account's email with the emailed code
- * (`useVerifyEmail`, shared by both trees): the code form, sent by itself
- * on the sixth digit. The default also has the in-place resend and
- * "Wrong email? Change it", which points the pending verification at a
- * corrected address (allauth mails it a fresh code); the webside
- * page draws neither.
+ * Verifying a new account's email, or an address a signed-in shopper added,
+ * with the emailed code (`useVerifyEmail`, shared by both trees): the code
+ * form, sent by itself on the sixth digit, and the resend. The default also
+ * has "Wrong email? Change it", which points the pending verification at a
+ * corrected address (allauth mails it a fresh code); the webside page does
+ * not.
  */
 const { emailVerify, resendEmailVerificationCode, addEmailAddress, toastAdd } = vi.hoisted(() => ({
   emailVerify: vi.fn((_body: { key: string }) => Promise.resolve({ status: 200 })),
@@ -26,6 +28,16 @@ const { emailVerify, resendEmailVerificationCode, addEmailAddress, toastAdd } = 
 mockNuxtImport('useAllAuthAuthentication', () => () => ({ emailVerify, resendEmailVerificationCode }))
 mockNuxtImport('useAllAuthAccount', () => () => ({ addEmailAddress }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
+
+const session = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { loggedIn: ref(false), user: ref<{ id: number } | null>(null), session: ref({}), ready: ref(true) }
+})
+mockNuxtImport('useUserSession', () => () => ({
+  ...session,
+  fetch: () => Promise.resolve(),
+  clear: () => Promise.resolve(),
+}))
 
 const { headSpy } = vi.hoisted(() => ({ headSpy: vi.fn() }))
 mockNuxtImport('useHead', original => (input: Parameters<typeof original>[0]) => {
@@ -50,12 +62,23 @@ const COPY = {
   resendNow: 'Στείλε τον ξανά',
 }
 
+/** The lead over the code of an added address, in each language. */
+const ADDED = {
+  el: (email: string) => `Σου στείλαμε έναν κωδικό στο ${email}. Γράψε τον μέσα σε 5 λεπτά.`,
+  en: (email: string) => `We sent a code to ${email}. Enter it within 5 minutes.`,
+}
+
+const TAKEN = asProxiedError({ status: 400 as const, errors: [{ code: 'email_taken', message: 'A user is already registered with this email address.', param: 'key' }] })
+
 const ENDED = {
   el: { title: 'Αυτή η διαδικασία σύνδεσης έληξε', action: 'Ξεκίνα ξανά' },
   en: { title: 'This sign-in has ended', action: 'Start again' },
 }
 
 beforeEach(() => {
+  session.loggedIn.value = false
+  session.user.value = null
+  clearNuxtState([ADDED_EMAIL_STATE, AUTH_ADDRESS_STATE])
   setTenant({ codeResendCooldownSeconds: undefined, availableLocales: ['el', 'en'] })
   emailVerify.mockResolvedValue({ status: 200 })
   addEmailAddress.mockResolvedValue({ status: 200, data: [] })
@@ -224,16 +247,166 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     expect(wrapper.text()).not.toContain(ENDED.el.title)
   })
 
-  describe.runIf(tree === 'default')('the in-place resend and the wrong-email form', () => {
-    it('sends the code again in place, through the verification resend', async () => {
+  it('sends the code again in place, through the verification resend', async () => {
+    const wrapper = await mountPage()
+
+    await wrapper.findAll('button').find(button => button.text() === COPY.resendNow)!.trigger('click')
+    await flushPromises()
+
+    expect(resendEmailVerificationCode).toHaveBeenCalledTimes(1)
+  })
+
+  // allauth's `email_taken`: the code is right, the address another account's.
+  it('says the address belongs to another account, not that the code is wrong', async () => {
+    session.loggedIn.value = true
+    emailVerify.mockRejectedValue(TAKEN)
+    const wrapper = await mountPage()
+
+    await typeCode(wrapper, '482913')
+
+    expect(wrapper.text()).toContain('Αυτή η διεύθυνση ανήκει σε άλλον λογαριασμό')
+    expect(wrapper.text()).not.toContain(COPY[tree].invalidCode)
+    expect(toastAdd).not.toHaveBeenCalled()
+  })
+
+  // Another address: the default page's own form, webside's email addresses.
+  it.runIf(tree === 'default')('offers the change form for another address', async () => {
+    emailVerify.mockRejectedValue(TAKEN)
+    const wrapper = await mountPage()
+    await typeCode(wrapper, '482913')
+
+    await wrapper.findAll('button').find(button => button.text() === 'Άλλη διεύθυνση')!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('input[type="email"]').exists()).toBe(true)
+  })
+
+  it.runIf(tree === 'webside')('links a signed-in shopper to their email addresses for another', async () => {
+    session.loggedIn.value = true
+    emailVerify.mockRejectedValue(TAKEN)
+    const wrapper = await mountPage()
+
+    await typeCode(wrapper, '482913')
+
+    const link = wrapper.findAll('a').find(a => a.text() === 'Άλλη διεύθυνση')!
+    expect(link.attributes('href')).toBe(useLocalePath()('account-email'))
+  })
+
+  describe('for a signed-in shopper verifying an added address', () => {
+    beforeEach(() => {
+      session.loggedIn.value = true
+      useAddedEmail().value = 'new@example.com'
+    })
+
+    // Webside's copy is Greek only, by design.
+    it.each(tree === 'default' ? ['el', 'en'] as const : ['el'] as const)('names the address and how long its code lasts (%s)', async (language) => {
+      const { setLocale } = useNuxtApp().$i18n
+      await setLocale(language)
+      try {
+        const wrapper = await mountSuspended(C, { route: useLocalePath()('account-verify-email') })
+
+        expect(wrapper.text()).toContain(ADDED[language]('new@example.com'))
+      }
+      finally {
+        await setLocale('el')
+      }
+    })
+
+    it('says only that it is the new address when this tab asked no code for one', async () => {
+      useAddedEmail().value = ''
+      // A sign-in step's address is not the one the code went to.
+      useAuthAddress().value = 'other@example.com'
+
+      const wrapper = await mountPage()
+
+      expect(wrapper.text()).toContain('στη νέα διεύθυνση')
+      expect(wrapper.text()).not.toContain('other@example.com')
+    })
+
+    it('goes back to the email addresses once confirmed', async () => {
+      const push = vi.spyOn(useRouter(), 'push').mockResolvedValue(undefined)
+      const wrapper = await mountPage()
+
+      await typeCode(wrapper, '482913')
+
+      expect(push).toHaveBeenCalledExactlyOnceWith(useLocalePath()('account-email'))
+      expect(useAddedEmail().value).toBe('')
+    })
+
+    // allauth's 409: the code expired, or its attempts are spent.
+    it('says the code expired and links to the email addresses', async () => {
+      emailVerify.mockRejectedValue(asProxiedError({ status: 409 as const }))
+      const wrapper = await mountPage()
+
+      await typeCode(wrapper, '482913')
+
+      expect(wrapper.text()).toContain('Ο κωδικός έληξε')
+      // The pending address is gone with the code: it is added again.
+      expect(wrapper.text()).toContain('Άλλαξε ξανά το email σου για να λάβεις νέο κωδικό.')
+      expect(wrapper.text()).not.toContain(ENDED.el.title)
+      const link = wrapper.findAll('a').find(a => a.text() === 'Διευθύνσεις email')!
+      expect(link.attributes('href')).toBe(useLocalePath()('account-email'))
+    })
+
+    it('goes back to the email addresses when no new code can be sent', async () => {
+      const push = vi.spyOn(useRouter(), 'push').mockResolvedValue(undefined)
+      resendEmailVerificationCode.mockRejectedValue(asProxiedError({ status: 409 as const }))
       const wrapper = await mountPage()
 
       await wrapper.findAll('button').find(button => button.text() === COPY.resendNow)!.trigger('click')
       await flushPromises()
 
-      expect(resendEmailVerificationCode).toHaveBeenCalledTimes(1)
+      expect(push).toHaveBeenCalledExactlyOnceWith(useLocalePath()('account-email'))
+      expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: 'Δεν μπορούμε να στείλουμε άλλον κωδικό. Άλλαξε ξανά το email σου.', color: 'warning' })
     })
 
+    // The ended or taken address is not the corrected one's.
+    it.runIf(tree === 'default').each([
+      ['ended', asProxiedError({ status: 409 as const }), 'Ο κωδικός έληξε'],
+      ['taken', TAKEN, 'Αυτή η διεύθυνση ανήκει σε άλλον λογαριασμό'],
+    ])('takes the %s message down once the address is changed', async (_case, refusal, message) => {
+      emailVerify.mockRejectedValue(refusal)
+      const wrapper = await mountPage()
+      await typeCode(wrapper, '482913')
+      expect(wrapper.text()).toContain(message)
+
+      await openChangeForm(wrapper)
+      await submitNewEmail(wrapper, 'fixed@example.com')
+
+      expect(wrapper.text()).not.toContain(message)
+    })
+
+    it.runIf(tree === 'default')('writes nothing for a change answered after the shopper signed out', async () => {
+      session.user.value = { id: 5 }
+      let answer!: () => void
+      addEmailAddress.mockReturnValueOnce(new Promise((resolve) => {
+        answer = () => resolve({ status: 200, data: [] })
+      }))
+      const wrapper = await mountPage()
+      await openChangeForm(wrapper)
+      await submitNewEmail(wrapper, 'fixed@example.com')
+
+      session.user.value = null
+      answer()
+      await flushPromises()
+
+      expect(useAddedEmail().value).toBe('new@example.com')
+      expect(useAuthAddress().value).toBe('')
+      expect(toastAdd).not.toHaveBeenCalled()
+    })
+
+    it.runIf(tree === 'default')('names the corrected address, leaving the sign-in forms\' one alone', async () => {
+      const wrapper = await mountPage()
+
+      await openChangeForm(wrapper)
+      await submitNewEmail(wrapper, 'fixed@example.com')
+
+      expect(useAddedEmail().value).toBe('fixed@example.com')
+      expect(useAuthAddress().value).toBe('')
+    })
+  })
+
+  describe.runIf(tree === 'default')('the wrong-email form', () => {
     it('keeps the correction form closed until asked', async () => {
       const wrapper = await mountPage()
 

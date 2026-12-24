@@ -427,6 +427,31 @@ describe.each(trees(SettingsForm, WebsideSettingsForm))('$tree Account/SettingsF
       }
     })
 
+    // The header's switch saves a language while the form is open.
+    it('follows the language saved elsewhere, so a save does not put the old one back', async () => {
+      const wrapper = await mountForm()
+
+      mockUser.value = profile({ languageCode: 'en' })
+      await flushPromises()
+      await submit(wrapper)
+
+      expect(putBody()?.languageCode).toBe('en')
+      expect(setLanguage).not.toHaveBeenCalled()
+    })
+
+    it('keeps the language picked in the form when another is saved meanwhile', async () => {
+      mockUser.value = profile({ languageCode: 'en' })
+      const wrapper = await mountForm()
+
+      await selectNamed(wrapper, 'languageCode').setValue('el')
+      mockUser.value = profile({ languageCode: 'en', firstName: 'Other' })
+      await flushPromises()
+      await submit(wrapper)
+
+      expect(putBody()?.languageCode).toBe('el')
+      expect(setLanguage).toHaveBeenCalledExactlyOnceWith('el')
+    })
+
     it('switches the UI to the language just saved', async () => {
       const wrapper = await mountForm()
 

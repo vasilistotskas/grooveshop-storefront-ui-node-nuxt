@@ -167,6 +167,12 @@ export async function useSettingsForm(options: {
   })
   useKeepTypedBeforeHydration(state)
 
+  // The header's switch saves a language while the form is open: the field
+  // follows it, unless the shopper picked another one here.
+  watch(savedLanguage, (saved, previous) => {
+    if (state.languageCode === previous) state.languageCode = saved
+  })
+
   // Every country with a dial code, unpaginated (the shared phone source):
   // the account's country is not a delivery address, so it is not limited to
   // what the store ships to. (The default page holds 12 rows.)
