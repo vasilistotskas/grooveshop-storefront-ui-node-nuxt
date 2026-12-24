@@ -193,7 +193,7 @@ describe('contact_panel', () => {
     const left = await mountPanel()
     const chosen = await mountPanel({ ...PROPS, surface: 'ink' })
 
-    expect(left.find('section').classes()).toContain('bg-(--ds-band-tint,var(--ui-color-primary-400))')
+    expect(left.find('section').classes()).toContain('bg-(--ds-band-tint,var(--ds-band-primary,var(--ui-color-primary-400)))')
     expect(chosen.find('section').classes()).toContain('dark')
   })
 

@@ -131,10 +131,10 @@ const bandStyle = computed(() => props.backgroundColor ? { backgroundColor: prop
         :icon="button.icon"
         :trailing-icon="button.ownLook ? 'i-lucide:arrow-right' : undefined"
         class="justify-self-start"
-        :class="isDarkBackground && button.ownLook && `
+        :class="button.ownLook && (isDarkBackground ? `
           bg-white text-neutral-950
           hover:bg-white/90
-        `"
+        ` : BAND_ACCENT_BUTTON)"
       />
     </div>
   </PageSectionBandMagazine>

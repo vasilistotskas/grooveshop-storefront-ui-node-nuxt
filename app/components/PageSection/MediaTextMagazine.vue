@@ -159,6 +159,7 @@ const rows = computed(() => (props.bullets ?? []).map(({ text, nodeId }) => {
               flex flex-col gap-2 rounded-3xl border-[1.5px] border-dashed
               border-current/30 p-6
             "
+            :class="BAND_CARD"
           >
             <PageSectionEyebrow
               v-if="spec.label"

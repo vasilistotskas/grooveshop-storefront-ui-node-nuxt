@@ -93,9 +93,10 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
       <div
         class="
           relative -mt-(--card-pad) flex max-w-140 flex-col items-start gap-4
-          rounded-[28px] bg-muted p-(--card-pad) shadow-(--ds-raised-shadow)
+          rounded-[28px] p-(--card-pad) shadow-(--ds-raised-shadow)
           [--card-pad:clamp(28px,3.5vw,44px)]
         "
+        :class="bandGroundClass('muted')"
       >
         <PageSectionEyebrow
           v-if="eyebrow"
@@ -237,8 +238,8 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
               v-for="dot in ['top-4.5 right-8.5 size-5.5', 'top-13 right-1.5 size-3.75', '-top-1 right-18.5 size-3']"
               :key="dot"
               aria-hidden="true"
-              class="absolute block rounded-full bg-secondary"
-              :class="dot"
+              class="absolute block rounded-full"
+              :class="[BAND_ACCENT, dot]"
             />
           </template>
         </div>

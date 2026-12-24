@@ -39,7 +39,8 @@ const ground = computed(() => bandGroundClass(props.surface ?? 'ink'))
         <span
           v-for="dot in 3"
           :key="dot"
-          class="block size-3 rounded-full bg-secondary"
+          class="block size-3 rounded-full"
+          :class="BAND_ACCENT"
         />
       </div>
 

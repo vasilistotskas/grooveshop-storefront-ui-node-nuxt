@@ -61,7 +61,7 @@ describe('story_timeline in its magazine look', () => {
     })
 
     expect(wrapper.findAll('ol > li').map(li => li.text().replace(/\s+/g, ' '))).toEqual(['2024Ίδρυση Έντεκα γυναίκες.'.replace(' ', ''), 'Γιορτή'])
-    expect(wrapper.get('section').classes()).toEqual(expect.arrayContaining(['dark', 'bg-default']))
+    expect(wrapper.get('section').classes()).toEqual(expect.arrayContaining(['dark', 'bg-(--ds-band-ink,var(--ui-bg))']))
   })
 })
 
@@ -73,6 +73,16 @@ describe('cta_banner in its magazine look', () => {
 
     const box = wrapper.get('.border-dashed')
     expect([box.get('h2').text(), box.get('p').text(), box.get('a').attributes('href')]).toEqual(['Ελάτε', 'Σας περιμένουμε.', '/contact'])
+  })
+
+  it('fills its own button with the accent of the bands, and leaves a chosen colour and one on a dark ground alone', async () => {
+    const button = { label: 'Επικοινωνία', to: '/contact' }
+    const fill = async (props: Record<string, unknown>) =>
+      (await mountBanner(props)).get('a').classes().filter(name => /^(?:text|bg)-(?:\(--ds|white)/.test(name))
+
+    expect(await fill({ primaryButton: button })).toEqual(['bg-(--ds-band-accent,var(--ui-secondary))', 'text-(--ds-on-band-accent,var(--ui-on-secondary))'])
+    expect(await fill({ primaryButton: { ...button, color: 'primary' } })).toEqual([])
+    expect(await fill({ primaryButton: button, backgroundColor: '#1F2937' })).toEqual(['bg-white'])
   })
 
   it('paints the band in the store\'s own colour with readable copy, and closes up to no band then', async () => {
