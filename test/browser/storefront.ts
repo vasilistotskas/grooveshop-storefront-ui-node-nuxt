@@ -32,14 +32,15 @@ export interface Storefront {
   stop: () => Promise<void>
 }
 
-export async function startStorefront(): Promise<Storefront> {
+/** `preload` is a module the server loads before it starts, to change what it runs without changing the build. */
+export async function startStorefront({ preload }: { preload?: URL } = {}): Promise<Storefront> {
   if (!existsSync(SERVER)) throw new Error(`No production build at ${SERVER}: run \`pnpm build\` first`)
 
   const django = await startFakeDjango(browserStoreUpstream)
   const djangoUrl = `http://127.0.0.1:${django.port}`
   const pictures = `http://assets.localhost:${django.port}`
   const port = await freePort()
-  const server = spawn(process.execPath, [SERVER], {
+  const server = spawn(process.execPath, [...(preload ? ['--import', preload.href] : []), SERVER], {
     // Nothing of this process's own environment but what Node needs.
     env: {
       PATH: process.env.PATH,

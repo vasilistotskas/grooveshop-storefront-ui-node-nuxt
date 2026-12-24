@@ -9,9 +9,11 @@
  * error before it gets there; every other error goes on to Nuxt as before,
  * so a fault in our own code still shows the error page.
  *
- * Mounted once, in `app.vue`, the one ancestor of every layout, page body,
- * chrome part and page-builder section (each a `defineAsyncComponent`:
- * `variantRegistry.ts`, `componentRegistry.ts`). Browser only: on the
+ * Mounted in `app.vue`, the one ancestor of every layout, page body, chrome
+ * part and page-builder section (each a `defineAsyncComponent`:
+ * `variantRegistry.ts`, `componentRegistry.ts`), and around each section
+ * (`PageSection/Body.vue`), whose own error boundary would otherwise take
+ * this error for the section's and remove it. Browser only: on the
  * server a chunk that cannot be imported is a broken image and must fail.
  *
  * Nothing is lost by stopping it here: Vite reports the failed import as
