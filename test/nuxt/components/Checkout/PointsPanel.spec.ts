@@ -11,6 +11,7 @@ import type { Cart, LoyaltySummary } from '~~/shared/openapi/types.gen'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import pointsPanelSource from '~/components/Checkout/PointsPanel.vue?raw'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /** The panel's own texts, as it formats them. */
 const texts = componentTexts(pointsPanelSource, 'PointsPanel.vue')
@@ -58,6 +59,13 @@ async function redeem(wrapper: VueWrapper, points: number) {
 }
 
 describe('Checkout/PointsPanel', () => {
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { points: '150' }
+
+    expect(await fillBeforeHydration(PointsPanel, values)).toEqual(values)
+  })
+
   it('shows the balance and what the points are worth on this order', async () => {
     const wrapper = await mount({ maxDiscountAmount: 12.4 })
 

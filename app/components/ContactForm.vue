@@ -52,6 +52,7 @@ const state = reactive<{
   message: undefined,
   consent: undefined,
 })
+useKeepTypedBeforeHydration(state)
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   if (!readyToSend()) return

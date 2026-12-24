@@ -6,6 +6,7 @@ import { defineComponent, h } from 'vue'
 import FeedbackForm from '~/components/FeedbackForm.vue'
 import WebsideFeedbackForm from '~/components/variants/webside/FeedbackForm.vue'
 import { failWith } from '~~/test/helpers/api'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * Feedback, one question at a time. Each step asks for its own field
@@ -350,6 +351,14 @@ describe('webside FeedbackForm', () => {
     await wrapper.get('[data-submit]').trigger('click')
     await flushPromises()
   }
+
+  // The server's page takes input before its scripts run; this design draws
+  // every field at once.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { message: 'Typed before the page was ready' }
+
+    expect(await fillBeforeHydration(WebsideFeedbackForm, values)).toEqual(values)
+  })
 
   it('sends what the form submits, and thanks the visitor', async () => {
     const wrapper = await mountWebside()

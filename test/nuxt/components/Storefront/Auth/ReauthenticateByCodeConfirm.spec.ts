@@ -10,6 +10,7 @@ import { inlineCopy } from '~~/test/helpers/inlineCopy'
 import { makeUserDetails } from '~~/test/fixtures/user'
 import { trees } from '~~/test/helpers/trees'
 import { setTenant } from '~~/test/helpers/tenant'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * Taking the code allauth mailed (`useEmailCodeReauthentication`, shared by
@@ -58,6 +59,13 @@ describe.each(trees(ReauthenticateByCodeConfirm, WebsideReauthenticateByCodeConf
     : 'app/components/Storefront/Auth/ReauthenticateByCodeConfirm.vue')
 
   const mountPage = () => mountSuspended(C, { route: '/account/reauthenticate/code/confirm?next=/account/settings' })
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { code: '12345' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('names the address the code went to, with most of it hidden', async () => {
     const wrapper = await mountPage()

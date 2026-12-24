@@ -34,6 +34,8 @@ export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConf
   })
   type Schema = z.output<typeof schema>
 
+  useKeepTypedBeforeHydration(reactive({ code }))
+
   async function onSubmit(event: FormSubmitEvent<Schema>) {
     // One at a time, until the navigation after it has finished: a second
     // one (Enter, the button) would find nothing pending and say the

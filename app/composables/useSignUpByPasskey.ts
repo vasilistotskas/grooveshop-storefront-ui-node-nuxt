@@ -26,6 +26,8 @@ export function useSignUpByPasskey(options: { created?: () => ToastInput, onSign
 
   const state = reactive<Partial<Schema>>({ email: undefined })
 
+  useKeepTypedBeforeHydration(state)
+
   async function onSubmit(event: FormSubmitEvent<Schema>): Promise<void> {
     try {
       loading.value = true

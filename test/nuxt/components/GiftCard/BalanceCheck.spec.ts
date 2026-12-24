@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import BalanceCheck from '~/components/GiftCard/BalanceCheck.vue'
 import { failWith } from '~~/test/helpers/api'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * "Got a gift card?": the code goes to `POST /api/giftcard/check` and
@@ -36,6 +37,13 @@ async function check(code: string) {
 const text = (wrapper: VueWrapper) => wrapper.text().replace(/\u00A0/g, ' ')
 
 describe('GiftCard/BalanceCheck', () => {
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { code: 'GIFT-123456' }
+
+    expect(await fillBeforeHydration(BalanceCheck, values)).toEqual(values)
+  })
+
   it('checks the code trimmed and upper-cased, and shows what is left', async () => {
     const wrapper = await check('  gc-aaaa-bbbb ')
 

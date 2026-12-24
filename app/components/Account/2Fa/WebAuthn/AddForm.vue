@@ -24,6 +24,7 @@ const { schema, passkeyLogin, loading, add } = useAddWebAuthnKey({
 })
 
 const state = reactive({ name: '', passwordless: false })
+useKeepTypedBeforeHydration(state)
 
 const onSubmit = async (event: FormSubmitEvent<typeof state>) => {
   await add(event.data)

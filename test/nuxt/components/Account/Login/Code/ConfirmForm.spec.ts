@@ -7,6 +7,7 @@ import WebsideLoginCodeConfirmForm from '~/components/variants/webside/Account/L
 import { trees } from '~~/test/helpers/trees'
 import { setTenant } from '~~/test/helpers/tenant'
 import { asProxiedError, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * Entering the emailed one-time code. Mocked at
@@ -72,6 +73,13 @@ const submitButton = (wrapper: VueWrapper) => wrapper.find('button[type="submit"
 
 describe.each(trees(LoginCodeConfirmForm, WebsideLoginCodeConfirmForm))('$tree Account/Login/Code/ConfirmForm', ({ tree, C }) => {
   const mountForm = (route = CONFIRM_PAGE()) => mountSuspended(C, { route })
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { code: '12345' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('signs in as soon as the sixth digit is typed, then goes home', async () => {
     const wrapper = await mountForm()

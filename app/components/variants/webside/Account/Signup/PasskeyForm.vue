@@ -27,11 +27,14 @@ const fields: AuthFormField[] = [
     required: true,
   },
 ]
+
+useKeepTypedInAuthForm(useTemplateRef('authForm'), ['email'])
 </script>
 
 <template>
   <div class="space-y-6">
     <UAuthForm
+      ref="authForm"
       :schema="schema"
       :fields="fields"
       :loading="loading"

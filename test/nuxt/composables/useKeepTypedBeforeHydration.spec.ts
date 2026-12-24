@@ -3,6 +3,8 @@ import { flushPromises } from '@vue/test-utils'
 import { Suspense, createSSRApp, defineAsyncComponent, defineComponent, h, nextTick, reactive } from 'vue'
 import type { HydrationStrategy, VNode } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import { UInputNumber, UPinInput } from '#components'
+import { appInNuxt } from '~~/test/helpers/hydration'
 
 /**
  * A form that hydrates lazily, as a builder section under
@@ -140,6 +142,68 @@ describe('useKeepTypedBeforeHydration', () => {
 
       expect(told).toEqual([[{ email: 'ab' }, 'ab']])
     })
+  })
+
+  // Before the scripts run nothing moves to the next box: a code typed or
+  // autofilled there lands in the first one.
+  it('spreads a code typed into the first box of a pin input over its boxes', async () => {
+    const codeState = reactive({ code: [] as string[] })
+    const Code = defineComponent({
+      setup() {
+        useKeepTypedBeforeHydration(codeState)
+        return () => h('form', [h(UPinInput, {
+          'name': 'code',
+          'length': 6,
+          'modelValue': codeState.code,
+          'onUpdate:modelValue': (value: unknown) => {
+            codeState.code = value as string[]
+          },
+        })])
+      },
+    })
+    const container = document.createElement('div')
+    container.innerHTML = await renderToString(appInNuxt(() => h(Code)))
+    document.body.append(container)
+    container.querySelector<HTMLInputElement>('input:not([name])')!.value = '482913'
+
+    appInNuxt(() => h(Code)).mount(container)
+    await flushPromises()
+
+    expect(codeState.code).toEqual(['4', '8', '2', '9', '1', '3'])
+    expect([...container.querySelectorAll<HTMLInputElement>('input:not([name])')].map(box => box.value)).toEqual(['4', '8', '2', '9', '1', '3'])
+  })
+
+  // What the input itself would read, had it been typed after hydration
+  // (its default step is 1).
+  it.each([
+    ['whole', 'en', '150', 150],
+    ['grouped in English', 'en', '1,000', 1000],
+    ['grouped in Greek', 'el', '1.000', 1000],
+    ['with a Greek decimal comma, snapped to the step', 'el', '12,5', 13],
+  ])('keeps a number typed %s into a number input', async (_case, locale, typed, kept) => {
+    const amounts = reactive({ points: undefined as number | undefined })
+    const Amount = defineComponent({
+      setup() {
+        useKeepTypedBeforeHydration(amounts)
+        return () => h('form', [h(UInputNumber, {
+          'name': 'points',
+          'locale': locale,
+          'modelValue': amounts.points,
+          'onUpdate:modelValue': (value: unknown) => {
+            amounts.points = value as number
+          },
+        })])
+      },
+    })
+    const container = document.createElement('div')
+    container.innerHTML = await renderToString(appInNuxt(() => h(Amount)))
+    document.body.append(container)
+    container.querySelector<HTMLInputElement>('input[role="spinbutton"]')!.value = typed
+
+    appInNuxt(() => h(Amount)).mount(container)
+    await flushPromises()
+
+    expect(amounts.points).toBe(kept)
   })
 
   it('leaves a form nobody typed into as the server drew it', async () => {

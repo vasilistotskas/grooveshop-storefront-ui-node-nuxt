@@ -8,6 +8,7 @@ import { makePayWay } from '~~/test/fixtures/payWay'
 import { makePublicValues } from '~~/test/fixtures/publicValues'
 import { failWith } from '~~/test/helpers/api'
 import { setTenant } from '~~/test/helpers/tenant'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * Webside's gift-card page offers a card payment through each provider
@@ -57,6 +58,14 @@ describe('webside gift cards: payment providers', () => {
   beforeEach(() => {
     clearNuxtData('gift-cards:pay-ways')
     setTenant({ stripePublishableKey: 'pk_test_123' })
+  })
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    api.routes({ '/api/settings/public': { settings: {} }, '/api/pay-way': { count: 0, results: [] } })
+    const values = { buyerEmail: 'buyer@example.com', recipientEmail: 'eleni@example.com', senderName: 'Maria' }
+
+    expect(await fillBeforeHydration(WebsideGiftCards, values)).toEqual(values)
   })
 
   it('offers each provider whose pay way settles online', async () => {

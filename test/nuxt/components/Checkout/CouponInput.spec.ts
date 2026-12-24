@@ -10,6 +10,7 @@ import type { CartOverrides } from '~~/test/fixtures/cart'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { failWith } from '~~/test/helpers/api'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * The coupon field at checkout. A code goes to Django (`POST
@@ -109,6 +110,13 @@ describe.each(trees(CouponInput, WebsideCouponInput))('$tree Checkout/CouponInpu
   const removeButton = (wrapper: VueWrapper) => tree === 'webside'
     ? wrapper.find('[data-slot="close"]')
     : wrapper.findAll('button').find(button => button.text() === 'Αφαίρεση')
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { code: 'SAVE10' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   describe('applying a code', () => {
     it('sends the trimmed code, takes the cart it answers with and shows the code as applied', async () => {

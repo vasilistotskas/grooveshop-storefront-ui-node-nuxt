@@ -7,6 +7,7 @@ import WebsideReauthenticateTotp from '~/components/variants/webside/Storefront/
 import { asProxiedError, makeBadResponse } from '~~/test/fixtures/allauth'
 import { trees } from '~~/test/helpers/trees'
 import { setTenant } from '~~/test/helpers/tenant'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * Confirming a security change with a code from the authenticator app (six
@@ -39,6 +40,13 @@ beforeEach(() => {
 describe.each(trees(ReauthenticateTotp, WebsideReauthenticateTotp))('$tree Storefront/Auth/TwoFactorReauthenticateTotp', ({ tree, C }) => {
   const mountPage = () => mountSuspended(C, { route: '/account/2fa/reauthenticate/totp' })
   const pins = (wrapper: VueWrapper) => wrapper.findComponent({ name: 'UPinInput' })
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { code: '12345' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('confirms with the six digits as the last one lands', async () => {
     const wrapper = await mountPage()

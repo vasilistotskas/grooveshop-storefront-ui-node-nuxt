@@ -7,6 +7,7 @@ import WebsideResetConfirmForm from '~/components/variants/webside/Account/Passw
 import { trees } from '~~/test/helpers/trees'
 import { asProxiedError, makeBadResponse } from '~~/test/fixtures/allauth'
 import { setTenant } from '~~/test/helpers/tenant'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * Setting a new password from the emailed reset link. Mocked at
@@ -65,6 +66,13 @@ const COPY = {
 
 describe.each(trees(ResetConfirmForm, WebsideResetConfirmForm))('$tree Account/Password/ResetConfirmForm', ({ tree, C }) => {
   const mountForm = (route = RESET_ROUTE) => mountSuspended(C, { route })
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { newPassword1: 'typed early 1', newPassword2: 'typed early 1' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('checks the key from the link before offering the form', async () => {
     await mountForm()

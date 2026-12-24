@@ -13,6 +13,7 @@ import { failWith } from '~~/test/helpers/api'
 import { setTenant } from '~~/test/helpers/tenant'
 import { asProxiedError, makeAllAuthConfig, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
 import { newsletterConsentText } from '~~/shared/i18n/newsletterConsent'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 const REFUSAL = componentTexts(refusalSource, 'MarketingOptOut.vue').t('refuse')
 
@@ -127,6 +128,13 @@ describe.each(trees(SignupForm, WebsideSignupForm))('$tree Account/Signup/Form',
   const mountForm = (route = SIGNUP_PAGE()) => mountSuspended(C, {
     route,
     global: { stubs: { [own('AccountProviderList')]: ProviderListStub } },
+  })
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { email: 'early@example.com', password: 'typed early 1' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
   })
 
   it('creates the account with the email and password typed, and says so', async () => {

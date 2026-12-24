@@ -29,6 +29,7 @@ const state = reactive<{ orderNumber?: string, email?: string }>({
   orderNumber: undefined,
   email: undefined,
 })
+useKeepTypedBeforeHydration(state)
 
 function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
   emit('submit', event.data.orderNumber, event.data.email)

@@ -70,6 +70,7 @@ export function useCouponInput(options: {
   })
 
   const formState = reactive({ code: '' })
+  useKeepTypedBeforeHydration(formState)
   const submitting = ref(false)
   const couponError = ref<string | null>(null)
 

@@ -64,6 +64,8 @@ export function usePasswordChange(options: {
       }
     }))
 
+  useKeepTypedBeforeHydration(state)
+
   async function submit(): Promise<boolean> {
     if (isSubmitting.value) return false
     isSubmitting.value = true

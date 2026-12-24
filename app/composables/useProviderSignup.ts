@@ -22,6 +22,8 @@ export function useProviderSignup(options: { success: () => ToastInput, onSigned
   const schema = z.object({ email: useAuthEmailSchema() })
   const state = reactive<Partial<z.output<typeof schema>>>({ email: undefined })
 
+  useKeepTypedBeforeHydration(state)
+
   async function submit(values: { email: string }) {
     if (!acceptedTerms.value) return
     try {

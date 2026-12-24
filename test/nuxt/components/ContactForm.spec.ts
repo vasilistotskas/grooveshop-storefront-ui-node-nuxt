@@ -9,6 +9,7 @@ import WebsideContactForm from '~/components/variants/webside/ContactForm.vue'
 import { failWith } from '~~/test/helpers/api'
 import { inlineCopy, type InlineCopy } from '~~/test/helpers/inlineCopy'
 import { trees } from '~~/test/helpers/trees'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * The enquiry form. What matters: the topic reaches Django as the
@@ -107,6 +108,13 @@ function word(tree: 'default' | 'webside', key: string): string {
 
 describe.each(trees(ContactForm, WebsideContactForm))('$tree ContactForm', ({ tree, C }) => {
   const defaultOnly = tree === 'default'
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values = { name: 'Maria', email: 'early@example.com', message: 'Typed before the page was ready' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('labels the send button with text that can wrap under enlarged text', async () => {
     const wrapper = await mount(C)

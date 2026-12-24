@@ -7,6 +7,7 @@ import WebsideReauthenticateRecoveryCodes from '~/components/variants/webside/St
 import { asProxiedError, makeBadResponse } from '~~/test/fixtures/allauth'
 import { trees } from '~~/test/helpers/trees'
 import { setTenant } from '~~/test/helpers/tenant'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * Confirming a security change with a recovery code (eight digits, allauth's
@@ -44,6 +45,13 @@ describe.each(trees(ReauthenticateRecoveryCodes, WebsideReauthenticateRecoveryCo
     await wrapper.find('form').trigger('submit')
     await flushPromises()
   }
+
+  // The server's page takes input before its scripts run.
+  it('keeps what was typed before the page was ready', async () => {
+    const values: Record<string, string> = tree === 'default' ? { code: 'abcd1234' } : { recoveryCode: 'abcd1234' }
+
+    expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
 
   it('confirms with the code typed, trimmed', async () => {
     const wrapper = await mountPage()
