@@ -9,39 +9,20 @@ useHead({
   title: t('title'),
 })
 
-// Optional per-tenant branded band above the form — sections from a
-// published 'feedback' builder page. Fallback is EMPTY, so tenants without
-// a layout render exactly as before.
-const { sections: brandSections } = await useBuilderPage('feedback')
+// The feedback page's anchor (`usePageAnchor`): its heading and the form.
+const { heading } = usePageAnchor()
 </script>
 
 <template>
-  <PageWrapper class="flex flex-col gap-6">
-    <!-- Breadcrumb ABOVE the branded band (crumb landed mid-page for
-         tenants with published sections). -->
-    <PageBreadcrumb />
-    <div
-      v-if="brandSections.length"
-      class="
-        grid gap-6
-        md:gap-10
-      "
-    >
-      <PageSectionRenderer
-        v-for="(section, position) in brandSections"
-        :key="section.id"
-        :section="section"
-        :position="position"
-      />
-    </div>
-
+  <UContainer class="pt-6 pb-16">
     <!-- The narrow measure belongs to the form, not the page frame. -->
     <div class="flex w-full max-w-3xl flex-col gap-6">
       <header
-        v-if="!sectionsProvideHeading(brandSections)"
+        v-if="heading"
         class="flex flex-col gap-2"
       >
-        <h1
+        <component
+          :is="heading"
           class="
             font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
             text-highlighted
@@ -49,7 +30,7 @@ const { sections: brandSections } = await useBuilderPage('feedback')
           "
         >
           {{ t('heading') }}
-        </h1>
+        </component>
         <p class="text-toned">
           {{ t('lead') }}
         </p>
@@ -57,7 +38,7 @@ const { sections: brandSections } = await useBuilderPage('feedback')
 
       <FeedbackForm />
     </div>
-  </PageWrapper>
+  </UContainer>
 </template>
 
 <i18n lang="yaml">

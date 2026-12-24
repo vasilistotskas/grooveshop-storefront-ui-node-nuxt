@@ -95,6 +95,10 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
 
   // Store
   contact_panel: [...copy(6, 10, 50, 3), frame(64, 10, 50, 60), text(70, 18, 36), text(70, 30, 36), accent(70, 56, 30)],
+  // The pages' own forms: fields over a button.
+  contact_form: [text(6, 6, 44, 6), frame(6, 20, 66, 10), frame(6, 34, 66, 24), accent(6, 63, 24), frame(80, 20, 34, 20), frame(80, 44, 34, 20)],
+  feedback_form: [text(6, 6, 44, 6), ...[0, 1, 2, 3, 4].map(score => shape('accent', 6 + score * 16, 24, 10, 10, true)), frame(6, 40, 80, 18), accent(6, 63, 24)],
+  withdrawal_form: [text(24, 6, 60, 6), text(24, 18, 72), frame(24, 28, 72, 10), frame(24, 42, 72, 10), accent(24, 58, 72, 10)],
   business_hours: [text(6, 8, 50, 6), ...[22, 32, 42, 52, 62].flatMap(y => [text(10, y, 30), text(80, y, 26)])],
   location_map: [frame(0, 0, 120, 80), shape('accent', 56, 30, 10, 10, true), frame(8, 52, 44, 20)],
   newsletter_signup: [text(30, 18, 60, 6), text(22, 30, 76), frame(20, 46, 56, 12), accent(80, 46, 20, 12)],

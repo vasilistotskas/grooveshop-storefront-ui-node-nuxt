@@ -36,6 +36,24 @@ describe('defineBlock', () => {
     expect(block.schema).toBe(schema)
   })
 
+  describe('an anchor, the working part of a page', () => {
+    const anchor = (overrides: Partial<BlockConfig> = {}) => define({ schema: z.object({}), anchorOf: ['contact'], ...overrides })
+
+    it('lives in its template alone, once', () => {
+      expect(anchor()).toMatchObject({ anchorOf: ['contact'], templates: ['contact'], limits: { maxPerTemplate: 1 } })
+    })
+
+    it.each<[string, Partial<BlockConfig>, RegExp]>([
+      ['templates of its own', { templates: ['home'] }, /no templates/],
+      ['a count of its own', { limits: { maxPerTemplate: 2 } }, /maxPerTemplate/],
+      ['a store feature, which would take it off the page', { feature: 'feedback' }, /store feature/],
+      ['a place inside another block', { kinds: ['section', 'block'] }, /never a block/],
+      ['a setting it cannot draw without', { schema }, /no settings/],
+    ])('refuses %s', (_what, overrides, message) => {
+      expect(() => anchor(overrides)).toThrow(message)
+    })
+  })
+
   it('keeps what a block declares', () => {
     const block = define({
       kinds: ['section', 'block'],

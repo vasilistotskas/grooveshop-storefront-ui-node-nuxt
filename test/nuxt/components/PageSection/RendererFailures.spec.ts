@@ -18,6 +18,7 @@ const { Band, surface } = vi.hoisted(() => ({
   surface: vi.fn<() => BuilderSurface | null>(() => null),
 }))
 vi.mock('~/components/PageSection/CtaBanner.vue', () => ({ __esModule: true, default: Band }))
+vi.mock('~/components/Storefront/Withdrawal.vue', () => ({ __esModule: true, default: Band }))
 vi.mock('~/components/PageSection/Faq.vue', () => {
   throw new Error('a fault in a module')
 })
@@ -60,6 +61,12 @@ describe('PageSection/Renderer, a section that fails', () => {
     expect(wrapper.text()).toBe('the rest of the page')
     expect(reported.mock.calls).toEqual([[message]])
     expect(reached).not.toHaveBeenCalled()
+  })
+
+  it('hands the page the failure of its working part, without which there is no page', async () => {
+    const { reached } = await draw('setup', 'withdrawal_form')
+
+    expect(reached.mock.calls).toEqual([['a fault in setup']])
   })
 
   it('goes away when a change of it cannot be drawn', async () => {

@@ -17,5 +17,11 @@
   { "groups": ["header"], "templates": ["home"], "document": "template:home", "allowed": true },
   { "groups": ["header"], "templates": ["home"], "document": "group:header", "allowed": true },
   { "groups": [], "templates": null, "document": "template:home", "allowed": false },
-  { "groups": null, "templates": [], "document": "template:home", "allowed": false }
+  { "groups": null, "templates": [], "document": "template:home", "allowed": false },
+  { "groups": null, "templates": ["contact"], "anchorOf": ["contact"], "document": "template:contact", "allowed": true },
+  { "groups": null, "templates": ["contact"], "anchorOf": ["contact"], "document": "page:contact", "allowed": true },
+  { "groups": null, "templates": ["contact"], "anchorOf": ["contact"], "document": "template:feedback", "allowed": false },
+  { "groups": null, "templates": ["contact"], "anchorOf": ["contact"], "document": "page:summer-sale", "allowed": false },
+  { "groups": null, "templates": ["contact"], "anchorOf": ["contact"], "document": "group:contact", "allowed": false },
+  { "groups": null, "templates": ["contact"], "anchorOf": ["contact"], "document": "theme", "allowed": false }
 ]
