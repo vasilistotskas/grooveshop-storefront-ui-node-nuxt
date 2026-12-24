@@ -18,11 +18,11 @@ export const BUILDER_THEME_GROUP = 'theme'
  * `test/fixtures/builder/placement-cases.json` holds the cases both sides are
  * tested against, so the two cannot drift apart unnoticed.
  */
-export function builderPlacementAllowed(definition: Pick<BlockDefinition, 'groups' | 'templates' | 'anchorOf'>, documentKey: string): boolean {
+export function builderPlacementAllowed(definition: Pick<BlockDefinition, 'groups' | 'templates'> & { anchorOf?: readonly string[] }, documentKey: string): boolean {
   const { kind, name } = parseBuilderDocumentKey(documentKey)
   if (kind === 'theme') return definition.groups?.includes(BUILDER_THEME_GROUP) ?? false
   if (kind === 'group') return name !== undefined && (definition.groups?.includes(name) ?? false)
-  if (definition.anchorOf?.some(page => page === name)) return true
+  if (name !== undefined && definition.anchorOf?.includes(name)) return true
   const template = kind === 'page' ? 'page' : name
   if (definition.templates !== undefined) return template !== undefined && definition.templates.includes(template)
   return definition.groups === undefined
