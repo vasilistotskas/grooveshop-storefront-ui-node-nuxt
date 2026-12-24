@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BuilderDocument } from '../../shared/types/builder'
 import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
+import { makeEmptyBrandGuide } from '../fixtures/brandGuide'
 import { sendJson } from '../helpers/e2e'
 import { browserStoreUpstream, hostOf } from './store'
 import type { Design } from './store'
@@ -97,6 +98,7 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
     'POST /builder/presence': () => ({ documents: {} }),
     'GET /whats-new/summary': () => ({ unread: 0, url: 'https://admin.example.com/whats-new/' }),
     'GET /builder/assistant': () => ({ available: false, settingsUrl: null, budget: { exhausted: false, resetsAt: WHEN } }),
+    'GET /builder/brand-guide': () => makeEmptyBrandGuide(),
     'GET /builder/schedules': () => listed([]),
     'POST /builder/publish/check': () => ({ ok: true, changed: [], problems: [] }),
   }
