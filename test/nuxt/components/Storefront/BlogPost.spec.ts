@@ -1013,7 +1013,7 @@ describe.each([
     next: part(8),
   }
 
-  const mountPost = async (fields: Partial<Pick<BlogPostDetail, 'series' | 'level'>>) => {
+  const mountPost = async (fields: Partial<BlogPostDetail>) => {
     api.routes({
       '/api/blog/posts/7': { ...POST, ...fields },
       '/api/blog/categories/2': POST.category,
@@ -1098,6 +1098,16 @@ describe.each([
 
     expect(article().isPartOf).toEqual({ '@type': 'CreativeWorkSeries', 'name': 'Φόρτιση με απλά λόγια' })
     expect(article().position).toBe(2)
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['whose author has no name', { author: { ...POST.author, user: { ...POST.author.user, firstName: '', lastName: '' } } }],
+    ['not published yet', { isPublished: false, publishedAt: null }],
+  ])('shows the level of a post %s', async (_case, fields) => {
+    const wrapper = await mountPost({ level: 3, ...fields })
+
+    expect(wrapper.findAllComponents(BlogLevel).map(label => label.text())).toEqual(['Επίπεδο 3 · Προχωρημένο'])
     wrapper.unmount()
   })
 

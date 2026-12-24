@@ -103,14 +103,20 @@ const {
         </span>
         <span class="flex items-center">
           <span
-            class="mx-2 my-0 inline-block font-bold text-toned"
+            class="
+              mx-2 my-0 inline-block font-bold text-primary-700
+              dark:text-primary-200
+            "
           >•</span>
           <NuxtTime
             :datetime="comment.createdAt"
             :locale="locale"
             relative
             numeric="auto"
-            class="w-full text-end text-xs text-toned"
+            class="
+              w-full text-end text-xs text-primary-700
+              dark:text-primary-200
+            "
           />
         </span>
       </span>

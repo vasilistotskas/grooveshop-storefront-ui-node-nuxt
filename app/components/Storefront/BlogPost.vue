@@ -224,6 +224,18 @@ onReactivated(async () => {
         {{ blogPostTitle }}
       </h1>
 
+      <!-- On its own line: the level belongs to the post, whether or not
+           it shows an author or a publication date. -->
+      <UBadge
+        v-if="blogPost.level"
+        color="neutral"
+        variant="soft"
+        size="sm"
+        class="self-start"
+      >
+        <BlogLevel :level="blogPost.level" />
+      </UBadge>
+
       <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div
           v-if="blogAuthorFullName"
@@ -272,15 +284,6 @@ onReactivated(async () => {
               <template v-if="blogPost.readingTime">
                 {{ ' ' }}<span aria-hidden="true">·</span>{{ ' ' }}
                 <span>{{ t('reading_time', { minutes: blogPost.readingTime }, blogPost.readingTime) }}</span>
-              </template>
-              <template v-if="blogPost.level">
-                {{ ' ' }}<UBadge
-                  color="neutral"
-                  variant="soft"
-                  size="sm"
-                >
-                  <BlogLevel :level="blogPost.level" />
-                </UBadge>
               </template>
               <template v-if="hasBeenUpdatedSincePublish">
                 {{ ' ' }}<span aria-hidden="true">·</span>{{ ' ' }}
