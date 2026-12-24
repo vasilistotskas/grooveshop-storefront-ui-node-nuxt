@@ -1569,6 +1569,10 @@ export type BlogPostDetail = {
      */
   series: BlogPostSeries | null
   /**
+     * Οι ερωτήσεις του κουίζ του άρθρου, με τη σειρά τους. Κενό για άρθρο χωρίς κουίζ.
+     */
+  readonly quiz: Array<BlogQuizQuestion>
+  /**
      * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
      */
   readonly embeddedVideos: Array<EmbeddedVideo>
@@ -1780,6 +1784,60 @@ export type BlogPostWriteRequest = {
      * Δημοσιευμένο
      */
   isPublished?: boolean
+}
+
+/**
+ * One question, its right answer included: everyone may answer, and
+ * the reward is for finishing. An option left empty is not one.
+ */
+export type BlogQuizQuestion = {
+  readonly id: number
+  /**
+     * Σωστή απάντηση
+     *
+     * Ο αριθμός της σωστής επιλογής.
+     *
+     * * `1` - 1
+     * * `2` - 2
+     * * `3` - 3
+     * * `4` - 4
+     */
+  correctOption: CorrectOptionEnum
+  translations: {
+    el?: {
+      question?: string
+      option1?: string
+      option2?: string
+      option3?: string
+      option4?: string
+      explanation?: string
+    }
+    en?: {
+      question?: string
+      option1?: string
+      option2?: string
+      option3?: string
+      option4?: string
+      explanation?: string
+    }
+  }
+}
+
+/**
+ * * `already_completed` - already_completed
+ * * `loyalty_off` - loyalty_off
+ * * `no_points` - no_points
+ * * `unverified_email` - unverified_email
+ * * `daily_limit` - daily_limit
+ */
+export type BlogQuizReasonEnum = 'already_completed' | 'loyalty_off' | 'no_points' | 'unverified_email' | 'daily_limit'
+
+/**
+ * What finishing the quiz paid: ``reason`` says why it paid nothing.
+ */
+export type BlogQuizReward = {
+  points: number
+  reason: BlogQuizReasonEnum | NullEnum | null
 }
 
 /**
@@ -3796,6 +3854,14 @@ export type ContentPageWriteRequest = {
      */
   isPublished?: boolean
 }
+
+/**
+ * * `1` - 1
+ * * `2` - 2
+ * * `3` - 3
+ * * `4` - 4
+ */
+export type CorrectOptionEnum = 1 | 2 | 3 | 4
 
 /**
  * Serializer that saves :class:`TranslatedFieldsField` automatically.
@@ -10004,6 +10070,8 @@ export type PublicValues = {
   loyaltyNewCustomerBonusPoints: number
   loyaltyPointsExpirationDays: number
   loyaltyPointsFactor: number
+  loyaltyQuizDailyLimit: number
+  loyaltyQuizPoints: number
   loyaltyRedemptionRatioEur: number
   loyaltyReferralFriendPoints: number
   loyaltyReferralMaxFriends: number
@@ -13175,6 +13243,31 @@ export type BlogPostFeedWritable = {
       title?: string
       subtitle?: string
       body?: string
+    }
+  }
+}
+
+/**
+ * One question, its right answer included: everyone may answer, and
+ * the reward is for finishing. An option left empty is not one.
+ */
+export type BlogQuizQuestionWritable = {
+  translations: {
+    el?: {
+      question?: string
+      option1?: string
+      option2?: string
+      option3?: string
+      option4?: string
+      explanation?: string
+    }
+    en?: {
+      question?: string
+      option1?: string
+      option2?: string
+      option3?: string
+      option4?: string
+      explanation?: string
     }
   }
 }
@@ -19084,6 +19177,31 @@ export type LikeBlogPostResponses = {
 }
 
 export type LikeBlogPostResponse = LikeBlogPostResponses[keyof LikeBlogPostResponses]
+
+export type CompleteBlogPostQuizData = {
+  body?: never
+  path: {
+    id: string | number
+  }
+  query?: never
+  url: '/api/v1/blog/post/{id}/quiz/complete'
+}
+
+export type CompleteBlogPostQuizErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type CompleteBlogPostQuizError = CompleteBlogPostQuizErrors[keyof CompleteBlogPostQuizErrors]
+
+export type CompleteBlogPostQuizResponses = {
+  200: BlogQuizReward
+}
+
+export type CompleteBlogPostQuizResponse = CompleteBlogPostQuizResponses[keyof CompleteBlogPostQuizResponses]
 
 export type ListBlogPostRelatedData = {
   body?: never
