@@ -108,6 +108,10 @@ const QUIET = ['CheckoutItems', 'CheckoutCouponInput', 'CheckoutGiftCardInput', 
 /** The sidebar, reduced to webside's order button, which it holds in a slot. */
 const Sidebar = defineComponent({ name: 'CheckoutSidebar', setup: (_props, { slots }) => () => h('div', slots.button?.()) })
 
+// The store's shipping policy, which the delivery line reads: a route table
+// replaces the whole table, so each one names it.
+const NO_POLICY = { '/api/shipping/policy': () => [] }
+
 describe.each(trees(Checkout, WebsideCheckout))('$tree checkout page, moving forward', ({ tree, C, own }) => {
   const [DETAILS, DELIVERY, PAYMENT] = ['checkout-details-form', 'checkout-delivery-form', 'checkout-payment-form']
 
@@ -152,6 +156,7 @@ describe.each(trees(Checkout, WebsideCheckout))('$tree checkout page, moving for
     })
     const legal = (id: number, slug: string) => () => ({ page: makeContentPage({ id, slug, contentHashes: { el: slug[0]!.repeat(64) } }) })
     api.routes({
+      ...NO_POLICY,
       '/api/countries': () => ({ count: 1, results: [makeCountry()] }),
       '/api/content-pages/terms': legal(1, 'terms'),
       '/api/content-pages/privacy': legal(2, 'privacy'),
@@ -281,6 +286,7 @@ describe.each(trees(Checkout, WebsideCheckout))('$tree checkout page, moving for
       answer = resolve
     })
     api.routes({
+      ...NO_POLICY,
       '/api/orders': () => placed.then(() => makeOrder({ uuid: 'placed' })),
       '/api/content-pages/terms': () => ({ page: makeContentPage({ id: 1, slug: 'terms', contentHashes: { el: 't'.repeat(64) } }) }),
       '/api/content-pages/privacy': () => ({ page: makeContentPage({ id: 2, slug: 'privacy', contentHashes: { el: 'p'.repeat(64) } }) }),
