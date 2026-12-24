@@ -162,10 +162,10 @@ export async function useBlogCategoryPage(options: {
   // The store's own text above and below the posts, as the rich text it
   // wrote (Django's detail read alone carries it, not the category lists).
   const categoryIntro = computed(() =>
-    sanitizeVisibleArticle(extractTranslated(category.value, 'introText', locale.value)),
+    sanitizeVisibleArticle(extractTranslated(category.value, 'introText', locale.value), category.value?.embeddedVideos ?? []),
   )
   const categoryFooter = computed(() =>
-    sanitizeVisibleArticle(extractTranslated(category.value, 'footerText', locale.value)),
+    sanitizeVisibleArticle(extractTranslated(category.value, 'footerText', locale.value), category.value?.embeddedVideos ?? []),
   )
 
   // A collection of posts, the ones on this page in order, each at its
@@ -185,7 +185,8 @@ export async function useBlogCategoryPage(options: {
         })),
       }))),
     ])
-    useFaqSchema(`${categoryIntro.value}${categoryFooter.value}`)
+    // From the stored texts: the drawn ones add a line under a video.
+    useFaqSchema(`${extractTranslated(category.value, 'introText', locale.value) ?? ''}${extractTranslated(category.value, 'footerText', locale.value) ?? ''}`)
   })
 
   return {

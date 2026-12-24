@@ -104,19 +104,19 @@ export function makeBlogPost(overrides: Partial<BlogPost> = {}): BlogPost {
  * (proved by `test/unit/fixtures/blog.spec.ts`).
  *
  * Defaults: `makeBlogPost`'s post with a Greek body, its author and
- * category in full, no tags and no likes. An explicit override wins.
+ * category in full and no tags. An explicit override wins.
  */
 export function makeBlogPostDetail(overrides: Partial<BlogPostDetail> = {}): BlogPostDetail {
   const id = overrides.id ?? 1
   const { author, category, ...post } = makeBlogPost({ id })
 
   return {
+    embeddedVideos: [],
     ...post,
     translations: { el: { ...post.translations.el, body: `<p>Κείμενο ${id}</p>` } },
     author: makeBlogAuthor({ id: author }),
     category: makeBlogCategoryDetail({ id: category }),
     tags: [],
-    likes: [],
     userHasLiked: false,
     videos: [],
     ...overrides,
@@ -189,6 +189,7 @@ export function makeBlogCategoryDetail(overrides: Partial<BlogCategoryDetail> = 
   const category = makeBlogCategory({ id })
 
   return {
+    embeddedVideos: [],
     ...category,
     children: [],
     ancestors: [],
@@ -237,6 +238,7 @@ export function makeBlogAuthor(overrides: Partial<BlogAuthorDetail> = {}): BlogA
   const id = overrides.id ?? 1
 
   return {
+    embeddedVideos: [],
     id,
     uuid: fixtureUuid(32, id),
     translations: { el: { bio: '' } },

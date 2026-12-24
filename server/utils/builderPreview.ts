@@ -17,12 +17,12 @@ import type { RequestEvent } from 'nuxt/server'
 export async function builderPreviewOf(
   event: RequestEvent,
   documentKey: string,
-  resolving: Promise<Pick<PublishedPage, 'page' | 'groups'>>,
+  resolving: Promise<Pick<PublishedPage, 'page' | 'groups'> & { embeddedVideos: readonly EmbeddedVideo[] }>,
   options: BuilderReadOptions = {},
 ): Promise<BuilderPreviewResponse> {
   const resolved = await resolving
   const [page, navigation] = await Promise.all([
-    builderPageOf(event, resolved.page, options),
+    builderPageOf(event, resolved, options),
     builderNavigationOf(event, resolved.groups),
   ])
   return { pages: { [documentKey]: page }, navigation }

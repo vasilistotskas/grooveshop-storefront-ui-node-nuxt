@@ -167,7 +167,6 @@ const POST = {
   id: 82,
   uuid: 'b0000000-0000-4000-8000-000000000082',
   slug: 'ti-einai-ta-mah',
-  likes: [],
   translations: { el: { title: 'Τι είναι τα mAh', subtitle: 'Και τι ρόλο παίζουν σε ένα powerbank', body: '<p>Κείμενο.</p>' } },
   author: 4,
   category: 1,

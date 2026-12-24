@@ -139,6 +139,20 @@ describe('useBlogCategoryPage', () => {
     expect(seo.value.description()).toBeUndefined()
   })
 
+  it('plays the videos of those texts that are not Made For Kids, by the category\'s own list', async () => {
+    const frame = '<p><iframe src="https://www.youtube.com/embed/AAAAAAAAAAA"></iframe></p>'
+    serve({
+      ...category({ introText: frame, footerText: frame }),
+      embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: false }],
+    })
+
+    const page = await mountPage()
+
+    expect([page.categoryIntro.value, page.categoryFooter.value].map(text => text.includes('data-embed-src'))).toEqual([true, true])
+    // The line under a video is drawn, and is no part of the store's questions.
+    expect(faq.html).toEqual([`${frame}${frame}`])
+  })
+
   it('gives the store\'s intro and footer texts as sanitised rich text', async () => {
     serve(category({
       introText: '<p>Αρχή <strong>εδώ</strong></p><script>alert(1)</script>',

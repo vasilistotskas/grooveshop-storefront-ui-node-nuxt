@@ -18,7 +18,7 @@ import { setTenant } from '~~/test/helpers/tenant'
  */
 type Translations = Record<string, { title?: string, body?: string }>
 
-let page: { slug: string, translations: Translations, updatedAt: string } | null = null
+let page: { slug: string, translations: Translations, updatedAt: string, embeddedVideos?: EmbeddedVideo[] } | null = null
 
 const { declare } = vi.hoisted(() => ({ declare: vi.fn() }))
 
@@ -51,6 +51,17 @@ beforeEach(() => {
 })
 
 describe('useLegalPage', () => {
+  it('plays a video of the document that is not Made For Kids, by the document\'s own list', async () => {
+    page = {
+      ...withTranslations({ el: { title: 'Όροι χρήσης', body: '<p><iframe src="https://www.youtube.com/embed/AAAAAAAAAAA"></iframe></p>' } }),
+      embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: false }],
+    }
+
+    const legal = await legalPage()
+
+    expect(legal.body.value).toContain('data-embed-src="https://www.youtube-nocookie.com/embed/AAAAAAAAAAA')
+  })
+
   it('renders the document in the reader\'s language when it exists there', async () => {
     page = withTranslations({
       el: { title: 'Όροι χρήσης', body: '<h2>Γενικά</h2><p>Κείμενο</p>' },

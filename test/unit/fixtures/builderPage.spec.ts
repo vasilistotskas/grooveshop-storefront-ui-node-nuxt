@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { makeBuilderPage, makeBuilderSection } from '~~/test/fixtures/builderPage'
+import { zEmbeddedVideo } from '~~/shared/openapi/zod.gen'
 import { problems } from '~~/test/unit/fixtures/strictSchema'
 
 /**
@@ -12,6 +13,7 @@ const zBuilderSection = z.object({
   id: z.string(),
   componentType: z.string(),
   props: z.record(z.string(), z.unknown()),
+  embeddedVideos: z.array(zEmbeddedVideo),
 })
 const zBuilderPage = z.object({
   settings: z.record(z.string(), z.unknown()).optional(),

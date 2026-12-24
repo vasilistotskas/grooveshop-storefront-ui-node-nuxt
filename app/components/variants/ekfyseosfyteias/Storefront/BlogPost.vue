@@ -200,6 +200,7 @@ const CARD_FOCUS = `
         <LazyVariantsEkfyseosfyteiasBlogProse
           hydrate-never
           :html="split?.before ?? blogPostBody"
+          :embedded-videos="blogPost.embeddedVideos"
           open-first-faq
         />
         <template v-if="split">
@@ -220,6 +221,7 @@ const CARD_FOCUS = `
           <LazyVariantsEkfyseosfyteiasBlogProse
             hydrate-never
             :html="split.after"
+            :embedded-videos="blogPost.embeddedVideos"
             :open-first-faq="!hasFaqAccordion(split.before)"
           />
         </template>

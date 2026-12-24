@@ -88,7 +88,6 @@ function post(translations: Record<string, unknown>) {
     id: 7,
     uuid: fixtureUuid(9, 7),
     slug: 'spring-guide',
-    likes: [],
     translations,
     author: makeBlogAuthor({ id: 3 }),
     category: { id: 2, uuid: fixtureUuid(9, 2), slug: 'guides', translations: { el: { name: 'Οδηγοί' } } },
@@ -102,6 +101,7 @@ function post(translations: Record<string, unknown>) {
     createdAt: FIXTURE_TIMESTAMP,
     updatedAt: FIXTURE_TIMESTAMP,
     videos: [],
+    embeddedVideos: [],
   }
 }
 

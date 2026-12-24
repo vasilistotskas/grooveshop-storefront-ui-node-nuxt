@@ -11,6 +11,7 @@ const PUBLISHED = { ...themeDefaultsFor(null), radius: '0.5rem', container: 'nar
 
 const summary = (theme: unknown) => ({
   release: 3,
+  embeddedVideos: [],
   locale: 'el',
   theme: theme === null ? null : { key: 'theme', version: 1, sections: {}, order: [], settings: theme },
   groups: {},

@@ -8,6 +8,7 @@ import StepPayment from '~/components/Checkout/StepPayment.vue'
 import WebsideStepPayment from '~/components/variants/webside/Checkout/StepPayment.vue'
 import { makePayWay } from '~~/test/fixtures/payWay'
 import { submitForm } from '~~/test/helpers/form'
+import { trees } from '~~/test/helpers/trees'
 import { newsletterConsent } from '~~/shared/i18n/newsletterConsent'
 
 /**
@@ -41,6 +42,7 @@ function makePayWayOptions() {
       description: 'Πληρωμή online με χρεωστική ή πιστωτική κάρτα.',
       instructions: CARD_INSTRUCTIONS,
       freeThresholdHint: '',
+      embeddedVideos: [],
     },
     {
       label: 'Αντικαταβολή (+2,99 €)',
@@ -48,6 +50,7 @@ function makePayWayOptions() {
       description: '<div>Πληρωμή σε μετρητά κατά την παράδοση</div>',
       instructions: COD_INSTRUCTIONS,
       freeThresholdHint: 'Δωρεάν για παραγγελίες άνω των 50,00 €',
+      embeddedVideos: [],
     },
     {
       label: 'Χωρίς οδηγίες',
@@ -55,6 +58,7 @@ function makePayWayOptions() {
       description: '',
       instructions: '',
       freeThresholdHint: '',
+      embeddedVideos: [],
     },
   ]
 }
@@ -71,6 +75,53 @@ function makeProps(overrides: Record<string, unknown> = {}) {
 function buttonByText(wrapper: VueWrapper, text: string) {
   return wrapper.findAll('button').find(button => button.text().includes(text))
 }
+
+describe.each(trees(StepPayment, WebsideStepPayment))('$tree Checkout/StepPayment videos in a pay way\'s texts', ({ C }) => {
+  const frame = (id: string) => `<p><iframe src="https://www.youtube.com/embed/${id}"></iframe></p>`
+  const mount = () => mountSuspended(C, {
+    route: false,
+    props: {
+      formState: reactive<Record<string, any>>({ payWay: 6 }),
+      schema: null,
+      payWayOptions: [{
+        ...makePayWayOptions()[0]!,
+        description: frame('AAAAAAAAAAA'),
+        instructions: frame('BBBBBBBBBBB'),
+        embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: false }, { videoId: 'BBBBBBBBBBB', madeForKids: true }],
+      }],
+      isSubmitting: false,
+      newsletterConsent: null,
+      newsletterWanted: false,
+    },
+  })
+
+  it('plays the one the pay way says is not Made For Kids, and links the other', async () => {
+    const wrapper = await mount()
+
+    expect(wrapper.findAll('button.embed-facade')).toHaveLength(1)
+    // A video alone is instructions enough to offer.
+    const trigger = buttonByText(wrapper, 'Οδηγίες πληρωμής')
+    expect(trigger).toBeDefined()
+    await trigger!.trigger('click')
+    expect(wrapper.findAll('a.embed-facade').map(link => link.attributes('href')))
+      .toEqual(['https://www.youtube.com/watch?v=BBBBBBBBBBB'])
+  })
+})
+
+describe.each(trees(StepPayment, WebsideStepPayment))('$tree Checkout/StepPayment text from the editor', ({ C }) => {
+  // The class is the contract: `.pay-way-text` gives the editor's lists their
+  // markers and its paragraphs their spacing, which Tailwind's preflight takes away.
+  it('styles the description and the instructions alike', async () => {
+    const wrapper = await mountSuspended(C, {
+      route: false,
+      props: makeProps({ payWayOptions: [{ ...makePayWayOptions()[0]!, description: '<ol><li>Περιγραφή</li></ol>', instructions: '<ol><li>Οδηγία</li></ol>' }] }),
+    })
+
+    await buttonByText(wrapper, 'Οδηγίες πληρωμής')!.trigger('click')
+
+    expect(wrapper.findAll('.pay-way-text li').map(item => item.text())).toEqual(['Περιγραφή', 'Οδηγία'])
+  })
+})
 
 describe('Webside Checkout/StepPayment', () => {
   const C = WebsideStepPayment
@@ -216,6 +267,7 @@ const payWayOption = (overrides: Record<string, unknown> & { value: number }, pa
     description: '',
     instructions: '',
     freeThresholdHint: '',
+    embeddedVideos: fixture.embeddedVideos,
     ...overrides,
   }
 }

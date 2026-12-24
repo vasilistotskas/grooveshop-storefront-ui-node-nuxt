@@ -1,3 +1,9 @@
+# [3.404.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.403.2...v3.404.0) (2026-12-24)
+
+### Features
+
+* **product:** the manufacturer on every product page, and YouTube's rules for its videos ([#776](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/776)) ([57d8d8b](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/57d8d8b839dcff7690580e7779085c5dd43b7deb)), references [vasilistotskas/grooveshop-django-api#1268](https://github.com/vasilistotskas/grooveshop-django-api/issues/1268) [grooveshop-django-api#1274](https://github.com/grooveshop-django-api/issues/1274)
+
 ## [3.403.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.403.1...v3.403.2) (2026-12-23)
 
 ### Bug Fixes

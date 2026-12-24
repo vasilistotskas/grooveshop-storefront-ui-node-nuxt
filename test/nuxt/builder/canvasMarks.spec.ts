@@ -120,7 +120,7 @@ describe('the canvas marks every node a section draws', () => {
       const node = populate(builderPresetNode(block, BUILDER_DEFAULT_PRESET, builderEditorBlocks, presetText, 'sec', newId))
       const props = sectionProps(node, 'sec', builderEditorBlocks)
 
-      const wrapper = await mountSuspended(Renderer, { route: false, props: { section: { id: 'sec', componentType: type, props } } })
+      const wrapper = await mountSuspended(Renderer, { route: false, props: { section: { id: 'sec', componentType: type, props, embeddedVideos: [] } } })
       // The section's component is a lazy chunk: each attempt reads the marks drawn so far.
       const left = idsOf(node, 'sec', NOT_DRAWN[`${design}:${type}`] ?? [])
       const missing = () => {

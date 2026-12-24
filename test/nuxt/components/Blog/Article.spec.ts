@@ -7,7 +7,7 @@ import Article from '~/components/Blog/Article.vue'
  * its headings left in place for the table of contents to link to.
  */
 async function render(html: string) {
-  return mountSuspended(Article, { route: false, props: { html } })
+  return mountSuspended(Article, { route: false, props: { html, embeddedVideos: [{ videoId: 'eIiZ-JHL5aw', madeForKids: false }] } })
 }
 
 describe('Blog/Article', () => {

@@ -56,6 +56,34 @@ const CardStub = defineComponent({
   setup: props => () => h('li', { 'data-post': (props.post as { id: number }).id, 'data-level': props.headingLevel }),
 })
 
+describe.each(trees(BlogAuthor, WebsideBlogAuthor))('videos in the bio of the author page ($tree tree)', ({ C }) => {
+  beforeEach(() => {
+    author.reset()
+    posts.reset()
+    posts.data.value = { results: [], count: 0 }
+    posts.status.value = 'success'
+  })
+
+  it.each([
+    ['not Made For Kids', false, 'button.embed-facade'],
+    ['Made For Kids', true, 'a.embed-facade'],
+  ])('draws one that is %s by the author\'s own list', async (_, madeForKids, facade) => {
+    author.data.value = makeAuthor({
+      translations: { el: { bio: '<p><iframe src="https://www.youtube.com/embed/AAAAAAAAAAA"></iframe></p>' } },
+      embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids }],
+    })
+
+    const wrapper = await mountSuspended(C, {
+      route: false,
+      global: { stubs: { BlogPostCard: CardStub, WebsideBlogPostCardMobile: CardStub, WebsideBlogPostCardDesktop: CardStub } },
+    })
+
+    // A bio that is a video alone is drawn, player or link.
+    expect(wrapper.findAll('.embed-facade').map(node => node.element.matches(facade))).toEqual([true])
+    wrapper.unmount()
+  })
+})
+
 describe('Webside author page', () => {
   const C = WebsideBlogAuthor
   const mount = () => mountSuspended(C, {

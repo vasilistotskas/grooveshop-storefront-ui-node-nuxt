@@ -856,6 +856,19 @@ describe.each([
       await vi.waitFor(() => expect(note(wrapper).element.innerHTML).toBe('<p>Θα σε <strong>καλέσουμε</strong>.</p>'))
     })
 
+    it('plays a video of the note that is not Made For Kids, by the pay way\'s own list', async () => {
+      payWays = [makePayWay({
+        id: 1,
+        translations: { el: { description: '', instructions: '', confirmationNote: '<p><iframe src="https://www.youtube.com/embed/AAAAAAAAAAA"></iframe></p>' } },
+        embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: false }],
+      })]
+      serveOrders(order({ payWay: 1 }))
+
+      const wrapper = await mount()
+
+      await vi.waitFor(() => expect(note(wrapper).find('button.embed-facade').exists()).toBe(true))
+    })
+
     it.each([
       ['an empty note', '<p>&nbsp;</p>'],
       ['no note', ''],

@@ -11,6 +11,8 @@ const props = defineProps<{
     /** Operator-authored TinyMCE HTML from Django admin. */
     description?: string
     instructions?: string
+    /** What Django knows of the videos in the pay way's texts. */
+    embeddedVideos: readonly EmbeddedVideo[]
     /** "Free above X" — only set while the fee is actually charged. */
     freeThresholdHint?: string
   }>
@@ -34,11 +36,12 @@ const selectedPayWay = computed(() =>
 const { sanitize } = useHtmlContent()
 
 const selectedInstructions = computed(() =>
-  sanitize(selectedPayWay.value?.instructions),
+  sanitize(selectedPayWay.value?.instructions, selectedPayWay.value?.embeddedVideos ?? []),
 )
 
+// Judged on the stored text: a player becomes a button or a link with no text.
 const hasInstructions = computed(() =>
-  hasVisibleContent(selectedInstructions.value),
+  hasVisibleContent(selectedPayWay.value?.instructions),
 )
 
 // Collapsed by default. The instructions are operator-authored HTML —
@@ -138,8 +141,8 @@ watch(() => formState.value.payWay, () => {
           <template #description="{ item }">
             <div
               v-if="item.description"
-              class="text-sm"
-              v-html="sanitize(item.description)"
+              class="pay-way-text text-sm"
+              v-html="sanitize(item.description, item.embeddedVideos)"
             />
             <p
               v-if="item.freeThresholdHint"
@@ -174,8 +177,8 @@ watch(() => formState.value.payWay, () => {
         <template #content>
           <div
             class="
-              pay-way-instructions mt-2 rounded-lg border border-default
-              bg-elevated/50 p-3 text-sm
+              pay-way-text mt-2 rounded-lg border border-default bg-elevated/50
+              p-3 text-sm
             "
             v-html="selectedInstructions"
           />
@@ -199,25 +202,26 @@ watch(() => formState.value.payWay, () => {
 </template>
 
 <style scoped>
-/* TinyMCE stores ordered/unordered lists; without list-style they
-   render as unmarked lines and the numbered steps lose their order. */
-.pay-way-instructions :deep(ol) {
+/* A pay way's description and instructions, both from the text editor:
+   without list-style its lists render as unmarked lines, and numbered steps
+   lose their order. */
+.pay-way-text :deep(ol) {
   list-style: decimal;
   padding-inline-start: 1.25rem;
 }
 
-.pay-way-instructions :deep(ul) {
+.pay-way-text :deep(ul) {
   list-style: disc;
   padding-inline-start: 1.25rem;
 }
 
-.pay-way-instructions :deep(p),
-.pay-way-instructions :deep(ol),
-.pay-way-instructions :deep(ul) {
+.pay-way-text :deep(p),
+.pay-way-text :deep(ol),
+.pay-way-text :deep(ul) {
   margin-block: 0.375rem;
 }
 
-.pay-way-instructions :deep(li) {
+.pay-way-text :deep(li) {
   margin-block: 0.125rem;
 }
 </style>

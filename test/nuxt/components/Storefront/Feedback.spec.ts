@@ -37,7 +37,7 @@ describe('Storefront/Feedback', () => {
   })
 
   it('draws the tenant\'s sections above the form', async () => {
-    layout.sections = [{ id: 'a', componentType: 'rich_text', props: {} }]
+    layout.sections = [{ id: 'a', componentType: 'rich_text', props: {}, embeddedVideos: [] }]
 
     const wrapper = await mount()
 
@@ -45,7 +45,7 @@ describe('Storefront/Feedback', () => {
   })
 
   it('does not add a second heading when a section already owns it', async () => {
-    layout.sections = [{ id: 'a', componentType: 'hero_banner', props: { heading: 'Πες μας τη γνώμη σου' } }]
+    layout.sections = [{ id: 'a', componentType: 'hero_banner', props: { heading: 'Πες μας τη γνώμη σου' }, embeddedVideos: [] }]
 
     const wrapper = await mount()
 

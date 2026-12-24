@@ -35,6 +35,7 @@ const TOKEN = 'share-token-for-tests-0000'
 
 const RESOLVED = {
   release: 4,
+  embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: true }],
   locale: 'el',
   theme: null,
   page: {
@@ -50,7 +51,7 @@ function serve(opened: () => unknown = () => RESOLVED) {
   backend.reply(({ path }) => {
     if (path.includes('/builder/preview/')) return opened()
     if (path.endsWith(`/builder/preview-media/${TOKEN}`)) return { results: [makeResolvedAsset({ id: 12 })] }
-    if (path.endsWith('/builder/published')) return { release: 4, locale: 'el', theme: null, groups: {}, pages: [] }
+    if (path.endsWith('/builder/published')) return { release: 4, embeddedVideos: [], locale: 'el', theme: null, groups: {}, pages: [] }
     if (path.endsWith('/content-page')) return { results: [] }
     throw new Error(`unexpected backend request: ${path}`)
   })
@@ -81,7 +82,7 @@ describe('GET /api/builder/shared/<token>', () => {
 
     expect(response.status).toBe(200)
     expect(response.body.pages['page:home'].sections).toEqual([
-      { id: 'hero', componentType: 'hero_banner', props: expect.objectContaining({ heading: 'Πρόχειρο' }) },
+      { id: 'hero', componentType: 'hero_banner', props: expect.objectContaining({ heading: 'Πρόχειρο' }), embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: true }] },
     ])
     expect(response.headers.get('cache-control')).toBe('private, no-store')
     expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow')

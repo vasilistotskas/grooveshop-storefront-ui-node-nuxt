@@ -31,7 +31,7 @@ describe.each(BODIES)('article images in %s', (_, Body) => {
   it('ignores linked and unrelated images and enlarges the unlinked photograph', async () => {
     const image = `<img src="${source}" alt="αβ" width="300" height="200">`
     const html = useHtmlContent().transformImages(`<a href="#chart">${image}</a>${image}`)
-    const body = await mountSuspended(Body, { route: false, attachTo: document.body, props: { html } })
+    const body = await mountSuspended(Body, { route: false, attachTo: document.body, props: { html, embeddedVideos: [] } })
     const outside = document.createElement('img')
     outside.src = source
     document.body.append(outside)
@@ -51,7 +51,7 @@ describe.each(BODIES)('article images in %s', (_, Body) => {
 
   it('is a named button the keyboard opens with Enter or Space', async () => {
     const html = useHtmlContent().transformImages(`<img src="${source}" alt="αβ" width="300" height="200">`)
-    const body = await mountSuspended(Body, { route: false, attachTo: document.body, props: { html } })
+    const body = await mountSuspended(Body, { route: false, attachTo: document.body, props: { html, embeddedVideos: [] } })
     const image = body.get('img')
     expect([image.attributes('tabindex'), image.attributes('role'), image.attributes('aria-haspopup'), image.attributes('aria-label')])
       .toEqual(['0', 'button', 'dialog', useNuxtApp().$i18n.t('a11y.enlarge_image_named', { alt: 'αβ' })])
