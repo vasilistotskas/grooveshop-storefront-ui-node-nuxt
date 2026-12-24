@@ -314,6 +314,14 @@ function onBlur(event: FocusEvent) {
     && (event.target as Element).compareDocumentPosition(to) & Node.DOCUMENT_POSITION_FOLLOWING
     ? to
     : null
+  // The question can be drawn between `change` and `blur`, before this is
+  // known, and the focus lands only after this handler.
+  if (leftFor) {
+    setTimeout(() => {
+      const input = numberInput.value?.inputRef
+      if (input && leftFor && document.activeElement === leftFor) input.focus()
+    })
+  }
 }
 
 const numberInput = useTemplateRef('numberInput')

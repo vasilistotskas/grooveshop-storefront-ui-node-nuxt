@@ -165,9 +165,15 @@ describe('Form/StreetInput', () => {
       const line = form.field.element
       line.focus()
       await typeText(form.field, 'Πλατεία 1821')
-      /** As a browser leaves an edited field: `change`, then the focus moves. */
-      const leaveFor = (target: HTMLElement) => {
+      /**
+       * As a browser leaves an edited field: `change`, then the focus moves.
+       * The page's microtasks run in between, so the question can be drawn
+       * before `blur` says where the focus is going. No timer may run between
+       * the two (a press is told apart by one), which `flushPromises` would.
+       */
+      const leaveFor = async (target: HTMLElement) => {
         line.dispatchEvent(new Event('change', { bubbles: true }))
+        for (let i = 0; i < 20; i++) await Promise.resolve()
         line.dispatchEvent(new FocusEvent('blur', { relatedTarget: target }))
         target.focus()
       }
@@ -177,7 +183,8 @@ describe('Form/StreetInput', () => {
     it('goes to the number\'s input when it went on to the next control', async () => {
       const { after, leaveFor, ownNumber } = await mountBetween()
 
-      leaveFor(after)
+      await leaveFor(after)
+      await vi.waitFor(() => expect(ownNumber().exists()).toBe(true))
       await flushPromises()
 
       expect(document.activeElement).toBe(ownNumber().element)
@@ -191,7 +198,8 @@ describe('Form/StreetInput', () => {
       const target = backwards ? before : after
 
       act(after)
-      leaveFor(target)
+      await leaveFor(target)
+      await vi.waitFor(() => expect(ownNumber().exists()).toBe(true))
       await flushPromises()
 
       expect(ownNumber().exists()).toBe(true)
@@ -201,8 +209,9 @@ describe('Form/StreetInput', () => {
     it('stays where it is when a key was pressed there before the question appeared', async () => {
       const { after, leaveFor, ownNumber } = await mountBetween()
 
-      leaveFor(after)
+      await leaveFor(after)
       after.dispatchEvent(new KeyboardEvent('keydown', { key: 'α', bubbles: true }))
+      await vi.waitFor(() => expect(ownNumber().exists()).toBe(true))
       await flushPromises()
 
       expect(ownNumber().exists()).toBe(true)
