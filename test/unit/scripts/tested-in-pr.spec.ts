@@ -28,7 +28,7 @@ const SHA = 'a'.repeat(40)
 const BEFORE = 'b'.repeat(40)
 const HEAD = 'c'.repeat(40)
 const MERGE = 'd'.repeat(40)
-const BASE = 'e'.repeat(40)
+const OLDER = 'e'.repeat(40)
 const TREE = 'f'.repeat(40)
 const CI_TREE = '1'.repeat(40)
 const OTHER = '2'.repeat(40)
@@ -36,9 +36,10 @@ const OTHER = '2'.repeat(40)
 const GH_STUB = `#!/usr/bin/env bash
 [[ $1 == api ]] || exit 2
 shift
+paginate=
 while (($#)); do
   case $1 in
-    --paginate) ;;
+    --paginate) paginate=1 ;;
     --jq) filter=$2; shift ;;
     *) path=$1 ;;
   esac
@@ -51,7 +52,9 @@ case $path in
   "$repo/git/trees/${BEFORE}") name=beforeListing ;;
   "$repo/actions/runs?head_sha=${HEAD}&event=pull_request&per_page=100")
     name=runs ;;
-  "$repo/actions/runs/4242/jobs?filter=latest&per_page=100") name=jobs ;;
+  "$repo/actions/runs/4242/jobs?filter=latest&per_page=100")
+    [[ $paginate ]] || { echo "the jobs read is not paginated" >&2; exit 2; }
+    name=jobs ;;
   "$repo/git/commits/${MERGE}") name=merge ;;
   "$repo/git/commits/${SHA}") name=pushed ;;
   *) echo "unexpected gh call: $path" >&2; exit 2 ;;
@@ -96,7 +99,7 @@ function answers() {
     beforeListing: listing(),
     runs: { workflow_runs: [runEntry()] },
     jobs: { jobs },
-    merge: { tree: { sha: TREE as string | null }, parents: [{ sha: BASE }, { sha: HEAD }] },
+    merge: { tree: { sha: TREE as string | null }, parents: [{ sha: BEFORE }, { sha: HEAD }] },
     pushed: { tree: { sha: TREE as string | null } },
   }
 }
@@ -145,6 +148,11 @@ const runs = (...entries: ReturnType<typeof runEntry>[]) => (given: Answers) => 
 const NOT_TESTED: [string, (given: Answers) => void, string][] = [
   ['the sha is no PR\'s merge commit', (a) => { a.pulls = [] }, 'is not the merge commit of one PR'],
   [
+    'a PR only contains the sha',
+    (a) => { a.pulls[0]!.merge_commit_sha = OTHER },
+    'is not the merge commit of one PR',
+  ],
+  [
     'two PRs name the sha',
     (a) => { a.pulls.push({ merge_commit_sha: SHA, head: { sha: OTHER } }) },
     'is not the merge commit of one PR',
@@ -160,6 +168,11 @@ const NOT_TESTED: [string, (given: Answers) => void, string][] = [
   [
     'a newer run of the head failed',
     runs(runEntry({ id: 4243, conclusion: 'failure', created_at: '2026-01-03T00:00:00Z' }), runEntry()),
+    'is completed (failure)',
+  ],
+  [
+    'a newer run of the head failed, listed last',
+    runs(runEntry(), runEntry({ id: 4243, conclusion: 'failure', created_at: '2026-01-03T00:00:00Z' })),
     'is completed (failure)',
   ],
   [
@@ -217,11 +230,16 @@ const NOT_TESTED: [string, (given: Answers) => void, string][] = [
     'does not name its test merge',
   ],
   [
+    'the merge was into an older base',
+    (a) => { a.merge.parents = [{ sha: OLDER }, { sha: HEAD }] },
+    'not the previous tip',
+  ],
+  [
     'the merge is of another head',
-    (a) => { a.merge.parents = [{ sha: BASE }, { sha: OTHER }] },
+    (a) => { a.merge.parents = [{ sha: BEFORE }, { sha: OTHER }] },
     'is not a test merge of PR head',
   ],
-  ['the commit is no merge', (a) => { a.merge.parents = [{ sha: BASE }] }, 'is not a test merge of PR head'],
+  ['the commit is no merge', (a) => { a.merge.parents = [{ sha: BEFORE }] }, 'is not a test merge of PR head'],
   [
     'the merge has three parents',
     (a) => { a.merge.parents.push({ sha: OTHER }) },

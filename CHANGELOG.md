@@ -1,3 +1,15 @@
+## [3.406.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.406.1...v3.406.2) (2026-12-24)
+
+### Bug Fixes
+
+* **cache:** keep no page whose own sections could not be read ([#819](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/819)) ([ae8dea9](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ae8dea92cb631b0bfbe8f0125f04fc5e3daaf04d))
+
+## [3.406.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.406.0...v3.406.1) (2026-12-24)
+
+### Bug Fixes
+
+* **cache:** keep an error page's status while a render falls back to defaults ([#821](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/821)) ([45c8778](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/45c8778067a0d2eecc78dcded8c3c2bed8baea6d))
+
 # [3.406.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.405.4...v3.406.0) (2026-12-24)
 
 ### Bug Fixes

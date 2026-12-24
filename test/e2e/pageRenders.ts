@@ -9,6 +9,7 @@ import { validTenantConfig } from '../fixtures/tenantConfig'
 import { zCheckoutLegalDocumentEnum } from '../../shared/openapi/zod.gen'
 import { BROWSER_ACCEPT, markupWithoutScriptsAndStyles, requestWithHost, sendJson, waitUntilServing } from '../helpers/e2e'
 import { Window } from 'happy-dom'
+import { postDetail } from './blogComments'
 
 /**
  * Does a PAGE still render?
@@ -95,11 +96,22 @@ const TEXTS_DOWN_HOST_PREFIX = 'texts-down'
 const textsDownRequests: string[] = []
 
 const THEME_DOWN_HOST_PREFIX = 'theme-down'
+/** The store whose texts fail slowly: visitors who ask for a page together then share one render. */
+const TEXTS_DOWN_JOINED_HOST = 'texts-down-joined.localhost'
 const THEME_PUBLISHED_HOST_PREFIX = 'theme-published'
 /** One host per request the upstream got for the release of a store whose release cannot be read. */
 const themeDownRequests: string[] = []
 /** The theme document the store `theme-published*` has released: Volt's own with a rounder corner. */
 const PUBLISHED_THEME = { ...themeDefaultsFor('volt'), radius: '0.5rem' }
+
+const SECTIONS_DOWN_HOST_PREFIX = 'sections-down'
+/** The stores whose failing reads work again. */
+const sectionsUp = new Set<string>()
+const STORE_SECTION = 'Ενότητα του καταστήματος'
+const SECTIONS_POST_ID = 77
+const SECTIONS_POST_PATH = `/blog/post/${SECTIONS_POST_ID}/arthro`
+/** A store whose contact page lists products, which cannot be read at first. */
+const PRODUCTS_DOWN_HOST = 'products-down.localhost'
 
 // The default design's store, and webside's, for the search count below.
 const SEARCH_COUNT_HOST = 'search-count.localhost'
@@ -126,9 +138,9 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
       blogEnabled: true,
       features: { ...validTenantConfig(domain).features, blog: true },
       // ...and of the chrome-variant assertions at the end.
-      schemaName: domain.startsWith('fyteia-smoke')
+      schemaName: domain.startsWith('fyteia-smoke') || domain === `${SECTIONS_DOWN_HOST_PREFIX}-fyteia.localhost`
         ? VARIANT_SCHEMA
-        : domain.startsWith('webside-smoke')
+        : domain.startsWith('webside-smoke') || domain === `${SECTIONS_DOWN_HOST_PREFIX}-webside.localhost`
           ? 'webside'
           : 'test',
     }))
@@ -160,6 +172,43 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
     return
   }
 
+  const upstreamHost = String(req.headers['x-forwarded-host'])
+  const pageKey = reqUrl.pathname.match(/\/builder\/published\/(.+)$/)?.[1]
+  if (upstreamHost === PRODUCTS_DOWN_HOST && reqUrl.pathname.endsWith('/product') && !sectionsUp.has(upstreamHost)) {
+    sendJson(res, { detail: 'Service unavailable.' }, 503)
+    return
+  }
+  if (upstreamHost.startsWith(SECTIONS_DOWN_HOST_PREFIX) && reqUrl.pathname.endsWith(`/blog/post/${SECTIONS_POST_ID}`)) {
+    sendJson(res, postDetail(SECTIONS_POST_ID, 'arthro', 0))
+    return
+  }
+  // Stores that put a section on every page: one's documents cannot be read at first.
+  if (pageKey && (upstreamHost.startsWith(SECTIONS_DOWN_HOST_PREFIX) || upstreamHost === PRODUCTS_DOWN_HOST)) {
+    if (upstreamHost !== PRODUCTS_DOWN_HOST && !sectionsUp.has(upstreamHost)) {
+      sendJson(res, { detail: 'Service unavailable.' }, 503)
+      return
+    }
+    sendJson(res, {
+      release: 1,
+      locale: 'el',
+      embeddedVideos: [],
+      theme: null,
+      groups: {},
+      page: {
+        key: `template:${pageKey}`,
+        version: 1,
+        settings: {},
+        sections: {
+          own: upstreamHost === PRODUCTS_DOWN_HOST
+            ? { type: 'products_grid@5', settings: { heading: STORE_SECTION, products: { mode: 'filter', ordering: 'newest', limit: 4 } } }
+            : { type: 'rich_text@1', settings: { content: `<p>${STORE_SECTION}</p>` } },
+        },
+        order: ['own'],
+      },
+    })
+    return
+  }
+
   if (reqUrl.pathname.endsWith(`/builder/published/${OUTAGE_LAYOUT_SLUG}`)) {
     sendJson(res, { detail: 'Internal server error.' }, 500)
     return
@@ -187,7 +236,9 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
   if (reqUrl.pathname.endsWith('/texts/overrides')) {
     const host = String(req.headers['x-forwarded-host'])
     if (host.startsWith(TEXTS_DOWN_HOST_PREFIX)) textsDownRequests.push(host)
-    if (host.startsWith(TEXTS_DOWN_HOST_PREFIX)) sendJson(res, { detail: 'Service unavailable.' }, 503)
+    const down = () => sendJson(res, { detail: 'Service unavailable.' }, 503)
+    if (host === TEXTS_DOWN_JOINED_HOST) setTimeout(down, 500)
+    else if (host.startsWith(TEXTS_DOWN_HOST_PREFIX)) down()
     else sendJson(res, {})
     return
   }
@@ -593,6 +644,42 @@ export function describePageRenders(): void {
       expect(themeDownRequests.length).toBeGreaterThanOrEqual(2)
     }, 60000)
 
+    // Nitro renders a page once for the visitors who ask for it together, and
+    // only the first one's request knows it fell back.
+    it.each([
+      ['/contact', 200],
+      [`/products/${SLUG_PRODUCT_ID}/old-slug`, 301],
+    ])('answers every visitor who shares the render of %s with %i, uncached', async (path, status) => {
+      const answers = await Promise.all(Array.from({ length: 4 }, () => request(path, TEXTS_DOWN_JOINED_HOST, BROWSER_ACCEPT)))
+
+      // A redirect names where to; a page names nowhere.
+      const target = status === 301 ? `/products/${SLUG_PRODUCT_ID}/${SLUG_PRODUCT_SLUG}` : undefined
+      for (const { statusCode, body, headers, location } of answers) {
+        expect(statusCode, body.slice(0, 900)).toBe(status)
+        expect(headers['cache-control']).toBe('private, no-store')
+        expect(headers['cloudflare-cdn-cache-control']).toBeUndefined()
+        expect(headers['cache-tag']).toBeUndefined()
+        expect(headers['x-degraded-render-status']).toBeUndefined()
+        expect(location).toBe(target)
+      }
+    }, 60000)
+
+    // ...and an error page stays an error: a 200 here is a soft 404, and an
+    // outage that reads as healthy.
+    it.each([
+      ['theme-down-smoke.localhost', '/no-such-page', 404],
+      ['theme-down-smoke.localhost', `/info/${OUTAGE_CONTENT_SLUG}`, 503],
+      ['theme-down-smoke.localhost', `/${OUTAGE_LAYOUT_SLUG}`, 503],
+      ['texts-down-smoke.localhost', '/no-such-page', 404],
+    ])('answers %s%s with %i, uncached, while the page renders with a fallback', async (host, path, status) => {
+      const { statusCode, body, headers } = await request(path, host, BROWSER_ACCEPT)
+
+      expect(statusCode, body.slice(0, 900)).toBe(status)
+      expect(headers['cloudflare-cdn-cache-control']).toBeUndefined()
+      expect(headers['cache-tag']).toBeUndefined()
+      expect(headers['cache-control']).toBe('private, no-store')
+    }, 60000)
+
     // The filter column's counts and ranges ride on the listing's own
     // search: one products search per render, however many controls read it.
     it.each([
@@ -609,6 +696,47 @@ export function describePageRenders(): void {
       expect(searchRequests[0]!.get('facets')?.split(',')).toEqual(
         expect.arrayContaining(['category', 'brand', 'attribute_values', 'effective_price', 'likes_count', 'view_count']),
       )
+    }, 60000)
+
+    // One failed read of the store's own sections: the page is drawn without
+    // them, and must reach no cache, or they stay off for as long as it does.
+    it.each([
+      ['default', ['/', '/products', '/blog', '/contact', SECTIONS_POST_PATH]],
+      ['webside', ['/', '/products', '/blog', '/contact', SECTIONS_POST_PATH]],
+      // Its blog list draws no sections of the store.
+      ['fyteia', ['/', '/products', '/contact', SECTIONS_POST_PATH]],
+    ])('shows the store\'s own sections on the next visit after they could not be read (%s design)', async (design, paths) => {
+      const host = `${SECTIONS_DOWN_HOST_PREFIX}-${design}.localhost`
+      for (const path of paths) {
+        const { statusCode, body, headers } = await request(path, host)
+        expect(statusCode, `${path} ${body.slice(0, 900)}`).toBe(200)
+        expect(body, path).not.toContain(STORE_SECTION)
+        expect(headers['cloudflare-cdn-cache-control'], path).toBeUndefined()
+        expect(headers['cache-tag'], path).toBeUndefined()
+        expect(headers['cache-control'], path).toBe('private, no-store')
+      }
+      // A page that is nothing but its sections has nothing to draw without them.
+      expect((await request('/about', host)).statusCode).toBe(503)
+
+      sectionsUp.add(host)
+
+      for (const path of [...paths, '/about']) {
+        const { statusCode, body, headers } = await request(path, host)
+        expect(statusCode, `${path} ${body.slice(0, 900)}`).toBe(200)
+        expect(body, path).toContain(STORE_SECTION)
+        expect(headers['cloudflare-cdn-cache-control'], path).toBeTruthy()
+      }
+    }, 120000)
+
+    it('shows a section\'s products on the next visit after they could not be read', async () => {
+      const down = await request('/contact', PRODUCTS_DOWN_HOST)
+      sectionsUp.add(PRODUCTS_DOWN_HOST)
+      const up = await request('/contact', PRODUCTS_DOWN_HOST)
+
+      expect(down.statusCode, down.body.slice(0, 900)).toBe(200)
+      expect(down.headers['cache-control']).toBe('private, no-store')
+      expect(up.body).toContain('/products/1/')
+      expect(up.headers['cloudflare-cdn-cache-control']).toBeTruthy()
     }, 60000)
 
     it.each([['/cart'], ['/en/cart'], ['/search']])('keeps %s private on the custom-page route', async (path) => {

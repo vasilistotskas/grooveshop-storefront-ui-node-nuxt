@@ -33,10 +33,11 @@ export async function renderBuilderPage(
   embeddedVideos: readonly EmbeddedVideo[],
   options: BuilderReadOptions = {},
 ): Promise<BuilderPage> {
-  const { document: withData } = await resolveBuilderData(event, parsed, options)
+  const { document: withData, readFailed } = await resolveBuilderData(event, parsed, options)
   const document = resolveLinks(withData, await readLinkTargets(event, collectLinkRefs(withData, builderBlocks)), builderBlocks)
   return {
     ...(document.settings && { settings: document.settings }),
+    ...(readFailed && { readFailed }),
     sections: document.order.map((id) => {
       const node = document.sections[id]!
       return { id, componentType: parseVersionedType(node.type)!.type, props: sectionProps(node, id, builderBlocks), embeddedVideos }

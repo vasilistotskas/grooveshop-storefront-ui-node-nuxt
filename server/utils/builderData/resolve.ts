@@ -8,13 +8,15 @@ import type { LoaderContext } from './loaders'
  * Django's page size) and each distinct list once, all at the same time. A
  * read that fails is logged and answered `failed`, which `applyData` keeps
  * apart from an absence: one rail's outage never hides the rest of the page,
- * and is never taken for "nothing to show".
+ * and is never taken for "nothing to show". `readFailed` says that one did: a
+ * list left out because the page has too many is not a failure of the moment.
  *
  * A kind or list whose store feature is off (`DATA_FEATURES`) is not read:
  * Django refuses it for that store. Its records are absent and its lists
  * empty, so a setting resolves as a record that is gone.
  */
-export async function readData(context: LoaderContext, plan: DataPlan, featureOn: (feature: StoreFeatureName) => boolean): Promise<DataResolution> {
+export async function readData(context: LoaderContext, plan: DataPlan, featureOn: (feature: StoreFeatureName) => boolean): Promise<DataResolution & { readFailed: boolean }> {
+  let readFailed = false
   const served = (kind: keyof typeof DATA_FEATURES) => {
     const feature = DATA_FEATURES[kind]
     return feature === null || featureOn(feature)
@@ -28,6 +30,7 @@ export async function readData(context: LoaderContext, plan: DataPlan, featureOn
       return [kind, new Map(found.map(record => [record.id, record]))]
     }
     catch (error) {
+      readFailed = true
       logFailedRead({ kind, ids: ids.length }, error)
       return [kind, 'failed']
     }
@@ -45,6 +48,7 @@ export async function readData(context: LoaderContext, plan: DataPlan, featureOn
       return [key, await QUERY_LOADERS[source](context, descriptor)]
     }
     catch (error) {
+      readFailed = true
       logFailedRead({ source }, error)
       return [key, 'failed']
     }
@@ -53,6 +57,7 @@ export async function readData(context: LoaderContext, plan: DataPlan, featureOn
   return {
     records: Object.fromEntries(records) as DataResolution['records'],
     queries: new Map(queries),
+    readFailed,
   }
 }
 
@@ -78,9 +83,9 @@ export async function resolveBuilderData(
   event: RequestEvent,
   document: BuilderDocument,
   { keepHidden = false, staffHeaders, shareToken }: BuilderReadOptions = {},
-): Promise<{ document: BuilderDocument, issues: DataIssue[] }> {
+): Promise<{ document: BuilderDocument, issues: DataIssue[], readFailed: boolean }> {
   const sites = dataSites(document, builderBlocks)
-  return sites.length === 0
-    ? { document, issues: [] }
-    : applyData(document, builderBlocks, await readData({ tenantHost: requestTenantHost(event), locale: requestLocale(event), builderEpoch: await builderEpochOf(event) ?? '', ...(staffHeaders && { staffHeaders }), ...(shareToken && { shareToken }) }, planData(sites), storeFeatureOf(event)), { keepHidden })
+  if (sites.length === 0) return { document, issues: [], readFailed: false }
+  const { readFailed, ...resolution } = await readData({ tenantHost: requestTenantHost(event), locale: requestLocale(event), builderEpoch: await builderEpochOf(event) ?? '', ...(staffHeaders && { staffHeaders }), ...(shareToken && { shareToken }) }, planData(sites), storeFeatureOf(event))
+  return { ...applyData(document, builderBlocks, resolution, { keepHidden }), readFailed }
 }

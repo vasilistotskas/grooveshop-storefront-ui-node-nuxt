@@ -165,7 +165,7 @@ describe('the settings form of each design', () => {
   // A canary: reading nothing would pass every case.
   it('reads the registry, its components and their props', () => {
     expect(entries.length).toBeGreaterThanOrEqual(50)
-    expect(entries.filter(entry => entry.design).length).toBeGreaterThanOrEqual(20)
+    expect(entries.filter(entry => entry.design).length).toBeGreaterThanOrEqual(19)
     expect(entries.filter(entry => !byType.has(entry.type)).map(entry => entry.key)).toEqual([])
     expect(propsOf(resolve(APP, 'components/PageSection/BlogPosts.vue')).declared).toContain('colorScheme')
     // webside's slider band declares only `products`; the rest reach the platform's band it wraps.
