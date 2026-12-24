@@ -266,11 +266,12 @@ function numberAtStart(text: string): string | undefined {
 
 /**
  * A number as it is sent, apart from what follows it with its separator ("7
- * όροφος 2": "7" and " όροφος 2"); no `number` for a text that starts with
- * none.
+ * όροφος 2": "7" and " όροφος 2"). A number the rules cannot read ("1234",
+ * "12ΑΒ") is its first word; no `number` for a text whose first word holds no
+ * digit.
  */
 export function numberAndTail(text: string): { number: string, tail: string } {
-  const number = numberAtStart(text) ?? ''
+  const number = numberAtStart(text) ?? /^[^\s,;]*\d[^\s,;]*/.exec(text)?.[0] ?? ''
   return { number, tail: number ? text.slice(number.length) : '' }
 }
 

@@ -202,32 +202,48 @@ function answerWith(value: string) {
   formBus?.emit({ type: 'change', name: props.name })
 }
 
+/**
+ * The number taken away, or said not to exist, after one was settled: the line
+ * is not split again, or one a correction made splittable ("Ερμού 12") would
+ * answer for the shopper.
+ */
+function answerSettled(value: string) {
+  if (!settled) return answerWith(value)
+  setAnswer(value)
+  asked.value = true
+  write({ street: singleSpaced(line.value), streetNumber: answered.value })
+  formBus?.emit({ type: 'change', name: props.name })
+}
+
 function answerNoNumber(none: boolean) {
-  settled = null
-  answerWith(none ? NO_STREET_NUMBER : '')
+  answerSettled(none ? NO_STREET_NUMBER : '')
 }
 
 // A correction of a settled number replaces it: the street never holds it.
 function onNumberInput(value: string) {
-  if (!settled || !singleSpaced(value)) return answerWith(value)
+  if (!settled || !singleSpaced(value)) return answerSettled(value)
   setAnswer(value)
+  asked.value = true
   write({ street: settled.street, streetNumber: answered.value })
   formBus?.emit({ type: 'change', name: props.name })
 }
 
 function onNumberChange() {
+  if (!settled) return moveRest()
   let number = answered.value
-  if (!settled || !number) return moveRest()
+  // Emptied: the old number is still the one a new one takes the place of.
+  if (!number) return
   // A number typed alone keeps what followed the old one.
   const typed = numberAndTail(number)
-  if (typed.number === number) number += settled.tail
+  if (!number.includes(' ') || typed.number === number) number += settled.tail
   line.value = `${settled.street} ${number}`
   // As for any line that has had its guess: what the shopper wrote stays.
   guessedFor = line.value
-  known = number
   // With a second line, what follows the number stays in the line, to move.
   setAnswer(props.addressLine2Name && typed.number ? typed.number : number)
   write({ street: settled.street, streetNumber: answered.value })
+  // The same address, corrected: what was moved stays with it.
+  if (moved) remember({ ...moved, from: written })
   formBus?.emit({ type: 'change', name: props.name })
   moveRest()
 }
@@ -244,14 +260,19 @@ function moveRest() {
     return
   }
   if (!props.addressLine2Name) {
+    // What follows the answered number in the line, or, for an answer that
+    // holds it already, what follows its own number.
+    const tail = taken.rest ? taken.numberAndRest.slice(answered.value.length) : numberAndTail(taken.numberAndRest).tail
     setAnswer(taken.numberAndRest)
-    settled = { street: taken.street, tail: numberAndTail(taken.numberAndRest).tail }
+    settled = { street: taken.street, tail }
     return
   }
   settled = { street: taken.street, tail: '' }
   if (!taken.rest) return
   putRest({ rest: taken.rest, from: { street: taken.street, streetNumber: answered.value } })
   take(`${taken.street} ${answered.value}`)
+  // The line without that text has had its guess too: emptied, it stays so.
+  guessedFor = line.value
   if (tabbed) requestAnimationFrame(focusSecondLine)
 }
 
