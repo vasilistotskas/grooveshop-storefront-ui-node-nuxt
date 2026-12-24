@@ -1,3 +1,9 @@
+## [3.408.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.408.1...v3.408.2) (2026-12-24)
+
+### Bug Fixes
+
+* **checkout:** keep the street number's focus on a busy page, and drive it with real keys ([#831](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/831)) ([9d78acc](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/9d78acc1955153e3ad0cbea0028bd5867e241f65))
+
 ## [3.408.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.408.0...v3.408.1) (2026-12-24)
 
 ### Bug Fixes
