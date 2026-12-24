@@ -1,3 +1,9 @@
+## [3.405.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.405.2...v3.405.3) (2026-12-24)
+
+### Bug Fixes
+
+* **auth:** empty the code boxes after a refused code and send each code once ([#794](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/794)) ([258f270](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/258f270b12065d5662974b8a9326424186563d4a))
+
 ## [3.405.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.405.1...v3.405.2) (2026-12-24)
 
 ### Bug Fixes
