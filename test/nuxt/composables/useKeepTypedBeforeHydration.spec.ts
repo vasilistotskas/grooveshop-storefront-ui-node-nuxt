@@ -173,16 +173,21 @@ describe('useKeepTypedBeforeHydration', () => {
     expect([...container.querySelectorAll<HTMLInputElement>('input:not([name])')].map(box => box.value)).toEqual(['4', '8', '2', '9', '1', '3'])
   })
 
+  // What the input itself would read, had it been typed after hydration
+  // (its default step is 1).
   it.each([
-    ['whole', '150', 150],
-    ['with a decimal comma', '12,5', 12.5],
-  ])('keeps a number typed %s into a number input', async (_case, typed, kept) => {
+    ['whole', 'en', '150', 150],
+    ['grouped in English', 'en', '1,000', 1000],
+    ['grouped in Greek', 'el', '1.000', 1000],
+    ['with a Greek decimal comma, snapped to the step', 'el', '12,5', 13],
+  ])('keeps a number typed %s into a number input', async (_case, locale, typed, kept) => {
     const amounts = reactive({ points: undefined as number | undefined })
     const Amount = defineComponent({
       setup() {
         useKeepTypedBeforeHydration(amounts)
         return () => h('form', [h(UInputNumber, {
           'name': 'points',
+          'locale': locale,
           'modelValue': amounts.points,
           'onUpdate:modelValue': (value: unknown) => {
             amounts.points = value as number
