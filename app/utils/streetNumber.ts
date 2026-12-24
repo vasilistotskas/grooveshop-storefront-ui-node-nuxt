@@ -119,9 +119,8 @@ function isStreetName(words: readonly string[]): boolean {
  * The rules are Django's (`split_street_line`, `src/country/address.py`):
  * what one side splits the other never splits differently, and a line with a
  * unit in it or a second number is refused by both. This side also reads what
- * shoppers write and Django asks an agent for: "12 Α", "12 & 14", a name with
- * a count, an ordinal or a year ("Λεωφόρος 62 Μαρτύρων", "2ας Μεραρχίας",
- * "Πλατεία 1821"), and dates in Latin letters. A postcode stays in the line.
+ * shoppers write and Django asks an agent for: "12 & 14", "12 και 14" and
+ * dates in Latin letters. A postcode stays in the line.
  */
 export function splitStreetNumber(line: string): StreetWithNumber | null {
   const [, street, streetNumber] = STREET_THEN_NUMBER.exec(singleSpaced(line.normalize('NFC')).replace(/[\s,;.]+$/, '')) ?? []
