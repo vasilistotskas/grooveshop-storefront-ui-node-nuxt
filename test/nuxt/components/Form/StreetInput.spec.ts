@@ -190,6 +190,21 @@ describe('Form/StreetInput', () => {
       expect(document.activeElement).toBe(ownNumber().element)
     })
 
+    // A busy page handles the input waiting for it before any timer: the press
+    // that focused the line, the typing and Tab can all come first.
+    it('goes to the number\'s input when no timer has run since the press that focused the line', async () => {
+      const { after, line, leaveFor, ownNumber } = await mountBetween()
+
+      line.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+      line.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+      line.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+      await leaveFor(after)
+      await vi.waitFor(() => expect(ownNumber().exists()).toBe(true))
+      await flushPromises()
+
+      expect(document.activeElement).toBe(ownNumber().element)
+    })
+
     it.each([
       ['went back to the control before', (_after: HTMLElement) => {}, true],
       ['was moved by a press', (after: HTMLElement) => after.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })), false],

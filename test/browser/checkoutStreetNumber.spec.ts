@@ -63,6 +63,8 @@ describe.each(DESIGNS)('%s: the street number', (design) => {
     await page.keyboard.type('Πλατεία 1821')
     await page.keyboard.press('Tab')
 
+    // The question first: it is asked once the line has been judged.
+    await page.getByText('Αριθμός οδού', { exact: true }).waitFor()
     await expect.poll(() => focused(page)).toBe('Αριθμός οδού')
     await visitor.close()
   })
