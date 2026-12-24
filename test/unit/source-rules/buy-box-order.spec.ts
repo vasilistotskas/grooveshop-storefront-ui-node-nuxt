@@ -23,6 +23,7 @@ const BELOW_THE_BUTTON = [
   'ProductAssurances',
   'ShippingFreeShippingNotice',
   'ProductNotifyMe',
+  'LegalGuaranteeReminder',
 ]
 
 /** Every component tag in the template, in source order. */

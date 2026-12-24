@@ -121,6 +121,8 @@ describe('readData', () => {
 
     expect(backend.requests).toHaveLength(DATA_LIMITS.maxQueriesPerDocument)
     expect([...resolution.queries.values()].filter(answer => answer === 'failed')).toHaveLength(2)
+    // The page asks for too much every time: nothing failed that a later visit could find mended.
+    expect(resolution.readFailed).toBe(false)
     expect(log.warn).toHaveBeenCalledWith(expect.objectContaining({ tag: 'builder-data', max: DATA_LIMITS.maxQueriesPerDocument }))
   })
 
@@ -187,6 +189,16 @@ describe('readData', () => {
     expect(resolution.queries.get('b')).toBe('failed')
     expect(answerOf(resolution, 'p').items).toHaveLength(1)
     expect(resolution.records.blogCategory).toBe('failed')
+    expect(resolution.readFailed).toBe(true)
+  })
+
+  it.each([
+    ['a list', { queries: new Map([['p', { source: 'product' as const, descriptor: newest, key: 'p' }]]) }],
+    ['the records of a kind', { ids: { ...emptyIds, product: [1] } }],
+  ])('says that a read failed when only %s could not be read', async (_what, plan) => {
+    backend.reply(() => jsonResponse({ detail: 'down' }, 503))
+
+    expect((await readData(context, planOf(plan), ALL_FEATURES)).readFailed).toBe(true)
   })
 
   it('answers `failed` for a descriptor its source does not know, instead of reading something else', async () => {
@@ -397,7 +409,7 @@ describe('resolveBuilderData', () => {
 
     const resolved = await resolveBuilderData(createRequestEvent({ url: '/' }), document)
 
-    expect(resolved).toEqual({ document, issues: [] })
+    expect(resolved).toEqual({ document, issues: [], readFailed: false })
     expect(backend.requests).toEqual([])
   })
 
