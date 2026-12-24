@@ -156,7 +156,7 @@ async function add(event: FormSubmitEvent<z.output<typeof schema>>) {
                 color="neutral"
                 variant="outline"
                 size="sm"
-                @click="() => enterCode(row.email)"
+                @click="() => enterCode()"
               />
               <UButton
                 v-if="!row.verified"
