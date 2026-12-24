@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { cacheKeyBelongsToHost } from '~~/server/utils/cacheKey'
 import { getTenantConfig, invalidateTenantConfigs } from '~~/server/utils/tenant'
 import { readPublishedTheme, requestStoreTheme } from '~~/server/utils/storeTheme'
-import { DEGRADED_RENDER_STATUS } from '~~/shared/constants/degradedRender'
 import { themeDefaultsFor } from '~~/shared/theme/defaults'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 import { backend, cacheOptionsOf, createTestEvent, jsonResponse, loggerOf } from '~~/test/helpers/nitro'
@@ -109,11 +108,9 @@ describe('requestStoreTheme', () => {
   ] as const)('is %s\'s own theme when the read fails, and keeps the render out of every cache', async (_label, schemaName, design) => {
     backend.reply(jsonResponse({ detail: 'Bad gateway.' }, 502))
     const event = eventOf(schemaName)
-    event.node.res.statusCode = 200
 
     expect(await requestStoreTheme(event)).toEqual(themeDefaultsFor(design))
-    expect(event.context.degradedRender).toEqual({ status: 200 })
-    expect(event.node.res.statusCode).toBe(DEGRADED_RENDER_STATUS)
+    expect(event.context.degradedRender).toEqual({})
     expect(loggerOf(event).error).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ action: 'store-theme:unavailable', store: schemaName }))
   })
 })

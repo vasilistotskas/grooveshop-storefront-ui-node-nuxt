@@ -6,6 +6,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import plugin from '~~/server/plugins/edge-cache'
+import { DEGRADED_RENDER_STATUS } from '~~/shared/constants/degradedRender'
 import { createTestEvent, runNitroPlugin } from '~~/test/helpers/nitro'
 import type { TestNitroApp } from '~~/test/helpers/nitro'
 
@@ -14,6 +15,8 @@ const NITRO_SWR = 's-maxage=300, stale-while-revalidate'
 let nitroApp: TestNitroApp
 /** The status of the response `respond` ended last. */
 let lastStatus: number
+/** The status the render answered with to Nitro's page cache, for a rendered response. */
+let vetoStatus: number
 
 interface Respond {
   method?: string
@@ -21,7 +24,9 @@ interface Respond {
   status?: number
   headers?: Record<string, string | undefined>
   headersSent?: boolean
-  degradedRender?: { status: number }
+  degradedRender?: { status?: number }
+  /** The page renderer's answer, when this response is a render: its `render:response` runs first. */
+  rendered?: boolean
 }
 
 /** Run the request hook, set the response as the handler would, then end it the way h3 does. */
@@ -34,6 +39,12 @@ async function respond(url: string, options: Respond = {}) {
   await nitroApp.hooks.callHook('request', event)
   const res = event.node.res
   res.statusCode = options.status ?? 200
+  if (options.rendered) {
+    const response = { statusCode: res.statusCode }
+    await nitroApp.hooks.callHook('render:response', response, { event })
+    res.statusCode = response.statusCode
+    vetoStatus = response.statusCode
+  }
   const headers = options.headers ?? { 'cache-control': NITRO_SWR, 'content-type': 'text/html;charset=utf-8' }
   for (const [name, value] of Object.entries(headers)) {
     if (value !== undefined) res.setHeader(name, value)
@@ -179,37 +190,41 @@ describe('server/plugins/edge-cache', () => {
   })
 
   describe('a render that fell back to defaults (shared/constants/degradedRender.ts)', () => {
-    it('puts the real status back on a route that is no page: the manifest reads the theme too', async () => {
-      await respond('/manifest.webmanifest', { status: 503, degradedRender: { status: 200 } })
+    const PRIVATE = { 'cache-control': 'private, no-store', 'cloudflare-cdn-cache-control': undefined, 'cache-tag': undefined }
+    // A new mark for every request, which the plugin writes on.
+    const page = () => ({ rendered: true, degradedRender: {}, headers: { 'cache-control': NITRO_SWR, 'content-type': 'text/html;charset=utf-8' } })
 
-      expect(lastStatus).toBe(200)
-    })
-
-    const degraded = { status: 503, degradedRender: { status: 200 }, headers: { 'cache-control': NITRO_SWR, 'content-type': 'text/html;charset=utf-8' } }
-
-    it('answers with the real status and no cache directive anywhere', async () => {
-      expect(await respond('/products/12/phone', degraded)).toEqual({
-        'cache-control': 'private, no-store',
-        'cloudflare-cdn-cache-control': undefined,
-        'cache-tag': undefined,
-      })
+    it('answers the page cache with a status it does not store, then the real one with no cache directive anywhere', async () => {
+      expect(await respond('/products/12/phone', page())).toEqual(PRIVATE)
+      expect(vetoStatus).toBe(DEGRADED_RENDER_STATUS)
       expect(lastStatus).toBe(200)
     })
 
     it('does the same for the payload a client navigation fetches', async () => {
-      expect(await respond('/products/12/phone/_payload.json', { ...degraded, headers: { 'cache-control': NITRO_SWR, 'content-type': 'application/json' } }))
-        .toMatchObject({ 'cache-control': 'private, no-store', 'cache-tag': undefined })
+      expect(await respond('/products/12/phone/_payload.json', { ...page(), headers: { 'cache-control': NITRO_SWR, 'content-type': 'application/json' } }))
+        .toEqual(PRIVATE)
+      expect(vetoStatus).toBe(DEGRADED_RENDER_STATUS)
       expect(lastStatus).toBe(200)
     })
 
-    it('puts back the status the render had, even for an error page', async () => {
-      await respond('/nope', { ...degraded, degradedRender: { status: 404 } })
-      expect(lastStatus).toBe(404)
+    // An error page is never stored, and its status is the answer.
+    it.each([404, 500, 503])('leaves a %i error page its own status', async (status) => {
+      expect(await respond('/nope', { ...page(), status })).toEqual(PRIVATE)
+      expect(vetoStatus).toBe(status)
+      expect(lastStatus).toBe(status)
     })
 
-    it('leaves a status the page set itself after falling back', async () => {
-      await respond('/nope', { ...degraded, status: 404 })
-      expect(lastStatus).toBe(404)
+    it('keeps a route that is no page render private: the manifest reads the theme too', async () => {
+      expect(await respond('/manifest.webmanifest', { degradedRender: {}, headers: { 'cache-control': 'public, max-age=0, must-revalidate', 'content-type': 'application/manifest+json' } }))
+        .toEqual(PRIVATE)
+      expect(lastStatus).toBe(200)
+    })
+
+    it('leaves a render that did not fall back alone', async () => {
+      await respond('/', { rendered: true })
+
+      expect(vetoStatus).toBe(200)
+      expect(lastStatus).toBe(200)
     })
 
     it('leaves an ordinary 503 alone', async () => {

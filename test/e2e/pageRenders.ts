@@ -593,6 +593,22 @@ export function describePageRenders(): void {
       expect(themeDownRequests.length).toBeGreaterThanOrEqual(2)
     }, 60000)
 
+    // ...and an error page stays an error: a 200 here is a soft 404, and an
+    // outage that reads as healthy.
+    it.each([
+      ['theme-down-smoke.localhost', '/no-such-page', 404],
+      ['theme-down-smoke.localhost', `/info/${OUTAGE_CONTENT_SLUG}`, 503],
+      ['theme-down-smoke.localhost', `/${OUTAGE_LAYOUT_SLUG}`, 503],
+      ['texts-down-smoke.localhost', '/no-such-page', 404],
+    ])('answers %s%s with %i, uncached, while the page renders with a fallback', async (host, path, status) => {
+      const { statusCode, body, headers } = await request(path, host, BROWSER_ACCEPT)
+
+      expect(statusCode, body.slice(0, 900)).toBe(status)
+      expect(headers['cloudflare-cdn-cache-control']).toBeUndefined()
+      expect(headers['cache-tag']).toBeUndefined()
+      expect(headers['cache-control']).toBe('private, no-store')
+    }, 60000)
+
     // The filter column's counts and ranges ride on the listing's own
     // search: one products search per render, however many controls read it.
     it.each([

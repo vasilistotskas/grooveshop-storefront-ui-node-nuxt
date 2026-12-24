@@ -1,6 +1,8 @@
 import { defineNitroPlugin } from 'nitropack/runtime'
 
 /**
+ * Keep a fallback render out of every cache (`shared/constants/degradedRender.ts`).
+ *
  * Mark the pages Nitro served from its page cache as cacheable at the
  * Cloudflare edge, and tag them for purging; mark every other page
  * private, and every ``/api`` answer that states no caching of its own;
@@ -18,15 +20,19 @@ import { defineNitroPlugin } from 'nitropack/runtime'
  * has already sent its headers; it is skipped and stays uncached.
  */
 export default defineNitroPlugin((nitroApp) => {
+  nitroApp.hooks.hook('render:response', (response, { event }) => {
+    vetoDegradedRender(event, response)
+  })
   nitroApp.hooks.hook('request', (event) => {
     const res = event.node?.res
     if (!res || (event.method !== 'GET' && event.method !== 'HEAD')) return
     const end = res.end.bind(res) as (...args: unknown[]) => typeof res
     res.end = ((...args: unknown[]) => {
       if (!res.headersSent) {
-        const restored = degradedRenderStatus(event)
-        if (restored !== undefined) {
-          res.statusCode = restored
+        const degraded = event.context.degradedRender
+        if (degraded) {
+          // The status the page-cache veto replaced, when it is still the answer's.
+          if (degraded.status !== undefined && res.statusCode === DEGRADED_RENDER_STATUS) res.statusCode = degraded.status
           res.setHeader('cache-control', PRIVATE_CACHE_CONTROL)
         }
         else if (isBuilderCanvasResponse(event)) {
