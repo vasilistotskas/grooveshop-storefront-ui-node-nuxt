@@ -1,3 +1,9 @@
+## [3.404.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.404.2...v3.404.3) (2026-12-24)
+
+### Bug Fixes
+
+* **i18n:** a link's language wins for a signed-in shopper, and the saved one is decided on the server ([#789](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/789)) ([dcd4229](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/dcd4229498d9ddd1d08832e2c5ec575afbef9e5b))
+
 ## [3.404.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.404.1...v3.404.2) (2026-12-24)
 
 ### Bug Fixes
