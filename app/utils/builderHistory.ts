@@ -30,7 +30,7 @@ export interface BuilderHistoryDay {
 
 /** The history of a document, newest first: its draft when it has unpublished changes, then its versions. */
 export function builderHistoryRows(
-  document: BuilderEditorDocumentMeta | undefined,
+  document: Omit<BuilderEditorDocumentMeta, 'draftRevision'> | undefined,
   versions: readonly VersionList[],
 ): BuilderHistoryRow[] {
   const draft: BuilderHistoryRow[] = document?.hasUnpublishedChanges && document.updatedAt !== undefined
