@@ -18,8 +18,10 @@
  *   rather than this pod.
  *
  * A header the call sets itself (the allauth routes pass `createHeaders`)
- * wins over these. They go to Django only: `isInternalBackendUrl` keeps
- * the edge secret off any other host.
+ * wins over these. Beside them every call proves it is this server's
+ * (`storefrontProofHeaders`), which no caller sets, and follows no
+ * redirect. All of it goes to Django only: `isInternalBackendUrl` keeps
+ * the secrets off any other host.
  *
  * Nitro's global `$fetch` is not used on the server: Nitro v3 drops it,
  * and patching it is what made a store's identity depend on whether a
@@ -66,6 +68,19 @@ export function isInternalBackendUrl(
   )
 }
 
+/**
+ * The proof that a call is this server's: the secret Django and the
+ * storefront share (`NUXT_CACHE_PURGE_TOKEN`), which Django reads as
+ * `is_storefront_caller` (its `tenant/internal.py`); none where no secret is
+ * configured. Only for a request to Django: `backendFetchFor` adds it, and
+ * the routes that pipe an upload there (`proxyRequest`, which it cannot
+ * reach) pass it themselves.
+ */
+export function storefrontProofHeaders(): Record<string, string> {
+  const token = useRuntimeConfig().cachePurgeToken
+  return typeof token === 'string' && token ? { 'X-Internal-Token': token } : {}
+}
+
 export interface BackendCall {
   /** The store the call is for, as `tenantHostOf` names it: `X-Forwarded-Host`. */
   tenantHost: string
@@ -95,7 +110,11 @@ export function backendFetchFor({ tenantHost, locale, headers = {} }: BackendCal
       for (const [name, value] of Object.entries(forwarded)) {
         if (!merged.has(name)) merged.set(name, value)
       }
+      for (const [name, value] of Object.entries(storefrontProofHeaders())) merged.set(name, value)
       options.headers = merged
+      // Django answers none of these calls with a redirect, and one followed
+      // would take the headers above to wherever it points.
+      options.redirect = 'error'
     },
   })
 }

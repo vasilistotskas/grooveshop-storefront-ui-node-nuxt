@@ -1,6 +1,7 @@
+import { inspect } from 'node:util'
 import { describe, expect, it } from 'vitest'
 import { backendFetchFor, isInternalBackendUrl, useBackendFetch } from '~~/server/utils/backendFetch'
-import { backend, createRequestEvent, loggerOf, setRuntimeConfig } from '~~/test/helpers/nitro'
+import { backend, createRequestEvent, jsonResponse, loggerOf, setRuntimeConfig } from '~~/test/helpers/nitro'
 import type { TestRequest } from '~~/test/helpers/nitro'
 
 const API = 'http://backend.test/api/v1'
@@ -127,6 +128,60 @@ describe('useBackendFetch', () => {
     setRuntimeConfig({ apiBaseUrl: 'http://moved.test/api/v1', djangoUrl: 'http://moved.test' })
 
     expect((await send('http://moved.test/api/v1/contact', {}, { host: 'webside.gr' })).get('x-forwarded-host')).toBe('webside.gr')
+  })
+})
+
+describe('the storefront\'s proof', () => {
+  const SECRET = 'storefront-secret'
+
+  it('is on every call to Django, over anything the caller set, and follows no redirect', async () => {
+    setRuntimeConfig({ cachePurgeToken: SECRET })
+
+    const headers = await send(undefined, { headers: { 'x-internal-token': 'from-the-caller' } })
+
+    expect(headers.get('x-internal-token')).toBe(SECRET)
+    expect(backend.lastRequest.redirect).toBe('error')
+  })
+
+  it('is on a cached function\'s call too', async () => {
+    setRuntimeConfig({ cachePurgeToken: SECRET })
+    backend.reply({ ok: true })
+
+    await backendFetchFor({ tenantHost: 'webside.gr' })(`${API}/tenant/resolve`)
+
+    expect(backend.lastRequest.headers.get('x-internal-token')).toBe(SECRET)
+    expect(backend.lastRequest.redirect).toBe('error')
+  })
+
+  it.each([
+    'https://api.stripe.test/v1/charges',
+    'http://backend.test.evil.example/x',
+    'http://backend.test@evil.example/x',
+    'https://backend.test/x',
+  ])('goes to no other origin: %s', async (url) => {
+    setRuntimeConfig({ cachePurgeToken: SECRET })
+
+    const headers = await send(url)
+
+    expect([...headers.keys()]).toEqual([])
+    expect(backend.lastRequest.redirect).toBeUndefined()
+  })
+
+  it('is absent where no secret is configured', async () => {
+    setRuntimeConfig({ cachePurgeToken: '' })
+
+    expect((await send()).has('x-internal-token')).toBe(false)
+  })
+
+  // What a refused call throws is logged; it must not carry the headers.
+  it('is in nothing a failed call shows', async () => {
+    setRuntimeConfig({ cachePurgeToken: SECRET })
+    backend.reply(jsonResponse({ detail: 'broken' }, 500))
+
+    const error = await backendFetchFor({ tenantHost: 'webside.gr' })(`${API}/tenant/resolve`, { retry: 0 }).catch((caught: unknown) => caught)
+
+    expect(backend.lastRequest.headers.get('x-internal-token')).toBe(SECRET)
+    expect(`${JSON.stringify(error)}\n${inspect(error, { depth: 10 })}\n${(error as Error).stack}`).not.toContain(SECRET)
   })
 })
 

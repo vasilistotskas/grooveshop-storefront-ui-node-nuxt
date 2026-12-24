@@ -78,8 +78,9 @@ describe('POST /api/cart/items and Meta\'s server-side AddToCart', () => {
   const EVENT_ID = 'b7c1f0a2d94e4f6b8a1c3e5d7f9a0b12'
 
   it.each([
-    ['adds the visitor\'s consent, event id and the storefront secret', 'ncc_e=n~ad_storage', ['granted', EVENT_ID, 'shared-secret']],
-    ['adds nothing without ad consent', 'ncc_e=n', [null, null, null]],
+    ['adds the visitor\'s consent and event id', 'ncc_e=n~ad_storage', ['granted', EVENT_ID, 'shared-secret']],
+    // The secret is on every call to Django; without consent it reports nothing.
+    ['adds no consent or event id without ad consent', 'ncc_e=n', [null, null, 'shared-secret']],
   ])('%s', async (_label, enabled, expected) => {
     setRuntimeConfig({ cachePurgeToken: 'shared-secret' })
     backend.reply(createdLine())

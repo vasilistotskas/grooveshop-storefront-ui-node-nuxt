@@ -54,6 +54,19 @@ describe('POST /api/contact/attachment', () => {
     expect(received).toBe(2048)
   })
 
+  // `proxyRequest` forwards the visitor's own headers: the proof is this
+  // server's and overrides one the visitor sends.
+  it('proves the call is this server\'s, whatever the visitor sent, and follows no redirect', async () => {
+    setRuntimeConfig({ cachePurgeToken: 'storefront-secret' })
+    backend.reply(jsonResponse({ uuid: 'a1' }, 201))
+
+    const response = await upload(16, { locale: 'en' }, { 'x-internal-token': 'from-the-visitor' })
+
+    expect(backend.lastRequest.headers.get('x-internal-token')).toBe('storefront-secret')
+    expect(backend.lastRequest.redirect).toBe('error')
+    expect(JSON.stringify([response.body, [...response.headers]])).not.toContain('storefront-secret')
+  })
+
   it('relays the reply of Django verbatim', async () => {
     backend.reply(jsonResponse({ uuid: 'a1' }, 201))
 
