@@ -4,7 +4,7 @@ audience: staff
 feature: customer_accounts
 el:
   title: Ένας λάθος κωδικός δεν χαλάει πια τη σύνδεση
-  body: Όταν ο πελάτης γράψει λάθος κωδικό, τα κουτάκια αδειάζουν για να τον ξαναγράψει, χωρίς να χαθούν όλες οι προσπάθειες. Και το μενού δίπλα σε κάθε email του λογαριασμού δεν βγαίνει πια εκτός οθόνης.
+  body: Όταν ο πελάτης γράψει λάθος κωδικό, τα κουτάκια αδειάζουν για να τον ξαναγράψει, χωρίς να χαθούν όλες οι προσπάθειες. Και τα μενού δίπλα σε κάθε email και κάθε συνεδρία του λογαριασμού δεν βγαίνουν πια εκτός οθόνης.
 en:
   title: One wrong code no longer ends the sign-in
-  body: After a wrong code the boxes empty so the customer can type it again, without using up every try. The menu beside each email address of the account is no longer off screen.
+  body: After a wrong code the boxes empty so the customer can type it again, without using up every try. The menus beside each email address and signed-in device of the account are no longer off screen.

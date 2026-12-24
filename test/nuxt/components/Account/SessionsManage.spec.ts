@@ -128,6 +128,27 @@ describe.each(trees(SessionsManage, WebsideSessionsManage))('$tree Account/Sessi
     expect(row(wrapper, 'Safari').find('button').attributes('aria-label')).toBe('Αποσύνδεση της συσκευής «Safari σε iOS»')
   })
 
+  // Where the table's box is narrow only the device and its menu are columns
+  // (the classes are the contract: happy-dom lays out nothing), and the rest
+  // of the row is said under the device.
+  it.runIf(tree === 'webside')('says the rest of each session under its device for where the other columns are hidden', async () => {
+    const wrapper = await mountSessions()
+
+    // The badge is this device's alone.
+    expect(sessionRows(wrapper).map(item => item.get('[data-slot="under"]').text())).toEqual([
+      'Ενεργή203.0.113.7Ενεργή τώρα',
+      '203.0.113.7Ενεργή προχθές',
+      '203.0.113.7Συνδέθηκε τώρα',
+    ])
+    expect(wrapper.findAll('thead th').filter(th => !th.classes().includes('@max-2xl:hidden')).map(th => th.text()))
+      .toEqual([messages.device, ''])
+    expect(wrapper.findAll('tbody button[aria-haspopup="menu"]').map(menu => menu.attributes('aria-label'))).toEqual([
+      'Ενέργειες για τη συνεδρία Chrome σε Windows',
+      'Ενέργειες για τη συνεδρία Safari σε iOS',
+      'Ενέργειες για τη συνεδρία Firefox σε Linux',
+    ])
+  })
+
   it.runIf(tree === 'webside')('lists every session, this one marked and not signed out from here', async () => {
     const wrapper = await mountSessions()
 

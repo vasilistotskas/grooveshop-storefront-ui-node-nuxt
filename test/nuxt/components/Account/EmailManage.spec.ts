@@ -189,7 +189,7 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
 
     const underAddress = (email: string) => wrapper.findAll('tbody tr')
       .find(row => row.text().includes(email))!
-      .get('td span')
+      .get('[data-slot="under"]')
       .findAll(':scope > span')
       .map(state => state.text())
 
