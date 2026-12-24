@@ -48,7 +48,7 @@ describe('useBuilderPage', () => {
   })
 
   describe('what the caches may keep of the page', () => {
-    const pageEvent = () => ({ context: {}, node: { res: { statusCode: 200 } } })
+    const pageEvent = () => ({ context: {} })
 
     it('marks the page\'s own render degraded when its sections could not be read', async () => {
       const event = pageEvent()
@@ -62,7 +62,7 @@ describe('useBuilderPage', () => {
       const { sections } = await callUseBuilderPage('contact')
 
       expect(sections.value).toEqual([])
-      expect(event.context).toHaveProperty('degradedRender')
+      expect(event.context).toEqual({ degradedRender: true })
     })
 
     it('marks it degraded when the data of one section could not be read, and draws the page', async () => {
@@ -73,7 +73,7 @@ describe('useBuilderPage', () => {
       const { sections } = await callUseBuilderPage('home')
 
       expect(sections.value.map(({ id }) => id)).toEqual(['rail'])
-      expect(event.context).toHaveProperty('degradedRender')
+      expect(event.context).toEqual({ degradedRender: true })
     })
 
     it('leaves the render of a page the store has not built as it is', async () => {
