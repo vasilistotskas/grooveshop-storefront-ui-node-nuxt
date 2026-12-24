@@ -86,6 +86,7 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
     :surface="surface"
     :button="button"
     :prompt-action="promptAction"
+    :prompt-to="promptTo"
   />
   <PageSectionBand
     v-else-if="items?.length"

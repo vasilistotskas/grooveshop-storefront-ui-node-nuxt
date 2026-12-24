@@ -40,6 +40,14 @@ describe('PageSection/BandMagazine', () => {
     expect(left.get('section').classes()).not.toContain(closed)
   })
 
+  // Both only share the ground's name: a band closing up to one would touch its edge.
+  it.each([{ colorScheme: 'dark' }, { ownColour: true }])('names no ground for the next band when it has colours of its own (%j)', async (props) => {
+    const wrapper = await mountBand({ surface: 'muted', closeUp: true, ...props })
+
+    expect(wrapper.get('section').attributes('data-band-ground')).toBeUndefined()
+    expect(wrapper.get('section').classes()).not.toContain('[[data-band-ground=muted]+&]:pt-0')
+  })
+
   it('sets a heading past sixty characters smaller', async () => {
     const large = 'text-[clamp(38px,4.2vw,62px)]'
 

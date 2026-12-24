@@ -3,8 +3,7 @@
  * Photographs, with captions where the operator wrote one.
  *
  * In the magazine look (`look: 'magazine'`) the band is
- * `PageSection/BandMagazine` and `columns` sets how narrow a photograph may
- * get, so the grid fills its row on a desk and stacks on a phone.
+ * `PageSection/BandMagazine`, and a phone shows one photograph across.
  */
 const props = withDefaults(defineProps<{
   /** The operator's section title, from the section row itself. */
@@ -38,10 +37,10 @@ const COLUMN_CLASSES: Record<number, string> = {
   4: 'md:grid-cols-4',
 }
 
-const TRACK_CLASSES: Record<number, string> = {
-  2: 'grid-cols-[repeat(auto-fit,minmax(min(360px,100%),1fr))]',
-  3: 'grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))]',
-  4: 'grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))]',
+const MAGAZINE_COLUMN_CLASSES: Record<number, string> = {
+  2: 'sm:grid-cols-2',
+  3: 'sm:grid-cols-2 md:grid-cols-3',
+  4: 'sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4',
 }
 
 const magazine = computed(() => props.look === 'magazine')
@@ -50,8 +49,8 @@ const magazine = computed(() => props.look === 'magazine')
 const sizes = () => magazine.value ? 'xs:100vw sm:50vw md:50vw lg:33vw xl:400px' : undefined
 
 const gridClass = computed(() => {
-  const classes = magazine.value ? TRACK_CLASSES : COLUMN_CLASSES
-  return [!magazine.value && 'grid-cols-2', classes[props.columns] ?? classes[3]]
+  const classes = magazine.value ? MAGAZINE_COLUMN_CLASSES : COLUMN_CLASSES
+  return [magazine.value ? 'grid-cols-1' : 'grid-cols-2', classes[props.columns] ?? classes[3]]
 })
 </script>
 

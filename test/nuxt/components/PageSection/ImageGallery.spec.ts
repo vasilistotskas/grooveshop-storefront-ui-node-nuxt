@@ -14,6 +14,12 @@ describe.each([['usual', undefined], ['magazine', 'magazine']] as const)('image_
 
   const mountGallery = (items: Item[]) => mountSuspended(ImageGallery, { route: false, props: { items, look } })
 
+  it.each([[2, 'md:grid-cols-2', 'sm:grid-cols-2'], [4, 'md:grid-cols-4', 'lg:grid-cols-4']])('draws %i columns on a desk when the operator chose them', async (columns, usual, magazine) => {
+    const wrapper = await mountSuspended(ImageGallery, { route: false, props: { look, columns, items: [{ image: makeResolvedImage('media/demo/uploads/a.jpg') }] } })
+
+    expect(wrapper.get('figure').element.parentElement!.classList.contains(look ? magazine : usual)).toBe(true)
+  })
+
   it('draws each picture with the description of its image and its caption', async () => {
     const wrapper = await mountGallery([{ image: makeResolvedImage('media/demo/uploads/a.jpg', 'Μια ελιά'), caption: 'Το κτήμα' }])
 

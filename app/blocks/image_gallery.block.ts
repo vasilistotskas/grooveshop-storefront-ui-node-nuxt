@@ -11,7 +11,7 @@ export default defineBlock({
     /** `soft`: a wash of the store's primary colour. */
     surface: z.enum(['muted', 'soft']).optional(),
     columns: builderField.integer(2, 4).optional(),
-    /** `magazine`: large display headings, generous space and dashed rules. Left out, the look it always had. */
+    /** `magazine`: large display headings, generous space and rounded pictures, one across on a phone. Left out, the look it always had. */
     look: z.enum(['magazine']).optional(),
   }),
   upgrade: { 1: upgradeLeavingOutDefaults({ '/surface': 'default' }) },

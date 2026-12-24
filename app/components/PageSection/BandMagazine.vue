@@ -11,7 +11,10 @@
  *
  * `data-band-ground` names the ground, for a band that closes the space to one
  * of the same ground above it (`closeUp`: a call to action after the band it
- * belongs to, whose own padding spaces it already).
+ * belongs to, whose own padding spaces it already). A band in a colour scheme or
+ * a colour of its own (`ownColour`) names none: it only shares the name. On the
+ * editor's canvas each section is in an element of its own, which the second
+ * selector looks through.
  */
 const props = withDefaults(defineProps<{
   surface?: BandGround
@@ -24,6 +27,8 @@ const props = withDefaults(defineProps<{
   /** `sm` is the rhythm of bands of one ground that follow each other. */
   padding?: 'sm' | 'md'
   closeUp?: boolean
+  /** The caller paints the band in a colour of the store's own. */
+  ownColour?: boolean
 }>(), {
   surface: 'default',
   padding: 'md',
@@ -41,9 +46,11 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
 
 // Whole class strings, so Tailwind sees every one at build time.
 const CLOSE_UP: Partial<Record<BandGround, string>> = {
-  default: '[[data-band-ground=default]+&]:pt-0',
-  muted: '[[data-band-ground=muted]+&]:pt-0',
+  default: '[[data-band-ground=default]+&]:pt-0 [[data-builder-node]:has(>[data-band-ground=default])+[data-builder-node]>&]:pt-0',
+  muted: '[[data-band-ground=muted]+&]:pt-0 [[data-builder-node]:has(>[data-band-ground=muted])+[data-builder-node]>&]:pt-0',
 }
+
+const named = computed(() => props.colorScheme || props.ownColour ? undefined : props.surface)
 </script>
 
 <template>
@@ -55,9 +62,9 @@ const CLOSE_UP: Partial<Record<BandGround, string>> = {
       padding === 'sm' ? 'py-[clamp(36px,4.5vw,64px)]' : `
         py-[clamp(64px,8vw,112px)]
       `,
-      closeUp && CLOSE_UP[surface],
+      closeUp && named && CLOSE_UP[named],
     ]"
-    :data-band-ground="surface"
+    :data-band-ground="named"
   >
     <div
       class="

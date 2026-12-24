@@ -41,7 +41,7 @@
           "help": "Bold: larger, heavier headings, an eyebrow in the accent and links as text. Magazine: large display headings and cards that name the season of each post. Empty: the look it always had."
         },
         "phoneLayout": {
-          "help": "List: on a phone, rows with a small picture, the category, the reading time and the title. Default: a row to swipe. Larger screens are the same either way."
+          "help": "List: on a phone, rows with a small picture, the category, the reading time and the title. Default: a row to swipe. Larger screens are the same either way. In the Magazine style: the cards one under the other instead of a row to swipe."
         }
       }
     },
@@ -118,7 +118,7 @@
       "label": "Hero banner",
       "settings": {
         "layout": {
-          "help": "Picture in a ring: the picture in a dashed ring beside the text, on a tint of the primary colour. Card: the text on a card over the picture’s lower edge. Large type only: no picture. Image shade and Alignment apply to none of them. Default: the text over the picture."
+          "help": "Picture in a ring: the picture in a dashed ring beside the text, on a tint of the primary colour. Card: the text on a card over the picture’s lower edge. Large type only: no picture. Image shade, Alignment and the Light text colours apply to none of them, and of the Decoration only the Orbs do, on the ring. Default: the text over the picture."
         }
       }
     },
@@ -143,7 +143,7 @@
       "label": "Image gallery",
       "settings": {
         "look": {
-          "help": "Magazine: large display headings, generous space and dashed rules. Empty: the look it always had."
+          "help": "Magazine: large display headings, generous space and rounded pictures, one across on a phone. Empty: the look it always had."
         }
       }
     },

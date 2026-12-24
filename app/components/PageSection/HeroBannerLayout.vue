@@ -7,8 +7,9 @@
  *   dashed ring. `decor` orbs are three dots on the ring, and `backdropLetter`
  *   a letter drawn huge and faint behind the copy.
  * - `card`: the photograph from edge to edge with a card of the copy pulled up
- *   over its lower edge. A band in the middle of a page, so its heading is an h2
- *   (`ownsHeading` in `shared/pageSections.ts` says the same).
+ *   over its lower edge. Below the page's first section its heading is an h2:
+ *   it is a band in the middle of a page then (`ownsHeading` in
+ *   `shared/pageSections.ts` says the same).
  * - `type`: the copy alone, large, on the muted ground; also what the other two
  *   are without a photograph to show.
  *
@@ -36,6 +37,7 @@ const props = defineProps<{
 }>()
 
 const leadsPage = useLeadsPage()
+const place = useTrackingSection()
 const { isMobileOrTablet } = useDevice()
 const imageElement = useImageElement()
 const buttonElement = useButtonElement()
@@ -46,7 +48,10 @@ const alt = computed(() => imagePartAlt(picture.value, shown.value, props.headin
 
 const drawn = computed(() => shown.value ? props.layout : 'type')
 const ring = computed(() => drawn.value === 'ring')
-const headingTag = computed(() => props.layout === 'card' ? 'h2' : 'h1')
+/** Whether the section is the first of its page: its photograph is what a visitor sees first. */
+const first = computed(() => (place?.().position ?? 0) === 0)
+const headingTag = computed(() => props.layout === 'card' && !first.value ? 'h2' : 'h1')
+const urgent = computed(() => leadsPage && (ring.value || first.value))
 
 /** `dark` holds the band in the dark scheme on either page mode, copy and ground together. */
 const scheme = computed(() => props.theme === 'dark' ? colorSchemeClass('dark') : undefined)
@@ -66,7 +71,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
     v-bind="promotion()"
     class="relative w-full pb-[clamp(48px,5vw,72px)]"
     :class="[scheme, bandGroundClass('muted')]"
-    data-band-ground="muted"
+    :data-band-ground="scheme ? undefined : 'muted'"
   >
     <!-- The band runs from near-square on a phone to 2.4:1 on a desk, so the
          files keep the photograph's own ratio (no height) and `object-cover`
@@ -80,7 +85,9 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
       class="block h-[clamp(360px,42vw,600px)] w-full object-cover"
       fit="cover"
       densities="x1 x2"
-      loading="lazy"
+      :loading="urgent ? 'eager' : 'lazy'"
+      :fetchpriority="urgent ? 'high' : undefined"
+      :preload="urgent"
     />
     <div class="mx-auto w-full max-w-7xl px-6">
       <div
@@ -99,7 +106,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
           :is="headingTag"
           v-if="heading"
           class="
-            font-display text-[clamp(32px,3.4vw,48px)] leading-[1.05]
+            max-w-full font-display text-[clamp(32px,3.4vw,48px)] leading-[1.05]
             font-extrabold tracking-[-0.01em] wrap-break-word text-highlighted
           "
         >
@@ -130,7 +137,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
       ring && backdropLetter && 'backdrop-letter',
     ]"
     :data-letter="ring && backdropLetter ? backdropLetter : undefined"
-    :data-band-ground="ring ? 'primary' : 'muted'"
+    :data-band-ground="scheme ? undefined : ring ? 'primary' : 'muted'"
   >
     <div
       class="mx-auto w-full max-w-7xl px-6"
@@ -171,12 +178,15 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
           :is="headingTag"
           v-if="heading"
           class="
-            font-display font-extrabold tracking-[-0.02em] text-balance
-            wrap-break-word text-highlighted
+            max-w-full font-display font-extrabold tracking-[-0.02em]
+            text-balance wrap-break-word text-highlighted
           "
           :class="ring
             ? 'text-[clamp(50px,6.6vw,96px)] leading-[0.98]'
-            : 'max-w-215 text-[clamp(40px,5vw,72px)] leading-none hyphens-auto'"
+            : `
+              text-[clamp(40px,5vw,72px)] leading-none hyphens-auto
+              lg:max-w-215
+            `"
         >
           {{ heading }}
         </component>
@@ -218,9 +228,9 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
             class="block size-full rounded-full object-cover"
             fit="cover"
             densities="x1 x2"
-            :loading="leadsPage ? 'eager' : 'lazy'"
-            :fetchpriority="leadsPage ? 'high' : undefined"
-            :preload="leadsPage"
+            :loading="urgent ? 'eager' : 'lazy'"
+            :fetchpriority="urgent ? 'high' : undefined"
+            :preload="urgent"
           />
           <template v-if="decor === 'orbs'">
             <span

@@ -83,7 +83,8 @@ const bandStyle = computed(() => props.backgroundColor ? { backgroundColor: prop
     v-if="look === 'magazine' && drawn"
     v-bind="promotion()"
     :surface="surface"
-    :close-up="!backgroundColor"
+    close-up
+    :own-colour="!!backgroundColor"
     :style="bandStyle"
   >
     <div
@@ -95,12 +96,12 @@ const bandStyle = computed(() => props.backgroundColor ? { backgroundColor: prop
         ? 'grid-cols-[repeat(auto-fit,minmax(min(360px,100%),1fr))]'
         : 'grid-cols-1'"
     >
-      <div class="flex flex-col gap-3">
+      <div class="flex min-w-0 flex-col gap-3">
         <h2
           v-if="heading"
           class="
             font-display text-[clamp(30px,3vw,44px)] leading-[1.08]
-            font-extrabold text-balance
+            font-extrabold text-balance wrap-break-word
           "
           :class="!backgroundColor && 'text-highlighted'"
         >

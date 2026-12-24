@@ -19,6 +19,8 @@ defineProps<{
   surface?: BandGround
   button?: ButtonElement
   promptAction?: ButtonElement
+  /** Where the closing card goes, also while its button has no label to draw. */
+  promptTo?: string
 }>()
 
 const mark = useBuilderMark()
@@ -50,7 +52,7 @@ const COLUMN_CLASSES: Record<number, string> = {
         :class="[phoneLayout === 'row' ? `
           flex
           sm:grid
-        ` : 'grid', COLUMN_CLASSES[columns]]"
+        ` : 'grid grid-cols-1', COLUMN_CLASSES[columns]]"
       >
         <li
           v-for="(item, index) in items"
@@ -75,7 +77,8 @@ const COLUMN_CLASSES: Record<number, string> = {
           />
           <h3
             class="
-              font-display text-[26px] leading-[1.1] font-bold text-highlighted
+              font-display text-[26px] leading-[1.1] font-bold wrap-break-word
+              text-highlighted
             "
           >
             {{ item.title }}
@@ -90,15 +93,30 @@ const COLUMN_CLASSES: Record<number, string> = {
 
         <li
           v-if="prompt"
-          class="flex flex-col gap-3.5 rounded-3xl p-7"
+          class="relative flex flex-col gap-3.5 rounded-3xl p-7"
           :class="[bandGroundClass('ink'), phoneLayout === 'row' && PHONE_ROW_ITEM]"
         >
           <h3
             class="
-              font-display text-3xl leading-[1.1] font-bold text-highlighted
+              font-display text-3xl leading-[1.1] font-bold wrap-break-word
+              text-highlighted
             "
           >
-            {{ prompt.title }}
+            <NuxtLink
+              v-if="promptTo && !promptAction"
+              :to="promptTo"
+              class="
+                after:absolute after:inset-0 after:rounded-3xl
+                focus-visible:outline-none
+                focus-visible:after:outline-3
+                focus-visible:after:outline-offset-3
+              "
+            >
+              {{ prompt.title }}
+            </NuxtLink>
+            <template v-else>
+              {{ prompt.title }}
+            </template>
           </h3>
           <p
             v-if="prompt.text"
