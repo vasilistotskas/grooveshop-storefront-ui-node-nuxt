@@ -83,15 +83,17 @@ export function clientErrorPage(
  * next one starts, and the reports its error causes name it.
  */
 export function createNavigationTarget() {
-  let pending: { to: RouteLike, pattern?: string } | undefined
+  let pending: { to: RouteLike & { fullPath: string }, pattern?: string } | undefined
   return {
-    start(to: RouteLike) {
+    start(to: RouteLike & { fullPath: string }) {
       pending = { to, pattern: routePatternOf(to) }
     },
     settle(to: RouteLike) {
       if (pending?.to === to) pending = undefined
     },
     pattern: () => pending?.pattern,
+    /** The address it is heading for, to load again (`plugins/chunk-reload.client.ts`); never for a report, which names patterns only. */
+    fullPath: () => pending?.to.fullPath,
   }
 }
 
@@ -99,8 +101,8 @@ const navigationTargets = new WeakMap<object, ReturnType<typeof createNavigation
 
 /**
  * The navigation target of one Nuxt app, shared by the route middleware that
- * sets it (`0.navigation-target.global.ts`) and the error-reporting plugin
- * that reads and settles it. Keyed by the app, so no state outlives it.
+ * sets it (`0.navigation-target.global.ts`), the error-reporting plugin that
+ * reads and settles it and the chunk-reload plugin that reads it. Keyed by the app, so no state outlives it.
  */
 export function navigationTargetOf(nuxtApp: object): ReturnType<typeof createNavigationTarget> {
   let target = navigationTargets.get(nuxtApp)

@@ -38,7 +38,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     report('vue-error', error, info)
   })
   // Nuxt's own chunk detection (`experimental.emitRouteChunkError`), fired
-  // before it reloads the page: a chunk the visitor's browser could not
+  // before the page reloads (`chunk-reload.client.ts`): a chunk the visitor's browser could not
   // download. Logged at `warn`, once, however many hooks the error reaches.
   nuxtApp.hook('app:chunkError', ({ error }) => {
     report('chunk-error', error)

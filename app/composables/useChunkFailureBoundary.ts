@@ -16,7 +16,7 @@
  *
  * Nothing is lost by stopping it here: Vite reports the failed import as
  * `vite:preloadError`, which Nuxt turns into `app:chunkError`, which
- * reloads the page once (`emitRouteChunkError`) and which
+ * reloads the page once (`plugins/chunk-reload.client.ts`) and which
  * `plugins/error-reporting.client.ts` logs.
  */
 export function useChunkFailureBoundary() {

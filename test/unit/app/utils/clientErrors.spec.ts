@@ -373,9 +373,11 @@ describe('createNavigationTarget', () => {
 
     target.start(to)
     expect(target.pattern()).toBe('/cart/recover/:uuid()')
+    expect(target.fullPath()).toBe('/cart/recover/abc')
 
     target.settle(to)
     expect(target.pattern()).toBeUndefined()
+    expect(target.fullPath()).toBeUndefined()
   })
 
   it('is not cleared by an earlier navigation that settles after a later one started', () => {
