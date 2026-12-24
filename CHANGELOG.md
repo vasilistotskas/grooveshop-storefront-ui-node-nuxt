@@ -1,3 +1,9 @@
+# [3.409.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.408.2...v3.409.0) (2026-12-24)
+
+### Features
+
+* **tenant:** a store's own redirects answer what would be not found ([#830](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/830)) ([c338e37](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c338e37be16483fc373d497866113206405fde8e))
+
 ## [3.408.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.408.1...v3.408.2) (2026-12-24)
 
 ### Bug Fixes
