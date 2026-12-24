@@ -1,3 +1,9 @@
+# [3.408.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.407.2...v3.408.0) (2026-12-24)
+
+### Features
+
+* **blog:** back to top, reading progress and listening on article pages ([#828](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/828)) ([da175bf](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/da175bf8f255cba1ebb1690cf3a8f847ae8d6aa8))
+
 ## [3.407.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.407.1...v3.407.2) (2026-12-24)
 
 ### Bug Fixes
