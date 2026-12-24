@@ -445,40 +445,15 @@ export const zBlogLikeResponse = z.object({
 })
 
 /**
- * Serializer that saves :class:`TranslatedFieldsField` automatically.
+ * * `1` - Εύκολο
+ * * `2` - Μέτριο
+ * * `3` - Προχωρημένο
  */
-export const zBlogPost = z.object({
-  id: z.int().readonly(),
-  uuid: z.uuid().readonly(),
-  slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
-  translations: z.object({
-    el: z.object({
-      title: z.string().optional(),
-      subtitle: z.string().optional(),
-    }).optional(),
-    en: z.object({
-      title: z.string().optional(),
-      subtitle: z.string().optional(),
-    }).optional(),
-  }),
-  author: z.int(),
-  category: z.int(),
-  tags: z.array(z.int()),
-  featured: z.boolean().optional(),
-  viewCount: z.int().readonly(),
-  likesCount: z.int().readonly(),
-  commentsCount: z.int().readonly(),
-  tagsCount: z.int().readonly(),
-  isPublished: z.boolean().optional(),
-  publishedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
-  createdAt: z.iso.datetime({ offset: true }).readonly(),
-  updatedAt: z.iso.datetime({ offset: true }).readonly(),
-  mainImagePath: z.string().readonly(),
-  mainImageWidth: z.int().readonly().nullable(),
-  mainImageHeight: z.int().readonly().nullable(),
-  readingTime: z.int().readonly(),
-  contentPreview: z.string().readonly(),
-})
+export const zBlogPostLevelEnum = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+])
 
 export const zBlogPostLikedPostsRequestRequest = z.object({
   postIds: z.array(z.int()),
@@ -518,6 +493,41 @@ export const zBlogPostMeiliSearchResponse = z.object({
   offset: z.int(),
   estimatedTotalHits: z.int(),
   results: z.array(zBlogPostMeiliSearchResult),
+})
+
+/**
+ * What a link to another part of a series needs.
+ */
+export const zBlogPostSeriesPart = z.object({
+  id: z.int(),
+  slug: z.string(),
+  translations: z.object({
+    el: z.object({
+      title: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      title: z.string().optional(),
+    }).optional(),
+  }),
+})
+
+/**
+ * Where one post stands in its series, for the caller.
+ */
+export const zBlogPostSeries = z.object({
+  id: z.int(),
+  translations: z.object({
+    el: z.object({
+      name: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      name: z.string().optional(),
+    }).optional(),
+  }),
+  position: z.int(),
+  total: z.int(),
+  previous: zBlogPostSeriesPart.nullable(),
+  next: zBlogPostSeriesPart.nullable(),
 })
 
 /**
@@ -2121,7 +2131,47 @@ export const zNotificationUserWriteRequest = z.object({
   seen: z.boolean().optional(),
 })
 
-export const zNullEnum = z.unknown()
+export const zNullEnum = z.null()
+
+/**
+ * Serializer that saves :class:`TranslatedFieldsField` automatically.
+ */
+export const zBlogPost = z.object({
+  id: z.int().readonly(),
+  uuid: z.uuid().readonly(),
+  slug: z.string().max(255).regex(/^[-a-zA-Z0-9_]+$/),
+  translations: z.object({
+    el: z.object({
+      title: z.string().optional(),
+      subtitle: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      title: z.string().optional(),
+      subtitle: z.string().optional(),
+    }).optional(),
+  }),
+  author: z.int(),
+  category: z.int(),
+  tags: z.array(z.int()),
+  featured: z.boolean().optional(),
+  level: z.union([
+    zBlogPostLevelEnum,
+    zNullEnum,
+  ]).nullable(),
+  viewCount: z.int().readonly(),
+  likesCount: z.int().readonly(),
+  commentsCount: z.int().readonly(),
+  tagsCount: z.int().readonly(),
+  isPublished: z.boolean().optional(),
+  publishedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
+  createdAt: z.iso.datetime({ offset: true }).readonly(),
+  updatedAt: z.iso.datetime({ offset: true }).readonly(),
+  mainImagePath: z.string().readonly(),
+  mainImageWidth: z.int().readonly().nullable(),
+  mainImageHeight: z.int().readonly().nullable(),
+  readingTime: z.int().readonly(),
+  contentPreview: z.string().readonly(),
+})
 
 /**
  * * `MARKDOWN` - Έκπτωση προϊόντος
@@ -7369,6 +7419,10 @@ export const zBlogPostDetail = z.object({
   category: zBlogPostCategory,
   tags: z.array(zBlogTagDetail).readonly(),
   featured: z.boolean().optional(),
+  level: z.union([
+    zBlogPostLevelEnum,
+    zNullEnum,
+  ]).nullable(),
   viewCount: z.int().readonly(),
   likesCount: z.int().readonly(),
   commentsCount: z.int().readonly(),
@@ -7383,6 +7437,7 @@ export const zBlogPostDetail = z.object({
   readingTime: z.int().readonly(),
   contentPreview: z.string().readonly(),
   userHasLiked: z.boolean().readonly(),
+  series: zBlogPostSeries.nullable(),
   embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   videos: z.array(zBlogPostVideo).readonly(),
 })

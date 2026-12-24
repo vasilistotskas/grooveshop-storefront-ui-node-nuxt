@@ -1,4 +1,5 @@
 import { defineConfig } from '@hey-api/openapi-ts'
+import type { Plugins } from '@hey-api/openapi-ts'
 
 // Shorthand ``'eslint'`` runs without ``--fix``, so any auto-fixable
 // rule (``no-useless-escape`` on generated regexes, etc.) fails the
@@ -26,6 +27,15 @@ const zodPlugin = {
   dates: {
     offset: true,
   },
+  // drf-spectacular writes an optional choice as `oneOf: [<its enum>, NullEnum]`,
+  // `NullEnum` being `enum: [null]`. The plugin writes no literal for a null and
+  // `unknown` for an enum left without one, which let any value through and took
+  // the choice's type with it.
+  $resolvers: {
+    enum: ctx => ctx.nodes.items(ctx).literalSchemas.length
+      ? undefined
+      : ctx.$(ctx.symbols.z).attr('null').call(),
+  } satisfies Plugins.Zod.Resolvers,
 }
 
 const COMPONENT_PREFIX: Record<string, string> = {

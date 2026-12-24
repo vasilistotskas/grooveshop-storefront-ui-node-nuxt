@@ -104,8 +104,8 @@ const {
         <span class="flex items-center">
           <span
             class="
-              mx-2 my-0 inline-block font-bold text-primary-400
-              dark:text-primary-400
+              mx-2 my-0 inline-block font-bold text-primary-700
+              dark:text-primary-200
             "
           >•</span>
           <NuxtTime
@@ -114,8 +114,8 @@ const {
             relative
             numeric="auto"
             class="
-              w-full text-end text-xs text-primary-400
-              dark:text-primary-400
+              w-full text-end text-xs text-primary-700
+              dark:text-primary-200
             "
           />
         </span>

@@ -1,3 +1,18 @@
+/** Another part of the series a post is in, as a link to it needs. */
+export interface BlogSeriesPart {
+  title: string
+  to: string
+}
+
+/** Where a post stands in its series, in the page's language. */
+export interface BlogSeriesPlace {
+  name: string
+  position: number
+  total: number
+  previous?: BlogSeriesPart
+  next?: BlogSeriesPart
+}
+
 /**
  * Everything a blog post page needs that is not its drawing: the post,
  * its category and author, the 404/503 a missing or failing post
@@ -15,7 +30,7 @@ export async function useBlogPostPage(options: {
   /**
    * The post: the one the route names (`app/pages/blog/post/[id]/[slug].vue`),
    * or the one a builder preview draws its article templates on
-   * (`useBuilderPreviewPost`). Not a positive integer is a 404.
+   * (`useBuilderPreviewRecord`). Not a positive integer is a 404.
    */
   postId: number
   /** The article column's width: inline images are requested no wider. */
@@ -35,6 +50,7 @@ export async function useBlogPostPage(options: {
   const { transformImages } = useHtmlContent()
   const { declare, canonicalUrl } = useDocumentLocales()
   const { blogPostUrl } = useUrls()
+  const localePath = useLocalePath()
   const inPageScope = useSetupScope()
 
   const blogPostId = computed(() => (Number.isInteger(options.postId) && options.postId > 0 ? options.postId : null))
@@ -197,6 +213,26 @@ export async function useBlogPostPage(options: {
     extractTranslated(blogPostCategory.value, 'name', locale.value) || '',
   )
 
+  // Django counts only the parts this reader may see, so a series with one
+  // of them says nothing: there is no other part to go to.
+  const seriesPart = (part: BlogPostSeriesPart | null): BlogSeriesPart | undefined => part
+    ? {
+        title: extractTranslated(part, 'title', locale.value) ?? '',
+        to: localePath({ path: blogPostUrl(part.id, part.slug) }),
+      }
+    : undefined
+  const blogPostSeries = computed((): BlogSeriesPlace | undefined => {
+    const series = blogPost.value?.series
+    if (!series || series.total < 2) return undefined
+    return {
+      name: extractTranslated(series, 'name', locale.value) ?? '',
+      position: series.position,
+      total: series.total,
+      previous: seriesPart(series.previous),
+      next: seriesPart(series.next),
+    }
+  })
+
   const blogAuthorFullName = computed(() => {
     const author = blogPostAuthor.value
     if (!author?.user) return ''
@@ -314,6 +350,12 @@ export async function useBlogPostPage(options: {
         datePublished: blogPost.value?.publishedAt || undefined,
         dateModified: blogPost.value?.updatedAt || undefined,
         articleSection: blogPostCategoryName.value ? [blogPostCategoryName.value] : undefined,
+        // What the page says of the series. Its page link stays in
+        // `mainEntityOfPage`.
+        isPartOf: blogPostSeries.value
+          ? { '@type': 'CreativeWorkSeries', 'name': blogPostSeries.value.name }
+          : undefined,
+        position: blogPostSeries.value?.position,
         video: videos.length ? videos.map(video => ({ '@id': video['@id'] })) : undefined,
       }))),
     ])
@@ -332,6 +374,7 @@ export async function useBlogPostPage(options: {
     blogPostSubtitle,
     blogPostBody,
     blogPostLanguage,
+    blogPostSeries,
     relatedPosts,
     relatedPostsStatus,
   }

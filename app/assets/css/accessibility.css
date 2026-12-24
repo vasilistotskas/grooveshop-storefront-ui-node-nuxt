@@ -50,6 +50,13 @@
   /* The primary tint of a band (`bandGroundClass`): the scale's shade is a
      grey white text does not read on. */
   --ds-band-tint: #000000;
+  /* The grounds and the accent a design gives its bands. */
+  --ds-band-ground: #000000;
+  --ds-band-primary: #000000;
+  --ds-band-ink: #000000;
+  --ds-band-card: #000000;
+  --ds-band-accent: #ffff00;
+  --ds-on-band-accent: #000000;
 
   --fy-ground: #000000;
   --fy-raised: #000000;

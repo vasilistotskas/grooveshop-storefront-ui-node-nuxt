@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   builderDocumentAt,
-  builderDocumentOnBlogPosts,
+  builderDocumentAnchor,
+  builderDocumentRecord,
+  builderRecordAt,
   builderDocumentKey,
   builderDocumentPath,
   builderLinkingDocuments,
@@ -100,16 +102,51 @@ describe('builderDocumentPath', () => {
   })
 })
 
-describe('builderDocumentOnBlogPosts', () => {
+describe('builderDocumentRecord', () => {
   it.each([
-    ['template:blog-post', true],
-    ['template:blog-post-middle', true],
-    ['template:blog', false],
-    ['page:blog-post', false],
-    ['template:unknown-type', false],
-    ['theme', false],
-  ])('%j is drawn on every blog post: %j', (key, onPosts) => {
-    expect(builderDocumentOnBlogPosts(key)).toBe(onPosts)
+    ['template:blog-post', 'blogPost'],
+    ['template:blog-post-middle', 'blogPost'],
+    ['template:blog', undefined],
+    ['page:blog-post', undefined],
+    ['template:unknown-type', undefined],
+    ['theme', undefined],
+  ])('%j is drawn on every record of the kind %j', (key, kind) => {
+    expect(builderDocumentRecord(key)).toBe(kind)
+  })
+})
+
+describe('builderDocumentAnchor', () => {
+  it.each([
+    ['template:contact', 'contact_form'],
+    ['template:feedback', 'feedback_form'],
+    ['template:withdrawal', 'withdrawal_form'],
+    // Drawn on the contact page too, and held to the same rule by Django.
+    ['page:contact', 'contact_form'],
+    ['template:home', undefined],
+    ['page:summer-sale', undefined],
+    ['page:constructor', undefined],
+    ['group:contact', undefined],
+    ['theme', undefined],
+  ])('the working part of %j is %j', (key, anchor) => {
+    expect(builderDocumentAnchor(key)).toBe(anchor)
+  })
+})
+
+describe('builderRecordAt', () => {
+  it.each([
+    ['/blog/post/12/my-slug', 'blogPost', '/blog/post/12/my-slug'],
+    ['/en/blog/post/12/my-slug/?utm_source=x#comments', 'blogPost', '/blog/post/12/my-slug'],
+    ['/blog', 'blogPost', undefined],
+    ['/blog/category/3/news', 'blogPost', undefined],
+    ['/products/12/phone', 'blogPost', undefined],
+    ['/products/12/phone', 'product', '/products/12/phone'],
+    ['/products/category/3/phones', 'product', undefined],
+    ['/products', 'product', undefined],
+    ['/en/products/category/3/phones', 'category', '/products/category/3/phones'],
+    ['/blog/author/7', 'blogAuthor', '/blog/author/7'],
+    ['/blog/author/7/posts/2', 'blogAuthor', undefined],
+  ] as const)('%j is a page of the kind %j: %j', (path, kind, route) => {
+    expect(builderRecordAt(path, kind)).toBe(route)
   })
 })
 

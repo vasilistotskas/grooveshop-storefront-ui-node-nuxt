@@ -1,3 +1,9 @@
+# [3.410.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.409.0...v3.410.0) (2026-12-24)
+
+### Features
+
+* **blog:** the parts of a series and the level of a post, in every design ([#833](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/833)) ([c4b7379](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c4b7379bdce4a18c9ab3e3dd04648d7f79b468d1))
+
 # [3.409.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.408.2...v3.409.0) (2026-12-24)
 
 ### Features

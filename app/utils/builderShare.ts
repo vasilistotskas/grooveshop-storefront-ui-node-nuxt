@@ -3,7 +3,7 @@
  * routes (`STATIC_LAYOUT_ROUTES`), so a share-preview link shows a page in
  * the very component the store serves it with, in the store's design. Both
  * article templates are drawn by the blog post body, on a post of the store
- * (`useBuilderPreviewPost`). The map must cover every static page type.
+ * (`useBuilderPreviewRecord`). The map must cover every static page type.
  */
 const SHARE_BODIES = {
   'home': 'home',
@@ -11,9 +11,9 @@ const SHARE_BODIES = {
   'blog': 'blog',
   'blog-post': 'blog-post',
   'blog-post-middle': 'blog-post',
-  'contact': 'contact',
-  'feedback': 'feedback',
-  'withdrawal': 'withdrawal',
+  'contact': 'template-page',
+  'feedback': 'template-page',
+  'withdrawal': 'template-page',
   'about': 'brand-page',
   'vision': 'brand-page',
   'what-is-microlearning': 'brand-page',
@@ -28,5 +28,5 @@ const SHARE_BODIES = {
 export function builderShareBody(page: string): { key: PageKey, props: Record<string, string> } {
   if (!isStaticLayoutPageType(page)) return { key: 'custom-page', props: { slug: page } }
   const key = SHARE_BODIES[page]
-  return { key, props: key === 'brand-page' ? { pageType: page } : {} }
+  return { key, props: key === 'brand-page' || key === 'template-page' ? { pageType: page } : {} }
 }

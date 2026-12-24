@@ -62,6 +62,9 @@
     "button": {
       "label": "Button"
     },
+    "contact_form": {
+      "label": "Contact form"
+    },
     "contact_panel": {
       "label": "Contact"
     },
@@ -101,6 +104,9 @@
           "help": "Row: on a phone the cells run in a row to swipe. Default: one under the other. Larger screens are the same either way."
         }
       }
+    },
+    "feedback_form": {
+      "label": "Feedback form"
     },
     "footer_column": {
       "label": "Footer column"
@@ -275,6 +281,9 @@
     },
     "why_microlearning": {
       "label": "Why microlearning"
+    },
+    "withdrawal_form": {
+      "label": "Withdrawal form"
     }
   },
   "documents": {
@@ -874,5 +883,11 @@
     "extras": {
       "label": "Extras"
     }
+  },
+  "problems": {
+    "anchor_missing": "The section \"{name}\" is missing: it is what this page is for.",
+    "anchor_hidden": "The section \"{name}\" can't be hidden: it is what this page is for.",
+    "anchor_repeated": "The section \"{name}\" is what this page is for, and can be on it only once.",
+    "section_not_accepted": "This page doesn't take the section \"{name}\"."
   }
 }

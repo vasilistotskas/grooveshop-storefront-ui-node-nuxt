@@ -82,6 +82,21 @@ export function sectionsProvideHeading(
 }
 
 /**
+ * How the section at `position`, a page's working part, heads itself: with the
+ * page's h1 when no section has it, not at all under one that has (a hero
+ * there is the page's title), and with an h2 above one: a hero further down
+ * is no title for what stands before it.
+ */
+export function anchorHeading(
+  sections: readonly SectionLike[],
+  position: number,
+): 'h1' | 'h2' | undefined {
+  const owner = sections.findIndex(ownsHeading)
+  if (owner === -1) return 'h1'
+  return owner > position ? 'h2' : undefined
+}
+
+/**
  * The text of the heading a section list owns, for the page's `<title>`.
  *
  * A layout's admin label was NOT translatable, so a page's title tag

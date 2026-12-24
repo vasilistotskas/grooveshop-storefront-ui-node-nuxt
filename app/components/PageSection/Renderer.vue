@@ -28,8 +28,14 @@ const canvasMark = { [BUILDER_CANVAS_NODE_ATTRIBUTE]: props.section.id }
 if (onCanvas) provideBuilderMark()
 
 /**
- * A section that fails takes only itself away: the page, and whatever a
- * shopper came to do on it, stays. In the browser the boundary hands the
+ * A page's anchor is what the page is for: without it there is no page, so
+ * its failure is the page's own and is not hidden here.
+ */
+const anchor = computed(() => isPageAnchor(props.section.componentType))
+
+/**
+ * Any other section that fails takes only itself away: the page, and whatever
+ * a shopper came to do on it, stays. In the browser the boundary hands the
  * error to `vue:error`, which is reported already
  * (`plugins/error-reporting.client.ts`). A page the server drew without a
  * section reaches no cache, as one whose sections could not be read.
@@ -92,6 +98,11 @@ watch(() => props.section, () => boundary.value?.clearBoundaryError())
       </template>
     </NuxtErrorBoundary>
   </div>
+  <PageSectionBody
+    v-else-if="component && anchor"
+    :component="component"
+    :section="section"
+  />
   <NuxtErrorBoundary
     v-else-if="component"
     @error="onSectionFailed"

@@ -71,7 +71,7 @@ describe.each([['usual', undefined], ['magazine', 'magazine']] as const)('featur
   it('paints the band in the primary tint, where its lines take the strongest text', async () => {
     const wrapper = await mountGrid({ look, surface: 'primary', body: 'Στον πάγκο μας.' })
 
-    expect(wrapper.get('section').classes()).toContain('bg-(--ds-band-tint,var(--ui-color-primary-400))')
+    expect(wrapper.get('section').classes()).toContain('bg-(--ds-band-tint,var(--ds-band-primary,var(--ui-color-primary-400)))')
     const line = wrapper.findAll('section p').find(p => p.text() === 'Στον πάγκο μας.')!
     expect(line.classes()).toContain('text-highlighted')
     expect(line.classes()).not.toContain('text-muted')

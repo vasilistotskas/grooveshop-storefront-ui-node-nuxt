@@ -139,7 +139,7 @@ describe('buildBlockCatalogue', () => {
     })
 
     it('is that of an empty catalogue when no block is defined', () => {
-      expect(buildBlockCatalogue([])).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: expect.any(Object), documentKinds: expect.any(Object), templates: expect.any(Array), templatesWithoutAddress: expect.any(Array), reservedSegments: expect.any(Array), pageSlugPattern: expect.any(String), icons: expect.any(Array) })
+      expect(buildBlockCatalogue([])).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: expect.any(Object), documentKinds: expect.any(Object), templates: expect.any(Array), templatesWithoutAddress: expect.any(Array), templateDefaults: {}, reservedSegments: expect.any(Array), pageSlugPattern: expect.any(String), icons: expect.any(Array) })
     })
 
     it('states the segments no custom page can take, sorted, with the page types a static route renders', () => {
@@ -292,8 +292,8 @@ describe('this build\'s catalogue', () => {
   it('serves the catalogue as JSON with its hash', () => {
     const { hash, json } = builderCatalogueDocument
 
-    const { blocks, dataLimits, documentKinds, templates, templatesWithoutAddress, reservedSegments, pageSlugPattern, icons } = buildBlockCatalogue(fixtureBlocks)
+    const { blocks, dataLimits, documentKinds, templates, templatesWithoutAddress, templateDefaults, reservedSegments, pageSlugPattern, icons } = buildBlockCatalogue(fixtureBlocks)
 
-    expect(JSON.parse(json)).toEqual({ hash, blocks, dataLimits, documentKinds, templates, templatesWithoutAddress, reservedSegments, pageSlugPattern, icons })
+    expect(JSON.parse(json)).toEqual({ hash, blocks, dataLimits, documentKinds, templates, templatesWithoutAddress, templateDefaults, reservedSegments, pageSlugPattern, icons })
   })
 })

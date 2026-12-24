@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { describe, expect, it } from 'vitest'
-import { makeBlogAuthor, makeBlogCategory, makeBlogComment, makeBlogPost } from '../fixtures/blog'
+import { makeBlogCategoryDetail, makeBlogComment, makeBlogPostDetail } from '../fixtures/blog'
 import { validTenantConfig } from '../fixtures/tenantConfig'
 import { BROWSER_ACCEPT, requestWithHost, sendJson, markupWithoutScriptsAndStyles } from '../helpers/e2e'
 
@@ -28,19 +28,7 @@ const COMMENTS = [3, 2, 1].map(id => makeBlogComment({
   createdAt: `2026-01-0${id}T10:00:00Z`,
   updatedAt: `2026-01-0${id}T10:00:00Z`,
 }))
-/** The category as its detail serves it: the list's fields and the tree's. */
-const CATEGORY = {
-  ...makeBlogCategory(),
-  embeddedVideos: [],
-  children: [],
-  ancestors: [],
-  siblingsCount: 0,
-  descendantsCount: 0,
-  recursivePostCount: 1,
-  categoryPath: 'news',
-  treeId: 1,
-  uuid: '00000000-0000-4000-8000-0000000000c1',
-}
+const CATEGORY = makeBlogCategoryDetail()
 const DESIGNS = [
   ['the default design', 'blog-comments-default.localhost', 'test'],
   ['webside\'s design', 'blog-comments-webside.localhost', 'webside'],
@@ -48,15 +36,12 @@ const DESIGNS = [
 
 /** A post as its detail serves it. */
 export function postDetail(id: number, slug: string, commentsCount: number) {
-  return {
-    ...makeBlogPost({ id, slug, commentsCount }),
+  return makeBlogPostDetail({
+    id,
+    slug,
+    commentsCount,
     translations: { el: { title: 'Άρθρο', subtitle: '', body: '<p>Το κείμενο.</p>' } },
-    author: makeBlogAuthor(),
-    category: CATEGORY,
-    embeddedVideos: [],
-    userHasLiked: false,
-    videos: [],
-  }
+  })
 }
 
 /** The stores' upstream: a tenant with the blog and its comments on, one post with three comments; everything else falls through to the page-render stub. */

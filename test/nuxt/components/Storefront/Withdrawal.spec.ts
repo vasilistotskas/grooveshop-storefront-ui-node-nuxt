@@ -1,12 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
 import Withdrawal from '~/components/Storefront/Withdrawal.vue'
 import WebsideWithdrawal from '~/components/variants/webside/Storefront/Withdrawal.vue'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
-
-registerEndpoint('/api/builder/pages/withdrawal', () => ({ page: null }))
 
 /**
  * The guest's page of the withdrawal function: the form is there on every

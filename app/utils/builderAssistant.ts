@@ -154,13 +154,19 @@ function staticPartIds(copy: BuilderWorkingCopy, id: string, blocks: ReadonlyMap
   return slots.map(slot => staticChildId(id, slot)).filter(partId => node?.blocks?.[partId])
 }
 
+/** Whether a node is a page's working part (`BlockConfig.anchorOf`): its page holds it once and shown, whatever the assistant proposes. */
+const isAnchor = (node: BuilderNode, blocks: ReadonlyMap<string, BlockDefinition>): boolean =>
+  blocks.get(builderBlockType(node))?.anchorOf !== undefined
+
 /**
  * What the assistant's `proposed` copy changes in the person's `current`
  * one: every setting (with its translations, in every language), whether a
  * node is hidden, which nodes were added (the copy has no such id) or removed
  * (the proposal has none), which were moved to another parent (with everything
  * below them), and the order of the nodes both copies list under one parent.
- * Nothing for what is the same. A setting is `translatable` when its
+ * Nothing for what is the same, nor for a page's anchor hidden, taken out, put
+ * in again or put inside another section: Django refuses a page without it once and shown, so it is no
+ * offer to make. A setting is `translatable` when its
  * block (or the document's root) writes it per language: only those carry
  * translations; any other is one value, the same in every language.
  */
@@ -217,18 +223,19 @@ export function builderAssistantChanges(
     if (!was) {
       // A part of an added section comes with it (`applyBuilderAssistantChanges`).
       if (partsAfter.has(id) && entry.parentId !== undefined && !before.has(entry.parentId)) continue
+      if (isAnchor(entry.node, blocks)) continue
       changes.push({ kind: 'added', id: `added:${id}`, nodeId: id, parentId: entry.parentId, index, section: sectionOf(entry.parentId) })
       continue
     }
-    if (was.parentId !== entry.parentId) changes.push({ kind: 'moved', id: `moved:${id}`, nodeId: id, parentId: entry.parentId, index, section: sectionOf(entry.parentId) })
+    if (was.parentId !== entry.parentId && !isAnchor(entry.node, blocks)) changes.push({ kind: 'moved', id: `moved:${id}`, nodeId: id, parentId: entry.parentId, index, section: sectionOf(entry.parentId) })
     changes.push(...settingChanges(id))
-    if ((was.node.disabled === true) !== (entry.node.disabled === true)) {
+    if ((was.node.disabled === true) !== (entry.node.disabled === true) && !isAnchor(entry.node, blocks)) {
       changes.push({ kind: 'visibility', id: `visibility:${id}`, nodeId: id, hidden: entry.node.disabled === true })
     }
   }
-  for (const id of before.keys()) {
-    // A part goes with its section and is never taken out of one that stays.
-    if (!after.has(id) && !partsBefore.has(id)) changes.push({ kind: 'removed', id: `removed:${id}`, nodeId: id })
+  for (const [id, { node }] of before) {
+    // A part goes with its section and is never taken out of one that stays; an anchor never goes.
+    if (!after.has(id) && !partsBefore.has(id) && !isAnchor(node, blocks)) changes.push({ kind: 'removed', id: `removed:${id}`, nodeId: id })
   }
 
   const parents = [undefined, ...new Set([...before.values(), ...after.values()].flatMap(({ parentId }) => parentId === undefined ? [] : [parentId]))]

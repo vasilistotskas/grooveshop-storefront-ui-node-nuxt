@@ -26,6 +26,7 @@ const {
   blogPostSubtitle,
   blogPostBody,
   blogPostLanguage,
+  blogPostSeries,
   relatedPosts,
   relatedPostsStatus,
 } = await useBlogPostPage({ postId: props.postId, articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
@@ -213,12 +214,24 @@ onReactivated(async () => {
         :tabindex="readingAids ? -1 : undefined"
         class="
           max-w-4xl font-display text-[2rem]/[1.08] font-bold tracking-[-0.02em]
-          text-balance text-highlighted
+          text-balance wrap-anywhere text-highlighted
           lg:text-[3rem]/[1.05]
         "
       >
         {{ blogPostTitle }}
       </h1>
+
+      <!-- On its own line: the level belongs to the post, whether or not
+           it shows an author or a publication date. -->
+      <UBadge
+        v-if="blogPost.level"
+        color="neutral"
+        variant="soft"
+        size="sm"
+        class="self-start"
+      >
+        <BlogLevel :level="blogPost.level" />
+      </UBadge>
 
       <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div
@@ -332,6 +345,11 @@ onReactivated(async () => {
         </div>
       </div>
 
+      <BlogSeriesPlace
+        v-if="blogPostSeries"
+        :series="blogPostSeries"
+      />
+
       <LazyBlogListen
         v-if="listen"
         :title="articleTitle"
@@ -443,6 +461,13 @@ onReactivated(async () => {
             :title="articleTitle"
           />
         </article>
+
+        <BlogSeriesNext
+          v-if="blogPostSeries?.next"
+          :series="blogPostSeries"
+          :next="blogPostSeries.next"
+          class="rounded-[1.25rem] bg-elevated text-highlighted"
+        />
 
         <LazyBlogPostComments
           hydrate-on-visible

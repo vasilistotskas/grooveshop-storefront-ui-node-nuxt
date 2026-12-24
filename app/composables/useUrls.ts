@@ -30,7 +30,7 @@ export const useUrls = () => {
   // payload, and a slug derived from a Greek display name would make
   // the canonical URL depend on a client-side transliteration.
   const blogAuthorUrl = (id: number): string => {
-    return `/blog/author/${id}`
+    return blogAuthorPath(id)
   }
 
   const productUrl = (id: number, slug: string): string => {

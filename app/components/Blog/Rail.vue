@@ -147,6 +147,10 @@ const texts = (key: string, named: Record<string, unknown> = {}, plural?: number
           >{{ categoryName(post.category) }}</span>
           <template v-if="categoryName?.(post.category) && post.readingTime"> · </template>
           <template v-if="post.readingTime">{{ t('reading_time', { minutes: post.readingTime }, post.readingTime) }}</template>
+          <template v-if="post.level">
+            <template v-if="categoryName?.(post.category) || post.readingTime"> · </template>
+            <BlogLevel :level="post.level" />
+          </template>
         </span>
       </p>
       <p
@@ -169,6 +173,13 @@ const texts = (key: string, named: Record<string, unknown> = {}, plural?: number
           <template v-if="post.publishedAt && post.readingTime"> · </template>
           <template v-if="post.readingTime">{{ t('reading_time', { minutes: post.readingTime }, post.readingTime) }}</template>
         </span>
+        <UBadge
+          v-if="post.level"
+          color="neutral"
+          variant="soft"
+        >
+          <BlogLevel :level="post.level" />
+        </UBadge>
       </p>
 
       <h3

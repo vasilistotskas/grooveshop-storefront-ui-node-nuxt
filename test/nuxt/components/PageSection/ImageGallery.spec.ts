@@ -20,6 +20,12 @@ describe.each([['usual', undefined], ['magazine', 'magazine']] as const)('image_
     expect(wrapper.get('figure').element.parentElement!.classList.contains(look ? magazine : usual)).toBe(true)
   })
 
+  it('shows a phone two pictures across, and one in the magazine look', async () => {
+    const wrapper = await mountGallery([{ image: makeResolvedImage('media/demo/uploads/a.jpg') }])
+
+    expect([...wrapper.get('figure').element.parentElement!.classList].filter(name => name.startsWith('grid-cols-'))).toEqual([look ? 'grid-cols-1' : 'grid-cols-2'])
+  })
+
   it('draws each picture with the description of its image and its caption', async () => {
     const wrapper = await mountGallery([{ image: makeResolvedImage('media/demo/uploads/a.jpg', 'Μια ελιά'), caption: 'Το κτήμα' }])
 

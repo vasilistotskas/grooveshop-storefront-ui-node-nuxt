@@ -77,8 +77,8 @@ template and its `<i18n>` block) lives in `app/components/Storefront/<Body>.vue`
 a tenant that keeps or specifies its own design registers `page:<key>@<schema>`
 pointing at `app/components/variants/<schema>/…`. Four-of-a-kind pages share one
 body and pass the constant that told them apart as a prop (`Legal.vue` takes
-`route`, `BrandPage.vue` takes `pageType`). Chrome resolves the same way:
-`resolveChrome('navbar' | 'footer' | 'mobile_nav' | 'checkout_header' | 'account_shell' | 'auth_frame', schema)`
+`route`, `BrandPage.vue` and `TemplatePage.vue` take `pageType`). Chrome resolves the same way:
+`resolveChrome('navbar' | 'footer' | 'mobile_nav' | 'checkout_header' | 'account_shell' | 'auth_frame' | 'page_frame', schema)`
 in the layouts (`account_shell` is the signed-in account pages' frame: banner +
 sidebar; `auth_frame` is what `layouts/default.vue` draws around the sign-in,
 sign-up and re-authentication pages of a store that keeps the default layout:
@@ -86,6 +86,35 @@ nothing on the platform, whose Volt sign-in frame is the `auth-split` layout,
 and webside's `AUTH_PANEL` photo beside the page). Never put `definePageMeta`/`defineRouteRules` in a body (they are
 inert outside `pages/`), and never put visitor-facing markup in a shell.
 ESLint enforces both across bodies and pages (`eslint.config.mjs`: page macros are banned under `app/components/**`, and an un-awaited `useBuilderPage` anywhere in `app/**`).
+
+**A page's working part is a section: its anchor** (`STATIC_LAYOUT_ROUTES`' `anchor`,
+`PAGE_ANCHORS`; contact, feedback and withdrawal). Those pages share one body,
+`Storefront/TemplatePage.vue` (`page-type`), in every design: the published page's
+sections, the anchor among them, in the design's frame (`resolveChrome('page_frame')`:
+the breadcrumb and the design's sections shell). `withPageAnchor` keeps the anchor
+exactly once: the first one the store placed, else one at the end, so the page never
+built, saved before it had an anchor, unreadable, or holding a version this server does
+not know still has its form. Each design draws the anchor as its page always was
+(`<anchor>@<schema>`, `componentRegistry.ts`: `Storefront/Contact.vue` and
+`variants/webside/Storefront/Contact.vue`); it reads the page's sections and its own
+place from `usePageAnchor()` (a hero owns the h1, a band the opening hours), draws
+with no settings, hydrates with the page, and is the one section whose failure is the
+page's own. Its block says `anchorOf` (`app/blocks/contact_form.block.ts`).
+In the editor (`app/utils/builderAnchor.ts`) it is a section with a lock: moved like any
+other, never hidden, copied or removed, and not in the library. A document saved before
+its page had one is opened with it (`withBuilderAnchor`), and a page nobody has saved is in
+the switcher and opens as the standard page (`builderUnsavedPages`; Django lists only what
+is stored, and creates it with the first save, `If-Match: 0`). Nobody has to publish either;
+both are saved before a publish, a schedule, a share link or a named version asks Django to
+judge the draft (`completed`, `settle`). "Start again" in the page settings is
+`builderStandardPage`, the catalogue's `templateDefaults` of that page.
+`template-cases.json` holds the cases of both rules, shared with Django.
+
+**A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
+blog post's) has no address: the editor and a share link draw it on the store's newest
+record (`useBuilderPreviewRecord(kind)`), a link to another record keeps the template
+open on that one, and its page settings leave out the search-engine copy, which is the
+record's.
 
 **An entity page's `[slug]` is decorative, and a stale one is redirected.** The
 id names the record, so `/products/2/any-slug` would render. A page that
@@ -200,7 +229,7 @@ Rules:
 
 Components in `app/components/` organized by domain:
 - **Account** — Login/Signup forms, 2FA flows (TOTP, WebAuthn, recovery codes), email/password/sessions/providers management, settings, auth navigation; the account pages' PageHeader and the favourites tabs. The signed-in frame is `Chrome/AccountShell.vue` (band + sidebar, mounted by `default.vue` on account routes), its navigation `useAccountNavigation` (the webside tree keeps `useAccountMenus`), its figures one BFF request (`server/api/user/account/summary.get.ts`)
-- **Blog** — Post lists/carousels, comments (with likes), categories, tags, content renderer
+- **Blog** — Post lists/carousels, comments (with likes), categories, tags, content renderer; `Level` (how hard a post is, in words, on the post and its cards) and, for a post of a series with more than one part to read, `SeriesPlace` (above the text) and `SeriesNext` (the card after it): one component each for every design, fed by `useBlogPostPage`'s `blogPostSeries`
 - **Cart** — Cart button (with item count), item cards
 - **Checkout** — Items list
 - **Cookie** — The consent preferences (`Preferences.vue`: a bottom sheet on a phone, a modal from `sm`); the banner itself is `Chrome/CookieConsent.vue`, one for every design

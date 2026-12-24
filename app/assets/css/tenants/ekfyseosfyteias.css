@@ -10,6 +10,9 @@
  * black φ, the apricot berries (#d09870). Every text/ground pair below is
  * WCAG AA (≥ 4.5:1), measured: the site is checked with AChecker and WAVE
  * as part of its EU-funding (ΕΣΠΑ) compliance evidence.
+ *
+ * The page builder's sections are the shared ones: what this design gives them
+ * is the bands' own tokens at the end (`app/utils/bandGround.ts`).
  */
 html {
   --fy-ground: #f2f3ec;
@@ -49,4 +52,33 @@ html.dark {
   --fy-rule: rgb(242 243 236 / 28%);
   --fy-rule-on-ink: rgb(242 243 236 / 32%);
   --fy-focus: #8fb4e8;
+}
+
+/*
+ * The bands of the page builder's sections: the paper, the sage, the cards and
+ * the apricot as a fill. Also on a part forced into a scheme (`.light` / `.dark`),
+ * which takes that scheme's. The ink is the page's, so a forced part keeps it.
+ */
+html,
+html .light {
+  --ds-band-ground: #f2f3ec;
+  --ds-band-primary: #b1bd99;
+  --ds-band-card: #ffffff;
+  --ds-band-accent: #d09870;
+  --ds-on-band-accent: #1c1a17;
+}
+
+html.dark,
+html .dark {
+  --ds-band-ground: #1d201a;
+  --ds-band-primary: #2f3826;
+  --ds-band-card: #2c3027;
+}
+
+html {
+  --ds-band-ink: #1c1a17;
+}
+
+html.dark {
+  --ds-band-ink: #11120f;
 }

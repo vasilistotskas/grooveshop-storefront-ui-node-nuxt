@@ -3,8 +3,8 @@
  * A few posts in the magazine look of their band (`look: 'magazine'`, every
  * design): `Blog/Rail`'s teaser as season cards. Each names the season its post
  * was published in with the month and year beside it, then the title, the
- * subtitle when the post has one, and a "read" link that carries the title for
- * a screen reader.
+ * subtitle and the level when the post has them, and a "read" link that carries
+ * the title for a screen reader.
  *
  * The season and the month are read in UTC, so the server and the browser agree
  * on both. A grid that fills its row from `md` up; on a phone a row to swipe,
@@ -45,6 +45,7 @@ const cards = computed(() => props.posts.map(post => ({
   image: post.mainImagePath,
   title: extractTranslated(post, 'title', locale.value) ?? '',
   subtitle: extractTranslated(post, 'subtitle', locale.value),
+  level: post.level,
   publishedAt: post.publishedAt,
   season: post.publishedAt
     ? t(`seasons.${SEASON_BY_MONTH[new Date(post.publishedAt).getUTCMonth()]}`)
@@ -74,14 +75,11 @@ const cards = computed(() => props.posts.map(post => ({
     <li
       v-for="(card, index) in cards"
       :key="card.id"
-      class="
-        flex flex-col overflow-hidden rounded-3xl border border-default
-        bg-default
-      "
-      :class="swiped && `
+      class="flex flex-col overflow-hidden rounded-3xl border border-default"
+      :class="[BAND_CARD, swiped && `
         w-[min(300px,80vw)] shrink-0 snap-start
         md:w-auto
-      `"
+      `]"
       :data-phone-hidden="phoneHidden(phoneLimit, index)"
     >
       <ImgWithFallback
@@ -123,6 +121,15 @@ const cards = computed(() => props.posts.map(post => ({
           class="text-[15px]/relaxed text-muted"
         >
           {{ card.subtitle }}
+        </p>
+        <p v-if="card.level">
+          <BlogLevel
+            :level="card.level"
+            class="
+              inline-block rounded-full border border-current px-2.5 py-0.5
+              text-[12.5px] font-semibold
+            "
+          />
         </p>
         <NuxtLink
           :to="card.url"
