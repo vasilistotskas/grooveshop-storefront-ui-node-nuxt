@@ -104,6 +104,19 @@ function documentOf(type: string, kind: 'page' | 'group'): BuilderDocument {
 export const sectionPath = (type: string) => `/section-${type.replaceAll('_', '-')}`
 export const CHROME_PATH = '/chrome'
 
+/** The ways a section fails while the server draws it. */
+export const FAILURES = ['setup', 'await', 'render'] as const
+/** A page of three sections, whose middle one fails that way on a server that preloads `faultySection.mjs`. */
+export const failurePath = (failure: string) => `/failing-${failure}`
+const failureDocument = (failure: string): BuilderDocument => ({
+  sections: {
+    before: { type: 'rich_text@1', settings: { content: '<p>Πριν</p>' } },
+    failing: { type: `hero_banner@${blocks.get('hero_banner')!.version}`, settings: { heading: failure } },
+    after: { type: 'rich_text@1', settings: { content: '<p>Μετά</p>' } },
+  },
+  order: ['before', 'failing', 'after'],
+})
+
 const ids = (n: number) => Array.from({ length: n }, (_, index) => index + 1)
 const page = <T>(results: T[]) => ({ count: results.length, links: { next: null, previous: null }, totalPages: 1, pageSize: 100, pageTotalResults: results.length, page: 1, results })
 
@@ -222,8 +235,9 @@ function answerAs(req: IncomingMessage, res: ServerResponse, url: URL): void {
   const slug = path.match(/^\/builder\/published\/(.+)$/)?.[1]
   if (slug) {
     const type = [...blocks.keys()].find(type => sectionPath(type) === `/${slug}`)
-    if (!type && `/${slug}` !== CHROME_PATH) return sendJson(res, { detail: 'Not found.', code: 'page_not_published' }, 404)
-    const document = type ? documentOf(type, 'page') : { sections: {}, order: [] }
+    const failure = slug.match(/^failing-(\w+)$/)?.[1]
+    if (!type && !failure && `/${slug}` !== CHROME_PATH) return sendJson(res, { detail: 'Not found.', code: 'page_not_published' }, 404)
+    const document = type ? documentOf(type, 'page') : failure ? failureDocument(failure) : { sections: {}, order: [] }
     return sendJson(res, { ...RELEASE, groups: {}, page: { key: `page:${slug}`, version: 1, settings: {}, ...document } })
   }
 

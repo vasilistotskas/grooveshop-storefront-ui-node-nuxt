@@ -256,6 +256,15 @@ footer, light and dark, desktop and phone.
   contrast rules' (`shared/builder/documentRoots.ts`); the check draws each
   design's defaults.
 
+## The failing-section check
+
+`test/browser/failingSection.spec.ts` makes a section throw, on the server in
+setup, after an await and while it draws, and in the browser as it hydrates:
+the rest of the page stays, and what the server drew without it reaches no
+cache. The server loads the faulty section in place of the build's
+(`startStorefront({ preload })`, `faultySection.mjs`), so the app holds no code
+for the test.
+
 ## Source rules
 
 `test/unit/source-rules/` holds invariants that are properties of the source

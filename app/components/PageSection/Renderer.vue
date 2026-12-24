@@ -27,6 +27,26 @@ const canvasMark = { [BUILDER_CANVAS_NODE_ATTRIBUTE]: props.section.id }
 // A section's static parts (at any depth) mark themselves inside it (`useBuilderMark`).
 if (onCanvas) provideBuilderMark()
 
+/**
+ * A section that fails takes only itself away: the page, and whatever a
+ * shopper came to do on it, stays. In the browser the boundary hands the
+ * error to `vue:error`, which is reported already
+ * (`plugins/error-reporting.client.ts`). A page the server drew without a
+ * section reaches no cache, as one whose sections could not be read.
+ */
+const event = useRequestEvent()
+function onSectionFailed(error: unknown) {
+  if (!event) return
+  log.error({
+    tag: 'builder',
+    message: 'section failed, the page is drawn without it',
+    section: props.section.id,
+    type: props.section.componentType,
+    error,
+  })
+  markDegradedRender(event)
+}
+
 // section.props is already validated and unknown keys STRIPPED by the
 // builder page route (`server/api/builder/pages/[pageKey].get.ts`, through
 // `parseDocument` and `sectionProps`), the single producer of section data,
@@ -44,19 +64,25 @@ if (onCanvas) provideBuilderMark()
        a comment node instead, which is what the pre-builder pages did.
        The wrapper carried no classes and nothing styles it. The canvas
        wrapper below is `display: contents` and exists only there. -->
-  <div
-    v-if="component && onCanvas"
-    v-bind="canvasMark"
-    class="contents"
+  <NuxtErrorBoundary
+    v-if="component"
+    @error="onSectionFailed"
   >
-    <component
-      :is="component"
-      v-bind="section.props"
+    <div
+      v-if="onCanvas"
+      v-bind="canvasMark"
+      class="contents"
+    >
+      <PageSectionBody
+        :component="component"
+        :section="section"
+      />
+    </div>
+    <PageSectionBody
+      v-else
+      :component="component"
+      :section="section"
     />
-  </div>
-  <component
-    :is="component"
-    v-else-if="component"
-    v-bind="section.props"
-  />
+    <template #error />
+  </NuxtErrorBoundary>
 </template>

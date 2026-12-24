@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { createServer } from 'node:net'
 import type { AddressInfo } from 'node:net'
 import { createInterface } from 'node:readline'
+import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import type { Browser } from 'playwright-core'
 import { startFakeDjango } from '../helpers/e2e'
@@ -19,6 +20,7 @@ import type { Design } from './store'
  * gives every page a context of its own, so no two share a cache.
  */
 const SERVER = '.output/server/index.mjs'
+const MANIFEST = '.output/server/chunks/virtual/precomputed.mjs'
 
 /** How long the server may take to answer: it boots in about a second. */
 const BOOT_TIMEOUT_MS = 30_000
@@ -30,14 +32,15 @@ export interface Storefront {
   stop: () => Promise<void>
 }
 
-export async function startStorefront(): Promise<Storefront> {
+/** `preload` is a module the server loads before it starts, to change what it runs without changing the build. */
+export async function startStorefront({ preload }: { preload?: URL } = {}): Promise<Storefront> {
   if (!existsSync(SERVER)) throw new Error(`No production build at ${SERVER}: run \`pnpm build\` first`)
 
   const django = await startFakeDjango(browserStoreUpstream)
   const djangoUrl = `http://127.0.0.1:${django.port}`
   const pictures = `http://assets.localhost:${django.port}`
   const port = await freePort()
-  const server = spawn(process.execPath, [SERVER], {
+  const server = spawn(process.execPath, [...(preload ? ['--import', preload.href] : []), SERVER], {
     // Nothing of this process's own environment but what Node needs.
     env: {
       PATH: process.env.PATH,
@@ -95,6 +98,19 @@ export async function startStorefront(): Promise<Storefront> {
     url: (design, path) => `http://${hostOf(design)}:${port}${path}`,
     stop,
   }
+}
+
+/** The modules that have a script of their own in this build and its file, by the module's path (the server's own manifest). */
+const manifest = existsSync(MANIFEST)
+  ? (await import(pathToFileURL(MANIFEST).href) as { default: { modules: Record<string, { file: string }> } }).default.modules
+  : {}
+const chunkUrl = (file: string) => `/_nuxt/${file}`
+
+/** The address of the script of the module at `path` under `app/`. */
+export function chunkOf(path: string): string {
+  const chunk = manifest[path]
+  if (!chunk) throw new Error(`The build has no script of ${path}`)
+  return chunkUrl(chunk.file)
 }
 
 const answers = (port: number) => fetch(`http://127.0.0.1:${port}/robots.txt`).then(() => true, () => false)
