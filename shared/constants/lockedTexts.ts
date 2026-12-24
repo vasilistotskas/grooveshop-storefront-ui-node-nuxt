@@ -59,6 +59,14 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Cookie consent texts',
   },
   {
+    // The reminder of the legal guarantee and the EU notice it opens
+    // (Directive 2011/83 art. 6(1)(l) and 22a; Regulation (EU) 2025/1960,
+    // whose notice no one may edit): its line, its title and its text.
+    namespace: component('LegalGuarantee/[^/]+'),
+    key: ANY_KEY,
+    reason: 'Legal guarantee notice (EU law)',
+  },
+  {
     // Titles of the four legal pages (terms, privacy, cookies, returns),
     // as the breadcrumb and the footer name them. The pages' own heading is
     // the store's ContentPage and is edited there.

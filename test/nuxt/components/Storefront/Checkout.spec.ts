@@ -604,6 +604,16 @@ describe('Place order (webside)', () => {
     expect(notice.element.compareDocumentPosition(cta(wrapper).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('reminds of the legal guarantee above the order button, on the payment step only', async () => {
+    setTenantFeatures({ cart: true })
+    const wrapper = await mountOnStep(2)
+
+    const reminder = wrapper.get('[data-sidebar] [data-testid="legal-guarantee-reminder"]')
+    expect(reminder.element.compareDocumentPosition(cta(wrapper).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const earlier = await mountOnStep(1)
+    expect(earlier.find('[data-testid="legal-guarantee-reminder"]').exists()).toBe(false)
+  })
+
   it('offers the newsletter box above the terms notice on the payment step, unticked, while the store can honour it', async () => {
     const wrapper = await mountOnStep(2)
 
