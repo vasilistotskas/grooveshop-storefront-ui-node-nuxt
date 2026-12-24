@@ -1,3 +1,25 @@
+## [3.406.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.406.0...v3.406.1) (2026-12-24)
+
+### Bug Fixes
+
+* **cache:** keep an error page's status while a render falls back to defaults ([#821](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/821)) ([45c8778](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/45c8778067a0d2eecc78dcded8c3c2bed8baea6d))
+
+# [3.406.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.405.4...v3.406.0) (2026-12-24)
+
+### Bug Fixes
+
+* **auth:** keep session tokens on the server and fix the account security page ([#804](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/804)) ([26109d3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/26109d35af1139ca330d424e2593f8d360ac3b53))
+
+### Features
+
+* **legal:** show the EU notice of the legal guarantee before an order ([#818](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/818)) ([2736434](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/2736434d298c4eb0bf14dfe6f19a3ec2e640d4a4))
+
+## [3.405.4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.405.3...v3.405.4) (2026-12-24)
+
+### Bug Fixes
+
+* **reviews:** say whether and how reviews come from people who bought the product ([#820](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/820)) ([b637419](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/b6374196fd9df5a893690c88091bcf6dd5647109))
+
 ## [3.405.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.405.2...v3.405.3) (2026-12-24)
 
 ### Bug Fixes

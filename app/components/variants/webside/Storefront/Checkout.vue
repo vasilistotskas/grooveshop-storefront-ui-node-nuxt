@@ -424,6 +424,7 @@ useSeoMeta({
                 name="newsletter"
                 :consent="newsletter.consent.value"
               />
+              <LegalGuaranteeReminder v-if="showSidebarCta && currentStep === 2" />
               <WebsideCheckoutTermsNotice
                 v-if="showSidebarCta && currentStep === 2"
                 :changed="legalTextsChanged"

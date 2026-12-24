@@ -183,6 +183,15 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
   // Where the table's box is narrow, its two state columns are hidden (the
   // classes are the contract: happy-dom lays out nothing) and each state is
   // said under the address, so the row's menu stays on screen.
+  // Webside draws these as tables: an empty header cell names nothing.
+  it.runIf(tree === 'webside')('names every column', async () => {
+    const wrapper = await mountEmails()
+
+    const headers = wrapper.findAll('th').map(header => header.text())
+    expect(headers.length).toBeGreaterThanOrEqual(3)
+    expect(headers.filter(header => header === '')).toEqual([])
+  })
+
   it.runIf(tree === 'webside')('says each address\'s state under it for where the state columns are hidden', async () => {
     const { t } = useNuxtApp().$i18n
     const wrapper = await mountEmails()

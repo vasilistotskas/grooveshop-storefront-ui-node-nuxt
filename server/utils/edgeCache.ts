@@ -57,14 +57,20 @@ export function edgeCacheHeaders(schemaName: string): Record<string, string> {
 }
 
 /**
- * Whether the render marked itself as a fallback (`event.context.degradedRender`,
- * `shared/constants/degradedRender.ts`) and its page-cache veto status is
- * still the response's: the real status is then put back and the response
- * is private. A page that went on to set a status of its own keeps it.
+ * Keep a fallback render (`event.context.degradedRender`,
+ * `shared/constants/degradedRender.ts`) out of Nitro's page cache: a
+ * successful one the cache runs (Nitro gives its event `context.cache`)
+ * answers `DEGRADED_RENDER_STATUS`, with its own status in
+ * `DEGRADED_STATUS_HEADER`. Called on the render's finished answer
+ * (`render:response`): an error page's status is final only then, and it is
+ * never replaced.
  */
-export function degradedRenderStatus(event: H3Event): number | undefined {
-  const degraded = event.context.degradedRender
-  return degraded && getResponseStatus(event) === DEGRADED_RENDER_STATUS ? degraded.status : undefined
+export function vetoDegradedRender(event: H3Event, response: { statusCode?: number, headers?: Record<string, string> }): void {
+  if (!event.context.degradedRender || !event.context.cache) return
+  const status = response.statusCode ?? getResponseStatus(event)
+  if (status >= 400) return
+  response.headers = { ...response.headers, [DEGRADED_STATUS_HEADER]: String(status) }
+  response.statusCode = DEGRADED_RENDER_STATUS
 }
 
 /**

@@ -1,20 +1,16 @@
 /** The part of h3's event a render marks itself degraded on. */
 export interface DegradableEvent {
-  context: { degradedRender?: { status: number } }
-  node: { res: { statusCode: number } }
+  context: { degradedRender?: boolean }
 }
 
 /**
  * Mark the render in progress as a fallback that must reach no cache:
- * remember the status it would answer with, and answer with
- * `DEGRADED_RENDER_STATUS` while it is inside Nitro's page cache, which
- * stores nothing below that bar. `server/plugins/edge-cache.ts` puts the
- * remembered status back as the response ends
- * (`shared/constants/degradedRender.ts`). Several reads can fail in one
- * render, and they fail together when Django is down: only the first holds the
- * real status, so a later mark must not store the veto status in its place.
+ * Nitro's page cache, the edge and the browser. It only records the fact:
+ * the status is left alone while the page renders, since Nuxt reads it
+ * back to choose an error page's status. `server/plugins/edge-cache.ts`
+ * acts on the mark once the status is final
+ * (`shared/constants/degradedRender.ts`).
  */
 export function markDegradedRender(event: DegradableEvent): void {
-  event.context.degradedRender ??= { status: event.node.res.statusCode }
-  event.node.res.statusCode = DEGRADED_RENDER_STATUS
+  event.context.degradedRender = true
 }

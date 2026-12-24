@@ -131,6 +131,15 @@ describe.each(trees(SessionsManage, WebsideSessionsManage))('$tree Account/Sessi
   // Where the table's box is narrow only the device and its menu are columns
   // (the classes are the contract: happy-dom lays out nothing), and the rest
   // of the row is said under the device.
+  // Webside draws these as tables: an empty header cell names nothing.
+  it.runIf(tree === 'webside')('names every column', async () => {
+    const wrapper = await mountSessions()
+
+    const headers = wrapper.findAll('th').map(header => header.text())
+    expect(headers.length).toBeGreaterThanOrEqual(3)
+    expect(headers.filter(header => header === '')).toEqual([])
+  })
+
   it.runIf(tree === 'webside')('says the rest of each session under its device for where the other columns are hidden', async () => {
     const wrapper = await mountSessions()
 
@@ -141,7 +150,7 @@ describe.each(trees(SessionsManage, WebsideSessionsManage))('$tree Account/Sessi
       '203.0.113.7Συνδέθηκε τώρα',
     ])
     expect(wrapper.findAll('thead th').filter(th => !th.classes().includes('@max-2xl:hidden')).map(th => th.text()))
-      .toEqual([messages.device, ''])
+      .toEqual([messages.device, useNuxtApp().$i18n.t('actions')])
     expect(wrapper.findAll('tbody button[aria-haspopup="menu"]').map(menu => menu.attributes('aria-label'))).toEqual([
       'Ενέργειες για τη συνεδρία Chrome σε Windows',
       'Ενέργειες για τη συνεδρία Safari σε iOS',

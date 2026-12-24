@@ -25,6 +25,9 @@ mockNuxtImport('navigateTo', () => navigateToMock)
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 mockNuxtImport('useClipboard', () => () => ({ copy }))
 
+/** The proxy's answer as `$api` throws it. */
+const refusal = (statusCode: number) => createError({ statusCode })
+
 const CODES = ['12345678', '23456789', '34567890']
 const recovery = (unused: string[], total = 10) => ({
   status: 200,
@@ -149,11 +152,31 @@ describe.each(trees(RecoveryCodes, WebsideRecoveryCodes))('$tree Account/2Fa/Rec
   })
 
   it('sends a shopper without two-factor set up back to where it is set up', async () => {
-    getRecoveryCodes.mockRejectedValue(new Error('Not Found'))
+    getRecoveryCodes.mockRejectedValue(refusal(404))
 
     await mountCodes()
 
-    expect(toastAdd).toHaveBeenCalledWith({ title: useNuxtApp().$i18n.t('auth.mfa.required'), color: 'error' })
-    expect(navigateToMock).toHaveBeenCalledWith(useLocalePath()('account-security'))
+    expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: useNuxtApp().$i18n.t('auth.mfa.required'), color: 'error' })
+    expect(navigateToMock).toHaveBeenCalledExactlyOnceWith(useLocalePath()('account-security'))
+  })
+
+  // The auth plugin is already sending the shopper to confirm it is them
+  // (401) or signing them out (410): a second destination would win over it.
+  it.each([401, 410])('leaves a %i to the auth plugin', async (status) => {
+    getRecoveryCodes.mockRejectedValue(refusal(status))
+
+    await mountCodes()
+
+    expect(toastAdd).not.toHaveBeenCalled()
+    expect(navigateToMock).not.toHaveBeenCalled()
+  })
+
+  it('says another failure is one, never that two-step verification is missing', async () => {
+    getRecoveryCodes.mockRejectedValue(refusal(500))
+
+    await mountCodes()
+
+    expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: useNuxtApp().$i18n.t('unknown.error'), color: 'error' })
+    expect(navigateToMock).toHaveBeenCalledExactlyOnceWith(useLocalePath()('account-security'))
   })
 })
