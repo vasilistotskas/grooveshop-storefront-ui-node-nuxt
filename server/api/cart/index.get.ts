@@ -45,6 +45,9 @@ export default defineEventHandler(async (event) => {
       return null
     }
 
+    // Here, not first: a visitor with no cart is answered `null` above,
+    // which asks Django nothing.
+    requireStoreFeature(event, 'cart')
     const headers = await cartSession.getCartHeaders()
 
     const response = await useBackendFetch(event)(`${config.apiBaseUrl}/cart`, {

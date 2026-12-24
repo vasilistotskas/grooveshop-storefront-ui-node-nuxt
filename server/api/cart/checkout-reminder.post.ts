@@ -16,6 +16,7 @@ import { defineEventHandler, readValidatedBody, setResponseStatus, useRuntimeCon
 const zCheckoutReminderFormBody = zRequestCheckoutReminderBody.omit({ consentText: true })
 
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'cart')
   const config = useRuntimeConfig()
   try {
     const body = await readValidatedBody(event, zCheckoutReminderFormBody)

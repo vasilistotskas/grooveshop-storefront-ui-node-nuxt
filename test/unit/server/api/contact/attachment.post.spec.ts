@@ -12,10 +12,11 @@
  *    PUBLIC schema.
  * 3. Django's reply reaches the browser verbatim.
  */
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/contact/attachment.post'
 import { DEFAULT_LOCALE } from '~~/i18n/locales'
-import { backend, callHandler, callRoute, createTestEvent, jsonResponse, setRuntimeConfig } from '~~/test/helpers/nitro'
+import { backend, callHandler, callRoute, createTestEvent, jsonResponse, setRuntimeConfig, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 const route = '/api/contact/attachment'
 
@@ -28,6 +29,10 @@ function upload(bytes: number, context: Record<string, unknown> = { locale: 'en'
     context,
   })
 }
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('POST /api/contact/attachment', () => {
   it('streams the upload to the store backend without reading it first', async () => {

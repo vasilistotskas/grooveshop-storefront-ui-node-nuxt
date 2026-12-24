@@ -11,6 +11,7 @@ const zPickupPointCheckUnavailable = zErrorResponse.extend({
 })
 
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'cart')
   const config = useRuntimeConfig()
   // Django's OrderViewSet.create has permission_classes=[] (public) so
   // guest checkout is allowed server-side. We don't gate the request

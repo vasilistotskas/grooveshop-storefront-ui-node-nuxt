@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/orders/index.post'
 import { makeOrder } from '~~/test/fixtures/order'
-import { backend, callRoute, jsonResponse } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * POST /api/orders: the checkout's order creation. Beyond the proxy it
@@ -46,6 +47,10 @@ function placeOrder(options: { body?: Record<string, unknown>, headers?: Record<
     remoteAddress: options.remoteAddress,
   })
 }
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('POST /api/orders', () => {
   it('creates the order for the session cart with the shopper\'s identity, not the pod\'s', async () => {

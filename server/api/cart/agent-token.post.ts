@@ -9,6 +9,7 @@ import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
  * and its lifetime leave here.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'cart')
   const config = useRuntimeConfig()
   await requireUserSession(event)
   const accessToken = await requireAllAuthAccessToken(event)

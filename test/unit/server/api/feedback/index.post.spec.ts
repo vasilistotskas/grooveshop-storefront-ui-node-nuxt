@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/feedback/index.post'
 import { zCreateFeedbackResponse } from '~~/shared/openapi/zod.gen'
-import { backend, callRoute, jsonResponse } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 const route = '/api/feedback'
 
@@ -26,6 +27,10 @@ const post = (body: unknown) => callRoute(handler, {
   method: 'POST',
   body,
   headers: { 'x-forwarded-host': 'evil.example' },
+})
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
 })
 
 describe('POST /api/feedback', () => {

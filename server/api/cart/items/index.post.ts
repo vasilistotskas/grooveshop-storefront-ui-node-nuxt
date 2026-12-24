@@ -1,6 +1,7 @@
 import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'cart')
   const config = useRuntimeConfig()
   const cartSession = useCartSession(event)
   const wideLog = event.context.log

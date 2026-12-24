@@ -588,6 +588,19 @@ describe.each([
       expect(purchaseCounts()).toEqual([1, 1, 1, 1, 1, 1])
     })
 
+    it('takes an order already paid and partly refunded on arrival as verified, and reports it once', async () => {
+      route.query = { session_id: 'cs_test_1' }
+      serveOrders(order({ paymentStatus: 'PARTIALLY_REFUNDED', paymentMethod: 'stripe', metaEventIds: { purchase: 'event-1' } }))
+      const wrapper = await mount()
+
+      await vi.advanceTimersByTimeAsync(PAYMENT_WAIT)
+      await flushPromises()
+
+      expect(refreshes()).toBe(0)
+      expect(wrapper.text()).toContain(messages.payment.completed.title)
+      expect(purchaseCounts()).toEqual([1, 1, 1, 1, 1, 1])
+    })
+
     // The other way an order reads partly refunded: a charge that did not
     // match, booked for review and never marked paid.
     it('reports no purchase for a partly refunded charge that was never marked paid', async () => {

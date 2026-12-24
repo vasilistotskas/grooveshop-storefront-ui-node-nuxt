@@ -5,6 +5,7 @@ import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
 // (PENDING with an email, or ACTIVE), records the language, and re-arms
 // an UNSUBSCRIBED or BOUNCED row that a fresh row would collide with.
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'newsletter')
   const config = useRuntimeConfig()
   const accessToken = await requireAllAuthAccessToken(event)
   try {

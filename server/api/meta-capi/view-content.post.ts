@@ -6,6 +6,7 @@ import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/se
  * reported (`browseEventHeaders`); the answer is then empty.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'catalogue')
   const config = useRuntimeConfig()
 
   try {

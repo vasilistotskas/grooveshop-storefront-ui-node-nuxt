@@ -5,6 +5,7 @@ import { defineEventHandler, getValidatedQuery, useRuntimeConfig } from 'nuxt/se
  * in one request. Per user and per tier, so never cached.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'loyalty')
   const config = useRuntimeConfig()
   const accessToken = await requireAllAuthAccessToken(event)
   try {

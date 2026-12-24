@@ -16,6 +16,7 @@ import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/se
  * loyalty or gift-card refusal) come back with their 4xx.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'cart')
   const config = useRuntimeConfig()
   const cartSession = useCartSession(event)
 

@@ -43,6 +43,7 @@ const NEWSLETTER_UNAVAILABLE = {
 } as const
 
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'newsletter')
   const config = useRuntimeConfig()
   const backendFetch = useBackendFetch(event)
   const url = `${config.apiBaseUrl}/user/subscription/newsletter`

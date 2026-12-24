@@ -8,6 +8,7 @@ import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/se
  * throttle's 429) passes through `handleError` with Django's status and body.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'blog')
   const config = useRuntimeConfig()
 
   const params = await parseRouterParams(

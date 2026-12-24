@@ -9,6 +9,7 @@ import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
  * neither a cart nor an account has nothing to empty.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'cart')
   const config = useRuntimeConfig()
   const cartSession = useCartSession(event)
 

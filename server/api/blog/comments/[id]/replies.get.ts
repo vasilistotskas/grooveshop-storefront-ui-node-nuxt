@@ -1,6 +1,7 @@
 import { defineEventHandler, getValidatedQuery, useRuntimeConfig } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'blogComments')
   const config = useRuntimeConfig()
   try {
     const params = await parseRouterParams(

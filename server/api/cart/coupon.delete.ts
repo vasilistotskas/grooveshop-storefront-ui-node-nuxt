@@ -4,6 +4,7 @@ import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
  * Detach the applied coupon code from the cart.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'cart', 'promotions')
   const config = useRuntimeConfig()
   const accessToken = await getAllAuthAccessToken(event)
   const cartSession = useCartSession(event)

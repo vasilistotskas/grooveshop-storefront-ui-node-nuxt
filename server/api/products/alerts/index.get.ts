@@ -5,6 +5,7 @@ import { defineEventHandler, getValidatedQuery, useRuntimeConfig } from 'nuxt/se
  * auth — guests cannot list alerts (the backend returns an empty set).
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'productAlerts')
   const config = useRuntimeConfig()
   const accessToken = await requireAllAuthAccessToken(event)
   try {

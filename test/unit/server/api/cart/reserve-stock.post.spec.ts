@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/cart/reserve-stock.post'
-import { backend, callRoute, jsonResponse, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, testSession, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * POST /api/cart/reserve-stock: holds the cart's stock while the shopper
@@ -13,6 +14,10 @@ const route = '/api/cart/reserve-stock'
 const CART_UUID = '6f1c1d8e-2a4b-4c3d-9e8f-0a1b2c3d4e5f'
 
 const reserve = () => callRoute(handler, { route, method: 'POST', headers: { cookie: `cart-id=${CART_UUID}` } })
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('POST /api/cart/reserve-stock', () => {
   it('reserves the session cart\'s stock as the signed-in shopper', async () => {

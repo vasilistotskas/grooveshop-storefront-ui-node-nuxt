@@ -6,6 +6,7 @@ import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
  * Django's 404 `referral_off`.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'loyalty')
   const config = useRuntimeConfig()
   const accessToken = await requireAllAuthAccessToken(event)
 

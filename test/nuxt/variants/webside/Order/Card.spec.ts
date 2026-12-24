@@ -17,6 +17,6 @@ describe('webside order card', () => {
     const order = makeOrderListItem({ paymentStatus, paymentMethod, isPaid: paymentStatus === 'COMPLETED', canBeCanceled: false })
     const wrapper = await mountSuspended(WebsideOrderCard, { props: { order }, route: false })
 
-    expect(wrapper.findAllComponents({ name: 'UBadge' }).some(badge => badge.props('label') === PAID)).toBe(paid)
+    expect(wrapper.text().includes(PAID)).toBe(paid)
   })
 })
