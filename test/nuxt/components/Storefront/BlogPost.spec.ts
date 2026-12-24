@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { computed, ref } from 'vue'
+import { computed, ref, toValue } from 'vue'
 import { mountSuspended, mockComponent, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { injectHead } from '#imports'
 import BlogPost from '~/components/Storefront/BlogPost.vue'
 import WebsideBlogPost from '~/components/variants/webside/Storefront/BlogPost.vue'
 import FyteiaBlogPost from '~/components/variants/ekfyseosfyteias/Storefront/BlogPost.vue'
+import type { BlogPostDetail } from '~~/shared/openapi/types.gen'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
 import { setTenant, setTenantFeatures, setTenantPreferences } from '~~/test/helpers/tenant'
 import { createViewportMock } from '~~/test/helpers/intersection'
@@ -19,6 +20,9 @@ import aidSource from '~/components/Blog/ReadingAids.vue?raw'
 // draw, not for the first transform of the module.
 import '~/components/Blog/Listen.vue'
 import '~/components/Blog/ReadingAids.vue'
+import BlogLevel from '~/components/Blog/Level.vue'
+import BlogSeriesNext from '~/components/Blog/SeriesNext.vue'
+import BlogSeriesPlace from '~/components/Blog/SeriesPlace.vue'
 import postLikeSource from '~/components/Button/Blog/Post/Like.vue?raw'
 import websidePostLikeSource from '~/components/variants/webside/Button/Blog/Post/Like.vue?raw'
 
@@ -94,6 +98,8 @@ const POST = {
   updatedAt: FIXTURE_TIMESTAMP,
   videos: [],
   embeddedVideos: [],
+  level: null,
+  series: null,
 }
 
 describe.each([
@@ -982,5 +988,135 @@ describe.each([
   it('opens the first FAQ accordion in the second half of a split article when the first half has none', async () => {
     const body = `<h2>Α</h2><p>Κείμενο</p><h2>Συχνές ερωτήσεις</h2>${faq('Πρώτη;', 'Απάντηση 1.')}${faq('Δεύτερη;', 'Απάντηση 2.')}`
     expect(await render(body, { blogFaqFirstOpen: true, withMiddle: true })).toEqual([true, false])
+  })
+})
+
+/**
+ * A post of a series, in every design: which part it is and of what, with
+ * links to the parts around it, above the text; a card to the next part after
+ * it; and the level in the header.
+ */
+describe.each([
+  ['default', BlogPost],
+  ['webside', WebsideBlogPost],
+  ['ekfyseosfyteias', FyteiaBlogPost],
+])('BlogPost series and level (%s tree)', (_tree, Component) => {
+  const part = (id: number) => ({ id, slug: `part-${id}`, translations: { el: { title: `Μέρος με id ${id}` } } })
+  const SERIES = {
+    id: 4,
+    translations: { el: { name: 'Φόρτιση με απλά λόγια' } },
+    position: 2,
+    total: 5,
+    previous: part(6),
+    next: part(8),
+  }
+
+  const mountPost = async (fields: Partial<BlogPostDetail>) => {
+    api.routes({
+      '/api/blog/posts/7': { ...POST, ...fields },
+      '/api/blog/categories/2': POST.category,
+      '/api/*': { count: 0, next: null, previous: null, results: [] },
+    })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
+    await flushPromises()
+    return wrapper
+  }
+
+  /** The Article node as the page gives it to the schema module. */
+  const article = (): Record<string, any> => toValue(schemaNodes.find(node => 'headline' in (toValue(node) ?? {}))!)
+
+  beforeEach(() => {
+    clearNuxtData()
+    clearCursorState()
+    schemaNodes.length = 0
+    setTenant({ blogEnabled: true })
+    setTenantFeatures({ blog: true, blogComments: true })
+  })
+
+  it('says which part it is, links the parts around it and leads to the next one after the text', async () => {
+    const wrapper = await mountPost({ series: SERIES })
+
+    const place = wrapper.get('nav[aria-label="Σειρά άρθρων: Φόρτιση με απλά λόγια"]')
+    expect(place.get('p').text()).toBe('Μέρος 2 από 5 · Φόρτιση με απλά λόγια')
+    expect(place.findAll('a').map(link => [link.text(), link.attributes('href')])).toEqual([
+      ['Προηγούμενο μέρος: Μέρος με id 6', '/blog/post/6/part-6'],
+      ['Επόμενο μέρος: Μέρος με id 8', '/blog/post/8/part-8'],
+    ])
+
+    const next = wrapper.get('nav[aria-label="Συνέχεια της σειράς: Φόρτιση με απλά λόγια"]')
+    expect(next.findAll('a').map(link => [link.text().replace(/\s+/g, ' '), link.attributes('href')])).toEqual([
+      ['Επόμενο · Μέρος 3 από 5 Μέρος με id 8', '/blog/post/8/part-8'],
+    ])
+
+    // Above the text and right after it, outside what is read aloud and measured.
+    const text = wrapper.findAll('div[aria-hidden="true"]').find(mark => mark.element.childNodes.length === 0)!.element
+    const FOLLOWING = Node.DOCUMENT_POSITION_FOLLOWING
+    expect(place.element.compareDocumentPosition(text) & FOLLOWING).toBe(FOLLOWING)
+    expect(text.compareDocumentPosition(next.element) & FOLLOWING).toBe(FOLLOWING)
+    expect(text.parentElement!.contains(next.element)).toBe(false)
+    wrapper.unmount()
+  })
+
+  // The class is the contract (happy-dom lays nothing out): without it a word
+  // wider than a phone made the whole page scroll sideways.
+  it('breaks a title\'s word that is wider than the screen', async () => {
+    const wrapper = await mountPost({})
+
+    expect(wrapper.get('h1').classes()).toContain('wrap-anywhere')
+    wrapper.unmount()
+  })
+
+  it('has no way back on the first part and no card on the last', async () => {
+    const first = await mountPost({ series: { ...SERIES, position: 1, previous: null } })
+    expect(first.getComponent(BlogSeriesPlace).findAll('a').map(link => link.attributes('href'))).toEqual(['/blog/post/8/part-8'])
+    first.unmount()
+
+    clearNuxtData()
+    const last = await mountPost({ series: { ...SERIES, position: 5, next: null } })
+    expect(last.getComponent(BlogSeriesPlace).findAll('a').map(link => link.attributes('href'))).toEqual(['/blog/post/6/part-6'])
+    expect(last.findComponent(BlogSeriesNext).exists()).toBe(false)
+    last.unmount()
+  })
+
+  it.each([
+    ['outside a series', null],
+    ['of a series with one part to read', { ...SERIES, position: 1, total: 1, previous: null, next: null }],
+  ])('says nothing for a post %s', async (_case, series) => {
+    const wrapper = await mountPost({ series })
+
+    expect(wrapper.findComponent(BlogSeriesPlace).exists()).toBe(false)
+    expect(wrapper.findComponent(BlogSeriesNext).exists()).toBe(false)
+    expect(article().isPartOf).toBeUndefined()
+    expect(article().position).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('tells search engines the series and the place the page shows', async () => {
+    const wrapper = await mountPost({ series: SERIES })
+
+    expect(article().isPartOf).toEqual({ '@type': 'CreativeWorkSeries', 'name': 'Φόρτιση με απλά λόγια' })
+    expect(article().position).toBe(2)
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['whose author has no name', { author: { ...POST.author, user: { ...POST.author.user, firstName: '', lastName: '' } } }],
+    ['not published yet', { isPublished: false, publishedAt: null }],
+  ])('shows the level of a post %s', async (_case, fields) => {
+    const wrapper = await mountPost({ level: 3, ...fields })
+
+    expect(wrapper.findAllComponents(BlogLevel).map(label => label.text())).toEqual(['Επίπεδο 3 · Προχωρημένο'])
+    wrapper.unmount()
+  })
+
+  it('shows the level in words, and nothing for a post without one', async () => {
+    const levelled = await mountPost({ level: 3 })
+    expect(levelled.findAllComponents(BlogLevel).map(label => label.text())).toEqual(['Επίπεδο 3 · Προχωρημένο'])
+    levelled.unmount()
+
+    clearNuxtData()
+    const plain = await mountPost({})
+    expect(plain.findComponent(BlogLevel).exists()).toBe(false)
+    plain.unmount()
   })
 })

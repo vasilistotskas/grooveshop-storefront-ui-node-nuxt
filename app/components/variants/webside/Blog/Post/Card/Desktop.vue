@@ -144,6 +144,12 @@ const likeClicked = (event: { blogPostId: number, liked: boolean, likesCount: nu
            and the row keeps that room on its content box for a post without
            counts too, so the loading block (`Skeleton.vue`) can reserve it. -->
       <div class="box-content flex min-h-13 justify-end gap-6 pt-5">
+        <!-- In the row of buttons, so a card with a level is no taller. -->
+        <BlogLevel
+          v-if="post.level"
+          :level="post.level"
+          class="me-auto text-sm font-medium"
+        />
         <WebsideButtonBlogPostLike
           :blog-post-id="post.id"
           :likes-count="localLikesCount"

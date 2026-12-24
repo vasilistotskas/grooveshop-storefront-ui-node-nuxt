@@ -15,6 +15,7 @@ const { hasData, todayHours, isOpen } = useBusinessHours()
       :color="isOpen ? 'success' : 'error'"
       variant="subtle"
       size="sm"
+      class="text-inherit"
     >
       {{ isOpen ? t('open_now') : t('closed_now') }}
     </UBadge>

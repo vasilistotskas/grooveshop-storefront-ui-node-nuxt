@@ -60,9 +60,8 @@ export function useProductSuggestions(props: {
   watch(fetches, (on) => {
     if (on) refresh()
   })
-  // The route's response type comes from the generated Zod schema, where an
-  // OpenAPI `NullEnum` is `unknown` (the TypeScript types have it as `never`);
-  // the contract type is what the cards and the tracker are written against.
+  // The route's response type comes from the generated Zod schema; the contract
+  // type is what the cards and the tracker are written against.
   const data = computed(() => served.value as ApiV1RecommendationsRetrieveResponse | null)
 
   // Feedback loop. The impression is reported once the strip is mounted
