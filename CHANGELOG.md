@@ -1,3 +1,9 @@
+## [3.408.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.408.0...v3.408.1) (2026-12-24)
+
+### Bug Fixes
+
+* **builder:** a section that fails takes only itself away ([#829](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/829)) ([3ed5854](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3ed5854839c6a50d6c3636ba7303a025ad17e3ea))
+
 # [3.408.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.407.2...v3.408.0) (2026-12-24)
 
 ### Features
