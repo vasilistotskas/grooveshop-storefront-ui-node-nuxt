@@ -8020,6 +8020,7 @@ export const zPublicSettings = z.object({
   values: zPublicValues,
   contactAttachmentsTypes: z.array(z.string()),
   withdrawalPeriodDays: z.int(),
+  withdrawalTakesGiftCards: z.boolean(),
 })
 
 export const zWhatsNewSummary = z.object({
