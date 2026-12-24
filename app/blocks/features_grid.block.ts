@@ -22,7 +22,7 @@ export default defineBlock({
     marker: z.enum(FEATURE_MARKERS).optional(),
     /** `row`: on a phone the cells run in a row to swipe, for a list that links to its full page. Left out, one under the other. */
     phoneLayout: z.enum(['row']).optional(),
-    /** `magazine`: large display headings, generous space and dashed rules. Left out, the look it always had. */
+    /** `magazine`: large display headings, generous space and rounded cards. Left out, the look it always had. */
     look: z.enum(['magazine']).optional(),
     prompt: z.object({
       title: builderField.requiredText(100),

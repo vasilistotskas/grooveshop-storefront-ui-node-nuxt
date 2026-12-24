@@ -8,8 +8,12 @@
  * itself takes the keyboard: a named, focusable region, as WCAG's
  * scrollable-region rule asks.
  *
+ * From `sm` up nothing scrolls, so it is no region and no tab stop there; the
+ * server, which does not know the width, draws it as one.
+ *
  * `relative`: an overflow clips only the absolute boxes whose containing block
- * it is, and a card's screen-reader text would widen the page otherwise.
+ * it is, and a card's screen-reader text would widen the page otherwise. It
+ * clips above and below too, so it leaves room for the line around a card.
  */
 defineProps<{
   row: boolean
@@ -18,21 +22,23 @@ defineProps<{
 }>()
 
 const { t } = useStoreI18n('components/PageSection/PhoneRow')
+
+const wide = useMediaQuery('(min-width: 40rem)')
 </script>
 
 <template>
   <div
     v-if="row"
-    role="region"
-    :aria-label="label || t('label')"
-    tabindex="0"
+    :role="wide ? undefined : 'region'"
+    :aria-label="wide ? undefined : label || t('label')"
+    :tabindex="wide ? undefined : 0"
     class="
       focus-visible:outline-2 focus-visible:-outline-offset-2
       focus-visible:outline-current
-      max-sm:relative max-sm:-mx-(--band-gutter,1rem) max-sm:snap-x
-      max-sm:snap-mandatory max-sm:scroll-px-(--band-gutter,1rem)
+      max-sm:relative max-sm:-mx-(--band-gutter,1rem) max-sm:-my-px
+      max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-(--band-gutter,1rem)
       max-sm:scrollbar-none max-sm:overflow-x-auto
-      max-sm:px-(--band-gutter,1rem)
+      max-sm:px-(--band-gutter,1rem) max-sm:py-px
     "
   >
     <slot />

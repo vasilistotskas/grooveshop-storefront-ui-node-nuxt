@@ -66,11 +66,11 @@ function propsHeading(props: unknown): string {
   return [trimmedText(heading), trimmedText(headingAccent)].filter(Boolean).join(' ')
 }
 
-const ownsHeading = (section: SectionLike): boolean => {
+const ownsHeading = (section: SectionLike, index: number): boolean => {
   if (section.componentType === 'hero_carousel') return heroCarouselHeading(section.props) !== ''
   if (!HEADING_SECTION_TYPES.has(section.componentType)) return false
-  // A hero laid out as a card is a band in the middle of a page: its heading is an h2 (`PageSection/HeroBannerLayout`).
-  if (section.componentType === 'hero_banner' && (section.props as { layout?: unknown } | undefined)?.layout === 'card') return false
+  // A hero laid out as a card is a band in the middle of a page unless it leads it: its heading is an h2 there (`PageSection/HeroBannerLayout`).
+  if (index > 0 && section.componentType === 'hero_banner' && (section.props as { layout?: unknown } | undefined)?.layout === 'card') return false
   return !HEADING_FROM_PROPS.has(section.componentType) || propsHeading(section.props) !== ''
 }
 

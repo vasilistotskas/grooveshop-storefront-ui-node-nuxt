@@ -1,6 +1,14 @@
-import { describe, it, expect } from 'vitest'
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { ref } from 'vue'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import FeaturesGrid from '~/components/PageSection/FeaturesGrid.vue'
+
+const screen = vi.hoisted(() => ({ wide: false }))
+mockNuxtImport('useMediaQuery', () => () => ref(screen.wide))
+
+beforeEach(() => {
+  screen.wide = false
+})
 
 const ITEMS = [
   { title: 'άρωμα βουνού', text: 'Σε μικρά μπουκάλια.', icon: 'i-lucide-truck' },
@@ -44,6 +52,20 @@ describe.each([['usual', undefined], ['magazine', 'magazine']] as const)('featur
     expect([row(swiped).attributes('aria-label'), row(swiped).attributes('tabindex')]).toEqual(['Γεύσεις', '0'])
     expect(row(swiped).classes()).toEqual(expect.arrayContaining(['max-sm:overflow-x-auto', 'max-sm:relative']))
     expect(row(stacked).exists()).toBe(false)
+  })
+
+  it('is no region and no tab stop on a screen where nothing scrolls', async () => {
+    screen.wide = true
+    const wrapper = await mountGrid({ look, phoneLayout: 'row' })
+
+    expect(row(wrapper).exists()).toBe(false)
+    expect(wrapper.find('[tabindex]').exists()).toBe(false)
+  })
+
+  it('sends the closing card where its button goes while that has no label', async () => {
+    const wrapper = await mountGrid({ look, prompt: { title: 'Παραγγελίες' }, promptButton: { to: '/contact' } })
+
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/contact'])
   })
 
   it('paints the band in the primary tint, where its lines take the strongest text', async () => {

@@ -75,7 +75,8 @@ const cards = computed(() => props.posts.map(post => ({
       v-for="(card, index) in cards"
       :key="card.id"
       class="
-        flex flex-col overflow-hidden rounded-3xl bg-default ring ring-default
+        flex flex-col overflow-hidden rounded-3xl border border-default
+        bg-default
       "
       :class="swiped && `
         w-[min(300px,80vw)] shrink-0 snap-start

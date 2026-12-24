@@ -41,10 +41,12 @@ describe('pageSections', () => {
     expect(sectionsProvideHeading(hero({ heading: '  ', subheading: 'Not the h1' }))).toBe(false)
   })
 
-  it('leaves the page its own h1 above a hero laid out as a card, whose heading is an h2', () => {
-    const hero = (layout?: string) => [{ componentType: 'hero_banner', props: { heading: 'Charge fast', layout } }]
+  it('leaves the page its own h1 over a hero laid out as a card, unless that leads the page', () => {
+    const hero = (layout?: string) => ({ componentType: 'hero_banner', props: { heading: 'Charge fast', layout } })
+    const layouts = [undefined, 'ring', 'type', 'card']
 
-    expect([undefined, 'ring', 'type', 'card'].map(layout => sectionsProvideHeading(hero(layout)))).toEqual([true, true, true, false])
+    expect(layouts.map(layout => sectionsProvideHeading([hero(layout)]))).toEqual([true, true, true, true])
+    expect(layouts.map(layout => sectionsProvideHeading([{ componentType: 'rich_text' }, hero(layout)]))).toEqual([true, true, true, false])
   })
 
   it('counts a showcase whose heading is only its accent line', () => {

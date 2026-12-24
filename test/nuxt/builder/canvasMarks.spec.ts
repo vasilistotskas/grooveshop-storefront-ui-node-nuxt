@@ -52,23 +52,36 @@ function nodeIds(props: unknown): string[] {
  */
 const fedByQueries = (block: BlockDefinition) => block.type === 'loyalty_hero' || Object.values(block.data).some(declaration => declaration.field === 'query')
 
+/** The looks and layouts a section's settings turn on, each drawn by a component of its own. */
+const LOOKS: readonly (readonly [string, { look?: string, layout?: string }])[] = [
+  ...['features_grid', 'media_text', 'story_timeline', 'image_gallery', 'cta_banner'].map(type => [type, { look: 'magazine' }] as const),
+  ...['ring', 'card', 'type'].map(layout => ['hero_banner', { layout }] as const),
+]
+
 const sections = [...builderEditorBlocks.values()].filter(block => block.kinds.includes('section') && !block.deprecated && !fedByQueries(block))
 
 describe('the canvas marks every node a section draws', () => {
   describe.each(DESIGNS)('%s', (design) => {
     const drawn = sections.filter(block => resolveSectionComponent(block.type, schemaOf(design)) !== undefined)
 
-    it.each(drawn.map(block => [block.type, block] as const))('%s', async (type, block) => {
+    const cases = [
+      ...drawn.map((block): (typeof LOOKS)[number] => [block.type, {}]),
+      ...LOOKS,
+    ]
+
+    it.each(cases)('%s %j', async (type, chosen) => {
       setTenant({ schemaName: schemaOf(design) })
-      const node = filledSection(block, 'sec', { blocks: builderEditorBlocks, presetText, settings: ({ type }) => FILL[type] ?? {} })
+      const node = filledSection(builderEditorBlocks.get(type)!, 'sec', { blocks: builderEditorBlocks, presetText, settings: definition => ({ ...FILL[definition.type], ...(definition.type === type && chosen) }) })
       const props = sectionProps(node, 'sec', builderEditorBlocks)
 
       const wrapper = await mountSuspended(Renderer, { route: false, props: { section: { id: 'sec', componentType: type, props, embeddedVideos: [] } } })
       // The section's component is a lazy chunk: each attempt reads the marks drawn so far.
+      // Large type alone is what that layout is: it draws no picture.
+      const left = chosen.layout === 'type' ? ['sec-image'] : []
       const missing = () => {
         const marked = wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(mark => mark.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE))
         const items = wrapper.findAll(`[${BUILDER_CANVAS_ITEMS_ATTRIBUTE}]`).flatMap(list => list.attributes(BUILDER_CANVAS_ITEMS_ATTRIBUTE)!.split(' '))
-        return ['sec', ...nodeIds(props)].filter(id => !marked.includes(id) && !items.includes(id))
+        return ['sec', ...nodeIds(props)].filter(id => !left.includes(id) && !marked.includes(id) && !items.includes(id))
       }
       await vi.waitFor(() => expect(missing()).toEqual([]), { timeout: 4000 })
     })

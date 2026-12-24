@@ -13,7 +13,9 @@ const long = computed(() => props.text.length > LONG)
 
 <template>
   <h2
-    class="font-display text-balance wrap-break-word text-highlighted"
+    class="
+      max-w-full font-display text-balance wrap-break-word text-highlighted
+    "
     :class="long
       ? 'text-[clamp(28px,2.6vw,36px)] leading-[1.1] font-bold'
       : `
