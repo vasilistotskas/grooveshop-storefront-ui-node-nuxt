@@ -66,6 +66,7 @@ const PURGED_FUNCTIONS = [
   'builderDataBlogPost',
   'builderDataBlogCategory',
   'builderDataPromotion',
+  'redirectMap',
 ] as const
 
 /** Purged by prefix (`nuxt_functions("sitemap", "rss")`): every read they build is named `<prefix>:<what>`. */

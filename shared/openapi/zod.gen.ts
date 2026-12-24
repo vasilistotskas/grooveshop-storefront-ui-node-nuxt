@@ -17674,6 +17674,14 @@ export const zApiV1RecommendationsEventsCreateBody = zRecommendationEventRequest
 
 export const zApiV1RecommendationsEventsCreateResponse = zRecommendationEventResponse
 
+/**
+ * The store's active redirects as {old path: {to, permanent}}. An old path is percent-decoded, Unicode NFC, lower case, without a trailing slash or query; one without a language prefix also answers under each prefix, and in a language the store serves the target gets the same prefix. ``to`` is an ASCII path of the store, ready for a Location header; permanent is a 301, otherwise 302.
+ */
+export const zApiV1RedirectsRetrieveResponse = z.record(z.string(), z.object({
+  to: z.string(),
+  permanent: z.boolean(),
+}))
+
 export const zListRegionQuery = z.object({
   alpha: z.string().optional(),
   alpha_Icontains: z.string().optional(),

@@ -10,6 +10,7 @@ import { describePageRenders, pageRenderUpstream } from './pageRenders'
 import { describeRegionsDown, regionsDownUpstream } from './regionsDown'
 import { describeRequestId, requestIdUpstream } from './requestId'
 import { describeSavedLanguage, savedLanguageUpstream } from './savedLanguage'
+import { describeRedirects, redirectsUpstream } from './redirects'
 import { describeReferral, referralUpstream } from './referral'
 import { describeTenantLookups, tenantLookupsUpstream } from './tenantLookups'
 import { describeShippingOptionsCache, shippingOptionsUpstream } from './shippingOptionsCache'
@@ -42,6 +43,7 @@ describe('storefront on a real dev server', async () => {
     if (signupConsentUpstream(req, res, url)) return
     if (savedLanguageUpstream(req, res, url)) return
     if (requestIdUpstream(req, res, url)) return
+    if (redirectsUpstream(req, res, url)) return
     if (referralUpstream(req, res, url)) return
     if (cartRestoreUpstream(req, res, url)) return
     if (regionsDownUpstream(req, res, url)) return
@@ -69,6 +71,7 @@ describe('storefront on a real dev server', async () => {
   describeSignupConsent()
   describeSavedLanguage()
   describeRequestId()
+  describeRedirects()
   describeReferral()
   describeCartRestore()
   describeRegionsDown()

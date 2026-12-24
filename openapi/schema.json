@@ -51751,6 +51751,54 @@
                 }
             }
         },
+        "/api/v1/redirects": {
+            "get": {
+                "operationId": "api_v1_redirects_retrieve",
+                "tags": [
+                    "Redirects"
+                ],
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "object",
+                                        "properties": {
+                                            "to": {
+                                                "type": "string"
+                                            },
+                                            "permanent": {
+                                                "type": "boolean"
+                                            }
+                                        },
+                                        "required": [
+                                            "to",
+                                            "permanent"
+                                        ]
+                                    },
+                                    "description": "The store's active redirects as {old path: {to, permanent}}. An old path is percent-decoded, Unicode NFC, lower case, without a trailing slash or query; one without a language prefix also answers under each prefix, and in a language the store serves the target gets the same prefix. ``to`` is an ASCII path of the store, ready for a Location header; permanent is a 301, otherwise 302."
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/region": {
             "get": {
                 "operationId": "listRegion",
