@@ -1,4 +1,6 @@
-import { SUPPORTED_LOCALES, type SupportedLocale } from '~~/i18n/locales'
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type SupportedLocale } from '~~/i18n/locales'
+import { localeFromPath } from '~~/shared/i18n/localeFromPath'
+import { servedLocale } from '~~/shared/i18n/tenantLocales'
 
 /**
  * Single entry point for changing the user's preferred language.
@@ -12,7 +14,8 @@ import { SUPPORTED_LOCALES, type SupportedLocale } from '~~/i18n/locales'
  *
  * Use this composable from any place that lets the user change language
  * (header switcher, account settings, onboarding, etc.) — do NOT call
- * `useI18n().setLocale()` directly in user-facing code.
+ * `useI18n().setLocale()` directly in user-facing code. A switch that is a
+ * link to the page in the other language saves with `saveLanguage`.
  *
  * `useI18n()` is resolved lazily inside each method rather than at
  * composable-call time so that callers like `plugins/setup.ts` — which
@@ -38,44 +41,58 @@ export function useUserLanguage() {
     const { $i18n } = useNuxtApp()
     await $i18n.setLocale(code)
 
-    if (loggedIn.value && user.value?.id) {
-      const stored = user.value.languageCode
-      if (stored === code) return true
-      try {
-        const form = new FormData()
-        form.append('languageCode', code)
-        await $api(`/api/user/account/${user.value.id}`, {
-          method: 'PATCH',
-          body: form,
-        })
-        await fetch()
-      }
-      catch (error) {
-        log.error({ action: 'useUserLanguage:persist', code, error })
-        return false
-      }
-    }
-
-    return true
+    return saveLanguage(code)
   }
 
   /**
-   * Force the UI locale to match the user's stored `language_code` after
-   * login/session hydration. Silent no-op when they already agree or when
-   * the stored value is outside SUPPORTED_LOCALES (e.g. feature flag for
-   * a locale the Nuxt build doesn't ship yet).
+   * Keeps `code` as the signed-in shopper's language, without switching the
+   * page: a switch that is a plain link saves with it. Nothing for a visitor.
+   */
+  const saveLanguage = async (code: SupportedLocale): Promise<boolean> => {
+    if (!loggedIn.value || !user.value?.id || user.value.languageCode === code) return true
+    try {
+      const form = new FormData()
+      form.append('languageCode', code)
+      await $api(`/api/user/account/${user.value.id}`, {
+        method: 'PATCH',
+        body: form,
+      })
+      await fetch()
+      return true
+    }
+    catch (error) {
+      log.error({ action: 'useUserLanguage:persist', code, error })
+      return false
+    }
+  }
+
+  /**
+   * The signed-in shopper's saved `language_code`, when `path` should be
+   * shown in it: an address with a language prefix names its own language
+   * (a link opened on purpose), and one without shows the saved one where
+   * the store serves it. `null` when the address stays as it is, and in the
+   * page editor's preview, which is not the shopper's visit.
+   */
+  const savedLanguageFor = (path: string): SupportedLocale | null => {
+    const stored = user.value?.languageCode
+    if (!loggedIn.value || !stored || !isSupported(stored) || stored === DEFAULT_LOCALE) return null
+    if (localeFromPath(path) !== DEFAULT_LOCALE || useBuilderSurface() === 'canvas') return null
+    return servedLocale(stored, useTenantStore().config) === stored ? stored : null
+  }
+
+  /**
+   * Shows the current page in the saved language (`savedLanguageFor`), after
+   * a sign-in in the browser. A server render does it with a redirect
+   * instead (`middleware/saved-language.global.ts`), so nothing is redrawn.
    */
   const syncFromUser = async (): Promise<void> => {
-    if (!loggedIn.value) return
-    const stored = user.value?.languageCode
-    if (!stored || !isSupported(stored)) return
+    const code = savedLanguageFor(useRouter().currentRoute.value.path)
+    if (!code) return
     // See note above — ``useNuxtApp().$i18n`` is the async-safe
     // accessor; ``useI18n()`` here crashes when called after awaits
     // have detached the callback from the setup scope.
-    const { $i18n } = useNuxtApp()
-    if (stored === $i18n.locale.value) return
-    await $i18n.setLocale(stored)
+    await useNuxtApp().$i18n.setLocale(code)
   }
 
-  return { setLanguage, syncFromUser }
+  return { setLanguage, saveLanguage, savedLanguageFor, syncFromUser }
 }

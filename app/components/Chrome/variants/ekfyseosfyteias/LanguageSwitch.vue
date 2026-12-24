@@ -7,7 +7,8 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * language's code and linking to the page the visitor is on, in it.
  *
  * A link, not a menu that navigates in script: it works before hydration
- * and without JavaScript, and crawlers follow it (`hreflang`). Its name
+ * and without JavaScript, and crawlers follow it (`hreflang`). A click
+ * also saves the choice on a signed-in shopper's account. Its name
  * is the target language's own name ("English", "Ελληνικά"), in that
  * language (`lang`), so a screen reader pronounces it right.
  *
@@ -17,6 +18,7 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
 const { locale } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
 const tenantStore = useTenantStore()
+const { saveLanguage } = useUserLanguage()
 
 // `switchLocalePath` answers '' for a route with no page in that language.
 const others = computed(() =>
@@ -46,6 +48,7 @@ const others = computed(() =>
       focus-visible:outline-3 focus-visible:outline-offset-2
       focus-visible:outline-(--fy-focus)
     "
+    @click="saveLanguage(other.code)"
   >
     {{ other.code }}
   </NuxtLink>
