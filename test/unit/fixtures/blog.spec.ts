@@ -72,6 +72,22 @@ describe('makeBlogPost', () => {
   })
 })
 
+// Django writes an optional choice as "one of its values, or `NullEnum`". Were
+// the null read as "anything" (`$resolvers` in `openapi-ts.config.ts`), any
+// value would pass and the field would lose its type.
+describe('the level of a post', () => {
+  it.each([
+    [1, true],
+    [3, true],
+    [null, true],
+    [4, false],
+    ['1', false],
+    [undefined, false],
+  ])('%s: valid is %s', (level, valid) => {
+    expect(zBlogPost.safeParse({ ...makeBlogPost(), level }).success).toBe(valid)
+  })
+})
+
 describe('makeBlogPostDetail', () => {
   it('builds a default post with its body that parses through zBlogPostDetail', () => {
     const post = makeBlogPostDetail({ id: 7 })

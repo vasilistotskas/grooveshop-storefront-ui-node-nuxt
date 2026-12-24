@@ -66,7 +66,7 @@ export function makeBlogCommentDetail(overrides: Partial<BlogCommentDetail> = {}
  * `zBlogPost` (proved by `test/unit/fixtures/blog.spec.ts`).
  *
  * Defaults: a published Greek post in category 1, by author 1, read in
- * 5 minutes, with no image, likes or comments; the title, slug and uuid
+ * 5 minutes, with no level, image, likes or comments; the title, slug and uuid
  * follow `id`. An explicit override wins.
  */
 export function makeBlogPost(overrides: Partial<BlogPost> = {}): BlogPost {
@@ -81,6 +81,7 @@ export function makeBlogPost(overrides: Partial<BlogPost> = {}): BlogPost {
     category: 1,
     tags: [],
     featured: false,
+    level: null,
     viewCount: 0,
     likesCount: 0,
     commentsCount: 0,
@@ -104,7 +105,7 @@ export function makeBlogPost(overrides: Partial<BlogPost> = {}): BlogPost {
  * (proved by `test/unit/fixtures/blog.spec.ts`).
  *
  * Defaults: `makeBlogPost`'s post with a Greek body, its author and
- * category in full and no tags. An explicit override wins.
+ * category in full, no tags and no series. An explicit override wins.
  */
 export function makeBlogPostDetail(overrides: Partial<BlogPostDetail> = {}): BlogPostDetail {
   const id = overrides.id ?? 1
@@ -118,6 +119,7 @@ export function makeBlogPostDetail(overrides: Partial<BlogPostDetail> = {}): Blo
     category: makeBlogCategoryDetail({ id: category }),
     tags: [],
     userHasLiked: false,
+    series: null,
     videos: [],
     ...overrides,
   }
