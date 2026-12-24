@@ -8,6 +8,7 @@ import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/se
  * Django's status and body.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'catalogue')
   const config = useRuntimeConfig()
   try {
     const params = await parseRouterParams(

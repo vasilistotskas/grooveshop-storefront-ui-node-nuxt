@@ -43,6 +43,7 @@ import { useRuntimeConfig } from 'nuxt/server'
  * crossing the cluster first.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'contactAttachments')
   const config = useRuntimeConfig()
 
   const declared = Number(getRequestHeader(event, 'content-length') ?? 0)

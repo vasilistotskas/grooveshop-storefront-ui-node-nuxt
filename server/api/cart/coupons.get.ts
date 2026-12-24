@@ -17,6 +17,7 @@ import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
  * gates the button on the same runtime flag, so neither reaches the UI.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'cart', 'promotions')
   const config = useRuntimeConfig()
   const accessToken = await getAllAuthAccessToken(event)
   const cartSession = useCartSession(event)

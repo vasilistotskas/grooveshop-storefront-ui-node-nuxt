@@ -10,6 +10,7 @@ import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/se
  * `zCreateProductAlertResponse` is the union of the two bodies.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'productAlerts')
   const config = useRuntimeConfig()
   const accessToken = await getAllAuthAccessToken(event)
   try {

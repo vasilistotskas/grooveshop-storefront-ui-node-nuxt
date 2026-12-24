@@ -12,6 +12,7 @@ const zCartClaimBody = z.object({
  * assistant reported the add (gateway#24).
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'cart')
   try {
     const { uuid } = await readValidatedBody(event, zCartClaimBody)
     return (await claimCart(event, uuid)).cart

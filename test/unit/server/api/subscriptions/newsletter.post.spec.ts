@@ -4,10 +4,11 @@
  * go upstream (Django records the IP as consent evidence and throttles
  * on it); Django's 4xx/429 come back with their status for the band.
  */
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/subscriptions/newsletter.post'
 import { newsletterConsentText } from '~~/shared/i18n/newsletterConsent'
-import { backend, callRoute, jsonResponse } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 const route = '/api/subscriptions/newsletter'
 
@@ -21,6 +22,10 @@ const subscribe = (body: unknown, locale = 'en', headers: Record<string, string>
   body,
   headers,
   context: { locale },
+})
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
 })
 
 describe('POST /api/subscriptions/newsletter', () => {

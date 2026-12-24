@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/blog/posts/[id]/like.put'
-import { backend, callRoute, jsonResponse, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, testSession, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 const route = '/api/blog/posts/:id/like'
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('PUT /api/blog/posts/:id/like', () => {
   it('forwards PUT to Django and returns the parsed like state', async () => {

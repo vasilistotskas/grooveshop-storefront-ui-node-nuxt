@@ -1,6 +1,7 @@
 import { defineEventHandler, getValidatedQuery, useRuntimeConfig } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'productReviews')
   const config = useRuntimeConfig()
   try {
     const query = await getValidatedQuery(event, zListProductReviewQuery)

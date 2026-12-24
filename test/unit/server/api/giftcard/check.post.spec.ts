@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/giftcard/check.post'
-import { backend, callRoute, jsonResponse, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, testSession, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * POST /api/giftcard/check: what is left on a card or, asked by the checkout
@@ -15,6 +16,10 @@ const CARD = { code: 'GC-TEST-0001', balance: 30, currency: 'EUR', expiresAt: nu
 
 const check = (headers: Record<string, string> = {}, asked: object = body) => callRoute(handler, { route, method: 'POST', body: asked, headers })
 const forCart = { ...body, forCart: true }
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('POST /api/giftcard/check', () => {
   it('names a guest\'s cart to Django for the checkout', async () => {

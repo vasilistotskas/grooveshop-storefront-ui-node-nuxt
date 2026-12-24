@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/loyalty/summary.get'
-import { backend, callRoute, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, testSession, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * GET /api/loyalty/summary: the signed-in shopper's own balance and tier.
@@ -11,6 +12,10 @@ import { backend, callRoute, testSession } from '~~/test/helpers/nitro'
 
 const route = '/api/loyalty/summary'
 const summary = { pointsBalance: 120, totalXp: 900, level: 3, tier: null, pointsToNextTier: 80 }
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('GET /api/loyalty/summary', () => {
   it('asks Django for the summary as the shopper', async () => {

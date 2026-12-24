@@ -1,6 +1,7 @@
 import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'feedback')
   const config = useRuntimeConfig()
   try {
     const body = await readValidatedBody(event, zCreateFeedbackBody)
