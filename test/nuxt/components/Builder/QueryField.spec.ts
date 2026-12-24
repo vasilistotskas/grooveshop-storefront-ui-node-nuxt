@@ -136,7 +136,7 @@ describe('BuilderQueryField', () => {
     const names = wrapper.findAll('li').map(item => item.text())
     expect(names[0]).toContain('Φορτιστής')
     expect(names[1]).toContain('Καλώδιο')
-    expect(wrapper.find('[aria-label="Δεν είναι πια διαθέσιμο· θα παραλειφθεί στη δημοσίευση."]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Δεν είναι πια διαθέσιμο· η δημοσίευση δεν γίνεται μέχρι να το αφαιρέσετε."]').exists()).toBe(true)
     expect(api.callsTo(LABELS)[0]!.options.query).toEqual({ product: '3,1' })
     expect(wrapper.findComponent(UInputNumber).exists()).toBe(false)
   })

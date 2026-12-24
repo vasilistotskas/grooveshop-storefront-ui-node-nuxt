@@ -55,6 +55,13 @@ describe.each(trees(AddressCard, WebsideAddressCard))('$tree Address/Card', ({ t
     expect(wrapper.text()).not.toContain(NO_STREET_NUMBER)
   })
 
+  it('names the country whose code the address holds', async () => {
+    const wrapper = await mountCard(makeUserAddress({ country: 'CY' }))
+
+    expect(wrapper.text()).toContain('Κύπρος')
+    expect(wrapper.text()).not.toContain('CY')
+  })
+
   it('deletes it, says so, then reports the change', async () => {
     api.routes({ '/api/user/addresses/5': {} })
     const wrapper = await mountCard()
