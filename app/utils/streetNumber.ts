@@ -6,6 +6,9 @@
  */
 export const NO_STREET_NUMBER = 'χωρίς αριθμό'
 
+/** The most characters Django takes for the number of an invoice's address and of a wholesale profile's. */
+export const STREET_NUMBER_MAX_LENGTH = 50
+
 /** A street line taken apart: the street's name and its house number. */
 export interface StreetWithNumber {
   street: string
@@ -30,13 +33,13 @@ const MORE_THAN_A_STREET = /[,;]/u
 
 /** A kind of street, whose number can be its name ("Οδός 25", "Λεωφόρος 62 Μαρτύρων"). */
 const STREET_KINDS: ReadonlySet<string> = new Set([
-  'ΟΔΟΣ', 'ΛΕΩΦΟΡΟΣ', 'ΛΕΩΦ', 'Λ', 'ΠΛΑΤΕΙΑ', 'ΠΛ', 'ΠΑΡΟΔΟΣ',
-  'ODOS', 'LEOFOROS', 'LEOF', 'PLATEIA', 'PLATIA', 'PL', 'PARODOS',
+  'ΟΔΟΣ', 'ΛΕΩΦΟΡΟΣ', 'ΛΕΩΦ', 'Λ', 'ΠΛΑΤΕΙΑ', 'ΠΛ', 'ΠΑΡΟΔΟΣ', 'ΕΟ',
+  'ODOS', 'LEOFOROS', 'LEOF', 'PLATEIA', 'PLATIA', 'PL', 'PARODOS', 'EO',
 ])
 /** What else an address line counts ("χλμ 12", "Τ.Θ. 40"): the number right after it is its own. */
 const COUNTED_WORDS: ReadonlySet<string> = new Set([
-  'ΤΟΜΕΑΣ', 'ΤΕΤΡΑΓΩΝΟ', 'ΟΤ', 'ΧΛΜ', 'ΧΙΛΙΟΜΕΤΡΟ', 'ΤΘ', 'ΘΥΡΙΔΑ', 'ΤΚ',
-  'TOMEAS', 'TETRAGONO', 'OT', 'XLM', 'HLM', 'KM', 'BOX', 'TK', 'HIGHWAY', 'ROUTE',
+  'ΤΟΜΕΑΣ', 'ΤΕΤΡΑΓΩΝΟ', 'ΟΤ', 'ΧΛΜ', 'ΧΙΛΙΟΜΕΤΡΟ', 'ΤΘ', 'ΘΥΡΙΔΑ', 'ΤΚ', 'ΣΤΡΑΤΟΠΕΔΟ',
+  'TOMEAS', 'TETRAGONO', 'OT', 'XLM', 'HLM', 'KM', 'BOX', 'TK', 'HIGHWAY', 'ROUTE', 'STRATOPEDO',
   // A flat's, a gate's or a shop's, but a name can hold them: "Ap. Pavlou", "Κατ. Ράλλη", "Πύλη Αξιού".
   'AP', 'OR', 'ΚΑΤ', 'ΠΥΛΗ', 'ΣΚΑΛΑ', 'ΚΛΙΜΑΚΙΟ', 'ΜΑΓΑΖΙ', 'ΜΠΛΟΚ',
 ])
@@ -115,6 +118,23 @@ export function splitStreetNumber(line: string): StreetWithNumber | null {
   return { street, streetNumber }
 }
 
+/** Whether a street holds its own house number, as one saved from two fields with the number in both. */
+function saysItsNumber(street: string, streetNumber: string): boolean {
+  return (splitStreetNumber(street)?.streetNumber ?? houseNumberIn(street)) === streetNumber
+}
+
+/**
+ * A street and its number as they are sent: the number once, and what follows
+ * it in the street ("Ερμού 12 ορ. 3" with "12") apart. The one line they make
+ * is the same (`joinStreetNumber`); only an address saved with the number in
+ * both, and picked without an edit, changes.
+ */
+export function sayNumberOnce(street: string, streetNumber: string): { street: string, streetNumber: string, rest: string, numberAndRest: string } {
+  const number = streetNumber.trim()
+  const taken = number && saysItsNumber(street, number) ? takeNumberOut(street, number) : null
+  return { street, streetNumber, rest: '', numberAndRest: streetNumber, ...taken }
+}
+
 /**
  * A street and its number as the one line people write and read, for a field
  * or a page. A street without a number is its name alone, and one stored with
@@ -123,7 +143,7 @@ export function splitStreetNumber(line: string): StreetWithNumber | null {
  */
 export function joinStreetNumber(street: string | null | undefined, streetNumber: string | null | undefined): string {
   const number = streetNumber?.trim()
-  if (street && number && (splitStreetNumber(street)?.streetNumber ?? houseNumberIn(street)) === number) return street.trim()
+  if (street && number && saysItsNumber(street, number)) return street.trim()
   return [street?.trim(), number === NO_STREET_NUMBER ? '' : number].filter(Boolean).join(' ')
 }
 
@@ -210,7 +230,8 @@ function houseNumbersOf(line: readonly LineWord[]): LineWord[] {
     return /^\p{L}?\d/u.test(word)
       && !/^\d{5,}$/.test(word)
       && index < spacedPostcode
-      && !ORDINAL.test(word)
+      // "45/2ος" is a number and a floor in one word: its second part is no house's.
+      && !word.split(/[-‐‑‒–—−/&+]/u).some(part => ORDINAL.test(part))
       && !isInName(words, index)
       && !STREET_KINDS.has(before) && !COUNTED_WORDS.has(before)
       && !DISTANCES.has(words[index + 1] ?? '')
@@ -271,6 +292,20 @@ export function takeNumberOut(line: string, streetNumber: string): { street: str
   const rest = text.slice(start + streetNumber.length).replace(/^[\s,;.]+/, '')
   if (!street) return { street: rest, rest: '', numberAndRest: streetNumber }
   return { street, rest, numberAndRest: rest ? text.slice(start) : streetNumber }
+}
+
+/**
+ * The second line of an address without a text that was put there
+ * (`withRest`), when it is still there as it was put, and the shopper's own
+ * words as they are.
+ */
+export function withoutRest(rest: string, addressLine2: string | null | undefined): string {
+  const held = addressLine2 ?? ''
+  const at = rest ? held.indexOf(rest) : -1
+  const before = held.slice(0, at)
+  const after = held.slice(at + rest.length)
+  if (at < 0 || !/(?:^|,\s*)$/.test(before) || !/^\s*(?:$|,)/.test(after)) return held
+  return [before.replace(/,\s*$/, ''), after.replace(/^\s*,\s*/, '')].filter(part => part.trim()).join(', ')
 }
 
 /** What follows a street's number, put before what the second line of the address holds, once. */

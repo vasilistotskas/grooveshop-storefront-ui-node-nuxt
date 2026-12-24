@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addressLine, holdsNumber, houseNumberIn, joinStreetNumber, NO_STREET_NUMBER, splitKnownStreetNumber, splitStreetNumber, streetBeforeNumber, takeNumberOut, withRest } from '~/utils/streetNumber'
+import { addressLine, holdsNumber, houseNumberIn, joinStreetNumber, NO_STREET_NUMBER, splitKnownStreetNumber, splitStreetNumber, streetBeforeNumber, takeNumberOut, withoutRest, withRest } from '~/utils/streetNumber'
 
 /** A line, and the street and the number it is taken apart into. */
 const LINES = [
@@ -342,5 +342,21 @@ describe('holdsNumber', () => {
     ['Ερμού 12Α', '12', false],
   ])('%j and %j: %s', (line, streetNumber, held) => {
     expect(holdsNumber(line, streetNumber)).toBe(held)
+  })
+})
+
+describe('withoutRest', () => {
+  it.each([
+    ['ορ. 3', 'ορ. 3', ''],
+    ['ορ. 3', 'ορ. 3, κουδούνι 4', 'κουδούνι 4'],
+    ['ορ. 3', 'Κτίριο Α, ορ. 3', 'Κτίριο Α'],
+    ['ορ. 3', 'Κτίριο Α, ορ. 3, κουδούνι 4', 'Κτίριο Α, κουδούνι 4'],
+    ['8ος όροφος, γραφείο 12', '8ος όροφος, γραφείο 12, κουδούνι 4', 'κουδούνι 4'],
+    ['ορ. 3', 'ορ. 33', 'ορ. 33'],
+    ['ορ. 3', 'ορ. 3 δεξιά', 'ορ. 3 δεξιά'],
+    ['', 'κουδούνι 4', 'κουδούνι 4'],
+    ['ορ. 3', null, ''],
+  ])('takes %j out of %j', (rest, addressLine2, held) => {
+    expect(withoutRest(rest, addressLine2)).toBe(held)
   })
 })

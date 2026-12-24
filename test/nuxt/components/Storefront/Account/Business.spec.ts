@@ -122,6 +122,15 @@ describe.each(trees(Business, WebsideBusiness))('$tree Storefront/Account/Busine
       await vi.waitFor(() => expect(answer.saved).toEqual([expect.objectContaining({ billingStreet: 'Ερμού', billingStreetNumber: '12, 2ος όροφος' })]))
     })
 
+    it('say in words when what follows the number is too long to be kept with it', async () => {
+      const wrapper = await saveWith('Τσιμισκή 43, 8ος όροφος, γραφείο 12, κτίριο Αλκαζάρ, είσοδος από την πίσω πλευρά')
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+
+      expect(answer.saved).toEqual([])
+      expect(wrapper.text()).toContain(componentTexts(streetSource, 'StreetInput.vue').t('rest_too_long', { max: 50 }))
+    })
+
     it('ask for a number that cannot be found', async () => {
       const wrapper = await saveWith('Πλατεία Χωριού')
 

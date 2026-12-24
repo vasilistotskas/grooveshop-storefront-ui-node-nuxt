@@ -35,6 +35,7 @@ async function mountForm(initial: { street?: string, houseNumber?: string, floor
       ...(value.houseNumber ? [] : [{ name: 'houseNumber', message: REQUIRED }]),
       ...(!value.street || /\p{L}/u.test(value.street) ? [] : [{ name: 'street', message: NO_NAME }]),
       ...(/^\d{5}$/.test(value.houseNumber) ? [{ name: 'houseNumber', message: POSTCODE }] : []),
+      ...(value.houseNumber.length > 50 ? [{ name: 'houseNumber', message: 'Too big' }] : []),
     ]
   }
   const form = ref<{ setErrors: (errors: FormError[]) => void, getErrors: () => FormError[] } | null>(null)
@@ -384,6 +385,107 @@ describe('Form/StreetInput', () => {
 
       expect(state).toEqual({ street: 'Ερμού', houseNumber: '12ΑΒ', floor: 'ορ. 3' })
       expect(ownNumber().element.value).toBe('12ΑΒ')
+    })
+
+    // A value the field filled in goes when its line no longer says it (storefront #666):
+    // the courier would read two floors, or the last address's.
+    describe.each([
+      ['the shopper left empty', ''],
+      ['the shopper wrote on', 'κουδούνι Παπαδόπουλος'],
+    ])('on a second line %s', (_line, own) => {
+      const held = (rest: string) => [rest, own].filter(Boolean).join(', ')
+
+      it('follows the line: another floor, another address, none', async () => {
+        const { state, field } = await mountForm({ floor: own })
+        await typeText(field, 'Ερμού 12 ορ. 3')
+        await leave(field)
+        await flushPromises()
+        expect(state).toEqual({ street: 'Ερμού', houseNumber: '12', floor: held('ορ. 3') })
+
+        await typeText(field, ' ορ. 4')
+        await leave(field)
+        await flushPromises()
+        expect(state).toEqual({ street: 'Ερμού', houseNumber: '12', floor: held('ορ. 4') })
+
+        await autofill(field, 'Σταδίου 5')
+        await flushPromises()
+        expect(state).toEqual({ street: 'Σταδίου', houseNumber: '5', floor: own })
+
+        await autofill(field, 'Σταδίου 5, 2ος όροφος')
+        await flushPromises()
+        expect(state).toEqual({ street: 'Σταδίου', houseNumber: '5', floor: held('2ος όροφος') })
+
+        await replaceText(field, '', 'deleteContentBackward')
+        expect(state).toEqual({ street: '', houseNumber: '', floor: own })
+      })
+
+      it('stays while the street or the number is corrected', async () => {
+        const { state, field } = await mountForm({ floor: own })
+        await autofill(field, 'Ερμου 12 ορ. 3')
+        await flushPromises()
+
+        await replaceText(field, 'Ερμού 14', 'insertText')
+        await leave(field)
+        await flushPromises()
+
+        expect(state).toEqual({ street: 'Ερμού', houseNumber: '14', floor: held('ορ. 3') })
+      })
+
+      it('goes when another line is typed over it', async () => {
+        const { state, field } = await mountForm({ floor: own })
+        await autofill(field, 'Ερμού 12 ορ. 3')
+        await flushPromises()
+
+        await replaceText(field, 'Σ', 'insertText')
+        await typeText(field, 'ταδίου 5')
+        await leave(field)
+        await flushPromises()
+
+        expect(state).toEqual({ street: 'Σταδίου', houseNumber: '5', floor: own })
+      })
+
+      it('is replaced for a script that clears the line and fills another in one task', async () => {
+        const { state, field } = await mountForm({ floor: own })
+        await autofill(field, 'Ερμού 12 ορ. 3')
+        await flushPromises()
+
+        for (const value of ['', 'Σταδίου 5 ορ. 4']) {
+          field.element.value = value
+          field.element.dispatchEvent(new Event('input', { bubbles: true }))
+        }
+        field.element.dispatchEvent(new Event('change', { bubbles: true }))
+        await flushPromises()
+
+        expect(state).toEqual({ street: 'Σταδίου', houseNumber: '5', floor: held('ορ. 4') })
+      })
+    })
+
+    it('is the shopper\'s own once they have changed it', async () => {
+      const { state, field } = await mountForm({ floor: '' })
+      await autofill(field, 'Ερμού 12 ορ. 3')
+      await flushPromises()
+      state.floor = 'ορ. 33, κουδούνι 2'
+      await nextTick()
+
+      await autofill(field, 'Σταδίου 5')
+      await flushPromises()
+
+      expect(state).toEqual({ street: 'Σταδίου', houseNumber: '5', floor: 'ορ. 33, κουδούνι 2' })
+    })
+
+    it('says in words when it is too long to stay with the number', async () => {
+      const { state, field, error } = await mountForm()
+
+      await autofill(field, 'Τσιμισκή 43, 8ος όροφος, γραφείο 12, κτίριο Αλκαζάρ, είσοδος από την πίσω πλευρά')
+      await flushPromises()
+      expect(state.houseNumber.length).toBeGreaterThan(50)
+      expect(error()).toBe(texts.t('rest_too_long', { max: 50 }))
+
+      await replaceText(field, 'Τσιμισκή 43, 8ος όροφος', 'insertText')
+      await leave(field)
+      await flushPromises()
+      expect(state).toEqual({ street: 'Τσιμισκή', houseNumber: '43, 8ος όροφος' })
+      expect(error()).toBeUndefined()
     })
 
     it('stays with the number in a form without a second line, printed as it was typed', async () => {

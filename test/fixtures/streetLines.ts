@@ -110,6 +110,11 @@ export const STREET_LINES: ReadonlyArray<readonly [line: string, street: string,
 
 /** Lines whose house number is missing or cannot be told: asked about, with nothing filled in. */
 export const UNCLEAR_STREET_LINES: readonly string[] = [
+  'Φιλίππου 45/2ος',
+  'Φιλίππου 45-2ος',
+  'ΕΟ 12 Κιλκίς',
+  '5ο χλμ Ε.Ο. 12',
+  'Στρατόπεδο 301 ΕΒ',
   '25ης Μαρτίου',
   '28ης Οκτωβρίου',
   '28 Οκτωβρίου',

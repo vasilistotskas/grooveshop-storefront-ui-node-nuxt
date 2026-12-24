@@ -900,7 +900,7 @@ export async function useCheckoutForm() {
     street: z.string().max(255, { error: t('validation.max', { max: 255 }) }).optional(),
     // The voucher and the receipt need one: ``FormStreetInput`` asks for it,
     // or keeps that the street has none (``NO_STREET_NUMBER``).
-    streetNumber: z.string().max(50, { error: t('validation.max', { max: 50 }) }).optional(),
+    streetNumber: z.string().max(STREET_NUMBER_MAX_LENGTH, { error: t('validation.max', { max: STREET_NUMBER_MAX_LENGTH }) }).optional(),
     addressLine2: z.string().max(255, { error: t('validation.max', { max: 255 }) }).optional(),
     saveAddress: z.boolean().optional(),
     // Optional label ("Home" / "Office" etc.) — only meaningful when
@@ -917,7 +917,7 @@ export async function useCheckoutForm() {
     billingActivity: z.string().max(255).optional(),
     billingSameAsShipping: z.boolean().optional(),
     billingStreet: z.string().max(255).optional(),
-    billingStreetNumber: z.string().max(50).optional(),
+    billingStreetNumber: z.string().max(STREET_NUMBER_MAX_LENGTH).optional(),
     billingCity: z.string().max(100).optional(),
     billingZipcode: z.string().max(20).optional(),
   }).superRefine((data, ctx) => {

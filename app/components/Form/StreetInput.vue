@@ -20,7 +20,8 @@ import { formBusInjectionKey, formErrorsInjectionKey, formInputsInjectionKey } f
  *
  * A number found inside the line leaves the street, or an address would say it
  * twice. What follows it ("ορ. 3") moves to the form's second address line,
- * and off this one, once the shopper is done with the number. A form without a
+ * and off this one, once the shopper is done with the number; it is taken back
+ * when the line is about another address, or has another such text. A form without a
  * second line keeps it with the number ("12 ορ. 3"), so it is printed as it
  * was typed. Nothing is rewritten while it is typed.
  */
@@ -61,6 +62,8 @@ let guessedFor = ''
 // Nothing is filled in or moved while the shopper types: "Ερμού 12 ο" is on its
 // way to "ορ. 3", and the error of the line before may still be there.
 let typing = false
+// What this field put on the second address line, taken back with the line it came from.
+let moved = ''
 // The number that came with the address (a saved one, the courier's
 // suggestion): it stays the number while the line still ends in it.
 let known = ''
@@ -75,8 +78,14 @@ const numberMissing = computed(() => /\p{L}/u.test(street.value ?? '') && !stree
 const asksForNumber = computed(() => numberMissing.value && Boolean(errorOf(props.numberName)))
 const asking = computed(() => asked.value || asksForNumber.value)
 const holdsDigit = computed(() => /\d/.test(line.value))
-const error = computed(() => errorOf(props.name)
-  ?? (asksForNumber.value ? t(holdsDigit.value ? 'number_unclear' : 'number_missing') : errorOf(props.numberName)))
+// The number carries what follows it where there is no second line, so its limit is about that text.
+const restTooLong = computed(() => (streetNumber.value?.length ?? 0) > STREET_NUMBER_MAX_LENGTH && Boolean(errorOf(props.numberName)))
+const error = computed(() => {
+  const ofStreet = errorOf(props.name)
+  if (ofStreet) return ofStreet
+  if (asksForNumber.value) return t(holdsDigit.value ? 'number_unclear' : 'number_missing')
+  return restTooLong.value ? t('rest_too_long', { max: STREET_NUMBER_MAX_LENGTH }) : errorOf(props.numberName)
+})
 
 // Never compared with the models first: they still read the values of the last
 // render, so a line cleared and filled again in one task would look unchanged.
@@ -94,6 +103,8 @@ function write(next: { street: string, streetNumber: string }) {
 function take(value: string) {
   const text = value.trim()
   line.value = value
+  // A line taken away to its first letter is written anew.
+  if (text.length < 2) putRest('')
   if (!text || (answerFromLine && !holdsNumber(text, answered.value))) setAnswer('')
   const parts = splitKnownStreetNumber(text, known)
   asked.value = Boolean(text) && !parts && (asking.value || answered.value !== '')
@@ -137,10 +148,12 @@ function onInput(event: Event) {
   const inputType = event instanceof InputEvent ? event.inputType : ''
   // Another line, not a correction of this one: what was answered was about the other.
   typing = inputType !== '' && !WHOLE_VALUE_INPUTS.has(inputType)
-  const replaced = !typing || (inputType === 'insertText' && value.charAt(0) !== line.value.charAt(0))
+  const replaced = value !== line.value
+    && (!typing || (inputType === 'insertText' && value.charAt(0) !== line.value.charAt(0)))
   if (replaced) {
     setAnswer('')
     asked.value = false
+    putRest('')
   }
   take(value)
 }
@@ -163,10 +176,23 @@ function answerWith(value: string) {
 function moveRest() {
   const taken = takeNumberOut(line.value, answered.value)
   if (!props.addressLine2Name || !taken?.rest) return
-  addressLine2.value = withRest(taken.rest, addressLine2.value)
+  putRest(taken.rest)
   take(`${taken.street} ${answered.value}`)
-  formBus?.emit({ type: 'change', name: props.addressLine2Name })
   if (tabbed) requestAnimationFrame(focusSecondLine)
+}
+
+/** Puts `rest` on the second address line in place of what this field put there before. */
+function putRest(rest: string) {
+  if (!props.addressLine2Name) return
+  const held = addressLine2.value ?? ''
+  const own = withoutRest(moved, held)
+  // It is there already, as it was put.
+  if (rest === moved && own !== held) return
+  const next = rest ? withRest(rest, own) : own
+  moved = next === own ? '' : rest
+  if (next === held) return
+  addressLine2.value = next
+  formBus?.emit({ type: 'change', name: props.addressLine2Name })
 }
 
 // Tab can be on its way to the question, which goes once it is answered: the
@@ -243,6 +269,7 @@ el:
   placeholder: π.χ. Ερμού 12
   number_missing: Δεν βρίσκουμε τον αριθμό. Γράψε τον μετά την οδό, π.χ. Ερμού 12.
   number_unclear: Δεν ξεχωρίζουμε τον αριθμό της οδού. Γράψε τον από κάτω.
+  rest_too_long: "Ό,τι γράφεις μετά τον αριθμό είναι μεγάλο. Συντόμευσέ το: μαζί με τον αριθμό χωράνε έως {max} χαρακτήρες."
   number: Αριθμός οδού
   number_help: Έλεγξε ότι είναι ο σωστός.
   no_number: Δεν έχει αριθμό. Κράτησε την οδό όπως την έγραψα.
@@ -250,6 +277,7 @@ en:
   placeholder: e.g. Ermou 12
   number_missing: We can't find the number. Write it after the street, e.g. Ermou 12.
   number_unclear: We can't tell the street number apart. Write it below.
+  rest_too_long: "What you wrote after the number is too long. Shorten it: together with the number it can have up to {max} characters."
   number: Street number
   number_help: Check that it is right.
   no_number: It has no number. Keep the street as I wrote it.
