@@ -11,7 +11,7 @@ export const BUILDER_THEME_GROUP = 'theme'
  * groups, and the theme is the group `theme`; a block restricted to
  * templates lives only in those (a page the store made is the template
  * `page`); a block that names neither goes in any template or page. A page's
- * anchor goes on that page under either of its keys (`builderDocumentAnchor`).
+ * anchor goes on that page under either of its keys (`template:contact`, `page:contact`).
  *
  * The editor's add-section library asks it to offer only what a save would
  * take. Django stays the judge: this only filters what is offered.
