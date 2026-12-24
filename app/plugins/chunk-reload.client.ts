@@ -4,8 +4,9 @@
  *
  * Nuxt's own plugin for it (`emitRouteChunkError: 'automatic-immediate'`)
  * reloads at the route being navigated to, else at `nuxtApp._route`, which is
- * still `/` while the app starts: a visitor of a product page whose start-up
- * script failed was taken to the home page (storefront#621). Here the address
+ * still `/` once the router's first navigation has failed: a visitor of a
+ * product page whose start-up script failed was taken to the home page
+ * (storefront#621, nuxt 4.7.1). Here the address
  * in the browser counts until a navigation heads somewhere else, so the page
  * they opened is the one that loads again and, when the script fails a second
  * time, the one the start-up guard keeps.
