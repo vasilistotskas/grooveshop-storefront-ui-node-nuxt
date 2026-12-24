@@ -25,6 +25,9 @@ mockNuxtImport('useAllAuthAccount', () => () => ({ getRecoveryCodes, generateRec
 mockNuxtImport('navigateTo', () => navigateToMock)
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 
+/** The proxy's answer as `$api` throws it. */
+const refusal = (statusCode: number) => createError({ statusCode })
+
 const codesLeft = (n: number) => ({ status: 200, data: { type: 'recovery_codes', created_at: 0, last_used_at: null, total_code_count: 10, unused_code_count: n } })
 
 beforeEach(() => {
@@ -126,11 +129,31 @@ describe.each(trees(Generate, WebsideGenerate))('$tree Account/2Fa/RecoveryCodes
   })
 
   it('sends a shopper without two-factor set up back to where it is set up', async () => {
-    getRecoveryCodes.mockRejectedValue(new Error('Not Found'))
+    getRecoveryCodes.mockRejectedValue(refusal(404))
 
     await mountGenerate()
 
-    expect(toastAdd).toHaveBeenCalledWith({ title: useNuxtApp().$i18n.t('auth.mfa.required'), color: 'error' })
-    expect(navigateToMock).toHaveBeenCalledWith(useLocalePath()(SECURITY))
+    expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: useNuxtApp().$i18n.t('auth.mfa.required'), color: 'error' })
+    expect(navigateToMock).toHaveBeenCalledExactlyOnceWith(useLocalePath()(SECURITY))
+  })
+
+  // The auth plugin is already sending the shopper to confirm it is them
+  // (401) or signing them out (410): a second destination would win over it.
+  it.each([401, 410])('leaves a %i to the auth plugin', async (status) => {
+    getRecoveryCodes.mockRejectedValue(refusal(status))
+
+    await mountGenerate()
+
+    expect(toastAdd).not.toHaveBeenCalled()
+    expect(navigateToMock).not.toHaveBeenCalled()
+  })
+
+  it('says another failure is one, never that two-step verification is missing', async () => {
+    getRecoveryCodes.mockRejectedValue(refusal(500))
+
+    await mountGenerate()
+
+    expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: useNuxtApp().$i18n.t('unknown.error'), color: 'error' })
+    expect(navigateToMock).toHaveBeenCalledExactlyOnceWith(useLocalePath()(SECURITY))
   })
 })

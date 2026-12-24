@@ -7,6 +7,10 @@ export type ToastInput = Parameters<ReturnType<typeof useToast>['add']>[0]
  * without two-step verification has no codes (allauth answers 404,
  * `headless/mfa/views.py` `ManageRecoveryCodesView.get`): the shopper is
  * told two-step verification is required and goes back to the Security page.
+ * A 401 (confirm it is you first) and a 410 (the session has ended) are the
+ * auth plugin's: it is already sending the shopper on, so nothing is added
+ * here. Any other failure is told as one and also goes back, since a page
+ * without the set would offer to replace codes it could not read.
  *
  * Awaited in `<script setup>`; every composable it needs is called before
  * its own `await`.
@@ -19,8 +23,10 @@ export async function useRecoveryCodeSet() {
 
   const { data, error } = await useAsyncData('recoveryCodes', () => getRecoveryCodes())
 
-  if (error.value) {
-    toast.add({ title: t('auth.mfa.required'), color: 'error' })
+  const status = error.value?.status
+  if (error.value && status !== 401 && status !== 410) {
+    if (status !== 404) log.error({ action: 'auth:recoveryCodes', error: error.value })
+    toast.add({ title: status === 404 ? t('auth.mfa.required') : t('unknown.error'), color: 'error' })
     await navigateTo(localePath('account-security'))
   }
 
