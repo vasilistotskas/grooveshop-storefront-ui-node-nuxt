@@ -4,6 +4,9 @@ import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   const accessToken = await requireAllAuthAccessToken(event)
+  // A store without reviews holds none, the answer Django's 404 gives below,
+  // and Django is not asked for it.
+  if (!eventStoreFeature(event, 'productReviews')) return null
   try {
     const params = await parseRouterParams(
       event,

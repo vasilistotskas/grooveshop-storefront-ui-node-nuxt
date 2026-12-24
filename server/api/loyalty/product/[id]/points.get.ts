@@ -1,6 +1,7 @@
 import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'loyalty')
   const config = useRuntimeConfig()
   const accessToken = await getAllAuthAccessToken(event)
 

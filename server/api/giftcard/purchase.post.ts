@@ -7,6 +7,7 @@ import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/se
  * card itself is minted by the payment webhook — never here.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'giftCards')
   const config = useRuntimeConfig()
   const accessToken = await getAllAuthAccessToken(event)
 

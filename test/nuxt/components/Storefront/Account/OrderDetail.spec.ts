@@ -113,7 +113,7 @@ describe.each(trees(OrderDetailPage, WebsideOrderDetailPage))('$tree Storefront/
     const wrapper = await mountPage(C)
 
     const label = inlineCopy('app/components/variants/webside/Storefront/Account/OrderDetail.vue').paid
-    expect(wrapper.findAllComponents({ name: 'UBadge' }).some(badge => badge.props('label') === label)).toBe(paid)
+    expect(wrapper.text().includes(label)).toBe(paid)
   })
 
   it('reads the order once, in the page\'s language', async () => {

@@ -1,3 +1,15 @@
+## [3.404.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.404.2...v3.404.3) (2026-12-24)
+
+### Bug Fixes
+
+* **i18n:** a link's language wins for a signed-in shopper, and the saved one is decided on the server ([#789](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/789)) ([dcd4229](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/dcd4229498d9ddd1d08832e2c5ec575afbef9e5b))
+
+## [3.404.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.404.1...v3.404.2) (2026-12-24)
+
+### Bug Fixes
+
+* **features:** every route of a switched-off feature answers 404 without asking Django ([#788](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/788)) ([deee41a](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/deee41ab59460aac805c89f002cf5872533fe248)), references [vasilistotskas/grooveshop-django-api#1184](https://github.com/vasilistotskas/grooveshop-django-api/issues/1184)
+
 ## [3.404.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.404.0...v3.404.1) (2026-12-24)
 
 ### Bug Fixes

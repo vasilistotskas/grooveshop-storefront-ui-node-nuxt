@@ -4,6 +4,7 @@ import { defineEventHandler, getValidatedQuery, useRuntimeConfig } from 'nuxt/se
 // here (or auth-forwarding from a cached handler) would cross-pollinate
 // price tiers between customers.
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'wholesale')
   const config = useRuntimeConfig()
   const accessToken = await requireAllAuthAccessToken(event)
   try {

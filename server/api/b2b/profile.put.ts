@@ -1,6 +1,7 @@
 import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'wholesale')
   const config = useRuntimeConfig()
   const accessToken = await requireAllAuthAccessToken(event)
   try {

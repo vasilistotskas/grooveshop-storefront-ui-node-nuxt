@@ -1,0 +1,11 @@
+kind: fixed
+area: customers
+audience: staff
+feature: customer_accounts
+requires: []
+el:
+  title: Ένας σύνδεσμος σε άλλη γλώσσα ανοίγει στη γλώσσα του
+  body: Όταν συνδεδεμένος πελάτης ανοίγει σύνδεσμο σε συγκεκριμένη γλώσσα, η σελίδα μένει σε αυτήν και δεν αλλάζει μόνη της. Η γλώσσα που έχει αποθηκεύσει ισχύει στους συνδέσμους χωρίς γλώσσα.
+en:
+  title: A link in another language opens in that language
+  body: When a signed-in customer opens a link in a particular language, the page stays in it instead of switching. Their saved language applies to links that name none.

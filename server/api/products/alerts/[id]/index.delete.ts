@@ -5,6 +5,7 @@ import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/se
  * delete their own alerts — enforced server-side.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'productAlerts')
   const config = useRuntimeConfig()
   const accessToken = await requireAllAuthAccessToken(event)
   try {

@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/cart/quote.post'
 import { makeCartQuote } from '~~/test/fixtures/checkoutQuote'
-import { backend, callRoute, jsonResponse, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, testSession, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * POST /api/cart/quote: what checkout charges for the session cart with
@@ -22,6 +23,10 @@ function askQuote(body: unknown = quoteBody, headers: Record<string, string> = {
     headers: { cookie: `cart-id=${CART_UUID}`, ...headers },
   })
 }
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('POST /api/cart/quote', () => {
   it('quotes the session cart as the signed-in shopper, with the choices sent', async () => {

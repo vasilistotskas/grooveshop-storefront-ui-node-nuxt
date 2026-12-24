@@ -1,6 +1,7 @@
 import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'productReviews')
   const config = useRuntimeConfig()
   const accessToken = await requireAllAuthAccessToken(event)
   try {

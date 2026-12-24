@@ -17,6 +17,7 @@ const zCheckBody = zCheckGiftCardBody.extend({ forCart: z.boolean().default(fals
  * checkout that would replace that order.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'giftCards')
   const config = useRuntimeConfig()
 
   try {

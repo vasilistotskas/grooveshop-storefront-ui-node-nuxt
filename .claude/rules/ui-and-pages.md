@@ -39,6 +39,7 @@ The provider's `baseURL` option is static (baked from `NUXT_PUBLIC_MEDIA_STREAM_
 - `identity.global.ts` — Global: hydrates identity/session state
 - `design-layout.global.ts` — Global: the layout a tenant's design draws a kind of page in (`resolveLayout` in `variantRegistry.ts`); `setPageLayout` is how a middleware overrides the layout a page file fixed at build time
 - `locale-available.global.ts` — Global: 404s a locale prefix the tenant does not serve (`servedLocale`, `Tenant.available_locales`); fails open until the tenant config has resolved
+- `saved-language.global.ts` — Global, server only: a signed-in shopper's saved language redirects an address without a language prefix to it (`useUserLanguage().savedLanguageFor`); an address with a prefix stays in its language. A page rendered signed out from the cache switches in the browser after sign-in is restored (`plugins/setup.ts`)
 - `guest.ts` — Prevents logged-in users from accessing login/signup pages
 - `<feature>-enabled.ts` (`blog`, `loyalty`, `promotions`, `gift-cards`, `favourites`, `newsletter`, `feedback`, `account-reviews`, `b2b`, `cart`, `catalogue`) — each is one line, `createFeatureGate(<its StoreFeatures name>)` (`app/utils/routeGate.ts`; `b2b-enabled.ts` gates `wholesale`): a hard 404 unless `TenantConfig.features` has that feature. Synchronous, no request, no fallback. The gift-card pages and `/checkout` list a second gate (`catalogue-enabled`, `cart-enabled`): gift cards are bought from the catalogue and an order needs a cart.
 

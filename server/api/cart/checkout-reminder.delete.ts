@@ -5,6 +5,7 @@ import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/se
  * consent it holds for the session's cart (`204` also when it held none).
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'cart')
   const config = useRuntimeConfig()
   try {
     await useBackendFetch(event)(`${config.apiBaseUrl}/cart/checkout-reminder`, {

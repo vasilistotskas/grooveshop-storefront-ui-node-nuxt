@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/blog/comments/index.post'
-import { backend, callRoute, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, testSession, serveStore } from '~~/test/helpers/nitro'
 import { makeBlogCommentDetail } from '~~/test/fixtures/blog'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * POST /api/blog/comments: creates a comment (or a reply) and answers it as
@@ -15,6 +16,10 @@ const route = '/api/blog/comments'
 const reply = { post: 3, user: 9, parent: 1, translations: { el: { content: 'Απάντηση' } } }
 
 const create = () => callRoute(handler, { route, method: 'POST', body: reply })
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('POST /api/blog/comments', () => {
   it('answers a reply whose parent and ancestors carry the public author', async () => {
