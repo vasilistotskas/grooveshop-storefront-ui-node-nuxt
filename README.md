@@ -106,7 +106,7 @@ environment variables.
 | `pnpm typecheck` | `nuxt typecheck`, the type gate (stricter than `vue-tsc`) |
 | `pnpm lint:ci` | ESLint without fixing, as CI runs it |
 | `pnpm lint` | ESLint with `--fix` |
-| `pnpm test` | All Vitest projects |
+| `pnpm test` | All Vitest projects (`browser` tests the last `pnpm build`) |
 | `pnpm test:ci` | Unit and Nuxt projects with coverage (CI splits this run into shards) |
 | `pnpm vitest run test/unit/app/utils/str.spec.ts` | One test file |
 | `pnpm generate:schema` | Fetch the OpenAPI schema from Django (`NUXT_DJANGO_URL`) into `openapi/schema.json` |
@@ -130,7 +130,7 @@ shared/     Auto-imported in app and server: types, Zod schemas, utils,
 modules/    Local Nuxt modules (cookie consent, builder blocks, text
             catalogue, font stacks, comment purge)
 i18n/       Locale config and translation files (el, en)
-test/       Vitest projects: unit, nuxt, e2e
+test/       Vitest projects: unit, nuxt, e2e, browser
 docker/     Production Dockerfile and a compose file for the published image
 scripts/    Schema fetch and sync, SSR capture and diff, post-deploy cache warm-up
 ```

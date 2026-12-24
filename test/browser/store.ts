@@ -1,0 +1,226 @@
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import el from '../../app/builder/labels/el.json'
+import { definitionsForDesign } from '../../server/utils/builderCatalogue'
+import { parseDocument } from '../../shared/builder/document'
+import { parsePointer } from '../../shared/builder/pointers'
+import type { BlockDefinition, BuilderDocument, BuilderNode } from '../../shared/types/builder'
+import { makeAllAuthConfig } from '../fixtures/allauth'
+import { makeBlogCategory, makeBlogPost } from '../fixtures/blog'
+import { makeTier } from '../fixtures/loyalty'
+import { makeResolvedAsset } from '../fixtures/media'
+import { makePayWay } from '../fixtures/payWay'
+import { makeProductCard } from '../fixtures/product'
+import { makeCategory } from '../fixtures/productFilters'
+import { makePromotion } from '../fixtures/promotion'
+import { makePublicValues } from '../fixtures/publicValues'
+import { makeShippingPolicyRow } from '../fixtures/shippingPolicy'
+import { storeWithFeatures } from '../fixtures/tenantConfig'
+import { sendJson } from '../helpers/e2e'
+import { filledSection } from '../helpers/filledNode'
+import { realBlocks } from '../helpers/realBlocks'
+
+/**
+ * The store the browser project draws: one per design, with every feature on
+ * and something to show in every list, whose pages are the sections of the
+ * design's catalogue, one section a page.
+ */
+export const DESIGNS = ['default', 'webside', 'ekfyseosfyteias'] as const
+export type Design = (typeof DESIGNS)[number]
+
+/** Any schema without a design of its own is drawn by the default one. */
+const SCHEMA: Record<Design, string> = { default: 'test', webside: 'webside', ekfyseosfyteias: 'ekfyseosfyteias' }
+
+/** Chromium takes every `*.localhost` name to the loopback address (RFC 6761). */
+export const hostOf = (design: Design) => `${design}.localhost`
+const designOf = (host: string) => DESIGNS.find(design => host.split(':')[0] === hostOf(design))
+
+const blocks: ReadonlyMap<string, BlockDefinition> = new Map(realBlocks.map(block => [block.type, block]))
+
+const presetText = (type: string, preset: string) =>
+  (el.presets as Record<string, Record<string, Record<string, string>> | undefined>)[type]?.[preset]
+
+/** The sections a page of this design can hold; the menus (`groups`) are the chrome's. */
+export const pageSections = (design: Design): BlockDefinition[] =>
+  definitionsForDesign(realBlocks, SCHEMA[design])
+    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated)
+
+const LINK = { route: '/products' }
+const PICTURE_ID = 1
+
+/** What a merchant adds to a block besides its texts (`filledTexts`), for it to show all it can. */
+const FILL: Record<string, Record<string, unknown>> = {
+  avatar: { src: PICTURE_ID },
+  button: { to: LINK },
+  gallery_image: { image: PICTURE_ID },
+  hero_carousel: { artworks: [PICTURE_ID] },
+  hero_showcase: { product: 1 },
+  hero_slide: { product: 1 },
+  image: { image: PICTURE_ID },
+  partner: { href: LINK },
+  rich_text: {
+    content: '<h2>Υλικά</h2><p>Κείμενο με <strong>έμφαση</strong> και <a href="/products">σύνδεσμο</a>.</p><ul><li>Πρώτο</li><li>Δεύτερο</li></ul><blockquote><p>Παράθεμα</p></blockquote>',
+  },
+  testimonial: { avatarImage: PICTURE_ID, rating: 5 },
+}
+
+/** Every text a block has and its preset leaves empty, filled in with `words`. */
+function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () => string): Record<string, unknown> {
+  const settings = structuredClone(node.settings)
+  for (const pointer of definition.translatable) {
+    const segments = parsePointer(pointer)
+    const last = segments.pop()!
+    let holder = settings
+    for (const segment of segments) holder = (holder[segment] ??= {}) as Record<string, unknown>
+    holder[last] ||= words()
+  }
+  return settings
+}
+
+/**
+ * A document of one filled section, held to the rules the server reads it by:
+ * a node the server would leave out fails here, naming why, instead of
+ * leaving a page without what the test means to draw.
+ */
+function documentOf(type: string, kind: 'page' | 'group'): BuilderDocument {
+  // Numbered, as a store's words differ: a list keyed by its labels must not get one twice.
+  let texts = 0
+  const words = () => `Κείμενο ${++texts}`
+  const section = filledSection(blocks.get(type)!, 'section', {
+    blocks,
+    presetText,
+    settings: (definition, node) => ({ ...filledTexts(definition, node, words), ...FILL[definition.type] }),
+  })
+  const document = { sections: { section }, order: ['section'] }
+  parseDocument(document, kind, blocks, {
+    featureOn: () => true,
+    onSkip: ({ path, reason, detail }) => {
+      throw new Error(`${type} is not drawn whole: ${path} ${reason} ${detail ?? ''}`)
+    },
+  })
+  return document
+}
+
+/** The address of the page that holds one section, and the page of the chrome alone. */
+export const sectionPath = (type: string) => `/section-${type.replaceAll('_', '-')}`
+export const CHROME_PATH = '/chrome'
+
+const ids = (n: number) => Array.from({ length: n }, (_, index) => index + 1)
+const page = <T>(results: T[]) => ({ count: results.length, links: { next: null, previous: null }, totalPages: 1, pageSize: 100, pageTotalResults: results.length, page: 1, results })
+
+const PICTURE = { mainImagePath: 'media/store/uploads/picture.jpg', mainImageWidth: 1200, mainImageHeight: 900 }
+
+/** A card of each kind in turn: sold out, plain, on offer with reviews. */
+const product = (id: number) => makeProductCard({
+  id,
+  ...PICTURE,
+  potentialPoints: 24,
+  ...(id % 3 === 1 && { stock: 0 }),
+  ...(id % 3 === 0 && { discountPercent: 20, priorPrice: 62, announcedDiscountPercent: 20, reviewAverage: 9, reviewCount: 12 }),
+})
+const categories = () => ids(4).map(id => makeCategory({ id, mainImagePath: PICTURE.mainImagePath }))
+
+const HOURS = { opens: '09:00', closes: '21:00' }
+
+/** The menus of the store, one filled section each, and no theme of its own: every design is drawn in its default colours. */
+const RELEASE = { release: 1, locale: 'el', embeddedVideos: [], theme: null }
+const menus = () => Object.fromEntries(['header', 'mobile', 'footer'].map(group =>
+  [group, { key: `group:${group}`, version: 1, ...documentOf(`${group}_menu`, 'group') }]))
+
+/** What Django answers each read of a visitor's page with, by path. */
+const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
+  '/_allauth/app/v1/config': () => makeAllAuthConfig(),
+  '/blog/category': () => page(ids(4).map(id => makeBlogCategory({ id, ...PICTURE, postCount: id }))),
+  '/blog/post': () => page(ids(4).map(id => makeBlogPost({ id, ...PICTURE, viewCount: 12, likesCount: 3, commentsCount: 2 }))),
+  '/builder/media/resolve': query => ({ results: query.get('ids')!.split(',').map(id => makeResolvedAsset({ id: Number(id) })) }),
+  '/builder/published': () => ({ ...RELEASE, groups: menus(), pages: [] }),
+  '/content-page': () => page([]),
+  '/loyalty/tiers': () => page(ids(3).map(id => makeTier({ id, requiredLevel: id * 2 - 1 }))),
+  '/pay_way': () => page([makePayWay()]),
+  '/product': query => page((query.get('id_In')?.split(',').map(Number) ?? ids(6)).map(product)),
+  '/product/category': () => page(categories()),
+  '/product/category/all': () => categories(),
+  '/promotion': () => ids(3).map(id => makePromotion({ id, endsAt: '2027-12-31T00:00:00Z' })),
+  '/settings/public': () => ({
+    settings: {},
+    announcementBar: null,
+    authPanel: null,
+    fundingBanner: { enabled: false },
+    storeOffices: [],
+    businessHours: { timezone: 'Europe/Athens', schedule: { mon: HOURS, tue: HOURS, wed: HOURS, thu: HOURS, fri: HOURS, sat: HOURS, sun: null } },
+    contactAttachmentsTypes: [],
+    values: makePublicValues({ returnWindowDays: 30, storeGeoLat: 40.52, storeGeoLng: 22.2, contactEmail: 'store@example.com' }),
+    withdrawalPeriodDays: 14,
+  }),
+  '/shipping/free-shipping-info': () => ({ providers: [], minThreshold: 50, maxThreshold: 50, currency: 'EUR', countryCode: 'GR' }),
+  '/shipping/policy': () => [makeShippingPolicyRow({ freeShippingThreshold: 50, deliveryDaysMin: 1, deliveryDaysMax: 3 })],
+  '/user/subscription/newsletter': () => ({ available: true, name: 'Νέα του καταστήματος' }),
+  '/tenant/legal-identity': () => ({
+    name: 'Κατάστημα ΙΚΕ',
+    distinctiveTitle: 'Κατάστημα',
+    legalForm: 'ΙΚΕ',
+    vatId: 'EL801234567',
+    taxOffice: 'Βέροιας',
+    registrationNumber: '123456789000',
+    businessActivity: 'Λιανικό εμπόριο',
+    addressLine1: 'Τσιμισκή 100',
+    addressLine2: '',
+    city: 'Θεσσαλονίκη',
+    postalCode: '54622',
+    country: 'GR',
+    phone: '2310000000',
+    email: 'store@example.com',
+    inLiquidation: false,
+    missingFields: [],
+    isComplete: true,
+  }),
+  '/texts/overrides': () => ({}),
+}
+
+/** Every read the fake Django had no answer for: a page drawn on one is not the page a store has. */
+export const unanswered = new Set<string>()
+
+/** The fake Django behind the three stores, and the pictures they show. */
+export function browserStoreUpstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
+  if (url.pathname.startsWith('/media/')) {
+    res.setHeader('Content-Type', 'image/svg+xml')
+    res.end('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="100%" height="100%" fill="#888"/></svg>')
+    return
+  }
+
+  const path = url.pathname.replace('/api/v1', '')
+  const design = designOf(url.searchParams.get('domain') ?? String(req.headers['x-forwarded-host']))
+  if (path === '/tenant/resolve') {
+    return design
+      ? sendJson(res, {
+          ...storeWithFeatures([], hostOf(design)),
+          schemaName: SCHEMA[design],
+          storeName: 'Κατάστημα',
+          availableLocales: ['el', 'en'],
+          // Without a host of its own, a store's pictures come from the platform's (`NUXT_PUBLIC_MEDIA_STREAM_PATH`).
+          assetsDomain: '',
+          loyaltyEnabled: true,
+          blogEnabled: true,
+          promotionsEnabled: true,
+          giftCardsEnabled: true,
+          b2bEnabled: true,
+          socialsFacebook: 'https://www.facebook.com/store',
+          socialsInstagram: 'https://www.instagram.com/store',
+        })
+      : sendJson(res, { detail: 'Not found.' }, 404)
+  }
+
+  const slug = path.match(/^\/builder\/published\/(.+)$/)?.[1]
+  if (slug) {
+    const type = [...blocks.keys()].find(type => sectionPath(type) === `/${slug}`)
+    if (!type && `/${slug}` !== CHROME_PATH) return sendJson(res, { detail: 'Not found.', code: 'page_not_published' }, 404)
+    const document = type ? documentOf(type, 'page') : { sections: {}, order: [] }
+    return sendJson(res, { ...RELEASE, groups: {}, page: { key: `page:${slug}`, version: 1, settings: {}, ...document } })
+  }
+
+  const answer = ANSWERS[path]
+  if (!answer) {
+    unanswered.add(`${req.method} ${path}`)
+    return sendJson(res, { detail: 'Not found.' }, 404)
+  }
+  sendJson(res, answer(url.searchParams))
+}
