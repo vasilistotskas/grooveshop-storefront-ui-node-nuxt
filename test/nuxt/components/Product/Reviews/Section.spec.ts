@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 import { computed, ref } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
@@ -115,6 +115,26 @@ describe('Product/Reviews/Section', () => {
     })
     expect(empty.findAll('article')).toHaveLength(0)
     expect(empty.text()).toContain('Δεν υπάρχουν ακόμα αξιολογήσεις')
+  })
+
+  // Whether and how reviews come from buyers is material information
+  // (Directive 2005/29/EC art. 7(6)): stated under the heading, with no click.
+  it('says where reviews come from once there is a review to read, and not before', async () => {
+    const reviewed = await mountSection()
+    // The words themselves: "all reviews are from buyers" would break Annex I point 23b.
+    expect(reviewed.get('[data-testid="review-origin"]').text()).toBe('Κάθε κριτική ελέγχεται από το κατάστημα πριν δημοσιευτεί. Όποια έχει την ένδειξη «Επαληθευμένη αγορά» είναι από πελάτη που αγόρασε και παρέλαβε το προϊόν από εμάς· για τις υπόλοιπες δεν το έχουμε επιβεβαιώσει.')
+    useNuxtApp().$i18n.locale.value = 'en'
+    onTestFinished(() => {
+      useNuxtApp().$i18n.locale.value = 'el'
+    })
+    const english = await mountSection()
+    expect(english.get('[data-testid="review-origin"]').text()).toBe('The store checks every review before publishing it. A review marked "Verified purchase" is from a customer who bought and received the product from us; for the others we have not confirmed this.')
+
+    const empty = await mountSection({
+      product: { ...PRODUCT, reviewAverage: 0, reviewCount: 0, ratingDistribution: [] },
+      firstPage: { count: 0, links: {}, results: [] },
+    })
+    expect(empty.find('[data-testid="review-origin"]').exists()).toBe(false)
   })
 
   // The delivery e-mails link here with #write-review.
