@@ -54,6 +54,9 @@
     "button": {
       "label": "Κουμπί"
     },
+    "contact_form": {
+      "label": "Φόρμα επικοινωνίας"
+    },
     "contact_panel": {
       "label": "Επικοινωνία"
     },
@@ -80,6 +83,9 @@
     },
     "features_grid": {
       "label": "Πλέγμα πλεονεκτημάτων"
+    },
+    "feedback_form": {
+      "label": "Φόρμα αξιολόγησης"
     },
     "footer_column": {
       "label": "Στήλη υποσέλιδου"
@@ -219,6 +225,9 @@
     },
     "why_microlearning": {
       "label": "Γιατί μικρομάθηση"
+    },
+    "withdrawal_form": {
+      "label": "Φόρμα υπαναχώρησης"
     }
   },
   "documents": {

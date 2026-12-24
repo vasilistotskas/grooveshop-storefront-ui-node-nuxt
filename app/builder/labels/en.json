@@ -54,6 +54,9 @@
     "button": {
       "label": "Button"
     },
+    "contact_form": {
+      "label": "Contact form"
+    },
     "contact_panel": {
       "label": "Contact"
     },
@@ -80,6 +83,9 @@
     },
     "features_grid": {
       "label": "Feature grid"
+    },
+    "feedback_form": {
+      "label": "Feedback form"
     },
     "footer_column": {
       "label": "Footer column"
@@ -219,6 +225,9 @@
     },
     "why_microlearning": {
       "label": "Why microlearning"
+    },
+    "withdrawal_form": {
+      "label": "Withdrawal form"
     }
   },
   "documents": {

@@ -53,6 +53,21 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
     fail('designs, when given, must be a non-empty list of distinct tenant schema names')
   }
 
+  if (config.anchorOf !== undefined) {
+    if (config.templates !== undefined || config.limits?.maxPerTemplate !== undefined) {
+      fail('anchorOf says which templates hold it, once: name no templates and no limits.maxPerTemplate')
+    }
+    if (config.feature !== undefined) {
+      fail('an anchor needs no store feature: with the feature off the page would lose its working part')
+    }
+    if (config.kinds.length !== 1 || config.kinds[0] !== 'section') {
+      fail('an anchor is a section, never a block inside another')
+    }
+    if (!config.schema.safeParse({}).success) {
+      fail('an anchor draws with no settings: every setting must be optional')
+    }
+  }
+
   const upgradeFrom = Object.keys(config.upgrade ?? {}).map(Number).sort((a, b) => a - b)
   if (upgradeFrom.some((from, i) => !Number.isInteger(from) || from >= config.version || (i > 0 && from !== upgradeFrom[i - 1]! + 1))) {
     fail(`upgrade must hold consecutive versions below ${config.version}, each turning version n into n + 1`)
@@ -165,7 +180,8 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
     refs: config.refs ?? {},
     linkRefs: linkPointers(config.schema),
     data,
-    limits: config.limits ?? {},
+    ...(config.anchorOf && { templates: config.anchorOf }),
+    limits: { ...config.limits, ...(config.anchorOf && { maxPerTemplate: 1 }) },
     children: config.children ?? { allowed: [] },
     childList: config.childList ?? {},
     static: config.static ?? {},

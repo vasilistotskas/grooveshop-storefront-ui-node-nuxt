@@ -18,8 +18,6 @@ defineProps<{ sections: BuilderSection[] }>()
 defineSlots<{
   /** The page's h1, which is a page concern, not a section's. */
   title?: (props: object) => unknown
-  /** What the page carries UNDER its sections — `/contact`'s form. */
-  after?: (props: object) => unknown
 }>()
 </script>
 
@@ -32,6 +30,5 @@ defineSlots<{
       :section="section"
       :position="position"
     />
-    <slot name="after" />
   </div>
 </template>

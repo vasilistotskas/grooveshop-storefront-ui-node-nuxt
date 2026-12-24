@@ -6,6 +6,7 @@ import { blogVideosUpstream, describeBlogVideos } from './blogVideos'
 import { anonymousVisitorUpstream, describeAnonymousVisitor } from './anonymousVisitor'
 import { cartRestoreUpstream, describeCartRestore } from './cartRestore'
 import { describeNewsSitemap, newsSitemapUpstream } from './newsSitemap'
+import { describePageAnchors, pageAnchorsUpstream } from './pageAnchors'
 import { describePageRenders, pageRenderUpstream } from './pageRenders'
 import { describeRegionsDown, regionsDownUpstream } from './regionsDown'
 import { describeRequestId, requestIdUpstream } from './requestId'
@@ -54,6 +55,7 @@ describe('storefront on a real dev server', async () => {
     if (blogVideosUpstream(req, res, url)) return
     if (giftCardProvidersUpstream(req, res, url)) return
     if (sharePreviewUpstream(req, res, url)) return
+    if (pageAnchorsUpstream(req, res, url)) return
     // Only counts; the page-render stub below still answers.
     trackingParamsUpstream(req, res, url)
     pageRenderUpstream(req, res, url)
@@ -64,6 +66,7 @@ describe('storefront on a real dev server', async () => {
   })
 
   describePageRenders()
+  describePageAnchors()
   describeSwrHostPropagation()
   describeAnonymousVisitor()
   describeTrackingParams()

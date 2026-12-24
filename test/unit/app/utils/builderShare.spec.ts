@@ -9,15 +9,16 @@ describe('builderShareBody', () => {
     ['blog', 'blog'],
     ['blog-post', 'blog-post'],
     ['blog-post-middle', 'blog-post'],
-    ['contact', 'contact'],
-    ['feedback', 'feedback'],
-    ['withdrawal', 'withdrawal'],
   ])('draws the page type %s with the body of its route (%s)', (page, key) => {
     expect(builderShareBody(page)).toEqual({ key, props: {} })
   })
 
   it.each(['about', 'vision', 'what-is-microlearning', 'why-microlearning'])('draws %s with the brand page, which asks for its type', (page) => {
     expect(builderShareBody(page)).toEqual({ key: 'brand-page', props: { pageType: page } })
+  })
+
+  it.each(['contact', 'feedback', 'withdrawal'])('draws %s with the page of an anchor, which asks for its type', (page) => {
+    expect(builderShareBody(page)).toEqual({ key: 'template-page', props: { pageType: page } })
   })
 
   it('draws a page the store made with the custom page body, which asks for its slug', () => {

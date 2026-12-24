@@ -3,6 +3,7 @@ import type { ZodObject } from 'zod'
 import type { BLOCK_KINDS, BLOCK_REF_KINDS, BUILDER_DOCUMENT_KINDS, DATA_MISSING, DATA_RECORD_KINDS, DATA_SOURCES, LINK_REF_KINDS, LINK_ROUTES, LINK_SLUG_KINDS, PICKER_REF_KINDS, SECTION_COLOR_SCHEMES } from '../constants/builder'
 import type { BlockUpgradeFailure } from '../builder/upgrade'
 import type { StoreFeatureName } from '../utils/storeFeature'
+import type { AnchoredPageType } from '../utils/staticLayoutRoutes'
 import type { BUILDER_BLOCK_CATEGORIES } from '../constants/builderEditor'
 import type { SupportedLocale } from '../../i18n/locales'
 
@@ -133,6 +134,14 @@ export interface BlockConfig<Schema extends ZodObject = ZodObject> {
   groups?: readonly string[]
   /** Templates it may be added to; none named means every one. */
   templates?: readonly string[]
+  /**
+   * The templates whose ANCHOR it is: the section that is the page's working
+   * part, which the page draws exactly once whatever the store saved
+   * (`withPageAnchor`). `defineBlock` derives `templates` and
+   * `limits.maxPerTemplate` from it. It draws completely with no settings, and
+   * needs no store feature: a block whose feature is off is left out of a page.
+   */
+  anchorOf?: readonly [AnchoredPageType, ...AnchoredPageType[]]
   /** The store feature that must be on for a store to use it. */
   feature?: StoreFeatureName
   /**
@@ -254,6 +263,8 @@ export interface CatalogueBlock {
   kinds: BlockKind[]
   groups?: string[]
   templates?: string[]
+  /** The templates that hold it exactly once, at the top level and shown (`BlockConfig.anchorOf`). */
+  anchorOf?: string[]
   feature?: string
   /** The designs that draw it; absent for a block every design draws. */
   designs?: string[]
@@ -301,6 +312,11 @@ export interface BlockCatalogue {
    * as the ones laid out on every blog post: a link cannot lead to one.
    */
   templatesWithoutAddress: string[]
+  /**
+   * The document of each template that holds an anchor, as a store that saved
+   * none has it: what the page draws, and what an editor starts from.
+   */
+  templateDefaults: Record<string, BuilderDocument>
   /**
    * The first path segments no custom page can take (`RESERVED_SEGMENTS`): the
    * storefront's routes, its locales, the gateway's paths and every page type
