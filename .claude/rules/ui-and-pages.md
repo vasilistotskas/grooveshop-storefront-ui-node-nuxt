@@ -142,8 +142,6 @@ then, the version those pages rendered is kept apart under
 `variants/webside/AccountArea/` (`WebsideAccountAreaProductCard`,
 `WebsideAccountAreaPageWrapper`, …) — those copies are for those pages only.
 
-**Where reviews come from** is stated under the heading of the reviews once there is one (`Product/Reviews/Section`; Directive 2005/29/EC art. 7(6)): the store checks every review before it is published, and only one badged «Επαληθευμένη αγορά» is from a buyer of the product. The sentence and the badge are locked (`shared/constants/lockedTexts.ts`); it holds because Django publishes a review only once staff approve it. A surface that shows a product's reviews without this section needs the statement too.
-
 **Reviews are the exception (owner decision 2026-10-17, storefront #165).**
 Webside's product page, its product cards (`Product/Card`, `Product/Suggestions`,
 `AccountArea/Product/Card`, `Storefront/Account/OrderDetail`) and its "My reviews"
@@ -155,6 +153,8 @@ A shared review component styles itself with tokens and Nuxt UI classes, never a
 `--volt-*` variable, and a webside-specific touch is a prop or a slot, never a
 copy. `test/unit/source-rules/reviews-are-one-implementation.spec.ts` fails the
 day a webside file draws its own stars or a review component returns.
+
+**Where reviews come from** is stated under the heading of the reviews once there is one (`Product/Reviews/Section`; Directive 2005/29/EC art. 7(6)): the store checks every review before it is published, one badged «Επαληθευμένη αγορά» is from a customer who bought and received the product, and for the others that is not confirmed. The sentence and the badge are locked (`shared/constants/lockedTexts.ts`); it holds because Django publishes a review only once staff approve it. A surface that shows a product's reviews without this section needs the statement too.
 
 Rules:
 

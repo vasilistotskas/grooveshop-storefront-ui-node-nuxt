@@ -5,7 +5,7 @@ feature: product_reviews
 requires: []
 el:
   title: "Οι πελάτες βλέπουν από πού προέρχονται οι κριτικές"
-  body: "Κάτω από τον τίτλο των αξιολογήσεων γράφεται ότι κάθε κριτική ελέγχεται από το κατάστημα και ότι μόνο όσες έχουν «Επαληθευμένη αγορά» είναι από αγοραστή του προϊόντος. Το ζητά ο νόμος και δεν αλλάζει."
+  body: "Κάτω από τις αξιολογήσεις γράφεται ότι το κατάστημα ελέγχει κάθε κριτική, ότι όσες έχουν «Επαληθευμένη αγορά» είναι από πελάτη που αγόρασε και παρέλαβε το προϊόν και ότι για τις υπόλοιπες αυτό δεν έχει επιβεβαιωθεί."
 en:
   title: "Shoppers now see where reviews come from"
-  body: "Under the reviews heading it says that the store checks every review, and that only those marked \"Verified purchase\" come from a buyer of the product. The law asks for this, so it cannot be changed."
+  body: "Under Reviews, the page says the store checks every review, that those marked \"Verified purchase\" are from a customer who bought and received the product, and that for the others this is not confirmed."

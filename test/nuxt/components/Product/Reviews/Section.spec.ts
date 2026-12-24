@@ -1,11 +1,9 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 import { computed, ref } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { ListProductReviewsResponse, ProductReviewDetail } from '~~/shared/openapi/types.gen'
 import Section from '~/components/Product/Reviews/Section.vue'
-import sectionSource from '~/components/Product/Reviews/Section.vue?raw'
-import { componentTexts } from '~~/test/helpers/componentTexts'
 import { makeProduct, makeProductReview } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
@@ -122,10 +120,15 @@ describe('Product/Reviews/Section', () => {
   // Whether and how reviews come from buyers is material information
   // (Directive 2005/29/EC art. 7(6)): stated under the heading, with no click.
   it('says where reviews come from once there is a review to read, and not before', async () => {
-    const texts = componentTexts(sectionSource, 'Section.vue')
-
     const reviewed = await mountSection()
-    expect(reviewed.get('[data-testid="review-origin"]').text()).toBe(texts.t('origin'))
+    // The words themselves: "all reviews are from buyers" would break Annex I point 23b.
+    expect(reviewed.get('[data-testid="review-origin"]').text()).toBe('Κάθε κριτική ελέγχεται από το κατάστημα πριν δημοσιευτεί. Όποια έχει την ένδειξη «Επαληθευμένη αγορά» είναι από πελάτη που αγόρασε και παρέλαβε το προϊόν από εμάς· για τις υπόλοιπες δεν το έχουμε επιβεβαιώσει.')
+    useNuxtApp().$i18n.locale.value = 'en'
+    onTestFinished(() => {
+      useNuxtApp().$i18n.locale.value = 'el'
+    })
+    const english = await mountSection()
+    expect(english.get('[data-testid="review-origin"]').text()).toBe('The store checks every review before publishing it. A review marked "Verified purchase" is from a customer who bought and received the product from us; for the others we have not confirmed this.')
 
     const empty = await mountSection({
       product: { ...PRODUCT, reviewAverage: 0, reviewCount: 0, ratingDistribution: [] },
