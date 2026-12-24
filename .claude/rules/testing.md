@@ -45,8 +45,9 @@ source of truth; each helper documents itself in its own JSDoc.
   browser with `startStorefront()` (`test/browser/storefront.ts`), against the
   fake Django of `test/browser/store.ts`: one store per design, at
   `<design>.localhost`, every feature on, and a page per builder section
-  (`sectionPath`). A read the fake Django has no answer for fails the run; add
-  it to `ANSWERS`. The browser reaches this machine only. Never use
+  (`sectionPath`). What it lacks or answers wrongly fails the run (`faults`: a
+  read without an answer, an error of the server's log, a 4xx or 5xx in the
+  browser, a script error): put it right in `ANSWERS`. The browser reaches this machine only. Never use
   `page.route` where a real answer will do: it turns the browser's cache off.
 - **Where a spec goes** — the path mirrors the source:
   `app/utils/str.ts` → `test/unit/app/utils/str.spec.ts`,
@@ -245,9 +246,15 @@ footer, light and dark, desktop and phone.
 - A finding is fixed, not listed. `knownFindings.ts` holds what was there
   already, each entry with its issue; an entry that no longer occurs fails, so
   the fix deletes it.
-- axe reports what it cannot decide (words over a picture) as incomplete, and
-  that passes. The colours a store picks are the theme's contrast rules'
-  (`shared/builder/documentRoots.ts`); the check draws each design's defaults.
+- axe leaves the contrast of a text undecided over a gradient, a picture or
+  another element, and that passes (8 of the 9 texts of the default design's
+  `hero_banner`). The snapshot pins how many each section has, so a change that
+  takes a text out of the check shows: `pnpm test:browser -u`, and look at the
+  text itself before you accept the number.
+- Each section is drawn once, with its default preset: its other looks, layouts
+  and surfaces are not checked. The colours a store picks are the theme's
+  contrast rules' (`shared/builder/documentRoots.ts`); the check draws each
+  design's defaults.
 
 ## The failed-script check
 
