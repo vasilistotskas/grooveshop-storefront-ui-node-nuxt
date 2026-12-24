@@ -43,10 +43,11 @@ const addressDetails = computed(() => {
     })
   }
 
-  if (address.value.street || address.value.streetNumber) {
+  const street = joinStreetNumber(address.value.street, address.value.streetNumber)
+  if (street) {
     details.push({
       icon: 'i-heroicons-map-pin',
-      text: [`${address.value.street} ${address.value.streetNumber}`, address.value.addressLine2].filter(Boolean).join(', '),
+      text: [street, address.value.addressLine2].filter(Boolean).join(', '),
     })
   }
 

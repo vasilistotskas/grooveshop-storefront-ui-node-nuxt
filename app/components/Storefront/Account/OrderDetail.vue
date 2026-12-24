@@ -104,8 +104,9 @@ const destination = computed(() => {
       address: [station.addressLine1, station.postalCode].filter(Boolean).join(', '),
     }
   }
-  return value.fullAddress
-    ? { kind: 'address' as const, name: `${value.firstName} ${value.lastName}`, address: value.fullAddress }
+  const address = addressLine(value)
+  return address
+    ? { kind: 'address' as const, name: `${value.firstName} ${value.lastName}`, address }
     : null
 })
 
@@ -573,7 +574,7 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
           {{ t('invoice.vat', { vat: order.billingVatId, office: order.billingTaxOffice }) }}
         </p>
         <p class="text-sm text-toned">
-          {{ order.billingStreet }} {{ order.billingStreetNumber }}, {{ order.billingZipcode }} {{ order.billingCity }}
+          {{ joinStreetNumber(order.billingStreet, order.billingStreetNumber) }}, {{ order.billingZipcode }} {{ order.billingCity }}
         </p>
       </section>
       <section

@@ -55,7 +55,7 @@ const items = computed<Item[]>(() => props.addresses.map(address => ({
   disabled: !address.shippable,
   recipient: `${address.firstName} ${address.lastName}`.trim(),
   // The street line, then what it leaves out (apartment, floor, building).
-  street: [[address.street, address.streetNumber].filter(Boolean).join(' '), address.addressLine2].filter(Boolean).join(', '),
+  street: [joinStreetNumber(address.street, address.streetNumber), address.addressLine2].filter(Boolean).join(', '),
   city: [address.zipcode, address.city].filter(Boolean).join(' '),
 })))
 

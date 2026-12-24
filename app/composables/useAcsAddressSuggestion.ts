@@ -26,14 +26,17 @@ export function useAcsAddressSuggestion(options: {
   const { formState } = options
   const { resolved, isLoading, validate, cancel } = useAcsAddressValidation()
 
+  // The street and its number alone: a floor or a bell is no business of the
+  // look-up, and can be in either while the shopper types.
+  const asked = computed(() => streetForLookup(String(formState.value.street ?? ''), String(formState.value.streetNumber ?? '')))
+
   // The four fields the shopper typed, as one free-text string for ACS's
   // parser. Empty fields collapse; the composable short-circuits on
   // strings shorter than 5 chars so no API call fires for half-filled
   // forms.
   const currentAddress = computed(() => {
     const parts = [
-      formState.value.street,
-      formState.value.streetNumber,
+      joinStreetNumber(asked.value.street, asked.value.streetNumber),
       formState.value.zipcode,
       formState.value.city,
     ]
@@ -76,14 +79,14 @@ export function useAcsAddressSuggestion(options: {
     if (!r) return false
     const streetDiffers
       = normalize(r.resolvedStreet)
-        && normalize(r.resolvedStreet) !== normalize(formState.value.street)
+        && normalize(r.resolvedStreet) !== normalize(asked.value.street)
     const zipDiffers
       = normalize(r.resolvedZip)
         && normalize(r.resolvedZip) !== normalize(formState.value.zipcode)
     const numberDiffers
       = normalize(r.resolvedStreetNum)
         && normalize(r.resolvedStreetNum)
-        !== normalize(formState.value.streetNumber)
+        !== normalize(asked.value.streetNumber)
     return Boolean(streetDiffers || zipDiffers || numberDiffers)
   })
 
@@ -102,9 +105,15 @@ export function useAcsAddressSuggestion(options: {
     if (!r) return
 
     // Visible form fields the shopper sees populate.
-    if (r.resolvedStreet) formState.value.street = r.resolvedStreet
-    if (r.resolvedStreetNum) {
-      formState.value.streetNumber = r.resolvedStreetNum
+    const { street, streetNumber, rest } = asked.value
+    formState.value.street = r.resolvedStreet || street
+    formState.value.streetNumber = r.resolvedStreetNum || streetNumber || formState.value.streetNumber
+    // What the look-up was not asked about goes on, on the second line.
+    if (rest) {
+      const from = { street: String(formState.value.street), streetNumber: String(formState.value.streetNumber) }
+      const put = replaceRest({ rest, from }, formState.value.movedRest as MovedRest | null, formState.value.addressLine2 as string | null)
+      formState.value.addressLine2 = put.addressLine2
+      formState.value.movedRest = put.moved
     }
     if (r.resolvedZip) formState.value.zipcode = r.resolvedZip
     // ACS's `resolvedArea` is the area/neighborhood label ("Περιοχή"), not

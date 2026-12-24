@@ -21,15 +21,19 @@
 import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 import { mountSuspended, registerEndpoint, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
 import { getQuery } from 'h3'
 import NewAddressPage from '~/components/Storefront/Account/AddressNew.vue'
 import WebsideNewAddressPage from '~/components/variants/webside/Storefront/Account/AddressNew.vue'
+import streetSource from '~/components/Form/StreetInput.vue?raw'
 import { makeCountry } from '~~/test/fixtures/country'
 import { failWith } from '~~/test/helpers/api'
-import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
+import { componentTexts } from '~~/test/helpers/componentTexts'
+import { autofill } from '~~/test/helpers/textEntry'
 import { drawnByTheServer } from '~~/test/helpers/hydration'
 import { trees } from '~~/test/helpers/trees'
 
+const STREET = componentTexts(streetSource, 'StreetInput.vue')
 const GR = makeCountry()
 const CY = makeCountry({
   alpha2: 'CY',
@@ -120,7 +124,7 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
 
   // storefront #771: the server's form is live HTML until its scripts have run.
   it('keeps and saves what was filled in before the page hydrated', async () => {
-    const values = { title: 'Σπίτι', firstName: 'Μαρία', lastName: 'Παππά', street: 'Ερμού', streetNumber: '12', city: 'Πάτρα', zipcode: '262 21', phone: '6912345678', notes: 'Δεύτερος όροφος' }
+    const values = { title: 'Σπίτι', firstName: 'Μαρία', lastName: 'Παππά', street: 'Ερμού 12', city: 'Πάτρα', zipcode: '262 21', phone: '6912345678', notes: 'Δεύτερος όροφος' }
     const page = await drawnByTheServer(C)
     onTestFinished(() => page.remove())
     for (const [name, value] of Object.entries(values)) page.field(name).value = value
@@ -144,7 +148,7 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
       await flushPromises()
     }
     await page.submit()
-    expect(mockApi.mock.calls.at(-1)?.[1]?.body).toMatchObject({ ...values, phone: '+306912345678', country: 'GR', region: 'ATTIKI' })
+    expect(mockApi.mock.calls.at(-1)?.[1]?.body).toMatchObject({ ...values, street: 'Ερμού', streetNumber: '12', phone: '+306912345678', country: 'GR', region: 'ATTIKI' })
   })
 
   it('fetches the countries a home delivery reaches', async () => {
@@ -288,45 +292,50 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
     })
   })
 
-  // storefront #737: a browser holds the street and its number as one line.
-  describe('the number of a street line', () => {
-    const mountForm = async () => {
+  // storefront #767: one field on the page, the two the API keeps in the request.
+  describe('the street and its number', () => {
+    async function saveWith(line: string, answer: (wrapper: VueWrapper) => Promise<void> = async () => {}) {
+      mockApi.mockReset().mockResolvedValue({})
       const wrapper = await mountSuspended(C)
       await flushPromises()
-      const field = (name: string) => wrapper.get<HTMLInputElement>(`input[name="${name}"]`)
-      const street = field('street')
-      const number = field('streetNumber')
-      // An empty pair, as a shopper starts one.
-      await street.setValue('')
-      await number.setValue('')
-      return { street, number, shown: () => [street.element.value, number.element.value] }
+      await wrapper.get('select[autocomplete="country"]').setValue('GR')
+      const region = wrapper.get('select[autocomplete="address-level1"]')
+      await vi.waitFor(() => expect(region.find('option[value="ATTIKI"]').exists()).toBe(true))
+      await region.setValue('ATTIKI')
+      for (const name of ['title', 'firstName', 'lastName', 'city', 'zipcode'] as const) await wrapper.get(`input[name="${name}"]`).setValue(VALID[name])
+      await wrapper.find('input[type="tel"]').setValue('6912345678')
+      await autofill(wrapper.get('input[name="street"]'), line)
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+      await answer(wrapper)
+      return { wrapper, saved: mockApi.mock.calls.filter(([url]) => url === '/api/user/addresses').map(([, options]) => options.body) }
     }
 
-    it('moves to its own field when the browser fills the street', async () => {
-      const { street, shown } = await mountForm()
+    it('are typed in one field and saved apart', async () => {
+      const { wrapper, saved } = await saveWith('Ερμού 12Α')
 
-      await autofill(street, 'Ερμού 12Α')
-
-      expect(shown()).toEqual(['Ερμού', '12Α'])
+      expect(wrapper.find('input[name="streetNumber"]').exists()).toBe(false)
+      expect(saved).toEqual([expect.objectContaining({ street: 'Ερμού', streetNumber: '12Α' })])
     })
 
-    it('moves only once the shopper leaves a street they typed', async () => {
-      const { street, shown } = await mountForm()
+    it('put what follows the number on the address line 2', async () => {
+      const { saved } = await saveWith('Ερμού 12, 2ος όροφος')
 
-      await typeText(street, 'Ερμού 12')
-      expect(shown()).toEqual(['Ερμού 12', ''])
-
-      await leave(street)
-      expect(shown()).toEqual(['Ερμού', '12'])
+      expect(saved).toEqual([expect.objectContaining({ street: 'Ερμού', streetNumber: '12', addressLine2: '2ος όροφος' })])
     })
 
-    it('stays when the shopper typed a number', async () => {
-      const { street, number, shown } = await mountForm()
-      await typeText(number, '7')
+    it('ask for a number that cannot be found, and save the street once it is said to have none', async () => {
+      const { saved } = await saveWith('Πλατεία Χωριού', async (wrapper) => {
+        expect(mockApi.mock.calls.filter(([url]) => url === '/api/user/addresses')).toEqual([])
+        expect(wrapper.text()).toContain(STREET.t('number_missing'))
 
-      await autofill(street, 'Ερμού 12')
+        const noNumber = wrapper.findAll('label').find(label => label.text() === STREET.t('no_number'))!
+        await wrapper.get(`[id="${noNumber.attributes('for')}"]`).trigger('click')
+        await wrapper.find('form').trigger('submit')
+        await flushPromises()
+      })
 
-      expect(shown()).toEqual(['Ερμού 12', '7'])
+      expect(saved).toEqual([expect.objectContaining({ street: 'Πλατεία Χωριού', streetNumber: NO_STREET_NUMBER })])
     })
   })
 

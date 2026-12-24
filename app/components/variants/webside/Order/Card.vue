@@ -100,7 +100,7 @@ const customerName = computed(() => {
 })
 
 const shortAddress = computed(() => {
-  return contentShorten(order.value.fullAddress, 0, 35)
+  return contentShorten(addressLine(order.value), 0, 35)
 })
 
 // `payWayKey`, not `paymentMethod`. The latter is the GATEWAY code the
@@ -362,7 +362,7 @@ const customerInitials = computed(() => {
             class="
               text-gray-700
               dark:text-gray-300
-            " :title="order.fullAddress"
+            " :title="addressLine(order)"
           >
             {{ shortAddress }}
           </p>

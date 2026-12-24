@@ -47,7 +47,7 @@ const items = computed<Item[]>(() => {
     label: address.title,
     description: [
       `${address.firstName} ${address.lastName}`.trim(),
-      [address.street, address.streetNumber].filter(Boolean).join(' '),
+      joinStreetNumber(address.street, address.streetNumber),
       address.addressLine2,
       [address.zipcode, address.city].filter(Boolean).join(' '),
     ]

@@ -373,7 +373,7 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
     it('asks a home delivery for its address', async () => {
       const wrapper = await mount()
 
-      for (const name of ['street', 'streetNumber', 'zipcode', 'city']) {
+      for (const name of ['street', 'zipcode', 'city']) {
         expect(wrapper.find(`input[name="${name}"]`).exists(), name).toBe(true)
       }
     })
@@ -384,7 +384,7 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
         apiOptions: [...GREEK_ROWS(), acsSmartpointOption()],
       })
 
-      for (const name of ['street', 'streetNumber', 'zipcode', 'city']) {
+      for (const name of ['street', 'zipcode', 'city']) {
         expect(wrapper.find(`input[name="${name}"]`).exists(), name).toBe(false)
       }
     })

@@ -167,28 +167,14 @@ const vies = computed(() => {
           {{ t('form.billing_address') }}
         </p>
 
-        <UFormField
+        <FormStreetInput
+          v-model="state.billingStreet"
+          v-model:street-number="state.billingStreetNumber"
           :label="t('form.billing_street')"
           name="billingStreet"
-        >
-          <FormStreetInput
-            v-model="state.billingStreet"
-            v-model:street-number="state.billingStreetNumber"
-            street-number-name="billingStreetNumber"
-            autocomplete="address-line1"
-            class="w-full"
-          />
-        </UFormField>
-
-        <UFormField
-          :label="t('form.billing_street_number')"
-          name="billingStreetNumber"
-        >
-          <UInput
-            v-model="state.billingStreetNumber"
-            class="w-full"
-          />
-        </UFormField>
+          number-name="billingStreetNumber"
+          class="sm:col-span-2"
+        />
 
         <UFormField
           :label="t('form.billing_city')"
@@ -277,8 +263,7 @@ el:
     tax_office: ΔΟΥ
     tax_office_placeholder: π.χ. Α' Αθηνών
     billing_address: Διεύθυνση έδρας (προαιρετική)
-    billing_street: Οδός
-    billing_street_number: Αριθμός
+    billing_street: Οδός και αριθμός
     billing_city: Πόλη
     billing_zipcode: Τ.Κ.
     submit: Υποβολή αίτησης
@@ -321,8 +306,7 @@ en:
     tax_office: Tax office (ΔΟΥ)
     tax_office_placeholder: e.g. Athens A
     billing_address: Registered address (optional)
-    billing_street: Street
-    billing_street_number: Number
+    billing_street: Street and number
     billing_city: City
     billing_zipcode: Postcode
     submit: Submit application
