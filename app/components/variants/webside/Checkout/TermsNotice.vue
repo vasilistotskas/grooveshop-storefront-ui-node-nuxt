@@ -35,17 +35,11 @@ const withdrawalInformation = useWithdrawalInformation(() => props.purchase)
       {{ purchase === 'gift_card' ? t('before_gift_card') : t('before') }}<ULink
         :to="localePath('terms-of-use')"
         target="_blank"
-        class="
-          font-medium text-primary
-          hover:underline
-        "
+        class="font-medium text-primary underline"
       >{{ t('terms') }}</ULink>{{ t('middle') }}<ULink
         :to="localePath('privacy-policy')"
         target="_blank"
-        class="
-          font-medium text-primary
-          hover:underline
-        "
+        class="font-medium text-primary underline"
       >{{ t('privacy') }}</ULink>{{ t('after') }}
       {{ withdrawalInformation }}
     </p>

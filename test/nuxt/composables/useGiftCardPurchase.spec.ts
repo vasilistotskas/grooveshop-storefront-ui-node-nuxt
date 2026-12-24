@@ -127,16 +127,16 @@ describe('useGiftCardPurchase, the legal texts', () => {
 
   // The button named an amount; the texts are read after the press.
   it('buys what the button said when it was pressed, once, whatever changes while the texts are read', async () => {
-    let answer!: (page: unknown) => void
+    const read = Promise.withResolvers<unknown>()
     routes({ '/api/content-pages/terms': failWith(503) })
     const { startPurchase, form, recipientEmailDisplay } = await mount()
-    routes({ '/api/content-pages/terms': () => new Promise((resolve) => { answer = resolve }) })
+    routes({ '/api/content-pages/terms': () => read.promise })
 
     const first = startPurchase()
     const second = startPurchase()
     await flushPromises()
     Object.assign(form, { amount: 100, recipientEmail: 'other@example.com' })
-    answer(legalPage('terms', { el: TERMS }))
+    read.resolve(legalPage('terms', { el: TERMS }))
     await Promise.all([first, second])
 
     expect(purchases()).toHaveLength(1)

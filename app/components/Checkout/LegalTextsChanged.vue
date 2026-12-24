@@ -49,7 +49,7 @@ const links = computed(() => props.changed.flatMap((slug) => {
           <ULink
             :to="link.to"
             target="_blank"
-            class="font-medium underline"
+            class="font-medium text-highlighted underline"
           >{{ link.name }}</ULink>
         </li>
       </ul>
