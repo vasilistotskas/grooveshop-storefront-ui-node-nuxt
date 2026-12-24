@@ -51,6 +51,8 @@ export function makeShippingPolicyRow(overrides: Partial<ShippingPolicyRow> = {}
     deliveryDaysMin: null,
     deliveryDaysMax: null,
     maxWeightGrams: null,
+    excludedRegionCodes: [],
+    payWayKeys: ['CREDIT_CARD', 'PAY_ON_DELIVERY'],
     regions: [],
     ...overrides,
   }

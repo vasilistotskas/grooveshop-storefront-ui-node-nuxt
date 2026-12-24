@@ -5484,11 +5484,14 @@ export const zShippingOption = z.object({
 })
 
 /**
- * One (provider, kind, country) the store ships.
+ * One offer of a (provider, kind) to a country, or to some of its
+ * regions.
  */
 export const zShippingPolicyEntry = z.object({
   countryCode: z.string().max(2),
   regionCodes: z.array(z.string()),
+  excludedRegionCodes: z.array(z.string()),
+  payWayKeys: z.array(z.string()),
   kind: zShippingKind,
   providerCode: z.string(),
   providerName: z.string(),

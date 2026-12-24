@@ -27707,7 +27707,7 @@
             },
             "post": {
                 "operationId": "unsubscribeFromEmailOneClick",
-                "description": "Καλείται από πελάτες αλληλογραφίας που υποστηρίζουν το List-Unsubscribe-Post=One-Click. Το διακριτικό ορίζει τον τύπο email, ή όλους τους τύπους προωθητικών μηνυμάτων, και ισχύει μόνο για το κατάστημα που το έστειλε. Η επανάληψη της κλήσης δεν αλλάζει τίποτα.",
+                "description": "Καλείται από πελάτες αλληλογραφίας που υποστηρίζουν το List-Unsubscribe-Post=One-Click. Το διακριτικό ορίζει τον τύπο email, ή όλους τους τύπους προωθητικών μηνυμάτων, και ισχύει μόνο για το κατάστημα που το έστειλε. Για newsletter ενός θέματος τερματίζει τη συνδρομή στο θέμα. Η επανάληψη της κλήσης δεν αλλάζει τίποτα.",
                 "summary": "Απεγγραφή με ένα κλικ από προωθητικά email κατά RFC 8058",
                 "parameters": [
                     {
@@ -27752,7 +27752,7 @@
         "/api/v1/emails/unsubscribe/{token}/all": {
             "post": {
                 "operationId": "unsubscribeFromAllMarketingEmail",
-                "description": "Καλείται από τη σελίδα επιβεβαίωσης του καταστήματος. Το token αναφέρει οποιονδήποτε τύπο email του καταστήματος· όλοι οι τύποι marketing απενεργοποιούνται και, για λογαριασμό, λήγουν οι ενεργές συνδρομές του. Idempotent: η επανάληψη δεν αλλάζει τίποτα.",
+                "description": "Καλείται από τη σελίδα επιβεβαίωσης του καταστήματος. Το token αναφέρει οποιονδήποτε τύπο email του καταστήματος· όλοι οι τύποι marketing απενεργοποιούνται και λήγουν οι συνδρομές της διεύθυνσης, και όσες εκκρεμούν. Idempotent: η επανάληψη δεν αλλάζει τίποτα.",
                 "summary": "Απεγγραφή από όλα τα email marketing του καταστήματος",
                 "parameters": [
                     {
@@ -54934,7 +54934,7 @@
         "/api/v1/shipping/policy": {
             "get": {
                 "operationId": "getShippingPolicy",
-                "description": "One row per (provider, kind, country) the store actually ships: the rate's price, free-shipping threshold, delivery estimate and weight cap. Eligibility is the checkout's own, so a row appears here exactly when checkout would offer it to that country.",
+                "description": "One row per (provider, kind, country) the store actually ships, and one more per region zone that differs (see regionCodes): the rate's price, free-shipping threshold, delivery estimate and weight cap. Eligibility is the checkout's own, so a row appears here exactly when checkout would offer it to that country.",
                 "summary": "The store's shipping policy",
                 "tags": [
                     "Shipping"
@@ -88102,7 +88102,7 @@
             },
             "ShippingPolicyEntry": {
                 "type": "object",
-                "description": "One (provider, kind, country) the store ships.",
+                "description": "One offer of a (provider, kind) to a country, or to some of its\nregions.",
                 "properties": {
                     "countryCode": {
                         "type": "string",
@@ -88114,7 +88114,21 @@
                         "items": {
                             "type": "string"
                         },
-                        "description": "Οι περιοχές της χώρας στις οποίες ισχύει αυτή η γραμμή· κενό όταν ισχύει για ολόκληρη τη χώρα. Ένα κατάστημα που παραδίδει μόνο σε ορισμένες περιοχές μιας χώρας τις αναφέρει εδώ."
+                        "description": "Οι περιοχές της χώρας στις οποίες ισχύει αυτή η γραμμή· κενό όταν ισχύει για ολόκληρη τη χώρα. Ένα κατάστημα που παραδίδει μόνο σε ορισμένες περιοχές μιας χώρας τις αναφέρει εδώ, και μια περιοχή με μικρότερο όριο βάρους έχει δική της γραμμή, που ισχύει εκεί αντί για της χώρας. Μια περιοχή που δέχεται βαρύτερα δέματα από τη χώρα δεν έχει δική της γραμμή."
+                    },
+                    "excludedRegionCodes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Σε παράδοση στη διεύθυνση που ισχύει για ολόκληρη τη χώρα, οι περιοχές της χώρας στις οποίες δεν φτάνει. Κενό σε κάθε άλλη γραμμή."
+                    },
+                    "payWayKeys": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Τα κλειδιά των ενεργών τρόπων πληρωμής που μπορεί να χρησιμοποιήσει μια παραγγελία με αυτή την παράδοση, με τη σειρά της λίστας τρόπων πληρωμής."
                     },
                     "kind": {
                         "$ref": "#/components/schemas/ShippingKind"
@@ -88170,9 +88184,11 @@
                     "currency",
                     "deliveryDaysMax",
                     "deliveryDaysMin",
+                    "excludedRegionCodes",
                     "freeShippingThreshold",
                     "kind",
                     "maxWeightGrams",
+                    "payWayKeys",
                     "price",
                     "providerCode",
                     "providerName",
