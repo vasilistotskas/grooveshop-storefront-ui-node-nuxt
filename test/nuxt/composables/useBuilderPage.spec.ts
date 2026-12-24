@@ -65,6 +65,17 @@ describe('useBuilderPage', () => {
       expect(event.context).toHaveProperty('degradedRender')
     })
 
+    it('marks it degraded when the data of one section could not be read, and draws the page', async () => {
+      const event = pageEvent()
+      requestEvent.mockReturnValue(event)
+      mockUseFetchFn.mockReturnValue(answer({ sections: [{ id: 'rail', componentType: 'spacer', props: {}, embeddedVideos: [] }], readFailed: true }))
+
+      const { sections } = await callUseBuilderPage('home')
+
+      expect(sections.value.map(({ id }) => id)).toEqual(['rail'])
+      expect(event.context).toHaveProperty('degradedRender')
+    })
+
     it('leaves the render of a page the store has not built as it is', async () => {
       const event = pageEvent()
       requestEvent.mockReturnValue(event)

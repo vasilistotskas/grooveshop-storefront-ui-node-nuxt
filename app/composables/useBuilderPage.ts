@@ -12,9 +12,9 @@ function settingText(page: BuilderPage | null, key: string): string {
  * `{ page: null }` for that, which is not an error); a backend outage sets
  * `error` instead. Callers that must tell a page that does not exist from
  * one that cannot be fetched read both. A page that goes on without its
- * sections because they could not be read is a fallback, and no cache keeps
- * it (`markDegradedRender`): one failed read left them off for as long as
- * the page was cached.
+ * sections, or without what one of them shows, because a read failed is a
+ * fallback, and no cache keeps it (`markDegradedRender`): one failed read
+ * left them off for as long as the page was cached.
  *
  * `await` is load-bearing, not stylistic. On the server Nuxt registers
  * useFetch's promise with `onServerPrefetch` and lets setup continue
@@ -52,7 +52,7 @@ export async function useBuilderPage(
     `/api/builder/pages/${pageKey}`,
     { key: () => `builder-page-${pageKey}-${locale.value}` },
   )
-  if (event && error.value) markDegradedRender(event)
+  if (event && (error.value || data.value?.page?.readFailed)) markDegradedRender(event)
 
   // On the editor's preview, and on a share link, the page is the one being edited (or shared), once the
   // preview has drawn it (`useBuilderCanvasPreview`). Until then it is the
