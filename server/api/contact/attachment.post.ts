@@ -21,10 +21,11 @@ import { useRuntimeConfig } from 'nuxt/server'
  *   whole point; h3's own `proxyRequest` only streams while nobody
  *   has touched the body.
  * * The reply is NOT parsed with Zod, because `sendProxy` pipes
- *   Django's response body straight to the client. Django's 400s and
- *   its 404-when-disabled therefore reach the browser verbatim, which
- *   is what `handleError` achieves for the other
- *   routes by hand. A 5xx body does not (`refuseUpstreamFault`).
+ *   Django's response body straight to the client. Django's 400s
+ *   therefore reach the browser verbatim, which is what `handleError`
+ *   achieves for the other routes by hand. A 5xx body does not
+ *   (`refuseUpstreamFault`). A store with attachments off is answered
+ *   404 here (`requireStoreFeature`), and Django is not asked.
  * * The tenant headers are set explicitly. `useBackendFetch` cannot
  *   be used — `sendProxy` needs a real `fetch`, not an ofetch
  *   instance — so without these three Django would resolve the PUBLIC
@@ -43,6 +44,7 @@ import { useRuntimeConfig } from 'nuxt/server'
  * crossing the cluster first.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'contactAttachments')
   const config = useRuntimeConfig()
 
   const declared = Number(getRequestHeader(event, 'content-length') ?? 0)

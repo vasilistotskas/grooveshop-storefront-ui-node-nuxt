@@ -3,13 +3,18 @@
  * Knox token for the short-lived cart token the shopping assistant acts
  * with. Only the token and its lifetime reach the browser.
  */
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/cart/agent-token.post'
-import { backend, callRoute, jsonResponse, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, testSession, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 const route = '/api/cart/agent-token'
 
 const mint = () => callRoute(handler, { route, url: route, method: 'POST' })
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('POST /api/cart/agent-token', () => {
   it('asks Django for the token with the shopper\'s access token and returns it', async () => {

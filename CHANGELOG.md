@@ -1,3 +1,16 @@
+## [3.404.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.404.1...v3.404.2) (2026-12-24)
+
+### Bug Fixes
+
+* **features:** every route of a switched-off feature answers 404 without asking Django ([#788](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/788)) ([deee41a](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/deee41ab59460aac805c89f002cf5872533fe248)), references [vasilistotskas/grooveshop-django-api#1184](https://github.com/vasilistotskas/grooveshop-django-api/issues/1184)
+
+## [3.404.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.404.0...v3.404.1) (2026-12-24)
+
+### Bug Fixes
+
+* **auth:** keep what is typed before the page is ready in every server-drawn form ([#783](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/783)) ([c7ab1dc](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c7ab1dcac6b753d25d43f2ac02c40ca6ce845b5d)), closes [#778](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/778)
+* **order:** an order partly given back after its payment reads as paid, and the storefront proves itself to Django ([#782](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/782)) ([95a071c](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/95a071c03920db3423eb9cef414eec9709d32d12)), references [vasilistotskas/grooveshop-django-api#1184](https://github.com/vasilistotskas/grooveshop-django-api/issues/1184)
+
 # [3.404.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.403.2...v3.404.0) (2026-12-24)
 
 ### Features

@@ -3,13 +3,13 @@
  * answers with the cart Django returns beside the line, so the client sets
  * it and does not load the cart a second time.
  */
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/cart/items/[id]/index.put'
 import { makeCart, makeCartItem } from '~~/test/fixtures/cart'
 import cookieControl from '#cookie-control-options'
 import { getAllCookieIdsString } from '~~/runtime/cookies/methods'
-import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
-import { backend, callRoute, setRuntimeConfig } from '~~/test/helpers/nitro'
+import { validTenantConfig, storeWithFeatures } from '~~/test/fixtures/tenantConfig'
+import { backend, callRoute, setRuntimeConfig, serveStore } from '~~/test/helpers/nitro'
 
 const route = '/api/cart/items/:id'
 const CART_UUID = '6f1c1d8e-2a4b-4c3d-9e8f-0a1b2c3d4e5f'
@@ -22,6 +22,10 @@ const changedLine = () => ({
 })
 
 const change = (body: unknown) => callRoute(handler, { route, url: '/api/cart/items/7', method: 'PUT', body })
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('PUT /api/cart/items/[id]', () => {
   it('forwards the quantity and answers with the cart Django returned, not the line', async () => {

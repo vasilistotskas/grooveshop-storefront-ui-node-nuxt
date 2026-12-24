@@ -7,6 +7,7 @@ import { defineEventHandler, readValidatedBody, setResponseStatus, useRuntimeCon
 const RATE_LIMIT = { name: 'recommendation-event', windowSeconds: 60, maxRequests: 60 }
 
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'productSuggestions')
   const config = useRuntimeConfig()
   await enforceRateLimit(event, RATE_LIMIT)
 

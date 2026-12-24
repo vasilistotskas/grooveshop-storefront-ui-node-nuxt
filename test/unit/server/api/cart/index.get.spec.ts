@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/cart/index.get'
 import { makeCart } from '~~/test/fixtures/cart'
-import { backend, callRoute, jsonResponse, log, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, log, testSession, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * GET /api/cart: the visitor's cart. A guest is known by the cart UUID in
@@ -16,6 +17,10 @@ const CART_UUID = '6f1c1d8e-2a4b-4c3d-9e8f-0a1b2c3d4e5f'
 const MERGED_UUID = '0e2b9c1a-7d3f-4b6e-8a5c-1f2e3d4c5b6a'
 
 const getCart = (headers?: Record<string, string>) => callRoute(handler, { route, headers })
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('GET /api/cart', () => {
   it('asks nothing of Django for a visitor with neither a cart nor an account, and gives them no session', async () => {

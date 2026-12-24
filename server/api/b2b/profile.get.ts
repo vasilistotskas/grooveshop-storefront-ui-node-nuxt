@@ -5,6 +5,7 @@ import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
 // another (the product routes' tenant-only keys are safe ONLY because
 // they are anonymous).
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'wholesale')
   const config = useRuntimeConfig()
   const accessToken = await requireAllAuthAccessToken(event)
   try {

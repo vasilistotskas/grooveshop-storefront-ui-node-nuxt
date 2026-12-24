@@ -13,6 +13,7 @@ export default defineEventHandler(async (event) => {
       }
     }
 
+    requireStoreFeature(event, 'catalogue')
     const fwdHeaders = createHeaders(event, null, null)
     // A store whose plan has no blog answers 404 to the blog search, and
     // asking anyway failed the whole palette — products included.

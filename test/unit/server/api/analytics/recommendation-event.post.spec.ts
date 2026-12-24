@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import handler from '~~/server/api/analytics/recommendation-event.post'
-import { backend, callRoute, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, testSession, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * POST /api/analytics/recommendation-event: forwards a recommendation
@@ -27,6 +28,10 @@ const report = (body: unknown = recommendationEvent) => callRoute(handler, {
   method: 'POST',
   body,
   headers: { 'cf-connecting-ip': '203.0.113.9', 'cookie': `cart-id=${CART_UUID}` },
+})
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
 })
 
 describe('POST /api/analytics/recommendation-event', () => {

@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/subscriptions/topics/[id]/subscribe.post'
 import { zSubscribeToTopicResponse } from '~~/shared/openapi/zod.gen'
 import { makeUserSubscription } from '~~/test/fixtures/subscription'
-import { backend, callRoute, jsonResponse, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, testSession, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * POST /api/subscriptions/topics/[id]/subscribe: the shopper subscribes
@@ -13,6 +14,10 @@ import { backend, callRoute, jsonResponse, testSession } from '~~/test/helpers/n
 const route = '/api/subscriptions/topics/:id/subscribe'
 const signIn = () => testSession.set({ user: { id: 1 }, secure: { accessToken: 'knox-1' } })
 const subscribe = (id = '7') => callRoute(handler, { route, url: `/api/subscriptions/topics/${id}/subscribe`, method: 'POST' })
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('POST /api/subscriptions/topics/[id]/subscribe', () => {
   it('uses a response fixture the generated schema accepts', () => {

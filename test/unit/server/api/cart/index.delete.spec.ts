@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/cart/index.delete'
-import { backend, callRoute, jsonResponse, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, testSession, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * DELETE /api/cart: empty the visitor's cart. Django deletes the cart
@@ -11,6 +12,10 @@ const route = '/api/cart'
 const CART_UUID = '6f1c1d8e-2a4b-4c3d-9e8f-0a1b2c3d4e5f'
 
 const emptyCart = (headers?: Record<string, string>) => callRoute(handler, { route, method: 'DELETE', headers })
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('DELETE /api/cart', () => {
   it('asks nothing of Django for a visitor with neither a cart nor an account', async () => {

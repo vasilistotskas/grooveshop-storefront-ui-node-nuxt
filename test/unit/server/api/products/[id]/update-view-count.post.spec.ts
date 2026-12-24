@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/products/[id]/update-view-count.post'
-import { backend, callRoute, jsonResponse } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * POST /api/products/[id]/update-view-count: answers 204 with no body,
@@ -24,6 +25,10 @@ const view = (id = '42') => callRoute(handler, {
   url: `/api/products/${id}/update-view-count`,
   method: 'POST',
   headers: VISITOR,
+})
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
 })
 
 describe('POST /api/products/[id]/update-view-count', () => {

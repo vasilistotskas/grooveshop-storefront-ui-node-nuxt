@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/giftcard/mine.get'
 import { makeGiftCard } from '~~/test/fixtures/giftCard'
-import { backend, callRoute, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, testSession, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * GET /api/giftcard/mine: the signed-in shopper's gift cards, parsed with
@@ -11,6 +12,10 @@ import { backend, callRoute, testSession } from '~~/test/helpers/nitro'
  * whole list answered 422.
  */
 const API = 'http://backend.test/api/v1'
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('GET /api/giftcard/mine', () => {
   it('lists a card that has no recipient', async () => {

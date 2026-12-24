@@ -4,12 +4,13 @@
  * `/cart/claim` (`claimCart`), answered as JSON for the widget, and the
  * session changes only once the backend answered with a cart.
  */
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/cart/claim.post'
 import { useCartSession } from '~~/server/utils/cartSession'
 import { makeCart } from '~~/test/fixtures/cart'
-import { backend, callRoute, createRequestEvent, jsonResponse } from '~~/test/helpers/nitro'
+import { backend, callRoute, createRequestEvent, jsonResponse, serveStore } from '~~/test/helpers/nitro'
 import type { RouteResponse } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 const route = '/api/cart/claim'
 const CLAIMED = '11111111-1111-4111-8111-111111111111'
@@ -34,6 +35,10 @@ async function sessionCartId(response: RouteResponse, cookie = ''): Promise<stri
   const next = createRequestEvent({ headers: { cookie: [...jar].map(([name, value]) => `${name}=${value}`).join('; ') } })
   return (await useCartSession(next).getSession()).cartId
 }
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('POST /api/cart/claim', () => {
   it('claims the assistant\'s cart into the session and answers with it', async () => {

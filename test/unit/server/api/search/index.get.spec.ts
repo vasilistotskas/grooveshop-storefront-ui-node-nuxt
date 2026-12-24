@@ -7,6 +7,7 @@ import {
   makeProductSearchHit,
   makeProductSearchResponse,
 } from '~~/test/fixtures/productFilters'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * GET /api/search: the search palette's products and guides, one request
@@ -25,7 +26,7 @@ const search = (blog: boolean) =>
     route,
     url: `${route}?query=power%20bank&languageCode=el`,
     // The plan flag says the opposite: only `features` decides.
-    context: { tenant: { blogEnabled: !blog, features: { blog } } },
+    context: { tenant: { ...storeWithFeatures(blog ? [] : ['blog']), blogEnabled: !blog } },
   })
 
 describe('GET /api/search', () => {

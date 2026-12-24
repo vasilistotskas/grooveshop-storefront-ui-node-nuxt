@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/blog/posts/[id]/update-view-count.post'
 import { getCartSession } from '~~/server/utils/cartSession'
-import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
-import { backend, callRoute, createRequestEvent, jsonResponse, testSession, useStorage } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
+import { backend, callRoute, createRequestEvent, jsonResponse, testSession, useStorage, serveStore } from '~~/test/helpers/nitro'
 
 /**
  * POST /api/blog/posts/[id]/update-view-count: counts a post view once
@@ -20,6 +20,10 @@ const view = (id = '3', ip = '203.0.113.9') => callRoute(handler, {
   url: `/api/blog/posts/${id}/update-view-count`,
   method: 'POST',
   headers: { 'cf-connecting-ip': ip },
+})
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
 })
 
 describe('POST /api/blog/posts/[id]/update-view-count', () => {
@@ -44,8 +48,7 @@ describe('POST /api/blog/posts/[id]/update-view-count', () => {
   it('carries no stale identity or cart id back on a store without customer accounts', async () => {
     const CART_A = '11111111-1111-4111-8111-111111111111'
     const CART_B = '22222222-2222-4222-8222-222222222222'
-    const tenant = validTenantConfig('shop.test')
-    const accountsOff = { tenant: { ...tenant, features: { ...tenant.features, customerAccounts: false } } }
+    const accountsOff = { tenant: storeWithFeatures(['customerAccounts']) }
     testSession.set({ user: { id: 7 }, secure: { sessionToken: 'st', accessToken: 'at' }, cartId: CART_A })
     backend.reply(counted())
 

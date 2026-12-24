@@ -139,8 +139,9 @@ export async function useSettingsForm(options: {
 
   type Schema = z.output<typeof schema>
 
-  const userLanguage = (user.value?.languageCode && SUPPORTED_LOCALES.includes(user.value.languageCode as typeof SUPPORTED_LOCALES[number]))
-    ? user.value.languageCode as typeof SUPPORTED_LOCALES[number]
+  /** The language field's value for the account's saved language. */
+  const savedLanguage = () => (SUPPORTED_LOCALES as readonly string[]).includes(user.value?.languageCode ?? '')
+    ? user.value!.languageCode as typeof SUPPORTED_LOCALES[number]
     : DEFAULT_LOCALE
 
   // The country picked in the phone field; empty while it follows the form's.
@@ -162,7 +163,7 @@ export async function useSettingsForm(options: {
     birthDate: undefined,
     country: user.value?.country || defaultSelectOptionChoose,
     region: user.value?.region || defaultSelectOptionChoose,
-    languageCode: userLanguage,
+    languageCode: savedLanguage(),
   })
   useKeepTypedBeforeHydration(state)
 
@@ -277,7 +278,9 @@ export async function useSettingsForm(options: {
       return
     }
 
-    const previousLanguage = locale.value
+    // The saved language, not the page's: an address can name another one, and
+    // saving something else must not switch the page.
+    const previousLanguage = savedLanguage()
     const nextLanguage = values.languageCode || DEFAULT_LOCALE
 
     // The username is saved (and the session read again) whatever the

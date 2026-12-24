@@ -12,11 +12,12 @@ import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
  * personal coupons assigned to them), so a shared cache entry here
  * would hand one customer another's verdicts.
  *
- * Django answers 404 when the tenant's promotions plan flag is off and
- * an empty array when the merchant's runtime toggle is; the storefront
- * gates the button on the same runtime flag, so neither reaches the UI.
+ * A store without a cart or promotions is answered 404 here, and Django is
+ * not asked; the button shows only with promotions on, so no shopper sees
+ * that answer.
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'cart', 'promotions')
   const config = useRuntimeConfig()
   const accessToken = await getAllAuthAccessToken(event)
   const cartSession = useCartSession(event)

@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/loyalty/referral.get'
-import { backend, callRoute, jsonResponse, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, testSession, serveStore } from '~~/test/helpers/nitro'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 const route = '/api/loyalty/referral'
 const summary = {
@@ -9,6 +10,10 @@ const summary = {
   rewardedFriends: 2,
   pointsEarned: 200,
 }
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('GET /api/loyalty/referral', () => {
   it('answers the signed-in shopper\'s code, link and earnings', async () => {

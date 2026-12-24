@@ -17,9 +17,11 @@ export function eventStoreFeature(
 
 /**
  * 404 for a store without every one of `names`, before Django is asked: the
- * route proxies their API, which Django refuses too. A cached route asks
- * without the visitor's headers, so a walk of it by a stranger would reach
- * Django uncached and be logged as a refusal of the store's own.
+ * route proxies their API, which Django refuses too. Every call proves it is
+ * this server's (`storefrontProofHeaders`), so a stranger walking the routes
+ * would be logged as the storefront asking for a feature it does not have,
+ * and page the team. A cached route asks without the visitor's headers and
+ * caches no error besides.
  */
 export function requireStoreFeature(
   event: Pick<RequestEvent, 'context'>,

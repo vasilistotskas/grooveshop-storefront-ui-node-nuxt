@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/loyalty/product/points.get'
-import { backend, callRoute, jsonResponse, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, testSession, serveStore } from '~~/test/helpers/nitro'
 import { makeProductPoints } from '~~/test/fixtures/loyalty'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * GET /api/loyalty/product/points?productIds=7,9: a cart's points in one
@@ -13,6 +14,10 @@ const route = '/api/loyalty/product/points'
 const signedIn = { user: { id: 5 }, secure: { accessToken: 'knox-1' } }
 
 const request = (search = '?productIds=7,9') => callRoute(handler, { route, url: `${route}${search}` })
+
+beforeEach(() => {
+  serveStore(storeWithFeatures())
+})
 
 describe('GET /api/loyalty/product/points', () => {
   it('asks Django for every product at once, as the shopper', async () => {

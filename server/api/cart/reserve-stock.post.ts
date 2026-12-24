@@ -18,6 +18,7 @@ import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/se
  * - Task 8.2 (Add reserve_stock endpoint to CartViewSet)
  */
 export default defineEventHandler(async (event) => {
+  requireStoreFeature(event, 'cart')
   const config = useRuntimeConfig()
   const accessToken = await getAllAuthAccessToken(event)
   const cartSession = useCartSession(event)
