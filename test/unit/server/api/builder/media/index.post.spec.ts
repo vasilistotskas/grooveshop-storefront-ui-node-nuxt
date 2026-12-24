@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/builder/media/index.post'
 import { makeAsset } from '~~/test/fixtures/media'
 import { BUILDER_STAFF_TOKEN, signInBuilderStaff } from '~~/test/helpers/builderStaff'
-import { backend, callHandler, callRoute, createTestEvent, jsonResponse } from '~~/test/helpers/nitro'
+import { backend, callHandler, callRoute, createTestEvent, jsonResponse, setRuntimeConfig } from '~~/test/helpers/nitro'
 
 /**
  * The upload PROXIES like the contact attachment does (`contact/attachment.post.spec.ts`
@@ -32,6 +32,18 @@ describe('POST /api/builder/media', () => {
     expect(backend.lastRequest.headers.get('authorization')).toBe(`StaffBearer ${BUILDER_STAFF_TOKEN}`)
     expect(backend.lastRequest.headers.get('x-forwarded-host')).toBe('shop.test')
     expect(backend.lastRequest.headers.get('x-forwarded-proto')).toBe('https')
+  })
+
+  it('proves the call is this server\'s and follows no redirect', async () => {
+    setRuntimeConfig({ cachePurgeToken: 'storefront-secret' })
+    const cookie = await signInBuilderStaff()
+    backend.replyOnce(jsonResponse({ ...makeAsset({ id: 9 }), duplicate: false }, 201))
+
+    const response = await upload(cookie)
+
+    expect(backend.lastRequest.headers.get('x-internal-token')).toBe('storefront-secret')
+    expect(backend.lastRequest.redirect).toBe('error')
+    expect(JSON.stringify([response.body, [...response.headers]])).not.toContain('storefront-secret')
   })
 
   it('fails on a Django fault and passes none of its body on', async () => {

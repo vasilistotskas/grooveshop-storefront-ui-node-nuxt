@@ -59,7 +59,9 @@ export default defineEventHandler(async (event) => {
     `${config.apiBaseUrl}/contact/attachment`,
     {
       streamRequest: true,
+      fetchOptions: { redirect: 'error' },
       headers: {
+        ...storefrontProofHeaders(),
         // `SECURE_SSL_REDIRECT` would 301 an in-cluster request to the
         // public HTTPS URL, and a 301 loses the body.
         'X-Forwarded-Proto': 'https',
