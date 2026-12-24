@@ -9,8 +9,9 @@ export type BlogQuizRewardState
  * that gives them.
  *
  * The answers and the score live in this page's memory: no request of ours
- * carries them and nothing is stored in the browser (the platform's privacy
- * policy says that they are not sent to the store). What is sent, once every question is answered, is
+ * carries them, no recorder reads them (`useRecordingHold`, held by the page)
+ * and nothing is stored in the browser (the platform's privacy policy says that
+ * they are not sent to the store). What is sent, once every question is answered, is
  * that the quiz of this post is finished: an empty request, only for a
  * signed-in customer, only in a store that gives points for it.
  *
@@ -53,7 +54,7 @@ export function useBlogQuiz(options: { postId: () => number, questions: () => re
   let turn = 0
 
   async function claim() {
-    if (!finished.value || !loggedIn.value || !terms.value || reward.value?.status === 'sending') return
+    if (!finished.value || !loggedIn.value || !terms.value) return
     const asked = ++turn
     reward.value = { status: 'sending' }
     try {

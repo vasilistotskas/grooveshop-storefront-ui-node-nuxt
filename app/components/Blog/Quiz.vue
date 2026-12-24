@@ -280,7 +280,7 @@ el:
     unverified_email: Για να πάρεις πόντους, επιβεβαίωσε το email σου και κάνε ξανά το κουίζ.
     daily_limit: Έφτασες το όριο των κουίζ με πόντους για σήμερα. Κάνε ξανά αυτό το κουίζ άλλη μέρα για τους πόντους του.
     failed: Δεν μάθαμε αν πήρες τους πόντους
-    signed_out: Η σύνδεσή σου έληξε. Φόρτωσε ξανά τη σελίδα και συνδέσου για να πάρεις τους πόντους.
+    signed_out: Η σύνδεσή σου έληξε. Για να πάρεις τους πόντους, φόρτωσε ξανά τη σελίδα, συνδέσου και κάνε ξανά το κουίζ.
     no_answer: Δεν ήρθε απάντηση. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.
   verify_email: Επιβεβαίωση email
   retry: Δοκίμασε ξανά
@@ -303,7 +303,7 @@ en:
     unverified_email: To earn points, verify your email and take the quiz again.
     daily_limit: You reached today's limit of quizzes with points. Take this quiz again another day for its points.
     failed: We could not find out whether you got the points
-    signed_out: Your sign-in has expired. Reload the page and sign in to get the points.
+    signed_out: Your sign-in has expired. To get the points, reload the page, sign in and take the quiz again.
     no_answer: No answer came back. Check your connection and try again.
   verify_email: Verify your email
   retry: Try again
