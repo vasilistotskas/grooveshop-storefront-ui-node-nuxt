@@ -1,3 +1,9 @@
+## [3.407.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.407.0...v3.407.1) (2026-12-24)
+
+### Bug Fixes
+
+* **app:** keep the page a visitor opened when a start-up script fails to download ([#827](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/827)) ([3a06749](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3a06749ebc59696057dbf8e60de9532d3a589109))
+
 # [3.407.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.406.2...v3.407.0) (2026-12-24)
 
 ### Bug Fixes
