@@ -76,6 +76,7 @@ const cards = computed(() => items.value.map(post => ({
   title: extractTranslated(post, 'title', locale.value) ?? '',
   subtitle: extractTranslated(post, 'subtitle', locale.value),
   publishedAt: post.publishedAt,
+  level: post.level,
   season: post.publishedAt
     ? t(`seasons.${SEASON_BY_MONTH[new Date(post.publishedAt).getUTCMonth()]}`)
     : undefined,
@@ -174,6 +175,16 @@ const cards = computed(() => items.value.map(post => ({
               class="text-[15px] leading-[1.6] text-(--fy-text-muted)"
             >
               {{ card.subtitle }}
+            </p>
+            <p v-if="card.level">
+              <BlogLevel
+                :level="card.level"
+                class="
+                  inline-block rounded-full border border-(--fy-text-muted)
+                  px-[11px] py-[3px] text-[12.5px] font-semibold
+                  text-(--fy-text)
+                "
+              />
             </p>
             <div class="mt-auto">
               <PageSectionVariantsEkfyseosfyteiasLink :to="card.url">

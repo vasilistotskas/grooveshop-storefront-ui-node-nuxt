@@ -113,6 +113,14 @@ const url = computed(() => localePath({ path: blogPostUrl(props.post.id, props.p
           <span aria-hidden="true">·</span>
           <span>{{ t('reading_time', { minutes: post.readingTime }, post.readingTime) }}</span>
         </template>
+        <UBadge
+          v-if="post.level"
+          color="neutral"
+          variant="soft"
+          size="sm"
+        >
+          <BlogLevel :level="post.level" />
+        </UBadge>
       </p>
     </div>
   </article>

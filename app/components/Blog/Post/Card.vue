@@ -138,6 +138,14 @@ const startShare = async () => {
           <span aria-hidden="true">·</span>
           <span>{{ t('reading_time', { minutes: post.readingTime }, post.readingTime) }}</span>
         </template>
+        <UBadge
+          v-if="post.level"
+          color="neutral"
+          variant="soft"
+          size="sm"
+        >
+          <BlogLevel :level="post.level" />
+        </UBadge>
       </p>
 
       <component

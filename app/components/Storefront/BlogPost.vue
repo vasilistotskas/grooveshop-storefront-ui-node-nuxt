@@ -26,6 +26,7 @@ const {
   blogPostSubtitle,
   blogPostBody,
   blogPostLanguage,
+  blogPostSeries,
   relatedPosts,
   relatedPostsStatus,
 } = await useBlogPostPage({ postId: props.postId, articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
@@ -269,6 +270,15 @@ onReactivated(async () => {
                 {{ ' ' }}<span aria-hidden="true">·</span>{{ ' ' }}
                 <span>{{ t('reading_time', { minutes: blogPost.readingTime }, blogPost.readingTime) }}</span>
               </template>
+              <template v-if="blogPost.level">
+                {{ ' ' }}<UBadge
+                  color="neutral"
+                  variant="soft"
+                  size="sm"
+                >
+                  <BlogLevel :level="blogPost.level" />
+                </UBadge>
+              </template>
               <template v-if="hasBeenUpdatedSincePublish">
                 {{ ' ' }}<span aria-hidden="true">·</span>{{ ' ' }}
                 <span>
@@ -331,6 +341,11 @@ onReactivated(async () => {
           </ClientOnly>
         </div>
       </div>
+
+      <BlogSeriesPlace
+        v-if="blogPostSeries"
+        :series="blogPostSeries"
+      />
 
       <LazyBlogListen
         v-if="listen"
@@ -443,6 +458,13 @@ onReactivated(async () => {
             :title="articleTitle"
           />
         </article>
+
+        <BlogSeriesNext
+          v-if="blogPostSeries?.next"
+          :series="blogPostSeries"
+          :next="blogPostSeries.next"
+          class="rounded-[1.25rem] bg-elevated text-highlighted"
+        />
 
         <LazyBlogPostComments
           hydrate-on-visible
