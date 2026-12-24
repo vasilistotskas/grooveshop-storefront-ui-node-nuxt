@@ -3,8 +3,8 @@ area: content
 audience: admin
 feature: null
 el:
-  title: Το carousel της κορυφής έχει μόνο διαφάνειες
-  body: Κάθε εικόνα είναι πλέον μία διαφάνεια με δική της εικόνα για το κινητό και δικό της σύνδεσμο, και παίρνει τίτλο, κείμενο και κουμπιά. Όσες φαίνονταν έγιναν διαφάνειες αυτόματα. Η λίστα άρθρων και τα πρόσφατα προϊόντα δείχνουν τον τίτλο τους σε κάθε κατάστημα.
+  title: Το καρουζέλ της κορυφής έχει μόνο διαφάνειες
+  body: Κάθε εικόνα είναι πλέον μία διαφάνεια με δική της εικόνα για το κινητό και δικό της σύνδεσμο, και παίρνει τίτλο, κείμενο και κουμπιά. Όσες φαίνονταν έγιναν διαφάνειες αυτόματα. Η «Λίστα άρθρων» και τα πρόσφατα προϊόντα δείχνουν τον τίτλο τους σε κάθε κατάστημα.
 en:
   title: The hero carousel is made of slides only
-  body: Each picture is now a slide with its own picture for phones and its own link, and it takes a heading, a text and buttons. Those that were shown became slides on their own. The blog post list and the recently viewed products show their heading in every store.
+  body: Each picture is now a slide with its own picture for phones and its own link, and it takes a heading, a text and buttons. Those that were shown became slides on their own. The list of posts and the recently viewed products show their heading in every store.

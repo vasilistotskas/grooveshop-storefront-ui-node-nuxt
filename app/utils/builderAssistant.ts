@@ -54,9 +54,9 @@ export function builderAssistantCapabilities(
     definition.translatable.some(pointer => pointer === field.pointer || pointer.startsWith(`${field.pointer}/`)))
   const capabilities: Array<[BuilderAssistantCapability, boolean]> = [
     ['text', translatable],
-    ['media', fields.some(field => field.kind === 'media' || field.kind === 'mediaList')],
+    ['media', fields.some(field => field.kind === 'media')],
     ['links', fields.some(field => field.kind === 'link')],
-    ['order', definition.children.allowed.length > 0 || fields.some(field => field.kind === 'list' || field.kind === 'mediaList')],
+    ['order', definition.children.allowed.length > 0 || fields.some(field => field.kind === 'list')],
   ]
   return capabilities.flatMap(([capability, offered]) => offered ? [capability] : [])
 }
