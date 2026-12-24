@@ -47,7 +47,7 @@ const SLIDES = [
   },
 ]
 
-const mountHero = (props: Record<string, unknown>) => mountSuspended(HeroCarousel, { route: false, props })
+const mountHero = (props: Partial<HeroSlidesInput>) => mountSuspended(HeroCarousel, { route: false, props: { slides: [], ...props } })
 
 /** The column of a slide's grid an element sits in. */
 const column = (el: Pick<DOMWrapper<Element>, 'element'>) => el.element.closest('[data-slot="item"] > div > div')
