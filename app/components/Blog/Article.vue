@@ -222,10 +222,15 @@ const sanitizedHtml = computed(() => sanitizeArticle(props.html, props.embeddedV
 
 .blog-article :deep(iframe),
 .blog-article :deep(.rich-embed) {
-  aspect-ratio: 16 / 9;
   border-radius: 0.875rem;
-  height: auto;
   max-width: 100%;
+}
+
+/* A portrait video (a Short) keeps the box it was given. */
+.blog-article :deep(iframe:not(.embed-portrait)),
+.blog-article :deep(.rich-embed:not(.embed-portrait)) {
+  aspect-ratio: 16 / 9;
+  height: auto;
   width: 100%;
 }
 

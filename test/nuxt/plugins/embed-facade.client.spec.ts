@@ -35,7 +35,7 @@ describe.each(trees(BlogContent, WebsideBlogContent))('embed-facade plugin, $tre
     const wrapper = await render()
 
     const style = wrapper.get('button').attributes('style')
-    expect(style).toContain('youtube/eIiZ-JHL5aw/405/720/cover/center/transparent/0/80.webp')
+    expect(style).toContain('youtube/eIiZ-JHL5aw/720/1280/cover/center/transparent/0/80.webp')
     expect(style).not.toContain('ytimg')
   })
 
@@ -50,7 +50,7 @@ describe.each(trees(BlogContent, WebsideBlogContent))('embed-facade plugin, $tre
     expect(player.attributes('title')).toBe('YouTube video player')
     expect(player.attributes('style')).toContain('--embed-w: 315px; --embed-ratio: 315 / 560')
     expect(player.attributes('style')).toContain('display: table; margin-left: auto')
-    expect(player.classes()).toEqual(['rich-embed'])
+    expect(player.classes()).toEqual(['rich-embed', 'embed-portrait'])
     expect(player.attributes('allow')).toContain('autoplay')
     expect(document.activeElement).toBe(player.element)
   })
