@@ -41,18 +41,26 @@ async function onAddEmail(values: z.infer<typeof emailFormZodSchema>) {
   await addEmail(values.email)
 }
 
+// Where the table's own box is too narrow for four columns (a phone, the
+// half-width column of a desktop), the two states move under the address, so
+// the row's menu is never off screen.
+const stateColumn = { class: { th: '@max-lg:hidden', td: '@max-lg:hidden' } }
+
 const columns: TableColumn<AllAuthEmailAddress>[] = [
   {
     accessorKey: 'email',
     header: t('email.title'),
+    meta: { class: { td: 'whitespace-normal wrap-anywhere' } },
   },
   {
     accessorKey: 'verified',
     header: t('verified'),
+    meta: stateColumn,
   },
   {
     accessorKey: 'primary',
     header: t('primary'),
+    meta: stateColumn,
   },
   {
     id: 'actions',
@@ -111,7 +119,45 @@ const actionItems = (row: { email: string, verified: boolean, primary: boolean }
       <UTable
         :columns="columns"
         :data="data"
+        class="@container"
       >
+        <template #email-cell="{ row }">
+          {{ row.original.email }}
+          <span
+            class="
+              mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs
+              @lg:hidden
+            "
+          >
+            <span class="inline-flex items-center gap-1">
+              <UIcon
+                :class="row.original.verified ? `
+                  text-green-500
+                  dark:text-green-400
+                ` : `
+                  text-red-500
+                  dark:text-red-400
+                `"
+                :name="row.original.verified ? 'i-heroicons-check-20-solid' : 'i-heroicons-x-mark'"
+                class="size-4"
+              />
+              {{ row.original.verified ? t('verified') : t('unverified') }}
+            </span>
+            <span
+              v-if="row.original.primary"
+              class="inline-flex items-center gap-1"
+            >
+              <UIcon
+                name="i-heroicons-check-20-solid"
+                class="
+                  size-4 text-green-500
+                  dark:text-green-400
+                "
+              />
+              {{ t('primary') }}
+            </span>
+          </span>
+        </template>
         <template #actions-cell="{ row }">
           <!-- `UDropdownMenu`, not `UDropdownMenu`. Reka's
                      `useForwardExpose` reads `t.value.$el.nodeName` after
@@ -126,6 +172,7 @@ const actionItems = (row: { email: string, verified: boolean, primary: boolean }
             :items="actionItems(row.original)"
           >
             <UButton
+              :aria-label="t('email.actions', { email: row.original.email })"
               color="neutral"
               icon="i-heroicons-ellipsis-horizontal-20-solid"
               variant="ghost"

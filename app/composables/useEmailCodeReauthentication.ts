@@ -2,9 +2,10 @@
  * Confirming a security change with a code mailed to the shopper's own
  * address (allauth's `reauthenticate_by_code` step). Three calls: `requestCode`
  * asks for the mail and moves on to the step that takes it, `confirm` sends
- * the six digits (and toasts `success`; resolves `false` for a code allauth
- * refused, which the caller clears), `resend` asks again. Where the shopper
- * goes after a confirmed code is the auth plugin's `auth:change` chain.
+ * the six digits (the `send` the caller gives `useCodeEntry`: it toasts
+ * `success`, and resolves `true` for a code allauth refused), `resend` asks
+ * again. Where the shopper goes after a confirmed code is the auth plugin's
+ * `auth:change` chain.
  *
  * The address is the one the shopper signed in with: allauth lists the
  * verified addresses it will mail in the 401's `recipients`, but that 401 is
@@ -26,8 +27,6 @@ export function useEmailCodeReauthentication() {
     localePath({ name, query: next ? { next } : undefined })
 
   const sending = ref(false)
-  const submitting = ref(false)
-  const hasError = ref(false)
 
   async function requestCode(sent: () => ToastInput): Promise<boolean> {
     if (sending.value || !user.value?.email) return false
@@ -48,13 +47,10 @@ export function useEmailCodeReauthentication() {
   }
 
   async function confirm(code: string, success: () => ToastInput, startOver: () => ToastInput): Promise<boolean> {
-    if (submitting.value) return false
-    submitting.value = true
-    hasError.value = false
     try {
       await confirmReauthenticationCode({ code })
       toast.add(success())
-      return true
+      return false
     }
     catch (error) {
       // No code is waiting for this answer (it expired, or the session
@@ -66,14 +62,10 @@ export function useEmailCodeReauthentication() {
       }
       // The page's alert is about the code: a refused request (throttled, no
       // answer) is the toast's alone.
-      hasError.value = isRefusedStepClientError(error)
       handleAllAuthClientError(error)
-      return false
-    }
-    finally {
-      submitting.value = false
+      return isRefusedStepClientError(error)
     }
   }
 
-  return { maskedAddress, sending, submitting, hasError, requestCode, confirm, resend: resendReauthenticationCode }
+  return { maskedAddress, sending, requestCode, confirm, resend: resendReauthenticationCode }
 }

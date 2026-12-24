@@ -108,6 +108,28 @@ describe('setup plugin', () => {
       expect(syncFromUser).not.toHaveBeenCalled()
     })
 
+    // In the store while the page hydrates, the sessions are drawn over the
+    // server's markup, which was made without them.
+    it('leaves the rest alone until the page has hydrated', async () => {
+      const nuxtApp = useNuxtApp()
+      nuxtApp.isHydrating = true
+      try {
+        await run(FRESH)
+        // Past an idle callback: nothing is on a timer that could still fire.
+        await new Promise<void>(resolve => requestIdleCallback(() => resolve()))
+
+        expect(stores.setupSessions).not.toHaveBeenCalled()
+        expect(stores.setupAuthenticators).not.toHaveBeenCalled()
+        expect(stores.setupNotifications).not.toHaveBeenCalled()
+
+        await nuxtApp.callHook('app:suspense:resolve')
+        await vi.waitFor(() => expect(stores.setupSessions).toHaveBeenCalledTimes(1))
+      }
+      finally {
+        nuxtApp.isHydrating = false
+      }
+    })
+
     it('loads the config and session before the account and cart', async () => {
       await run(FRESH)
 

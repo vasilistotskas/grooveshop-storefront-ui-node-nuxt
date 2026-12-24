@@ -8,18 +8,18 @@ await useAuthEventGuard(AuthChangeEvent.REAUTHENTICATION_REQUIRED)
 const recoveryCode = ref('')
 useKeepTypedBeforeHydration(reactive({ code: recoveryCode }))
 
-const { submitting, submit } = useCodeReauthentication(() => ({
-  title: t('success'),
-  color: 'success',
-  icon: 'i-lucide-circle-check',
-}))
-
 // Recovery codes are 8 digits (allauth MFA_RECOVERY_CODE_DIGITS default).
-async function onSubmit() {
-  const code = recoveryCode.value.trim()
-  if (code.length < 8) return
-  if (!await submit(code)) recoveryCode.value = ''
-}
+const { submitting, submit: onSubmit } = useCodeEntry({
+  value: () => recoveryCode.value.trim(),
+  clear: () => { recoveryCode.value = '' },
+  length: 8,
+  send: useCodeReauthentication(() => ({
+    title: t('success'),
+    color: 'success',
+    icon: 'i-lucide-circle-check',
+  })),
+  sendWhenFilled: false,
+})
 </script>
 
 <template>
@@ -39,6 +39,7 @@ async function onSubmit() {
           required
         >
           <UInput
+            ref="codeInput"
             v-model="recoveryCode"
             icon="i-lucide-life-buoy"
             autocomplete="one-time-code"

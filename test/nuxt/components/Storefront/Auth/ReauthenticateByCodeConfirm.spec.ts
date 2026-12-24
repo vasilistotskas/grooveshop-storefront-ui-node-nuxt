@@ -11,6 +11,7 @@ import { makeUserDetails } from '~~/test/fixtures/user'
 import { trees } from '~~/test/helpers/trees'
 import { setTenant } from '~~/test/helpers/tenant'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { boxedCode, codeBoxes, typeInBoxes } from '~~/test/helpers/codeBoxes'
 
 /**
  * Taking the code allauth mailed (`useEmailCodeReauthentication`, shared by
@@ -94,12 +95,23 @@ describe.each(trees(ReauthenticateByCodeConfirm, WebsideReauthenticateByCodeConf
     expect(digits).toBe('')
   })
 
-  it('does not call the code wrong when the request itself failed', async () => {
+  it('puts the cursor back in the first box after a refusal', async () => {
+    confirmReauthenticationCode.mockRejectedValue(asProxiedError(makeBadResponse({ code: 'incorrect_code', param: 'code', message: 'Incorrect code.' })))
+    const wrapper = await mountSuspended(C, { route: '/account/reauthenticate/code/confirm', attachTo: document.body })
+
+    await typeInBoxes(wrapper, '000000')
+
+    expect(document.activeElement).toBe(codeBoxes(wrapper)[0]!.element)
+    wrapper.unmount()
+  })
+
+  it('does not call the code wrong when the request itself failed, and keeps it to send again', async () => {
     confirmReauthenticationCode.mockRejectedValue(Object.assign(new Error('Too Many Requests'), { status: 429 }))
     const wrapper = await mountPage()
 
     await typeCode(wrapper, '123456')
 
+    expect(boxedCode(wrapper)).toBe('123456')
     expect(wrapper.text()).not.toContain(COPY.error.title)
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'warning' }))
   })

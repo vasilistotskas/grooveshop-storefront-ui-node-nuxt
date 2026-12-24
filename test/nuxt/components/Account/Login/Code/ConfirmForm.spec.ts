@@ -8,6 +8,7 @@ import { trees } from '~~/test/helpers/trees'
 import { setTenant } from '~~/test/helpers/tenant'
 import { asProxiedError, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { boxedCode, codeBoxes, typeInBoxes } from '~~/test/helpers/codeBoxes'
 
 /**
  * Entering the emailed one-time code. Mocked at
@@ -213,6 +214,69 @@ describe.each(trees(LoginCodeConfirmForm, WebsideLoginCodeConfirmForm))('$tree A
     await flushPromises()
 
     expect(confirmLoginCode.mock.calls).toEqual([[{ code: '000000' }], [{ code: '000001' }]])
+  })
+
+  // Typing over a box left full made a new six-digit code with every key,
+  // and allauth counts each try: three end the code.
+  it('empties the boxes after a refusal, with the cursor in the first, and sends the next code once', async () => {
+    confirmLoginCode.mockRejectedValueOnce(INCORRECT_CODE)
+    const wrapper = await mountSuspended(C, { route: CONFIRM_PAGE(), attachTo: document.body })
+    await typeInBoxes(wrapper, '000000')
+
+    expect(boxedCode(wrapper)).toBe('')
+    expect(document.activeElement).toBe(codeBoxes(wrapper)[0]!.element)
+
+    await typeInBoxes(wrapper, '482913')
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '000000' }], [{ code: '482913' }]])
+    wrapper.unmount()
+  })
+
+  it('never sends a refused code again, and says it is wrong', async () => {
+    confirmLoginCode.mockRejectedValue(INCORRECT_CODE)
+    const wrapper = await mountForm()
+    await typeInBoxes(wrapper, '000000')
+    await wrapper.findComponent({ name: 'UAlert' }).find('button').trigger('click')
+    toastAdd.mockClear()
+
+    await typeInBoxes(wrapper, '000000')
+
+    expect(confirmLoginCode).toHaveBeenCalledTimes(1)
+    expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: useNuxtApp().$i18n.t('validation.api.incorrect_code'), color: 'error' })
+    expect(wrapper.text()).toContain(COPY.errorTitle)
+    expect(boxedCode(wrapper)).toBe('')
+  })
+
+  it('keeps the code when the request itself failed, for the button to send again', async () => {
+    confirmLoginCode.mockRejectedValueOnce(Object.assign(new Error('Too Many Requests'), { status: 429 }))
+    const wrapper = await mountForm()
+    await typeInBoxes(wrapper, '482913')
+
+    expect(boxedCode(wrapper)).toBe('482913')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '482913' }], [{ code: '482913' }]])
+  })
+
+  it('takes a pasted code in one go', async () => {
+    const wrapper = await mountForm()
+
+    await codeBoxes(wrapper)[0]!.trigger('paste', { clipboardData: { getData: () => '482913' } })
+    await flushPromises()
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '482913' }]])
+  })
+
+  // Chrome's autofill sets the one field's value and dispatches a plain
+  // `Event`, with no `data`.
+  it('takes an autofilled code in one go', async () => {
+    const wrapper = await mountForm()
+
+    await codeBoxes(wrapper)[0]!.setValue('482913')
+    await flushPromises()
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '482913' }]])
   })
 
   it('takes down the ended message when the next try is answered differently', async () => {

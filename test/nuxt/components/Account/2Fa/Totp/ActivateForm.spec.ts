@@ -7,6 +7,7 @@ import ActivateForm from '~/components/Account/2Fa/Totp/ActivateForm.vue'
 import WebsideActivateForm from '~/components/variants/webside/Account/2Fa/Totp/ActivateForm.vue'
 import { trees } from '~~/test/helpers/trees'
 import { asProxiedError, makeBadResponse } from '~~/test/fixtures/allauth'
+import { boxedCode, codeBoxes, typeInBoxes } from '~~/test/helpers/codeBoxes'
 
 /**
  * Turning on TOTP: allauth hands back a secret and a QR code SVG (as a
@@ -100,11 +101,11 @@ describe.each(trees(ActivateForm, WebsideActivateForm))('$tree Account/2Fa/Totp/
 
   it('lets the shopper retry a code containing a zero', async () => {
     // The pin input submits on its own when the sixth digit lands; the
-    // button is the way to try again after a rejection. A number-mode
-    // input holds 0 for the digit zero, which a "falsy means empty" test
-    // read as a missing digit: for about half of all codes the button
-    // stayed disabled and the shopper had to retype.
-    activateTotp.mockRejectedValueOnce(WRONG_CODE)
+    // button is the way to try again after a request that failed. A
+    // number-mode input holds 0 for the digit zero, which a "falsy means
+    // empty" test read as a missing digit: for about half of all codes the
+    // button stayed disabled and the shopper had to retype.
+    activateTotp.mockRejectedValueOnce(Object.assign(new Error('Too Many Requests'), { status: 429 }))
     const wrapper = await mountForm()
     await wrapper.findComponent({ name: 'UPinInput' }).setValue([1, 0, 3, 4, 5, 0])
     await flushPromises()
@@ -148,6 +149,19 @@ describe.each(trees(ActivateForm, WebsideActivateForm))('$tree Account/2Fa/Totp/
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'error' }))
     expect(navigateToMock).not.toHaveBeenCalled()
     expect(wrapper.emitted('activateTotp')).toBeUndefined()
+  })
+
+  it('empties the boxes after a refusal and puts the cursor in the first', async () => {
+    activateTotp.mockRejectedValue(WRONG_CODE)
+    const wrapper = await mountSuspended(C, { route: false, attachTo: document.body })
+    await flushPromises()
+
+    await typeInBoxes(wrapper, '987654')
+
+    expect(activateTotp.mock.calls).toEqual([[{ code: '987654' }]])
+    expect(boxedCode(wrapper)).toBe('')
+    expect(document.activeElement).toBe(codeBoxes(wrapper)[0]!.element)
+    wrapper.unmount()
   })
 
   it('sends the shopper back to the Security page when the setup cannot be loaded', async () => {

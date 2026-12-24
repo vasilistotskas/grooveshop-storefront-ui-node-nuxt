@@ -5,17 +5,11 @@ const { t } = useStoreI18n('components/variants/webside/Account/2Fa/Totp/Activat
 
 const { status, totpSecret, totpSvg, code, loading, isCodeComplete, copySecret: onSecretClick, activate } = await useTotpActivation({
   messages: {
-    codeLength: () => t('error.code_length'),
-    codeNumeric: () => t('error.code_numeric'),
-    invalidTitle: () => t('error.validation'),
     copied: () => t('copied'),
     activated: () => ({ title: t('success.title'), description: t('success.totp_activated'), color: 'success' }),
   },
+  onActivated: () => emit('activateTotp'),
 })
-
-async function onSubmit() {
-  if (await activate()) emit('activateTotp')
-}
 </script>
 
 <template>
@@ -123,13 +117,13 @@ async function onSubmit() {
 
             <div class="flex justify-center">
               <UPinInput
+                ref="codeInput"
                 v-model="code"
                 :length="6"
                 type="number"
                 otp
                 :placeholder="'0'"
                 size="xl"
-                @complete="onSubmit"
               />
             </div>
 
@@ -148,7 +142,7 @@ async function onSubmit() {
               w-full
               sm:w-auto
             "
-            @click="onSubmit"
+            @click="activate"
           >
             {{ t('entry') }}
           </UButton>
@@ -185,9 +179,6 @@ el:
   success:
     totp_activated: Ο έλεγχος ταυτότητας δύο παραγόντων ενεργοποιήθηκε επιτυχώς
   error:
-    validation: Σφάλμα επαλήθευσης
-    code_length: Ο κωδικός πρέπει να έχει ακριβώς 6 ψηφία
-    code_numeric: Ο κωδικός πρέπει να περιέχει μόνο αριθμούς
     failed_to_load: Αποτυχία φόρτωσης δεδομένων
     failed_to_load_description: Δεν ήταν δυνατή η φόρτωση των δεδομένων TOTP. Παρακαλώ δοκίμασε ξανά.
 en:
@@ -204,9 +195,6 @@ en:
   success:
     totp_activated: Two-factor authentication is on
   error:
-    validation: Verification failed
-    code_length: The code must be exactly 6 digits
-    code_numeric: The code may contain only numbers
     failed_to_load: Could not load
     failed_to_load_description: We could not load the TOTP data. Please try again.
 </i18n>

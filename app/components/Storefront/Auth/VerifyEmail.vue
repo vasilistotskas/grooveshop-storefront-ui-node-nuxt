@@ -93,6 +93,7 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
         :ui="{ label: 'sr-only' }"
       >
         <UPinInput
+          ref="codeInput"
           v-model="code"
           :length="6"
           type="text"

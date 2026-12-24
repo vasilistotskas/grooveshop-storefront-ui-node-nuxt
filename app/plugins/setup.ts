@@ -99,8 +99,10 @@ export default defineNuxtPlugin({
         setupCart(),
       ])
 
-      // Defer non-critical data to client-side only (not needed for initial render)
-      // Sessions list, authenticators, notifications can load after hydration.
+      // The sessions, authenticators and notifications the server did not
+      // load come once the page has hydrated (`onNuxtReady`, nothing on the
+      // server): in the store any earlier, a page that draws them hydrates
+      // over markup made without them.
       //
       // ``Promise.allSettled`` (not ``Promise.all``) so one failing
       // call — e.g. an expired session token causing ``setupSessions``
@@ -108,23 +110,19 @@ export default defineNuxtPlugin({
       // single bad call silently left the notification bell empty even
       // though the /user/account/{id}/notifications endpoint returned
       // data fine.
-      if (import.meta.client) {
-        const scheduleIdle = window.requestIdleCallback || ((cb: () => void) => setTimeout(cb, 1))
-        scheduleIdle(() => {
-          Promise.allSettled([
-            setupSessions(),
-            setupAuthenticators(),
-            setupNotifications(),
-          ]).then((results) => {
-            results.forEach((r, i) => {
-              if (r.status === 'rejected') {
-                const name = ['setupSessions', 'setupAuthenticators', 'setupNotifications'][i]
-                log.warn({ tag: 'setup', message: `deferred ${name} failed`, error: r.reason })
-              }
-            })
-          })
-        }, { timeout: 2000 })
-      }
+      onNuxtReady(async () => {
+        const results = await Promise.allSettled([
+          setupSessions(),
+          setupAuthenticators(),
+          setupNotifications(),
+        ])
+        results.forEach((r, i) => {
+          if (r.status === 'rejected') {
+            const name = ['setupSessions', 'setupAuthenticators', 'setupNotifications'][i]
+            log.warn({ tag: 'setup', message: `deferred ${name} failed`, error: r.reason })
+          }
+        })
+      })
     }
     catch (error) {
       log.error({ action: 'setup:failed', error })

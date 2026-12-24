@@ -1,9 +1,8 @@
 import * as z from 'zod'
-import type { FormSubmitEvent } from '#ui/types'
 
 /**
  * Confirming the one-time sign-in code allauth mailed: the pin input's six
- * digits, sent by themselves as the sixth lands. A confirmed code signs the
+ * digits, sent as `useCodeEntry` sends every code. A confirmed code signs the
  * shopper in and goes to the home page. A valid code on an account with
  * two-step verification does not finish the login: allauth consumes it and
  * answers 401 with `mfa_authenticate` pending, which is not an invalid
@@ -21,9 +20,7 @@ export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConf
   // Race-free reference for tryAdvanceToPendingFlow (see app/utils/auth.ts).
   const formPath = router.currentRoute.value.path
 
-  const hasError = ref(false)
   const ended = ref(false)
-  const submitting = ref(false)
   const code = ref<string[]>([])
   const codeString = computed(() => code.value.join(''))
 
@@ -32,52 +29,40 @@ export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConf
       .min(1, t('validation.required'))
       .length(6, t('validation.code.length')),
   })
-  type Schema = z.output<typeof schema>
-
   useKeepTypedBeforeHydration(reactive({ code }))
 
-  async function onSubmit(event: FormSubmitEvent<Schema>) {
-    // One at a time, until the navigation after it has finished: a second
-    // one (Enter, the button) would find nothing pending and say the
-    // sign-in has ended while it succeeds.
-    if (submitting.value) return
-    submitting.value = true
+  /** Resolves `true` for a code allauth refused. */
+  async function confirm(value: string): Promise<boolean> {
     try {
-      hasError.value = false
       ended.value = false
 
-      await confirmLoginCode({ code: event.data.code })
+      await confirmLoginCode({ code: value })
 
       toast.add(options.welcome())
       options.onConfirmed()
 
       await router.push(localePath('index'))
+      return false
     }
     catch (error) {
-      if (await tryAdvanceToPendingFlow(error, { fromPath: formPath })) return
+      if (await tryAdvanceToPendingFlow(error, { fromPath: formPath })) return false
       if (isConflictClientError(error)) {
         ended.value = true
-        return
+        return false
       }
       // The page's alert is about the code: a refused request (throttled, no
       // answer) is the toast's alone.
-      hasError.value = isRefusedStepClientError(error)
       handleAllAuthClientError(error)
-    }
-    finally {
-      submitting.value = false
-    }
-    // A digit corrected while the refused code was on its way was dropped
-    // by the guard above: the corrected code is sent now.
-    if (hasError.value && codeString.value.length === 6 && codeString.value !== event.data.code) {
-      await onSubmit({ data: { code: codeString.value } } as FormSubmitEvent<Schema>)
+      return isRefusedStepClientError(error)
     }
   }
 
-  watch(codeString, (newCode) => {
-    if (newCode.length === 6) {
-      onSubmit({ data: { code: newCode } } as FormSubmitEvent<Schema>)
-    }
+  const { hasError, submit: onSubmit } = useCodeEntry({
+    value: () => codeString.value,
+    clear: () => { code.value = [] },
+    length: 6,
+    send: confirm,
+    sendWhenFilled: true,
   })
 
   return { code, codeString, hasError, ended, schema, onSubmit }

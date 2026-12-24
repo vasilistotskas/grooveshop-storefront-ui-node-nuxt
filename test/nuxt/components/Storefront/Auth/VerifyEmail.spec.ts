@@ -8,6 +8,7 @@ import { asProxiedError } from '~~/test/fixtures/allauth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { boxedCode, codeBoxes, typeInBoxes } from '~~/test/helpers/codeBoxes'
 import { ADDED_EMAIL_STATE } from '~/composables/useAddedEmail'
 import { AUTH_ADDRESS_STATE } from '~/composables/useAuthAddress'
 
@@ -167,6 +168,23 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
 
     expect(wrapper.text()).toContain(COPY[tree].invalidCode)
     expect(push).not.toHaveBeenCalled()
+  })
+
+  // Staging, 2026-12-24: one wrong code, typed over in the full boxes, sent a
+  // code with every key and spent all three of allauth's tries.
+  it('empties the boxes after a refusal, with the cursor in the first, and sends the next code once', async () => {
+    vi.spyOn(useRouter(), 'push').mockResolvedValue(undefined)
+    emailVerify.mockRejectedValueOnce(asProxiedError({ status: 400 as const, errors: [{ code: 'incorrect_code', message: 'Incorrect code.', param: 'key' }] }))
+    const wrapper = await mountSuspended(C, { route: '/account/verify-email', attachTo: document.body })
+    await typeInBoxes(wrapper, '000000')
+
+    expect(boxedCode(wrapper)).toBe('')
+    expect(document.activeElement).toBe(codeBoxes(wrapper)[0]!.element)
+
+    await typeInBoxes(wrapper, '482913')
+
+    expect(emailVerify.mock.calls).toEqual([[{ key: '000000' }], [{ key: '482913' }]])
+    wrapper.unmount()
   })
 
   it.each(['el', 'en'] as const)('says the sign-in has ended and links to start again (%s)', async (language) => {

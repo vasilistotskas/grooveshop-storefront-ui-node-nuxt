@@ -1,11 +1,10 @@
 import * as z from 'zod'
-import type { FormSubmitEvent } from '#ui/types'
 
 /**
  * Confirming the email with the six-digit code allauth mailed
  * (`Storefront/Auth/VerifyEmail` and the tenants' own): the pin input's
- * digits, the form's schema, and the request, sent by itself as the sixth
- * digit lands. A confirmed address (allauth answers 200, or 401 when it
+ * digits, the form's schema, and the request, sent as `useCodeEntry` sends
+ * every code. A confirmed address (allauth answers 200, or 401 when it
  * confirmed without signing the shopper in) toasts and goes to the
  * account. allauth's 409 means nothing is pending: `ended` then says so
  * (`AuthStepEnded`). Its `email_taken` means the code was right but the
@@ -36,10 +35,8 @@ export function useVerifyEmail(options: {
   const addsAddress = useUserSession().loggedIn.value
   const added = useAddedEmail()
 
-  const hasError = ref(false)
   const ended = ref(false)
   const taken = ref(false)
-  const submitting = ref(false)
   const code = ref<string[]>([])
   const codeString = computed(() => code.value.join(''))
 
@@ -51,14 +48,9 @@ export function useVerifyEmail(options: {
 
   useKeepTypedBeforeHydration(reactive({ key: code }))
 
-  async function verify(key: string): Promise<void> {
-    // One at a time, until the navigation after it has finished: a second
-    // one (Enter, the button) would find nothing pending and say the
-    // sign-in has ended while it succeeds.
-    if (submitting.value) return
-    submitting.value = true
+  /** Resolves `true` for a code allauth refused. */
+  async function verify(key: string): Promise<boolean> {
     try {
-      hasError.value = false
       ended.value = false
       taken.value = false
 
@@ -75,36 +67,31 @@ export function useVerifyEmail(options: {
         added.value = ''
         await router.push(localePath(addsAddress ? 'account-email' : 'account'))
       }
+      return false
     }
     catch (error) {
       if (isConflictClientError(error)) {
         ended.value = true
-        return
+        return false
       }
       if (isAllAuthClientError(error) && isBadResponseError(error.data)
         && error.data.data.errors?.some(({ code }) => code === 'email_taken')) {
         taken.value = true
-        return
+        return false
       }
       // The page's alert is about the code: a refused request (throttled, no
       // answer) is the toast's alone.
-      hasError.value = isRefusedStepClientError(error)
       handleAllAuthClientError(error)
-    }
-    finally {
-      submitting.value = false
-    }
-    // A digit corrected while the refused code was on its way was dropped
-    // by the guard above: the corrected code is sent now.
-    if (hasError.value && codeString.value.length === 6 && codeString.value !== key) {
-      await verify(codeString.value)
+      return isRefusedStepClientError(error)
     }
   }
 
-  const onSubmit = (event: FormSubmitEvent<z.output<typeof schema>>) => verify(event.data.key)
-
-  watch(codeString, (newCode) => {
-    if (newCode.length === 6) verify(newCode)
+  const { hasError, submit: onSubmit } = useCodeEntry({
+    value: () => codeString.value,
+    clear: () => { code.value = [] },
+    length: 6,
+    send: verify,
+    sendWhenFilled: true,
   })
 
   return { addsAddress, code, codeString, hasError, ended, taken, schema, onSubmit }

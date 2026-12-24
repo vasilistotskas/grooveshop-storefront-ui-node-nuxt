@@ -8,17 +8,17 @@ await useAuthEventGuard(AuthChangeEvent.REAUTHENTICATION_REQUIRED)
 const code = ref<string[]>([])
 useKeepTypedBeforeHydration(reactive({ code }))
 
-const { submitting, submit } = useCodeReauthentication(() => ({
-  title: t('success'),
-  color: 'success',
-  icon: 'i-lucide-circle-check',
-}))
-
-async function onSubmit() {
-  const codeValue = code.value.join('')
-  if (codeValue.length !== 6) return
-  if (!await submit(codeValue)) code.value = []
-}
+const { submitting, submit: onSubmit } = useCodeEntry({
+  value: () => code.value.join(''),
+  clear: () => { code.value = [] },
+  length: 6,
+  send: useCodeReauthentication(() => ({
+    title: t('success'),
+    color: 'success',
+    icon: 'i-lucide-circle-check',
+  })),
+  sendWhenFilled: true,
+})
 </script>
 
 <template>
@@ -33,6 +33,7 @@ async function onSubmit() {
         @submit.prevent="onSubmit"
       >
         <UPinInput
+          ref="codeInput"
           v-model="code"
           name="code"
           :length="6"
@@ -40,7 +41,6 @@ async function onSubmit() {
           otp
           size="xl"
           :aria-label="t('code')"
-          @complete="onSubmit"
         />
         <UButton
           :label="t('submit')"

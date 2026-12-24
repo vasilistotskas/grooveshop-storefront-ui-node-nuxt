@@ -9,6 +9,7 @@ import { asProxiedError, makeBadResponse, makePendingFlowResponse, makeSessionRe
 import type { AllAuthFlow } from '~~/shared/openapi-allauth/types.gen'
 import { setTenant } from '~~/test/helpers/tenant'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { boxedCode, codeBoxes, typeInBoxes } from '~~/test/helpers/codeBoxes'
 
 /**
  * The second-factor code step of sign-in (TOTP or a recovery code). It
@@ -91,6 +92,28 @@ describe.each(trees(AuthenticateCode, WebsideAuthenticateCode))('$tree Account/2
     expect(wrapper.findComponent({ name: 'UAlert' }).text()).toContain('Ο κωδικός που εισαγάγατε δεν είναι έγκυρος.')
     expect(navigateToMock).not.toHaveBeenCalled()
     expect(wrapper.emitted('twoFaAuthenticate')).toBeUndefined()
+  })
+
+  it('empties the boxes after a refusal and puts the cursor in the first', async () => {
+    twoFaAuthenticate.mockRejectedValue(WRONG_CODE)
+    const wrapper = await mountSuspended(C, { props: { authenticatorType: 'totp' }, route: '/account/2fa/authenticate/totp', attachTo: document.body })
+
+    await typeInBoxes(wrapper, '000000')
+
+    expect(twoFaAuthenticate.mock.calls).toEqual([[{ code: '000000' }]])
+    expect(boxedCode(wrapper)).toBe('')
+    expect(document.activeElement).toBe(codeBoxes(wrapper)[0]!.element)
+    wrapper.unmount()
+  })
+
+  it('does not call the code wrong when the request itself failed', async () => {
+    twoFaAuthenticate.mockRejectedValue(Object.assign(new Error('Too Many Requests'), { status: 429 }))
+    const wrapper = await mountCode()
+
+    await enterCode(wrapper, '123456')
+
+    expect(wrapper.findComponent({ name: 'UAlert' }).exists()).toBe(false)
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'warning' }))
   })
 
   it('moves on to the next pending step allauth asks for', async () => {

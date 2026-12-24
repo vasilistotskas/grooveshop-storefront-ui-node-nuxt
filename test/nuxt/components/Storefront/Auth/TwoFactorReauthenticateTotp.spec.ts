@@ -8,6 +8,7 @@ import { asProxiedError, makeBadResponse } from '~~/test/fixtures/allauth'
 import { trees } from '~~/test/helpers/trees'
 import { setTenant } from '~~/test/helpers/tenant'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { boxedCode, codeBoxes, typeInBoxes } from '~~/test/helpers/codeBoxes'
 
 /**
  * Confirming a security change with a code from the authenticator app (six
@@ -79,6 +80,18 @@ describe.each(trees(ReauthenticateTotp, WebsideReauthenticateTotp))('$tree Store
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'error' }))
     expect(toastAdd).not.toHaveBeenCalledWith(expect.objectContaining({ color: 'success' }))
     expect(pins(wrapper).props('modelValue')).toEqual([])
+  })
+
+  it('puts the cursor back in the first box after a refusal', async () => {
+    twoFaReauthenticate.mockRejectedValue(WRONG_CODE)
+    const wrapper = await mountSuspended(C, { route: '/account/2fa/reauthenticate/totp', attachTo: document.body })
+
+    await typeInBoxes(wrapper, '987654')
+
+    expect(twoFaReauthenticate.mock.calls).toEqual([[{ code: '987654' }]])
+    expect(boxedCode(wrapper)).toBe('')
+    expect(document.activeElement).toBe(codeBoxes(wrapper)[0]!.element)
+    wrapper.unmount()
   })
 
   it('sends a visitor nobody asked to re-authenticate home', async () => {

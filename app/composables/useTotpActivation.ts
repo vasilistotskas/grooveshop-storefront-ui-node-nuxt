@@ -1,5 +1,4 @@
 import DOMPurify from 'isomorphic-dompurify'
-import * as z from 'zod'
 
 /**
  * Turning the authenticator app on: allauth's secret and its QR code
@@ -10,21 +9,17 @@ import * as z from 'zod'
  * `messages` is each drawing's own wording.
  *
  * The code is six digits, as allauth is configured to make them
- * (`MFA_TOTP_DIGITS`, the Django settings). A cell filled with the digit
- * zero counts as filled, by reka-ui's own rule: a "falsy is empty" test
- * kept the button disabled for every code containing a zero.
- *
- * Awaited in `<script setup>`; `activate()` resolves `true` once the app
- * is linked.
+ * (`MFA_TOTP_DIGITS`, the Django settings), sent as `useCodeEntry` sends
+ * every code (`activate()`, and by itself on the sixth digit); `onActivated`
+ * runs once the app is linked. The component marks its input
+ * `ref="codeInput"`.
  */
 export async function useTotpActivation(options: {
   messages: {
-    codeLength: () => string
-    codeNumeric: () => string
-    invalidTitle: () => string
     copied: () => string
     activated: () => ToastInput
   }
+  onActivated: () => void
 }) {
   const nuxtApp = useNuxtApp()
   const { activateTotp, totpAuthenticatorStatus } = useAllAuthAccount()
@@ -32,9 +27,28 @@ export async function useTotpActivation(options: {
   const localePath = useLocalePath()
   const { copy, isSupported } = useClipboard()
 
-  const loading = ref(false)
   const code = ref<number[]>([])
   const inPageScope = useSetupScope()
+
+  const { submitting: loading, submit: activate } = useCodeEntry({
+    value: () => code.value.join(''),
+    clear: () => { code.value = [] },
+    length: 6,
+    send: async (value) => {
+      try {
+        await activateTotp({ code: value })
+        toast.add(options.messages.activated())
+        options.onActivated()
+        await navigateTo(localePath('account-security'))
+        return false
+      }
+      catch (failure) {
+        handleAllAuthClientError(failure)
+        return isRefusedStepClientError(failure)
+      }
+    },
+    sendWhenFilled: true,
+  })
 
   const { data, error, status } = await useAsyncData(
     'totpAuthenticatorStatus',
@@ -64,49 +78,12 @@ export async function useTotpActivation(options: {
     })
   })
 
-  const isCodeComplete = computed(() =>
-    code.value.filter(digit => digit === 0 || !!digit).length === 6,
-  )
-
-  const codeSchema = computed(() => z.string()
-    .min(6, { message: options.messages.codeLength() })
-    .max(6, { message: options.messages.codeLength() })
-    .regex(/^\d+$/, { message: options.messages.codeNumeric() }),
-  )
+  const isCodeComplete = computed(() => code.value.join('').length === 6)
 
   function copySecret() {
     if (!isSupported.value) return
     copy(totpSecret.value)
     toast.add({ title: options.messages.copied(), color: 'success' })
-  }
-
-  async function activate(): Promise<boolean> {
-    try {
-      const codeString = code.value.join('')
-      const validation = codeSchema.value.safeParse(codeString)
-
-      if (!validation.success) {
-        toast.add({
-          title: options.messages.invalidTitle(),
-          description: validation.error.issues[0]?.message,
-          color: 'error',
-        })
-        return false
-      }
-
-      loading.value = true
-      await activateTotp({ code: codeString })
-      toast.add(options.messages.activated())
-      await navigateTo(localePath('account-security'))
-      return true
-    }
-    catch (failure) {
-      handleAllAuthClientError(failure)
-      return false
-    }
-    finally {
-      loading.value = false
-    }
   }
 
   return { status, isSupported, totpSecret, totpSvg, code, loading, isCodeComplete, copySecret, activate }
