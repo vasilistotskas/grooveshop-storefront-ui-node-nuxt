@@ -101,6 +101,11 @@ const themeDownRequests: string[] = []
 /** The theme document the store `theme-published*` has released: Volt's own with a rounder corner. */
 const PUBLISHED_THEME = { ...themeDefaultsFor('volt'), radius: '0.5rem' }
 
+const SECTIONS_DOWN_HOST_PREFIX = 'sections-down'
+/** The stores whose page documents can be read again. */
+const sectionsUp = new Set<string>()
+const STORE_SECTION = 'Ενότητα του καταστήματος'
+
 // The default design's store, and webside's, for the search count below.
 const SEARCH_COUNT_HOST = 'search-count.localhost'
 /** The query of every products search the upstream got for those stores. */
@@ -126,9 +131,9 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
       blogEnabled: true,
       features: { ...validTenantConfig(domain).features, blog: true },
       // ...and of the chrome-variant assertions at the end.
-      schemaName: domain.startsWith('fyteia-smoke')
+      schemaName: domain.startsWith('fyteia-smoke') || domain === `${SECTIONS_DOWN_HOST_PREFIX}-fyteia.localhost`
         ? VARIANT_SCHEMA
-        : domain.startsWith('webside-smoke')
+        : domain.startsWith('webside-smoke') || domain === `${SECTIONS_DOWN_HOST_PREFIX}-webside.localhost`
           ? 'webside'
           : 'test',
     }))
@@ -156,6 +161,31 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
         : null,
       groups: {},
       pages: [{ key: CUSTOM_PAGE_SLUG, kind: 'page', updatedAt: '2026-11-01T10:00:00+00:00' }],
+    })
+    return
+  }
+
+  // A store that put a section on every page, whose documents cannot be read at first.
+  const upstreamHost = String(req.headers['x-forwarded-host'])
+  const pageKey = reqUrl.pathname.match(/\/builder\/published\/(.+)$/)?.[1]
+  if (pageKey && upstreamHost.startsWith(SECTIONS_DOWN_HOST_PREFIX)) {
+    if (!sectionsUp.has(upstreamHost)) {
+      sendJson(res, { detail: 'Service unavailable.' }, 503)
+      return
+    }
+    sendJson(res, {
+      release: 1,
+      locale: 'el',
+      embeddedVideos: [],
+      theme: null,
+      groups: {},
+      page: {
+        key: `template:${pageKey}`,
+        version: 1,
+        settings: {},
+        sections: { own: { type: 'rich_text@1', settings: { content: `<p>${STORE_SECTION}</p>` } } },
+        order: ['own'],
+      },
     })
     return
   }
@@ -610,6 +640,34 @@ export function describePageRenders(): void {
         expect.arrayContaining(['category', 'brand', 'attribute_values', 'effective_price', 'likes_count', 'view_count']),
       )
     }, 60000)
+
+    // One failed read of the store's own sections: the page is drawn without
+    // them, and must reach no cache, or they stay off for as long as it does.
+    it.each([
+      ['default', ['/', '/products', '/blog', '/contact']],
+      ['webside', ['/', '/products', '/blog', '/contact']],
+      // Its blog list draws no sections of the store.
+      ['fyteia', ['/', '/products', '/contact']],
+    ])('shows the store\'s own sections on the next visit after they could not be read (%s design)', async (design, paths) => {
+      const host = `${SECTIONS_DOWN_HOST_PREFIX}-${design}.localhost`
+      for (const path of paths) {
+        const { statusCode, body, headers } = await request(path, host)
+        expect(statusCode, `${path} ${body.slice(0, 900)}`).toBe(200)
+        expect(body, path).not.toContain(STORE_SECTION)
+        expect(headers['cloudflare-cdn-cache-control'], path).toBeUndefined()
+        expect(headers['cache-tag'], path).toBeUndefined()
+        expect(headers['cache-control'], path).toBe('private, no-store')
+      }
+
+      sectionsUp.add(host)
+
+      for (const path of paths) {
+        const { statusCode, body, headers } = await request(path, host)
+        expect(statusCode, `${path} ${body.slice(0, 900)}`).toBe(200)
+        expect(body, path).toContain(STORE_SECTION)
+        expect(headers['cloudflare-cdn-cache-control'], path).toBeTruthy()
+      }
+    }, 120000)
 
     it.each([['/cart'], ['/en/cart'], ['/search']])('keeps %s private on the custom-page route', async (path) => {
       const { statusCode, body, headers } = await request(path)

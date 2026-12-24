@@ -3,13 +3,15 @@ import { defineComponent } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { injectHead } from '#imports'
 
-const { mockUseFetchFn, surface } = vi.hoisted(() => ({
+const { mockUseFetchFn, requestEvent, surface } = vi.hoisted(() => ({
   mockUseFetchFn: vi.fn(),
+  requestEvent: vi.fn(),
   surface: vi.fn<() => BuilderSurface | null>(() => null),
 }))
 
 mockNuxtImport('useApi', () => mockUseFetchFn)
 mockNuxtImport('useBuilderSurface', () => surface)
+mockNuxtImport('useRequestEvent', () => requestEvent)
 
 /**
  * Call the composable from inside a component's `setup()`.
@@ -43,6 +45,35 @@ const answer = (page: BuilderPage | null) => ({
 describe('useBuilderPage', () => {
   beforeEach(() => {
     mockUseFetchFn.mockReset()
+  })
+
+  describe('what the caches may keep of the page', () => {
+    const pageEvent = () => ({ context: {}, node: { res: { statusCode: 200 } } })
+
+    it('marks the page\'s own render degraded when its sections could not be read', async () => {
+      const event = pageEvent()
+      requestEvent.mockReturnValue(event)
+      mockUseFetchFn.mockReturnValue({
+        data: ref(null),
+        status: ref('error'),
+        error: ref(createError({ statusCode: 502 })),
+      })
+
+      const { sections } = await callUseBuilderPage('contact')
+
+      expect(sections.value).toEqual([])
+      expect(event.context).toHaveProperty('degradedRender')
+    })
+
+    it('leaves the render of a page the store has not built as it is', async () => {
+      const event = pageEvent()
+      requestEvent.mockReturnValue(event)
+      mockUseFetchFn.mockReturnValue(answer(null))
+
+      await callUseBuilderPage('contact')
+
+      expect(event).toEqual(pageEvent())
+    })
   })
 
   describe('on the editor\'s preview', () => {
