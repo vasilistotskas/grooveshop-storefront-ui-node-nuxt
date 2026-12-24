@@ -549,7 +549,7 @@ describe.each([
   it('draws the bar inside the article\'s text and lets the title take the focus', async () => {
     const wrapper = await drawnAids({ blogReadingAids: true, blogListen: false })
 
-    expect(wrapper.get('[data-reading-body] [data-reading-progress]').exists()).toBe(true)
+    expect(wrapper.find('[data-reading-body] [data-reading-progress]').exists()).toBe(true)
     expect(wrapper.get('[data-reading-body]').text()).toContain('Κείμενο')
     expect(wrapper.get('h1').attributes('tabindex')).toBe('-1')
   })
