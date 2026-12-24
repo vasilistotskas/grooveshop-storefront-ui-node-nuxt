@@ -1,5 +1,5 @@
 {
-  "hash": "897aa327dac8d65a",
+  "hash": "ab4cb735c7ab4532",
   "blocks": [
     {
       "type": "about_content",
@@ -2383,7 +2383,7 @@
       "refs": {},
       "linkRefs": [],
       "limits": {
-        "maxBlocks": 10
+        "maxBlocks": 18
       },
       "children": {
         "allowed": [

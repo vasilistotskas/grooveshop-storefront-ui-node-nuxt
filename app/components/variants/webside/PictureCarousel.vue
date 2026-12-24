@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { joinURL } from 'ufo'
+import { NuxtLink } from '#components'
 
 /**
  * webside's carousel of pictures alone (`picture_carousel`, the part
@@ -38,7 +39,9 @@ const items = computed(() => props.slides.flatMap((slide) => {
         nodeId: slide.nodeId,
         mark: picture?.mark,
         src: joinURL(mediaStreamBaseUrl.value, shown.path),
-        alt: imagePartAlt(picture, shown, ''),
+        // A picture without a description is named by the store, a decorative one by nothing.
+        alt: imagePartAlt(picture, shown, appTitle.value),
+        creative: imagePartAlt(picture, shown, ''),
         link: slide.primaryButton?.to ? linkTo(slide.primaryButton.to) : undefined,
       }]
     : []
@@ -72,16 +75,14 @@ const promotion = usePromotionTracking(() => props.title)
     "
     indicators
   >
-    <NuxtLink
-      v-if="item.link"
-      v-bind="{ ...mark(item), ...promotion(index, item.alt) }"
-      :to="item.link"
-      :aria-label="t('carousel.bannerLink')"
+    <component
+      :is="item.link ? NuxtLink : 'div'"
+      v-bind="{ ...mark(item), ...promotion(index, item.creative), ...(item.link && { 'to': item.link, 'aria-label': t('carousel.bannerLink') }) }"
       class="block"
     >
       <NuxtImg
         v-bind="item.mark"
-        :alt="item.alt || appTitle"
+        :alt="item.alt"
         :src="item.src"
         provider="mediaStream"
         :height="crop[1]"
@@ -97,26 +98,7 @@ const promotion = usePromotionTracking(() => props.title)
         decoding="async"
         :preload="leadsPage ? { fetchPriority: 'high' } : false"
       />
-    </NuxtLink>
-    <NuxtImg
-      v-else
-      v-bind="{ ...mark(item), ...promotion(index, item.alt), ...item.mark }"
-      :alt="item.alt || appTitle"
-      :src="item.src"
-      provider="mediaStream"
-      :height="crop[1]"
-      :width="crop[0]"
-      densities="x1"
-      fit="cover"
-      quality="80"
-      format="webp"
-      class="rounded-lg"
-      style="object-fit: contain; content-visibility: auto;"
-      :loading="leadsPage ? 'eager' : 'lazy'"
-      :fetchpriority="leadsPage ? 'high' : undefined"
-      decoding="async"
-      :preload="leadsPage ? { fetchPriority: 'high' } : false"
-    />
+    </component>
   </UCarousel>
 </template>
 

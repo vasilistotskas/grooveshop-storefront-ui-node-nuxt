@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { defineComponent, h, ref } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import type { ResolvedImage } from '~~/shared/types/builderData'
 import { makeResolvedImage } from '~~/test/fixtures/media'
@@ -6,6 +7,8 @@ import { setTenant } from '~~/test/helpers/tenant'
 import PictureCarousel from '~/components/variants/webside/PictureCarousel.vue'
 
 const device = vi.hoisted(() => ({ mobile: { value: false } }))
+const media = vi.hoisted(() => ({ hover: false }))
+mockNuxtImport('useMediaQuery', () => (query: string) => ref(query.includes('hover') && media.hover))
 mockNuxtImport('useDevice', () => () => ({ isMobileOrTablet: device.mobile }))
 
 const PLATFORM_PATH = 'https://assets.platform.test/media_stream-image'
@@ -28,6 +31,7 @@ const mountCarousel = (slides: HeroSlide[], props: Partial<HeroSlidesInput> = {}
 describe('webside\'s picture carousel', () => {
   beforeEach(() => {
     device.mobile.value = false
+    media.hover = false
     useRuntimeConfig().public.mediaStreamPath = PLATFORM_PATH
     setTenant({ storeName: 'Webside', assetsDomain: '' })
   })
@@ -108,6 +112,31 @@ describe('webside\'s picture carousel', () => {
     const wrapper = await mountCarousel(slidesOf([{ status: 'missing' }, makeResolvedImage(DESK[1]!)]))
 
     expect(wrapper.findAll('img').map(img => img.attributes('src'))).toEqual([deskUrl(DESK[1]!)])
+  })
+
+  it('names a decorative picture by nothing', async () => {
+    const wrapper = await mountCarousel([{ image: { image: makeResolvedImage(LIBRARY_PATH, 'Η προσφορά'), decorative: true } }])
+
+    expect(wrapper.get('img').attributes('alt')).toBe('')
+  })
+
+  it.each([['a linked', '/products'], ['an unlinked', undefined]])('marks %s slide and its picture apart on the editor\'s canvas', async (_name, to) => {
+    const slides = [{ nodeId: 'slide', image: { nodeId: 'slide-image', image: makeResolvedImage(LIBRARY_PATH) }, primaryButton: { to } }]
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        provideBuilderMark()
+        return () => h(PictureCarousel, { slides })
+      },
+    }), { route: false })
+
+    expect(wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(mark => mark.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE))).toEqual(['slide', 'slide-image'])
+  })
+
+  it.each([[6000, { delay: 6000, stopOnMouseEnter: true, stopOnInteraction: true }], [undefined, false]])('moves on its own only when the section asks for it (%s)', async (autoplayMs, autoplay) => {
+    media.hover = true
+    const wrapper = await mountCarousel(slidesOf([makeResolvedImage(LIBRARY_PATH)]), { autoplayMs })
+
+    expect(wrapper.findComponent({ name: 'UCarousel' }).props('autoplay')).toEqual(autoplay)
   })
 
   it('follows each slide to its own destination, in the page\'s language', async () => {

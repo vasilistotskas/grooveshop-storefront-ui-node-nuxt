@@ -19,8 +19,8 @@ export default defineBlock({
     2: upgradeLeavingOut(['/images', '/mobileImages']),
     3: upgradeArtworksIntoSlides,
   },
-  // As many as the flat lists held.
-  limits: { maxBlocks: 10 },
+  // The ten pictures a flat list held, beside the eight slides a carousel could hide.
+  limits: { maxBlocks: 18 },
   // Slides at level 2, each slide's static parts (buttons and picture) at level 3.
   children: { allowed: ['hero_slide'], maxDepth: 2 },
   childList: { hero_slide: 'slides' },

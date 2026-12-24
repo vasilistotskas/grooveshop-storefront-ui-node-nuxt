@@ -11,8 +11,7 @@
  * declares that, and a heading over nothing is what a brand-new store used
  * to show.
  *
- * The card is the design's (`product_card`, `resolvePart`); the band and the rail
- * are these ones.
+ * The rail draws the design's own card (`Products/Rail`).
  */
 const props = withDefaults(defineProps<{
   heading?: string
@@ -31,7 +30,6 @@ const props = withDefaults(defineProps<{
 const { t } = useStoreI18n('components/PageSection/ProductsSlider')
 const localePath = useLocalePath()
 const buttonElement = useButtonElement()
-const card = useDesignPart('product_card')
 
 const kind = computed(() => productRailKind(props.products.descriptor))
 
@@ -76,14 +74,7 @@ useItemListTracking(() => undefined, () => props.heading || kind.value, () => pr
     <ProductsRail
       :products="[...products.items]"
       :show-add-to-cart="showAddToCart"
-    >
-      <template #card="slide">
-        <component
-          :is="card.component"
-          v-bind="card.props(slide)"
-        />
-      </template>
-    </ProductsRail>
+    />
   </PageSectionBand>
 </template>
 

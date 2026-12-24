@@ -7,7 +7,8 @@
  * `PageSection/HeroCarousel`, in every design. Slides that are pictures
  * alone, their words in the artwork, are drawn by the design's own carousel of
  * pictures (`picture_carousel`, `resolvePart`): the same card unless the design
- * has one, as webside does.
+ * has one, as webside does. Both are chunks of their own, so a page asks only for
+ * the one it draws.
  */
 const props = defineProps<{
   title?: string
@@ -33,7 +34,7 @@ const input = computed<HeroSlidesInput>(() => ({
     v-if="slides?.length && heroSlidesArePictures(slides)"
     v-bind="pictures.props(input)"
   />
-  <PageSectionHeroCarousel
+  <LazyPageSectionHeroCarousel
     v-else-if="slides?.length"
     v-bind="input"
   />
