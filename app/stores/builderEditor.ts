@@ -7,6 +7,13 @@ export interface BuilderEditorDocument {
   meta: DocumentDetail
   copy: BuilderWorkingCopy
   saved: BuilderWorkingCopy
+  /**
+   * The stored draft lacks its page's anchor, which `copy` was given as it was
+   * opened (`withBuilderAnchor`). Nobody changed anything, so nothing is
+   * offered to publish for it; but Django would refuse the stored draft, so it
+   * is saved before Django is asked to judge it (`settle`).
+   */
+  anchorAdded?: true
 }
 
 /**
@@ -76,10 +83,16 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     return documents.value.some(document => document.key === key) ? [{ group, key }] : []
   }))
 
+  /** A document as Django answered it, opened: its working copy, with its page's anchor. `undefined` for one this build cannot open. */
+  function documentOf(meta: DocumentDetail): BuilderEditorDocument | undefined {
+    const stored = readBuilderWorkingCopy(meta.key, meta.draft, meta.i18n)
+    if (!stored) return undefined
+    const copy = withBuilderAnchor(meta.key, stored, builderEditorBlocks)
+    return { meta, copy, saved: copy, ...(copy !== stored && { anchorAdded: true as const }) }
+  }
+
   async function read(key: string): Promise<BuilderEditorDocument | undefined> {
-    const meta = await $api(`/api/builder/documents/${encodeURIComponent(key)}`)
-    const copy = readBuilderWorkingCopy(meta.key, meta.draft, meta.i18n)
-    return copy && { meta, copy, saved: copy }
+    return documentOf(await $api(`/api/builder/documents/${encodeURIComponent(key)}`))
   }
 
   function put(key: string, document: BuilderEditorDocument): void {
@@ -219,7 +232,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
   /** Records a save: Django's envelope, and the copy that save sent, which is now what the store holds. */
   function acceptSaved(key: string, meta: DocumentDetail, sent: BuilderWorkingCopy): void {
     const document = opened.value[key]
-    if (document) put(key, { ...document, meta, saved: sent })
+    if (document) put(key, { ...document, meta, saved: sent, anchorAdded: undefined })
   }
 
   /**
@@ -229,9 +242,9 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
    * changes back as ours. Answers whether their copy could be opened.
    */
   function takeTheirs(key: string, meta: DocumentDetail): boolean {
-    const copy = readBuilderWorkingCopy(meta.key, meta.draft, meta.i18n)
-    if (!copy) return false
-    put(key, { meta, copy, saved: copy })
+    const document = documentOf(meta)
+    if (!document) return false
+    put(key, document)
     undoStack.value = undoStack.value.filter(entry => entry.key !== key)
     redoStack.value = redoStack.value.filter(entry => entry.key !== key)
     return true

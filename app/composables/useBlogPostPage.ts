@@ -15,7 +15,7 @@ export async function useBlogPostPage(options: {
   /**
    * The post: the one the route names (`app/pages/blog/post/[id]/[slug].vue`),
    * or the one a builder preview draws its article templates on
-   * (`useBuilderPreviewPost`). Not a positive integer is a 404.
+   * (`useBuilderPreviewRecord`). Not a positive integer is a 404.
    */
   postId: number
   /** The article column's width: inline images are requested no wider. */

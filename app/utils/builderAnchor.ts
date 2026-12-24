@@ -1,0 +1,45 @@
+/**
+ * A page's anchor in the editor: the section that is its working part (the
+ * contact page's form, `builderDocumentAnchor`). A document holds it exactly
+ * once and shown, which Django checks on every save, so the editor lets it be
+ * moved and nothing else, and gives it to a document saved before its page
+ * had one.
+ */
+
+/** The page `documentKey` as a store that saved none has it, or `undefined` for a document without an anchor. */
+export function builderStandardPage(documentKey: string, blocks: ReadonlyMap<string, BlockDefinition>): BuilderWorkingCopy | undefined {
+  const anchor = blocks.get(builderDocumentAnchor(documentKey) ?? '')
+  return anchor && { draft: standardPageDocument(anchor), i18n: {} }
+}
+
+/** The sections of a document that are its page's anchor, by id: one, once Django has accepted it. */
+function anchorIds(documentKey: string, draft: BuilderDocument): string[] {
+  const anchor = builderDocumentAnchor(documentKey)
+  return anchor === undefined ? [] : draft.order.filter(id => builderBlockType(draft.sections[id]!) === anchor)
+}
+
+/**
+ * The copy with its page's anchor: the copy itself when it holds one or its
+ * page has none, else with the standard page's after its sections, where the
+ * page draws a missing one (`withPageAnchor`) and Django stores it
+ * (`with_anchor`, `src/builder/anchors.py`), under the same id.
+ */
+export function withBuilderAnchor(documentKey: string, copy: BuilderWorkingCopy, blocks: ReadonlyMap<string, BlockDefinition>): BuilderWorkingCopy {
+  const standard = builderStandardPage(documentKey, blocks)
+  if (!standard || anchorIds(documentKey, copy.draft).length > 0) return copy
+  const [type] = standard.draft.order as [string]
+  const taken = new Set(builderDocumentNodes(copy.draft).map(({ id }) => id))
+  return insertNode(copy, { index: copy.draft.order.length }, freeNodeId(type, taken), standard.draft.sections[type]!)
+}
+
+/**
+ * What may be done to a section as far as its page's anchor goes. The anchor
+ * is never hidden, and never removed while it is the only one; one that is
+ * hidden can be shown and a second one removed, which is how a document
+ * Django refuses for either is put right.
+ */
+export function builderAnchorRule(documentKey: string, draft: BuilderDocument, nodeId: string): { anchor: boolean, mayHide: boolean, mayRemove: boolean } {
+  const ids = anchorIds(documentKey, draft)
+  if (!ids.includes(nodeId)) return { anchor: false, mayHide: true, mayRemove: true }
+  return { anchor: true, mayHide: draft.sections[nodeId]!.disabled === true, mayRemove: ids.length > 1 }
+}

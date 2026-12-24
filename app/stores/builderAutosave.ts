@@ -113,7 +113,7 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
     const editor = useBuilderEditorStore()
     const document = editor.opened[key]
     if (!document || inFlight.has(key)) return
-    if (!options.force && sameWorkingCopy(document.copy, document.saved)) {
+    if (!options.force && !document.anchorAdded && sameWorkingCopy(document.copy, document.saved)) {
       // Nothing left to send, so nothing for the assistant's mark to ride on.
       assistantKeeps.delete(key)
       set(key, { state: 'saved' })
@@ -279,13 +279,16 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
 
   /**
    * Saves the named documents now, and waits for those saves to end: what a
-   * publish needs first, since Django releases the drafts it holds. Answers
+   * publish needs first, since Django releases the drafts it holds. One whose
+   * stored draft lacks its page's anchor (`anchorAdded`) is saved too, though
+   * nobody changed it: Django would refuse that draft. Answers
    * whether every one of them is saved; one that is retrying, refused, in
    * conflict or signed out is not, and is left as it is.
    */
   async function settle(keys: readonly string[]): Promise<boolean> {
+    const { opened } = useBuilderEditorStore()
     for (const key of keys) {
-      if (!timers.has(key)) continue
+      if (!timers.has(key) && !(stateOf(key) === 'saved' && opened[key]?.anchorAdded)) continue
       clearTimeout(timers.get(key))
       timers.delete(key)
       void save(key)

@@ -38,7 +38,8 @@ export function keepBuilderRecovery(host: string, documentKey: string, recovery:
  * The changes kept for a document, or `undefined` when there are none (or none
  * this editor can read). A copy can outlive the build that kept it, so it is
  * read like a stored draft (`readBuilderWorkingCopy`): restored as it was kept,
- * an older block's first save would be refused, with the copy already gone.
+ * an older block's first save would be refused, with the copy already gone;
+ * so would that of one kept before its page had an anchor (`withBuilderAnchor`).
  */
 export function readBuilderRecovery(host: string, documentKey: string): BuilderRecovery | undefined {
   let stored: string | null
@@ -59,7 +60,7 @@ export function readBuilderRecovery(host: string, documentKey: string): BuilderR
   const recovery = ZodBuilderRecovery.safeParse(raw)
   if (!recovery.success) return undefined
   const copy = readBuilderWorkingCopy(documentKey, recovery.data.copy.draft, recovery.data.copy.i18n)
-  return copy && { ...recovery.data, copy }
+  return copy && { ...recovery.data, copy: withBuilderAnchor(documentKey, copy, builderEditorBlocks) }
 }
 
 /** Forgets the changes kept for a document: they were saved, restored or dismissed. */

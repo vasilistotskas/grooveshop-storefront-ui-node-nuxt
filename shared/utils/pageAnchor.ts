@@ -12,6 +12,11 @@ export function freeNodeId(id: string, taken: ReadonlySet<string>): string {
   return free
 }
 
+/** The document of a page with this anchor, as a store that saved none has it: the anchor alone (`withPageAnchor` draws the same). */
+export function standardPageDocument({ type, version }: Pick<CatalogueBlock, 'type' | 'version'>): BuilderDocument {
+  return { sections: { [type]: { type: `${type}@${version}`, settings: {} } }, order: [type] }
+}
+
 /**
  * The sections of a page with its anchor (its working part) among them exactly
  * once, whatever the page was given: the first one the store placed, in its

@@ -96,6 +96,18 @@ export function useBuilderLabels() {
     documentSettingHelp: (key: string) => read(`documentSettings.${key}.help`),
     /** What a choice of a setting is called, by the setting's own name (the last part of its path). */
     optionLabel: (path: string, value: string) => read(`options.${path.split('.').at(-1)}.${value}`),
+    /**
+     * What a problem Django named says: in the editor's own words, with the
+     * section's name, for a refusal about a page's working part
+     * (`problems.<code>`, whose `params.type` is the section); in Django's
+     * otherwise.
+     */
+    problemText: ({ code, message, params }: Pick<PublishProblem, 'code' | 'message' | 'params'>): string => {
+      const key = `problems.${code}`
+      return params?.type && labels.te(key, DEFAULT_LOCALE)
+        ? labels.t(key, { name: blockLabel(params.type) }, { locale: locale.value })
+        : message
+    },
     /** What a fixed route a link may name is called (`/`, `/products`, `/account/login`). */
     routeLabel: (route: string) => read(`routes.${builderRouteLabelKey(route)}`),
   }

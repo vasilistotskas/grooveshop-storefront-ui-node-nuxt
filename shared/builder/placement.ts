@@ -10,17 +10,19 @@ export const BUILDER_THEME_GROUP = 'theme'
  * _placement_allowed`): a block restricted to groups lives only in those
  * groups, and the theme is the group `theme`; a block restricted to
  * templates lives only in those (a page the store made is the template
- * `page`); a block that names neither goes in any template or page.
+ * `page`); a block that names neither goes in any template or page. A page's
+ * anchor goes on that page under either of its keys (`builderDocumentAnchor`).
  *
  * The editor's add-section library asks it to offer only what a save would
  * take. Django stays the judge: this only filters what is offered.
  * `test/fixtures/builder/placement-cases.json` holds the cases both sides are
  * tested against, so the two cannot drift apart unnoticed.
  */
-export function builderPlacementAllowed(definition: Pick<BlockDefinition, 'groups' | 'templates'>, documentKey: string): boolean {
+export function builderPlacementAllowed(definition: Pick<BlockDefinition, 'groups' | 'templates' | 'anchorOf'>, documentKey: string): boolean {
   const { kind, name } = parseBuilderDocumentKey(documentKey)
   if (kind === 'theme') return definition.groups?.includes(BUILDER_THEME_GROUP) ?? false
   if (kind === 'group') return name !== undefined && (definition.groups?.includes(name) ?? false)
+  if (definition.anchorOf?.some(page => page === name)) return true
   const template = kind === 'page' ? 'page' : name
   if (definition.templates !== undefined) return template !== undefined && definition.templates.includes(template)
   return definition.groups === undefined

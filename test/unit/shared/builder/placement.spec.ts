@@ -17,4 +17,14 @@ describe('builderPlacementAllowed', () => {
   ] as const))('answers for %s as Django does', (_case, definition, document, allowed) => {
     expect(builderPlacementAllowed(definition, document)).toBe(allowed)
   })
+
+  it.each([
+    ['template:contact', true],
+    ['page:contact', true],
+    ['template:feedback', false],
+    ['page:summer-sale', false],
+    ['group:contact', false],
+  ])('lets a page\'s working part into %s: %s', (document, allowed) => {
+    expect(builderPlacementAllowed({ templates: ['contact'], anchorOf: ['contact'] }, document)).toBe(allowed)
+  })
 })

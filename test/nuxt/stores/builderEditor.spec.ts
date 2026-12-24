@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { createPinia, setActivePinia } from 'pinia'
+import { useBuilderAutosaveStore } from '~/stores/builderAutosave'
 import { useBuilderEditorStore } from '~/stores/builderEditor'
 import { moveNode, setNodeHidden, setNodeSetting } from '~/utils/builderWorkingCopy'
 import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
@@ -88,6 +89,65 @@ describe('opening documents', () => {
 
     expect(store.status).toBe('unreadable')
     expect(store.opened[HOME]).toBeUndefined()
+  })
+})
+
+describe('a page saved before it had a working part of its own', () => {
+  const CONTACT = 'template:contact'
+  const FORM = { type: 'contact_form@1', settings: {} }
+  const TEXT = { type: 'rich_text@1', settings: { content: '<p>Γεια</p>' } }
+  const OLD = { sections: { text: TEXT }, order: ['text'] }
+  const WHOLE = { sections: { text: TEXT, contact_form: FORM }, order: ['text', 'contact_form'] }
+
+  async function openContact(draft: unknown = OLD) {
+    api.routes({
+      '/api/builder/documents': [row(CONTACT)],
+      [url(CONTACT)]: envelope(CONTACT, draft),
+      [`${url(CONTACT)}/draft`]: () => ({ ...envelope(CONTACT, WHOLE), draftRevision: 4 }),
+    })
+    const store = useBuilderEditorStore()
+    store.role = 'admin'
+    await store.open(CONTACT)
+    return store
+  }
+  const sent = () => api.callsTo(`${url(CONTACT)}/draft`).map(call => call.options.body)
+
+  it('opens with it, and saves nothing of its own accord', async () => {
+    const store = await openContact()
+    await vi.runAllTimersAsync()
+
+    expect(store.opened[CONTACT]!.copy.draft).toEqual(WHOLE)
+    expect(store.canUndo).toBe(false)
+    expect(sent()).toEqual([])
+  })
+
+  it('is saved whole before Django is asked to publish it, once', async () => {
+    await openContact()
+    const autosave = useBuilderAutosaveStore()
+
+    expect(await autosave.settle([CONTACT])).toBe(true)
+    expect(sent()).toEqual([{ draft: WHOLE, i18n: {} }])
+    expect(await autosave.settle([CONTACT])).toBe(true)
+    expect(sent()).toHaveLength(1)
+  })
+
+  it('is not saved for that when it holds the section already', async () => {
+    await openContact(WHOLE)
+
+    expect(await useBuilderAutosaveStore().settle([CONTACT])).toBe(true)
+    expect(sent()).toEqual([])
+  })
+
+  it('keeps it through a change undone, and when someone else\'s copy is taken', async () => {
+    const store = await openContact()
+
+    store.move(CONTACT, 'contact_form', 0)
+    expect(store.opened[CONTACT]!.copy.draft.order).toEqual(['contact_form', 'text'])
+    store.undo()
+    expect(store.opened[CONTACT]!.copy.draft.order).toEqual(['text', 'contact_form'])
+
+    expect(store.takeTheirs(CONTACT, { ...envelope(CONTACT, { sections: {}, order: [] }), draftRevision: 9 })).toBe(true)
+    expect(store.opened[CONTACT]!.copy.draft).toEqual({ sections: { contact_form: FORM }, order: ['contact_form'] })
   })
 })
 
