@@ -20,6 +20,10 @@ const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
 const coverPosition = useBlogCoverPosition()
 const articleEnd = useTemplateRef<HTMLElement>('articleEnd')
+const articleTitle = useTemplateRef<HTMLElement>('articleTitle')
+const articleBody = useTemplateRef<HTMLElement>('articleBody')
+const readingAids = useStorePreference('blogReadingAids')
+const listen = useStorePreference('blogListen')
 
 const {
   canonicalUrl,
@@ -29,6 +33,7 @@ const {
   blogPostTitle,
   blogPostSubtitle,
   blogPostBody,
+  blogPostLanguage,
   relatedPosts,
 } = await useBlogPostPage({ postId: props.postId, articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
 
@@ -128,6 +133,8 @@ const CARD_FOCUS = `
         </p>
         <!-- min-w-0 + wrap-anywhere: a long Greek word may break rather than run under the photograph. -->
         <h1
+          ref="articleTitle"
+          :tabindex="readingAids ? -1 : undefined"
           class="
             min-w-0 font-display text-[clamp(40px,4.4vw,64px)] leading-[0.98]
             font-extrabold tracking-tight text-balance wrap-anywhere
@@ -168,6 +175,12 @@ const CARD_FOCUS = `
             <USkeleton class="size-9 rounded-md" />
           </template>
         </ClientOnly>
+        <LazyBlogListen
+          v-if="listen"
+          :title="articleTitle"
+          :body="articleBody"
+          :language="blogPostLanguage"
+        />
       </div>
 
       <ImgWithFallback
@@ -191,11 +204,17 @@ const CARD_FOCUS = `
 
     <div class="mx-auto w-full max-w-[1280px] px-6">
       <div
+        ref="articleBody"
+        :data-reading-body="readingAids ? '' : undefined"
         class="
           mx-auto max-w-[700px] border-t-[1.5px] border-dashed
           border-(--fy-rule) py-[clamp(32px,4vw,48px)]
         "
       >
+        <LazyBlogReadingAids
+          v-if="readingAids"
+          :title="articleTitle"
+        />
         <!-- Static HTML: hydrated never. -->
         <LazyVariantsEkfyseosfyteiasBlogProse
           hydrate-never
@@ -205,6 +224,7 @@ const CARD_FOCUS = `
         />
         <template v-if="split">
           <div
+            :data-listen-skip="listen ? '' : undefined"
             class="
               grid gap-6
               md:gap-10

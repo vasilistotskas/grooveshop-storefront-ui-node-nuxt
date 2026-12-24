@@ -10,6 +10,10 @@ const localePath = useLocalePath()
 const { blogAuthorUrl, blogCategoryUrl } = useUrls()
 const coverPosition = useBlogCoverPosition()
 const articleEnd = useTemplateRef<HTMLElement>('articleEnd')
+const articleTitle = useTemplateRef<HTMLElement>('articleTitle')
+const articleBody = useTemplateRef<HTMLElement>('articleBody')
+const readingAids = useStorePreference('blogReadingAids')
+const listen = useStorePreference('blogListen')
 
 const {
   canonicalUrl,
@@ -22,6 +26,7 @@ const {
   blogPostTitle,
   blogPostSubtitle,
   blogPostBody,
+  blogPostLanguage,
   relatedPosts,
   relatedPostsStatus,
 } = await useBlogPostPage({ postId: props.postId, articleMaxWidth: WEBSIDE_ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
@@ -172,6 +177,8 @@ onReactivated(async () => {
           "
         >
           <h1
+            ref="articleTitle"
+            :tabindex="readingAids ? -1 : undefined"
             class="
               text-3xl font-bold tracking-tight text-primary-950
               md:text-4xl
@@ -345,12 +352,25 @@ onReactivated(async () => {
             </div>
           </div>
 
+          <LazyBlogListen
+            v-if="listen"
+            :title="articleTitle"
+            :body="articleBody"
+            :language="blogPostLanguage"
+          />
+
           <div
+            ref="articleBody"
+            :data-reading-body="readingAids ? '' : undefined"
             class="
               mx-auto w-full max-w-2xl text-primary-950
               dark:text-primary-50
             "
           >
+            <LazyBlogReadingAids
+              v-if="readingAids"
+              :title="articleTitle"
+            />
             <!-- `article-lg` is applied HERE, not inside BlogContent:
                  that component also renders CMS info pages
                  (`/info/[slug]`), and the larger long-form size was
@@ -366,6 +386,7 @@ onReactivated(async () => {
             />
             <template v-if="split">
               <div
+                :data-listen-skip="listen ? '' : undefined"
                 class="
                   grid gap-6
                   md:gap-10

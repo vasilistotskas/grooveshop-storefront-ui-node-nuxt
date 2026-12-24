@@ -13,8 +13,15 @@ import { makeBlogAuthor, makeBlogPost, makeBlogVideo } from '~~/test/fixtures/bl
 import { makeBuilderPage, makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { ARTICLE_COLUMN_MAX_WIDTH, WEBSIDE_ARTICLE_COLUMN_MAX_WIDTH } from '~~/shared/utils/html'
 import { componentTexts } from '~~/test/helpers/componentTexts'
+import listenSource from '~/components/Blog/Listen.vue?raw'
+// The post pages load these lazily: loaded here, a page test waits for the
+// draw, not for the first transform of the module.
+import '~/components/Blog/Listen.vue'
+import '~/components/Blog/ReadingAids.vue'
 import postLikeSource from '~/components/Button/Blog/Post/Like.vue?raw'
 import websidePostLikeSource from '~/components/variants/webside/Button/Blog/Post/Like.vue?raw'
+
+const listenTexts = componentTexts(listenSource, 'Listen.vue')
 
 const sharing = vi.hoisted(() => ({ supported: false, share: vi.fn() }))
 mockNuxtImport('useShare', () => () => ({ isSupported: sharing.supported, share: sharing.share }))
@@ -497,6 +504,62 @@ const RICH_POST = {
   readingTime: 6,
   commentsCount: 12,
 }
+
+describe.each([
+  ['default', BlogPost],
+  ['webside', WebsideBlogPost],
+  ['ekfyseosfyteias', FyteiaBlogPost],
+])('BlogPost reading aids (%s tree)', (_tree, Component) => {
+  beforeEach(() => {
+    clearNuxtData()
+    clearCursorState()
+    setTenant({ blogEnabled: true })
+    setTenantFeatures({ blog: true, blogComments: true })
+    const empty = { count: 0, next: null, previous: null, results: [] }
+    api.routes({
+      '/api/blog/posts/7': POST,
+      '/api/blog/categories/2': POST.category,
+      '/api/*': empty,
+    })
+    // A device that reads the article's language.
+    vi.stubGlobal('speechSynthesis', Object.assign(new EventTarget(), {
+      getVoices: () => [{ lang: 'el-GR', localService: true }],
+      speak: () => {},
+      cancel: () => {},
+    }))
+  })
+
+  async function drawnAids(preferences: { blogReadingAids: boolean, blogListen: boolean }) {
+    setTenantPreferences(preferences)
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-reading-progress]').exists()).toBe(preferences.blogReadingAids)
+      expect(wrapper.findAll('button').some(button => button.text() === listenTexts.t('listen'))).toBe(preferences.blogListen)
+    })
+    return wrapper
+  }
+
+  it('draws neither aid, nor their attributes, for a store that switched neither on', async () => {
+    const wrapper = await drawnAids({ blogReadingAids: false, blogListen: false })
+
+    expect(wrapper.find('[data-reading-body]').exists()).toBe(false)
+    expect(wrapper.get('h1').attributes('tabindex')).toBeUndefined()
+  })
+
+  it('draws the bar inside the article\'s text and lets the title take the focus', async () => {
+    const wrapper = await drawnAids({ blogReadingAids: true, blogListen: false })
+
+    expect(wrapper.get('[data-reading-body] [data-reading-progress]').exists()).toBe(true)
+    expect(wrapper.get('[data-reading-body]').text()).toContain('Κείμενο')
+    expect(wrapper.get('h1').attributes('tabindex')).toBe('-1')
+  })
+
+  it('offers to read the post to a store that switched listening on', async () => {
+    const wrapper = await drawnAids({ blogReadingAids: false, blogListen: true })
+
+    expect(wrapper.find('[data-reading-body]').exists()).toBe(false)
+  })
+})
 
 describe('BlogPost page (default tree)', () => {
   function serve(post: Record<string, unknown> = RICH_POST, related: unknown[] = [], category: unknown = POST.category) {
