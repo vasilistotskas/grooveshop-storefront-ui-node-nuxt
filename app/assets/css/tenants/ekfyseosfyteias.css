@@ -55,14 +55,14 @@ html.dark {
 }
 
 /*
- * The bands of the page builder's sections: the paper, the sage, the cards and
- * the apricot as a fill. Also on a part forced into a scheme (`.light` / `.dark`),
+ * The bands of the page builder's sections: the paper, the dark sage (the light
+ * one is the store's own primary), the cards and the apricot as a fill. Also on a part forced into a scheme (`.light` / `.dark`),
  * which takes that scheme's. The ink is the page's, so a forced part keeps it.
  */
 html,
 html .light {
   --ds-band-ground: #f2f3ec;
-  --ds-band-primary: #b1bd99;
+  --ds-band-primary: var(--ui-color-primary-400);
   --ds-band-card: #ffffff;
   --ds-band-accent: #d09870;
   --ds-on-band-accent: #1c1a17;

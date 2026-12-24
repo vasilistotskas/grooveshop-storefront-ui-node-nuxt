@@ -165,7 +165,7 @@ describe('the bands of a design with grounds of its own', () => {
   const rules = pageRules(`${themeCss(settings, 'volt')} ${readSource(join(APP, 'assets/css/tenants/ekfyseosfyteias.css'))}`)
   const bands = (...path: CascadeElement[]) => only(computedTokens(rules, path), new Set(Object.keys(BANDS_IN_HIGH_CONTRAST)))
   const accent = { '--ds-band-accent': '#d09870', '--ds-on-band-accent': '#1c1a17' }
-  const paper = { ...accent, '--ds-band-ground': '#f2f3ec', '--ds-band-primary': '#b1bd99', '--ds-band-card': '#ffffff' }
+  const paper = { ...accent, '--ds-band-ground': '#f2f3ec', '--ds-band-primary': settings.colors.light.primary.scale['400'], '--ds-band-card': '#ffffff' }
   const green = { ...accent, '--ds-band-ground': '#1d201a', '--ds-band-primary': '#2f3826', '--ds-band-card': '#2c3027' }
 
   it('are paper on a light page and green on a dark one', () => {
