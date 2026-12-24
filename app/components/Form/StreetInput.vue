@@ -64,6 +64,8 @@ let guessedFor = ''
 let typing = false
 // What this field put on the second address line, taken back with the line it came from.
 let moved = ''
+// The address that text belongs to, as last left.
+let movedFrom = { street: '', streetNumber: '' }
 // The number that came with the address (a saved one, the courier's
 // suggestion): it stays the number while the line still ends in it.
 let known = ''
@@ -103,8 +105,10 @@ function write(next: { street: string, streetNumber: string }) {
 function take(value: string) {
   const text = value.trim()
   line.value = value
-  // A line taken away to its first letter is written anew.
-  if (text.length < 2) putRest('')
+  if (!text) {
+    guessedFor = ''
+    putRest('')
+  }
   if (!text || (answerFromLine && !holdsNumber(text, answered.value))) setAnswer('')
   const parts = splitKnownStreetNumber(text, known)
   asked.value = Boolean(text) && !parts && (asking.value || answered.value !== '')
@@ -153,7 +157,10 @@ function onInput(event: Event) {
   if (replaced) {
     setAnswer('')
     asked.value = false
-    putRest('')
+    guessedFor = ''
+    // An autofill, or a script: another address. What the shopper types or
+    // pastes can be a correction, and is judged when the line is left.
+    if (!inputType) putRest('')
   }
   take(value)
 }
@@ -164,6 +171,9 @@ function onChange() {
   if (asked.value) moveRest()
   else setAnswer('')
   if (asksForNumber.value) offerGuess()
+  if (!moved) return
+  if (isSameAddress(line.value, movedFrom)) movedFrom = written
+  else putRest('')
 }
 
 function answerWith(value: string) {
@@ -177,6 +187,7 @@ function moveRest() {
   const taken = takeNumberOut(line.value, answered.value)
   if (!props.addressLine2Name || !taken?.rest) return
   putRest(taken.rest)
+  movedFrom = { street: taken.street, streetNumber: answered.value }
   take(`${taken.street} ${answered.value}`)
   if (tabbed) requestAnimationFrame(focusSecondLine)
 }

@@ -308,6 +308,12 @@ export function withoutRest(rest: string, addressLine2: string | null | undefine
   return [before.replace(/,\s*$/, ''), after.replace(/^\s*,\s*/, '')].filter(part => part.trim()).join(', ')
 }
 
+/** Whether a line still says the street or the house number of an address: it is that address corrected, not another. */
+export function isSameAddress(line: string, address: { street: string, streetNumber: string }): boolean {
+  const spaced = (text: string) => ` ${wordsOf(text).join(' ')} `
+  return [address.street, address.streetNumber].some(part => spaced(line).includes(spaced(part)))
+}
+
 /** What follows a street's number, put before what the second line of the address holds, once. */
 export function withRest(rest: string, addressLine2: string | null | undefined): string {
   const held = addressLine2?.trim() ?? ''

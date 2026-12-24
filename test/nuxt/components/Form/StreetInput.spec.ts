@@ -431,6 +431,61 @@ describe('Form/StreetInput', () => {
         expect(state).toEqual({ street: 'Ερμού', houseNumber: '14', floor: held('ορ. 3') })
       })
 
+      it.each([
+        ['its lost first letter is put back', 'ρμού 12', 'Ερμού 12', 'insertText'],
+        ['its first letter is made a capital', 'ερμού 12', 'Ερμού 12', 'insertText'],
+        ['the keyboard corrects its spelling', 'Ερμου 12', 'Ερμού 12', 'insertReplacementText'],
+        ['a first name is pasted before it', 'Παπανδρέου 12', 'Ανδρέα Παπανδρέου 12', 'insertFromPaste'],
+        ['another number is pasted over it', 'Ερμού 12', 'Ερμού 14', 'insertFromPaste'],
+      ])('stays when %s', async (_what, before, after, inputType) => {
+        const { state, field } = await mountForm({ floor: own })
+        await autofill(field, `${before} ορ. 3`)
+        await flushPromises()
+
+        await replaceText(field, after, inputType)
+        expect(state.floor).toBe(held('ορ. 3'))
+        await leave(field)
+        await flushPromises()
+
+        const [, street, houseNumber] = /^(.+) (\d+)$/.exec(after)!
+        expect(state).toEqual({ street, houseNumber, floor: held('ορ. 3') })
+      })
+
+      it('stays while one thing after another is corrected, and goes with a line that shares nothing with the last', async () => {
+        const { state, field } = await mountForm({ floor: own })
+        await autofill(field, 'Ερμο 12 ορ. 3')
+        await flushPromises()
+
+        // Deleted back into the street, and written on.
+        await replaceText(field, 'Ερμ', 'deleteContentBackward')
+        await typeText(field, 'ο 14')
+        await leave(field)
+        await flushPromises()
+        expect(state).toEqual({ street: 'Ερμο', houseNumber: '14', floor: held('ορ. 3') })
+        await replaceText(field, 'Ερμού 14', 'insertText')
+        await leave(field)
+        await flushPromises()
+        expect(state).toEqual({ street: 'Ερμού', houseNumber: '14', floor: held('ορ. 3') })
+
+        await replaceText(field, 'Σταδίου 5', 'insertFromPaste')
+        await leave(field)
+        await flushPromises()
+        expect(state).toEqual({ street: 'Σταδίου', houseNumber: '5', floor: own })
+      })
+
+      it('is filled in again when the same line is put in again', async () => {
+        const { state, field } = await mountForm({ floor: own })
+        await autofill(field, 'Ερμού 12 ορ. 3')
+        await flushPromises()
+        await autofill(field, 'Σταδίου 5')
+        await flushPromises()
+
+        await autofill(field, 'Ερμού 12 ορ. 3')
+        await flushPromises()
+
+        expect(state).toEqual({ street: 'Ερμού', houseNumber: '12', floor: held('ορ. 3') })
+      })
+
       it('goes when another line is typed over it', async () => {
         const { state, field } = await mountForm({ floor: own })
         await autofill(field, 'Ερμού 12 ορ. 3')

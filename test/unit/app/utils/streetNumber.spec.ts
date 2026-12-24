@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addressLine, holdsNumber, houseNumberIn, joinStreetNumber, NO_STREET_NUMBER, splitKnownStreetNumber, splitStreetNumber, streetBeforeNumber, takeNumberOut, withoutRest, withRest } from '~/utils/streetNumber'
+import { addressLine, holdsNumber, houseNumberIn, isSameAddress, joinStreetNumber, NO_STREET_NUMBER, splitKnownStreetNumber, splitStreetNumber, streetBeforeNumber, takeNumberOut, withoutRest, withRest } from '~/utils/streetNumber'
 
 /** A line, and the street and the number it is taken apart into. */
 const LINES = [
@@ -358,5 +358,18 @@ describe('withoutRest', () => {
     ['ορ. 3', null, ''],
   ])('takes %j out of %j', (rest, addressLine2, held) => {
     expect(withoutRest(rest, addressLine2)).toBe(held)
+  })
+})
+
+describe('isSameAddress', () => {
+  it.each([
+    ['ΕΡΜΟΥ 14', true],
+    ['Ερμού', true],
+    ['Σταδίου 12', true],
+    ['Σταδίου 5', false],
+    ['Ερμούπολης 120', false],
+    ['', false],
+  ])('%j is "Ερμού 12" corrected: %s', (line, same) => {
+    expect(isSameAddress(line, { street: 'Ερμού', streetNumber: '12' })).toBe(same)
   })
 })
