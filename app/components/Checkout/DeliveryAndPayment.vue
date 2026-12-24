@@ -21,29 +21,37 @@ const { data: payWays, error: payWaysError } = useStorePayWays()
 
 const list = (items: string[]) => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(items)
 
+const countries = computed(() => deliveryByCountry(
+  policy.value ?? [],
+  region => extractTranslated(region, 'name', locale.value) ?? undefined,
+))
+
+const countryName = computed(() => {
+  const names = new Intl.DisplayNames([locale.value], { type: 'region' })
+  return (code: string) => names.of(code) ?? code
+})
+
 const delivery = computed(() => {
   if (policyError.value) return t('delivery_unknown')
-  const countries = deliveryByCountry(
-    policy.value ?? [],
-    region => extractTranslated(region, 'name', locale.value) ?? undefined,
-  )
-  if (!countries.length) return undefined
-  const names = new Intl.DisplayNames([locale.value], { type: 'region' })
-  const nameOf = (code: string) => names.of(code) ?? code
+  if (!countries.value.length) return undefined
   const kilograms = new Intl.NumberFormat(locale.value, { maximumFractionDigits: 3 })
+  const kg = (grams: number) => kilograms.format(grams / 1000)
 
-  const limits = countries.flatMap((country) => {
+  const limits = countries.value.flatMap((country) => {
     const parts: string[] = []
-    if (!country.home) parts.push(t('pickup_only'))
-    else if (country.homeRegions.length) {
-      parts.push(t(country.pickup ? 'home_regions_else_pickup' : 'regions_only', { regions: list(country.homeRegions) }))
+    const { home, pickup, homeRegions, excludedRegions, homeMaxWeightGrams, pickupMaxWeightGrams } = country
+    if (!home) parts.push(t('pickup_only'))
+    else if (homeRegions.length) {
+      parts.push(t(pickup ? 'home_regions_else_pickup' : 'regions_only', { regions: list(homeRegions) }))
+    }
+    else if (excludedRegions.length) {
+      parts.push(t(pickup ? 'home_except_else_pickup' : 'regions_except', { regions: list(excludedRegions) }))
     }
     const weight = (key: string, grams: number | null) => {
-      if (grams !== null) parts.push(t(key, { kg: kilograms.format(grams / 1000) }))
+      if (grams !== null) parts.push(t(key, { kg: kg(grams) }))
     }
     // One limit for the country where both kinds share it, or where there is
     // one kind; else each kind its own.
-    const { home, pickup, homeMaxWeightGrams, pickupMaxWeightGrams } = country
     if (home && pickup && homeMaxWeightGrams !== pickupMaxWeightGrams) {
       weight('home_up_to', homeMaxWeightGrams)
       weight('pickup_up_to', pickupMaxWeightGrams)
@@ -51,20 +59,41 @@ const delivery = computed(() => {
     else {
       weight('up_to', home ? homeMaxWeightGrams : pickupMaxWeightGrams)
     }
-    return parts.length ? [t('limit', { country: nameOf(country.code), limits: parts.join(', ') })] : []
+    for (const { regions, maxWeightGrams } of country.lighterRegions) {
+      parts.push(t('regions_up_to', { regions: list(regions), kg: kg(maxWeightGrams) }))
+    }
+    return parts.length ? [t('limit', { country: countryName.value(country.code), limits: parts.join(', ') })] : []
   })
 
-  return [t('countries', { countries: list(countries.map(country => nameOf(country.code))) }), ...limits].join(' ')
+  return [t('countries', { countries: list(countries.value.map(country => countryName.value(country.code))) }), ...limits].join(' ')
 })
 
+/** The store's ways to pay that `keys` name, or all of them, and its gift card. */
+const waysFor = (keys?: ReadonlySet<string>) => acceptedPayments(
+  (payWays.value?.results ?? []).filter(payWay => !keys || (payWay.key && keys.has(payWay.key))),
+  getPaymentMethodName,
+  giftCardsEnabled.value ? t('gift_card') : null,
+)
+
+// The ways some delivery takes, then each country that takes fewer. Until the
+// policy has answered, nothing: a list that then narrows was a wrong one.
 const payment = computed(() => {
   if (payWaysError.value) return t('payment_unknown')
-  const ways = acceptedPayments(
-    payWays.value?.results ?? [],
-    getPaymentMethodName,
-    giftCardsEnabled.value ? t('gift_card') : null,
-  )
-  return ways.length ? t('payment', { ways: ways.join(', ') }) : undefined
+  if (!policy.value && !policyError.value) return undefined
+  const taken = countries.value.length
+    ? new Set(countries.value.flatMap(country => country.payWayKeys))
+    : undefined
+  const ways = waysFor(taken)
+  if (!ways.length) return undefined
+
+  const fewer = countries.value.flatMap((country) => {
+    const here = waysFor(new Set(country.payWayKeys))
+    if (here.length === ways.length) return []
+    const name = countryName.value(country.code)
+    return [here.length ? t('only_ways', { country: name, ways: here.join(', ') }) : t('no_way', { country: name })]
+  })
+
+  return [t('payment', { ways: ways.join(', ') }), ...fewer].join(' ')
 })
 </script>
 
@@ -92,6 +121,11 @@ el:
   regions_only: "μόνο σε ορισμένες περιοχές ({regions})"
   # \_ is YAML's no-break space: the number never wraps away from its unit.
   up_to: "έως {kg}\_kg"
+  home_except_else_pickup: "παράδοση στη διεύθυνση εκτός από ορισμένες περιοχές ({regions}), όπου μόνο σε σημείο παραλαβής"
+  regions_except: "εκτός από ορισμένες περιοχές ({regions})"
+  regions_up_to: "στη διεύθυνση σε ορισμένες περιοχές ({regions}) έως {kg}\_kg"
+  only_ways: "{country}: μόνο {ways}."
+  no_way: "{country}: κανένας διαθέσιμος τρόπος πληρωμής."
   home_up_to: "στη διεύθυνση έως {kg}\_kg"
   pickup_up_to: "σε σημείο παραλαβής έως {kg}\_kg"
   delivery_unknown: Οι επιλογές παράδοσης εμφανίζονται κατά την ολοκλήρωση της παραγγελίας.
@@ -105,6 +139,11 @@ en:
   home_regions_else_pickup: "home delivery only to {regions}, elsewhere to a pickup point"
   regions_only: "only to {regions}"
   up_to: "up to {kg}\_kg"
+  home_except_else_pickup: "home delivery everywhere but {regions}, where pickup points only"
+  regions_except: "everywhere but {regions}"
+  regions_up_to: "to an address in {regions} up to {kg}\_kg"
+  only_ways: "{country}: {ways} only."
+  no_way: "{country}: no way to pay available."
   home_up_to: "to an address up to {kg}\_kg"
   pickup_up_to: "to a pickup point up to {kg}\_kg"
   delivery_unknown: Delivery options are shown while you check out.

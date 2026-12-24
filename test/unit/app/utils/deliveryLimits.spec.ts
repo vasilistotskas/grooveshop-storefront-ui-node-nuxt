@@ -10,7 +10,19 @@ const pickup = (overrides: Partial<ShippingPolicyRow> = {}) => makeShippingPolic
 const inRegions = (...regions: typeof attica[]) => ({ regionCodes: regions.map(region => region.alpha), regions })
 
 const inGreek = (region: ShippingPolicyRow['regions'][number]) => region.translations.el?.name
-const greece: CountryDelivery = { code: 'GR', home: true, homeRegions: [], pickup: false, homeMaxWeightGrams: null, pickupMaxWeightGrams: null }
+const crete = makeRegion({ alpha: 'GR-M', sortOrder: 3, translations: { el: { name: 'Κρήτη' }, en: { name: 'Crete' } } })
+const without = (...regions: typeof attica[]) => ({ excludedRegionCodes: regions.map(region => region.alpha), excludedRegions: regions })
+const greece: CountryDelivery = {
+  code: 'GR',
+  home: true,
+  homeRegions: [],
+  excludedRegions: [],
+  lighterRegions: [],
+  pickup: false,
+  homeMaxWeightGrams: null,
+  pickupMaxWeightGrams: null,
+  payWayKeys: ['CREDIT_CARD', 'PAY_ON_DELIVERY'],
+}
 
 describe('deliveryByCountry', () => {
   it.each<[string, ShippingPolicyRow[], CountryDelivery[]]>([
@@ -54,9 +66,44 @@ describe('deliveryByCountry', () => {
       [{ ...greece, pickup: true, homeMaxWeightGrams: 2000 }],
     ],
     [
+      'a region no carrier reaches',
+      [home(without(crete))],
+      [{ ...greece, excludedRegions: ['Κρήτη'] }],
+    ],
+    [
+      'only the region every country-wide carrier leaves out',
+      [home(without(crete, attica)), home({ providerCode: 'other', ...without(crete) })],
+      [{ ...greece, excludedRegions: ['Κρήτη'] }],
+    ],
+    [
+      'a region left out country-wide that a region zone\'s carrier reaches',
+      [home(without(crete)), home({ providerCode: 'other', ...inRegions(crete) })],
+      [greece],
+    ],
+    [
+      'a region that carries less than the rest, instead of the carrier\'s country row',
+      [home({ maxWeightGrams: 20000 }), home({ maxWeightGrams: 2000, ...inRegions(crete) })],
+      [{ ...greece, homeMaxWeightGrams: 20000, lighterRegions: [{ regions: ['Κρήτη'], maxWeightGrams: 2000 }] }],
+    ],
+    [
+      'a region left to the lighter of two carriers',
+      [home({ maxWeightGrams: 20000, ...without(crete) }), home({ providerCode: 'other', maxWeightGrams: 5000 })],
+      [{ ...greece, homeMaxWeightGrams: 20000, lighterRegions: [{ regions: ['Κρήτη'], maxWeightGrams: 5000 }] }],
+    ],
+    [
+      'no lighter region where another carrier there takes as much as elsewhere',
+      [home({ maxWeightGrams: 20000 }), home({ maxWeightGrams: 2000, ...inRegions(crete) }), home({ providerCode: 'other', maxWeightGrams: 20000 })],
+      [{ ...greece, homeMaxWeightGrams: 20000 }],
+    ],
+    [
+      'every way to pay any delivery to the country takes, once',
+      [home({ payWayKeys: ['PAY_ON_DELIVERY'] }), pickup({ payWayKeys: ['CREDIT_CARD', 'PAY_ON_DELIVERY'] })],
+      [{ ...greece, pickup: true, payWayKeys: ['PAY_ON_DELIVERY', 'CREDIT_CARD'] }],
+    ],
+    [
       'two countries, each judged on its own rows, in the policy\'s order',
       [home(), pickup({ countryCode: 'CY', maxWeightGrams: 4000 })],
-      [greece, { code: 'CY', home: false, homeRegions: [], pickup: true, homeMaxWeightGrams: null, pickupMaxWeightGrams: 4000 }],
+      [greece, { ...greece, code: 'CY', home: false, pickup: true, pickupMaxWeightGrams: 4000 }],
     ],
   ])('reads %s', (_case, rows, expected) => {
     expect(deliveryByCountry(rows, inGreek)).toEqual(expected)
