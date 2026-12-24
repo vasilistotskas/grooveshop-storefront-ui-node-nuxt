@@ -1380,6 +1380,10 @@ export type BlogPost = {
      */
   featured?: boolean
   /**
+     * Επίπεδο
+     */
+  level: BlogPostLevelEnum | NullEnum | null
+  /**
      * Προβολές
      */
   readonly viewCount: number
@@ -1519,6 +1523,10 @@ export type BlogPostDetail = {
      */
   featured?: boolean
   /**
+     * Επίπεδο
+     */
+  level: BlogPostLevelEnum | NullEnum | null
+  /**
      * Προβολές
      */
   readonly viewCount: number
@@ -1556,6 +1564,10 @@ export type BlogPostDetail = {
   readonly readingTime: number
   readonly contentPreview: string
   readonly userHasLiked: boolean
+  /**
+     * Η σειρά στην οποία ανήκει το άρθρο, με τη θέση του σε αυτή και το προηγούμενο και επόμενο μέρος. Null για άρθρο εκτός σειράς.
+     */
+  series: BlogPostSeries | null
   /**
      * Τα βίντεο του YouTube που ενσωματώνουν τα κείμενα, σε κάθε γλώσσα, το καθένα μία φορά.
      */
@@ -1611,6 +1623,13 @@ export type BlogPostFeed = {
   readonly updatedAt: string
 }
 
+/**
+ * * `1` - Εύκολο
+ * * `2` - Μέτριο
+ * * `3` - Προχωρημένο
+ */
+export type BlogPostLevelEnum = 1 | 2 | 3
+
 export type BlogPostLikedPostsRequestRequest = {
   /**
      * Λίστα ID άρθρων για έλεγχο επισημάνσεων
@@ -1661,6 +1680,41 @@ export type BlogPostMeiliSearchResult = {
   rankingScore: number | null
   formatted: unknown
   contentType: string
+}
+
+/**
+ * Where one post stands in its series, for the caller.
+ */
+export type BlogPostSeries = {
+  id: number
+  translations: {
+    el?: {
+      name?: string
+    }
+    en?: {
+      name?: string
+    }
+  }
+  position: number
+  total: number
+  previous: BlogPostSeriesPart | null
+  next: BlogPostSeriesPart | null
+}
+
+/**
+ * What a link to another part of a series needs.
+ */
+export type BlogPostSeriesPart = {
+  id: number
+  slug: string
+  translations: {
+    el?: {
+      title?: string
+    }
+    en?: {
+      title?: string
+    }
+  }
 }
 
 /**

@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport, mockComponent } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import BlogLevel from '~/components/Blog/Level.vue'
 import BlogIndex from '~/components/variants/ekfyseosfyteias/Storefront/BlogIndex.vue'
 import type { BlogPost } from '~~/shared/openapi/types.gen'
 import { makeBlogCategory, makeBlogPost } from '~~/test/fixtures/blog'
@@ -125,6 +126,16 @@ describe('ekfyseosfyteias Storefront/BlogIndex', () => {
     await mountIndex()
 
     expect(api.callsTo('/api/blog/posts')[0]!.options.query).toMatchObject({ pageSize: 10, ordering: '-publishedAt' })
+  })
+
+  it('says the level of the featured post and of a card, and nothing for a post without one', async () => {
+    given([post(1, 'Το ροζ χωράφι', { level: 1 }), post(2, 'Χορός στην πλατεία', { level: 3 }), post(3, 'Εργαστήρι')])
+    const wrapper = await mountIndex()
+
+    const levels = wrapper.findAllComponents(BlogLevel)
+    const levelsIn = (card: Element) => levels.filter(label => card.contains(label.element)).map(label => label.text())
+    expect(levelsIn(wrapper.get('article').element)).toEqual(['Επίπεδο 1 · Εύκολο'])
+    expect(cardsOf(wrapper).map(card => levelsIn(card.element))).toEqual([['Επίπεδο 3 · Προχωρημένο'], []])
   })
 
   it('opens with the first post as the featured card: category, date, h2, excerpt and a pill that names the post', async () => {
