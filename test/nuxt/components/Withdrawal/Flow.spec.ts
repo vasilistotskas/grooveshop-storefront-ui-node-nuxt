@@ -32,6 +32,12 @@ mockNuxtImport('useUserSession', () => () => ({
   clear: () => Promise.resolve(),
 }))
 
+/** Whether the store takes gift card purchases, as `useStoreSettings` reads it; `null` when it could not. */
+const store = vi.hoisted(() => ({ takesGiftCards: true as boolean | null }))
+mockNuxtImport('useStoreSettings', () => () => ({
+  withdrawalTakesGiftCards: computed(() => store.takesGiftCards),
+}))
+
 const LOOKUP = '/api/orders/withdrawal/lookup'
 const SEND = '/api/orders/withdrawal'
 const CARD_LOOKUP = '/api/giftcard/withdrawal/lookup'
@@ -51,6 +57,7 @@ const message = (key: string) => useNuxtApp().$i18n.t(key)
 
 beforeEach(() => {
   session.loggedIn = ref(false)
+  store.takesGiftCards = true
   setTenantFeatures({ customerAccounts: true })
   api.routes({
     [LOOKUP]: makeWithdrawalEligibility(),
@@ -244,7 +251,10 @@ describe('WithdrawalFlow', () => {
 })
 
 describe('WithdrawalFlow, a gift card purchase', () => {
-  const HINT = flowTexts.t('gift_card_hint')
+  const CONDITIONS = 'Υπαναχωρεί μόνο όποιος αγόρασε τη δωροκάρτα, μέσα στην προθεσμία, όσο έχει υπόλοιπο και αν δεν έχει στείλει ήδη δήλωση.'
+  const HINT = `Έλεγξε τον αριθμό και το email στην απόδειξη της αγοράς. ${CONDITIONS}`
+  // An account's purchase opens only without the email.
+  const HINT_SIGNED_IN = `Έλεγξε τον αριθμό στην απόδειξη της αγοράς. Αν αγόρασες τη δωροκάρτα με τον λογαριασμό σου, άφησε το email κενό. Αν την αγόρασες χωρίς σύνδεση, γράψε το email της απόδειξης. ${CONDITIONS}`
   const plain = (wrapper: VueWrapper) => wrapper.text().replace(/\u00A0/g, ' ')
 
   async function chooseGiftCard(wrapper: VueWrapper) {
@@ -280,6 +290,23 @@ describe('WithdrawalFlow, a gift card purchase', () => {
     expect(wrapper.text()).toContain(identifyTexts.t('purchase_number_help'))
     // An order's number is not kept as a purchase's.
     expect(wrapper.find<HTMLInputElement>('input[inputmode="numeric"]').element.value).toBe('')
+  })
+
+  it('asks for the order at once on a store that never sold a gift card', async () => {
+    store.takesGiftCards = false
+    const wrapper = await mountGuest()
+
+    expect(wrapper.find('fieldset').exists()).toBe(false)
+    expect(wrapper.text()).toContain(identifyTexts.t('order_number'))
+    await identify(wrapper)
+    expect(api.callsTo(LOOKUP).map(call => call.options.body)).toEqual([{ orderId: 3, email: 'maria@example.com' }])
+  })
+
+  it('asks which purchase it is when the store\'s settings could not be read', async () => {
+    store.takesGiftCards = null
+    const wrapper = await mountGuest()
+
+    expect(wrapper.findAll('[role="radio"]')).toHaveLength(2)
   })
 
   it('takes a guest from the purchase to the recorded statement, saying what is refunded and that the card is blocked', async () => {
@@ -346,10 +373,10 @@ describe('WithdrawalFlow, a gift card purchase', () => {
   })
 
   it.each([
-    { who: 'a signed-out buyer', loggedIn: false, customerAccounts: true, signIn: true },
-    { who: 'a signed-in one', loggedIn: true, customerAccounts: true, signIn: false },
-    { who: 'a buyer of a store without accounts', loggedIn: false, customerAccounts: false, signIn: false },
-  ])('tells $who what to check when nothing opens, and to sign in only where it helps', async ({ loggedIn, customerAccounts, signIn }) => {
+    { who: 'a signed-out buyer', loggedIn: false, customerAccounts: true, hint: HINT, signIn: true },
+    { who: 'a signed-in one', loggedIn: true, customerAccounts: true, hint: HINT_SIGNED_IN, signIn: false },
+    { who: 'a buyer of a store without accounts', loggedIn: false, customerAccounts: false, hint: HINT, signIn: false },
+  ])('tells $who what to check when nothing opens, and to sign in only where it helps', async ({ loggedIn, customerAccounts, hint, signIn }) => {
     session.loggedIn!.value = loggedIn
     setTenantFeatures({ customerAccounts })
     api.routes({ [CARD_LOOKUP]: failWith(404, { detail: 'x', code: 'withdrawal_not_available' }) })
@@ -358,7 +385,7 @@ describe('WithdrawalFlow, a gift card purchase', () => {
     await identifyCard(wrapper)
 
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').text()).toContain('Δεν υπάρχει αγορά με αυτά τα στοιχεία από την οποία μπορεί να γίνει υπαναχώρηση.'))
-    expect(wrapper.text()).toContain(HINT)
+    expect(wrapper.findAll('p').map(text => text.text().replace(/\s+/g, ' ')).some(text => text.startsWith(hint))).toBe(true)
     expect(wrapper.text()).not.toContain(ACCOUNT_HINT)
     expect(wrapper.findAll('a').some(link => link.text() === 'Συνδέσου' && link.attributes('href')?.startsWith('/account/login'))).toBe(signIn)
 

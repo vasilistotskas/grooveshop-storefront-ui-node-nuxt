@@ -494,7 +494,7 @@ async function goTo(target: WizardStep) {
                   <dt class="text-toned">
                     {{ t('summary.to') }}
                   </dt>
-                  <dd class="text-highlighted">
+                  <dd class="min-w-0 text-end wrap-anywhere text-highlighted">
                     {{ formState.recipientEmail }}
                   </dd>
                 </div>

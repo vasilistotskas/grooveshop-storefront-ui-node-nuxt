@@ -7,6 +7,8 @@ import type { FormSubmitEvent } from '#ui/types'
  * (`kind`), its number and the email it was bought with. A signed-in shopper
  * leaves the email out for a gift card bought with the account, which opens
  * only without one; an account's order is withdrawn from its own page.
+ * A store that never sold a gift card asks for an order only
+ * (`withdrawalTakesGiftCards`); when that could not be read, both are asked.
  */
 defineProps<{
   pending: boolean
@@ -20,6 +22,7 @@ const emit = defineEmits<{
 
 const { t } = useStoreI18n('components/Withdrawal/Identify')
 const { loggedIn } = useUserSession()
+const { withdrawalTakesGiftCards } = useStoreSettings()
 
 const kinds = computed(() => [
   { label: t('kind.order'), value: 'order' },
@@ -64,6 +67,7 @@ function onSubmit(event: FormSubmitEvent<z.output<typeof schema.value>>) {
 <template>
   <div class="flex flex-col gap-4">
     <URadioGroup
+      v-if="withdrawalTakesGiftCards !== false"
       v-model="kind"
       :items="kinds"
       :legend="t('kind.question')"

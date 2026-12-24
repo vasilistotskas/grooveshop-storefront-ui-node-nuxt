@@ -43,7 +43,8 @@ watch(step, async () => {
 // Django answers one 404 for a wrong email, an unknown number, an account's
 // purchase and a period that is over, so the shopper is also told what to
 // check, and where an account's purchase is withdrawn from, on a store that
-// has accounts.
+// has accounts. A gift card bought with an account opens only without the
+// email, so its signed-in buyer is told to leave it empty.
 const notFound = computed(() => !props.owner && error.value?.code === 'withdrawal_not_available')
 const showAccountHint = computed(() => notFound.value && kind.value === 'order' && customerAccounts.value)
 const showGiftCardHint = computed(() => notFound.value && kind.value === 'gift_card')
@@ -77,7 +78,8 @@ const showGiftCardHint = computed(() => notFound.value && kind.value === 'gift_c
       v-if="showGiftCardHint"
       class="text-sm"
     >
-      {{ t('gift_card_hint') }}
+      {{ loggedIn ? t('gift_card_check_signed_in') : t('gift_card_check') }}
+      {{ t('gift_card_conditions') }}
       <template v-if="customerAccounts && !loggedIn">
         {{ t('gift_card_account_hint') }}
         <ULink
@@ -127,7 +129,9 @@ el:
     done: Η δήλωση υπαναχώρησης στάλθηκε
   error_title: Η δήλωση δεν προχώρησε
   account_hint: Έκανες την παραγγελία από λογαριασμό; Υπαναχωρείς από τη σελίδα της.
-  gift_card_hint: Έλεγξε τον αριθμό και το email στην απόδειξη της αγοράς. Υπαναχωρεί μόνο όποιος αγόρασε τη δωροκάρτα, μέσα στην προθεσμία, όσο έχει υπόλοιπο και αν δεν έχει στείλει ήδη δήλωση.
+  gift_card_check: Έλεγξε τον αριθμό και το email στην απόδειξη της αγοράς.
+  gift_card_check_signed_in: Έλεγξε τον αριθμό στην απόδειξη της αγοράς. Αν αγόρασες τη δωροκάρτα με τον λογαριασμό σου, άφησε το email κενό. Αν την αγόρασες χωρίς σύνδεση, γράψε το email της απόδειξης.
+  gift_card_conditions: Υπαναχωρεί μόνο όποιος αγόρασε τη δωροκάρτα, μέσα στην προθεσμία, όσο έχει υπόλοιπο και αν δεν έχει στείλει ήδη δήλωση.
   gift_card_account_hint: Έκανες την αγορά από λογαριασμό;
   sign_in: Συνδέσου
 en:
@@ -139,7 +143,9 @@ en:
     done: Your withdrawal statement was sent
   error_title: The statement did not go through
   account_hint: Did you order from an account? Withdraw from the order's own page.
-  gift_card_hint: Check the number and the email on the purchase's receipt. Only the buyer of the gift card can withdraw, within the period, while the card has value left and if no statement was already sent.
+  gift_card_check: Check the number and the email on the purchase's receipt.
+  gift_card_check_signed_in: Check the number on the purchase's receipt. If you bought the gift card with your account, leave the email empty. If you bought it signed out, enter the email of the receipt.
+  gift_card_conditions: Only the buyer of the gift card can withdraw, within the period, while the card has value left and if no statement was already sent.
   gift_card_account_hint: Did you buy it from an account?
   sign_in: Sign in
 </i18n>
