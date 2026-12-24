@@ -178,7 +178,8 @@ function rejectError(
     // allauth detail) only for client errors. 5xx bodies can leak
     // dependency-internal diagnostics (e.g. dj-stripe, allauth) so
     // we drop them and surface a generic message instead.
-    const safeData = status < 500 ? error.data : undefined
+    // An allauth body carries the session's tokens, which stay on the server.
+    const safeData = status < 500 ? withoutAllAuthTokens(error.data) : undefined
     throw createError({
       status,
       statusText: error.statusText ?? error.message,
@@ -388,7 +389,7 @@ export async function forwardAllAuthFlow(event: RequestEvent, error: unknown): P
       return {
         statusCode: status,
         statusMessage: HTTP_STATUS_TEXT[status],
-        data: error.data,
+        data: withoutAllAuthTokens(error.data),
       } as unknown as undefined
     }
   }

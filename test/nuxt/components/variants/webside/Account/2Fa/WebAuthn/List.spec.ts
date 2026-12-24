@@ -58,6 +58,37 @@ async function chooseEdit(wrapper: VueWrapper) {
 }
 
 describe('webside Account/2Fa/WebAuthn/List', () => {
+  // An empty header is a cell the server renders no text node for and the
+  // client does (a hydration mismatch), and one a screen reader cannot name.
+  it('names every column, the actions one for a screen reader alone', async () => {
+    const wrapper = await mountList()
+    const { t } = useNuxtApp().$i18n
+
+    const headers = wrapper.findAll('th')
+    expect(headers.map(header => header.text())).toContain(t('actions'))
+    expect(headers.filter(header => header.text() === '')).toEqual([])
+    expect(headers.at(-1)!.get('span').classes()).toContain('sr-only')
+  })
+
+  // A table as wide as its columns puts the row's menu off a phone's screen.
+  it('writes the type and the dates under the name where the box is narrow', async () => {
+    // Two years apart, so a swapped or a missing date shows.
+    useAuthStore().authenticators = [{ ...KEY, created_at: Date.UTC(2024, 5, 15) / 1000, last_used_at: Date.UTC(2026, 5, 15) / 1000 }]
+    const wrapper = await mountList()
+    const { t } = useNuxtApp().$i18n
+
+    const under = wrapper.get('[data-slot="under"]').text()
+    expect(under).toContain('WebAuthn')
+    expect(under).toMatch(new RegExp(`${t('ordering.created_at')}: [^:]*2024[^:]*:`))
+    expect(under).toMatch(new RegExp(`${t('last_used_at')}: [^:]*2026`))
+  })
+
+  it('names the key its row menu acts on', async () => {
+    const wrapper = await mountList()
+
+    expect(wrapper.find('button[aria-label="Ενέργειες για το κλειδί «YubiKey 5C»"]').exists()).toBe(true)
+  })
+
   it('shows the name as text until Edit opens a bordered input with Save and Cancel', async () => {
     const wrapper = await mountList()
     expect(wrapper.find('input').exists()).toBe(false)

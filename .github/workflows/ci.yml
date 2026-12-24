@@ -41,10 +41,9 @@ env:
 jobs:
   tested-in-pr:
     name: Already tested in its PR
-    # A push to main whose tree is exactly what a green pull_request run
-    # tested (the PR branch was up to date with main when it merged) skips
-    # quality, tests, e2e, build and schema freshness, and goes straight to
-    # release. The rule and its proof: .github/scripts/tested_in_pr.sh. Any
+    # A push to main whose tree is exactly the one a green pull_request run
+    # tested (GitHub's test merge of the PR into main) skips quality, tests,
+    # e2e, build and schema freshness, and goes straight to release. The rule and its proof: .github/scripts/tested_in_pr.sh. Any
     # other push, a PR or a dispatch runs everything. The Trivy scan always
     # runs: its database moves daily, not with the code. Build also runs
     # when main has no fonts cache for this tree (the step below).
@@ -59,6 +58,13 @@ jobs:
       run-id: ${{ steps.check.outputs.run-id }}
       fonts-cached: ${{ steps.fonts.outputs.cache-hit }}
     steps:
+      # The commit this run tests: GitHub's test merge of the head into
+      # main. After the merge, tested_in_pr.sh reads this name back from the
+      # run's job list: it stays the job's first step, under this name.
+      - name: Test merge ${{ github.sha }}
+        if: github.event_name == 'pull_request'
+        run: 'true'
+
       - name: Checkout
         uses: actions/checkout@v7
 
@@ -181,7 +187,7 @@ jobs:
       # Every shard runs to its end, so one red run names every failing test.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     services:
       redis:
         image: redis:8-alpine
@@ -493,7 +499,7 @@ jobs:
 
       # The built ``.output`` is deliberately NOT uploaded anywhere: the
       # deployable is the Docker image built by docker.yml, which builds
-      # from source. This job only proves the build works.
+      # from source. This job proves the build works, in a browser too.
       - name: Build application
         run: pnpm run build
         env:
@@ -510,6 +516,17 @@ jobs:
       # Docker image runs the same check against its own context.
       - name: Check build output
         run: pnpm run check:build
+
+      # The accessibility of every builder section in every design, drawn by
+      # the build above in a real browser (`browser` project, test/browser).
+      # The headless shell alone: Playwright's own advice for CI, and its
+      # system libraries are on the runner image already, with its Chrome.
+      # Not cached: restoring one takes as long as the download.
+      - name: Install Chromium
+        run: pnpm exec playwright-core install --only-shell chromium
+
+      - name: Browser tests
+        run: pnpm run test:browser
 
   schema-freshness:
     name: OpenAPI Schema Freshness

@@ -94,6 +94,15 @@ describe.each(trees(ProvidersManage, WebsideProvidersManage))('$tree Account/Pro
     expect(wrapper.find('section').exists()).toBe(false)
   })
 
+  // Webside draws these as tables: an empty header cell names nothing.
+  it.runIf(tree === 'webside')('names every column', async () => {
+    const wrapper = await mountProviders()
+
+    const headers = wrapper.findAll('th').map(header => header.text())
+    expect(headers.length).toBeGreaterThanOrEqual(3)
+    expect(headers.filter(header => header === '')).toEqual([])
+  })
+
   it('connects through the storefront\'s own OAuth route, as a link and not a sign-in', async () => {
     const wrapper = await mountProviders()
 

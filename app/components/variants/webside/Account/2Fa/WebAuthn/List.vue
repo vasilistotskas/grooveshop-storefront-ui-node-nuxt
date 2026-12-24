@@ -69,7 +69,7 @@ const columns: TableColumn<any>[] = [
   },
   {
     id: 'actions',
-    header: '',
+    header: screenReaderHeader(t('actions')),
   },
 ]
 
@@ -130,9 +130,12 @@ const actionItems = (row: { id: number, name: string, type: string, created_at: 
         color="neutral"
       />
     </template>
-    <UTable
+    <WebsideAccountAreaTable
       :columns="columns"
       :data="rows"
+      main="name"
+      :under="['type', 'created_at', 'last_used_at']"
+      stack-below="2xl"
       :loading="loading"
     >
       <template #empty>
@@ -144,10 +147,10 @@ const actionItems = (row: { id: number, name: string, type: string, created_at: 
         />
       </template>
       <template #name-cell="{ row }">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <form
             v-if="editId === row.original.id"
-            class="flex items-center gap-2"
+            class="flex flex-wrap items-center gap-2"
             @submit.prevent="() => onSave(row.original.id)"
           >
             <UInput
@@ -174,7 +177,7 @@ const actionItems = (row: { id: number, name: string, type: string, created_at: 
               @click="cancelRename"
             />
           </form>
-          <span v-else>{{ row.original.name || t('unnamed_key') }}</span>
+          <span v-else class="wrap-anywhere">{{ row.original.name || t('unnamed_key') }}</span>
           <UBadge
             v-if="row.original.is_passwordless"
             color="secondary"
@@ -191,8 +194,10 @@ const actionItems = (row: { id: number, name: string, type: string, created_at: 
           {{ getTypeLabel(row.original.type) }}
         </UBadge>
       </template>
-      <template #created_at-cell="{ row }">
+      <!-- Under the key's name there is no column header: each date is named. -->
+      <template #created_at-cell="{ row, stacked }">
         <span class="text-sm text-muted">
+          <template v-if="stacked">{{ t('ordering.created_at') }}: </template>
           <NuxtTime
             :datetime="new Date(row.original.created_at * 1000)"
             :locale="locale"
@@ -201,7 +206,7 @@ const actionItems = (row: { id: number, name: string, type: string, created_at: 
           />
         </span>
       </template>
-      <template #last_used_at-cell="{ row }">
+      <template #last_used_at-cell="{ row, stacked }">
         <span class="text-sm">
           <UBadge
             v-if="!row.original.last_used_at"
@@ -211,6 +216,7 @@ const actionItems = (row: { id: number, name: string, type: string, created_at: 
             {{ t('unused') }}
           </UBadge>
           <span v-else class="text-muted">
+            <template v-if="stacked">{{ t('last_used_at') }}: </template>
             <NuxtTime
               :datetime="new Date(row.original.last_used_at * 1000)"
               :locale="locale"
@@ -247,6 +253,7 @@ const actionItems = (row: { id: number, name: string, type: string, created_at: 
             })"
           >
             <UButton
+              :aria-label="t('actions_named', { name: row.original.name || t('unnamed_key') })"
               color="neutral"
               icon="i-heroicons-ellipsis-horizontal-20-solid"
               variant="ghost"
@@ -255,7 +262,7 @@ const actionItems = (row: { id: number, name: string, type: string, created_at: 
           </UDropdownMenu>
         </UTooltip>
       </template>
-    </UTable>
+    </WebsideAccountAreaTable>
 
     <span class="block text-sm text-muted">
       {{ t('total') }}: {{ t('total_keys', { count: rows.length }) }}
@@ -273,6 +280,7 @@ el:
   passwordless: Χωρίς κωδικό
   recovery_codes: Κωδικοί ανάκτησης
   unnamed_key: Ανώνυμο κλειδί
+  actions_named: 'Ενέργειες για το κλειδί «{name}»'
   rename_label: Νέο όνομα κλειδιού
   total: Σύνολο
   total_keys: Δεν υπάρχουν κλειδιά | 1 κλειδί | {count} κλειδιά
@@ -288,6 +296,7 @@ en:
   passwordless: Passwordless
   recovery_codes: Recovery codes
   unnamed_key: Unnamed key
+  actions_named: 'Actions for the key "{name}"'
   rename_label: New key name
   total: Total
   total_keys: "No keys | 1 key | {count} keys"

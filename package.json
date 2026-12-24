@@ -1,6 +1,6 @@
 {
   "name": "grooveshop-storefront-ui-node-nuxt",
-  "version": "3.405.3",
+  "version": "3.406.0",
   "description": "Grooveshop Storefront UI Node Nuxt",
   "type": "module",
   "repository": {
@@ -30,6 +30,7 @@
     "test": "vitest run",
     "test:ci": "vitest run --project=unit --project=nuxt --coverage",
     "test:e2e": "vitest run --project=e2e",
+    "test:browser": "vitest run --project=browser",
     "test:coverage": "vitest run --coverage",
     "openapi-ts": "openapi-ts",
     "semantic-release": "semantic-release",
@@ -116,10 +117,12 @@
     "@vitest/eslint-plugin": "1.6.28",
     "@vue/test-utils": "2.6.0",
     "@vueuse/core": "14.4.0",
+    "axe-core": "4.14.1",
     "eslint": "10.17.0",
     "eslint-plugin-better-tailwindcss": "4.12.0",
     "happy-dom": "21.0.4",
     "hookable": "5.5.3",
+    "playwright-core": "1.66.1",
     "semantic-release": "26.0.2",
     "site-config-stack": "5.2.0",
     "typescript": "6.0.3",

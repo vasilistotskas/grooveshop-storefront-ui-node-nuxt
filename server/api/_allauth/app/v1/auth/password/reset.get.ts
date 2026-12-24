@@ -1,6 +1,6 @@
-import { defineEventHandler, getRequestHeader, useRuntimeConfig } from 'nuxt/server'
+import { getRequestHeader, useRuntimeConfig } from 'nuxt/server'
 
-export default defineEventHandler(async (event) => {
+export default defineAllAuthHandler(async (event) => {
   const config = useRuntimeConfig()
   try {
     const key = getRequestHeader(event, 'X-Password-Reset-Key')

@@ -33,7 +33,7 @@ const columns: TableColumn<ProviderCard>[] = [
   },
   {
     id: 'actions',
-    header: '',
+    header: screenReaderHeader(t('actions')),
   },
 ]
 </script>

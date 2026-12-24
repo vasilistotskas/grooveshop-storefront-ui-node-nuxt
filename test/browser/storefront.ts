@@ -1,0 +1,111 @@
+import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { createServer } from 'node:net'
+import type { AddressInfo } from 'node:net'
+import { createInterface } from 'node:readline'
+import { chromium } from 'playwright-core'
+import type { Browser } from 'playwright-core'
+import { startFakeDjango } from '../helpers/e2e'
+import { browserStoreUpstream, faults, hostOf } from './store'
+import type { Design } from './store'
+
+/**
+ * The storefront a shopper gets, for the `browser` project: the server of the
+ * production build (`.output`, so `pnpm build` first) against the fake Django
+ * of `store.ts`, and a headless Chromium to open it in.
+ *
+ * Started here rather than by `@nuxt/test-utils`: its `setup()` serves a build
+ * of its own making and runs it with `NODE_ENV=test`, and its `createPage`
+ * gives every page a context of its own, so no two share a cache.
+ */
+const SERVER = '.output/server/index.mjs'
+
+/** How long the server may take to answer: it boots in about a second. */
+const BOOT_TIMEOUT_MS = 30_000
+
+export interface Storefront {
+  browser: Browser
+  /** The address of `path` on the store of `design`. */
+  url: (design: Design, path: string) => string
+  stop: () => Promise<void>
+}
+
+export async function startStorefront(): Promise<Storefront> {
+  if (!existsSync(SERVER)) throw new Error(`No production build at ${SERVER}: run \`pnpm build\` first`)
+
+  const django = await startFakeDjango(browserStoreUpstream)
+  const djangoUrl = `http://127.0.0.1:${django.port}`
+  const pictures = `http://assets.localhost:${django.port}`
+  const port = await freePort()
+  const server = spawn(process.execPath, [SERVER], {
+    // Nothing of this process's own environment but what Node needs.
+    env: {
+      PATH: process.env.PATH,
+      TZ: process.env.TZ,
+      NODE_ENV: 'production',
+      HOST: '127.0.0.1',
+      PORT: String(port),
+      NUXT_API_BASE_URL: `${djangoUrl}/api/v1`,
+      NUXT_DJANGO_URL: djangoUrl,
+      NUXT_AGENT_GATEWAY_URL: 'http://127.0.0.1:1',
+      NUXT_CACHE_BASE: 'memory',
+      NUXT_APP_SECRET: 'browser-test-app-secret-32-chars-minimum-abcdef',
+      NUXT_PUBLIC_MEDIA_STREAM_ORIGIN: pictures,
+      NUXT_PUBLIC_MEDIA_STREAM_PATH: pictures,
+      NUXT_PUBLIC_MAPS_TILE_JSON_URL: `${pictures}/tiles.json`,
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  let output = ''
+  for (const input of [server.stdout, server.stderr]) {
+    createInterface({ input }).on('line', (line) => {
+      output += `${line}\n`
+      // evlog writes one JSON line an event: an answer of the fake Django the storefront refuses is an error here.
+      if (line.includes('"level":"error"')) faults.add(`storefront: ${line.slice(0, 600)}`)
+    })
+  }
+
+  let browser: Browser | undefined
+  const stop = async () => {
+    await browser?.close()
+    // Not SIGTERM: with a request still open the server stayed running after it.
+    server.kill('SIGKILL')
+    django.server.close()
+  }
+
+  const deadline = Date.now() + BOOT_TIMEOUT_MS
+  while (!(await answers(port))) {
+    if (server.exitCode !== null || Date.now() > deadline) {
+      await stop()
+      throw new Error(`The storefront did not start (exit code ${server.exitCode}):\n${output.slice(-4000)}`)
+    }
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+
+  try {
+    // Only this machine: a store's page also names hosts of others (social sign-in, fonts).
+    browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE *.localhost'] })
+  }
+  catch (error) {
+    await stop()
+    throw error
+  }
+  return {
+    browser,
+    url: (design, path) => `http://${hostOf(design)}:${port}${path}`,
+    stop,
+  }
+}
+
+const answers = (port: number) => fetch(`http://127.0.0.1:${port}/robots.txt`).then(() => true, () => false)
+
+async function freePort(): Promise<number> {
+  const probe = createServer()
+  await new Promise<void>((resolve, reject) => {
+    probe.once('error', reject)
+    probe.listen(0, '127.0.0.1', resolve)
+  })
+  const { port } = probe.address() as AddressInfo
+  await new Promise(resolve => probe.close(resolve))
+  return port
+}
