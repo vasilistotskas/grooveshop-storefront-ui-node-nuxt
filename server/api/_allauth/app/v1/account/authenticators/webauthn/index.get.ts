@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { defineEventHandler, getValidatedQuery, useRuntimeConfig } from 'nuxt/server'
+import { getValidatedQuery, useRuntimeConfig } from 'nuxt/server'
 
-export default defineEventHandler(async (event) => {
+export default defineAllAuthHandler(async (event) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)

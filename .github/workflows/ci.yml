@@ -500,7 +500,7 @@ jobs:
 
       # The built ``.output`` is deliberately NOT uploaded anywhere: the
       # deployable is the Docker image built by docker.yml, which builds
-      # from source. This job only proves the build works.
+      # from source. This job proves the build works, in a browser too.
       - name: Build application
         run: pnpm run build
         env:
@@ -517,6 +517,17 @@ jobs:
       # Docker image runs the same check against its own context.
       - name: Check build output
         run: pnpm run check:build
+
+      # The accessibility of every builder section in every design, drawn by
+      # the build above in a real browser (`browser` project, test/browser).
+      # The headless shell alone: Playwright's own advice for CI, and its
+      # system libraries are on the runner image already, with its Chrome.
+      # Not cached: restoring one takes as long as the download.
+      - name: Install Chromium
+        run: pnpm exec playwright-core install --only-shell chromium
+
+      - name: Browser tests
+        run: pnpm run test:browser
 
   schema-freshness:
     name: OpenAPI Schema Freshness

@@ -9,6 +9,7 @@ const {
   hasCodes,
   loading,
   confirmed,
+  ready,
   generate,
 } = await useRecoveryCodesRegeneration({
   generated: () => ({
@@ -235,7 +236,7 @@ function onCancel() {
               size="lg"
               icon="i-heroicons-arrow-path"
               :loading="loading"
-              :disabled="hasCodes && !confirmed"
+              :disabled="!ready"
               @click="onSubmit"
             >
               {{ t('action.generate') }}

@@ -57,6 +57,17 @@ describe('GET /api/_allauth/app/v1/config', () => {
     expect(retry!.headers.has('x-session-token')).toBe(false)
   })
 
+  it('answers a failed retry as any failure, without tokens', async () => {
+    testSession.set({ secure: { sessionToken: 'sess-expired' }, user: { id: 5 } })
+    backend.replyOnce(expired)
+    backend.replyOnce(jsonResponse({ status: 403, meta: { session_token: 'leaked-session' } }, 403))
+
+    const response = await callRoute(handler, { route })
+
+    expect(response.status).toBe(403)
+    expect(JSON.stringify(response.body)).not.toContain('leaked-session')
+  })
+
   it('fails with the upstream status for any other error', async () => {
     backend.reply(jsonResponse({ status: 403, errors: [] }, 403))
 

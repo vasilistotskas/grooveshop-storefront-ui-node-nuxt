@@ -142,12 +142,12 @@ export default defineEventHandler(async (event) => {
 
 ### 4. `allauth-auth` — endpoints under `server/api/_allauth/app/v1/auth/...`
 
-Modelled on `server/api/_allauth/app/v1/auth/login.post.ts`. Use `config.djangoUrl` (the full `_allauth` namespace lives off the django root, not `apiBaseUrl`) and `getAllAuthHeaders(event)`. Call `processAllAuthSession(event, response)` on success when the response carries `meta.session_token` / `meta.access_token` / `meta.is_authenticated`. A flow route whose 4xx body the client must read (a pending 2FA step, an `errors` array) returns `forwardAllAuthFlow(event, error)`; a plain read uses `await handleAllAuthError(event, error)` instead.
+Modelled on `server/api/_allauth/app/v1/auth/login.post.ts`. Every route that asks allauth is `defineAllAuthHandler` (auto-imported), never `defineEventHandler`: it answers without the session and access tokens, and a source rule fails any other form. Use `config.djangoUrl` (the full `_allauth` namespace lives off the django root, not `apiBaseUrl`) and `getAllAuthHeaders(event)`. Call `processAllAuthSession(event, response)` on success when the response carries `meta.session_token` / `meta.access_token` / `meta.is_authenticated`. A flow route whose 4xx body the client must read (a pending 2FA step, an `errors` array) returns `forwardAllAuthFlow(event, error)`; a plain read uses `await handleAllAuthError(event, error)` instead.
 
 ```ts
-import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
+import { readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
-export default defineEventHandler(async (event) => {
+export default defineAllAuthHandler(async (event) => {
   const config = useRuntimeConfig()
   const wideLog = event.context.log
   wideLog?.set({ auth: { method: '{{METHOD_LABEL}}' } })
@@ -174,9 +174,9 @@ export default defineEventHandler(async (event) => {
 Modelled on `server/api/_allauth/app/v1/account/email/index.get.ts`. Same as `allauth-auth`. Call `processAllAuthSession(event, response)` wherever the response can carry new session/access tokens (auth endpoints, and account endpoints such as password change — `account/password/change.post.ts`). A mutation whose 4xx payload the client must show returns `forwardAllAuthFlow(event, error)` as in `allauth-auth`.
 
 ```ts
-import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
+import { useRuntimeConfig } from 'nuxt/server'
 
-export default defineEventHandler(async (event) => {
+export default defineAllAuthHandler(async (event) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)

@@ -1217,6 +1217,18 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail b
     wrapper.unmount()
   })
 
+  // Stated before the order (Directive 2011/83 art. 6(1)(l)), on the page as
+  // it loads; a store that takes no orders states nothing.
+  it.each([{ cart: true, reminders: 1 }, { cart: false, reminders: 0 }])(
+    'reminds of the legal guarantee $reminders time(s) when the cart is $cart',
+    async ({ cart, reminders }) => {
+      const wrapper = await mountPage({ cart })
+
+      expect(wrapper.findAll('[data-testid="legal-guarantee-reminder"]')).toHaveLength(reminders)
+      wrapper.unmount()
+    },
+  )
+
   // The webside page shows its bar whenever the buy row is outside the
   // viewport; the bar is the fixed band holding the product's name as an h3.
   it.runIf(tree === 'webside').each([{ cart: true, drawn: true }, { cart: false, drawn: false }])(
