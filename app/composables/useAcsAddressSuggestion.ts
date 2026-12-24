@@ -105,9 +105,15 @@ export function useAcsAddressSuggestion(options: {
     if (!r) return
 
     // Visible form fields the shopper sees populate.
-    if (r.resolvedStreet) formState.value.street = r.resolvedStreet
-    if (r.resolvedStreetNum) {
-      formState.value.streetNumber = r.resolvedStreetNum
+    const { street, streetNumber, rest } = asked.value
+    formState.value.street = r.resolvedStreet || street
+    formState.value.streetNumber = r.resolvedStreetNum || streetNumber || formState.value.streetNumber
+    // What the look-up was not asked about goes on, on the second line.
+    if (rest) {
+      const from = { street: String(formState.value.street), streetNumber: String(formState.value.streetNumber) }
+      const put = replaceRest({ rest, from }, formState.value.movedRest as MovedRest | null, formState.value.addressLine2 as string | null)
+      formState.value.addressLine2 = put.addressLine2
+      formState.value.movedRest = put.moved
     }
     if (r.resolvedZip) formState.value.zipcode = r.resolvedZip
     // ACS's `resolvedArea` is the area/neighborhood label ("Περιοχή"), not

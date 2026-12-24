@@ -71,6 +71,10 @@ function remember(next: MovedRest | null) {
   moved = next
   movedRest.value = next
 }
+// The courier's suggestion moves such a text too.
+watch(movedRest, (outside) => {
+  moved = outside ?? null
+})
 // The number that came with the address (a saved one, the courier's
 // suggestion): it stays the number while the line still ends in it.
 let known = ''
@@ -114,7 +118,7 @@ function take(value: string) {
   line.value = value
   if (!text) {
     guessedFor = ''
-    putRest('')
+    putRest(null)
   }
   if (!text || (answerFromLine && !holdsNumber(text, answered.value))) setAnswer('')
   const parts = splitKnownStreetNumber(text, known)
@@ -169,7 +173,7 @@ function onInput(event: Event) {
     guessedFor = ''
     // An autofill, or a script: another address. What the shopper types or
     // pastes can be a correction, and is judged when the line is left.
-    if (!inputType) putRest('')
+    if (!inputType) putRest(null)
   }
   take(value)
 }
@@ -182,7 +186,7 @@ function onChange() {
   if (asksForNumber.value) offerGuess()
   if (!moved) return
   if (isSameAddress(line.value, moved.from)) remember({ ...moved, from: written })
-  else putRest('')
+  else putRest(null)
 }
 
 function answerWith(value: string) {
@@ -195,22 +199,19 @@ function answerWith(value: string) {
 function moveRest() {
   const taken = takeNumberOut(line.value, answered.value)
   if (!props.addressLine2Name || !taken?.rest) return
-  putRest(taken.rest, { street: taken.street, streetNumber: answered.value })
+  putRest({ rest: taken.rest, from: { street: taken.street, streetNumber: answered.value } })
   take(`${taken.street} ${answered.value}`)
   if (tabbed) requestAnimationFrame(focusSecondLine)
 }
 
-/** Puts `rest` on the second address line in place of what this field put there before. */
-function putRest(rest: string, from = { street: '', streetNumber: '' }) {
+/** Puts a text on the second address line in place of what this field put there before; null only takes that back. */
+function putRest(next: MovedRest | null) {
   if (!props.addressLine2Name) return
   const held = addressLine2.value ?? ''
-  const own = withoutRest(moved?.rest ?? '', held)
-  // There already, as it was put: it keeps its place among the shopper's own words.
-  if (rest && rest === moved?.rest && own !== held) return remember({ rest, from })
-  const next = rest ? withRest(rest, own) : own
-  remember(next === own ? null : { rest, from })
-  if (next === held) return
-  addressLine2.value = next
+  const put = replaceRest(next, moved, held)
+  remember(put.moved)
+  if (put.addressLine2 === held) return
+  addressLine2.value = put.addressLine2
   formBus?.emit({ type: 'change', name: props.addressLine2Name })
 }
 

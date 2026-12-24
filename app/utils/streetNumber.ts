@@ -24,6 +24,8 @@ const HOUSE_NUMBER = String.raw`${ONE_NUMBER}(?:\s?(?:[-‐‑‒–—−/&+]|�
 const ANNOUNCED = String.raw`(?:(?:αρ|αριθ|αριθμός|αριθμος|ar|no|nr|νο)(?:\.\s*|\s+))?`
 /** A house number at the start of a text, its letter or its second part written apart included; "12 δ." is a 12 and an abbreviation. */
 const STARTS_WITH_NUMBER = new RegExp(String.raw`^${HOUSE_NUMBER}(?=$|[\s,;])`, 'iu')
+/** "κ" written apart: the number's letter, or «κύριος» and «και» before a word. */
+const ENDS_IN_KAPPA = /\s[κk]$/iu
 const STREET_THEN_NUMBER = new RegExp(String.raw`^(.+?)[\s,]+${ANNOUNCED}(${HOUSE_NUMBER})$`, 'iu')
 
 /** A name ends as a word does ("Ερμού", "Γεωργίου Α'"), or in a year. */
@@ -243,6 +245,14 @@ function houseNumbersOf(line: readonly LineWord[]): LineWord[] {
   })
 }
 
+/** The house number a text starts with, whole ("12 Α, όροφος 3"), or undefined. */
+function numberAtStart(text: string): string | undefined {
+  const whole = STARTS_WITH_NUMBER.exec(text)?.[0]
+  if (!whole || !ENDS_IN_KAPPA.test(whole)) return whole
+  const next = wordsOf(text.slice(whole.length))[0]
+  return next && !/\d/.test(next) && !UNIT_WORDS.has(next) ? whole.replace(ENDS_IN_KAPPA, '') : whole
+}
+
 /**
  * The house number of a line that cannot be split, or '' when it is not
  * certain which it is: the only one the line can mean, right after the
@@ -258,7 +268,7 @@ export function houseNumberIn(line: string): string {
   const [number, ...others] = houseNumbersOf(all)
   if (!number) return ''
   // "12 Α", "12 - 14": what belongs to the number though it is written apart.
-  const whole = STARTS_WITH_NUMBER.exec(line.slice(number.start))?.[0] ?? number.text
+  const whole = numberAtStart(line.slice(number.start)) ?? number.text
   const end = number.start + whole.length
   if (others.some(({ start }) => start >= end)) return ''
   // "12 Β όροφος" can be 12 Β or the second floor; "12 Β όροφος 3" is 12 Β.
@@ -327,18 +337,21 @@ export function isSameAddress(line: string, address: { street: string, streetNum
 
 /**
  * The street and the house number alone, for a look-up by someone else (the
- * courier's address check): nothing of a floor, a flat or a bell, which can
- * be in either of them while the shopper types, or in an address saved so.
+ * courier's address check). A floor, a flat or a bell can be in either of
+ * them while the shopper types, or in an address saved so: it is `rest`.
  */
-export function streetForLookup(street: string, streetNumber: string): { street: string, streetNumber: string } {
+export function streetForLookup(street: string, streetNumber: string): { street: string, streetNumber: string, rest: string } {
   const once = sayNumberOnce(street, streetNumber)
   const words = lineWords(once.street)
   const unit = words.findIndex(({ word }, index) => index > 0
     && (UNIT_WORDS.has(word) || (ORDINAL.test(word) && !isInName(words.map(each => each.word), index))))
+  const nameEnd = unit < 0 ? once.street.length : words[unit]!.start
   const number = once.streetNumber === NO_STREET_NUMBER ? '' : once.streetNumber.trim()
+  const alone = numberAtStart(number) ?? number.split(/[\s,;]/, 1)[0]!
   return {
-    street: (unit < 0 ? once.street : once.street.slice(0, words[unit]!.start)).replace(/[\s,;]+$/, ''),
-    streetNumber: STARTS_WITH_NUMBER.exec(number)?.[0] ?? number.split(/[\s,;]/, 1)[0]!,
+    street: once.street.slice(0, nameEnd).replace(/[\s,;]+$/, ''),
+    streetNumber: alone,
+    rest: [once.street.slice(nameEnd), once.rest, number.slice(alone.length).replace(/^[\s,;.]+/, '')].filter(Boolean).join(', '),
   }
 }
 
@@ -346,6 +359,21 @@ export function streetForLookup(street: string, streetNumber: string): { street:
 export interface MovedRest {
   rest: string
   from: { street: string, streetNumber: string }
+}
+
+/**
+ * The second line of an address with `next` on it in place of what was put
+ * there before (`moved`), and what to remember of it. No `next` only takes
+ * the last one back.
+ */
+export function replaceRest(next: MovedRest | null, moved: MovedRest | null, addressLine2: string | null | undefined): { addressLine2: string, moved: MovedRest | null } {
+  const held = addressLine2 ?? ''
+  const own = withoutRest(moved?.rest ?? '', held)
+  if (!next) return { addressLine2: own, moved: null }
+  // There already, as it was put: it keeps its place among the shopper's own words.
+  if (next.rest === moved?.rest && own !== held) return { addressLine2: held, moved: next }
+  const line = withRest(next.rest, own)
+  return { addressLine2: line, moved: line === own ? null : next }
 }
 
 /** What follows a street's number, put before what the second line of the address holds, once. */

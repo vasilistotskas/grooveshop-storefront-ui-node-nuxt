@@ -166,5 +166,34 @@ describe.each(trees(AcsAddressSuggestion, WebsideAcsAddressSuggestion))('$tree C
       // Applied: what is typed now matches, so the chip goes away.
       expect(hasChip(wrapper)).toBe(false)
     })
+
+    // ACS answers the street and the number it was asked for, never the floor
+    // that stood in one of them.
+    it.each([
+      ['the number, while it is written', { street: 'Πειραιώς', streetNumber: '25 σκάλα Β 3', addressLine2: '' }, 'σκάλα Β 3'],
+      ['the street of a saved address', { street: 'Πειραιώς 25 όροφος 3', streetNumber: '25', addressLine2: 'κουδούνι 4' }, 'όροφος 3, κουδούνι 4'],
+      ['the street, and is on the second line too', { street: 'Πειραιώς 25 όροφος 3', streetNumber: '25', addressLine2: 'Όροφος 3' }, 'Όροφος 3'],
+      ['neither', { street: 'Pireos', streetNumber: '25', addressLine2: 'κουδούνι 4' }, 'κουδούνι 4'],
+    ])('keeps on the second line a floor that was in %s', async (_where, typed, addressLine2) => {
+      acs.resolved.value = RESOLVED
+      const formState = reactive<Record<string, unknown>>({ ...typed, zipcode: '11111', city: 'Ταύρος' })
+      const wrapper = await mount(formState)
+
+      await wrapper.get('button').trigger('click')
+
+      expect(formState).toMatchObject({ street: 'ΠΕΙΡΑΙΩΣ', streetNumber: '25', addressLine2 })
+    })
+
+    it('keeps the floor of a street without a number, and that it has none', async () => {
+      acs.resolved.value = { ...RESOLVED, resolvedStreet: 'ΠΛΑΤΕΙΑ ΧΩΡΙΟΥ', resolvedStreetNum: '' }
+      const formState = reactive<Record<string, unknown>>({ street: 'Πλατεία Χωριού, ισόγειο', streetNumber: NO_STREET_NUMBER, addressLine2: '', zipcode: '11111', city: 'Ταύρος' })
+      const wrapper = await mount(formState)
+
+      await wrapper.get('button').trigger('click')
+
+      expect(formState).toMatchObject({ street: 'ΠΛΑΤΕΙΑ ΧΩΡΙΟΥ', streetNumber: NO_STREET_NUMBER, addressLine2: 'ισόγειο' })
+      // Taken back with the address it came from, like any text the street's field moves.
+      expect(formState.movedRest).toEqual({ rest: 'ισόγειο', from: { street: 'ΠΛΑΤΕΙΑ ΧΩΡΙΟΥ', streetNumber: NO_STREET_NUMBER } })
+    })
   })
 })

@@ -180,6 +180,19 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
       expect(formState).toMatchObject({ street: 'Σταδίου', streetNumber: '5', addressLine2: 'κουδούνι Παπαδόπουλος' })
     })
 
+    // The courier's suggestion (`useAcsAddressSuggestion`) moves a floor too.
+    it('takes back a text the courier\'s suggestion moved, with another address', async () => {
+      const formState = makeFormState({ street: 'Πειραιώς 25 όροφος 3', streetNumber: '25', addressLine2: '' })
+      const wrapper = await mount({ formState })
+      Object.assign(formState, { street: 'ΠΕΙΡΑΙΩΣ', streetNumber: '25', addressLine2: 'όροφος 3', movedRest: { rest: 'όροφος 3', from: { street: 'ΠΕΙΡΑΙΩΣ', streetNumber: '25' } } })
+      await flushPromises()
+
+      await autofill(wrapper.get('input[name="street"]'), 'Σταδίου 5')
+      await flushPromises()
+
+      expect(formState).toMatchObject({ street: 'Σταδίου', streetNumber: '5', addressLine2: '' })
+    })
+
     // Tab was on its way to the question under the line, and the answer takes it away.
     it.each([
       ['Tab', true],
