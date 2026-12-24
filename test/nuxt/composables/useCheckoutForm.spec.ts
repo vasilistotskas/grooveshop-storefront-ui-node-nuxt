@@ -672,26 +672,43 @@ describe('useCheckoutForm', () => {
       expect([...new Set(result.error?.issues.map(i => i.path[0]))].sort()).toEqual([...ADDRESS_FIELDS].sort())
     })
 
+    // The one input takes a line as long as both: each part is held to its own limit.
+    it('step2Schema holds the street and the number to a limit of their own', async () => {
+      const { step2Schema } = await setup()
+      const tooLong = (max: number) => useNuxtApp().$i18n.t('validation.max', { max })
+      const longest = { street: 'Α'.repeat(255), streetNumber: `12 ${'Α'.repeat(47)}` }
+
+      expect(step2Schema.safeParse(baseAddress(longest)).error?.issues ?? []).toEqual([])
+      expect(step2Schema.safeParse(baseAddress({ street: `${longest.street}Α`, streetNumber: `${longest.streetNumber}Α` })).error?.issues.map(({ path, message }) => [path[0], message]))
+        .toEqual([['street', tooLong(255)], ['streetNumber', tooLong(50)]])
+    })
+
     // An address saved with the number in both fields is sent with it once, so
     // what followed it in the street lands elsewhere: judged here, where the
     // shopper can still shorten it, and not by the order's refusal.
     describe('what an address saved with the number in both fields becomes in the order', () => {
       const REST = 'όροφος 3, διαμέρισμα 4, κουδούνι Παπαδοπούλου δεξιά'
       const doubled = { street: `Ερμού 12 ${REST}`, streetNumber: '12' }
-      const refusals = async (overrides: Record<string, unknown>) => {
+      /** What the step refuses of that address, whatever else changes. */
+      const judge = async () => {
         const { step2Schema } = await setup()
-        return step2Schema.safeParse(baseAddress({ ...doubled, ...overrides })).error?.issues.map(({ path, message }) => [path[0], message]) ?? []
+        return (overrides: Record<string, unknown>) =>
+          step2Schema.safeParse(baseAddress({ ...doubled, ...overrides })).error?.issues.map(({ path, message }) => [path[0], message]) ?? []
       }
       const t = (key: string, max: number) => useNuxtApp().$i18n.t(`validation.${key}.too_long_with_rest`, { max })
 
       it('keeps a second line that holds both within what the order takes', async () => {
-        expect(await refusals({ addressLine2: 'Α'.repeat(255 - REST.length - 2) })).toEqual([])
-        expect(await refusals({ addressLine2: 'Α'.repeat(255 - REST.length - 1) })).toEqual([['addressLine2', t('address_line_2', 255)]])
+        const refusals = await judge()
+
+        expect(refusals({ addressLine2: 'Α'.repeat(255 - REST.length - 2) })).toEqual([])
+        expect(refusals({ addressLine2: 'Α'.repeat(255 - REST.length - 1) })).toEqual([['addressLine2', t('address_line_2', 255)]])
       })
 
       it('keeps the number of an invoice that shares it within what the invoice takes', async () => {
-        expect(await refusals({ ...invoice(), billingSameAsShipping: true })).toEqual([['streetNumber', t('street_number', 50)]])
-        expect(await refusals({ ...invoice(), billingSameAsShipping: false, billingStreet: doubled.street, billingStreetNumber: '12', billingCity: 'Αθήνα', billingZipcode: '10563' })).toEqual([['billingStreetNumber', t('street_number', 50)]])
+        const refusals = await judge()
+
+        expect(refusals({ ...invoice(), billingSameAsShipping: true })).toEqual([['streetNumber', t('street_number', 50)]])
+        expect(refusals({ ...invoice(), billingSameAsShipping: false, billingStreet: doubled.street, billingStreetNumber: '12', billingCity: 'Αθήνα', billingZipcode: '10563' })).toEqual([['billingStreetNumber', t('street_number', 50)]])
       })
     })
 

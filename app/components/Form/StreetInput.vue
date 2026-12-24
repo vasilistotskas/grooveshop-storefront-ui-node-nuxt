@@ -53,7 +53,7 @@ const formInputs = inject(formInputsInjectionKey, undefined)
 const line = ref('')
 /** What the shopper answered when asked, as typed: the number, `NO_STREET_NUMBER`, or '' for no answer yet. */
 const answer = ref('')
-const answered = computed(() => answer.value.trim())
+const answered = computed(() => singleSpaced(answer.value))
 const withoutNumber = computed(() => answered.value === NO_STREET_NUMBER)
 /** The question stays on screen while its answer is what is sent. */
 const asked = ref(false)
@@ -114,7 +114,7 @@ function write(next: { street: string, streetNumber: string }) {
  * on `change`.
  */
 function take(value: string) {
-  const text = value.trim()
+  const text = singleSpaced(value)
   line.value = value
   if (!text) {
     guessedFor = ''
@@ -140,7 +140,7 @@ watch([street, streetNumber], () => {
   // The courier's spelling of the same address: what was moved is still its own.
   if (moved && isSameAddress(joinStreetNumber(outside.street, outside.streetNumber), moved.from)) remember({ ...moved, from: outside })
   const none = outside.streetNumber === NO_STREET_NUMBER
-  known = none ? '' : outside.streetNumber.trim()
+  known = none ? '' : singleSpaced(outside.streetNumber)
   line.value = joinStreetNumber(outside.street, outside.streetNumber)
   setAnswer(none ? NO_STREET_NUMBER : '')
   asked.value = none
@@ -253,7 +253,7 @@ watch(asksForNumber, (asks) => {
         :size="size"
         :icon="icon"
         autocomplete="address-line1"
-        maxlength="255"
+        :maxlength="STREET_LINE_MAX_LENGTH"
         :placeholder="t('placeholder')"
         class="w-full"
         @input="onInput"

@@ -903,7 +903,7 @@ export async function useCheckoutForm() {
     city: z.string().max(100, { error: t('validation.max', { max: 100 }) }).optional(),
     // Format checked per country in ``superRefine`` below.
     zipcode: z.string().max(20, { error: t('validation.max', { max: 20 }) }).optional(),
-    street: z.string().max(255, { error: t('validation.max', { max: 255 }) }).optional(),
+    street: z.string().max(STREET_MAX_LENGTH, { error: t('validation.max', { max: STREET_MAX_LENGTH }) }).optional(),
     // The voucher and the receipt need one: ``FormStreetInput`` asks for it,
     // or keeps that the street has none (``NO_STREET_NUMBER``).
     streetNumber: z.string().max(STREET_NUMBER_MAX_LENGTH, { error: t('validation.max', { max: STREET_NUMBER_MAX_LENGTH }) }).optional(),
@@ -922,7 +922,7 @@ export async function useCheckoutForm() {
     billingTaxOffice: z.string().max(100).optional(),
     billingActivity: z.string().max(255).optional(),
     billingSameAsShipping: z.boolean().optional(),
-    billingStreet: z.string().max(255).optional(),
+    billingStreet: z.string().max(STREET_MAX_LENGTH).optional(),
     billingStreetNumber: z.string().max(STREET_NUMBER_MAX_LENGTH).optional(),
     billingCity: z.string().max(100).optional(),
     billingZipcode: z.string().max(20).optional(),

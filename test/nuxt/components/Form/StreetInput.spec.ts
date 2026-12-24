@@ -624,6 +624,18 @@ describe('Form/StreetInput', () => {
   })
 
   // What shoppers write, each line typed and left, then sent.
+  // The longest street and the longest number the API takes, on one line: a browser
+  // that cut a paste at the street's limit alone would cut the number.
+  it('has room for a street and a number of their longest', async () => {
+    const { state, field } = await mountForm()
+    const line = `${'Α'.repeat(255)} 12`
+
+    expect(Number(field.attributes('maxlength'))).toBe(255 + 1 + 50)
+    await replaceText(field, line, 'insertFromPaste')
+
+    expect(state).toEqual({ street: 'Α'.repeat(255), houseNumber: '12' })
+  })
+
   describe('the lines of the table', () => {
     it.each(STREET_LINES)('%j is street %j, number %j, and %j on the second line', async (line, street, houseNumber, floor) => {
       const { wrapper, state, field, submitted } = await mountForm({ floor: '' })

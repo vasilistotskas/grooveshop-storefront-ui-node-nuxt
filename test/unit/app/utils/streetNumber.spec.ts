@@ -19,6 +19,9 @@ const LINES = [
   ['Ερμού, 12', 'Ερμού', '12'],
   ['Ερμού,12Α', 'Ερμού', '12Α'],
   ['  Ερμού   12  ', 'Ερμού', '12'],
+  // More than one space, or spaces that do not break, are one.
+  ['Λεωφ.  Κηφισίας  12  Α', 'Λεωφ. Κηφισίας', '12 Α'],
+  ['Ερμού\u{a0}12\u{a0}\u{a0}-\u{202f}14', 'Ερμού', '12 - 14'],
   // The word that announces the number goes with it.
   ['Ερμού αρ. 12', 'Ερμού', '12'],
   ['ΕΡΜΟΥ ΑΡΙΘΜΟΣ 12', 'ΕΡΜΟΥ', '12'],
@@ -194,6 +197,8 @@ describe('houseNumberIn', () => {
     ['Ερμού 12, 2ος όροφος', '12'],
     ['Ερμού 12 ορ. 3', '12'],
     ['Ερμού 12, διαμ. 5', '12'],
+    ['Ερμού 12  Α όροφος 3', '12 Α'],
+    ['Ερμού\u{a0}12\u{a0}\u{a0}Α όροφος 3', '12 Α'],
   ])('reads the one number %j can mean', (line, streetNumber) => {
     expect(houseNumberIn(line)).toBe(streetNumber)
   })
@@ -263,6 +268,7 @@ describe('joinStreetNumber', () => {
     ['Ερμού 12 ορ. 3', '12', 'Ερμού 12 ορ. 3'],
     ['Οδός 25', '25', 'Οδός 25 25'],
     ['Ερμού 12', '14', 'Ερμού 12 14'],
+    ['Ερμού 12 Α', '12  Α', 'Ερμού 12 Α'],
   ])('says the number of %j and %j once', (street, streetNumber, line) => {
     expect(joinStreetNumber(street, streetNumber)).toBe(line)
   })
@@ -340,6 +346,7 @@ describe('holdsNumber', () => {
     ['Ερμού 12, 2ος όροφος', '12', true],
     ['Οδός 27', '7', false],
     ['Ερμού 12Α', '12', false],
+    ['Ερμού 12  Α όροφος 3', '12 Α', true],
   ])('%j and %j: %s', (line, streetNumber, held) => {
     expect(holdsNumber(line, streetNumber)).toBe(held)
   })

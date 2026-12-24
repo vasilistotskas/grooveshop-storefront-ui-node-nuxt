@@ -9,6 +9,12 @@ export const NO_STREET_NUMBER = 'χωρίς αριθμό'
 /** The most characters Django takes for the number of an invoice's address and of a wholesale profile's. */
 export const STREET_NUMBER_MAX_LENGTH = 50
 
+/** The most characters Django takes for a street. */
+export const STREET_MAX_LENGTH = 255
+
+/** The longest line a street and its number make, the space between them included. */
+export const STREET_LINE_MAX_LENGTH = STREET_MAX_LENGTH + 1 + STREET_NUMBER_MAX_LENGTH
+
 /** A street line taken apart: the street's name and its house number. */
 export interface StreetWithNumber {
   street: string
@@ -79,6 +85,11 @@ const GENITIVE_ORDINAL = /^\d{1,3}(?:ΗΣ|ΑΣ|ΟΥ|ΩΝ)$/
 /** "62 Μαρτύρων", "40 Εκκλησιών". */
 const PLURAL_GENITIVE = /ΩΝ$/
 
+/** A text as it is read: one plain space wherever it has white space, a space that does not break included. */
+export function singleSpaced(text: string): string {
+  return text.trim().replace(/\s+/g, ' ')
+}
+
 /** A line's words as the lists above are written. */
 function wordsOf(line: string): string[] {
   return line.normalize('NFD').replace(/[\p{M}.]/gu, '').toUpperCase().split(/[\s,;]+/).filter(Boolean)
@@ -113,7 +124,7 @@ function isStreetName(words: readonly string[]): boolean {
  * "Πλατεία 1821"), and dates in Latin letters. A postcode stays in the line.
  */
 export function splitStreetNumber(line: string): StreetWithNumber | null {
-  const [, street, streetNumber] = STREET_THEN_NUMBER.exec(line.normalize('NFC').trim().replace(/[\s,;.]+$/, '')) ?? []
+  const [, street, streetNumber] = STREET_THEN_NUMBER.exec(singleSpaced(line.normalize('NFC')).replace(/[\s,;.]+$/, '')) ?? []
   if (!street || !streetNumber) return null
 
   if (!/\p{L}/u.test(street) || !NAME_ENDING.test(street) || MORE_THAN_A_STREET.test(street)) return null
@@ -136,7 +147,7 @@ function saysItsNumber(street: string, streetNumber: string): boolean {
  * both, and picked without an edit, changes.
  */
 export function sayNumberOnce(street: string, streetNumber: string): { street: string, streetNumber: string, rest: string, numberAndRest: string } {
-  const number = streetNumber.trim()
+  const number = singleSpaced(streetNumber)
   const taken = number && saysItsNumber(street, number) ? takeNumberOut(street, number) : null
   return { street, streetNumber, rest: '', numberAndRest: streetNumber, ...taken }
 }
@@ -148,7 +159,7 @@ export function sayNumberOnce(street: string, streetNumber: string): { street: s
  * it once.
  */
 export function joinStreetNumber(street: string | null | undefined, streetNumber: string | null | undefined): string {
-  const number = streetNumber?.trim()
+  const number = singleSpaced(streetNumber ?? '')
   if (street && number && saysItsNumber(street, number)) return street.trim()
   return [street?.trim(), number === NO_STREET_NUMBER ? '' : number].filter(Boolean).join(' ')
 }
@@ -182,7 +193,7 @@ export function addressLine(address: {
  * end is then a floor's that happens to be the same.
  */
 export function streetBeforeNumber(line: string, streetNumber: string): string | null {
-  const text = line.trim()
+  const text = singleSpaced(line)
   if (!streetNumber || !text.endsWith(streetNumber)) return null
   const rest = text.slice(0, -streetNumber.length)
   if (!/[\s,]$/.test(rest)) return null
@@ -261,14 +272,15 @@ function numberAtStart(text: string): string | undefined {
  * abroad, whose number comes first.
  */
 export function houseNumberIn(line: string): string {
-  const all = lineWords(line)
+  const text = singleSpaced(line)
+  const all = lineWords(text)
   const words = all.map(({ word }) => word)
   if (/^\d+\p{L}?$/u.test(words[0] ?? '') && !ORDINAL.test(words[0]!) && !isInName(words, 0)) return ''
 
   const [number, ...others] = houseNumbersOf(all)
   if (!number) return ''
   // "12 Α", "12 - 14": what belongs to the number though it is written apart.
-  const whole = numberAtStart(line.slice(number.start)) ?? number.text
+  const whole = numberAtStart(text.slice(number.start)) ?? number.text
   const end = number.start + whole.length
   if (others.some(({ start }) => start >= end)) return ''
   // "12 Β όροφος" can be 12 Β or the second floor; "12 Β όροφος 3" is 12 Β.
@@ -293,7 +305,7 @@ function numberStart(line: string, streetNumber: string): number {
 
 /** Whether a line holds a number as words of its own. */
 export function holdsNumber(line: string, streetNumber: string): boolean {
-  return numberStart(line, streetNumber) >= 0
+  return numberStart(singleSpaced(line), streetNumber) >= 0
 }
 
 /** A word that only announces the number after it: it goes with the number. */
@@ -306,7 +318,7 @@ const ENDS_ANNOUNCING = /[\s,]+(?:(?:αρ|αριθ|αριθμός|αριθμος
  * its number is the street after it.
  */
 export function takeNumberOut(line: string, streetNumber: string): { street: string, rest: string, numberAndRest: string } | null {
-  const text = line.trim()
+  const text = singleSpaced(line)
   const start = numberStart(text, streetNumber)
   if (start < 0) return null
   const street = text.slice(0, start).replace(/[\s,;]+$/, '').replace(ENDS_ANNOUNCING, '')
@@ -346,7 +358,7 @@ export function streetForLookup(street: string, streetNumber: string): { street:
   const unit = words.findIndex(({ word }, index) => index > 0
     && (UNIT_WORDS.has(word) || (ORDINAL.test(word) && !isInName(words.map(each => each.word), index))))
   const nameEnd = unit < 0 ? once.street.length : words[unit]!.start
-  const number = once.streetNumber === NO_STREET_NUMBER ? '' : once.streetNumber.trim()
+  const number = once.streetNumber === NO_STREET_NUMBER ? '' : singleSpaced(once.streetNumber)
   const alone = numberAtStart(number) ?? number.split(/[\s,;]/, 1)[0]!
   return {
     street: once.street.slice(0, nameEnd).replace(/[\s,;]+$/, ''),
