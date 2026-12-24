@@ -77,8 +77,8 @@ template and its `<i18n>` block) lives in `app/components/Storefront/<Body>.vue`
 a tenant that keeps or specifies its own design registers `page:<key>@<schema>`
 pointing at `app/components/variants/<schema>/…`. Four-of-a-kind pages share one
 body and pass the constant that told them apart as a prop (`Legal.vue` takes
-`route`, `BrandPage.vue` takes `pageType`). Chrome resolves the same way:
-`resolveChrome('navbar' | 'footer' | 'mobile_nav' | 'checkout_header' | 'account_shell' | 'auth_frame', schema)`
+`route`, `BrandPage.vue` and `TemplatePage.vue` take `pageType`). Chrome resolves the same way:
+`resolveChrome('navbar' | 'footer' | 'mobile_nav' | 'checkout_header' | 'account_shell' | 'auth_frame' | 'page_frame', schema)`
 in the layouts (`account_shell` is the signed-in account pages' frame: banner +
 sidebar; `auth_frame` is what `layouts/default.vue` draws around the sign-in,
 sign-up and re-authentication pages of a store that keeps the default layout:
@@ -86,6 +86,20 @@ nothing on the platform, whose Volt sign-in frame is the `auth-split` layout,
 and webside's `AUTH_PANEL` photo beside the page). Never put `definePageMeta`/`defineRouteRules` in a body (they are
 inert outside `pages/`), and never put visitor-facing markup in a shell.
 ESLint enforces both across bodies and pages (`eslint.config.mjs`: page macros are banned under `app/components/**`, and an un-awaited `useBuilderPage` anywhere in `app/**`).
+
+**A page's working part is a section: its anchor** (`STATIC_LAYOUT_ROUTES`' `anchor`,
+`PAGE_ANCHORS`; contact, feedback and withdrawal). Those pages share one body,
+`Storefront/TemplatePage.vue` (`page-type`), in every design: the published page's
+sections, the anchor among them, in the design's frame (`resolveChrome('page_frame')`:
+the breadcrumb and the design's sections shell). `withPageAnchor` keeps the anchor
+exactly once: the first one the store placed, else one at the end, so the page never
+built, saved before it had an anchor, unreadable, or holding a version this server does
+not know still has its form. Each design draws the anchor as its page always was
+(`<anchor>@<schema>`, `componentRegistry.ts`: `Storefront/Contact.vue` and
+`variants/webside/Storefront/Contact.vue`); it reads the page's sections and its own
+place from `usePageAnchor()` (a hero owns the h1, a band the opening hours), draws
+with no settings, hydrates with the page, and is the one section whose failure is the
+page's own. Its block says `anchorOf` (`app/blocks/contact_form.block.ts`).
 
 **An entity page's `[slug]` is decorative, and a stale one is redirected.** The
 id names the record, so `/products/2/any-slug` would render. A page that

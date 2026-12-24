@@ -1,5 +1,4 @@
 import type { Component } from 'vue'
-import { defineAsyncComponent } from 'vue'
 
 /**
  * Per-tenant CHROME and PAGE-BODY registry.
@@ -27,7 +26,7 @@ import { defineAsyncComponent } from 'vue'
  * hop costs nothing on first paint.
  */
 
-export type ChromeKey = 'navbar' | 'footer' | 'mobile_nav' | 'checkout_header' | 'account_shell' | 'auth_frame' | 'cookie_consent' | 'assistant'
+export type ChromeKey = 'navbar' | 'footer' | 'mobile_nav' | 'checkout_header' | 'account_shell' | 'auth_frame' | 'cookie_consent' | 'assistant' | 'page_frame'
 
 export type PageKey
   = | 'home'
@@ -47,9 +46,7 @@ export type PageKey
     | 'cart'
     | 'checkout'
     | 'checkout-success'
-    | 'contact'
-    | 'feedback'
-    | 'withdrawal'
+    | 'template-page'
     | 'brand-page'
     | 'legal'
     | 'info'
@@ -110,7 +107,7 @@ export type PageKey
 
 type Loader = () => Promise<{ default: Component }>
 
-const lazy = (loader: Loader) => defineAsyncComponent(loader)
+const lazy = (loader: Loader) => lazyComponent(loader)
 
 const chromeDefaults: Record<ChromeKey, Component> = {
   navbar: lazy(() => import('~/components/Chrome/Navbar.vue')),
@@ -121,6 +118,7 @@ const chromeDefaults: Record<ChromeKey, Component> = {
   auth_frame: lazy(() => import('~/components/Chrome/AuthFrame.vue')),
   cookie_consent: lazy(() => import('~/components/Chrome/CookieConsent.vue')),
   assistant: lazy(() => import('~/components/Chrome/Assistant.vue')),
+  page_frame: lazy(() => import('~/components/Chrome/PageFrame.vue')),
 }
 
 // Every design gathers the sign-in and two-step pages into one Security
@@ -146,9 +144,7 @@ const pageDefaults: Record<PageKey, Component> = {
   'cart': lazy(() => import('~/components/Storefront/Cart.vue')),
   'checkout': lazy(() => import('~/components/Storefront/Checkout.vue')),
   'checkout-success': lazy(() => import('~/components/Storefront/CheckoutSuccess.vue')),
-  'contact': lazy(() => import('~/components/Storefront/Contact.vue')),
-  'feedback': lazy(() => import('~/components/Storefront/Feedback.vue')),
-  'withdrawal': lazy(() => import('~/components/Storefront/Withdrawal.vue')),
+  'template-page': lazy(() => import('~/components/Storefront/TemplatePage.vue')),
   'brand-page': lazy(() => import('~/components/Storefront/BrandPage.vue')),
   'legal': lazy(() => import('~/components/Storefront/Legal.vue')),
   'info': lazy(() => import('~/components/Storefront/Info.vue')),
@@ -237,6 +233,7 @@ const variants: Record<string, Component> = {
   'chrome:auth_frame@webside': lazy(() => import('~/components/variants/webside/Chrome/AuthFrame.vue')),
   // Likewise the shopping assistant: the shared `Chat/*` widget.
   'chrome:assistant@webside': lazy(() => import('~/components/Chat/Widget.vue')),
+  'chrome:page_frame@webside': lazy(() => import('~/components/variants/webside/Page/Frame.vue')),
   'page:home@webside': lazy(() => import('~/components/variants/webside/Storefront/Home.vue')),
   'page:products@webside': lazy(() => import('~/components/variants/webside/Storefront/ProductsIndex.vue')),
   'page:products-category@webside': lazy(() => import('~/components/variants/webside/Storefront/ProductsCategory.vue')),
@@ -254,9 +251,6 @@ const variants: Record<string, Component> = {
   'page:cart@webside': lazy(() => import('~/components/variants/webside/Storefront/Cart.vue')),
   'page:checkout@webside': lazy(() => import('~/components/variants/webside/Storefront/Checkout.vue')),
   'page:checkout-success@webside': lazy(() => import('~/components/variants/webside/Storefront/CheckoutSuccess.vue')),
-  'page:contact@webside': lazy(() => import('~/components/variants/webside/Storefront/Contact.vue')),
-  'page:feedback@webside': lazy(() => import('~/components/variants/webside/Storefront/Feedback.vue')),
-  'page:withdrawal@webside': lazy(() => import('~/components/variants/webside/Storefront/Withdrawal.vue')),
   'page:brand-page@webside': lazy(() => import('~/components/variants/webside/Storefront/BrandPage.vue')),
   'page:legal@webside': lazy(() => import('~/components/variants/webside/Storefront/Legal.vue')),
   'page:info@webside': lazy(() => import('~/components/variants/webside/Storefront/Info.vue')),

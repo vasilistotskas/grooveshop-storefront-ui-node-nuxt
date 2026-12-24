@@ -1,0 +1,36 @@
+import type { ComputedRef, InjectionKey } from 'vue'
+
+/**
+ * What a page tells its anchor (the section that is its working part): the
+ * page's sections, the anchor among them, where it stands, and the heading it
+ * draws (`anchorHeading`; none under a hero, which has the page's). The anchor
+ * gives way to a band with the opening hours too.
+ */
+interface PageAnchorPlace {
+  sections: ComputedRef<BuilderSection[]>
+  position: ComputedRef<number>
+  heading: ComputedRef<'h1' | 'h2' | undefined>
+}
+
+const PAGE_ANCHOR: InjectionKey<PageAnchorPlace> = Symbol('page-anchor')
+
+/** The page's sections with its anchor among them (`withPageAnchor`), handed to the anchor. */
+export function providePageAnchor(sections: () => readonly BuilderSection[], anchor: string): ComputedRef<BuilderSection[]> {
+  const drawn = computed(() => withPageAnchor(sections(), anchor))
+  const position = computed(() => drawn.value.findIndex(({ componentType }) => componentType === anchor))
+  provide(PAGE_ANCHOR, {
+    sections: drawn,
+    position,
+    heading: computed(() => anchorHeading(drawn.value, position.value)),
+  })
+  return drawn
+}
+
+/** The place of the anchor that asks: alone on its page when no page says otherwise. */
+export function usePageAnchor(): PageAnchorPlace {
+  return inject(PAGE_ANCHOR, () => ({
+    sections: computed(() => []),
+    position: computed(() => 0),
+    heading: computed(() => 'h1' as const),
+  }), true)
+}

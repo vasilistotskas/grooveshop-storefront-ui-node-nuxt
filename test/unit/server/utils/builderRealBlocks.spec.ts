@@ -3,6 +3,7 @@ import { buildBlockCatalogue, definitionsForDesign } from '~~/server/utils/build
 import { parseDocument } from '~~/shared/builder/document'
 import { BUILDER_DOCUMENT_ROOTS } from '~~/shared/builder/documentRoots'
 import { linkPointers } from '~~/shared/builder/linkPointers'
+import { PAGE_ANCHORS } from '~~/shared/utils/staticLayoutRoutes'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
@@ -25,6 +26,28 @@ describe('the real blocks', () => {
     const { blocks } = buildBlockCatalogue(definitions)
 
     expect(blocks.map(block => block.type)).toEqual(definitions.map(block => block.type).sort())
+  })
+
+  // The page draws the anchor `PAGE_ANCHORS` names; the block says which templates hold it.
+  it('name one anchor for each page type that has one, the block and the page alike', () => {
+    const byBlock = definitions.flatMap(({ type, anchorOf = [] }) => anchorOf.map(template => [template, type]))
+
+    expect(Object.fromEntries(byBlock)).toEqual(PAGE_ANCHORS)
+    expect(byBlock).toHaveLength(Object.keys(PAGE_ANCHORS).length)
+  })
+
+  it('give each template with an anchor a document of the anchor alone', () => {
+    const { templateDefaults } = buildBlockCatalogue(definitions)
+
+    expect(templateDefaults).toEqual(Object.fromEntries(Object.entries(PAGE_ANCHORS).map(([template, type]) => [template, {
+      sections: { [type]: { type: `${type}@${registry.get(type)!.version}`, settings: {} } },
+      order: [type],
+    }])))
+    for (const document of Object.values(templateDefaults)) {
+      const skipped: unknown[] = []
+      expect(parseDocument(document, 'template', registry, { featureOn: () => false, onSkip: skip => skipped.push(skip) }).order).toEqual(document.order)
+      expect(skipped).toEqual([])
+    }
   })
 
   it('carry each block purpose into the catalogue', () => {
