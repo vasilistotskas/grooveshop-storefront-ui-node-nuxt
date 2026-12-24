@@ -3,8 +3,9 @@
  * The cart page's order summary, as the board draws it: the coupon
  * field, then what the order comes to line by line — subtotal, each
  * offer that took money off, each free gift, delivery — the total with
- * the VAT it already holds, the points it earns, the checkout button and
- * the ways the store takes payment.
+ * the VAT it already holds, the points it earns, the checkout button, and
+ * where the store delivers and how it takes payment
+ * (`CheckoutDeliveryAndPayment`).
  *
  * The cart's figures are the server's: the subtotal is the gross
  * `totalPrice`, the offers' amounts come off it, and nothing here
@@ -16,19 +17,6 @@ const { t, n } = useStoreI18n('components/Cart/Summary')
 const localePath = useLocalePath()
 const cartStore = useCartStore()
 const { cart, hasStockIssues } = storeToRefs(cartStore)
-const { getPaymentMethodName } = usePaymentMethod()
-
-const giftCardsEnabled = useStoreFeature('giftCards')
-
-// The footer's pay ways: one key, one request.
-const { data: payWays } = useStorePayWays()
-
-const paymentMarks = computed(() => [...new Set([
-  ...(payWays.value?.results ?? [])
-    .flatMap(payWay => payWay.key ? [getPaymentMethodName(payWay.key)] : []),
-  ...(giftCardsEnabled.value ? [t('gift_card')] : []),
-])])
-
 // The delivery row: free, from what it costs at the cheapest, or the next step's.
 const { from: shippingFrom, free: deliveryFree } = useCartShippingFrom()
 const deliveryText = computed(() => {
@@ -178,10 +166,7 @@ const vatRate = computed(() => {
       {{ hasStockIssues ? t('fix_stock_issues_first') : t('checkout') }}
     </UButton>
 
-    <ChromeFooterMarks
-      :marks="paymentMarks"
-      :label="t('pay_with')"
-    />
+    <CheckoutDeliveryAndPayment />
   </section>
 </template>
 
@@ -204,8 +189,6 @@ el:
   vat_included_rate: "Περιλαμβάνεται ΦΠΑ ({rate}%)"
   checkout: Ολοκλήρωση παραγγελίας
   fix_stock_issues_first: Διόρθωσε τα προβλήματα
-  pay_with: Πληρωμή με
-  gift_card: Δωροκάρτα
 en:
   title: Order summary
   b2b_pricing_applied: 'Wholesale prices: {group}'
@@ -224,6 +207,4 @@ en:
   vat_included_rate: "VAT included ({rate}%)"
   checkout: Checkout
   fix_stock_issues_first: Fix the problems first
-  pay_with: Pay with
-  gift_card: Gift card
 </i18n>

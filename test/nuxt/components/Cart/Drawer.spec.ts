@@ -51,6 +51,10 @@ const suggestions = (products: Array<ReturnType<typeof makeProduct>>) => ({
   items: products.map(product => ({ product, reason: { strategy: 'co_purchase', relationType: null, score: 1 } })),
 })
 
+// The store's shipping policy, which the delivery line reads: a route table
+// replaces the whole table, so each one names it.
+const NO_POLICY = { '/api/shipping/policy': () => [] }
+
 beforeEach(() => {
   state.desktop = true
   // `useApi` caches the suggestions by key on the one app the whole file shares.
@@ -61,7 +65,7 @@ beforeEach(() => {
   const store = useCartStore()
   store.cart = makeCart({ items: [{ id: 1, quantity: 1, product: { id: 1, price: 40, vatPercent: 0 } }, { id: 2, quantity: 2, product: { id: 2, price: 10, vatPercent: 0 } }] })
   store.loaded = true
-  api.routes({ '/api/recommendations': () => suggestions([makeProduct({ id: 7, price: 10, vatPercent: 0 }), makeProduct({ id: 8 })]) })
+  api.routes({ ...NO_POLICY, '/api/recommendations': () => suggestions([makeProduct({ id: 7, price: 10, vatPercent: 0 }), makeProduct({ id: 8 })]) })
   useCartDrawer().show()
 })
 
@@ -79,6 +83,7 @@ const link = (label: string) => [...panel().querySelectorAll('a')].find(anchor =
 describe('Cart/Drawer', () => {
   it('says what delivery costs from, as Django prices the cart, while it does not ship free', async () => {
     api.routes({
+      ...NO_POLICY,
       '/api/recommendations': () => suggestions([]),
       '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 2.99, currency: 'EUR', free: false } }),
     })
@@ -91,6 +96,7 @@ describe('Cart/Drawer', () => {
   it('shows the new cart\'s delivery price when an add opens it after it was closed', async () => {
     const prices = [2.99, 3.99]
     api.routes({
+      ...NO_POLICY,
       '/api/recommendations': () => suggestions([]),
       '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: prices.shift() ?? 0, currency: 'EUR', free: false } }),
     })
@@ -112,6 +118,7 @@ describe('Cart/Drawer', () => {
     // Django's answer for the cart as it is when asked: heavier, dearer.
     const store = useCartStore()
     api.routes({
+      ...NO_POLICY,
       '/api/recommendations': () => suggestions([]),
       '/api/pay-way': () => ({ results: [] }),
       '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: store.cart!.totalWeightGrams > 4000 ? 3.99 : 2.99, currency: 'EUR', free: false } }),

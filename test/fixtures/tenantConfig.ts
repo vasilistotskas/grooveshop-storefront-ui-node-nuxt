@@ -108,6 +108,8 @@ export function validTenantConfig(
       demoAccount: false,
       externalLinksNewTab: false,
       blogFaqFirstOpen: false,
+      blogReadingAids: false,
+      blogListen: false,
       newsSitemap: false,
       checkoutReminders: false,
     },

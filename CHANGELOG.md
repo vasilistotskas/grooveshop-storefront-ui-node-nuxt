@@ -1,3 +1,15 @@
+## [3.407.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.407.1...v3.407.2) (2026-12-24)
+
+### Bug Fixes
+
+* **checkout:** say where the store delivers, and any limits, before the first step of an order ([#825](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/825)) ([b240720](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/b2407202092aa7edce4a27fdc6ed65b32f03e6e4))
+
+## [3.407.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.407.0...v3.407.1) (2026-12-24)
+
+### Bug Fixes
+
+* **app:** keep the page a visitor opened when a start-up script fails to download ([#827](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/827)) ([3a06749](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3a06749ebc59696057dbf8e60de9532d3a589109))
+
 # [3.407.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.406.2...v3.407.0) (2026-12-24)
 
 ### Bug Fixes
