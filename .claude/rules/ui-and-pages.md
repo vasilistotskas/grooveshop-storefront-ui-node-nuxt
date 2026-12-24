@@ -154,6 +154,8 @@ A shared review component styles itself with tokens and Nuxt UI classes, never a
 copy. `test/unit/source-rules/reviews-are-one-implementation.spec.ts` fails the
 day a webside file draws its own stars or a review component returns.
 
+**Where reviews come from** is stated under the heading of the reviews once there is one (`Product/Reviews/Section`; Directive 2005/29/EC art. 7(6)): the store checks every review before it is published, one badged «Επαληθευμένη αγορά» is from a customer who bought and received the product, and for the others that is not confirmed. The sentence and the badge are locked (`shared/constants/lockedTexts.ts`); it holds because Django publishes a review only once staff approve it. A surface that shows a product's reviews without this section needs the statement too.
+
 Rules:
 
 - **A design owns its look, not its behaviour** (owner decision 2026-10-23,

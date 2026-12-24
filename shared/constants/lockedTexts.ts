@@ -67,6 +67,21 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Legal guarantee notice (EU law)',
   },
   {
+    // Whether and how reviews come from buyers, material information a
+    // shopper must get (Directive 2005/29/EC art. 7(6)); reworded to "all
+    // our reviews are from buyers" it would break Annex I point 23b.
+    namespace: component('Product/Reviews/Section'),
+    key: /^origin$/,
+    reason: 'Review origin statement (EU law)',
+  },
+  {
+    // The badge that sentence names: a reworded one would claim something
+    // else, or no longer be the badge the sentence speaks of.
+    namespace: component('Product/Reviews/Item'),
+    key: /^verified$/,
+    reason: 'Review origin statement (EU law)',
+  },
+  {
     // Titles of the four legal pages (terms, privacy, cookies, returns),
     // as the breadcrumb and the footer name them. The pages' own heading is
     // the store's ContentPage and is edited there.
