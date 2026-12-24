@@ -5,7 +5,7 @@ import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
-import { CHROME_PATH, DESIGNS, pageSections, sectionPath, unanswered } from './store'
+import { CHROME_PATH, DESIGNS, faults, pageSections, sectionPath } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -18,8 +18,12 @@ import type { Storefront } from './storefront'
  *
  * It runs in a browser against the production build because axe reads what is
  * drawn: contrast needs the real stylesheets, which neither happy-dom nor
- * the dev server has. What axe cannot decide (words over a picture) it
- * reports as incomplete, and those pass here.
+ * the dev server has.
+ *
+ * axe leaves the contrast of a text undecided when it cannot tell its
+ * background: a gradient, a picture, another element over it. Those pass, so
+ * how many each section has is pinned in the snapshot: a new gradient under a
+ * text ends the check of its contrast, and shows there.
  */
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -33,8 +37,8 @@ const MENU_LINK = el.presets.nav_link.default.label
 /** Where each design's phone menu opens. */
 const PHONE_MENU: Record<Design, string> = { default: '[role=dialog]', webside: '[role=dialog]', ekfyseosfyteias: '#fy-mobile-menu' }
 
-/** The sections that draw neither words nor a picture, so an empty page is what they look like. */
-const WORDLESS = ['divider', 'spacer']
+/** What the sections that draw neither words nor a picture draw. */
+const WORDLESS: Record<string, string> = { divider: 'hr, [data-slot=border]', spacer: '[aria-hidden=true]' }
 
 let storefront: Storefront
 /** One visitor per design, whose pages share a cache as a browser's do. */
@@ -57,7 +61,8 @@ afterAll(async () => {
  */
 async function returningVisitor(design: Design): Promise<BrowserContext> {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce' })
-  await visitor.clock.setFixedTime('2026-12-23T10:00:00+02:00')
+  visitor.on('response', response => response.status() >= 400 && faults.add(`browser: ${response.status()} ${response.url()}`))
+  visitor.on('weberror', error => faults.add(`browser: ${error.error()}`))
   await visitor.addInitScript(() => {
     Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
   })
@@ -72,6 +77,8 @@ async function returningVisitor(design: Design): Promise<BrowserContext> {
     }))))
   })
   await page.close()
+  // Only now: the browser itself drops a cookie by the real date, whatever the page takes the date for.
+  await visitor.clock.setFixedTime('2026-12-23T10:00:00+02:00')
   return visitor
 }
 
@@ -79,7 +86,7 @@ async function returningVisitor(design: Design): Promise<BrowserContext> {
 async function open(visitor: BrowserContext, url: string): Promise<Page> {
   const page = await visitor.newPage()
   const response = await page.goto(url)
-  expect(response!.status(), url).toBe(200)
+  expect(response!.status(), [url, ...faults].join('\n')).toBe(200)
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
   return page
 }
@@ -111,72 +118,98 @@ interface AxeWindow {
 }
 
 interface Finding {
-  state: string
-  rule: string
-  /** What breaks the rule and why, for whoever reads the failure. */
-  elements: string[]
+  /** The state, the rule, the element and how many of it there are: what a `KnownFinding` states. */
+  key: string
+  /** The element as it is drawn and what is wrong with it, for whoever reads the failure. */
+  detail: string
 }
 
-async function check(page: Page, state: string, scope: Scope): Promise<Finding[]> {
-  const { violations } = await page.evaluate(
-    ({ scope, tags }) => (window as unknown as AxeWindow).axe.run(scope, { runOnly: tags, resultTypes: ['violations'] }),
+/** What `check` found in one state: the findings, and how many texts' contrast axe could not decide. */
+interface Checked {
+  state: string
+  findings: Finding[]
+  undecided: number
+}
+
+/** An element by what stays the same in every state: its tag and its name, else its first class. */
+function elementOf(html: string): string {
+  const [, tag, attributes] = /^<([a-z0-9-]+)([^>]*)/.exec(html)!
+  const name = /\saria-label="([^"]*)"/.exec(attributes!)?.[1]
+  return name === undefined ? `${tag}.${/\sclass="\s*(\S*)/.exec(attributes!)?.[1]}` : `${tag} "${name}"`
+}
+
+const findingKey = (state: string, rule: string, element: string, times: number) => `${state}: ${rule} ${element} x${times}`
+
+async function check(page: Page, state: string, scope: Scope): Promise<Checked> {
+  const { violations, incomplete } = await page.evaluate(
+    ({ scope, tags }) => (window as unknown as AxeWindow).axe.run(scope, { runOnly: tags, resultTypes: ['violations', 'incomplete'] }),
     { scope, tags: TAGS },
   )
-  return violations.map(({ id, nodes }) => ({
+  return {
     state,
-    rule: id,
-    elements: nodes.map(node => `${node.html}\n${node.failureSummary}`),
-  }))
+    findings: violations.flatMap(({ id, nodes }) =>
+      Object.entries(Object.groupBy(nodes, ({ html }) => elementOf(html))).map(([element, same]) => ({
+        key: findingKey(state, id, element, same!.length),
+        detail: `${id}: ${same![0]!.html}\n${same![0]!.failureSummary}`,
+      }))),
+    undecided: incomplete.find(({ id }) => id === 'color-contrast')?.nodes.length ?? 0,
+  }
 }
 
 /** Every finding is known, and every known one is found. */
-function expectOnlyKnown(design: Design, section: string, findings: Finding[]) {
+function expectOnlyKnown(design: Design, section: string, checked: Checked[]) {
   const known = KNOWN_FINDINGS
     .filter(finding => finding.section === section && finding.designs.includes(design))
-    .flatMap(({ states, rule, elements }) => states.map(state => `${state}: ${rule} x${elements}`))
-  const found = findings.map(({ state, rule, elements }) => `${state}: ${rule} x${elements.length}`)
+    .flatMap(({ states, rule, element, times }) => states.map(state => findingKey(state, rule, element, times)))
+  const findings = checked.flatMap(({ findings }) => findings)
   // Each element once, however many states it breaks the rule in.
-  const details = [...new Set(findings.flatMap(({ rule, elements }) => elements.map(element => `${rule}: ${element}`)))].join('\n\n')
-  expect(found.toSorted(), details).toEqual(known.toSorted())
+  const details = [...new Set(findings.map(({ detail }) => detail))].join('\n\n')
+  expect(findings.map(({ key }) => key).toSorted(), details).toEqual(known.toSorted())
 }
 
+const undecidedContrast = (checked: Checked[]) => checked.map(({ state, undecided }) => `${state} ${undecided}`).join(', ')
+
 describe.concurrent.each(DESIGNS)('%s', (design) => {
-  it.each(pageSections(design).map(({ type }) => type))('%s', async (type) => {
+  it.for(pageSections(design).map(({ type }) => type))('%s', async (type, { expect: expectHere }) => {
     const page = await open(visitors.get(design)!, storefront.url(design, sectionPath(type)))
     await page.evaluate(AXE)
-    const findings: Finding[] = []
+    const checked: Checked[] = []
     for (const [device, viewport] of DEVICES) {
       for (const scheme of SCHEMES) {
         await show(page, viewport, scheme)
-        findings.push(...await check(page, `${device} ${scheme}`, '#main-content'))
+        checked.push(await check(page, `${device} ${scheme}`, '#main-content'))
       }
     }
-    const drawn = await page.locator('#main-content').evaluate(main => (main as HTMLElement).innerText.trim() !== '' || main.querySelector('img') !== null)
+    const drawn = await page.locator('#main-content').evaluate((main, wordless) => wordless
+      ? [...main.querySelectorAll(wordless)].some(element => element.getBoundingClientRect().height > 0)
+      : (main as HTMLElement).innerText.trim() !== '' || main.querySelector('img') !== null, WORDLESS[type])
     await page.close()
 
-    expect(drawn).toBe(!WORDLESS.includes(type))
-    expectOnlyKnown(design, type, findings)
+    expect(drawn, 'the section draws something').toBe(true)
+    expectOnlyKnown(design, type, checked)
+    expectHere(undecidedContrast(checked)).toMatchSnapshot('undecided contrast')
   })
 
-  it('the menus', async () => {
+  it('the menus', async ({ expect: expectHere }) => {
     const page = await open(visitors.get(design)!, storefront.url(design, CHROME_PATH))
     await page.evaluate(AXE)
-    const findings: Finding[] = []
+    const checked: Checked[] = []
     for (const [device, viewport] of DEVICES) {
       for (const scheme of SCHEMES) {
         await show(page, viewport, scheme)
-        findings.push(...await check(page, `${device} ${scheme}`, { exclude: ['#main-content'] }))
+        checked.push(await check(page, `${device} ${scheme}`, { exclude: ['#main-content'] }))
       }
     }
     await page.getByRole('button', { name: 'Μενού', exact: true }).click()
     await page.locator(PHONE_MENU[design]).getByRole('link', { name: MENU_LINK, exact: true }).first().waitFor()
     for (const scheme of SCHEMES) {
       await show(page, DEVICES[1][1], scheme)
-      findings.push(...await check(page, `phone menu ${scheme}`, { exclude: ['#main-content'] }))
+      checked.push(await check(page, `phone menu ${scheme}`, { exclude: ['#main-content'] }))
     }
     await page.close()
 
-    expectOnlyKnown(design, MENUS, findings)
+    expectOnlyKnown(design, MENUS, checked)
+    expectHere(undecidedContrast(checked)).toMatchSnapshot('undecided contrast')
   })
 })
 
@@ -189,6 +222,6 @@ describe('the check itself', () => {
   })
 
   it('drew every page from what a store has', () => {
-    expect([...unanswered]).toEqual([])
+    expect([...faults]).toEqual([])
   })
 })

@@ -43,7 +43,7 @@ touching its files from elsewhere or through other shell commands.
 - **Lint (with auto-fix):** `pnpm lint`
 - **Lint (CI, cached, in parallel):** `pnpm lint:ci`
 - **Type check:** `pnpm typecheck` (= `nuxt typecheck`). This is the gate — it catches template errors `vue-tsc --noEmit` misses, notably Nuxt UI v4 typing `UButton`'s `onClick` as `(e: MouseEvent) => void | Promise<void>`, which rejects an inline `@click="open = true"` (the expression returns boolean). Use a block-bodied arrow: `@click="() => { open = true }"`.
-- **Run all tests:** `pnpm test`
+- **Run all tests:** `pnpm test` (its `browser` project needs `pnpm build` first, and once per Playwright version `pnpm exec playwright-core install --only-shell chromium`)
 - **Run CI tests (unit + nuxt with coverage):** `pnpm test:ci`
 - **Run the browser tests** (the accessibility check, on the production build): `pnpm build && pnpm test:browser`
 - **Run a single test file:** `pnpm vitest run test/unit/app/utils/str.spec.ts`

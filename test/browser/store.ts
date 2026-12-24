@@ -134,12 +134,12 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/builder/media/resolve': query => ({ results: query.get('ids')!.split(',').map(id => makeResolvedAsset({ id: Number(id) })) }),
   '/builder/published': () => ({ ...RELEASE, groups: menus(), pages: [] }),
   '/content-page': () => page([]),
-  '/loyalty/tiers': () => page(ids(3).map(id => makeTier({ id, requiredLevel: id * 2 - 1 }))),
+  '/loyalty/tiers': () => ids(3).map(id => makeTier({ id, requiredLevel: id * 2 - 1 })),
   '/pay_way': () => page([makePayWay()]),
   '/product': query => page((query.get('id_In')?.split(',').map(Number) ?? ids(6)).map(product)),
   '/product/category': () => page(categories()),
   '/product/category/all': () => categories(),
-  '/promotion': () => ids(3).map(id => makePromotion({ id, endsAt: '2027-12-31T00:00:00Z' })),
+  '/promotion': () => ids(3).map(id => makePromotion({ id, endsAt: '2099-12-31T00:00:00Z' })),
   '/settings/public': () => ({
     settings: {},
     announcementBar: null,
@@ -176,11 +176,21 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/texts/overrides': () => ({}),
 }
 
-/** Every read the fake Django had no answer for: a page drawn on one is not the page a store has. */
-export const unanswered = new Set<string>()
+/** What went wrong in answering a page: one drawn on it is not the page a store has. */
+export const faults = new Set<string>()
 
 /** The fake Django behind the three stores, and the pictures they show. */
 export function browserStoreUpstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
+  try {
+    answerAs(req, res, url)
+  }
+  catch (error) {
+    faults.add(`fake Django: ${url.pathname}: ${error instanceof Error ? error.message : error}`)
+    sendJson(res, { detail: 'Internal server error.' }, 500)
+  }
+}
+
+function answerAs(req: IncomingMessage, res: ServerResponse, url: URL): void {
   if (url.pathname.startsWith('/media/')) {
     res.setHeader('Content-Type', 'image/svg+xml')
     res.end('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="100%" height="100%" fill="#888"/></svg>')
@@ -219,7 +229,7 @@ export function browserStoreUpstream(req: IncomingMessage, res: ServerResponse, 
 
   const answer = ANSWERS[path]
   if (!answer) {
-    unanswered.add(`${req.method} ${path}`)
+    faults.add(`fake Django: no answer for ${req.method} ${path}`)
     return sendJson(res, { detail: 'Not found.' }, 404)
   }
   sendJson(res, answer(url.searchParams))

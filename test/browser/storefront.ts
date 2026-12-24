@@ -2,10 +2,11 @@ import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { createServer } from 'node:net'
 import type { AddressInfo } from 'node:net'
+import { createInterface } from 'node:readline'
 import { chromium } from 'playwright-core'
 import type { Browser } from 'playwright-core'
 import { startFakeDjango } from '../helpers/e2e'
-import { browserStoreUpstream, hostOf } from './store'
+import { browserStoreUpstream, faults, hostOf } from './store'
 import type { Design } from './store'
 
 /**
@@ -56,32 +57,43 @@ export async function startStorefront(): Promise<Storefront> {
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   let output = ''
-  for (const stream of [server.stdout, server.stderr]) {
-    stream.on('data', (chunk: Buffer) => {
-      output += chunk
+  for (const input of [server.stdout, server.stderr]) {
+    createInterface({ input }).on('line', (line) => {
+      output += `${line}\n`
+      // evlog writes one JSON line an event: an answer of the fake Django the storefront refuses is an error here.
+      if (line.includes('"level":"error"')) faults.add(`storefront: ${line.slice(0, 600)}`)
     })
+  }
+
+  let browser: Browser | undefined
+  const stop = async () => {
+    await browser?.close()
+    // Not SIGTERM: with a request still open the server stayed running after it.
+    server.kill('SIGKILL')
+    django.server.close()
   }
 
   const deadline = Date.now() + BOOT_TIMEOUT_MS
   while (!(await answers(port))) {
     if (server.exitCode !== null || Date.now() > deadline) {
-      server.kill()
-      django.server.close()
+      await stop()
       throw new Error(`The storefront did not start (exit code ${server.exitCode}):\n${output.slice(-4000)}`)
     }
     await new Promise(resolve => setTimeout(resolve, 100))
   }
 
-  // Only this machine: a store's page also names hosts of others (social sign-in, fonts).
-  const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE *.localhost'] })
+  try {
+    // Only this machine: a store's page also names hosts of others (social sign-in, fonts).
+    browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE *.localhost'] })
+  }
+  catch (error) {
+    await stop()
+    throw error
+  }
   return {
     browser,
     url: (design, path) => `http://${hostOf(design)}:${port}${path}`,
-    stop: async () => {
-      await browser.close()
-      server.kill()
-      django.server.close()
-    },
+    stop,
   }
 }
 
