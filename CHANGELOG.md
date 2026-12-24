@@ -1,3 +1,9 @@
+# [3.405.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.404.3...v3.405.0) (2026-12-24)
+
+### Features
+
+* **checkout:** the street and its number are one field ([#773](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/773)) ([552cf6d](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/552cf6d279d05ba94b64b12a64328d4952902d82))
+
 ## [3.404.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.404.2...v3.404.3) (2026-12-24)
 
 ### Bug Fixes
