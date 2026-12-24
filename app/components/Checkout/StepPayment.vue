@@ -312,6 +312,8 @@ function onFormSubmit() {
         :consent="newsletterConsent"
       />
 
+      <LegalGuaranteeReminder />
+
       <CheckoutTermsNotice :changed="legalTextsChanged" />
     </section>
   </div>

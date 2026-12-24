@@ -1,0 +1,227 @@
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import type { AxeResults, RunOptions } from 'axe-core'
+import type { BrowserContext, Page } from 'playwright-core'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import el from '../../app/builder/labels/el.json'
+import { KNOWN_FINDINGS, MENUS } from './knownFindings'
+import { CHROME_PATH, DESIGNS, faults, pageSections, sectionPath } from './store'
+import type { Design } from './store'
+import { startStorefront } from './storefront'
+import type { Storefront } from './storefront'
+
+/**
+ * WCAG 2.2 A and AA, as far as axe can judge it, over every section a store
+ * can put on a page: each filled from its preset and drawn alone on a page,
+ * in every design whose catalogue has it, light and dark, on a desktop and a
+ * phone. The menus are sections of the chrome, so they are checked there.
+ *
+ * It runs in a browser against the production build because axe reads what is
+ * drawn: contrast needs the real stylesheets, which neither happy-dom nor
+ * the dev server has.
+ *
+ * axe leaves the contrast of a text undecided when it cannot tell its
+ * background: a gradient, a picture, another element over it. Those pass, so
+ * how many each section has is pinned in the snapshot: a new gradient under a
+ * text ends the check of its contrast, and shows there.
+ */
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+
+const DEVICES = [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]] as const
+const SCHEMES = ['light', 'dark'] as const
+
+/** What the store's phone menu lists, besides the shop's own entries: a `nav_link` as its preset names it. */
+const MENU_LINK = el.presets.nav_link.default.label
+
+/** Where each design's phone menu opens. */
+const PHONE_MENU: Record<Design, string> = { default: '[role=dialog]', webside: '[role=dialog]', ekfyseosfyteias: '#fy-mobile-menu' }
+
+/** What the sections that draw neither words nor a picture draw. */
+const WORDLESS: Record<string, string> = { divider: 'hr, [data-slot=border]', spacer: '[aria-hidden=true]' }
+
+let storefront: Storefront
+/** One visitor per design, whose pages share a cache as a browser's do. */
+const visitors = new Map<Design, BrowserContext>()
+
+beforeAll(async () => {
+  storefront = await startStorefront()
+  await Promise.all(DESIGNS.map(async design => visitors.set(design, await returningVisitor(design))))
+})
+
+afterAll(async () => {
+  await storefront?.stop()
+})
+
+/**
+ * A visitor who agreed to personalisation and has looked at products, which
+ * the recently viewed rail needs to draw anything. Saves data, so no page
+ * fetches the pages it links to; asks for less motion, so nothing is caught
+ * moving; and lives on a weekday morning, when the shop is open.
+ */
+async function returningVisitor(design: Design): Promise<BrowserContext> {
+  const visitor = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce' })
+  visitor.on('response', response => response.status() >= 400 && faults.add(`browser: ${response.status()} ${response.url()}`))
+  visitor.on('weberror', error => faults.add(`browser: ${error.error()}`))
+  await visitor.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+  })
+  const page = await open(visitor, storefront.url(design, CHROME_PATH))
+  await page.evaluate(() => {
+    const { $cookies } = window.useNuxtApp!()
+    const { cookies } = $cookies.moduleOptions
+    $cookies.consentCookies.enabledIds.value = 'personalization_storage'
+    $cookies.consentCookies.consent.value = [...cookies.necessary, ...cookies.optional].map(({ id }) => id).join('')
+    localStorage.setItem('grooveshop:recently-viewed', JSON.stringify([1, 2, 3].map(id => ({
+      id, slug: `product-${id}`, name: `Προϊόν ${id}`, mainImagePath: 'media/store/uploads/picture.jpg', finalPrice: 62, addedAt: id,
+    }))))
+  })
+  await page.close()
+  // Only now: the browser itself drops a cookie by the real date, whatever the page takes the date for.
+  await visitor.clock.setFixedTime('2026-12-23T10:00:00+02:00')
+  return visitor
+}
+
+/** `url` in a tab of `visitor`, once Vue has taken over the page. */
+async function open(visitor: BrowserContext, url: string): Promise<Page> {
+  const page = await visitor.newPage()
+  const response = await page.goto(url)
+  expect(response!.status(), [url, ...faults].join('\n')).toBe(200)
+  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+  return page
+}
+
+/** Show the page as a visitor with this screen and colour scheme sees it once it stands still. */
+async function show(page: Page, viewport: { width: number, height: number }, colorScheme: 'light' | 'dark') {
+  await page.setViewportSize(viewport)
+  await page.emulateMedia({ colorScheme })
+  await page.waitForFunction(scheme => document.documentElement.classList.contains(scheme), colorScheme)
+  await standStill(page)
+}
+
+/** Two frames for Vue to answer a change, then every transition it started at its end: axe would read a colour halfway. */
+const standStill = (page: Page) => page.evaluate(async () => {
+  await document.fonts.ready
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  for (const animation of document.getAnimations()) {
+    if (animation.effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY) animation.cancel()
+    else animation.finish()
+  }
+})
+
+/** The part of the page to look at, by selector. */
+type Scope = string | { exclude: string[] }
+
+/** The page's `window` once it has run `AXE`. */
+interface AxeWindow {
+  axe: { run: (scope: Scope, options: RunOptions) => Promise<AxeResults> }
+}
+
+interface Finding {
+  /** The state, the rule, the element and how many of it there are: what a `KnownFinding` states. */
+  key: string
+  /** The element as it is drawn and what is wrong with it, for whoever reads the failure. */
+  detail: string
+}
+
+/** What `check` found in one state: the findings, and how many texts' contrast axe could not decide. */
+interface Checked {
+  state: string
+  findings: Finding[]
+  undecided: number
+}
+
+/** An element by what stays the same in every state: its tag and its name, else its first class. */
+function elementOf(html: string): string {
+  const [, tag, attributes] = /^<([a-z0-9-]+)([^>]*)/.exec(html)!
+  const name = /\saria-label="([^"]*)"/.exec(attributes!)?.[1]
+  return name === undefined ? `${tag}.${/\sclass="\s*(\S*)/.exec(attributes!)?.[1]}` : `${tag} "${name}"`
+}
+
+const findingKey = (state: string, rule: string, element: string, times: number) => `${state}: ${rule} ${element} x${times}`
+
+async function check(page: Page, state: string, scope: Scope): Promise<Checked> {
+  const { violations, incomplete } = await page.evaluate(
+    ({ scope, tags }) => (window as unknown as AxeWindow).axe.run(scope, { runOnly: tags, resultTypes: ['violations', 'incomplete'] }),
+    { scope, tags: TAGS },
+  )
+  return {
+    state,
+    findings: violations.flatMap(({ id, nodes }) =>
+      Object.entries(Object.groupBy(nodes, ({ html }) => elementOf(html))).map(([element, same]) => ({
+        key: findingKey(state, id, element, same!.length),
+        detail: `${id}: ${same![0]!.html}\n${same![0]!.failureSummary}`,
+      }))),
+    undecided: incomplete.find(({ id }) => id === 'color-contrast')?.nodes.length ?? 0,
+  }
+}
+
+/** Every finding is known, and every known one is found. */
+function expectOnlyKnown(design: Design, section: string, checked: Checked[]) {
+  const known = KNOWN_FINDINGS
+    .filter(finding => finding.section === section && finding.designs.includes(design))
+    .flatMap(({ states, rule, element, times }) => states.map(state => findingKey(state, rule, element, times)))
+  const findings = checked.flatMap(({ findings }) => findings)
+  // Each element once, however many states it breaks the rule in.
+  const details = [...new Set(findings.map(({ detail }) => detail))].join('\n\n')
+  expect(findings.map(({ key }) => key).toSorted(), details).toEqual(known.toSorted())
+}
+
+const undecidedContrast = (checked: Checked[]) => checked.map(({ state, undecided }) => `${state} ${undecided}`).join(', ')
+
+describe.concurrent.each(DESIGNS)('%s', (design) => {
+  it.for(pageSections(design).map(({ type }) => type))('%s', async (type, { expect: expectHere }) => {
+    const page = await open(visitors.get(design)!, storefront.url(design, sectionPath(type)))
+    await page.evaluate(AXE)
+    const checked: Checked[] = []
+    for (const [device, viewport] of DEVICES) {
+      for (const scheme of SCHEMES) {
+        await show(page, viewport, scheme)
+        checked.push(await check(page, `${device} ${scheme}`, '#main-content'))
+      }
+    }
+    const drawn = await page.locator('#main-content').evaluate((main, wordless) => wordless
+      ? [...main.querySelectorAll(wordless)].some(element => element.getBoundingClientRect().height > 0)
+      : (main as HTMLElement).innerText.trim() !== '' || main.querySelector('img') !== null, WORDLESS[type])
+    await page.close()
+
+    expect(drawn, 'the section draws something').toBe(true)
+    expectOnlyKnown(design, type, checked)
+    expectHere(undecidedContrast(checked)).toMatchSnapshot('undecided contrast')
+  })
+
+  it('the menus', async ({ expect: expectHere }) => {
+    const page = await open(visitors.get(design)!, storefront.url(design, CHROME_PATH))
+    await page.evaluate(AXE)
+    const checked: Checked[] = []
+    for (const [device, viewport] of DEVICES) {
+      for (const scheme of SCHEMES) {
+        await show(page, viewport, scheme)
+        checked.push(await check(page, `${device} ${scheme}`, { exclude: ['#main-content'] }))
+      }
+    }
+    await page.getByRole('button', { name: 'Μενού', exact: true }).click()
+    await page.locator(PHONE_MENU[design]).getByRole('link', { name: MENU_LINK, exact: true }).first().waitFor()
+    for (const scheme of SCHEMES) {
+      await show(page, DEVICES[1][1], scheme)
+      checked.push(await check(page, `phone menu ${scheme}`, { exclude: ['#main-content'] }))
+    }
+    await page.close()
+
+    expectOnlyKnown(design, MENUS, checked)
+    expectHere(undecidedContrast(checked)).toMatchSnapshot('undecided contrast')
+  })
+})
+
+describe('the check itself', () => {
+  it('knows findings only of sections it draws', () => {
+    const unknown = KNOWN_FINDINGS.flatMap(({ designs, section }) => designs
+      .filter(design => section !== MENUS && !pageSections(design).some(({ type }) => type === section))
+      .map(design => `${design} ${section}`))
+    expect(unknown).toEqual([])
+  })
+
+  it('drew every page from what a store has', () => {
+    expect([...faults]).toEqual([])
+  })
+})

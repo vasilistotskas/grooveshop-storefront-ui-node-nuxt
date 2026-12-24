@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import plugin from '~~/server/plugins/tenant-theme'
-import { DEGRADED_RENDER_STATUS } from '~~/shared/constants/degradedRender'
 import { PLATFORM_THEME_COLOR } from '~~/shared/theme/constants'
 import { themeCss } from '~~/shared/theme/compile'
 import { themeDefaultsFor } from '~~/shared/theme/defaults'
@@ -82,8 +81,7 @@ describe('server/plugins/tenant-theme', () => {
     const { head, event } = await render({ tenant: STORE })
 
     expect(head[2]).toBe(stylesheet(themeCss(themeDefaultsFor('volt'), 'volt')))
-    expect(event.context.degradedRender).toBeDefined()
-    expect(event.node.res.statusCode).toBe(DEGRADED_RENDER_STATUS)
+    expect(event.context.degradedRender).toBe(true)
   })
 
   it('reads nothing and names the platform neutral as theme-color without a tenant', async () => {

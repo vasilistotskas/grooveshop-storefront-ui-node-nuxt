@@ -316,6 +316,32 @@ export default defineConfig({
           hookTimeout: 120000,
         },
       },
+
+      {
+        // The production build in a real browser: what a shopper gets, which
+        // neither happy-dom nor the `e2e` project's dev server is. The specs
+        // run in node, on the unit project's auto-imports: they build the
+        // store's documents from the real blocks.
+        extends: false,
+        resolve: { alias: serverAlias },
+        plugins: [nitroAutoImports, appUtilsAutoImports],
+        test: {
+          name: 'browser',
+          include: ['test/browser/**/*.spec.ts'],
+          environment: 'node',
+          ...isolation,
+          // Each file starts the production server and a browser of its own
+          // (`test/browser/storefront.ts`), so the files run one after the
+          // other and the pages of one file side by side, as many as a CI
+          // runner has cores.
+          fileParallelism: false,
+          maxConcurrency: 4,
+          // A page is drawn in up to six states, and Playwright's own 30s
+          // limit on each wait must end first: it says what did not come.
+          testTimeout: 60000,
+          hookTimeout: 60000,
+        },
+      },
     ],
   },
 })

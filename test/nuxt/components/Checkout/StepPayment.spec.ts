@@ -8,6 +8,7 @@ import StepPayment from '~/components/Checkout/StepPayment.vue'
 import WebsideStepPayment from '~/components/variants/webside/Checkout/StepPayment.vue'
 import { makePayWay } from '~~/test/fixtures/payWay'
 import { submitForm } from '~~/test/helpers/form'
+import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { newsletterConsent } from '~~/shared/i18n/newsletterConsent'
 
@@ -546,6 +547,16 @@ describe('Checkout/StepPayment, submitted', () => {
       ['Όρους χρήσης', '/terms-of-use'],
       ['Πολιτική απορρήτου', '/privacy-policy'],
     ])
+  })
+
+  it('reminds of the legal guarantee above the terms notice', async () => {
+    setTenant()
+    setTenantFeatures({ cart: true })
+    const wrapper = await mountStep()
+
+    const reminder = wrapper.get('[data-testid="legal-guarantee-reminder"]')
+    const notice = wrapper.findAll('p').find(p => p.text().startsWith('Με την παραγγελία'))!
+    expect(reminder.element.compareDocumentPosition(notice.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('links the legal texts that changed above the terms notice', async () => {
