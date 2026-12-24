@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+// The notice's words are read from its file by an XML parser.
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -25,10 +27,9 @@ const asset = (locale: SupportedLocale) =>
 
 /** The notice's own text layer, one entry per block of text, list numbers aside. */
 function noticeText(locale: SupportedLocale): string[] {
-  const svg = asset(locale).toString('utf8')
-  const layer = svg.slice(svg.search(/id="[^"]*-content"/))
-  return [...layer.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)]
-    .map(match => match[1]!.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim())
+  const svg = new DOMParser().parseFromString(asset(locale).toString('utf8'), 'image/svg+xml')
+  return [...svg.querySelectorAll('g[id$="-content"] text')]
+    .map(block => (block.textContent ?? '').replace(/\s+/g, ' ').trim())
     .filter(text => !/^\d$/.test(text))
 }
 

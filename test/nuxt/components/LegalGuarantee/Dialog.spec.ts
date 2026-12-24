@@ -32,8 +32,13 @@ describe('LegalGuarantee/Dialog', () => {
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.textContent?.replace(/\s+/g, ' ').trim()).toBe(`${texts.t('address')} (${texts.t('new_tab')})`)
 
-    expect([...dialog.querySelectorAll('li')].map(item => item.textContent?.trim())).toEqual(
-      ['not_as_described', 'not_working', 'remedy_repair', 'remedy_reduction', 'step_contact', 'step_proof'].map(key => texts.t(key)),
+    // The whole text, paragraph by paragraph: it is what a phone and a screen
+    // reader get, so none may go missing or change places.
+    expect([...dialog.querySelectorAll('section :is(h3, h4, p, li)')].map(block => block.textContent?.trim())).toEqual(
+      [
+        'text_heading', 'claim', 'rights', 'not_as_described', 'not_working', 'liable', 'remedy_repair',
+        'remedy_reduction', 'what_to_do', 'step_contact', 'step_proof', 'longer', 'more_information', 'commercial',
+      ].map(key => texts.t(key)),
     )
     wrapper.unmount()
   })

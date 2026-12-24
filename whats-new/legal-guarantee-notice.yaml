@@ -5,7 +5,7 @@ feature: cart
 requires: []
 el:
   title: "Η νόμιμη εγγύηση φαίνεται στο προϊόν και πριν από την παραγγελία"
-  body: "Στο προϊόν και στην ολοκλήρωση αγοράς μια γραμμή ανοίγει την επίσημη ανακοίνωση της ΕΕ για την εγγύηση 2 ετών. Τη ζητά ο νόμος και δεν απενεργοποιείται. Δικό σου «1 χρόνο εγγύηση» δεν πρέπει να διαβάζεται σαν τη νόμιμη."
+  body: "Στο προϊόν και στην ολοκλήρωση αγοράς μια γραμμή ανοίγει την επίσημη ανακοίνωση της ΕΕ για την εγγύηση 2 ετών. Τη ζητά ο νόμος και δεν απενεργοποιείται. Αν δίνεις δική σου εγγύηση, π.χ. 1 έτους, γράψε ότι ισχύει επιπλέον της νόμιμης."
 en:
   title: "The legal guarantee now shows on the product and before the order"
-  body: "On the product page and at checkout, one line opens the EU notice about the 2-year legal guarantee. The law asks for it, so it cannot be turned off. A guarantee of your own, such as 1 year, must not read as the legal one."
+  body: "On the product page and at checkout, one line opens the EU notice about the 2-year legal guarantee. The law asks for it, so it cannot be turned off. If you give a guarantee of your own, such as 1 year, say that it comes on top of the legal one."
