@@ -19,6 +19,7 @@ const { submitting, submit: onSubmit } = useCodeEntry({
     icon: 'i-lucide-circle-check',
   })),
   sendWhenFilled: false,
+  mailed: false,
 })
 </script>
 

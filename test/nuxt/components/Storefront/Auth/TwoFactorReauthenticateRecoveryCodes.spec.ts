@@ -82,17 +82,13 @@ describe.each(trees(ReauthenticateRecoveryCodes, WebsideReauthenticateRecoveryCo
     expect(wrapper.find('input').element).toHaveProperty('value', '')
   })
 
-  it('puts the cursor back in the field after a refusal, and never sends that code again', async () => {
+  it('puts the cursor back in the field after a refusal', async () => {
     twoFaReauthenticate.mockRejectedValue(WRONG_CODE)
     const wrapper = await mountSuspended(C, { route: '/account/2fa/reauthenticate/recovery-codes', attachTo: document.body })
 
     await submit(wrapper, '12345678')
 
     expect(document.activeElement).toBe(wrapper.find('input').element)
-
-    await submit(wrapper, '12345678')
-
-    expect(twoFaReauthenticate.mock.calls).toEqual([[{ code: '12345678' }]])
     wrapper.unmount()
   })
 

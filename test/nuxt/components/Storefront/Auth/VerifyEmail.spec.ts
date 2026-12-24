@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
@@ -75,6 +75,10 @@ const ENDED = {
   el: { title: 'Αυτή η διαδικασία σύνδεσης έληξε', action: 'Ξεκίνα ξανά' },
   en: { title: 'This sign-in has ended', action: 'Start again' },
 }
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 beforeEach(() => {
   session.loggedIn.value = false
@@ -244,8 +248,10 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     await typeCode(wrapper, '000001')
     expect(emailVerify).toHaveBeenCalledTimes(1)
 
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     refuse(asProxiedError({ status: 400 as const, errors: [{ code: 'incorrect_code', message: 'Incorrect code.', param: 'key' }] }))
     await flushPromises()
+    await vi.advanceTimersByTimeAsync(1000)
 
     expect(emailVerify.mock.calls).toEqual([[{ key: '000000' }], [{ key: '000001' }]])
   })

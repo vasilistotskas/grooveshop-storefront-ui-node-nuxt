@@ -20,6 +20,7 @@ const { submitting, hasError, submit: onSubmit } = useCodeEntry({
     () => ({ title: t('start_over'), color: 'warning' }),
   ),
   sendWhenFilled: true,
+  mailed: true,
 })
 </script>
 

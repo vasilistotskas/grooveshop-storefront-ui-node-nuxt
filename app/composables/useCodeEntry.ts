@@ -1,16 +1,28 @@
 /**
+ * How long the typing rests before a code corrected while the refused one was
+ * on its way is sent: longer than the gap between two keys of someone typing
+ * over it.
+ */
+const SETTLE_MS = 1000
+
+/**
  * The one way a code typed into pin boxes (`UPinInput`), or into a recovery
  * code's one field, is sent: every code page goes through it.
  *
  * - A code is sent only with all `length` characters in, one at a time:
  *   `submitting` lasts until `send` is done, the navigation after it included.
  *   With `sendWhenFilled` the last character sends it by itself.
- * - `send` resolves `true` for a code allauth refused. The boxes are then
+ * - `send` resolves `true` for a wrong code (`isWrongCodeClientError`), never
+ *   for a try allauth turned away without reading it. The boxes are then
  *   emptied and the cursor put back in the first one, so the next code is typed
  *   from the start: typing over a full box made a whole new code with every
  *   key, and allauth counts each try (three end a mailed code). `hasError` says
- *   so, and the refused code is never sent again.
- * - A code corrected while the refused one was on its way is sent then.
+ *   so.
+ * - A wrong `mailed` code is never sent again. An authenticator's code refused
+ *   for being early is right seconds later, so it is.
+ * - A code corrected while the wrong one was on its way is kept, and with
+ *   `sendWhenFilled` sent once the typing rests (`SETTLE_MS`): sent at once,
+ *   a half-typed one would spend a try.
  *
  * The component marks its input `ref="codeInput"`.
  */
@@ -22,6 +34,8 @@ export function useCodeEntry(options: {
   length: MaybeRefOrGetter<number>
   send: (code: string) => Promise<boolean>
   sendWhenFilled: boolean
+  /** A code allauth mailed, good until it is used or expires. */
+  mailed: boolean
 }) {
   const { t } = useNuxtApp().$i18n
   const toast = useToast()
@@ -30,7 +44,22 @@ export function useCodeEntry(options: {
 
   const submitting = ref(false)
   const hasError = ref(false)
-  const refused = new Set<string>()
+  const wrong = new Set<string>()
+  // Set while a corrected code waits for the typing to rest.
+  let settling: ReturnType<typeof setTimeout> | undefined
+
+  function stopSettling(): void {
+    clearTimeout(settling)
+    settling = undefined
+  }
+
+  function settle(): void {
+    stopSettling()
+    settling = setTimeout(() => {
+      settling = undefined
+      submit()
+    }, SETTLE_MS)
+  }
 
   async function startOver(): Promise<void> {
     options.clear()
@@ -42,7 +71,8 @@ export function useCodeEntry(options: {
   async function submit(): Promise<void> {
     const code = options.value()
     if (submitting.value || code.length !== toValue(options.length)) return
-    if (refused.has(code)) {
+    stopSettling()
+    if (wrong.has(code)) {
       hasError.value = true
       toast.add({ title: t('validation.api.incorrect_code'), color: 'error' })
       await startOver()
@@ -51,27 +81,30 @@ export function useCodeEntry(options: {
 
     submitting.value = true
     hasError.value = false
-    let wasRefused: boolean
+    let wasWrong: boolean
     try {
-      wasRefused = await options.send(code)
+      wasWrong = await options.send(code)
     }
     finally {
       submitting.value = false
     }
-    if (!wasRefused) return
+    if (!wasWrong) return
 
-    refused.add(code)
+    if (options.mailed) wrong.add(code)
     hasError.value = true
     if (options.value() === code) await startOver()
-    // Corrected while it was on its way, and turned away by `submitting` then.
-    else await submit()
+    else if (options.sendWhenFilled) settle()
   }
 
   if (options.sendWhenFilled) {
     watch(options.value, (code) => {
-      if (code.length === toValue(options.length)) submit()
+      // What changes while a code is on its way is seen to when it is answered.
+      if (submitting.value) return
+      if (settling !== undefined) settle()
+      else if (code.length === toValue(options.length)) submit()
     })
   }
+  onScopeDispose(stopSettling)
 
   return { submitting, hasError, submit }
 }

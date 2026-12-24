@@ -122,7 +122,8 @@ export default defineNuxtPlugin({
             log.warn({ tag: 'setup', message: `deferred ${name} failed`, error: r.reason })
           }
         })
-      })
+        // A page that is never idle still gets them.
+      }, { timeout: 2000 })
     }
     catch (error) {
       log.error({ action: 'setup:failed', error })

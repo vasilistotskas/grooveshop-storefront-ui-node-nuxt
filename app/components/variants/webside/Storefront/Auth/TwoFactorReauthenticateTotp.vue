@@ -23,6 +23,7 @@ const { submit } = useCodeEntry({
     icon: 'i-heroicons-check-circle',
   })),
   sendWhenFilled: true,
+  mailed: false,
 })
 
 async function onSubmit() {

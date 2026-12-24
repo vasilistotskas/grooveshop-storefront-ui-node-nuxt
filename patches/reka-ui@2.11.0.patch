@@ -42,6 +42,8 @@ Local fixes to reka-ui 2.11.0's built files. Drop each once upstream ships it.
    packages/core/src/PinInput/PinInputInput.vue `handleInput`
    `if ((event.data?.length ?? 0) > 1)`.
    Patched: a value as long as the code is taken as the code too.
+   And `handleMultipleCharacter` (paste, autofill, a suggestion) drops white
+   space: "482 913" filled the boxes with "482 91".
 
 diff --git a/dist/Checkbox/CheckboxRoot.cjs b/dist/Checkbox/CheckboxRoot.cjs
 index a30adc5167cbb1247066eee81bfe9fd089a15ada..689e6a0a56514e12d439d51f1d8141aa52b2bb35 100644
@@ -122,7 +124,7 @@ index b1b56a2491b91966e2ca4a045407e9e1d912b3d3..4e1bca737e3ae8a0f9c69d7de636ef7f
  		useForwardExpose();
  		return (_ctx, _cache) => {
 diff --git a/dist/PinInput/PinInputInput.cjs b/dist/PinInput/PinInputInput.cjs
-index 5d14956bbc516de5ceb08ddce32262cea5092552..64c49d388f25d67c78a8d8f839ff63947a74a406 100644
+index 5d14956bbc516de5ceb08ddce32262cea5092552..286f2c3f47bbe59a872f3174b32e9d041d1084ae 100644
 --- a/dist/PinInput/PinInputInput.cjs
 +++ b/dist/PinInput/PinInputInput.cjs
 @@ -71,7 +71,7 @@ var PinInputInput_vue_vue_type_script_setup_true_lang_default = /* @__PURE__ */
@@ -134,8 +136,18 @@ index 5d14956bbc516de5ceb08ddce32262cea5092552..64c49d388f25d67c78a8d8f839ff6394
  				handleMultipleCharacter(target.value);
  				return;
  			}
+@@ -166,7 +166,8 @@ var PinInputInput_vue_vue_type_script_setup_true_lang_default = /* @__PURE__ */
+ 			const values = context.isNumericMode.value ? rawValues.replace(NON_NUMBER_REG, "") : rawValues;
+ 			handleMultipleCharacter(values);
+ 		}
+-		function handleMultipleCharacter(values) {
++		function handleMultipleCharacter(text) {
++			const values = text.replace(/\s/g, "");
+ 			const tempModelValue = [...context.currentModelValue.value];
+ 			const initialIndex = values.length >= inputElements.value.length ? 0 : props.index;
+ 			const lastIndex = Math.min(initialIndex + values.length, inputElements.value.length);
 diff --git a/dist/PinInput/PinInputInput.js b/dist/PinInput/PinInputInput.js
-index b19ad7fd95fda9fcc76bb6204c050faf724a35e3..718516f58fcb7f31ef0ffa884b479d078f21bacd 100644
+index b19ad7fd95fda9fcc76bb6204c050faf724a35e3..779609f19f8c70b58f95a5abe34edbbe8e88ec7d 100644
 --- a/dist/PinInput/PinInputInput.js
 +++ b/dist/PinInput/PinInputInput.js
 @@ -70,7 +70,7 @@ var PinInputInput_vue_vue_type_script_setup_true_lang_default = /* @__PURE__ */
@@ -147,6 +159,16 @@ index b19ad7fd95fda9fcc76bb6204c050faf724a35e3..718516f58fcb7f31ef0ffa884b479d07
  				handleMultipleCharacter(target.value);
  				return;
  			}
+@@ -165,7 +165,8 @@ var PinInputInput_vue_vue_type_script_setup_true_lang_default = /* @__PURE__ */
+ 			const values = context.isNumericMode.value ? rawValues.replace(NON_NUMBER_REG, "") : rawValues;
+ 			handleMultipleCharacter(values);
+ 		}
+-		function handleMultipleCharacter(values) {
++		function handleMultipleCharacter(text) {
++			const values = text.replace(/\s/g, "");
+ 			const tempModelValue = [...context.currentModelValue.value];
+ 			const initialIndex = values.length >= inputElements.value.length ? 0 : props.index;
+ 			const lastIndex = Math.min(initialIndex + values.length, inputElements.value.length);
 diff --git a/dist/RadioGroup/Radio.cjs b/dist/RadioGroup/Radio.cjs
 index 945da66d7b5b33209ebe9f34329bd012f67e7c8e..f4c798bc56998b7b9c9f7f77dd5e8928f54c4160 100644
 --- a/dist/RadioGroup/Radio.cjs

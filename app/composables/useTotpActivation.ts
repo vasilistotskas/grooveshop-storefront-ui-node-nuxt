@@ -44,10 +44,11 @@ export async function useTotpActivation(options: {
       }
       catch (failure) {
         handleAllAuthClientError(failure)
-        return isRefusedStepClientError(failure)
+        return isWrongCodeClientError(failure)
       }
     },
     sendWhenFilled: true,
+    mailed: false,
   })
 
   const { data, error, status } = await useAsyncData(

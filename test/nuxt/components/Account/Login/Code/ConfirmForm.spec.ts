@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
@@ -58,6 +58,10 @@ const COPY = {
 
 const CONFIRM_PAGE = () => useLocalePath()('account-login-code-confirm')
 const TOTP_PAGE = () => useLocalePath()('account-2fa-authenticate-totp')
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 beforeEach(() => {
   // A store with customer accounts: every page under /account names its gate (`customer-accounts-enabled`).
@@ -200,20 +204,48 @@ describe.each(trees(LoginCodeConfirmForm, WebsideLoginCodeConfirmForm))('$tree A
     push.mockRestore()
   })
 
-  it('sends the corrected code when the one on its way is refused', async () => {
-    let refuse!: (error: unknown) => void
+  /** The first code stays on its way until the returned function refuses it. */
+  function holdTheFirstCode() {
+    let refuse!: () => void
     confirmLoginCode.mockReturnValueOnce(new Promise((_, reject) => {
-      refuse = reject
+      refuse = () => reject(INCORRECT_CODE)
     }))
+    return async () => {
+      refuse()
+      await flushPromises()
+    }
+  }
+
+  it('sends the corrected code once the typing rests, when the one on its way is refused', async () => {
+    const refuse = holdTheFirstCode()
     const wrapper = await mountForm()
     await typeCode(wrapper, '000000')
     await typeCode(wrapper, '000001')
-    expect(confirmLoginCode).toHaveBeenCalledTimes(1)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
-    refuse(INCORRECT_CODE)
-    await flushPromises()
+    await refuse()
+    expect(boxedCode(wrapper)).toBe('000001')
+    await vi.advanceTimersByTimeAsync(1000)
 
     expect(confirmLoginCode.mock.calls).toEqual([[{ code: '000000' }], [{ code: '000001' }]])
+  })
+
+  // Every key over a full box is a whole six-digit code.
+  it('sends nothing half-typed while the shopper types over a code that is refused', async () => {
+    const refuse = holdTheFirstCode()
+    const wrapper = await mountForm()
+    await typeInBoxes(wrapper, '000000')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+    await typeInBoxes(wrapper, '482')
+    await refuse()
+    for (const [index, digit] of [...'913'].entries()) {
+      await vi.advanceTimersByTimeAsync(400)
+      await typeInBoxes(wrapper, digit, 3 + index)
+    }
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '000000' }], [{ code: '482913' }]])
   })
 
   // Typing over a box left full made a new six-digit code with every key,
@@ -259,10 +291,10 @@ describe.each(trees(LoginCodeConfirmForm, WebsideLoginCodeConfirmForm))('$tree A
     expect(confirmLoginCode.mock.calls).toEqual([[{ code: '482913' }], [{ code: '482913' }]])
   })
 
-  it('takes a pasted code in one go', async () => {
+  it('takes a pasted code in one go, spaces and all', async () => {
     const wrapper = await mountForm()
 
-    await codeBoxes(wrapper)[0]!.trigger('paste', { clipboardData: { getData: () => '482913' } })
+    await codeBoxes(wrapper)[0]!.trigger('paste', { clipboardData: { getData: () => '482 913' } })
     await flushPromises()
 
     expect(confirmLoginCode.mock.calls).toEqual([[{ code: '482913' }]])

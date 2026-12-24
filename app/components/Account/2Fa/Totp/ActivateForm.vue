@@ -104,7 +104,6 @@ const groupedSecret = computed(() => totpSecret.value.replace(/(.{4})(?=.)/g, '$
         </h2>
 
         <UPinInput
-
           ref="codeInput"
           v-model="code"
           :length="6"

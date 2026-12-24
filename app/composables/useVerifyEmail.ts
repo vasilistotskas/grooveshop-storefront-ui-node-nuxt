@@ -48,7 +48,7 @@ export function useVerifyEmail(options: {
 
   useKeepTypedBeforeHydration(reactive({ key: code }))
 
-  /** Resolves `true` for a code allauth refused. */
+  /** Resolves `true` for a wrong code. */
   async function verify(key: string): Promise<boolean> {
     try {
       ended.value = false
@@ -79,10 +79,10 @@ export function useVerifyEmail(options: {
         taken.value = true
         return false
       }
-      // The page's alert is about the code: a refused request (throttled, no
-      // answer) is the toast's alone.
+      // The page's alert is about the code: a request turned away unread
+      // (throttled, too many tries, no answer) is the toast's alone.
       handleAllAuthClientError(error)
-      return isRefusedStepClientError(error)
+      return isWrongCodeClientError(error)
     }
   }
 
@@ -92,6 +92,7 @@ export function useVerifyEmail(options: {
     length: 6,
     send: verify,
     sendWhenFilled: true,
+    mailed: true,
   })
 
   return { addsAddress, code, codeString, hasError, ended, taken, schema, onSubmit }

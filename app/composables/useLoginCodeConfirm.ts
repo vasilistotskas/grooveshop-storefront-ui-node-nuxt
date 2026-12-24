@@ -31,7 +31,7 @@ export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConf
   })
   useKeepTypedBeforeHydration(reactive({ code }))
 
-  /** Resolves `true` for a code allauth refused. */
+  /** Resolves `true` for a wrong code. */
   async function confirm(value: string): Promise<boolean> {
     try {
       ended.value = false
@@ -50,10 +50,13 @@ export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConf
         ended.value = true
         return false
       }
-      // The page's alert is about the code: a refused request (throttled, no
-      // answer) is the toast's alone.
+      // The page's alert is about the code: a request turned away unread
+      // (throttled, too many tries, no answer) is the toast's alone. allauth
+      // asking for this same step again says nothing in a toast, so the alert
+      // says it, and the code stays.
+      if (isAllAuthClientError(error) && isNotAuthenticatedResponseError(error.data)) hasError.value = true
       handleAllAuthClientError(error)
-      return isRefusedStepClientError(error)
+      return isWrongCodeClientError(error)
     }
   }
 
@@ -63,6 +66,7 @@ export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConf
     length: 6,
     send: confirm,
     sendWhenFilled: true,
+    mailed: true,
   })
 
   return { code, codeString, hasError, ended, schema, onSubmit }

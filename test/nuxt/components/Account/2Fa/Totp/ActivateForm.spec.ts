@@ -151,6 +151,15 @@ describe.each(trees(ActivateForm, WebsideActivateForm))('$tree Account/2Fa/Totp/
     expect(wrapper.emitted('activateTotp')).toBeUndefined()
   })
 
+  it('keeps the code when allauth turns the try away unread', async () => {
+    activateTotp.mockRejectedValue(asProxiedError(makeBadResponse({ code: 'rate_limited', message: 'Be patient, you are sending too many requests.' })))
+    const wrapper = await mountForm()
+
+    await typeInBoxes(wrapper, '987654')
+
+    expect(boxedCode(wrapper)).toBe('987654')
+  })
+
   it('empties the boxes after a refusal and puts the cursor in the first', async () => {
     activateTotp.mockRejectedValue(WRONG_CODE)
     const wrapper = await mountSuspended(C, { route: false, attachTo: document.body })

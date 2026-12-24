@@ -49,7 +49,7 @@ export function useTwoFactorAuthenticate(options: {
       .length(codeLength.value, options.lengthMessage(codeLength.value)),
   }))
 
-  /** Resolves `true` for a code allauth refused. */
+  /** Resolves `true` for a wrong code. */
   async function authenticate(value: string): Promise<boolean> {
     try {
       const response = await twoFaAuthenticate({ code: value })
@@ -65,7 +65,7 @@ export function useTwoFactorAuthenticate(options: {
       // route), so tryAdvanceToPendingFlow returns false and the error shows.
       if (await tryAdvanceToPendingFlow(error, { fromPath: formPath })) return false
       handleAllAuthClientError(error)
-      return isRefusedStepClientError(error)
+      return isWrongCodeClientError(error)
     }
   }
 
@@ -78,6 +78,7 @@ export function useTwoFactorAuthenticate(options: {
     length: codeLength,
     send: authenticate,
     sendWhenFilled: true,
+    mailed: false,
   })
 
   return { isRecovery, codeLength, code, recoveryCode, codeString, schema, showError, onSubmit }

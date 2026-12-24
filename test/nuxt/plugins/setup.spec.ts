@@ -46,6 +46,11 @@ mockNuxtImport('useUserSession', () => () => {
   }
 })
 mockNuxtImport('useUserLanguage', () => () => ({ syncFromUser }))
+const { readyOptions } = vi.hoisted(() => ({ readyOptions: vi.fn() }))
+mockNuxtImport('onNuxtReady', original => (callback: () => void, options?: { timeout?: number }) => {
+  readyOptions(options)
+  original(callback, options)
+})
 
 type Hook = () => Promise<void>
 
@@ -106,6 +111,13 @@ describe('setup plugin', () => {
       // The server redirected already (`saved-language.global.ts`): switching
       // here, before hydration, would redraw the page it sent.
       expect(syncFromUser).not.toHaveBeenCalled()
+    })
+
+    // A page that is never idle would otherwise never get them.
+    it('gives the wait for an idle moment a limit', async () => {
+      await run(FRESH)
+
+      expect(readyOptions).toHaveBeenCalledExactlyOnceWith({ timeout: 2000 })
     })
 
     // In the store while the page hydrates, the sessions are drawn over the

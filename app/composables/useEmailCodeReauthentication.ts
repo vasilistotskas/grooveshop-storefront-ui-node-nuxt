@@ -3,7 +3,7 @@
  * address (allauth's `reauthenticate_by_code` step). Three calls: `requestCode`
  * asks for the mail and moves on to the step that takes it, `confirm` sends
  * the six digits (the `send` the caller gives `useCodeEntry`: it toasts
- * `success`, and resolves `true` for a code allauth refused), `resend` asks
+ * `success`, and resolves `true` for a wrong code), `resend` asks
  * again. Where the shopper goes after a confirmed code is the auth plugin's
  * `auth:change` chain.
  *
@@ -60,10 +60,10 @@ export function useEmailCodeReauthentication() {
         await router.push(stepRoute('account-reauthenticate-code'))
         return false
       }
-      // The page's alert is about the code: a refused request (throttled, no
-      // answer) is the toast's alone.
+      // The page's alert is about the code: a request turned away unread
+      // (throttled, too many tries, no answer) is the toast's alone.
       handleAllAuthClientError(error)
-      return isRefusedStepClientError(error)
+      return isWrongCodeClientError(error)
     }
   }
 
