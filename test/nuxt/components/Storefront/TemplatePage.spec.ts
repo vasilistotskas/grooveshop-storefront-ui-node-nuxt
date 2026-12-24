@@ -87,9 +87,10 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('Storefront/TemplatePage i
 const PLACE = [
   ['test', 'contact', 'section', 'bg-default', 'bg-muted'],
   ['test', 'withdrawal', 'section', 'bg-default', 'bg-muted'],
-  ['webside', 'contact', '.max-w-2xl, .max-w-5xl', 'pt-4', undefined],
-  ['webside', 'feedback', '.max-w-4xl', '-mt-4', undefined],
-  ['webside', 'withdrawal', '.max-w-2xl', 'pt-4', undefined],
+  // webside's form is dressed for the top of the page only, and plain under a section.
+  ['webside', 'contact', '.max-w-2xl, .max-w-5xl', 'pt-4', 'mx-auto'],
+  ['webside', 'feedback', '.max-w-4xl', '-mt-4', 'mx-auto'],
+  ['webside', 'withdrawal', '.max-w-2xl', 'pt-4', 'mx-auto'],
 ] as const
 
 describe.each(PLACE)('the place of the working part, in the design of %s, on %s', (schemaName, pageType, root, first, second) => {
@@ -106,6 +107,6 @@ describe.each(PLACE)('the place of the working part, in the design of %s, on %s'
     expect([...await placeClasses([], 2)]).toContain(first)
     const under = [...await placeClasses([text('above')], 3)]
     expect(under).not.toContain(first)
-    if (second) expect(under).toContain(second)
+    expect(under).toContain(second)
   })
 })
