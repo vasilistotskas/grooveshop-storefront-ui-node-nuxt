@@ -4,6 +4,8 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { ListProductReviewsResponse, ProductReviewDetail } from '~~/shared/openapi/types.gen'
 import Section from '~/components/Product/Reviews/Section.vue'
+import sectionSource from '~/components/Product/Reviews/Section.vue?raw'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 import { makeProduct, makeProductReview } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
@@ -115,6 +117,21 @@ describe('Product/Reviews/Section', () => {
     })
     expect(empty.findAll('article')).toHaveLength(0)
     expect(empty.text()).toContain('Δεν υπάρχουν ακόμα αξιολογήσεις')
+  })
+
+  // Whether and how reviews come from buyers is material information
+  // (Directive 2005/29/EC art. 7(6)): stated under the heading, with no click.
+  it('says where reviews come from once there is a review to read, and not before', async () => {
+    const texts = componentTexts(sectionSource, 'Section.vue')
+
+    const reviewed = await mountSection()
+    expect(reviewed.get('[data-testid="review-origin"]').text()).toBe(texts.t('origin'))
+
+    const empty = await mountSection({
+      product: { ...PRODUCT, reviewAverage: 0, reviewCount: 0, ratingDistribution: [] },
+      firstPage: { count: 0, links: {}, results: [] },
+    })
+    expect(empty.find('[data-testid="review-origin"]').exists()).toBe(false)
   })
 
   // The delivery e-mails link here with #write-review.

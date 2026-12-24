@@ -46,6 +46,8 @@ describe('isLockedText', () => {
     ['the webside provider sign-up terms link', 'components/variants/webside/Account/ProviderSignup', 'terms'],
     ['the word that marks a sign-up box optional', 'components/Account/Signup/Form', 'optional'],
     ['the word that marks a checkout box optional', 'components/Checkout/ConsentOptIn', 'optional'],
+    ['the sentence on where reviews come from', 'components/Product/Reviews/Section', 'origin'],
+    ['the verified-purchase badge that sentence names', 'components/Product/Reviews/Item', 'verified'],
   ])('locks %s', (_label, namespace, key) => {
     expect(isLockedText(namespace, key)).toBe(true)
   })

@@ -1,0 +1,11 @@
+kind: fixed
+area: customers
+audience: staff
+feature: product_reviews
+requires: []
+el:
+  title: "Οι πελάτες βλέπουν από πού προέρχονται οι κριτικές"
+  body: "Κάτω από τον τίτλο των αξιολογήσεων γράφεται ότι κάθε κριτική ελέγχεται από το κατάστημα και ότι μόνο όσες έχουν «Επαληθευμένη αγορά» είναι από αγοραστή του προϊόντος. Το ζητά ο νόμος και δεν αλλάζει."
+en:
+  title: "Shoppers now see where reviews come from"
+  body: "Under the reviews heading it says that the store checks every review, and that only those marked \"Verified purchase\" come from a buyer of the product. The law asks for this, so it cannot be changed."
