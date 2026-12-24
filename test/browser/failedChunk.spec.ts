@@ -54,21 +54,30 @@ async function serverPage(design: Design, path: string) {
   return drawn
 }
 
+/** How long a page asks for nothing before it counts as done. */
+const QUIET_MS = 500
+
+/** How a load ended: the app runs, or it kept out of the page it could not start on. */
+type Ending = 'runs' | 'could not start' | `error page: ${string}`
+
 /**
- * The page of a visitor whose connection drops `script` every time, once the
- * app has loaded it again and is done trying: it runs, or it has reported that
- * it could not start (`StartupFailedError`).
+ * The page of a visitor whose connection drops `script` every time, and how it
+ * ended once the app had loaded it again. The ending is the app's own word: its
+ * state, or the `StartupFailedError` it reports. The page alone does not tell,
+ * since the server's still shows while the error page downloads.
  */
-async function openWithout(visitor: BrowserContext, url: string, script: string): Promise<Page> {
+async function openWithout(visitor: BrowserContext, url: string, script: string): Promise<{ page: Page, ending: Ending }> {
   const page = await visitor.newPage()
   let loads = 0
   let dropped = false
   let gaveUp = false
+  let lastRequest = 0
   page.on('domcontentloaded', () => {
     loads++
     dropped = gaveUp = false
   })
   page.on('request', (request) => {
+    lastRequest = Date.now()
     gaveUp ||= request.url().endsWith('/api/_evlog/ingest') && request.postData()!.includes('StartupFailedError')
   })
   await page.route(`**${script}`, (route) => {
@@ -77,10 +86,15 @@ async function openWithout(visitor: BrowserContext, url: string, script: string)
   })
   await page.goto(url)
   await vi.waitFor(async () => {
-    expect({ loads, dropped, done: gaveUp || await hydrated(page) }).toEqual({ loads: 2, dropped: true, done: true })
-  }, { timeout: 10_000 })
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-  return page
+    expect({ loads, dropped }).toEqual({ loads: 2, dropped: true })
+    expect(gaveUp || await hydrated(page)).toBe(true)
+    // Nuxt sets the error some 50 ms after the app runs, and its page downloads
+    // more. Playwright's `networkidle` never comes on a page that reloaded itself.
+    expect(Date.now() - lastRequest).toBeGreaterThan(QUIET_MS)
+  }, { timeout: 15_000 })
+  if (gaveUp) return { page, ending: 'could not start' }
+  const error = await page.evaluate(() => window.useNuxtApp!().payload.error?.message)
+  return { page, ending: error === undefined ? 'runs' : `error page: ${error}` }
 }
 
 describe.concurrent.each(DESIGNS)('%s', (design) => {
@@ -103,7 +117,8 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
     const startsFrom = scripts.slice(1, scripts.findIndex(isComponentChunk))
     expect(startsFrom.length).toBeGreaterThan(0)
     for (const script of startsFrom) {
-      const page = await openWithout(visitor, url, script)
+      const { page, ending } = await openWithout(visitor, url, script)
+      expect(['runs', 'could not start'], script).toContain(ending)
       expect(await seen(page), script).toEqual(drawn)
       await page.close()
     }
@@ -113,8 +128,8 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
   it('keeps a section whose script fails', async () => {
     const drawn = await serverPage(design, SECTION_PATH)
     const visitor = await storefront.browser.newContext({ locale: 'el-GR' })
-    const page = await openWithout(visitor, storefront.url(design, SECTION_PATH), chunkOf(SECTION[design]))
-    expect(await started(page)).toBe(true)
+    const { page, ending } = await openWithout(visitor, storefront.url(design, SECTION_PATH), chunkOf(SECTION[design]))
+    expect(ending).toBe('runs')
     expect(await seen(page)).toEqual(drawn)
     await visitor.close()
   })
