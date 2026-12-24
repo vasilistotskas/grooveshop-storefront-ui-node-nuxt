@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import PullQuote from '~/components/PageSection/variants/ekfyseosfyteias/PullQuote.vue'
+import PullQuote from '~/components/PageSection/PullQuote.vue'
 
 /**
- * A quote is a figure: the blockquote, then who said it. The guillemets
- * are the band's, not the operator's, so the stored quote carries none.
+ * A quote is a figure: the blockquote, then who said it. The quotation marks
+ * are CSS's (`quotes: auto`, in the page's language), not the operator's, so
+ * the stored quote carries none. An ink band unless another ground is chosen.
  */
 const PROPS = {
   quote: 'Το οφείλουμε στις κόρες και τις εγγονές μας.',
@@ -12,11 +13,11 @@ const PROPS = {
   attribution: 'Εκ φύσεως Φυτειάς, 2025',
 }
 
-describe('ekfyseosfyteias pull_quote', () => {
-  it('is a figure of blockquote and figcaption, the quote between guillemets', async () => {
+describe('pull_quote', () => {
+  it('is a figure of blockquote and figcaption', async () => {
     const wrapper = await mountSuspended(PullQuote, { route: false, props: PROPS })
 
-    expect(wrapper.find('figure > blockquote').text()).toBe(`«${PROPS.quote}»`)
+    expect(wrapper.find('figure > blockquote').text()).toBe(PROPS.quote)
     expect(wrapper.find('figure > figcaption').text()).toBe(PROPS.attribution)
   })
 
@@ -47,6 +48,16 @@ describe('ekfyseosfyteias pull_quote', () => {
     const wrapper = await mountSuspended(PullQuote, { route: false, props: { ...PROPS, title: 'Quote' } })
 
     expect(wrapper.find('section').attributes('title')).toBeUndefined()
+  })
+
+  it.each([
+    [undefined, ['dark', 'bg-default']],
+    ['primary' as const, ['bg-(--ds-band-tint,var(--ui-color-primary-400))']],
+    ['muted' as const, ['bg-muted']],
+  ])('is painted on the ground the section chooses (%s)', async (surface, classes) => {
+    const wrapper = await mountSuspended(PullQuote, { route: false, props: { ...PROPS, surface } })
+
+    expect(wrapper.find('section').classes()).toEqual(expect.arrayContaining(classes))
   })
 
   it('renders nothing without a quote', async () => {

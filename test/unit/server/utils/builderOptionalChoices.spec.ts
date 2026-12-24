@@ -35,6 +35,7 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   blog_posts_grid: { '/surface': 'default', '/colorScheme': null, '/phoneLayout': 'row', '/layout': null, '/icon': null, '/look': null },
   blog_posts_list: { '/surface': 'default', '/colorScheme': null },
   business_hours: { '/surface': 'default' },
+  contact_panel: { '/surface': 'primary' },
   // An element left to the section around it: its look draws it (a hero's main button solid, in an accent shade of its own).
   button: { '/color': null, '/variant': null, '/size': null, '/icon': null },
   cta_banner: { '/surface': 'default' },
@@ -52,6 +53,8 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   loyalty_hero: { '/surface': null },
   media_text: { '/surface': 'default', '/imagePosition': 'left', '/decor': 'none' },
   nav_link: { '/icon': null },
+  partner_strip: { '/surface': 'ink' },
+  pull_quote: { '/surface': 'ink' },
   newsletter_signup: { '/surface': 'muted', '/headingColor': null, '/look': null },
   offers_preview: { '/surface': 'ink' },
   product_categories: { '/surface': 'default', '/layout': ['tiles', 'grid'] },
