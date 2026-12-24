@@ -1,3 +1,9 @@
+## [3.405.4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.405.3...v3.405.4) (2026-12-24)
+
+### Bug Fixes
+
+* **reviews:** say whether and how reviews come from people who bought the product ([#820](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/820)) ([b637419](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/b6374196fd9df5a893690c88091bcf6dd5647109))
+
 ## [3.405.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.405.2...v3.405.3) (2026-12-24)
 
 ### Bug Fixes
