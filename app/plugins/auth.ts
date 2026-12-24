@@ -48,6 +48,7 @@ export default defineNuxtPlugin({
     watch(() => user.value?.id, (id, previous) => {
       if (id === undefined || previous === undefined || id === previous) return
       clearAccountState()
+      clearNuxtState(ADDED_EMAIL_STATE)
       // The page stays, so what it shows is read again for the new shopper.
       clearNuxtData(ACCOUNT_DATA_KEYS)
       void refreshNuxtData(ACCOUNT_DATA_KEYS)

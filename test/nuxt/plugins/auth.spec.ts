@@ -363,6 +363,17 @@ describe('auth plugin', () => {
       expect(useUserStore().favouriteProductIds).toEqual({})
     })
 
+    it('forgets the address the previous shopper was adding', async () => {
+      sessionUser.value = { id: 7 }
+      await install()
+      useAddedEmail().value = 'added@example.com'
+
+      sessionUser.value = { id: 8 }
+      await nextTick()
+
+      expect(useAddedEmail().value).toBe('')
+    })
+
     it('reads the data on the page again for the new shopper', async () => {
       sessionUser.value = { id: 7 }
       // A reader of one of the account's keys, as the loyalty page has.

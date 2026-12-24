@@ -8,7 +8,7 @@ const { isMobileOrTablet } = useDevice()
 const { resendEmailVerificationCode } = useAllAuthAuthentication()
 const added = useAddedEmail()
 
-const { addsAddress, codeString, code, hasError, ended, schema, onSubmit } = useVerifyEmail({
+const { addsAddress, codeString, code, hasError, ended, taken, schema, onSubmit } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
   successDescription: () => t('success.description'),
   successIcon: 'i-heroicons-check-circle',
@@ -101,6 +101,11 @@ const items = computed(() => [
           <AuthStepEnded
             :ended="ended"
             :adding-email="addsAddress"
+          />
+
+          <AuthEmailTaken
+            :taken="taken"
+            :to="localePath(addsAddress ? 'account-email' : authLink('account-signup'))"
           />
 
           <UAlert

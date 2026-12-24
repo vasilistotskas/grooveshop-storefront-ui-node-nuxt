@@ -159,6 +159,29 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
     expectCodePage(NEW.email)
   })
 
+  // Django lists the address in lower case, whatever was typed.
+  it('knows the address it asked for in another case', async () => {
+    requestEmailVerification.mockRejectedValue(asProxiedError({ status: 429 as const }))
+    useAddedEmail().value = NEW.email.toUpperCase()
+    const wrapper = await mountEmails()
+
+    await choose(wrapper, NEW.email, 'resend')
+
+    expectCodePage(NEW.email)
+  })
+
+  it('says making another address primary signs the other devices out', async () => {
+    const note = tree === 'default'
+      ? messagesOf('app/components/Account/EmailManage.vue').primary_signs_out
+      : useNuxtApp().$i18n.t('email.primary_signs_out')
+
+    expect((await mountEmails()).text()).toContain(note)
+
+    getEmailAddresses.mockResolvedValue({ status: 200, data: [PRIMARY, NEW] })
+    clearNuxtData('emailAddresses')
+    expect((await mountEmails()).text()).not.toContain(note)
+  })
+
   // The same 429 is the limit on the addresses themselves: nothing says a code
   // is pending for this one.
   it('stays on the list at a rate limit for an address no code was asked for here', async () => {

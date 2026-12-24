@@ -86,7 +86,7 @@ export async function useEmailAddresses(options: {
       toast.add({ title: options.messages().resent, color: 'success' })
     }
     catch (error) {
-      if (!isForbiddenClientError(error) && !(isRateLimitedClientError(error) && added.value === email)) {
+      if (!isForbiddenClientError(error) && !(isRateLimitedClientError(error) && added.value === email.toLowerCase())) {
         handleAllAuthClientError(error)
         return false
       }
@@ -108,12 +108,14 @@ export async function useEmailAddresses(options: {
   }
   async function remove(email: string) {
     const done = await run(`remove:${email}`, () => removeEmailAddress({ email }), () => options.messages().removed)
-    if (done && added.value === email) added.value = ''
+    if (done && added.value === email.toLowerCase()) added.value = ''
     return done
   }
 
   const { data: addresses, refresh } = await useAsyncData('emailAddresses', () => getEmailAddresses())
   const rows = computed(() => addresses.value?.data ?? [])
+  // Whether a row offers "Make primary", which signs the other devices out.
+  const canMakePrimary = computed(() => rows.value.some(row => row.verified && !row.primary))
 
-  return { rows, busy, schema, add, resend, enterCode, makePrimary, remove }
+  return { rows, canMakePrimary, busy, schema, add, resend, enterCode, makePrimary, remove }
 }

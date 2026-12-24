@@ -4,7 +4,7 @@ import type { TableColumn, DropdownMenuItem } from '#ui/types'
 
 const { t } = useI18n()
 
-const { rows: data, busy, schema: emailFormZodSchema, add: addEmail, resend: emailVerificationRequest, enterCode, makePrimary: markAsPrimaryEmail, remove: removeEmail } = await useEmailAddresses({
+const { rows: data, canMakePrimary, busy, schema: emailFormZodSchema, add: addEmail, resend: emailVerificationRequest, enterCode, makePrimary: markAsPrimaryEmail, remove: removeEmail } = await useEmailAddresses({
   messages: () => ({
     added: t('email.added'),
     resent: t('email.verification_requested'),
@@ -159,6 +159,12 @@ const actionItems = (row: { email: string, verified: boolean, primary: boolean }
           />
         </template>
       </UTable>
+      <p
+        v-if="canMakePrimary"
+        class="text-sm text-muted"
+      >
+        {{ t('email.primary_signs_out') }}
+      </p>
     </ClientOnly>
 
     <div class="grid">

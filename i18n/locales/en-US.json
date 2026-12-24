@@ -235,6 +235,7 @@
     "title": "Email",
     "add": "Change email",
     "replaces": "The new address takes the old one's place once you confirm it.",
+    "primary_signs_out": "Making another address primary signs out your other devices.",
     "mark_as_primary": "Set as primary",
     "remove": "Remove email",
     "request_verification": "Request verification",

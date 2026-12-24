@@ -10,7 +10,7 @@ const toast = useToast()
 const address = useAuthAddress()
 const added = useAddedEmail()
 
-const { addsAddress, code, codeString, hasError, ended, schema, onSubmit } = useVerifyEmail({
+const { addsAddress, code, codeString, hasError, ended, taken, schema, onSubmit } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
   successDescription: () => t('success.description'),
   successIcon: 'i-lucide-circle-check',
@@ -51,6 +51,8 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
     })
     code.value = []
     hasError.value = false
+    ended.value = false
+    taken.value = false
     changing.value = false
     newEmail.value = ''
     resend.value?.restart()
@@ -100,6 +102,11 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
       <AuthStepEnded
         :ended="ended"
         :adding-email="addsAddress"
+      />
+
+      <AuthEmailTaken
+        :taken="taken"
+        @change="() => { changing = true }"
       />
 
       <UAlert

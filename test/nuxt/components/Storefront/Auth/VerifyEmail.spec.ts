@@ -68,6 +68,8 @@ const ADDED = {
   en: (email: string) => `We sent a code to ${email}. Enter it within 5 minutes.`,
 }
 
+const TAKEN = asProxiedError({ status: 400 as const, errors: [{ code: 'email_taken', message: 'A user is already registered with this email address.', param: 'key' }] })
+
 const ENDED = {
   el: { title: 'Αυτή η διαδικασία σύνδεσης έληξε', action: 'Ξεκίνα ξανά' },
   en: { title: 'This sign-in has ended', action: 'Start again' },
@@ -253,6 +255,42 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     expect(resendEmailVerificationCode).toHaveBeenCalledTimes(1)
   })
 
+  // allauth's `email_taken`: the code is right, the address another account's.
+  it('says the address belongs to another account, not that the code is wrong', async () => {
+    session.loggedIn.value = true
+    emailVerify.mockRejectedValue(TAKEN)
+    const wrapper = await mountPage()
+
+    await typeCode(wrapper, '482913')
+
+    expect(wrapper.text()).toContain('Αυτή η διεύθυνση ανήκει σε άλλον λογαριασμό')
+    expect(wrapper.text()).not.toContain(COPY[tree].invalidCode)
+    expect(toastAdd).not.toHaveBeenCalled()
+  })
+
+  // Another address: the default page's own form, webside's email addresses.
+  it.runIf(tree === 'default')('offers the change form for another address', async () => {
+    emailVerify.mockRejectedValue(TAKEN)
+    const wrapper = await mountPage()
+    await typeCode(wrapper, '482913')
+
+    await wrapper.findAll('button').find(button => button.text() === 'Άλλη διεύθυνση')!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('input[type="email"]').exists()).toBe(true)
+  })
+
+  it.runIf(tree === 'webside')('links a signed-in shopper to their email addresses for another', async () => {
+    session.loggedIn.value = true
+    emailVerify.mockRejectedValue(TAKEN)
+    const wrapper = await mountPage()
+
+    await typeCode(wrapper, '482913')
+
+    const link = wrapper.findAll('a').find(a => a.text() === 'Άλλη διεύθυνση')!
+    expect(link.attributes('href')).toBe(useLocalePath()('account-email'))
+  })
+
   describe('for a signed-in shopper verifying an added address', () => {
     beforeEach(() => {
       session.loggedIn.value = true
@@ -319,6 +357,22 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
 
       expect(push).toHaveBeenCalledExactlyOnceWith(useLocalePath()('account-email'))
       expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: 'Δεν μπορούμε να στείλουμε άλλον κωδικό. Άλλαξε ξανά το email σου.', color: 'warning' })
+    })
+
+    // The ended or taken address is not the corrected one's.
+    it.runIf(tree === 'default').each([
+      ['ended', asProxiedError({ status: 409 as const }), 'Ο κωδικός έληξε'],
+      ['taken', TAKEN, 'Αυτή η διεύθυνση ανήκει σε άλλον λογαριασμό'],
+    ])('takes the %s message down once the address is changed', async (_case, refusal, message) => {
+      emailVerify.mockRejectedValue(refusal)
+      const wrapper = await mountPage()
+      await typeCode(wrapper, '482913')
+      expect(wrapper.text()).toContain(message)
+
+      await openChangeForm(wrapper)
+      await submitNewEmail(wrapper, 'fixed@example.com')
+
+      expect(wrapper.text()).not.toContain(message)
     })
 
     it.runIf(tree === 'default')('names the corrected address, leaving the sign-in forms\' one alone', async () => {

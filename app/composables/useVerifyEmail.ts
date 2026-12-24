@@ -8,7 +8,8 @@ import type { FormSubmitEvent } from '#ui/types'
  * digit lands. A confirmed address (allauth answers 200, or 401 when it
  * confirmed without signing the shopper in) toasts and goes to the
  * account. allauth's 409 means nothing is pending: `ended` then says so
- * (`AuthStepEnded`).
+ * (`AuthStepEnded`). Its `email_taken` means the code was right but the
+ * address is another account's: `taken` says so (`AuthEmailTaken`).
  *
  * A signed-in shopper is verifying an address they added or resent from
  * their email addresses (`useEmailAddresses`, which keeps it in
@@ -37,6 +38,7 @@ export function useVerifyEmail(options: {
 
   const hasError = ref(false)
   const ended = ref(false)
+  const taken = ref(false)
   const submitting = ref(false)
   const code = ref<string[]>([])
   const codeString = computed(() => code.value.join(''))
@@ -58,6 +60,7 @@ export function useVerifyEmail(options: {
     try {
       hasError.value = false
       ended.value = false
+      taken.value = false
 
       const data = await emailVerify({ key })
 
@@ -76,6 +79,11 @@ export function useVerifyEmail(options: {
     catch (error) {
       if (isConflictClientError(error)) {
         ended.value = true
+        return
+      }
+      if (isAllAuthClientError(error) && isBadResponseError(error.data)
+        && error.data.data.errors?.some(({ code }) => code === 'email_taken')) {
+        taken.value = true
         return
       }
       // The page's alert is about the code: a refused request (throttled, no
@@ -99,5 +107,5 @@ export function useVerifyEmail(options: {
     if (newCode.length === 6) verify(newCode)
   })
 
-  return { addsAddress, code, codeString, hasError, ended, schema, onSubmit }
+  return { addsAddress, code, codeString, hasError, ended, taken, schema, onSubmit }
 }

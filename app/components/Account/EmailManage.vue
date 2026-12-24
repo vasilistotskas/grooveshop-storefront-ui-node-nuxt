@@ -15,7 +15,7 @@ import type { FormSubmitEvent } from '#ui/types'
  */
 const { t } = useStoreI18n('components/Account/EmailManage')
 
-const { rows, busy, schema, add: addEmail, resend, enterCode, makePrimary, remove } = await useEmailAddresses({
+const { rows, canMakePrimary, busy, schema, add: addEmail, resend, enterCode, makePrimary, remove } = await useEmailAddresses({
   messages: () => ({
     added: t('added'),
     resent: t('resent'),
@@ -194,6 +194,12 @@ async function add(event: FormSubmitEvent<z.output<typeof schema>>) {
             </span>
           </li>
         </ul>
+        <p
+          v-if="canMakePrimary"
+          class="pt-3 text-sm text-muted"
+        >
+          {{ t('primary_signs_out') }}
+        </p>
       </div>
       <template #fallback>
         <USkeleton class="h-12 w-full rounded-[0.75rem]" />
@@ -227,6 +233,7 @@ el:
   added: Στείλαμε email επαλήθευσης στη νέα διεύθυνση
   resent: Στείλαμε ξανά το email επαλήθευσης
   made_primary: Το κύριο email άλλαξε
+  primary_signs_out: Όταν ορίζεις άλλη διεύθυνση ως κύρια, αποσυνδέονται οι άλλες συσκευές σου.
   removed: Η διεύθυνση αφαιρέθηκε
 en:
   title: Email addresses
@@ -252,5 +259,6 @@ en:
   added: We sent a verification email to the new address
   resent: We sent the verification email again
   made_primary: Your primary email changed
+  primary_signs_out: Making another address primary signs out your other devices.
   removed: Address removed
 </i18n>
