@@ -123,6 +123,7 @@ export const STREET_LINES: ReadonlyArray<readonly [line: string, street: string,
   ['Περικλέους 15 Χολαργός', 'Περικλέους', '15', 'Χολαργός'],
   ['Δημοκρατίας 7 Νέα Ιωνία 2ος', 'Δημοκρατίας', '7', 'Νέα Ιωνία 2ος'],
   ['Ελ. Βενιζέλου 12α 3ος', 'Ελ. Βενιζέλου', '12α', '3ος'],
+  ['Ακαδημίας 7 όροφος 2', 'Ακαδημίας', '7', 'όροφος 2'],
 ]
 
 /** Lines whose house number is missing or cannot be told: asked about, with nothing filled in. */
