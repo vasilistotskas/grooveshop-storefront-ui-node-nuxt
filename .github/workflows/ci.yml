@@ -43,8 +43,9 @@ jobs:
     name: Already tested in its PR
     # A push to main whose tree is exactly the one a green pull_request run
     # tested (GitHub's test merge of the PR into main) skips quality, tests,
-    # e2e, build and schema freshness, and goes straight to release. The rule and its proof: .github/scripts/tested_in_pr.sh. Any
-    # other push, a PR or a dispatch runs everything. The Trivy scan always
+    # e2e, build and schema freshness, and goes straight to release. The rule
+    # and its proof: .github/scripts/tested_in_pr.sh. Any other push, a PR or
+    # a dispatch runs everything. The Trivy scan always
     # runs: its database moves daily, not with the code. Build also runs
     # when main has no fonts cache for this tree (the step below).
     runs-on: ubuntu-latest
