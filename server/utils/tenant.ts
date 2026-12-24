@@ -13,6 +13,10 @@ import { useRuntimeConfig } from 'nuxt/server'
 // Nitro HMR / test isolation). See H17 in MULTI_TENANT_AUDIT.md.
 const TENANT_CACHE_TTL = 5 * 60 * 1000
 const TENANT_CACHE_MAX_ENTRIES = 1000
+// How long a copy past its TTL goes on standing in once Django failed to
+// answer for it, before Django is asked again. Without it every page of a store
+// answered 503 five minutes into an outage, the ones Nitro's cache holds included.
+const TENANT_STANDIN_MS = 30 * 1000
 const tenantCache = new Map<string, { config: TenantConfig, expiry: number }>()
 
 // The resolve payload carries `features`, and a feature flip must not wait
@@ -197,6 +201,11 @@ export async function getTenantConfig(host: string): Promise<TenantResult> {
       domain,
       status: status || 'network-error',
     })
+    // Not one a purge dropped while Django was asked.
+    if (cached && tenantCache.get(domain) === cached) {
+      tenantCache.set(domain, { config: cached.config, expiry: Date.now() + TENANT_STANDIN_MS })
+      return { type: 'ok', config: cached.config }
+    }
     return { type: 'error_5xx', config: null }
   }
 }

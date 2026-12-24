@@ -96,6 +96,42 @@ describe('getTenantConfig', () => {
     expect(backend.requests).toHaveLength(2)
   })
 
+  it('keeps a store open on its last copy while Django fails, asking again every 30 seconds', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const renamed = { ...WEBSIDE, name: 'renamed' }
+    backend.reply(WEBSIDE)
+    await getTenantConfig('webside.gr')
+    vi.advanceTimersByTime(5 * 60 * 1000)
+    backend.reply(jsonResponse({ detail: 'x' }, 504))
+
+    const down = await getTenantConfig('webside.gr')
+    vi.advanceTimersByTime(30 * 1000 - 1)
+    await getTenantConfig('webside.gr')
+
+    expect(down).toMatchObject({ type: 'ok', config: { name: WEBSIDE.name } })
+    expect(backend.requests).toHaveLength(2)
+
+    backend.reply(renamed)
+    vi.advanceTimersByTime(1)
+    expect((await getTenantConfig('webside.gr')).config?.name).toBe('renamed')
+  })
+
+  it.each([
+    ['a store Django no longer has', 'not_found', () => jsonResponse({ detail: 'Not found.' }, 404)],
+    ['a copy a purge dropped meanwhile', 'error_5xx', () => {
+      clearTenantCache('webside.gr')
+      return jsonResponse({ detail: 'x' }, 504)
+    }],
+  ])('does not keep %s', async (_name, type, reply) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    backend.reply(WEBSIDE)
+    await getTenantConfig('webside.gr')
+    vi.advanceTimersByTime(5 * 60 * 1000)
+    backend.reply(reply)
+
+    expect(await getTenantConfig('webside.gr')).toEqual({ type, config: null })
+  })
+
   it('evicts the oldest entry once 1000 domains are cached', async () => {
     backend.reply(({ query }) => validTenantConfig(query.domain!))
     for (let i = 0; i < 1000; i++) await getTenantConfig(`store-${i}.test`)

@@ -6,7 +6,8 @@ import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import type { Browser } from 'playwright-core'
-import { startFakeDjango } from '../helpers/e2e'
+import { BROWSER_ACCEPT, requestAs, startFakeDjango } from '../helpers/e2e'
+import type { FakeDjangoHandler, HostResponse } from '../helpers/e2e'
 import { browserStoreUpstream, faults, hostOf } from './store'
 import type { Design } from './store'
 
@@ -29,14 +30,19 @@ export interface Storefront {
   browser: Browser
   /** The address of `path` on the store of `design`. */
   url: (design: Design, path: string) => string
+  /** What the server sends for `path`, without a browser to draw it. */
+  request: (design: Design, path: string) => Promise<HostResponse>
   stop: () => Promise<void>
 }
 
-/** `preload` is a module the server loads before it starts, to change what it runs without changing the build. */
-export async function startStorefront({ preload }: { preload?: URL } = {}): Promise<Storefront> {
+/**
+ * `preload` is a module the server loads before it starts, to change what it runs without changing the build.
+ * `upstream` is the Django behind it.
+ */
+export async function startStorefront({ preload, upstream = browserStoreUpstream }: { preload?: URL, upstream?: FakeDjangoHandler } = {}): Promise<Storefront> {
   if (!existsSync(SERVER)) throw new Error(`No production build at ${SERVER}: run \`pnpm build\` first`)
 
-  const django = await startFakeDjango(browserStoreUpstream)
+  const django = await startFakeDjango(upstream)
   const djangoUrl = `http://127.0.0.1:${django.port}`
   const pictures = `http://assets.localhost:${django.port}`
   const port = await freePort()
@@ -96,6 +102,7 @@ export async function startStorefront({ preload }: { preload?: URL } = {}): Prom
   return {
     browser,
     url: (design, path) => `http://${hostOf(design)}:${port}${path}`,
+    request: (design, path) => requestAs(new URL(path, `http://127.0.0.1:${port}`), hostOf(design), BROWSER_ACCEPT),
     stop,
   }
 }

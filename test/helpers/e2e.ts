@@ -37,10 +37,19 @@ export function requestWithHost(
   path: string,
   host: string,
   headers: Record<string, string> = {},
+  init: { method?: string, body?: string } = {},
+): Promise<HostResponse> {
+  return requestAs(new URL(url(path)), host, headers, init)
+}
+
+/** Request `target` as `host`, whichever server it is on. */
+export function requestAs(
+  target: URL,
+  host: string,
+  headers: Record<string, string> = {},
   { method = 'GET', body }: { method?: string, body?: string } = {},
 ): Promise<HostResponse> {
   return new Promise((resolve, reject) => {
-    const target = new URL(url(path))
     const req = httpRequest(target, { method, headers: { Host: host, ...headers } }, (res) => {
       // Decoded once, from the whole body: a chunk boundary can fall inside
       // a multi-byte character (Greek is two bytes), and decoding each

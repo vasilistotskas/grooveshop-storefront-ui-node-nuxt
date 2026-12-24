@@ -22,6 +22,7 @@ export default defineEventHandler(async (event) => {
           Authorization: `Bearer ${accessToken}`,
         },
         responseType: 'arrayBuffer',
+        timeout: FILE_READ_LIMIT_MS,
       },
     )
     if (!response._data?.byteLength) {
