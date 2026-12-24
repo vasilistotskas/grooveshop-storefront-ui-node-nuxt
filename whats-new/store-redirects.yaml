@@ -1,0 +1,12 @@
+kind: new
+area: content
+audience: staff
+feature: null
+requires:
+  - grooveshop-django-api#1306
+el:
+  title: Ανακατεύθυνση από παλιές διευθύνσεις του καταστήματος
+  body: Στο «Περιεχόμενο → Ανακατευθύνσεις» ορίζετε πού θα οδηγεί μια παλιά διεύθυνση. Παλιοί σύνδεσμοι, τυπωμένοι κωδικοί QR και αποτελέσματα αναζήτησης ανοίγουν τη σωστή σελίδα. Ισχύει μόνο όπου το κατάστημα θα έδειχνε «δεν βρέθηκε».
+en:
+  title: Send old addresses of your store to new pages
+  body: Under Content, then Redirects, choose where an old address leads. Old links, printed QR codes and search results open the right page. A redirect answers only where your store would otherwise show "not found".
