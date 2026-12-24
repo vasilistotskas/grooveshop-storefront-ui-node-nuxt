@@ -410,6 +410,23 @@ describe.each(trees(SettingsForm, WebsideSettingsForm))('$tree Account/SettingsF
       expect(toastAdd).toHaveBeenCalledWith({ title: 'Τα στοιχεία αποθηκεύτηκαν επιτυχώς', color: 'success' })
     })
 
+    // An address can name another language than the saved one (`/en/...`).
+    it('leaves the page in its language when something else is saved', async () => {
+      const { setLocale } = useNuxtApp().$i18n
+      await setLocale('en')
+      try {
+        const wrapper = await mountForm()
+
+        await submit(wrapper)
+
+        expect(putBody()?.languageCode).toBe('el')
+        expect(setLanguage).not.toHaveBeenCalled()
+      }
+      finally {
+        await setLocale('el')
+      }
+    })
+
     it('switches the UI to the language just saved', async () => {
       const wrapper = await mountForm()
 

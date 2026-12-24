@@ -23,6 +23,9 @@ mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 mockNuxtImport('useUserSession', () => () => session)
 
+const { surface } = vi.hoisted(() => ({ surface: { value: null as null | 'canvas' } }))
+mockNuxtImport('useBuilderSurface', () => () => surface.value)
+
 function signIn(languageCode?: string) {
   session.loggedIn.value = true
   session.user.value = { id: 7, languageCode }
@@ -42,6 +45,7 @@ describe('useUserLanguage', () => {
   beforeEach(() => {
     session.loggedIn.value = false
     session.user.value = null
+    surface.value = null
     // The real setLocale also navigates to the locale's prefix; the
     // composable's contract ends at asking for the switch.
     setLocale = vi.spyOn(useNuxtApp().$i18n, 'setLocale').mockResolvedValue(undefined)
@@ -99,6 +103,23 @@ describe('useUserLanguage', () => {
     })
   })
 
+  describe('saveLanguage', () => {
+    it('saves on the account without switching the page', async () => {
+      signIn('el')
+
+      await expect(useUserLanguage().saveLanguage('en')).resolves.toBe(true)
+
+      expect(savedLanguages()).toEqual(['en'])
+      expect(setLocale).not.toHaveBeenCalled()
+    })
+
+    it('saves nothing for a visitor', async () => {
+      await expect(useUserLanguage().saveLanguage('en')).resolves.toBe(true)
+
+      expect(api).not.toHaveBeenCalled()
+    })
+  })
+
   describe('savedLanguageFor', () => {
     beforeEach(() => {
       setTenant({ availableLocales: ['el', 'en'] })
@@ -115,6 +136,14 @@ describe('useUserLanguage', () => {
       signIn(saved)
 
       expect(useUserLanguage().savedLanguageFor('/en/account/settings')).toBeNull()
+    })
+
+    // The editor's preview is not the shopper's visit.
+    it('leaves the page editor\'s preview as it is', () => {
+      surface.value = 'canvas'
+      signIn('en')
+
+      expect(useUserLanguage().savedLanguageFor('/account/settings')).toBeNull()
     })
 
     it('leaves the address as it is where the store does not serve the saved language', () => {

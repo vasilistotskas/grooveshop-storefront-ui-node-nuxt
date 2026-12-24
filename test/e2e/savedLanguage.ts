@@ -75,15 +75,16 @@ export function describeSavedLanguage(): void {
     })
 
     it.each([
-      ['the saved language is the address\'s', 9, '/account/settings'],
-      ['the address names another language than the saved one', 9, '/en/account/settings'],
-      ['the address names the saved language', 8, '/en/account/settings'],
-    ] as const)('draws the page where %s', async (_case, id, path) => {
+      ['the saved language is the address\'s', 9, '/account/settings', 'el-GR'],
+      ['the address names another language than the saved one', 9, '/en/account/settings', 'en-US'],
+      ['the address names the saved language', 8, '/en/account/settings', 'en-US'],
+    ] as const)('draws the page where %s', async (_case, id, path, language) => {
       const visit = await signIn(id)
 
       const response = await visit(path)
 
       expect(response.statusCode).toBe(200)
+      expect(/<html[^>]*\slang="([^"]*)"/.exec(response.body)?.[1]).toBe(language)
     })
   })
 }

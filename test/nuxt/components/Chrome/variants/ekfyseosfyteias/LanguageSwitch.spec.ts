@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { describe, it, expect, vi } from 'vitest'
+import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import LanguageSwitch from '~/components/Chrome/variants/ekfyseosfyteias/LanguageSwitch.vue'
 import { setTenant } from '~~/test/helpers/tenant'
 
@@ -7,6 +7,9 @@ import { setTenant } from '~~/test/helpers/tenant'
  * The header's language switch: one round link per other language the
  * store serves, to the same page in it, named in that language.
  */
+const { saveLanguage } = vi.hoisted(() => ({ saveLanguage: vi.fn(() => Promise.resolve(true)) }))
+mockNuxtImport('useUserLanguage', () => () => ({ saveLanguage, syncFromUser: () => Promise.resolve(), savedLanguageFor: () => null }))
+
 const mountSwitch = () => mountSuspended(LanguageSwitch, { route: '/' })
 
 describe('Chrome/variants/ekfyseosfyteias/LanguageSwitch', () => {
@@ -21,6 +24,14 @@ describe('Chrome/variants/ekfyseosfyteias/LanguageSwitch', () => {
     expect(links[0]!.attributes('hreflang')).toBe('en')
     expect(links[0]!.attributes('lang')).toBe('en')
     expect(links[0]!.attributes('aria-label')).toBe('English')
+  })
+
+  it('saves the chosen language, as the other designs\' switches do', async () => {
+    setTenant({ availableLocales: ['el', 'en'] })
+
+    await (await mountSwitch()).get('a').trigger('click')
+
+    expect(saveLanguage).toHaveBeenCalledExactlyOnceWith('en')
   })
 
   it.each([[['el']], [[]]])('renders nothing for a store serving %j', async (locales) => {
