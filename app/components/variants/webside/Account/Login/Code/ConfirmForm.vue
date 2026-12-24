@@ -45,6 +45,7 @@ const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConf
       >
         <div class="flex justify-center pt-2">
           <UPinInput
+            ref="codeInput"
             v-model="code"
             :length="6"
             type="text"

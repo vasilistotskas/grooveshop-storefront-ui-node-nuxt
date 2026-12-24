@@ -58,6 +58,7 @@ const { codeLength, code, codeString, schema, showError, onSubmit } = useTwoFact
         >
           <div class="flex justify-center">
             <UPinInput
+              ref="codeInput"
               v-model="code"
               :length="codeLength"
               type="text"

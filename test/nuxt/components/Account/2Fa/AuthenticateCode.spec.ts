@@ -9,6 +9,7 @@ import { asProxiedError, makeBadResponse, makePendingFlowResponse, makeSessionRe
 import type { AllAuthFlow } from '~~/shared/openapi-allauth/types.gen'
 import { setTenant } from '~~/test/helpers/tenant'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { boxedCode, codeBoxes, typeInBoxes } from '~~/test/helpers/codeBoxes'
 
 /**
  * The second-factor code step of sign-in (TOTP or a recovery code). It
@@ -91,6 +92,77 @@ describe.each(trees(AuthenticateCode, WebsideAuthenticateCode))('$tree Account/2
     expect(wrapper.findComponent({ name: 'UAlert' }).text()).toContain('Ο κωδικός που εισαγάγατε δεν είναι έγκυρος.')
     expect(navigateToMock).not.toHaveBeenCalled()
     expect(wrapper.emitted('twoFaAuthenticate')).toBeUndefined()
+  })
+
+  it('empties the boxes after a refusal and puts the cursor in the first', async () => {
+    twoFaAuthenticate.mockRejectedValue(WRONG_CODE)
+    const wrapper = await mountSuspended(C, { props: { authenticatorType: 'totp' }, route: '/account/2fa/authenticate/totp', attachTo: document.body })
+
+    await typeInBoxes(wrapper, '000000')
+
+    expect(twoFaAuthenticate.mock.calls).toEqual([[{ code: '000000' }]])
+    expect(boxedCode(wrapper)).toBe('')
+    expect(document.activeElement).toBe(codeBoxes(wrapper)[0]!.element)
+    wrapper.unmount()
+  })
+
+  // The default takes it in one field, which a `maxlength` would cut off.
+  it.runIf(tree === 'default')('drops the white space of a pasted recovery code', async () => {
+    const wrapper = await mountCode('recovery_codes')
+    expect(wrapper.get('input[autocomplete="one-time-code"]').attributes('maxlength')).toBeUndefined()
+
+    await enterRecoveryCode(wrapper, ' 1234 5678 ')
+
+    expect(twoFaAuthenticate.mock.calls).toEqual([[{ code: '12345678' }]])
+  })
+
+  it('puts the cursor back where a refused recovery code is typed', async () => {
+    twoFaAuthenticate.mockRejectedValue(WRONG_CODE)
+    const wrapper = await mountSuspended(C, { props: { authenticatorType: 'recovery_codes' }, route: '/account/2fa/authenticate/recovery-codes', attachTo: document.body })
+    const enter = tree === 'default' ? enterRecoveryCode : enterCode
+
+    await enter(wrapper, '12345678')
+
+    expect(boxedCode(wrapper)).toBe('')
+    expect(document.activeElement).toBe(codeBoxes(wrapper)[0]!.element)
+    wrapper.unmount()
+  })
+
+  // Five wrong codes and allauth turns the sixth try away without reading it.
+  it('keeps a code allauth turned away unread, to send again', async () => {
+    twoFaAuthenticate.mockRejectedValueOnce(asProxiedError(makeBadResponse({ code: 'too_many_login_attempts', message: 'Too many failed login attempts.' })))
+    const wrapper = await mountCode()
+
+    await typeInBoxes(wrapper, '123456')
+
+    expect(boxedCode(wrapper)).toBe('123456')
+    expect(wrapper.findComponent({ name: 'UAlert' }).exists()).toBe(false)
+
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(twoFaAuthenticate.mock.calls).toEqual([[{ code: '123456' }], [{ code: '123456' }]])
+  })
+
+  // Typed a moment early, the authenticator's code is right seconds later.
+  it('sends an authenticator code again when it is typed again', async () => {
+    twoFaAuthenticate.mockRejectedValueOnce(WRONG_CODE)
+    const wrapper = await mountCode()
+
+    await typeInBoxes(wrapper, '123456')
+    await typeInBoxes(wrapper, '123456')
+
+    expect(twoFaAuthenticate.mock.calls).toEqual([[{ code: '123456' }], [{ code: '123456' }]])
+  })
+
+  it('does not call the code wrong when the request itself failed', async () => {
+    twoFaAuthenticate.mockRejectedValue(Object.assign(new Error('Too Many Requests'), { status: 429 }))
+    const wrapper = await mountCode()
+
+    await enterCode(wrapper, '123456')
+
+    expect(wrapper.findComponent({ name: 'UAlert' }).exists()).toBe(false)
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'warning' }))
   })
 
   it('moves on to the next pending step allauth asks for', async () => {

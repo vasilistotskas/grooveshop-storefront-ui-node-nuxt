@@ -12,17 +12,22 @@ const toast = useToast()
 const code = ref<number[]>([])
 useKeepTypedBeforeHydration(reactive({ code }))
 
-const { submit } = useCodeReauthentication(() => ({
-  title: t('success.title'),
-  description: t('success.description'),
-  color: 'success',
-  icon: 'i-heroicons-check-circle',
-}))
+const { submit } = useCodeEntry({
+  value: () => code.value.join(''),
+  clear: () => { code.value = [] },
+  length: 6,
+  send: useCodeReauthentication(() => ({
+    title: t('success.title'),
+    description: t('success.description'),
+    color: 'success',
+    icon: 'i-heroicons-check-circle',
+  })),
+  sendWhenFilled: true,
+  mailed: false,
+})
 
 async function onSubmit() {
-  const codeValue = code.value.join('')
-
-  if (codeValue.length !== 6) {
+  if (code.value.join('').length !== 6) {
     toast.add({
       title: t('error.invalid_code'),
       color: 'error',
@@ -31,7 +36,7 @@ async function onSubmit() {
     return
   }
 
-  if (!await submit(codeValue)) code.value = []
+  await submit()
 }
 </script>
 
@@ -77,12 +82,12 @@ async function onSubmit() {
             >
               <div class="flex justify-center">
                 <UPinInput
+                  ref="codeInput"
                   v-model="code"
                   :length="6"
                   type="number"
                   size="xl"
                   otp
-                  @complete="onSubmit"
                 />
               </div>
             </UFormField>

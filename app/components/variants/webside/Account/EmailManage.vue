@@ -108,9 +108,12 @@ const actionItems = (row: { email: string, verified: boolean, primary: boolean }
          ordinary update. These pages are authenticated and never
          cached or indexed, so there is no SSR content to lose. -->
     <ClientOnly>
-      <UTable
+      <WebsideAccountAreaTable
         :columns="columns"
         :data="data"
+        main="email"
+        :under="['verified', 'primary']"
+        stack-below="lg"
       >
         <template #actions-cell="{ row }">
           <!-- `UDropdownMenu`, not `UDropdownMenu`. Reka's
@@ -126,39 +129,48 @@ const actionItems = (row: { email: string, verified: boolean, primary: boolean }
             :items="actionItems(row.original)"
           >
             <UButton
+              :aria-label="t('email.actions', { email: row.original.email })"
               color="neutral"
               icon="i-heroicons-ellipsis-horizontal-20-solid"
               variant="ghost"
             />
           </UDropdownMenu>
         </template>
-        <template #verified-cell="{ row }">
-          <UIcon
-            :class="row.original.verified ? `
-              text-green-500
-              dark:text-green-400
-            ` : `
-              text-red-500
-              dark:text-red-400
-            `"
-            :name="row.original.verified ? 'i-heroicons-check-20-solid' : 'i-heroicons-x-mark'"
-            class="size-6"
-          />
+        <!-- Under the address there is no column header: the state is named. -->
+        <template #verified-cell="{ row, stacked }">
+          <span class="inline-flex items-center gap-1">
+            <UIcon
+              :class="[stacked ? 'size-4' : 'size-6', row.original.verified ? `
+                text-green-500
+                dark:text-green-400
+              ` : `
+                text-red-500
+                dark:text-red-400
+              `]"
+              :name="row.original.verified ? 'i-heroicons-check-20-solid' : 'i-heroicons-x-mark'"
+            />
+            <template v-if="stacked">{{ row.original.verified ? t('verified') : t('unverified') }}</template>
+          </span>
         </template>
-        <template #primary-cell="{ row }">
-          <UIcon
-            :class="row.original.primary ? `
-              text-green-500
-              dark:text-green-400
-            ` : `
-              text-red-500
-              dark:text-red-400
-            `"
-            :name="row.original.primary ? 'i-heroicons-check-20-solid' : 'i-heroicons-x-mark'"
-            class="size-6"
-          />
+        <template #primary-cell="{ row, stacked }">
+          <span
+            v-if="!stacked || row.original.primary"
+            class="inline-flex items-center gap-1"
+          >
+            <UIcon
+              :class="[stacked ? 'size-4' : 'size-6', row.original.primary ? `
+                text-green-500
+                dark:text-green-400
+              ` : `
+                text-red-500
+                dark:text-red-400
+              `]"
+              :name="row.original.primary ? 'i-heroicons-check-20-solid' : 'i-heroicons-x-mark'"
+            />
+            <template v-if="stacked">{{ t('primary') }}</template>
+          </span>
         </template>
-      </UTable>
+      </WebsideAccountAreaTable>
       <p
         v-if="canMakePrimary"
         class="text-sm text-muted"

@@ -30,6 +30,7 @@ const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConf
       :ui="{ label: 'sr-only' }"
     >
       <UPinInput
+        ref="codeInput"
         v-model="code"
         :length="6"
         type="text"

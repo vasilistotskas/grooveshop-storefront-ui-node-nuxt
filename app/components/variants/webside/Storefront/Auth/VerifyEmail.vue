@@ -135,6 +135,7 @@ const items = computed(() => [
             >
               <div class="flex justify-center">
                 <UPinInput
+                  ref="codeInput"
                   v-model="code"
                   :length="6"
                   type="text"

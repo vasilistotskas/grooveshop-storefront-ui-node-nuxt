@@ -46,15 +46,16 @@ const { isRecovery, codeLength, code, recoveryCode, codeString, schema, showErro
       >
         <UInput
           v-if="isRecovery"
+          ref="codeInput"
           v-model="recoveryCode"
           icon="i-lucide-life-buoy"
           autocomplete="one-time-code"
           inputmode="numeric"
-          :maxlength="codeLength"
           class="w-full"
         />
         <UPinInput
           v-else
+          ref="codeInput"
           v-model="code"
           :length="codeLength"
           type="text"

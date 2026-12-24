@@ -5,21 +5,23 @@ useHead({ title: () => t('title') })
 
 await useAuthEventGuard(AuthChangeEvent.REAUTHENTICATION_REQUIRED)
 
-const { maskedAddress, submitting, hasError, confirm, resend } = useEmailCodeReauthentication()
+const { maskedAddress, confirm, resend } = useEmailCodeReauthentication()
 
 const code = ref<string[]>([])
 useKeepTypedBeforeHydration(reactive({ code }))
 
-async function onSubmit() {
-  const codeValue = code.value.join('')
-  if (codeValue.length !== 6) return
-  const confirmed = await confirm(
-    codeValue,
+const { submitting, hasError, submit: onSubmit } = useCodeEntry({
+  value: () => code.value.join(''),
+  clear: () => { code.value = [] },
+  length: 6,
+  send: value => confirm(
+    value,
     () => ({ title: t('success'), color: 'success', icon: 'i-lucide-circle-check' }),
     () => ({ title: t('start_over'), color: 'warning' }),
-  )
-  if (!confirmed) code.value = []
-}
+  ),
+  sendWhenFilled: true,
+  mailed: true,
+})
 </script>
 
 <template>
@@ -35,6 +37,7 @@ async function onSubmit() {
         @submit.prevent="onSubmit"
       >
         <UPinInput
+          ref="codeInput"
           v-model="code"
           name="code"
           :length="6"
@@ -42,7 +45,6 @@ async function onSubmit() {
           otp
           size="xl"
           :aria-label="t('code')"
-          @complete="onSubmit"
         />
         <UAlert
           v-if="hasError"

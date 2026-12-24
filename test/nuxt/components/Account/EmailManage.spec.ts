@@ -180,6 +180,26 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
     expectCodePage(NEW.email)
   })
 
+  // Where the table's box is narrow, its two state columns are hidden (the
+  // classes are the contract: happy-dom lays out nothing) and each state is
+  // said under the address, so the row's menu stays on screen.
+  it.runIf(tree === 'webside')('says each address\'s state under it for where the state columns are hidden', async () => {
+    const { t } = useNuxtApp().$i18n
+    const wrapper = await mountEmails()
+
+    const underAddress = (email: string) => wrapper.findAll('tbody tr')
+      .find(row => row.text().includes(email))!
+      .get('[data-slot="under"]')
+      .findAll(':scope > span')
+      .map(state => state.text())
+
+    expect(underAddress(PRIMARY.email)).toEqual([t('verified'), t('primary')])
+    expect(underAddress(NEW.email)).toEqual([t('unverified')])
+    expect(wrapper.findAll('thead th').filter(th => th.classes().includes('@max-lg:hidden')).map(th => th.text()))
+      .toEqual([t('verified'), t('primary')])
+    expect(wrapper.get(`tbody button[aria-label="${t('email.actions', { email: NEW.email })}"]`).attributes('aria-haspopup')).toBe('menu')
+  })
+
   it('says making another address primary signs the other devices out', async () => {
     const note = tree === 'default'
       ? messagesOf('app/components/Account/EmailManage.vue').primary_signs_out

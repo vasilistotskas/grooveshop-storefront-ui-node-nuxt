@@ -76,8 +76,9 @@ beforeAll(async () => {
 
   // Let the app's boot finish its deferred work here, not inside a test.
   // `plugins/setup.ts` defers the sessions, authenticators and
-  // notifications loads to `requestIdleCallback`, which happy-dom lacks —
-  // so its fallback `setTimeout(cb, 1)`, registered while the app booted.
+  // notifications loads to `onNuxtReady`, which uses `requestIdleCallback`;
+  // happy-dom lacks it, so Nuxt's fallback `setTimeout(cb, 1)` was registered
+  // while the app booted.
   // A timer of the same delay registered now fires after it; the flush
   // then settles the calls it started. Otherwise a fast runner reached the
   // first tests before it fired, and a spec that resets its mocks per test

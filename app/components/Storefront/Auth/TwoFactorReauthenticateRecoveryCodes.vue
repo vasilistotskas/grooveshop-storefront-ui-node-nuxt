@@ -8,18 +8,21 @@ await useAuthEventGuard(AuthChangeEvent.REAUTHENTICATION_REQUIRED)
 const recoveryCode = ref('')
 useKeepTypedBeforeHydration(reactive({ code: recoveryCode }))
 
-const { submitting, submit } = useCodeReauthentication(() => ({
-  title: t('success'),
-  color: 'success',
-  icon: 'i-lucide-circle-check',
-}))
-
 // Recovery codes are 8 digits (allauth MFA_RECOVERY_CODE_DIGITS default).
-async function onSubmit() {
-  const code = recoveryCode.value.trim()
-  if (code.length < 8) return
-  if (!await submit(code)) recoveryCode.value = ''
-}
+// The field has no `maxlength`: a pasted code's spaces would push digits off it.
+const typed = computed(() => recoveryCode.value.replace(/\s/g, ''))
+const { submitting, submit: onSubmit } = useCodeEntry({
+  value: () => typed.value,
+  clear: () => { recoveryCode.value = '' },
+  length: 8,
+  send: useCodeReauthentication(() => ({
+    title: t('success'),
+    color: 'success',
+    icon: 'i-lucide-circle-check',
+  })),
+  sendWhenFilled: false,
+  mailed: false,
+})
 </script>
 
 <template>
@@ -39,18 +42,18 @@ async function onSubmit() {
           required
         >
           <UInput
+            ref="codeInput"
             v-model="recoveryCode"
             icon="i-lucide-life-buoy"
             autocomplete="one-time-code"
             inputmode="numeric"
-            maxlength="8"
             class="w-full"
           />
         </UFormField>
         <UButton
           :label="t('submit')"
           :loading="submitting"
-          :disabled="recoveryCode.trim().length < 8"
+          :disabled="typed.length !== 8"
           size="lg"
           block
           type="submit"

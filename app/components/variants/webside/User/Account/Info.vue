@@ -122,8 +122,8 @@ const changeUserName = async () => {
         </div>
         <span
           class="
-            w-full cursor-text items-center truncate p-1.5 text-sm font-medium
-            text-neutral-700 opacity-50 select-text
+            w-0 min-w-full cursor-text items-center truncate p-1.5 text-sm
+            font-medium text-neutral-700 opacity-50 select-text
             dark:text-neutral-200
           "
         >

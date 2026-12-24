@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
@@ -8,6 +8,7 @@ import { trees } from '~~/test/helpers/trees'
 import { setTenant } from '~~/test/helpers/tenant'
 import { asProxiedError, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { boxedCode, codeBoxes, typeInBoxes } from '~~/test/helpers/codeBoxes'
 
 /**
  * Entering the emailed one-time code. Mocked at
@@ -57,6 +58,10 @@ const COPY = {
 
 const CONFIRM_PAGE = () => useLocalePath()('account-login-code-confirm')
 const TOTP_PAGE = () => useLocalePath()('account-2fa-authenticate-totp')
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 beforeEach(() => {
   // A store with customer accounts: every page under /account names its gate (`customer-accounts-enabled`).
@@ -199,20 +204,125 @@ describe.each(trees(LoginCodeConfirmForm, WebsideLoginCodeConfirmForm))('$tree A
     push.mockRestore()
   })
 
-  it('sends the corrected code when the one on its way is refused', async () => {
-    let refuse!: (error: unknown) => void
+  /** The first code stays on its way until the returned function refuses it. */
+  function holdTheFirstCode() {
+    let refuse!: () => void
     confirmLoginCode.mockReturnValueOnce(new Promise((_, reject) => {
-      refuse = reject
+      refuse = () => reject(INCORRECT_CODE)
     }))
+    return async () => {
+      refuse()
+      await flushPromises()
+    }
+  }
+
+  it('sends the corrected code once the typing rests, when the one on its way is refused', async () => {
+    const refuse = holdTheFirstCode()
     const wrapper = await mountForm()
     await typeCode(wrapper, '000000')
     await typeCode(wrapper, '000001')
-    expect(confirmLoginCode).toHaveBeenCalledTimes(1)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
-    refuse(INCORRECT_CODE)
-    await flushPromises()
+    await refuse()
+    expect(boxedCode(wrapper)).toBe('000001')
+    await vi.advanceTimersByTimeAsync(1000)
 
     expect(confirmLoginCode.mock.calls).toEqual([[{ code: '000000' }], [{ code: '000001' }]])
+  })
+
+  it('sends nothing once the page is left, when the code on its way is then refused', async () => {
+    const refuse = holdTheFirstCode()
+    const wrapper = await mountForm()
+    await typeCode(wrapper, '000000')
+    await typeCode(wrapper, '000001')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+    wrapper.unmount()
+    await refuse()
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '000000' }]])
+  })
+
+  // Every key over a full box is a whole six-digit code.
+  it('sends nothing half-typed while the shopper types over a code that is refused', async () => {
+    const refuse = holdTheFirstCode()
+    const wrapper = await mountForm()
+    await typeInBoxes(wrapper, '000000')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+    await typeInBoxes(wrapper, '482')
+    await refuse()
+    for (const [index, digit] of [...'913'].entries()) {
+      await vi.advanceTimersByTimeAsync(400)
+      await typeInBoxes(wrapper, digit, 3 + index)
+    }
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '000000' }], [{ code: '482913' }]])
+  })
+
+  // Typing over a box left full made a new six-digit code with every key,
+  // and allauth counts each try: three end the code.
+  it('empties the boxes after a refusal, with the cursor in the first, and sends the next code once', async () => {
+    confirmLoginCode.mockRejectedValueOnce(INCORRECT_CODE)
+    const wrapper = await mountSuspended(C, { route: CONFIRM_PAGE(), attachTo: document.body })
+    await typeInBoxes(wrapper, '000000')
+
+    expect(boxedCode(wrapper)).toBe('')
+    expect(document.activeElement).toBe(codeBoxes(wrapper)[0]!.element)
+
+    await typeInBoxes(wrapper, '482913')
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '000000' }], [{ code: '482913' }]])
+    wrapper.unmount()
+  })
+
+  it('never sends a refused code again, and says it is wrong', async () => {
+    confirmLoginCode.mockRejectedValue(INCORRECT_CODE)
+    const wrapper = await mountForm()
+    await typeInBoxes(wrapper, '000000')
+    await wrapper.findComponent({ name: 'UAlert' }).find('button').trigger('click')
+    toastAdd.mockClear()
+
+    await typeInBoxes(wrapper, '000000')
+
+    expect(confirmLoginCode).toHaveBeenCalledTimes(1)
+    expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: useNuxtApp().$i18n.t('validation.api.incorrect_code'), color: 'error' })
+    expect(wrapper.text()).toContain(COPY.errorTitle)
+    expect(boxedCode(wrapper)).toBe('')
+  })
+
+  it('keeps the code when the request itself failed, for the button to send again', async () => {
+    confirmLoginCode.mockRejectedValueOnce(Object.assign(new Error('Too Many Requests'), { status: 429 }))
+    const wrapper = await mountForm()
+    await typeInBoxes(wrapper, '482913')
+
+    expect(boxedCode(wrapper)).toBe('482913')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '482913' }], [{ code: '482913' }]])
+  })
+
+  it('takes a pasted code in one go, spaces and all', async () => {
+    const wrapper = await mountForm()
+
+    await codeBoxes(wrapper)[0]!.trigger('paste', { clipboardData: { getData: () => '482 913' } })
+    await flushPromises()
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '482913' }]])
+  })
+
+  // Chrome's autofill sets the one field's value and dispatches a plain
+  // `Event`, with no `data`.
+  it('takes an autofilled code in one go', async () => {
+    const wrapper = await mountForm()
+
+    await codeBoxes(wrapper)[0]!.setValue('482913')
+    await flushPromises()
+
+    expect(confirmLoginCode.mock.calls).toEqual([[{ code: '482913' }]])
   })
 
   it('takes down the ended message when the next try is answered differently', async () => {

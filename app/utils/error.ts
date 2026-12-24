@@ -64,12 +64,14 @@ export function isConflictClientError(error: unknown): boolean {
 }
 
 /**
- * allauth read what was sent and refused it (a wrong or expired code): its
- * 400, or the 401 that asks for the same step again.
+ * allauth read the code and found it wrong or expired: its `incorrect_code`.
+ * Its other 400s (`too_many_login_attempts`, `rate_limited`) turn the try
+ * away without reading the code.
  */
-export function isRefusedStepClientError(error: unknown): boolean {
+export function isWrongCodeClientError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'data' in error
-    && (isBadResponseError(error.data) || isNotAuthenticatedResponseError(error.data))
+    && isBadResponseError(error.data)
+    && !!error.data.data.errors?.some(({ code }) => code === 'incorrect_code')
 }
 
 export const handleAllAuthClientError = (error: unknown): void => {

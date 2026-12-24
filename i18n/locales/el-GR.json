@@ -242,6 +242,7 @@
     "verification_requested": "Σου έχει σταλεί email επαλήθευσης",
     "enter_code": "Εισαγωγή κωδικού",
     "resend_refused": "Δεν μπορούμε να στείλουμε άλλον κωδικό τώρα. Γράψε αυτόν που σου στείλαμε.",
+    "actions": "Ενέργειες για το {email}",
     "marked_as_primary": "Το email ορίστηκε ως κύριο",
     "verification": {
       "requested": "Σου έχει σταλεί email επαλήθευσης",
@@ -251,6 +252,7 @@
   },
   "primary": "Κύριο",
   "verified": "Επαληθευμένο",
+  "unverified": "Μη επαληθευμένο",
   "unknown": {
     "error": "Άγνωστο σφάλμα"
   },

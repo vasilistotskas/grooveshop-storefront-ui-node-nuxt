@@ -6,21 +6,15 @@ const localePath = useLocalePath()
 
 const { status, isSupported, totpSecret, totpSvg, code, loading, isCodeComplete, copySecret: onSecretClick, activate } = await useTotpActivation({
   messages: {
-    codeLength: () => t('error.code_length'),
-    codeNumeric: () => t('error.code_numeric'),
-    invalidTitle: () => t('error.validation'),
     copied: () => t('copied'),
     activated: () => ({ title: t('success.title'), description: t('success.totp_activated'), color: 'success' }),
   },
+  onActivated: () => emit('activateTotp'),
 })
 
 // Four characters a group reads and compares against the app far more
 // easily than sixteen in a row; the copy button still copies the raw key.
 const groupedSecret = computed(() => totpSecret.value.replace(/(.{4})(?=.)/g, '$1 '))
-
-async function onSubmit() {
-  if (await activate()) emit('activateTotp')
-}
 </script>
 
 <template>
@@ -110,13 +104,13 @@ async function onSubmit() {
         </h2>
 
         <UPinInput
+          ref="codeInput"
           v-model="code"
           :length="6"
           type="number"
           otp
           size="xl"
           class="w-fit"
-          @complete="onSubmit"
         />
       </li>
     </ol>
@@ -128,7 +122,7 @@ async function onSubmit() {
         :loading="loading"
         :disabled="!isCodeComplete"
         :label="t('activate')"
-        @click="onSubmit"
+        @click="activate"
       />
       <UButton
         size="lg"
@@ -162,9 +156,6 @@ el:
   success:
     totp_activated: Ο έλεγχος ταυτότητας δύο παραγόντων ενεργοποιήθηκε επιτυχώς
   error:
-    validation: Σφάλμα επαλήθευσης
-    code_length: Ο κωδικός πρέπει να έχει ακριβώς 6 ψηφία
-    code_numeric: Ο κωδικός πρέπει να περιέχει μόνο αριθμούς
     failed_to_load: Αποτυχία φόρτωσης δεδομένων
     failed_to_load_description: Δεν ήταν δυνατή η φόρτωση των δεδομένων TOTP. Παρακαλώ δοκίμασε ξανά.
 en:
@@ -178,9 +169,6 @@ en:
   success:
     totp_activated: Two-factor authentication is on
   error:
-    validation: Verification failed
-    code_length: The code must be exactly 6 digits
-    code_numeric: The code may contain only numbers
     failed_to_load: Could not load
     failed_to_load_description: We could not load the TOTP data. Please try again.
 </i18n>

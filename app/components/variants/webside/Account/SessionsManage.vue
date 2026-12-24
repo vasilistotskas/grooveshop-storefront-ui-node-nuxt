@@ -103,9 +103,12 @@ const getActionItems = (session: AllAuthSession): DropdownMenuItem[][] => {
          ordinary update. These pages are authenticated and never
          cached or indexed, so there is no SSR content to lose. -->
     <ClientOnly>
-      <UTable
+      <WebsideAccountAreaTable
         :data="data"
         :columns="columns"
+        main="device"
+        :under="['is_current', 'ip', 'created_at']"
+        stack-below="2xl"
         :loading="loading"
         :ui="{
           root: 'max-w-2xl',
@@ -119,8 +122,9 @@ const getActionItems = (session: AllAuthSession): DropdownMenuItem[][] => {
             variant="naked"
           />
         </template>
-        <template #is_current-cell="{ row }">
+        <template #is_current-cell="{ row, stacked }">
           <UTooltip
+            v-if="!stacked || row.original.is_current"
             :text="row.original.is_current ? t('sessions.current') : t('sessions.other')"
           >
             <UBadge
@@ -164,7 +168,7 @@ const getActionItems = (session: AllAuthSession): DropdownMenuItem[][] => {
             color="neutral"
             variant="subtle"
             size="sm"
-            class="font-mono"
+            class="font-mono break-all whitespace-normal"
           >
             {{ row.original.ip }}
           </UBadge>
@@ -198,6 +202,7 @@ const getActionItems = (session: AllAuthSession): DropdownMenuItem[][] => {
               :items="getActionItems(row.original)"
             >
               <UButton
+                :aria-label="t('sessions.menu', { browser: browserName(row.original.user_agent), system: systemName(row.original.user_agent) })"
                 color="neutral"
                 icon="i-heroicons-ellipsis-horizontal-20-solid"
                 variant="ghost"
@@ -207,7 +212,7 @@ const getActionItems = (session: AllAuthSession): DropdownMenuItem[][] => {
             </UDropdownMenu>
           </UTooltip>
         </template>
-      </UTable>
+      </WebsideAccountAreaTable>
     </ClientOnly>
 
     <div
@@ -263,6 +268,7 @@ el:
     current: Αυτή είναι η τρέχουσα συνεδρία σου
     other: Άλλη συσκευή
     cannot_logout_current: Δεν μπορείς να αποσυνδεθείς από την τρέχουσα συνεδρία
+    menu: 'Ενέργειες για τη συνεδρία {browser} σε {system}'
     total: 'Συνεδρίες: {count} · Σε άλλες συσκευές: {other}'
     empty:
       title: Δεν υπάρχουν ενεργές συνεδρίες
@@ -288,6 +294,7 @@ en:
     current: This is the session you are using now
     other: Another device
     cannot_logout_current: You cannot sign out of the session you are using
+    menu: 'Actions for the {browser} on {system} session'
     total: 'Sessions: {count} · On other devices: {other}'
     empty:
       title: No active sessions

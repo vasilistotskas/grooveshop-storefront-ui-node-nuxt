@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
@@ -8,6 +8,7 @@ import { asProxiedError } from '~~/test/fixtures/allauth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { boxedCode, codeBoxes, typeInBoxes } from '~~/test/helpers/codeBoxes'
 import { ADDED_EMAIL_STATE } from '~/composables/useAddedEmail'
 import { AUTH_ADDRESS_STATE } from '~/composables/useAuthAddress'
 
@@ -74,6 +75,10 @@ const ENDED = {
   el: { title: 'Αυτή η διαδικασία σύνδεσης έληξε', action: 'Ξεκίνα ξανά' },
   en: { title: 'This sign-in has ended', action: 'Start again' },
 }
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 beforeEach(() => {
   session.loggedIn.value = false
@@ -169,6 +174,23 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     expect(push).not.toHaveBeenCalled()
   })
 
+  // Staging, 2026-12-24: one wrong code, typed over in the full boxes, sent a
+  // code with every key and spent all three of allauth's tries.
+  it('empties the boxes after a refusal, with the cursor in the first, and sends the next code once', async () => {
+    vi.spyOn(useRouter(), 'push').mockResolvedValue(undefined)
+    emailVerify.mockRejectedValueOnce(asProxiedError({ status: 400 as const, errors: [{ code: 'incorrect_code', message: 'Incorrect code.', param: 'key' }] }))
+    const wrapper = await mountSuspended(C, { route: '/account/verify-email', attachTo: document.body })
+    await typeInBoxes(wrapper, '000000')
+
+    expect(boxedCode(wrapper)).toBe('')
+    expect(document.activeElement).toBe(codeBoxes(wrapper)[0]!.element)
+
+    await typeInBoxes(wrapper, '482913')
+
+    expect(emailVerify.mock.calls).toEqual([[{ key: '000000' }], [{ key: '482913' }]])
+    wrapper.unmount()
+  })
+
   it.each(['el', 'en'] as const)('says the sign-in has ended and links to start again (%s)', async (language) => {
     const { setLocale } = useNuxtApp().$i18n
     await setLocale(language)
@@ -226,8 +248,10 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     await typeCode(wrapper, '000001')
     expect(emailVerify).toHaveBeenCalledTimes(1)
 
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     refuse(asProxiedError({ status: 400 as const, errors: [{ code: 'incorrect_code', message: 'Incorrect code.', param: 'key' }] }))
     await flushPromises()
+    await vi.advanceTimersByTimeAsync(1000)
 
     expect(emailVerify.mock.calls).toEqual([[{ key: '000000' }], [{ key: '000001' }]])
   })
