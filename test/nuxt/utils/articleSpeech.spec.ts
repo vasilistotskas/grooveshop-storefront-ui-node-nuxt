@@ -38,6 +38,18 @@ describe('articleSentences', () => {
     expect(articleSentences([body], 'en')).toEqual(['Kept.'])
   })
 
+  it('reads an FAQ\'s question before its answer', () => {
+    const body = drawn('<details class="mce-accordion"><summary>Ερώτηση;</summary><p>Όχι, ποτέ.</p></details>')
+
+    expect(articleSentences([body], 'el')).toEqual(['Ερώτηση;', 'Όχι, ποτέ.'])
+  })
+
+  it('reads text that sits directly in a quote or a definition list', () => {
+    const body = drawn('<blockquote>Quoted.</blockquote><dl><dt>Term</dt><dd>Meaning.</dd></dl>')
+
+    expect(articleSentences([body], 'en')).toEqual(['Quoted.', 'Term', 'Meaning.'])
+  })
+
   it('reads the parts in the order given, a part that is itself a heading included', () => {
     const title = document.createElement('h1')
     title.textContent = 'The title'

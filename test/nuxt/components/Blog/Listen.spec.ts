@@ -16,6 +16,7 @@ class Utterance {
 }
 
 const GREEK = { lang: 'el-GR', localService: true, name: 'Melina' } as SpeechSynthesisVoice
+const ENGLISH = { lang: 'en-US', localService: true, name: 'Samantha' } as SpeechSynthesisVoice
 
 /** A device's speech: what was queued, and its voices, which may arrive late. */
 class Synthesis extends EventTarget {
@@ -55,22 +56,63 @@ const press = async (wrapper: Wrapper, key: 'listen' | 'pause' | 'resume' | 'sto
 const said = () => synthesis.spoken.map(utterance => utterance.text)
 
 describe('Blog/Listen', () => {
-  it('draws no button on a device without a voice of the article\'s language', async () => {
+  it('draws no row on a device that lists no voice of the article\'s language', async () => {
     const wrapper = await mountListen('en')
 
-    expect(buttons(wrapper)).toEqual([])
+    expect(wrapper.find('div').exists()).toBe(false)
   })
 
-  it('draws the button once the device lists a voice', async () => {
+  it('draws no row on a device without speech', async () => {
+    vi.stubGlobal('speechSynthesis', undefined)
+
+    const wrapper = await mountListen()
+
+    expect(wrapper.find('div').exists()).toBe(false)
+  })
+
+  it('keeps an unnamed row until the device lists a voice, then draws the button', async () => {
     synthesis.voices = []
     const wrapper = await mountListen()
     expect(buttons(wrapper)).toEqual([])
+    expect(wrapper.find('div').exists()).toBe(true)
+    expect(wrapper.find('[role="group"]').exists()).toBe(false)
 
     synthesis.voices = [GREEK]
     synthesis.dispatchEvent(new Event('voiceschanged'))
     await flushPromises()
 
     expect(buttons(wrapper)).toEqual([texts.t('listen')])
+    expect(wrapper.get('[role="group"]').attributes('aria-label')).toBe(texts.t('group'))
+  })
+
+  it('stops when the article turns out to be in another language', async () => {
+    synthesis.voices = [GREEK, ENGLISH]
+    const wrapper = await mountListen()
+    await press(wrapper, 'listen')
+    synthesis.cancel.mockClear()
+
+    await wrapper.setProps({ language: 'en' })
+
+    expect(synthesis.cancel).toHaveBeenCalledOnce()
+    expect(buttons(wrapper)).toEqual([texts.t('listen')])
+  })
+
+  it.each([
+    ['the reading ends', () => {
+      for (let said = 0; said < 3; said++) synthesis.spoken.at(-1)!.onend!()
+    }],
+    ['the device fails', () => { synthesis.spoken.at(-1)!.onerror!() }],
+  ])('keeps the focus in the row when %s while it is on the stop button', async (_case, finish) => {
+    const wrapper = await mountListen()
+    document.body.appendChild(wrapper.element)
+    await press(wrapper, 'listen')
+    wrapper.findAll('button')[1]!.element.focus()
+
+    finish()
+    await flushPromises()
+
+    expect(document.activeElement).toBe(wrapper.get('button').element)
+    wrapper.element.remove()
   })
 
   it('says nothing before it is asked', async () => {
@@ -118,11 +160,13 @@ describe('Blog/Listen', () => {
     synthesis.spoken[0]!.onend!()
     synthesis.cancel.mockClear()
 
+    // A browser gives a pressed button the focus.
+    wrapper.findAll('button')[1]!.element.focus()
     await press(wrapper, 'stop')
     await flushPromises()
 
     expect(synthesis.cancel).toHaveBeenCalledOnce()
-    expect(document.activeElement?.textContent?.trim()).toBe(texts.t('listen'))
+    expect(document.activeElement).toBe(wrapper.get('button').element)
     await press(wrapper, 'listen')
     expect(said().at(-1)).toBe('Τίτλος')
     wrapper.element.remove()

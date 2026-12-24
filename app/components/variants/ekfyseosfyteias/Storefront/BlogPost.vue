@@ -211,10 +211,6 @@ const CARD_FOCUS = `
           border-(--fy-rule) py-[clamp(32px,4vw,48px)]
         "
       >
-        <LazyBlogReadingAids
-          v-if="readingAids"
-          :title="articleTitle"
-        />
         <!-- Static HTML: hydrated never. -->
         <LazyVariantsEkfyseosfyteiasBlogProse
           hydrate-never
@@ -248,6 +244,11 @@ const CARD_FOCUS = `
         <div
           ref="articleEnd"
           aria-hidden="true"
+        />
+        <!-- After the text, so Tab from its last link reaches the button. -->
+        <LazyBlogReadingAids
+          v-if="readingAids"
+          :title="articleTitle"
         />
       </div>
     </div>

@@ -7,7 +7,9 @@
  * when the page is left.
  *
  * `voice` is `undefined` on the server, before the device has listed its
- * voices, and on a device with none for the article's language.
+ * voices, and on a device with none for the article's language; the last is
+ * `unavailable`, known once mounted (no speech at all, or voices listed and
+ * none of the language).
  */
 export function useArticleSpeech(options: {
   /** The elements read, in order. */
@@ -19,9 +21,14 @@ export function useArticleSpeech(options: {
   const voices = shallowRef<SpeechSynthesisVoice[]>([])
   const voice = computed(() => voiceFor(voices.value, options.language()))
   const state = ref<'idle' | 'playing' | 'paused'>('idle')
+  const mounted = useMounted()
+  const unavailable = computed(() => mounted.value && !voice.value && (!synthesis || voices.value.length > 0))
 
   let sentences: string[] = []
   let position = 0
+  // Held while it is spoken: Chrome can drop an utterance nothing refers to,
+  // and with it the end that queues the next sentence.
+  let speaking: SpeechSynthesisUtterance | undefined
   // Cancelled speech still reports that it ended: only the newest run counts.
   let run = 0
 
@@ -32,6 +39,7 @@ export function useArticleSpeech(options: {
       return
     }
     const utterance = new SpeechSynthesisUtterance(sentence)
+    speaking = utterance
     utterance.voice = voice.value
     utterance.lang = voice.value.lang
     utterance.onend = () => {
@@ -42,7 +50,7 @@ export function useArticleSpeech(options: {
     utterance.onerror = () => {
       if (current === run) state.value = 'idle'
     }
-    synthesis.speak(utterance)
+    synthesis.speak(speaking)
   }
 
   function cancel() {
@@ -82,5 +90,5 @@ export function useArticleSpeech(options: {
   onBeforeUnmount(stop)
   watch(options.language, stop)
 
-  return { voice, state: readonly(state), play, pause, stop }
+  return { voice, unavailable, state: readonly(state), play, pause, stop }
 }

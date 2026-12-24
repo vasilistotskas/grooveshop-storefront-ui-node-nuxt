@@ -14,6 +14,7 @@ import { makeBuilderPage, makeBuilderSection } from '~~/test/fixtures/builderPag
 import { ARTICLE_COLUMN_MAX_WIDTH, WEBSIDE_ARTICLE_COLUMN_MAX_WIDTH } from '~~/shared/utils/html'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import listenSource from '~/components/Blog/Listen.vue?raw'
+import aidSource from '~/components/Blog/ReadingAids.vue?raw'
 // The post pages load these lazily: loaded here, a page test waits for the
 // draw, not for the first transform of the module.
 import '~/components/Blog/Listen.vue'
@@ -22,6 +23,7 @@ import postLikeSource from '~/components/Button/Blog/Post/Like.vue?raw'
 import websidePostLikeSource from '~/components/variants/webside/Button/Blog/Post/Like.vue?raw'
 
 const listenTexts = componentTexts(listenSource, 'Listen.vue')
+const aidTexts = componentTexts(aidSource, 'ReadingAids.vue')
 
 const sharing = vi.hoisted(() => ({ supported: false, share: vi.fn() }))
 mockNuxtImport('useShare', () => () => ({ isSupported: sharing.supported, share: sharing.share }))
@@ -529,7 +531,7 @@ describe.each([
     }))
   })
 
-  async function drawnAids(preferences: { blogReadingAids: boolean, blogListen: boolean }) {
+  async function expectDrawnAids(preferences: { blogReadingAids: boolean, blogListen: boolean }) {
     setTenantPreferences(preferences)
     const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await vi.waitFor(() => {
@@ -540,14 +542,14 @@ describe.each([
   }
 
   it('draws neither aid, nor their attributes, for a store that switched neither on', async () => {
-    const wrapper = await drawnAids({ blogReadingAids: false, blogListen: false })
+    const wrapper = await expectDrawnAids({ blogReadingAids: false, blogListen: false })
 
     expect(wrapper.find('[data-reading-body]').exists()).toBe(false)
     expect(wrapper.get('h1').attributes('tabindex')).toBeUndefined()
   })
 
   it('draws the bar inside the article\'s text and lets the title take the focus', async () => {
-    const wrapper = await drawnAids({ blogReadingAids: true, blogListen: false })
+    const wrapper = await expectDrawnAids({ blogReadingAids: true, blogListen: false })
 
     expect(wrapper.find('[data-reading-body] [data-reading-progress]').exists()).toBe(true)
     expect(wrapper.get('[data-reading-body]').text()).toContain('Κείμενο')
@@ -555,9 +557,36 @@ describe.each([
   })
 
   it('offers to read the post to a store that switched listening on', async () => {
-    const wrapper = await drawnAids({ blogReadingAids: false, blogListen: true })
+    const wrapper = await expectDrawnAids({ blogReadingAids: false, blogListen: true })
 
     expect(wrapper.find('[data-reading-body]').exists()).toBe(false)
+  })
+
+  it('puts the button back to the top after the article\'s text, where Tab arrives', async () => {
+    const wrapper = await expectDrawnAids({ blogReadingAids: true, blogListen: false })
+
+    await vi.waitFor(() => {
+      const body = wrapper.get('[data-reading-body]')
+      const text = body.findAll('p').find(paragraph => paragraph.text() === 'Κείμενο')!.element
+      const top = body.findAll('button').find(button => button.text() === aidTexts.t('top'))!.element
+      expect(text.compareDocumentPosition(top)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+  })
+
+  it('offers an untranslated post in the voice of the language it is written in', async () => {
+    const empty = { count: 0, next: null, previous: null, results: [] }
+    api.routes({
+      '/api/blog/posts/7': { ...POST, translations: { en: { title: 'Spring guide', subtitle: '', body: '<p>Text.</p>' } } },
+      '/api/blog/categories/2': POST.category,
+      '/api/*': empty,
+    })
+    vi.stubGlobal('speechSynthesis', Object.assign(new EventTarget(), {
+      getVoices: () => [{ lang: 'en-US', localService: true }],
+      speak: () => {},
+      cancel: () => {},
+    }))
+
+    await expectDrawnAids({ blogReadingAids: false, blogListen: true })
   })
 })
 
@@ -841,17 +870,18 @@ describe.each([
   ['webside', WebsideBlogPost, '.article-lg'],
   ['ekfyseosfyteias', FyteiaBlogPost, '.fy-prose'],
 ] as const)('BlogPost article bands (%s)', (schemaName, Component, prose) => {
-  async function render(withMiddle: boolean) {
+  async function render(withMiddle: boolean, { blogListen = false, middle = 'Middle' } = {}) {
     clearNuxtData()
     clearCursorState()
     setTenant({ schemaName, blogEnabled: true })
     setTenantFeatures({ blog: true })
+    setTenantPreferences({ blogListen })
     const body = '<h2>First</h2><p>Opening</p><h2>Second</h2><p>Closing</p>'
     const band = (content: string) => makeBuilderSection({ componentType: 'rich_text', props: { content } })
     api.routes({
       '/api/blog/posts/7': { ...POST, translations: { el: { ...POST.translations.el, body } } },
       '/api/blog/categories/2': POST.category,
-      '/api/builder/pages/blog-post-middle': { page: makeBuilderPage({ sections: withMiddle ? [band('Middle')] : [] }) },
+      '/api/builder/pages/blog-post-middle': { page: makeBuilderPage({ sections: withMiddle ? [band(middle)] : [] }) },
       '/api/builder/pages/blog-post': { page: makeBuilderPage({ sections: [band('End')] }) },
       '/api/*': { count: 0, next: null, previous: null, results: [] },
     })
@@ -869,6 +899,33 @@ describe.each([
     expect(wrapper.findAll(`${prose} h2`).map(node => node.element.id))
       .toEqual(schemaName === 'default' ? ['section-1', 'section-2'] : ['', ''])
     expect(wrapper.get(`${prose} + [aria-hidden="true"]`).element.previousElementSibling?.textContent).toBe('SecondClosing')
+  })
+
+  it('reads both halves of a split article and not the store\'s section between them', async () => {
+    const spoken: string[] = []
+    vi.stubGlobal('SpeechSynthesisUtterance', class {
+      onend?: () => void
+      constructor(public text: string) {}
+    })
+    vi.stubGlobal('speechSynthesis', Object.assign(new EventTarget(), {
+      getVoices: () => [{ lang: 'el-GR', localService: true }],
+      speak: (utterance: { text: string, onend?: () => void }) => {
+        spoken.push(utterance.text)
+        utterance.onend?.()
+      },
+      cancel: () => {},
+    }))
+    const wrapper = await render(true, { blogListen: true, middle: '<p>Middle.</p>' })
+    const listen = () => wrapper.findAll('button').find(button => button.text() === listenTexts.t('listen'))
+    await vi.waitFor(() => {
+      expect(listen()).toBeDefined()
+      expect(wrapper.text()).toContain('Middle.')
+      expect(wrapper.text()).toContain('Closing')
+    })
+
+    await listen()!.trigger('click')
+
+    expect(spoken).toEqual([POST.translations.el.title, 'First', 'Opening', 'Second', 'Closing'])
   })
 
   it('keeps one body when there are no middle sections', async () => {

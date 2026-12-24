@@ -367,10 +367,6 @@ onReactivated(async () => {
               dark:text-primary-50
             "
           >
-            <LazyBlogReadingAids
-              v-if="readingAids"
-              :title="articleTitle"
-            />
             <!-- `article-lg` is applied HERE, not inside BlogContent:
                  that component also renders CMS info pages
                  (`/info/[slug]`), and the larger long-form size was
@@ -411,6 +407,11 @@ onReactivated(async () => {
             <div
               ref="articleEnd"
               aria-hidden="true"
+            />
+            <!-- After the text, so Tab from its last link reaches the button. -->
+            <LazyBlogReadingAids
+              v-if="readingAids"
+              :title="articleTitle"
             />
           </div>
         </div>

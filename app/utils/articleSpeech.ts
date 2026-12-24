@@ -2,12 +2,12 @@
  * What is read aloud of a drawn article, and with which voice.
  *
  * The text is taken from the page as drawn, so it is what the reader sees:
- * headings, paragraphs and list items, one sentence at a time. Code blocks,
- * tables, embeds, what is hidden from screen readers and whatever is marked
+ * headings, paragraphs, list items, quotes, definitions and the questions of
+ * an FAQ, one sentence at a time. Code blocks, tables, embeds, what is hidden from screen readers and whatever is marked
  * `data-listen-skip` (the store's own sections in the middle of a post) are
  * left out.
  */
-const SPOKEN_BLOCKS = 'h1,h2,h3,h4,h5,h6,p,li'
+const SPOKEN_BLOCKS = 'h1,h2,h3,h4,h5,h6,p,li,summary,blockquote,dt,dd'
 const SILENT = 'pre,table,iframe,.rich-embed,.embed-external,[aria-hidden="true"],[data-listen-skip]'
 
 export function articleSentences(roots: readonly HTMLElement[], language: string): string[] {

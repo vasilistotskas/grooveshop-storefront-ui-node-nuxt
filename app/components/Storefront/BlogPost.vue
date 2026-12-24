@@ -403,10 +403,6 @@ onReactivated(async () => {
           ref="articleBody"
           :data-reading-body="readingAids ? '' : undefined"
         >
-          <LazyBlogReadingAids
-            v-if="readingAids"
-            :title="articleTitle"
-          />
           <!-- Static HTML: hydrated never. -->
           <LazyBlogArticle
             hydrate-never
@@ -440,6 +436,11 @@ onReactivated(async () => {
           <div
             ref="articleEnd"
             aria-hidden="true"
+          />
+          <!-- After the text, so Tab from its last link reaches the button. -->
+          <LazyBlogReadingAids
+            v-if="readingAids"
+            :title="articleTitle"
           />
         </article>
 
