@@ -1,3 +1,26 @@
+# [3.407.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.406.2...v3.407.0) (2026-12-24)
+
+### Bug Fixes
+
+* street number focus, a link search that did not answer, and hidden text ([#823](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/823)) ([6a83022](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/6a830226f819a6d6d40b69a08f5c3ca699dc7378))
+* **video:** ask a portrait poster for a portrait embed box ([#822](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/822)) ([8c808d5](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/8c808d583de57e090b6c002d19ec984a9eb3daa1))
+
+### Features
+
+* **builder:** quote, partners and contact band reach every design ([#826](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/826)) ([eda3978](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/eda3978d5966ea401b83af023bfdb6c0721f14f8))
+
+## [3.406.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.406.1...v3.406.2) (2026-12-24)
+
+### Bug Fixes
+
+* **cache:** keep no page whose own sections could not be read ([#819](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/819)) ([ae8dea9](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ae8dea92cb631b0bfbe8f0125f04fc5e3daaf04d))
+
+## [3.406.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.406.0...v3.406.1) (2026-12-24)
+
+### Bug Fixes
+
+* **cache:** keep an error page's status while a render falls back to defaults ([#821](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/821)) ([45c8778](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/45c8778067a0d2eecc78dcded8c3c2bed8baea6d))
+
 # [3.406.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.405.4...v3.406.0) (2026-12-24)
 
 ### Bug Fixes

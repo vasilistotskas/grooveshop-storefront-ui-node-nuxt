@@ -332,6 +332,7 @@ describe('GET /api/builder/pages/[pageKey]', () => {
 
       expect(status).toBe(200)
       expect(body.page.sections[0].props.products).toEqual({ status: 'failed', items: [], total: 0, descriptor: newest })
+      expect(body.page.readFailed).toBe(true)
       expect(log.warn).toHaveBeenCalledWith(expect.objectContaining({ tag: 'builder-data', source: 'product' }))
     })
 

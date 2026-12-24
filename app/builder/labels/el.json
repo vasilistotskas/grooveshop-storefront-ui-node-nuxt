@@ -548,7 +548,9 @@
     },
     "surface": {
       "default": "Βασικό",
-      "muted": "Απαλό"
+      "muted": "Απαλό",
+      "ink": "Σκούρο",
+      "primary": "Κύριο χρώμα"
     },
     "colorScheme": {
       "light": "Ανοιχτό",

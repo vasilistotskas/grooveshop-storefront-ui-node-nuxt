@@ -47,6 +47,9 @@
   --ui-primary: #ffffff;
   --ui-secondary: #ffff00;
   --ui-on-secondary: #000000;
+  /* The primary tint of a band (`bandGroundClass`): the scale's shade is a
+     grey white text does not read on. */
+  --ds-band-tint: #000000;
 
   --fy-ground: #000000;
   --fy-raised: #000000;

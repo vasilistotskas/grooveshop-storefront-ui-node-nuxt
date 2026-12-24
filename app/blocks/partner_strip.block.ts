@@ -3,13 +3,13 @@ import * as z from 'zod'
 /** The partners and brands a store works with, in a row. */
 export default defineBlock({
   type: 'partner_strip',
-  purpose: 'The partners and brands a store works with, as names in a row on a dark band with a small label, in the ekfyseosfyteias design only. Use it under a hero or before the footer to show who the store works with.',
+  purpose: 'The partners and brands a store works with, as names in a row with a small label, on a dark band unless another surface is chosen. Use it under a hero or before the footer to show who the store works with.',
   version: 1,
   kinds: ['section'],
-  designs: ['ekfyseosfyteias'],
   schema: z.object({
     title: builderField.text(200).optional(),
     label: builderField.text(80).optional(),
+    surface: builderField.inkBandSurface().optional(),
   }),
   translatable: ['/title', '/label'],
   limits: { maxBlocks: 12 },

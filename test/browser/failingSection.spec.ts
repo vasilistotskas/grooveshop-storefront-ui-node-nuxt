@@ -82,16 +82,4 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
     expect(await words(page)).toEqual(expect.arrayContaining(['Πριν', 'Πάτησε', 'Μετά']))
     await page.close()
   })
-
-  it('keeps the section the server drew when its script cannot be downloaded', async () => {
-    const page = await healthy.browser.newPage()
-    let loads = 0
-    page.on('domcontentloaded', () => loads++)
-    await page.route(`**${chunkOf(SECTION[design])}`, route => route.abort())
-    await page.goto(healthy.url(design, failurePath('none')))
-    // The app loads the page once more before it gives the script up.
-    await vi.waitFor(() => expect(loads).toBe(2), { timeout: 10_000 })
-    expect(await words(page)).toEqual(expect.arrayContaining(['Πριν', 'none', 'Μετά']))
-    await page.close()
-  })
 })

@@ -13,6 +13,7 @@
  * is still missing is the admin's job (Django), not the storefront's.
  */
 export function useMerchantIdentity() {
+  const { locale } = useI18n({ useScope: 'global' })
   const { data } = useApi('/api/tenant/legal-identity', {
     key: 'tenant-legal-identity',
     // A store mid-onboarding has published nothing yet; that is the
@@ -60,7 +61,8 @@ export function useMerchantIdentity() {
       .map(part => part?.trim())
       .filter(Boolean)
       .join(' ')
-    return [street, locality, d.country?.trim()]
+    // The setting holds a country code, or words the merchant wrote.
+    return [street, locality, countryDisplayName(d.country?.trim() ?? '', locale.value)]
       .filter(Boolean)
       .join(', ')
   })

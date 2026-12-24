@@ -113,6 +113,10 @@ export function chunkOf(path: string): string {
   return chunkUrl(chunk.file)
 }
 
+const componentChunks = new Set(Object.entries(manifest).filter(([path]) => path.startsWith('components/')).map(([, { file }]) => chunkUrl(file)))
+/** Whether the script at `url` is one component's own. */
+export const isComponentChunk = (url: string) => componentChunks.has(url)
+
 const answers = (port: number) => fetch(`http://127.0.0.1:${port}/robots.txt`).then(() => true, () => false)
 
 async function freePort(): Promise<number> {

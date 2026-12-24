@@ -123,7 +123,7 @@ function move(index: number, delta: -1 | 1): void {
 <i18n lang="yaml">
 el:
   record: "Εγγραφή #{id}"
-  unavailable: Δεν είναι πια διαθέσιμο· θα παραλειφθεί στη δημοσίευση.
+  unavailable: Δεν είναι πια διαθέσιμο· η δημοσίευση δεν γίνεται μέχρι να το αφαιρέσετε.
   up: "Μετακίνηση πάνω: {name}"
   down: "Μετακίνηση κάτω: {name}"
   remove: "Αφαίρεση: {name}"
@@ -131,7 +131,7 @@ el:
   full: "Έχετε φτάσει το όριο των {max}."
 en:
   record: "Record #{id}"
-  unavailable: No longer available; it is left out when published.
+  unavailable: No longer available; publishing is refused until you remove it.
   up: "Move up: {name}"
   down: "Move down: {name}"
   remove: "Remove: {name}"

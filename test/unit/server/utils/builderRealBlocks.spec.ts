@@ -71,11 +71,11 @@ describe('the real blocks', () => {
     const types = (design?: string) => definitionsForDesign(definitions, design).map(block => block.type)
 
     expect(types('webside')).toEqual(expect.arrayContaining(['about_content', 'vision_content', 'what_is_microlearning', 'why_microlearning']))
-    expect(types('webside')).not.toContain('contact_panel')
-    expect(types('ekfyseosfyteias')).toEqual(expect.arrayContaining(['contact_panel', 'partner_strip', 'partner', 'pull_quote']))
+    for (const design of ['webside', 'ekfyseosfyteias', 'demo']) {
+      expect(types(design)).toEqual(expect.arrayContaining(['contact_panel', 'partner_strip', 'partner', 'pull_quote']))
+    }
     expect(types('ekfyseosfyteias')).not.toContain('about_content')
     expect(types('demo')).not.toContain('about_content')
-    expect(types('demo')).not.toContain('partner_strip')
     expect(types()).toHaveLength(definitions.length)
   })
 

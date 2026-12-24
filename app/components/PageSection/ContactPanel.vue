@@ -1,9 +1,8 @@
 <script lang="ts" setup>
-import '~/assets/css/tenants/ekfyseosfyteias.css'
-
 /**
- * The sage contact band: the phone as the headline, the email under it,
- * the address and the hours beside, and one button to the contact page.
+ * The contact band: the phone as the headline, the email under it, the
+ * address and the hours beside, and one button to the contact page, on a tint
+ * of the store's primary colour unless the section chooses another ground.
  *
  * Nothing but the copy and the button is a prop. The phone and email are the merchant's
  * published identity (what `Contact/MethodsCard` prints), the address is
@@ -15,8 +14,8 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * form variant and are not read.
  *
  * The button to the contact page is the `primaryButton` part
- * (`useButtonElement`): the ink link with an arrow while the merchant
- * chooses no colour, style, size or icon, as `MediaText` draws its own.
+ * (`useButtonElement`): the large neutral button with an arrow while the
+ * merchant chooses neither its colour nor its style.
  *
  * Consecutive days with the same hours print as one range ("Δευτέρα –
  * Παρασκευή"), and a closed day prints nothing.
@@ -32,9 +31,11 @@ const props = defineProps<{
   hint?: string
   /** The `button` part (`contact_panel`'s `static`). */
   primaryButton?: ButtonElementProps
+  /** Left out, the primary tint. */
+  surface?: 'default' | 'muted' | 'ink'
 }>()
 
-const { t } = useStoreI18n('components/PageSection/variants/ekfyseosfyteias/ContactPanel')
+const { t } = useStoreI18n('components/PageSection/ContactPanel')
 const localePath = useLocalePath()
 const { identity } = useMerchantIdentity()
 const { offices } = useStoreOffices()
@@ -46,9 +47,6 @@ const write = computed(() => buttonElement(
   { color: 'neutral', variant: 'solid', size: 'xl' },
   { label: t('write'), to: localePath('contact') },
 ))
-
-/** The tenant's own link: the merchant chose neither colour, style, size nor icon. */
-const ownLink = computed(() => !!write.value && write.value.ownLook && write.value.ownSize && !write.value.icon)
 
 const phone = computed(() => identity.value?.phone?.trim() ?? '')
 const email = computed(() => identity.value?.email?.trim() ?? '')
@@ -93,6 +91,8 @@ const facts = computed(() => [
   { key: 'hours', label: t('hours'), lines: hours.value.flatMap(run => [run.days, run.span]) },
 ].filter(fact => fact.lines.length))
 
+const ground = computed(() => bandGroundClass(props.surface ?? 'primary'))
+
 const hasContent = computed(
   () => !!(props.heading || phone.value || email.value || facts.value.length),
 )
@@ -101,22 +101,19 @@ const hasContent = computed(
 <template>
   <section
     v-if="hasContent"
-    class="bg-(--fy-sage) text-(--fy-text)"
+    :class="ground"
   >
     <div
       class="
-        mx-auto grid w-full max-w-[1280px]
+        mx-auto grid w-full max-w-7xl
         grid-cols-[repeat(auto-fit,minmax(min(440px,100%),1fr))] items-end
-        gap-x-[72px] gap-y-10 px-6 py-[clamp(64px,7vw,96px)]
+        gap-x-18 gap-y-10 px-6 py-[clamp(64px,7vw,96px)]
       "
     >
-      <div class="flex flex-col items-start gap-[18px]">
+      <div class="flex flex-col items-start gap-4.5">
         <p
           v-if="eyebrow"
-          class="
-            text-[13px] font-bold tracking-[0.16em] text-(--fy-eyebrow-on-sage)
-            uppercase
-          "
+          class="text-[13px] font-bold tracking-[0.16em] uppercase"
         >
           {{ eyebrow }}
         </p>
@@ -124,14 +121,14 @@ const hasContent = computed(
           v-if="heading"
           class="
             font-display text-[clamp(36px,3.8vw,54px)] leading-[1.04]
-            font-extrabold text-balance
+            font-extrabold text-balance text-highlighted
           "
         >
           {{ heading }}
         </h2>
         <p
           v-if="body"
-          class="max-w-[32em] text-[18px] leading-[1.65] text-pretty"
+          class="max-w-[32em] text-lg/relaxed text-pretty"
         >
           {{ body }}
         </p>
@@ -140,9 +137,8 @@ const hasContent = computed(
           :href="phoneHref"
           class="
             font-display text-[clamp(44px,6vw,84px)] leading-none font-extrabold
-            tracking-[-0.02em] [font-variant-numeric:lining-nums]
+            tracking-[-0.02em] text-highlighted lining-nums
             focus-visible:outline-3 focus-visible:outline-offset-3
-            focus-visible:outline-(--fy-focus)
           "
         >{{ phone }}</a>
         <a
@@ -152,7 +148,6 @@ const hasContent = computed(
             inline-flex min-h-11 items-center text-xl font-semibold break-all
             underline underline-offset-4
             focus-visible:outline-3 focus-visible:outline-offset-3
-            focus-visible:outline-(--fy-focus)
           "
         >{{ email }}</a>
       </div>
@@ -170,13 +165,13 @@ const hasContent = computed(
             :key="fact.key"
             class="
               flex flex-col gap-1.5 border-t-[1.5px] border-dashed
-              border-(--fy-text) pt-4
+              border-current pt-4
             "
           >
             <dt class="text-[13px] font-bold tracking-[0.12em] uppercase">
               {{ fact.label }}
             </dt>
-            <dd class="text-[17px] leading-[1.6]">
+            <dd class="text-[17px]/relaxed">
               <span
                 v-for="(line, index) in fact.lines"
                 :key="index"
@@ -188,22 +183,13 @@ const hasContent = computed(
 
         <p
           v-if="hint"
-          class="text-[15px] leading-[1.6]"
+          class="text-[15px]/relaxed"
         >
           {{ hint }}
         </p>
 
-        <PageSectionVariantsEkfyseosfyteiasLink
-          v-if="write && ownLink"
-          v-bind="write.mark"
-          :to="write.to"
-          look="ink"
-          arrow
-        >
-          {{ write.label }}
-        </PageSectionVariantsEkfyseosfyteiasLink>
         <UButton
-          v-else-if="write"
+          v-if="write"
           v-bind="write.mark"
           :to="write.to"
           :label="write.label"
@@ -211,6 +197,8 @@ const hasContent = computed(
           :variant="write.variant"
           :size="write.size"
           :icon="write.icon"
+          :trailing-icon="write.ownLook ? 'i-lucide:arrow-right' : undefined"
+          class="min-h-11"
         />
       </div>
     </div>

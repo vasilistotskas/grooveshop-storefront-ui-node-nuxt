@@ -35,7 +35,7 @@ describe('block designs', () => {
   it('reads the blocks and the registry', () => {
     expect(definitions.length).toBeGreaterThanOrEqual(40)
     expect(keys.length).toBeGreaterThanOrEqual(40)
-    expect(designOnly.length).toBeGreaterThanOrEqual(8)
+    expect(designOnly.length).toBeGreaterThanOrEqual(4)
   })
 
   const designOnlySections = designOnly.filter(block => block.kinds.includes('section'))

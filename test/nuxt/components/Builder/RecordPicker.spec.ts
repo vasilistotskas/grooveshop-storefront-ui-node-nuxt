@@ -11,7 +11,10 @@ import type { BuilderRecordRef } from '~~/shared/types/builder'
  * chosen (Django's link labels) and finds others as the staff member types
  * (Django's link search), grouped by kind.
  */
-const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+const { api, failWith } = await vi.hoisted(async () => {
+  const helpers = await import('~~/test/helpers/api')
+  return { api: helpers.createApiMock(), failWith: helpers.failWith }
+})
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 
@@ -78,7 +81,60 @@ describe('BuilderRecordPicker', () => {
   it('says when the record chosen can no longer be linked', async () => {
     const { wrapper } = await mount({ kind: 'category', id: 7 })
 
-    expect(wrapper.text()).toContain('Δεν είναι πια διαθέσιμο· θα παραλειφθεί στη δημοσίευση.')
+    expect(wrapper.text()).toContain('Δεν είναι πια διαθέσιμο· η δημοσίευση δεν γίνεται μέχρι να το αλλάξετε ή να το αφαιρέσετε.')
+  })
+
+  // A search the store did not answer found out nothing about what exists.
+  it('says the search is not available when it did not answer, and asks again on request', async () => {
+    api.routes({ [SEARCH]: failWith(503, { code: 'storefront_unavailable' }) })
+    const { wrapper } = await mount(undefined)
+
+    await search(wrapper, 'καλ')
+
+    const menu = () => document.querySelector('[data-slot="empty"]')!
+    expect(menu().querySelector('[role="alert"]')!.textContent).toBe('Η αναζήτηση δεν είναι διαθέσιμη τώρα.')
+    expect(menu().textContent).not.toContain('Δεν βρέθηκε τίποτα.')
+
+    api.routes({ [SEARCH]: { results: [{ kind: 'product', id: 12, label: 'Καλώδιο USB-C', slug: 'kalodio-usb-c', active: true }] } })
+    const retry = [...menu().querySelectorAll('button')].find(button => button.textContent?.trim() === 'Δοκιμάστε ξανά')!
+    retry.click()
+    await flushPromises()
+
+    expect(api.callsTo(SEARCH)).toHaveLength(2)
+    expect(document.querySelector('[role="option"]')!.textContent).toContain('Καλώδιο USB-C')
+  })
+
+  it('drops a failed search as soon as the term is another', async () => {
+    api.routes({ [SEARCH]: failWith(503, { code: 'storefront_unavailable' }) })
+    const { wrapper } = await mount(undefined)
+    await search(wrapper, 'καλ')
+    const menu = () => document.querySelector('[data-slot="empty"]')!
+    expect(menu().querySelector('[role="alert"]')!.textContent).toBe('Η αναζήτηση δεν είναι διαθέσιμη τώρα.')
+
+    // Typed, and the delay before it is asked about not over.
+    const input = document.querySelector<HTMLInputElement>('input[placeholder="Αναζήτηση με όνομα ή διεύθυνση"]')!
+    input.value = 'καλώ'
+    input.dispatchEvent(new Event('input'))
+    await flushPromises()
+
+    expect(menu().textContent?.trim()).toBe('Αναζήτηση…')
+    expect(menu().querySelectorAll('button')).toHaveLength(0)
+    expect(api.callsTo(SEARCH)).toHaveLength(1)
+  })
+
+  it('says it is searching until the store answers, and that nothing was found only then', async () => {
+    let answer!: (value: unknown) => void
+    api.routes({ [SEARCH]: () => new Promise((resolve) => {
+      answer = resolve
+    }) })
+    const { wrapper } = await mount(undefined)
+
+    await search(wrapper, 'καλ')
+    expect(document.querySelector('[data-slot="empty"]')!.textContent?.trim()).toBe('Αναζήτηση…')
+
+    answer({ results: [] })
+    await flushPromises()
+    expect(document.querySelector('[data-slot="empty"]')!.textContent?.trim()).toBe('Δεν βρέθηκε τίποτα.')
   })
 
   it('asks nothing until something is typed, then searches its kinds once the typing stops', async () => {

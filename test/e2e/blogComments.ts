@@ -47,7 +47,7 @@ const DESIGNS = [
 ] as const
 
 /** A post as its detail serves it. */
-function postDetail(id: number, slug: string, commentsCount: number) {
+export function postDetail(id: number, slug: string, commentsCount: number) {
   return {
     ...makeBlogPost({ id, slug, commentsCount }),
     translations: { el: { title: 'Άρθρο', subtitle: '', body: '<p>Το κείμενο.</p>' } },

@@ -577,7 +577,30 @@ describe('sanitizeRichHtml: embed facades', () => {
 
     expect(style).toContain('--embed-w: 315px')
     expect(style).toContain('--embed-ratio: 315 / 560')
-    expect(style).toContain('url("https://assets.example.gr/media_stream-image/youtube/eIiZ-JHL5aw/480/360/cover/center/transparent/0/80.webp")')
+    expect(style).toContain('url("https://assets.example.gr/media_stream-image/youtube/eIiZ-JHL5aw/720/1280/cover/center/transparent/0/80.webp")')
+  })
+
+  // A portrait box (a Short's) filled with a landscape picture blows it up.
+  it('marks a portrait embed, so a renderer that sizes videos 16:9 leaves it out', () => {
+    expect(render(SHORT).querySelector('.embed-facade')?.classList.contains('embed-portrait')).toBe(true)
+    expect(render('<iframe src="https://www.youtube.com/embed/eIiZ-JHL5aw" width="560" height="315"></iframe>').querySelector('.embed-facade')?.classList.contains('embed-portrait')).toBe(false)
+  })
+
+  it.each([
+    ['a landscape box', 'width="560" height="315"', '1280/720'],
+    ['no size, the browser\'s 300 by 150', '', '1280/720'],
+    ['a square box', 'width="400" height="400"', '1280/720'],
+    ['a portrait box', 'width="315" height="560"', '720/1280'],
+    ['a portrait box sized in the style', 'width="560" height="315" style="width: 315px; height: 560px"', '720/1280'],
+    ['a percentage width, whose box is as wide as its column', 'width="100%" height="560"', '1280/720'],
+    ['a percentage height, which takes 16:9', 'width="100" height="100%"', '1280/720'],
+    ['an authored portrait proportion', 'width="315" height="560" style="width: 100%; aspect-ratio: 9/16; height: auto"', '720/1280'],
+    ['an authored landscape proportion over a tall box', 'width="315" height="560" style="aspect-ratio: 16 / 9"', '1280/720'],
+    ['a proportion that is not a number', 'width="315" height="560" style="aspect-ratio: auto"', '720/1280'],
+  ])('asks for a poster shaped like %s', (_, attributes, size) => {
+    const facade = render(`<iframe src="https://www.youtube.com/embed/eIiZ-JHL5aw" ${attributes}></iframe>`).querySelector('.embed-facade')
+
+    expect(facade?.getAttribute('style')).toContain(`/youtube/eIiZ-JHL5aw/${size}/cover/center/transparent/0/80.webp`)
   })
 
   // `.rich-embed` narrows the box to its column and keeps the proportion; only a
@@ -737,7 +760,7 @@ describe('sanitizeRichHtml: a YouTube video that may not play in the page', () =
     expect(line?.textContent).toBe(VIDEO_TEXTS.external)
     expect(line?.getAttribute('aria-hidden')).toBe('true')
     // The poster is still the store's own, from its media service.
-    expect(link?.getAttribute('style')).toContain(`url("https://assets.example.gr/media_stream-image/youtube/${ID}/480/360/`)
+    expect(link?.getAttribute('style')).toContain(`url("https://assets.example.gr/media_stream-image/youtube/${ID}/720/1280/`)
     expect(link?.getAttribute('style')).toContain('--embed-w: 315px')
   })
 
