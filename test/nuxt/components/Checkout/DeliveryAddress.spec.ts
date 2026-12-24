@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import type { FormError } from '@nuxt/ui'
 import { defineComponent, effectScope, h, reactive } from 'vue'
 import { UForm } from '#components'
 import DeliveryAddress from '~/components/Checkout/DeliveryAddress.vue'
@@ -14,11 +16,9 @@ import { trees } from '~~/test/helpers/trees'
  * The address a home delivery goes to, on the delivery step (#767: a
  * pickup order is delivered to the point and asks for none of it).
  *
- * Prod order #316 put a postcode in the street-number field. The input
- * no longer claims `autocomplete="address-line2"` (a second street line,
- * not a house number) or a numeric keypad (numbers such as "12Α"), and
- * the postcode placeholder shows the selected country's format. Both
- * trees gate the ACS address chip on Greece and on `acsEnabled` (a
+ * Prod order #316 put a postcode in a field of the street number's own. The
+ * street and its number are one field now (`Form/StreetInput.spec.ts`), and
+ * the postcode placeholder shows the selected country's format. Both trees gate the ACS address chip on Greece and on `acsEnabled` (a
  * tenant without an ACS contract only ever gets 503s from the proxy).
  */
 
@@ -97,10 +97,10 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
 
   // Inside a form, as the delivery step renders it: a select draws its
   // native control (the one autofill reads) only within one.
-  const mount = (overrides: Record<string, unknown> = {}, stubs: Record<string, boolean> = {}) => {
+  const mount = (overrides: Record<string, unknown> = {}, stubs: Record<string, boolean> = {}, validate?: () => FormError[]) => {
     const props = makeProps(overrides)
     const InStep = defineComponent({
-      setup: () => () => h(UForm, { state: props.formState }, { default: () => h(C, props) }),
+      setup: () => () => h(UForm, { state: props.formState, validate }, { default: () => h(C, props) }),
     })
     return mountSuspended(InStep, { route: false, global: { stubs } })
   }
@@ -141,45 +141,80 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
       wrapper.unmount()
     })
 
-    it('the street-number input is neither an address line nor a keypad', async () => {
-      const wrapper = await mount()
-
-      const streetNumber = wrapper.find(`input[placeholder="${t('form.street_number_placeholder')}"]`)
-      // UInput's own default, not an address token.
-      expect(streetNumber.attributes('autocomplete')).toBe('off')
-      expect(streetNumber.attributes('inputmode')).toBeUndefined()
-    })
-
-    // storefront #737: a browser holds the street and its number as one line.
-    it('moves the number of an autofilled street to its own field', async () => {
+    // storefront #767: one field on the page, the two the API keeps in the order.
+    it('takes the street and its number from one field', async () => {
       const formState = makeFormState()
       const wrapper = await mount({ formState })
 
       await autofill(wrapper.get('input[name="street"]'), 'Ερμού 12Α')
 
       expect(formState).toMatchObject({ street: 'Ερμού', streetNumber: '12Α' })
+      expect(hasField(wrapper, 'streetNumber')).toBe(false)
     })
 
-    it('moves a typed number only once the shopper leaves the street', async () => {
-      const formState = makeFormState()
+    it('puts what follows the number on the second line, before what is there', async () => {
+      const formState = makeFormState({ addressLine2: 'κουδούνι Παπαδόπουλος' })
+      const wrapper = await mount({ formState }, {}, () => formState.streetNumber ? [] : [{ name: 'streetNumber', message: 'Required' }])
+
+      await autofill(wrapper.get('input[name="street"]'), 'Ερμού 12, 2ος όροφος')
+      await flushPromises()
+
+      expect(formState).toMatchObject({ street: 'Ερμού', streetNumber: '12', addressLine2: '2ος όροφος, κουδούνι Παπαδόπουλος' })
+      expect(wrapper.get<HTMLInputElement>('input[name="addressLine2"]').element.value).toBe('2ος όροφος, κουδούνι Παπαδόπουλος')
+    })
+
+    // The step is drawn anew after a look at the payment.
+    it('takes that text back when the shopper returns to the step with another address', async () => {
+      const formState = makeFormState({ addressLine2: 'κουδούνι Παπαδόπουλος' })
+      const required = () => formState.streetNumber ? [] : [{ name: 'streetNumber', message: 'Required' }]
+      const first = await mount({ formState }, {}, required)
+      await autofill(first.get('input[name="street"]'), 'Ερμού 12, 2ος όροφος')
+      await flushPromises()
+      first.unmount()
+      expect(formState.addressLine2).toBe('2ος όροφος, κουδούνι Παπαδόπουλος')
+
+      const second = await mount({ formState }, {}, required)
+      await autofill(second.get('input[name="street"]'), 'Σταδίου 5')
+      await flushPromises()
+
+      expect(formState).toMatchObject({ street: 'Σταδίου', streetNumber: '5', addressLine2: 'κουδούνι Παπαδόπουλος' })
+    })
+
+    // The courier's suggestion (`useAcsAddressSuggestion`) moves a floor too.
+    it('takes back a text the courier\'s suggestion moved, with another address', async () => {
+      const formState = makeFormState({ street: 'Πειραιώς 25 όροφος 3', streetNumber: '25', addressLine2: '' })
       const wrapper = await mount({ formState })
-      const street = wrapper.get('input[name="street"]')
+      Object.assign(formState, { street: 'ΠΕΙΡΑΙΩΣ', streetNumber: '25', addressLine2: 'όροφος 3', movedRest: { rest: 'όροφος 3', from: { street: 'ΠΕΙΡΑΙΩΣ', streetNumber: '25' } } })
+      await flushPromises()
 
-      await typeText(street, 'Ερμού 12')
-      expect(formState).toMatchObject({ street: 'Ερμού 12', streetNumber: '' })
+      await autofill(wrapper.get('input[name="street"]'), 'Σταδίου 5')
+      await flushPromises()
 
+      expect(formState).toMatchObject({ street: 'Σταδίου', streetNumber: '5', addressLine2: '' })
+    })
+
+    // Tab was on its way to the question under the line, and the answer takes it away.
+    it.each([
+      ['Tab', true],
+      ['a tap elsewhere', false],
+    ])('goes on to the second line when a corrected line is left with %s: %s', async (_how, focused) => {
+      const formState = makeFormState()
+      const wrapper = await mount({ formState }, {}, () => formState.streetNumber ? [] : [{ name: 'streetNumber', message: 'Required' }])
+      document.body.append(wrapper.element.parentElement!)
+      const street = wrapper.get<HTMLInputElement>('input[name="street"]')
+      await autofill(street, '28 Οκτωμβρίου')
+      await flushPromises()
+
+      street.element.focus()
+      await autofill(street, '')
+      await typeText(street, 'Ερμού 12 ορ. 3')
+      if (focused) await street.trigger('keydown', { key: 'Tab' })
       await leave(street)
-      expect(formState).toMatchObject({ street: 'Ερμού', streetNumber: '12' })
-    })
+      street.element.blur()
+      await vi.waitFor(() => expect(formState.addressLine2).toBe('ορ. 3'))
+      await new Promise(resolve => requestAnimationFrame(resolve))
 
-    it('keeps the number the shopper typed', async () => {
-      const formState = makeFormState()
-      const wrapper = await mount({ formState })
-      await typeText(wrapper.get('input[name="streetNumber"]'), '7')
-
-      await autofill(wrapper.get('input[name="street"]'), 'Ερμού 12')
-
-      expect(formState).toMatchObject({ street: 'Ερμού 12', streetNumber: '7' })
+      expect(document.activeElement?.getAttribute('name') ?? null).toBe(focused ? 'addressLine2' : null)
     })
 
     it('tells the browser what each field of the address is', async () => {
@@ -188,7 +223,6 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
       const tokens = Object.fromEntries(wrapper.findAll('input[name], select[name]').map(el => [el.attributes('name'), el.attributes('autocomplete')]))
       expect(tokens).toEqual({
         street: 'address-line1',
-        streetNumber: 'off',
         addressLine2: 'address-line2',
         zipcode: 'postal-code',
         city: 'address-level2',

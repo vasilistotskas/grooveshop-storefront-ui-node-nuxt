@@ -41,7 +41,7 @@ const lines = computed(() => {
   const address = props.address
   return [
     `${address.firstName} ${address.lastName}`.trim(),
-    `${address.street} ${address.streetNumber}`.trim(),
+    joinStreetNumber(address.street, address.streetNumber),
     address.addressLine2,
     [`${address.zipcode} ${address.city}`.trim(), countryName.value].filter(Boolean).join(', '),
     address.phone,

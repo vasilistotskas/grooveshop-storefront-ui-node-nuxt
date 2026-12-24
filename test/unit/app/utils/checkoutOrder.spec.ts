@@ -435,6 +435,21 @@ describe('buildOrderCreateBody', () => {
     })
   })
 
+  // Saved from two fields with the number in both, and picked without an edit.
+  it('says the number of a saved address once, in the delivery and in the invoice', () => {
+    const saved = { street: 'Ερμού 12 ορ. 3', streetNumber: '12', addressLine2: 'κουδούνι 4' }
+    const invoice = { documentType: 'INVOICE', billingSameAsShipping: false, billingStreet: 'Σταδίου 5', billingStreetNumber: '5' }
+
+    expect(buildOrderCreateBody(form(saved), ctx())).toMatchObject({ street: 'Ερμού', streetNumber: '12', addressLine2: 'ορ. 3, κουδούνι 4' })
+    expect(buildOrderCreateBody(form({ ...saved, ...invoice }), ctx())).toMatchObject({ billingStreet: 'Σταδίου', billingStreetNumber: '5' })
+    // An invoice's address has no second line.
+    expect(buildOrderCreateBody(form({ ...saved, ...invoice, billingSameAsShipping: true }), ctx())).toMatchObject({ billingStreet: 'Ερμού', billingStreetNumber: '12 ορ. 3' })
+  })
+
+  it('leaves a street whose own number is the house number too', () => {
+    expect(buildOrderCreateBody(form({ street: 'Οδός 25', streetNumber: '25' }), ctx())).toMatchObject({ street: 'Οδός 25', streetNumber: '25' })
+  })
+
   // django-api #769: a home delivery's line 2, trimmed; a blank one is absent.
   it.each([
     ['  3ος όροφος ', '3ος όροφος'],

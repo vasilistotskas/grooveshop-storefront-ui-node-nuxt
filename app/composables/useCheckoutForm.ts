@@ -39,6 +39,9 @@ export async function useCheckoutForm() {
     // What the street line leaves out (apartment, floor, building):
     // optional, printed under the street for the courier.
     addressLine2: '',
+    // What the street's field put on that line itself, kept as long as the
+    // line is: a return to the step takes it back with its street.
+    movedRest: null as MovedRest | null,
     customerNotes: '',
     // The buyer refuses the marketing email sent without asking first
     // (`MarketingOptOut`); it goes with the order alone.
@@ -212,6 +215,7 @@ export async function useCheckoutForm() {
     street: address.street,
     streetNumber: address.streetNumber,
     addressLine2: address.addressLine2 ?? '',
+    movedRest: null,
     city: address.city,
     zipcode: address.zipcode,
     country: address.country,
@@ -390,6 +394,7 @@ export async function useCheckoutForm() {
     formState.street = ''
     formState.streetNumber = ''
     formState.addressLine2 = ''
+    formState.movedRest = null
     formState.city = ''
     formState.zipcode = ''
     formState.region = ''
@@ -898,11 +903,11 @@ export async function useCheckoutForm() {
     city: z.string().max(100, { error: t('validation.max', { max: 100 }) }).optional(),
     // Format checked per country in ``superRefine`` below.
     zipcode: z.string().max(20, { error: t('validation.max', { max: 20 }) }).optional(),
-    street: z.string().max(255, { error: t('validation.max', { max: 255 }) }).optional(),
-    // Django allows a blank street number; the courier voucher needs
-    // one, so requiring it here is deliberately stricter.
-    streetNumber: z.string().max(50, { error: t('validation.max', { max: 50 }) }).optional(),
-    addressLine2: z.string().max(255, { error: t('validation.max', { max: 255 }) }).optional(),
+    street: z.string().max(STREET_MAX_LENGTH, { error: t('validation.max', { max: STREET_MAX_LENGTH }) }).optional(),
+    // The voucher and the receipt need one: ``FormStreetInput`` asks for it,
+    // or keeps that the street has none (``NO_STREET_NUMBER``).
+    streetNumber: z.string().max(STREET_NUMBER_MAX_LENGTH, { error: t('validation.max', { max: STREET_NUMBER_MAX_LENGTH }) }).optional(),
+    addressLine2: z.string().max(ADDRESS_LINE_2_MAX_LENGTH, { error: t('validation.max', { max: ADDRESS_LINE_2_MAX_LENGTH }) }).optional(),
     saveAddress: z.boolean().optional(),
     // Optional label ("Home" / "Office" etc.) — only meaningful when
     // saveAddress is true. The pairing requirement is enforced in
@@ -917,8 +922,8 @@ export async function useCheckoutForm() {
     billingTaxOffice: z.string().max(100).optional(),
     billingActivity: z.string().max(255).optional(),
     billingSameAsShipping: z.boolean().optional(),
-    billingStreet: z.string().max(255).optional(),
-    billingStreetNumber: z.string().max(50).optional(),
+    billingStreet: z.string().max(STREET_MAX_LENGTH).optional(),
+    billingStreetNumber: z.string().max(STREET_NUMBER_MAX_LENGTH).optional(),
     billingCity: z.string().max(100).optional(),
     billingZipcode: z.string().max(20).optional(),
   }).superRefine((data, ctx) => {
@@ -940,12 +945,22 @@ export async function useCheckoutForm() {
     if (homeDelivery) {
       const country = countries.value?.results?.find(c => c.alpha2 === data.country)
       requireText(ctx, data.street, 'street')
-      requireText(ctx, data.streetNumber, 'streetNumber', t('validation.street_number.min', { min: 1 }))
+      requireText(ctx, data.streetNumber, 'streetNumber')
       requireText(ctx, data.city, 'city')
       requireText(ctx, data.zipcode, 'zipcode')
       // Postcode format + street/number mix-ups, against the selected
       // country's row — mirrors Django's ``core/validators/address.py``.
       refineAddress(ctx, country, data, t)
+      // The order says the number of an address saved with it in both fields
+      // once, and what followed it joins the second line: judged as it is sent.
+      const sent = deliveryStreetOf(data).addressLine2 ?? ''
+      if (sent.length > ADDRESS_LINE_2_MAX_LENGTH && (data.addressLine2 ?? '').length <= ADDRESS_LINE_2_MAX_LENGTH) {
+        ctx.addIssue({
+          path: ['addressLine2'],
+          code: 'custom',
+          message: t('validation.address_line_2.too_long_with_rest', { max: ADDRESS_LINE_2_MAX_LENGTH }),
+        })
+      }
       // Region is only meaningful for a country that actually has them
       // (``Country.hasRegions``) — Cyprus and Greece both do, but a
       // future country without a region breakdown must not be blocked
@@ -982,6 +997,15 @@ export async function useCheckoutForm() {
       // name / ΔΟΥ / activity is useless to the buyer's accountant.
       for (const field of ['billingCompanyName', 'billingTaxOffice', 'billingActivity'] as const) {
         requireText(ctx, data[field], field)
+      }
+      // The invoice's address keeps what follows the number with it, also when
+      // it is the delivery's: that is where the shopper can shorten it.
+      if (billingStreetOf(data).streetNumber.length > STREET_NUMBER_MAX_LENGTH) {
+        ctx.addIssue({
+          path: [billingSharesDelivery(data) ? 'streetNumber' : 'billingStreetNumber'],
+          code: 'custom',
+          message: t('validation.street_number.too_long_with_rest', { max: STREET_NUMBER_MAX_LENGTH }),
+        })
       }
       // Registered address — required when it is not the delivery
       // address: the shopper said so, or the order goes to a pickup

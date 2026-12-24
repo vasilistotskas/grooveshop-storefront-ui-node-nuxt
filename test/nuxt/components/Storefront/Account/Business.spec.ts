@@ -6,10 +6,12 @@ import type { Component } from 'vue'
 import { createError, readBody, setResponseStatus } from 'h3'
 import Business from '~/components/Storefront/Account/Business.vue'
 import WebsideBusiness from '~/components/variants/webside/Storefront/Account/Business.vue'
+import streetSource from '~/components/Form/StreetInput.vue?raw'
 import type { BusinessProfile } from '~~/shared/openapi/types.gen'
 import { makeBusinessProfile } from '~~/test/fixtures/business'
 import { inlineCopy } from '~~/test/helpers/inlineCopy'
-import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
+import { componentTexts } from '~~/test/helpers/componentTexts'
+import { autofill } from '~~/test/helpers/textEntry'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
 import { trees } from '~~/test/helpers/trees'
 
@@ -68,9 +70,11 @@ describe.each(trees(Business, WebsideBusiness))('$tree Storefront/Account/Busine
 
   // storefront #771: the server's form is live HTML until its scripts have run.
   it('keeps what was filled in before the page hydrated', async () => {
-    const values = { companyName: 'Νέα Επωνυμία ΑΕ', taxOffice: 'Α΄ Πατρών', billingCity: 'Πάτρα' }
+    // The saved number belongs to the saved line, not to the one typed over it.
+    const values = { companyName: 'Νέα Επωνυμία ΑΕ', taxOffice: 'Α΄ Πατρών', billingStreet: 'Ερμού 12', billingCity: 'Πάτρα' }
 
     expect(await fillBeforeHydration(C, values)).toEqual(values)
+    await vi.waitFor(() => expect(answer.saved).toEqual([expect.objectContaining({ ...values, billingStreet: 'Ερμού', billingStreetNumber: '12' })]))
   })
 
   it.runIf(tree === 'default')('says the approved profile is active, with its group, and that edits go back for review', async () => {
@@ -93,44 +97,48 @@ describe.each(trees(Business, WebsideBusiness))('$tree Storefront/Account/Busine
     expect(alert(wrapper).props('color')).toBe(color)
   })
 
-  // storefront #737: a browser holds the street and its number as one line.
-  describe('the number of a street line', () => {
-    const mountForm = async () => {
+  // storefront #767: one field on the page, the two the API keeps in the request.
+  describe('the street and its number', () => {
+    async function saveWith(line: string) {
       const wrapper = await mountPage(C)
-      const field = (name: string) => wrapper.get<HTMLInputElement>(`input[name="${name}"]`)
-      const street = field('billingStreet')
-      const number = field('billingStreetNumber')
-      // An empty pair, as a shopper starts one.
-      await street.setValue('')
-      await number.setValue('')
-      return { street, number, shown: () => [street.element.value, number.element.value] }
+      await autofill(wrapper.get('input[name="billingStreet"]'), line)
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      return wrapper
     }
 
-    it('moves to its own field when the browser fills the street', async () => {
-      const { street, shown } = await mountForm()
+    it('are typed in one field and saved apart', async () => {
+      const wrapper = await saveWith('Ερμού 12Α')
 
-      await autofill(street, 'Ερμού 12Α')
-
-      expect(shown()).toEqual(['Ερμού', '12Α'])
+      expect(wrapper.find('input[name="billingStreetNumber"]').exists()).toBe(false)
+      await vi.waitFor(() => expect(answer.saved).toEqual([expect.objectContaining({ billingStreet: 'Ερμού', billingStreetNumber: '12Α' })]))
     })
 
-    it('moves only once the shopper leaves a street they typed', async () => {
-      const { street, shown } = await mountForm()
+    // The profile has no second line: what follows the number is saved, and printed, after it.
+    it('keep what follows the number beside it', async () => {
+      await saveWith('Ερμού 12, 2ος όροφος')
 
-      await typeText(street, 'Ερμού 12')
-      expect(shown()).toEqual(['Ερμού 12', ''])
-
-      await leave(street)
-      expect(shown()).toEqual(['Ερμού', '12'])
+      await vi.waitFor(() => expect(answer.saved).toEqual([expect.objectContaining({ billingStreet: 'Ερμού', billingStreetNumber: '12, 2ος όροφος' })]))
     })
 
-    it('stays when the shopper typed a number', async () => {
-      const { street, number, shown } = await mountForm()
-      await typeText(number, '7')
+    it('say in words when what follows the number is too long to be kept with it', async () => {
+      const wrapper = await saveWith('Τσιμισκή 43, 8ος όροφος, γραφείο 12, κτίριο Αλκαζάρ, είσοδος από την πίσω πλευρά')
 
-      await autofill(street, 'Ερμού 12')
+      expect(answer.saved).toEqual([])
+      expect(wrapper.text()).toContain(useNuxtApp().$i18n.t('validation.street_number.too_long_with_rest', { max: 50 }))
+    })
 
-      expect(shown()).toEqual(['Ερμού 12', '7'])
+    it('ask for a number that cannot be found', async () => {
+      const wrapper = await saveWith('Πλατεία Χωριού')
+
+      expect(answer.saved).toEqual([])
+      expect(wrapper.text()).toContain(componentTexts(streetSource, 'StreetInput.vue').t('number_missing'))
+    })
+
+    it('are optional together', async () => {
+      await saveWith('')
+
+      await vi.waitFor(() => expect(answer.saved).toEqual([expect.objectContaining({ billingStreet: '', billingStreetNumber: '' })]))
     })
   })
 

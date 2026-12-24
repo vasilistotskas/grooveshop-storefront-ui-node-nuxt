@@ -121,19 +121,15 @@ const statusColor = computed(() => {
 
         <USeparator class="md:col-span-2" :label="t('form.billing_address')" />
 
-        <UFormField :label="t('form.billing_street')" name="billingStreet">
-          <FormStreetInput
-            v-model="state.billingStreet"
-            v-model:street-number="state.billingStreetNumber"
-            street-number-name="billingStreetNumber"
-            autocomplete="address-line1"
-            icon="i-heroicons-map-pin"
-          />
-        </UFormField>
-
-        <UFormField :label="t('form.billing_street_number')" name="billingStreetNumber">
-          <UInput v-model="state.billingStreetNumber" inputmode="numeric" />
-        </UFormField>
+        <FormStreetInput
+          v-model="state.billingStreet"
+          v-model:street-number="state.billingStreetNumber"
+          :label="t('form.billing_street')"
+          name="billingStreet"
+          number-name="billingStreetNumber"
+          icon="i-heroicons-map-pin"
+          class="md:col-span-2"
+        />
 
         <UFormField :label="t('form.billing_city')" name="billingCity">
           <UInput v-model="state.billingCity" autocomplete="address-level2" icon="i-heroicons-building-office-2" />
@@ -200,8 +196,7 @@ el:
     activity: Δραστηριότητα
     activity_help: Η επαγγελματική δραστηριότητα όπως εμφανίζεται στο μητρώο.
     billing_address: Διεύθυνση έδρας (προαιρετική)
-    billing_street: Οδός
-    billing_street_number: Αριθμός
+    billing_street: Οδός και αριθμός
     billing_city: Πόλη
     billing_zipcode: Τ.Κ.
     reapproval_notice: Η αλλαγή των εταιρικών στοιχείων (επωνυμία, ΑΦΜ, ΔΟΥ, δραστηριότητα) στέλνει την αίτηση ξανά για έγκριση — μέχρι την επανέγκριση ισχύουν οι τιμές λιανικής.
@@ -238,8 +233,7 @@ en:
     activity: Line of business
     activity_help: Your business activity as it appears on the register.
     billing_address: Registered address (optional)
-    billing_street: Street
-    billing_street_number: Number
+    billing_street: Street and number
     billing_city: City
     billing_zipcode: Postcode
     reapproval_notice: Changing your company details (name, VAT number, tax office, line of business) sends the application back for approval — retail prices apply until it is approved again.

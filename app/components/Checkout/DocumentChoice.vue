@@ -127,41 +127,16 @@ function chooseDocument(value: unknown) {
         color="neutral"
       />
       <template v-if="!billingSharesDelivery(formState)">
-        <div
-          class="
-            grid grid-cols-1 gap-4
-            md:grid-cols-2
-          "
-        >
-          <UFormField
-            :label="t('form.invoice.billing_street_label')"
-            name="billingStreet"
-            required
-          >
-            <FormStreetInput
-              v-model="formState.billingStreet"
-              v-model:street-number="formState.billingStreetNumber"
-              street-number-name="billingStreetNumber"
-              size="lg"
-              autocomplete="address-line1"
-              maxlength="255"
-              class="w-full"
-              icon="i-lucide-map-pin"
-            />
-          </UFormField>
-          <UFormField
-            :label="t('form.invoice.billing_street_number_label')"
-            name="billingStreetNumber"
-            required
-          >
-            <UInput
-              v-model="formState.billingStreetNumber"
-              size="lg"
-              maxlength="50"
-              class="w-full"
-            />
-          </UFormField>
-        </div>
+        <FormStreetInput
+          v-model="formState.billingStreet"
+          v-model:street-number="formState.billingStreetNumber"
+          :label="t('form.invoice.billing_street_label')"
+          name="billingStreet"
+          number-name="billingStreetNumber"
+          required
+          size="lg"
+          icon="i-lucide-map-pin"
+        />
         <div
           class="
             grid grid-cols-1 gap-4

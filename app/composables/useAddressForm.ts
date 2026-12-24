@@ -95,7 +95,10 @@ export async function useAddressForm(options: {
     floor: address?.floor,
     locationType: address?.locationType,
   })
-  useKeepTypedBeforeHydration(state)
+  useKeepTypedBeforeHydration(state, ({ street }) => {
+    // The street's field holds the whole line: the saved number was the old one's.
+    if (street !== undefined) state.streetNumber = ''
+  })
 
   // Countries a home delivery of this store reaches: a saved address is a
   // home destination, and Django refuses any other (``country_not_served``).

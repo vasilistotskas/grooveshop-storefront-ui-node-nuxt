@@ -14,8 +14,10 @@ import { flushPromises } from '@vue/test-utils'
 import { getQuery } from 'h3'
 import EditAddressPage from '~/components/Storefront/Account/AddressEdit.vue'
 import WebsideEditAddressPage from '~/components/variants/webside/Storefront/Account/AddressEdit.vue'
+import streetSource from '~/components/Form/StreetInput.vue?raw'
 import { failWith } from '~~/test/helpers/api'
-import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
+import { componentTexts } from '~~/test/helpers/componentTexts'
+import { autofill } from '~~/test/helpers/textEntry'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
 import { trees } from '~~/test/helpers/trees'
 
@@ -49,9 +51,11 @@ const CY = country('CY', 357, 'Κύπρος', '96123456', ['\\d{4}', '1010'], ['
 const REGIONLESS = { ...country('XX', 999, 'Xland', '12345678', ['\\d{4}', '1234'], ['\\d{8}', [8]]), hasRegions: false }
 
 let savedPhone = '+35796123456'
+let savedStreet: { street: string, streetNumber: string }
 let regionRequests: unknown[] = []
 
 beforeEach(() => {
+  savedStreet = { street: 'Main St', streetNumber: '1' }
   clearNuxtData()
   savedPhone = '+35796123456'
   regionRequests = []
@@ -71,8 +75,7 @@ beforeEach(() => {
     title: 'Home',
     firstName: 'Test',
     lastName: 'User',
-    street: 'Main St',
-    streetNumber: '1',
+    ...savedStreet,
     city: 'Athens',
     addressLine2: '3ος όροφος',
     zipcode: '151 24',
@@ -92,54 +95,60 @@ describe.each(trees(EditAddressPage, WebsideEditAddressPage))('$tree address edi
 
   // storefront #771: the server's form is live HTML until its scripts have run.
   it('keeps what was typed over the saved address before the page hydrated', async () => {
-    const values = { firstName: 'Μαρία', street: 'Σταδίου', streetNumber: '5', city: 'Πάτρα', notes: 'Δεύτερος όροφος' }
+    // The saved number belongs to the saved line, not to the one typed over it.
+    const values = { firstName: 'Μαρία', street: 'Σταδίου 5', city: 'Πάτρα', notes: 'Δεύτερος όροφος' }
 
     mockApi.mockReset().mockResolvedValue({})
 
     expect(await fillBeforeHydration(C, values)).toEqual(values)
 
     const [, sent] = mockApi.mock.calls.find(([url]) => url === '/api/user/addresses/5') ?? []
-    expect(sent?.body).toMatchObject(values)
+    expect(sent?.body).toMatchObject({ ...values, street: 'Σταδίου', streetNumber: '5' })
   })
 
-  // storefront #737: a browser holds the street and its number as one line.
-  describe('the number of a street line', () => {
-    const mountForm = async () => {
-      const { wrapper } = await mountPage()
-      const field = (name: string) => wrapper.get<HTMLInputElement>(`input[name="${name}"]`)
-      const street = field('street')
-      const number = field('streetNumber')
-      // An empty pair, as a shopper starts one.
-      await street.setValue('')
-      await number.setValue('')
-      return { street, number, shown: () => [street.element.value, number.element.value] }
+  // storefront #767: one field on the page, the two the API keeps in the request.
+  describe('the street and its number', () => {
+    async function save(wrapper: Awaited<ReturnType<typeof mountPage>>['wrapper']) {
+      mockApi.mockReset().mockResolvedValue({})
+      await wrapper.find('input[type="tel"]').setValue('96123456')
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+      return mockApi.mock.calls.filter(([url]) => url === '/api/user/addresses/5').map(([, options]) => options.body)
     }
 
-    it('moves to its own field when the browser fills the street', async () => {
-      const { street, shown } = await mountForm()
+    it('put what follows the number on the address line 2, before what was saved there', async () => {
+      const { wrapper } = await mountPage()
 
-      await autofill(street, 'Ερμού 12Α')
+      await autofill(wrapper.get('input[name="street"]'), 'Ερμού 12, κουδούνι 4')
+      await flushPromises()
 
-      expect(shown()).toEqual(['Ερμού', '12Α'])
+      expect(await save(wrapper)).toEqual([expect.objectContaining({ street: 'Ερμού', streetNumber: '12', addressLine2: 'κουδούνι 4, 3ος όροφος' })])
     })
 
-    it('moves only once the shopper leaves a street they typed', async () => {
-      const { street, shown } = await mountForm()
+    it('open as the one line they make, and are saved as they were when left alone', async () => {
+      const { wrapper } = await mountPage()
 
-      await typeText(street, 'Ερμού 12')
-      expect(shown()).toEqual(['Ερμού 12', ''])
-
-      await leave(street)
-      expect(shown()).toEqual(['Ερμού', '12'])
+      expect(wrapper.get<HTMLInputElement>('input[name="street"]').element.value).toBe('Main St 1')
+      expect(wrapper.find('input[name="streetNumber"]').exists()).toBe(false)
+      expect(await save(wrapper)).toEqual([expect.objectContaining({ street: 'Main St', streetNumber: '1' })])
     })
 
-    it('stays when the shopper typed a number', async () => {
-      const { street, number, shown } = await mountForm()
-      await typeText(number, '7')
+    it('open with the answer already given for a street that has no number, and are saved so', async () => {
+      savedStreet = { street: 'Πλατεία Χωριού', streetNumber: NO_STREET_NUMBER }
+      const { wrapper } = await mountPage()
 
-      await autofill(street, 'Ερμού 12')
+      expect(wrapper.get<HTMLInputElement>('input[name="street"]').element.value).toBe('Πλατεία Χωριού')
+      const noNumber = wrapper.findAll('label').find(label => label.text() === componentTexts(streetSource, 'StreetInput.vue').t('no_number'))!
+      expect(wrapper.get(`[id="${noNumber.attributes('for')}"]`).attributes('aria-checked')).toBe('true')
+      expect(await save(wrapper)).toEqual([expect.objectContaining(savedStreet)])
+    })
 
-      expect(shown()).toEqual(['Ερμού 12', '7'])
+    it('are saved apart again after an edit', async () => {
+      const { wrapper } = await mountPage()
+
+      await autofill(wrapper.get('input[name="street"]'), 'Λεωφ. Κηφισίας 100-102')
+
+      expect(await save(wrapper)).toEqual([expect.objectContaining({ street: 'Λεωφ. Κηφισίας', streetNumber: '100-102' })])
     })
   })
 

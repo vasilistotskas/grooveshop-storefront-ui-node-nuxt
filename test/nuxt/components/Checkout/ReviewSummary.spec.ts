@@ -52,6 +52,12 @@ describe('Checkout/ReviewSummary', () => {
     expect(blocks(wrapper)[1]).toEqual(['Παράδοση', method('home_delivery'), 'Τσιμισκή 45, 3ος όροφος, 54622 Θεσσαλονίκη'])
   })
 
+  it('reads back a street without a number as its name', async () => {
+    const wrapper = await mountReview({ street: 'Πλατεία Χωριού', streetNumber: NO_STREET_NUMBER })
+
+    expect(blocks(wrapper)[1]).toEqual(['Παράδοση', method('home_delivery'), 'Πλατεία Χωριού, 54622 Θεσσαλονίκη'])
+  })
+
   it('names the BOX NOW locker picked, not the home address', async () => {
     const wrapper = await mountReview({
       shippingMethod: 'box_now_locker',
