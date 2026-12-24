@@ -59,6 +59,46 @@ describe('hasVisibleContent', () => {
       expect(hasVisibleContent(html)).toBe(false)
     })
 
+    // The hiding styles and classes the sanitiser keeps.
+    it.each([
+      ['<p style="display:none">a</p>'],
+      ['<p style="display: none;">a</p>'],
+      ['<p style="DISPLAY : NONE !important">a</p>'],
+      ['<p style="color:red; visibility:hidden">a</p>'],
+      ['<p style="visibility:collapse">a</p>'],
+      ['<p style="content-visibility:hidden">a</p>'],
+      ['<p style="opacity:0">a</p>'],
+      ['<p style="opacity:.0">a</p>'],
+      ['<p style="opacity:0%">a</p>'],
+      ['<p style="display:/* x */none">a</p>'],
+      ['<p style="quotes: &quot;a&quot;; display:none">a</p>'],
+      ['<div class="note hidden"><img src="a.png"></div>'],
+      ['<p class="invisible">a</p>'],
+      ['<p class="opacity-0">a</p>'],
+      ['<p class="sr-only">a</p>'],
+      ['<p class="collapse">a</p>'],
+      ['<img style="display:none" src="a.png">'],
+      ['<iframe style="display:none" src="https://www.youtube.com/embed/x"></iframe>'],
+      ['<div style="display:none"><p>a</p></div><p>&nbsp;</p>'],
+      ['<iframe>a</iframe>'],
+    ])('shows nothing for what a style or a class hides %j', (html) => {
+      expect(hasVisibleContent(html)).toBe(false)
+    })
+
+    it.each([
+      ['<p style="display:block">a</p>'],
+      ['<p style="opacity:0.5">a</p>'],
+      ['<p style="visibility:visible">a</p>'],
+      ['<p style="background-image:url(\'a;display:none\')">a</p>'],
+      ['<p style="font-family:&quot;x;display:none&quot;">a</p>'],
+      ['<p style="/* display:none */">a</p>'],
+      ['<p class="hiddenish">a</p>'],
+      ['<p class="md:hidden">a</p>'],
+      ['<p style="display:none">a</p><p>b</p>'],
+    ])('shows what no style or class hides %j', (html) => {
+      expect(hasVisibleContent(html)).toBe(true)
+    })
+
     it.each([
       ['<img hidden src="a.png">'],
       ['<iframe hidden src="https://www.youtube.com/embed/x"></iframe>'],

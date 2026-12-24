@@ -23,6 +23,7 @@ import {
   youTubeWatchUrl,
 } from './embeds'
 import { fnv1a } from './fnv1a'
+import { readDeclaration, splitDeclarations } from './inlineStyle'
 
 /**
  * DOMPurify hooks are registered on the module singleton, so this must
@@ -447,42 +448,6 @@ const WORD_CLASS_RE = /^mso/i
  * It names the link only when it carries a name of its own (``linkMedia``).
  */
 const LINK_MEDIA_SELECTOR = 'img, svg, video, audio, iframe, canvas'
-
-/**
- * The declarations of an inline ``style``, split on the semicolons that
- * end one: not those inside a string or a ``url(...)``.
- */
-function splitDeclarations(style: string): string[] {
-  const declarations: string[] = []
-  let depth = 0
-  let quote = ''
-  let start = 0
-  for (let i = 0; i < style.length; i++) {
-    const char = style[i]
-    if (quote) {
-      if (char === '\\') i++
-      else if (char === quote) quote = ''
-    }
-    else if (char === '"' || char === '\'') quote = char
-    else if (char === '(') depth++
-    else if (char === ')') depth = Math.max(0, depth - 1)
-    else if (char === ';' && depth === 0) {
-      declarations.push(style.slice(start, i))
-      start = i + 1
-    }
-  }
-  declarations.push(style.slice(start))
-  return declarations.map(declaration => declaration.trim()).filter(Boolean)
-}
-
-/** A declaration's property, lower-cased, and its value without ``!important``. */
-function readDeclaration(declaration: string): { property: string, value: string } {
-  const colon = declaration.indexOf(':')
-  return {
-    property: declaration.slice(0, colon).trim().toLowerCase(),
-    value: declaration.slice(colon + 1).replace(/!\s*important\s*$/i, '').trim().toLowerCase(),
-  }
-}
 
 /** True when ``element``'s inline style gives it one of ``positions``; the last declaration wins, as in CSS. */
 function isPositioned(element: PurifiedElement, positions: readonly string[]): boolean {
