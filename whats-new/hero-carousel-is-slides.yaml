@@ -1,0 +1,10 @@
+kind: improved
+area: content
+audience: admin
+feature: null
+el:
+  title: Το carousel της κορυφής έχει μόνο διαφάνειες
+  body: Κάθε εικόνα του carousel είναι πλέον μία διαφάνεια με δική της εικόνα για το κινητό και δικό της σύνδεσμο, και μπορεί να πάρει τίτλο, κείμενο και κουμπιά. Οι εικόνες που είχατε έγιναν διαφάνειες αυτόματα.
+en:
+  title: The hero carousel is made of slides only
+  body: Each picture of the carousel is now a slide with its own picture for phones and its own link, and it can take a heading, a text and buttons. The pictures you had became slides on their own.

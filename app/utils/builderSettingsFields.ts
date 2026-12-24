@@ -143,8 +143,7 @@ export function builderSettingsFields(
 /**
  * Whether a store of `design` draws the static part in `slot` of a block:
  * every part, unless that design's own component declares what it draws
- * (`editor.designSettings`) and leaves the slot out, as webside's list of blog
- * posts leaves out "see all".
+ * (`editor.designSettings`) and leaves the slot out.
  */
 export function builderPartDrawn(definition: BlockDefinition, slot: string, design?: string | null): boolean {
   const drawn = design ? definition.editor.designSettings?.[design] : undefined
