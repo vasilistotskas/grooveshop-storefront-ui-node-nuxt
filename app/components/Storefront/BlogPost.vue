@@ -214,7 +214,7 @@ onReactivated(async () => {
         :tabindex="readingAids ? -1 : undefined"
         class="
           max-w-4xl font-display text-[2rem]/[1.08] font-bold tracking-[-0.02em]
-          text-balance text-highlighted
+          text-balance wrap-anywhere text-highlighted
           lg:text-[3rem]/[1.05]
         "
       >

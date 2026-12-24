@@ -334,7 +334,11 @@ const CARD_FOCUS = `
                 uppercase
               "
             >{{ t('related') }}</span>
-            <span class="font-display text-[22px] leading-[1.15] font-bold">{{ related.title }}</span>
+            <span
+              class="
+                font-display text-[22px] leading-[1.15] font-bold wrap-anywhere
+              "
+            >{{ related.title }}</span>
           </span>
         </NuxtLink>
       </div>

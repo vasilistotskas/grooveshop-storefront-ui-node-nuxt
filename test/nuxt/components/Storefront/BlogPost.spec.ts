@@ -1057,6 +1057,15 @@ describe.each([
     wrapper.unmount()
   })
 
+  // The class is the contract (happy-dom lays nothing out): without it a word
+  // wider than a phone made the whole page scroll sideways.
+  it('breaks a title\'s word that is wider than the screen', async () => {
+    const wrapper = await mountPost({})
+
+    expect(wrapper.get('h1').classes()).toContain('wrap-anywhere')
+    wrapper.unmount()
+  })
+
   it('has no way back on the first part and no card on the last', async () => {
     const first = await mountPost({ series: { ...SERIES, position: 1, previous: null } })
     expect(first.getComponent(BlogSeriesPlace).findAll('a').map(link => link.attributes('href'))).toEqual(['/blog/post/8/part-8'])

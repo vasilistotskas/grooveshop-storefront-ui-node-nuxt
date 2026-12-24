@@ -181,7 +181,7 @@ onReactivated(async () => {
             ref="articleTitle"
             :tabindex="readingAids ? -1 : undefined"
             class="
-              text-3xl font-bold tracking-tight text-primary-950
+              text-3xl font-bold tracking-tight wrap-anywhere text-primary-950
               md:text-4xl
               dark:text-primary-50
             "

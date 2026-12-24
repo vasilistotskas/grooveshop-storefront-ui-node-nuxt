@@ -212,7 +212,7 @@ const CHIP_OFF = `
           <h2
             class="
               font-display text-[clamp(32px,3.4vw,50px)] leading-[1.04]
-              font-extrabold text-balance
+              font-extrabold text-balance wrap-anywhere
             "
           >
             {{ featured.title }}
@@ -301,7 +301,11 @@ const CHIP_OFF = `
                 "
               />
             </p>
-            <h3 class="font-display text-[23px] leading-[1.15] font-bold">
+            <h3
+              class="
+                font-display text-[23px] leading-[1.15] font-bold wrap-anywhere
+              "
+            >
               {{ card.title }}
             </h3>
             <p
