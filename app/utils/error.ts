@@ -51,7 +51,7 @@ export function isRateLimitedClientError(error: unknown): boolean {
   return false
 }
 
-/** allauth's 403: refused for now (a verification code resent too often, or only just). */
+/** allauth's 403: refused, as when a verification code's resends are spent. */
 export function isForbiddenClientError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'data' in error
     && isForbiddenResponseError(error.data)

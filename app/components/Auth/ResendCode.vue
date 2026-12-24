@@ -74,7 +74,7 @@ async function onResend() {
   }
   catch (error) {
     if (isConflictClientError(error)) {
-      toast.add({ title: t('start_over'), color: 'warning' })
+      toast.add({ title: t(props.startOver === 'account-email' ? 'start_over_email' : 'start_over'), color: 'warning' })
       await navigateTo(localePath(startOverLink()))
       return
     }
@@ -131,6 +131,7 @@ el:
   sent: Σου στείλαμε νέο κωδικό.
   wait: Περίμενε λίγο πριν ζητήσεις νέο κωδικό.
   start_over: Δεν μπορούμε να στείλουμε άλλον κωδικό. Ξεκίνα από την αρχή.
+  start_over_email: Δεν μπορούμε να στείλουμε άλλον κωδικό. Άλλαξε ξανά το email σου.
 en:
   no_code: Didn't get it?
   resend: Send it again
@@ -139,4 +140,5 @@ en:
   sent: We sent you a new code.
   wait: Please wait a moment before asking for another code.
   start_over: We can't send another code. Please start over.
+  start_over_email: We can't send another code. Change your email again.
 </i18n>

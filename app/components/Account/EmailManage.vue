@@ -4,9 +4,10 @@ import type { FormSubmitEvent } from '#ui/types'
 
 /**
  * The shopper's email addresses, as the boards draw them: a section with
- * "Add email", one row per address — the primary one marked — saying
- * whether it is verified, with what can be done to it: resend the
- * verification, make it the primary, remove it. The primary address can
+ * "Change email", one row per address — the primary one marked — saying
+ * whether it is verified, with what can be done to it: enter or resend
+ * its code, make it the primary, remove it. A new address takes the old
+ * one's place once verified. The primary address can
  * be neither removed nor made primary again.
  *
  * Every change is allauth's (`useEmailAddresses`), and the list is read
@@ -42,7 +43,7 @@ async function add(event: FormSubmitEvent<z.output<typeof schema>>) {
       <UButton
         v-if="!adding"
         :label="t('add')"
-        icon="i-lucide-plus"
+        icon="i-lucide-pencil"
         color="neutral"
         variant="outline"
         size="sm"
@@ -62,6 +63,7 @@ async function add(event: FormSubmitEvent<z.output<typeof schema>>) {
     >
       <UFormField
         :label="t('new_address')"
+        :help="t('replaces')"
         name="email"
         class="flex-1"
       >
@@ -203,9 +205,10 @@ async function add(event: FormSubmitEvent<z.output<typeof schema>>) {
 <i18n lang="yaml">
 el:
   title: Διευθύνσεις email
-  add: Νέο email
+  add: Αλλαγή email
   new_address: Νέα διεύθυνση email
-  add_submit: Προσθήκη
+  replaces: Θα πάρει τη θέση της σημερινής μόλις την επιβεβαιώσεις.
+  add_submit: Αλλαγή
   cancel: Άκυρο
   columns:
     email: Email
@@ -227,9 +230,10 @@ el:
   removed: Η διεύθυνση αφαιρέθηκε
 en:
   title: Email addresses
-  add: Add email
+  add: Change email
   new_address: New email address
-  add_submit: Add
+  replaces: It takes the old one's place once you confirm it.
+  add_submit: Change
   cancel: Cancel
   columns:
     email: Email

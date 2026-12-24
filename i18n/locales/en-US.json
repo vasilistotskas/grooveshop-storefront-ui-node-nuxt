@@ -230,10 +230,11 @@
   "shop": "Shop",
   "blog": "Blog",
   "email": {
-    "added": "The email was added, but it must be verified",
+    "added": "We sent a code to the new address",
     "removed": "The email was removed",
     "title": "Email",
-    "add": "Add email",
+    "add": "Change email",
+    "replaces": "The new address takes the old one's place once you confirm it.",
     "mark_as_primary": "Set as primary",
     "remove": "Remove email",
     "request_verification": "Request verification",

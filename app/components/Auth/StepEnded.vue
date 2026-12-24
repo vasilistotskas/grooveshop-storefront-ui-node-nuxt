@@ -44,7 +44,7 @@ el:
   action: Ξεκίνα ξανά
   email:
     title: Ο κωδικός έληξε
-    description: Ζήτα νέο κωδικό από τις διευθύνσεις email σου.
+    description: Άλλαξε ξανά το email σου για να λάβεις νέο κωδικό.
     action: Διευθύνσεις email
 en:
   title: This sign-in has ended
@@ -52,6 +52,6 @@ en:
   action: Start again
   email:
     title: This code has expired
-    description: Ask for a new one from your email addresses.
+    description: Change your email again to get a new one.
     action: Email addresses
 </i18n>

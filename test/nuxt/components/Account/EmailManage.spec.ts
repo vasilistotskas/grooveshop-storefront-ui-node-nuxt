@@ -10,6 +10,7 @@ import type { AllAuthEmailAddress } from '~~/shared/openapi-allauth/types.gen'
 import { asProxiedError, makeBadResponse, makeEmailAddress } from '~~/test/fixtures/allauth'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 import { trees } from '~~/test/helpers/trees'
+import { ADDED_EMAIL_STATE } from '~/composables/useAddedEmail'
 import { AUTH_ADDRESS_STATE } from '~/composables/useAuthAddress'
 
 /**
@@ -64,7 +65,7 @@ const NEW = makeEmailAddress({ email: 'new@example.com', primary: false, verifie
 const REFUSED = asProxiedError(makeBadResponse({ code: 'email_taken', param: 'email', message: 'A user is already registered with this email address.' }))
 
 beforeEach(() => {
-  clearNuxtState(AUTH_ADDRESS_STATE)
+  clearNuxtState([ADDED_EMAIL_STATE, AUTH_ADDRESS_STATE])
   clearNuxtData('emailAddresses')
   getEmailAddresses.mockResolvedValue({ status: 200, data: [PRIMARY, WORK, NEW] })
 })
@@ -107,10 +108,10 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
     await flushPromises()
   }
 
-  /** The code page was opened, naming `email`. */
-  function expectCodePageFor(email: string) {
+  /** The code page was opened; `email` is the address it names. */
+  function expectCodePage(email: string) {
     expect(navigateToMock).toHaveBeenCalledExactlyOnceWith(useLocalePath()('account-verify-email'))
-    expect(useAuthAddress().value).toBe(email)
+    expect(useAddedEmail().value).toBe(email)
   }
 
   it('goes on to enter the code of an added address', async () => {
@@ -118,7 +119,9 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
 
     await addAddress(wrapper, 'added@example.com')
 
-    expectCodePageFor('added@example.com')
+    expectCodePage('added@example.com')
+    // The sign-in forms' address is not a signed-in shopper's new one.
+    expect(useAuthAddress().value).toBe('')
   })
 
   it('sends a new code and goes on to enter it, without reading the list again', async () => {
@@ -130,27 +133,52 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
     expect(requestEmailVerification).toHaveBeenCalledExactlyOnceWith({ email: NEW.email })
     expect(getEmailAddresses).not.toHaveBeenCalled()
     expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().resent, color: 'success' })
-    expectCodePageFor(NEW.email)
+    expectCodePage(NEW.email)
   })
 
-  // allauth's 403: resent too often, or only just. The code mailed still works.
-  it('goes on to enter the code already mailed when a new one is refused', async () => {
+  // allauth's 403: the resends are spent. The code mailed still works.
+  it('goes on to enter the code already mailed when the resends are spent', async () => {
     requestEmailVerification.mockRejectedValue(asProxiedError({ status: 403 as const }))
     const wrapper = await mountEmails()
 
     await choose(wrapper, NEW.email, 'resend')
 
     expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().resendRefused, color: 'warning' })
-    expectCodePageFor(NEW.email)
+    expectCodePage(NEW.email)
   })
 
-  it('opens the code page for a code already mailed, sending nothing', async () => {
+  // Within half a minute of a code, Django answers a resend 429.
+  it('goes on to enter the code just mailed when a resend comes too soon', async () => {
+    requestEmailVerification.mockRejectedValue(asProxiedError({ status: 429 as const }))
+    useAddedEmail().value = NEW.email
+    const wrapper = await mountEmails()
+
+    await choose(wrapper, NEW.email, 'resend')
+
+    expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().resendRefused, color: 'warning' })
+    expectCodePage(NEW.email)
+  })
+
+  // The same 429 is the limit on the addresses themselves: nothing says a code
+  // is pending for this one.
+  it('stays on the list at a rate limit for an address no code was asked for here', async () => {
+    requestEmailVerification.mockRejectedValue(asProxiedError({ status: 429 as const }))
+    const wrapper = await mountEmails()
+
+    await choose(wrapper, NEW.email, 'resend')
+
+    expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: useNuxtApp().$i18n.t('error.rate_limited'), color: 'warning' })
+    expect(navigateToMock).not.toHaveBeenCalled()
+  })
+
+  // The list does not say which unverified address the pending code is for.
+  it('opens the code page for a code already mailed, sending and naming nothing', async () => {
     const wrapper = await mountEmails()
 
     await choose(wrapper, NEW.email, 'enterCode')
 
     expect(requestEmailVerification).not.toHaveBeenCalled()
-    expectCodePageFor(NEW.email)
+    expectCodePage('')
   })
 
   it('lists every address the account has', async () => {
@@ -273,6 +301,16 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
 
       expect(removeEmailAddress).not.toHaveBeenCalled()
       expect(button(wrapper, 'Αφαίρεση του new@example.com').attributes('disabled')).toBeDefined()
+    })
+
+    it('forgets the added address once it is removed', async () => {
+      useAddedEmail().value = WORK.email
+      const wrapper = await mountEmails()
+
+      await button(wrapper, 'Αφαίρεση του work@example.com').trigger('click')
+      await flushPromises()
+
+      expect(useAddedEmail().value).toBe('')
     })
 
     it('removes an address and shows the list allauth has left', async () => {

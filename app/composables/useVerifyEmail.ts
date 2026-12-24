@@ -12,8 +12,10 @@ import type { FormSubmitEvent } from '#ui/types'
  *
  * A signed-in shopper is verifying an address they added or resent from
  * their email addresses (`useEmailAddresses`, which keeps it in
- * `useAuthAddress`): `addsAddress` says so, and a confirmed one goes back
- * there. Django then makes it the account's email (`ACCOUNT_CHANGE_EMAIL`).
+ * `useAddedEmail`): `addsAddress` says so, and a confirmed one goes back
+ * there. Django then makes it the account's email (`ACCOUNT_CHANGE_EMAIL`),
+ * ends the shopper's other sessions and answers this one with a new access
+ * token, which the proxy keeps (`processAllAuthSession`).
  *
  * `lengthMessage` is the "the code has six digits" sentence and
  * `successDescription` the success toast's line, each in the drawing's own
@@ -31,6 +33,7 @@ export function useVerifyEmail(options: {
   const router = useRouter()
   // Read once: a confirmed sign-up signs the shopper in.
   const addsAddress = useUserSession().loggedIn.value
+  const added = useAddedEmail()
 
   const hasError = ref(false)
   const ended = ref(false)
@@ -66,6 +69,7 @@ export function useVerifyEmail(options: {
           icon: options.successIcon,
         })
 
+        added.value = ''
         await router.push(localePath(addsAddress ? 'account-email' : 'account'))
       }
     }

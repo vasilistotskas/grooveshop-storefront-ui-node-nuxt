@@ -8,6 +8,7 @@ import { asProxiedError } from '~~/test/fixtures/allauth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { ADDED_EMAIL_STATE } from '~/composables/useAddedEmail'
 import { AUTH_ADDRESS_STATE } from '~/composables/useAuthAddress'
 
 /**
@@ -74,7 +75,7 @@ const ENDED = {
 
 beforeEach(() => {
   session.loggedIn.value = false
-  clearNuxtState(AUTH_ADDRESS_STATE)
+  clearNuxtState([ADDED_EMAIL_STATE, AUTH_ADDRESS_STATE])
   setTenant({ codeResendCooldownSeconds: undefined, availableLocales: ['el', 'en'] })
   emailVerify.mockResolvedValue({ status: 200 })
   addEmailAddress.mockResolvedValue({ status: 200, data: [] })
@@ -255,7 +256,7 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
   describe('for a signed-in shopper verifying an added address', () => {
     beforeEach(() => {
       session.loggedIn.value = true
-      useAuthAddress().value = 'new@example.com'
+      useAddedEmail().value = 'new@example.com'
     })
 
     // Webside's copy is Greek only, by design.
@@ -272,12 +273,15 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
       }
     })
 
-    it('says only that it is the new address when the page was loaded afresh', async () => {
-      useAuthAddress().value = ''
+    it('says only that it is the new address when this tab asked no code for one', async () => {
+      useAddedEmail().value = ''
+      // A sign-in step's address is not the one the code went to.
+      useAuthAddress().value = 'other@example.com'
 
       const wrapper = await mountPage()
 
       expect(wrapper.text()).toContain('στη νέα διεύθυνση')
+      expect(wrapper.text()).not.toContain('other@example.com')
     })
 
     it('goes back to the email addresses once confirmed', async () => {
@@ -287,6 +291,7 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
       await typeCode(wrapper, '482913')
 
       expect(push).toHaveBeenCalledExactlyOnceWith(useLocalePath()('account-email'))
+      expect(useAddedEmail().value).toBe('')
     })
 
     // allauth's 409: the code expired, or its attempts are spent.
@@ -297,6 +302,8 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
       await typeCode(wrapper, '482913')
 
       expect(wrapper.text()).toContain('Ο κωδικός έληξε')
+      // The pending address is gone with the code: it is added again.
+      expect(wrapper.text()).toContain('Άλλαξε ξανά το email σου για να λάβεις νέο κωδικό.')
       expect(wrapper.text()).not.toContain(ENDED.el.title)
       const link = wrapper.findAll('a').find(a => a.text() === 'Διευθύνσεις email')!
       expect(link.attributes('href')).toBe(useLocalePath()('account-email'))
@@ -311,6 +318,17 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
       await flushPromises()
 
       expect(push).toHaveBeenCalledExactlyOnceWith(useLocalePath()('account-email'))
+      expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: 'Δεν μπορούμε να στείλουμε άλλον κωδικό. Άλλαξε ξανά το email σου.', color: 'warning' })
+    })
+
+    it.runIf(tree === 'default')('names the corrected address, leaving the sign-in forms\' one alone', async () => {
+      const wrapper = await mountPage()
+
+      await openChangeForm(wrapper)
+      await submitNewEmail(wrapper, 'fixed@example.com')
+
+      expect(useAddedEmail().value).toBe('fixed@example.com')
+      expect(useAuthAddress().value).toBe('')
     })
   })
 

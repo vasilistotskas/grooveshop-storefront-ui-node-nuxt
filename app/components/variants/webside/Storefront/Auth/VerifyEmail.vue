@@ -6,7 +6,7 @@ const localePath = useLocalePath()
 const { authLink } = useAuthLinks()
 const { isMobileOrTablet } = useDevice()
 const { resendEmailVerificationCode } = useAllAuthAuthentication()
-const address = useAuthAddress()
+const added = useAddedEmail()
 
 const { addsAddress, codeString, code, hasError, ended, schema, onSubmit } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
@@ -16,7 +16,7 @@ const { addsAddress, codeString, code, hasError, ended, schema, onSubmit } = use
 
 const description = computed(() => {
   if (!addsAddress) return t('description')
-  return address.value ? t('added.description', { email: address.value }) : t('added.description_unnamed')
+  return added.value ? t('added.description', { email: added.value }) : t('added.description_unnamed')
 })
 
 const items = computed(() => [
@@ -186,8 +186,8 @@ el:
   code_hint: Εισάγετε τον 6-ψήφιο κωδικό από το email σας
   info_text: Δεν έλαβες το email; Ελέγξε τον φάκελο spam ή ζήτησε νέο κωδικό.
   added:
-    description: Σου στείλαμε έναν κωδικό στο {email}. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, γίνεται το email του λογαριασμού σου.
-    description_unnamed: Σου στείλαμε έναν κωδικό στη νέα διεύθυνση. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, γίνεται το email του λογαριασμού σου.
+    description: Σου στείλαμε έναν κωδικό στο {email}. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, παίρνει τη θέση του σημερινού email σου και αποσυνδέονται οι άλλες συσκευές σου.
+    description_unnamed: Σου στείλαμε έναν κωδικό στη νέα διεύθυνση. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, παίρνει τη θέση του σημερινού email σου και αποσυνδέονται οι άλλες συσκευές σου.
   success:
     description: Το email σας επιβεβαιώθηκε επιτυχώς!
   error:

@@ -8,6 +8,7 @@ const { t } = useStoreI18n('components/Storefront/Auth/VerifyEmail')
 useHead({ title: () => t('title') })
 const toast = useToast()
 const address = useAuthAddress()
+const added = useAddedEmail()
 
 const { addsAddress, code, codeString, hasError, ended, schema, onSubmit } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
@@ -18,7 +19,7 @@ const localePath = useLocalePath()
 
 const lead = computed(() => {
   if (!addsAddress) return t('lead')
-  return address.value ? t('added.lead', { email: address.value }) : t('added.lead_unnamed')
+  return added.value ? t('added.lead', { email: added.value }) : t('added.lead_unnamed')
 })
 
 const resend = useTemplateRef<{ restart: () => void }>('resend')
@@ -40,7 +41,9 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
   try {
     changeSaving.value = true
     await addEmailAddress({ email: event.data.email })
-    address.value = event.data.email
+    // Signed in, it is the address being added; signed out, the one a
+    // sign-in would start again with.
+    ;(addsAddress ? added : address).value = event.data.email
     toast.add({
       title: t('changed', { email: event.data.email }),
       color: 'success',
@@ -190,8 +193,8 @@ el:
   title: Επιβεβαίωσε το email σου
   lead: Σου στείλαμε έναν κωδικό. Γράψε τον μέσα σε 5 λεπτά για να ολοκληρώσεις τη δημιουργία του λογαριασμού σου.
   added:
-    lead: Σου στείλαμε έναν κωδικό στο {email}. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, γίνεται το email του λογαριασμού σου.
-    lead_unnamed: Σου στείλαμε έναν κωδικό στη νέα διεύθυνση. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, γίνεται το email του λογαριασμού σου.
+    lead: Σου στείλαμε έναν κωδικό στο {email}. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, παίρνει τη θέση του σημερινού email σου και αποσυνδέονται οι άλλες συσκευές σου.
+    lead_unnamed: Σου στείλαμε έναν κωδικό στη νέα διεύθυνση. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, παίρνει τη θέση του σημερινού email σου και αποσυνδέονται οι άλλες συσκευές σου.
     back: Πίσω στις διευθύνσεις email
   key: Κωδικός 6 ψηφίων
   submit: Επιβεβαίωση email
@@ -215,8 +218,8 @@ en:
   title: Confirm your email
   lead: We sent you a code. Enter it within 5 minutes to finish creating your account.
   added:
-    lead: We sent a code to {email}. Enter it within 5 minutes. Once confirmed, it becomes your account's email.
-    lead_unnamed: We sent a code to your new address. Enter it within 5 minutes. Once confirmed, it becomes your account's email.
+    lead: We sent a code to {email}. Enter it within 5 minutes. Once confirmed, it takes the place of your current email and your other devices are signed out.
+    lead_unnamed: We sent a code to your new address. Enter it within 5 minutes. Once confirmed, it takes the place of your current email and your other devices are signed out.
     back: Back to your email addresses
   key: 6-digit code
   submit: Confirm email

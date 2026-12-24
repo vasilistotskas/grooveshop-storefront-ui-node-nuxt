@@ -170,6 +170,9 @@ const actionItems = (row: { email: string, verified: boolean, primary: boolean }
       >
         {{ t('email.add') }}
       </h3>
+      <p class="text-sm text-muted">
+        {{ t('email.replaces') }}
+      </p>
       <div
         class="
           container mx-auto p-0

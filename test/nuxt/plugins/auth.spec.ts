@@ -267,6 +267,16 @@ describe('auth plugin', () => {
       expect(toastAdd).not.toHaveBeenCalled()
     })
 
+    it('forgets the address the signed-out shopper was adding', async () => {
+      useAddedEmail().value = 'added@example.com'
+      const change = await install()
+      await change(SIGNED_IN)
+
+      await change(SESSION_GONE, true)
+
+      expect(useAddedEmail().value).toBe('')
+    })
+
     it('forgets the account menus\' standing, which was the signed-out shopper\'s', async () => {
       useNuxtData('account-quick-menu-summary').data.value = { ordersCount: 1, loyalty: null, giftCardBalance: null, businessStatus: null }
       const change = await install()

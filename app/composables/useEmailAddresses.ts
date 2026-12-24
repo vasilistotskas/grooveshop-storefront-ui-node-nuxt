@@ -9,7 +9,8 @@ import * as z from 'zod'
  *
  * Django verifies by a code (`ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED`),
  * so adding or resending goes on to the code page (`useVerifyEmail`), which
- * comes back here; `enterCode` opens it for a code already mailed.
+ * comes back here; `enterCode` opens it for a code already mailed. An added
+ * address takes the old one's place once verified (`ACCOUNT_CHANGE_EMAIL`).
  *
  * One change at a time: `busy` names the one in flight (`add`,
  * `resend:<email>`, ...), so a drawing can disable its actions. Each
@@ -31,7 +32,7 @@ export async function useEmailAddresses(options: {
   const toast = useToast()
   const { t } = useNuxtApp().$i18n
   const localePath = useLocalePath()
-  const address = useAuthAddress()
+  const added = useAddedEmail()
 
   const busy = ref<string | null>(null)
 
@@ -58,21 +59,25 @@ export async function useEmailAddresses(options: {
     }
   }
 
-  /** The page that takes the code mailed to `email`, which names it from the shared address. */
-  async function enterCode(email: string) {
-    address.value = email
+  /** The page that takes the code allauth mailed. */
+  async function enterCode() {
     await navigateTo(localePath('account-verify-email'))
   }
 
   async function add(email: string) {
-    const added = await run('add', () => addEmailAddress({ email }), () => options.messages().added)
-    if (added) await enterCode(email)
-    return added
+    const done = await run('add', () => addEmailAddress({ email }), () => options.messages().added)
+    if (done) {
+      added.value = email
+      await enterCode()
+    }
+    return done
   }
 
   // Resending changes nothing in the list, so it is not read back. Django
-  // refuses it (403) for a code it has resent too often or only just sent:
-  // the one already mailed still works, so the shopper goes on to enter it.
+  // refuses it once the resends are spent (403) and, for half a minute after
+  // a code, with a 429, which is also the limit on the email addresses
+  // themselves. Where the address has a code pending (a 403, or one this tab
+  // asked for), the mailed code still works: the shopper goes on to enter it.
   async function resend(email: string) {
     busy.value = `resend:${email}`
     try {
@@ -80,7 +85,7 @@ export async function useEmailAddresses(options: {
       toast.add({ title: options.messages().resent, color: 'success' })
     }
     catch (error) {
-      if (!isForbiddenClientError(error)) {
+      if (!isForbiddenClientError(error) && !(isRateLimitedClientError(error) && added.value === email)) {
         handleAllAuthClientError(error)
         return false
       }
@@ -89,12 +94,17 @@ export async function useEmailAddresses(options: {
     finally {
       busy.value = null
     }
-    await enterCode(email)
+    added.value = email
+    await enterCode()
     return true
   }
 
   const makePrimary = (email: string) => run(`primary:${email}`, () => changePrimaryEmailAddress({ email, primary: true }), () => options.messages().madePrimary)
-  const remove = (email: string) => run(`remove:${email}`, () => removeEmailAddress({ email }), () => options.messages().removed)
+  async function remove(email: string) {
+    const done = await run(`remove:${email}`, () => removeEmailAddress({ email }), () => options.messages().removed)
+    if (done && added.value === email) added.value = ''
+    return done
+  }
 
   const { data: addresses, refresh } = await useAsyncData('emailAddresses', () => getEmailAddresses())
   const rows = computed(() => addresses.value?.data ?? [])
