@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { registerEndpoint } from '@nuxt/test-utils/runtime'
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { defineComponent } from 'vue'
 
 /**
  * Behaviour of the published seller identity, driven through the real
@@ -46,7 +47,14 @@ async function load(overrides: Record<string, unknown>) {
   // against it — which is how the first draft of this file "passed" the
   // three cases that expect false and failed the rest.
   clearNuxtData('tenant-legal-identity')
-  const result = useMerchantIdentity()
+  // The composable reads the page's language, so it is called where its callers call it: in a component's setup.
+  let result!: ReturnType<typeof useMerchantIdentity>
+  await mountSuspended(defineComponent({
+    setup() {
+      result = useMerchantIdentity()
+      return () => null
+    },
+  }), { route: false })
   // `default: () => null` until the endpoint answers; waiting on it
   // fails loudly if it never does, instead of asserting on the default.
   await vi.waitFor(() => expect(result.identity.value).not.toBeNull(), { interval: 1 })
@@ -150,6 +158,11 @@ describe('the registered seat reads as one line', () => {
       country: 'Ελλάδα',
     })
     expect(registeredSeat.value).toBe('Ερμού 1, Όροφος 2, 10563 Αθήνα, Ελλάδα')
+  })
+
+  it('names the country whose code the setting holds, in the page\'s language', async () => {
+    const { registeredSeat } = await load({ name: 'Acme', city: 'Αθήνα', country: 'GR' })
+    expect(registeredSeat.value).toBe('Αθήνα, Ελλάδα')
   })
 
   it('does not leave stray separators when parts are missing', async () => {

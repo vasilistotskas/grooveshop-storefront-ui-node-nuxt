@@ -1,5 +1,5 @@
 {
-  "hash": "ae466c14810d07e3",
+  "hash": "465ae958a4433920",
   "blocks": [
     {
       "type": "about_content",
@@ -1359,6 +1359,68 @@
         {
           "id": "default",
           "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "contact_panel",
+      "version": 3,
+      "purpose": "A contact band on a tint of the store's primary colour unless another surface is chosen: an eyebrow, a heading and an intro text, the store's phone as a large headline with its email, the address and the opening hours beside them, a hint line and a button to the contact page. The details come from the store's own settings. Use it as the body of a contact page or near the foot of another.",
+      "accepts": [
+        3
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "eyebrow": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "heading": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "hint": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "default",
+              "muted",
+              "ink"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/eyebrow",
+        "/heading",
+        "/body",
+        "/hint"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "static": {
+        "primaryButton": "button"
+      },
+      "kinds": [
+        "section"
+      ],
+      "presets": [
+        {
+          "id": "default"
         }
       ]
     },
@@ -3625,6 +3687,285 @@
       ]
     },
     {
+      "type": "partner",
+      "version": 1,
+      "purpose": "One partner of a partner strip: its name, which links to its site when a link is set. Add one per partner.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "href": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "href": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "pattern": "^https:\\/\\/"
+                  }
+                },
+                "required": [
+                  "href"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "route": {
+                    "type": "string",
+                    "enum": [
+                      "/",
+                      "/products",
+                      "/blog",
+                      "/contact",
+                      "/offers",
+                      "/gift-cards",
+                      "/loyalty-program",
+                      "/feedback",
+                      "/withdrawal",
+                      "/account/login",
+                      "/account/signup"
+                    ]
+                  }
+                },
+                "required": [
+                  "route"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "product"
+                          },
+                          "id": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "category"
+                          },
+                          "id": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "blogCategory"
+                          },
+                          "id": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "blogPost"
+                          },
+                          "id": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "page"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "contentPage"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "pattern": "^[-a-zA-Z0-9_]+$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "x-builder-link": true
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/name"
+      ],
+      "refs": {},
+      "linkRefs": [
+        "/href"
+      ],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "partner_strip",
+      "version": 1,
+      "purpose": "The partners and brands a store works with, as names in a row with a small label, on a dark band unless another surface is chosen. Use it under a hero or before the footer to show who the store works with.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "default",
+              "muted",
+              "primary"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/title",
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 12
+      },
+      "children": {
+        "allowed": [
+          "partner"
+        ],
+        "maxDepth": 1
+      },
+      "kinds": [
+        "section"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "blocks": [
+            {
+              "type": "partner"
+            },
+            {
+              "type": "partner"
+            },
+            {
+              "type": "partner"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "type": "product_categories",
       "version": 4,
       "purpose": "The store's categories as a rail or a grid of image tiles, either the main ones or the children of one category, with a heading and a see-all button. Use it on a home page to help shoppers browse.",
@@ -4159,6 +4500,60 @@
               "limit": 8
             }
           }
+        }
+      ]
+    },
+    {
+      "type": "pull_quote",
+      "version": 1,
+      "purpose": "A stated principle in large type with the reason above it and an attribution, on a dark band unless another surface is chosen; it is not a customer testimonial. Use it to put the store's belief or mission in front of the reader.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "quote": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "attribution": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "default",
+              "muted",
+              "primary"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/quote",
+        "/text",
+        "/attribution"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "presets": [
+        {
+          "id": "default"
         }
       ]
     },

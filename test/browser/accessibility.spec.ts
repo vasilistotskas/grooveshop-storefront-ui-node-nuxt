@@ -63,6 +63,8 @@ async function returningVisitor(design: Design): Promise<BrowserContext> {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce' })
   visitor.on('response', response => response.status() >= 400 && faults.add(`browser: ${response.status()} ${response.url()}`))
   visitor.on('weberror', error => faults.add(`browser: ${error.error()}`))
+  // Vue's only word of it in production: the browser drew another page than the server.
+  visitor.on('console', message => message.text().includes('Hydration completed but contains mismatches') && faults.add(`browser: hydration mismatch on ${message.page()!.url()}`))
   await visitor.addInitScript(() => {
     Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
   })

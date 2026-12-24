@@ -162,7 +162,7 @@ describe('the accessibility preferences', () => {
   it.each(DESIGNS)('keep high contrast inside a part forced light or dark, %s', (_, design) => {
     const rules = pageRules(themeCss(settings, design))
     const volt = design === 'volt'
-    const contrast = { '--ui-bg': '#000000', '--ui-text': '#ffffff', '--ui-secondary': '#ffff00', '--ui-on-secondary': '#000000' }
+    const contrast = { '--ui-bg': '#000000', '--ui-text': '#ffffff', '--ui-secondary': '#ffff00', '--ui-on-secondary': '#000000', '--ds-band-tint': '#000000' }
 
     expect(computedTokens(rules, [htmlElement('light', volt, 'a11y-contrast')])).toMatchObject(contrast)
     expect(computedTokens(rules, [htmlElement('light', volt, 'a11y-contrast'), section('dark')])).toMatchObject(contrast)

@@ -51,8 +51,10 @@ const COUNTED_WORDS: ReadonlySet<string> = new Set([
   'ΤΟΜΕΑΣ', 'ΤΕΤΡΑΓΩΝΟ', 'ΟΤ', 'ΧΛΜ', 'ΧΙΛΙΟΜΕΤΡΟ', 'ΤΘ', 'ΘΥΡΙΔΑ', 'ΤΚ', 'ΣΤΡΑΤΟΠΕΔΟ',
   'TOMEAS', 'TETRAGONO', 'OT', 'XLM', 'HLM', 'KM', 'BOX', 'TK', 'HIGHWAY', 'ROUTE', 'STRATOPEDO',
   // A flat's, a gate's or a shop's, but a name can hold them: "Ap. Pavlou", "Κατ. Ράλλη", "Πύλη Αξιού".
-  'AP', 'OR', 'ΚΑΤ', 'ΠΥΛΗ', 'ΣΚΑΛΑ', 'ΚΛΙΜΑΚΙΟ', 'ΜΑΓΑΖΙ', 'ΜΠΛΟΚ',
+  'AP', 'OR', 'ΚΑΤ', 'ΠΥΛΗ', 'ΣΚΑΛΑ', 'ΚΛΙΜΑΚΙΟ', 'ΜΑΓΑΖΙ', 'ΜΠΛΟΚ', 'POBOX', 'PO-BOX',
 ])
+/** Streets whose whole name ends in a kind of street: the number after one is the house's ("Ιερά Οδός 265"). */
+const STREETS_NAMED_WITH_A_KIND: ReadonlyArray<readonly string[]> = [['ΙΕΡΑ', 'ΟΔΟΣ'], ['IERA', 'ODOS']]
 /** A distance along a road: the number before it is its own ("23 χλμ"). */
 const DISTANCES: ReadonlySet<string> = new Set(['ΧΛΜ', 'ΧΙΛΙΟΜΕΤΡΟ', 'XLM', 'HLM', 'KM'])
 /**
@@ -106,6 +108,19 @@ function isInName(words: readonly string[], index: number): boolean {
   return opensName && (GENITIVE_ORDINAL.test(word) || (/^\d{1,3}$/.test(word) && PLURAL_GENITIVE.test(next)))
 }
 
+/**
+ * Whether a street's words end so that the number after them is not the
+ * house's: in a kind of street ("Οδός 25"), or in a word that counts
+ * something else, its letters written apart included ("Τ. Θ. 40").
+ */
+function countsWhatFollows(words: readonly string[]): boolean {
+  if (STREETS_NAMED_WITH_A_KIND.some(name => name.every((word, index) => words.at(index - name.length) === word))) return false
+  let letters = 0
+  while (letters < words.length && words.at(-1 - letters)!.length === 1) letters++
+  const last = letters > 1 ? words.slice(-letters).join('') : words.at(-1) ?? ''
+  return STREET_KINDS.has(last) || COUNTED_WORDS.has(last)
+}
+
 /** A street's name alone: no unit in it, and no number that is not the name's own. */
 function isStreetName(words: readonly string[]): boolean {
   return !words.some((word, index) => UNIT_WORDS.has(word) || (/\d/.test(word) && !isInName(words, index)))
@@ -119,9 +134,8 @@ function isStreetName(words: readonly string[]): boolean {
  * The rules are Django's (`split_street_line`, `src/country/address.py`):
  * what one side splits the other never splits differently, and a line with a
  * unit in it or a second number is refused by both. This side also reads what
- * shoppers write and Django asks an agent for: "12 Α", "12 & 14", a name with
- * a count, an ordinal or a year ("Λεωφόρος 62 Μαρτύρων", "2ας Μεραρχίας",
- * "Πλατεία 1821"), and dates in Latin letters. A postcode stays in the line.
+ * shoppers write and Django asks an agent for: "12 & 14", "12 και 14" and
+ * dates in Latin letters. A postcode stays in the line.
  */
 export function splitStreetNumber(line: string): StreetWithNumber | null {
   const [, street, streetNumber] = STREET_THEN_NUMBER.exec(singleSpaced(line.normalize('NFC')).replace(/[\s,;.]+$/, '')) ?? []
@@ -129,8 +143,7 @@ export function splitStreetNumber(line: string): StreetWithNumber | null {
 
   if (!/\p{L}/u.test(street) || !NAME_ENDING.test(street) || MORE_THAN_A_STREET.test(street)) return null
   const words = wordsOf(street)
-  const last = words.at(-1)!
-  if (STREET_KINDS.has(last) || COUNTED_WORDS.has(last) || !isStreetName(words)) return null
+  if (countsWhatFollows(words) || !isStreetName(words)) return null
 
   return { street, streetNumber }
 }
@@ -243,14 +256,13 @@ function houseNumbersOf(line: readonly LineWord[]): LineWord[] {
   const words = line.map(({ word }) => word)
   const spacedPostcode = /^\d{3} \d{2}$/.test(words.slice(-2).join(' ')) ? words.length - 2 : words.length
   return line.filter(({ word }, index) => {
-    const before = words[index - 1] ?? ''
     return /^\p{L}?\d/u.test(word)
       && !/^\d{5,}$/.test(word)
       && index < spacedPostcode
       // "45/2ος" is a number and a floor in one word: its second part is no house's.
       && !word.split(/[-‐‑‒–—−/&+]/u).some(part => ORDINAL.test(part))
       && !isInName(words, index)
-      && !STREET_KINDS.has(before) && !COUNTED_WORDS.has(before)
+      && !countsWhatFollows(words.slice(0, index))
       && !DISTANCES.has(words[index + 1] ?? '')
       && !words.slice(0, index).some(earlier => UNIT_WORDS.has(earlier))
   })

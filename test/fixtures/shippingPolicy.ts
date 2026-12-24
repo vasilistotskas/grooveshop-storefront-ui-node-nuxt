@@ -54,6 +54,8 @@ export function makeShippingPolicyRow(overrides: Partial<ShippingPolicyRow> = {}
     excludedRegionCodes: [],
     payWayKeys: ['CREDIT_CARD', 'PAY_ON_DELIVERY'],
     regions: [],
+    excludedRegions: [],
+    homeReachesEveryRegion: false,
     ...overrides,
   }
 }

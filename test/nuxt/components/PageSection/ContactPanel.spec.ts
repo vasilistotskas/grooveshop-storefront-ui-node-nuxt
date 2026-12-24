@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { computed, defineComponent, h } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import ContactPanel from '~/components/PageSection/variants/ekfyseosfyteias/ContactPanel.vue'
+import ContactPanel from '~/components/PageSection/ContactPanel.vue'
 
 /**
- * The sage contact band. Nothing but its copy is a prop: the phone and
+ * The contact band. Nothing but its copy is a prop: the phone and
  * email are the merchant identity, the address the first public office,
  * the hours the BUSINESS_HOURS setting. A fact the store has not
  * published leaves out its row, label and all.
@@ -61,7 +61,7 @@ const mountPanel = (props: Record<string, unknown> = PROPS) =>
 const facts = (wrapper: Awaited<ReturnType<typeof mountPanel>>) =>
   wrapper.findAll('dl > div').map(row => [row.find('dt').text(), row.find('dd').text()])
 
-describe('ekfyseosfyteias contact_panel', () => {
+describe('contact_panel', () => {
   beforeEach(() => {
     store.identity = { phone: '698 162 7561', email: 'ekfyseosfyteias@gmail.com' }
     store.offices = [{ label: 'Έδρα', street: 'Φυτειά Βέροιας', area: 'Τ.Θ. 80', postal: '591 00', city: 'Ημαθία', phones: [], addressLine: '' }]
@@ -187,6 +187,14 @@ describe('ekfyseosfyteias contact_panel', () => {
 
     expect(wrapper.text()).toContain('Για διαθεσιμότητα.')
     expect(wrapper.text()).toContain('Καλέστε πριν έρθετε.')
+  })
+
+  it('is tinted with the primary colour unless the section chooses another ground', async () => {
+    const left = await mountPanel()
+    const chosen = await mountPanel({ ...PROPS, surface: 'ink' })
+
+    expect(left.find('section').classes()).toContain('bg-(--ds-band-tint,var(--ui-color-primary-400))')
+    expect(chosen.find('section').classes()).toContain('dark')
   })
 
   it('draws nothing when there is nothing to say', async () => {
