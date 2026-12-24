@@ -1,7 +1,8 @@
 /**
  * The selected section or block, as the editor's controls act on it: which
  * document and node it is, what it is called, whether it is hidden, and the
- * structural changes it allows (move, duplicate, hide or show, remove), each
+ * structural changes it allows (move, duplicate, hide or show, remove; a
+ * page's working part only moves, `builderAnchorRule`), each
  * already applied through the editor store, so it is recorded for undo and
  * saved. `undefined` while nothing is selected, or the selected node is gone
  * (removed, or the address names one that does not exist).
@@ -22,12 +23,16 @@ export function useBuilderSelection() {
     // A static part of its section: hidden or shown, never moved, copied or removed.
     const slot = builderStaticSlot(copy, parsed.nodeId, builderEditorBlocks)
     const part = slot !== undefined
+    const { anchor, mayHide, mayRemove } = builderAnchorRule(parsed.documentKey, copy.draft, parsed.nodeId)
     return {
       ...parsed,
       label: part ? partLabel(slot) : nodeLabel(node),
       hidden: node.disabled === true,
       index,
       part,
+      anchor,
+      canHide: mayHide,
+      canRemove: !part && mayRemove,
       canMoveUp: !part && canMoveNode(copy, parsed.nodeId, index - 1),
       canMoveDown: !part && canMoveNode(copy, parsed.nodeId, index + 1),
       canDuplicate: canDuplicateNode(copy, parsed.nodeId, builderEditorBlocks),
@@ -43,7 +48,7 @@ export function useBuilderSelection() {
 
   function toggleHidden(): void {
     const current = selection.value
-    if (current) store.change(current.documentKey, setNodeHidden(copyOf(current.documentKey), current.nodeId, !current.hidden))
+    if (current?.canHide) store.change(current.documentKey, setNodeHidden(copyOf(current.documentKey), current.nodeId, !current.hidden))
   }
 
   async function duplicate(): Promise<void> {
@@ -56,7 +61,7 @@ export function useBuilderSelection() {
 
   async function remove(): Promise<void> {
     const current = selection.value
-    if (!current || current.part) return
+    if (!current?.canRemove) return
     store.change(current.documentKey, removeNode(copyOf(current.documentKey), current.nodeId))
     await select(undefined)
   }

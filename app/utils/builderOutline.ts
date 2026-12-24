@@ -16,6 +16,8 @@ export interface BuilderOutlineNode {
   hidden: boolean
   /** The slot of its parent it fills, for a static part (`BlockConfig.static`): never dragged. */
   slot?: string
+  /** Its page's working part (`builderDocumentAnchor`): moved like any section, never hidden, copied or removed. */
+  anchor?: true
   children: BuilderOutlineNode[]
 }
 
@@ -124,7 +126,10 @@ export function builderOutline(
   blocks: ReadonlyMap<string, BlockDefinition>,
   design?: string | null,
 ): BuilderOutlineNode[] {
-  return document.order.map(id => outlineNode(documentKey, id, document.sections[id]!, blocks, design))
+  return document.order.map((id) => {
+    const node = outlineNode(documentKey, id, document.sections[id]!, blocks, design)
+    return builderAnchorRule(documentKey, document, id).anchor ? { ...node, anchor: true } : node
+  })
 }
 
 /** What dragging one row of the outline may do (`builderOutlineDrag`). */
@@ -164,6 +169,15 @@ export function builderOutlineDropIndex(drag: BuilderOutlineDrag, ref: string, o
  */
 export function builderDocumentProblem(path: string): boolean {
   return builderProblemNodeId(path) === undefined && parsePointer(path)[0] !== 'settings'
+}
+
+/**
+ * Whether a problem of a refused save is about the node `nodeId` itself (its
+ * place, its type, whether it is shown), not about one of its settings.
+ */
+export function builderNodeProblem(path: string, nodeId: string): boolean {
+  const segments = parsePointer(path)
+  return segments[0] !== 'i18n' && builderProblemNodeId(path) === nodeId && segments[segments.lastIndexOf(nodeId) + 1] !== 'settings'
 }
 
 /**

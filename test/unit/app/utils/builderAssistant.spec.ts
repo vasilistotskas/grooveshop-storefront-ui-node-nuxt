@@ -857,3 +857,26 @@ describe('keeping any subset of the changes', () => {
     })
   })
 })
+
+describe('a page\'s working part, whatever the assistant proposes', () => {
+  const form: BuilderNode = { type: 'contact_form@1', settings: {} }
+  const text: BuilderNode = { type: 'rich_text@1', settings: { content: '<p>Γεια</p>' } }
+  const page = (sections: Record<string, BuilderNode>): BuilderWorkingCopy => ({ draft: { sections, order: Object.keys(sections) }, i18n: {} })
+  const current = page({ text, form })
+
+  it.each([
+    ['taken out', page({ text })],
+    ['hidden', page({ text, form: { ...form, disabled: true } })],
+    ['put in again', page({ text, form, again: form })],
+    ['put inside another section', page({ text: { ...text, blocks: { form }, blockOrder: ['form'] } })],
+  ])('is not offered to be %s', (_case, proposed) => {
+    expect(builderAssistantChanges(current, proposed)).toEqual([])
+  })
+
+  it('is offered to be moved', () => {
+    const changes = builderAssistantChanges(current, page({ form, text }))
+
+    expect(changes.map(({ kind }) => kind)).toEqual(['order'])
+    expect(applyBuilderAssistantChanges(current, page({ form, text }), changes).draft.order).toEqual(['form', 'text'])
+  })
+})

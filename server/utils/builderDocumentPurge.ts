@@ -77,7 +77,7 @@ export function builderRecordDataMatchers(documents: readonly string[]): PurgeMa
  * `theme`); the storefront knows its own routes, so it alone turns a
  * document into keys (`builderDocumentPath`, every locale's prefix).
  *
- * A template every blog post draws (`builderDocumentOnBlogPosts`) purges
+ * A template every blog post draws (`builderDocumentRecord`) purges
  * every post page: each key whose segment starts with the post route's
  * (`BLOG_POST_ROUTE`), in every locale.
  *
@@ -88,8 +88,9 @@ export function builderRecordDataMatchers(documents: readonly string[]): PurgeMa
  * caller (`host`), so none of this reaches another store.
  */
 export function builderDocumentMatchers(documents: readonly string[]): PurgeMatcher[] {
-  const onPosts = documents.some(builderDocumentOnBlogPosts)
-  const paths = documents.filter(key => !builderDocumentOnBlogPosts(key)).map(builderDocumentPath)
+  const drawnOnPosts = (key: string) => builderDocumentRecord(key) === 'blogPost'
+  const onPosts = documents.some(drawnOnPosts)
+  const paths = documents.filter(key => !drawnOnPosts(key)).map(builderDocumentPath)
   const matchers: PurgeMatcher[] = []
   if (documents.some(key => parseBuilderDocumentKey(key).kind === 'group')) {
     matchers.push({ prefix: 'nitro:handlers:builderChrome' })

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { UApp } from '#components'
 import BuilderCanvas from '~/components/Builder/Canvas.vue'
 import { failWith } from '~~/test/helpers/api'
@@ -33,6 +33,36 @@ describe('the canvas of a template every blog post draws', () => {
 
     expect(api.callsTo('/api/blog/posts')[0]!.options.query).toEqual({ paginationType: 'pageNumber', pageSize: 1, ordering: '-publishedAt' })
     expect(wrapper.get('iframe').attributes('src')).toBe(`/blog/post/41/spring-guide?${BUILDER_CANVAS_QUERY}`)
+  })
+
+  it('stays open on another post a link of the preview leads to, and goes back to the newest with another kind of page', async () => {
+    api.routes({ '/api/blog/posts': posts({ id: 41, slug: 'spring-guide' }) })
+    const documentKey = ref('template:blog-post')
+    const wrapper = await mountSuspended(defineComponent({
+      setup: () => () => h(UApp, null, { default: () => h(BuilderCanvas, { documentKey: documentKey.value }) }),
+    }), { route: '/_builder', attachTo: document.body })
+    await flushPromises()
+    const follow = async (path: string) => {
+      const source = wrapper.get<HTMLIFrameElement>('iframe').element.contentWindow
+      window.dispatchEvent(new MessageEvent('message', { data: { channel: BUILDER_CANVAS_CHANNEL, type: 'navigate', path }, origin: window.location.origin, source }))
+      await flushPromises()
+    }
+    const src = () => wrapper.get('iframe').attributes('src')
+
+    await follow('/en/blog/post/7/autumn-guide?utm_source=x#comments')
+    expect(src()).toBe(`/blog/post/7/autumn-guide?${BUILDER_CANVAS_QUERY}`)
+    expect(useRoute().query.doc).toBeUndefined()
+
+    documentKey.value = 'template:blog-post-middle'
+    await flushPromises()
+    expect(src()).toBe(`/blog/post/7/autumn-guide?${BUILDER_CANVAS_QUERY}`)
+
+    documentKey.value = 'template:home'
+    await flushPromises()
+    documentKey.value = 'template:blog-post'
+    await flushPromises()
+    expect(src()).toBe(`/blog/post/41/spring-guide?${BUILDER_CANVAS_QUERY}`)
+    wrapper.unmount()
   })
 
   it('says there is no post to draw it on when the store has published none', async () => {

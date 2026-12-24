@@ -889,5 +889,11 @@
     "extras": {
       "label": "Extras"
     }
+  },
+  "problems": {
+    "anchor_missing": "The section \"{name}\" is missing: it is what this page is for.",
+    "anchor_hidden": "The section \"{name}\" can't be hidden: it is what this page is for.",
+    "anchor_repeated": "The section \"{name}\" is what this page is for, and can be on it only once.",
+    "section_not_accepted": "This page doesn't take the section \"{name}\"."
   }
 }
