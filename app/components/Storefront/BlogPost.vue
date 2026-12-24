@@ -13,6 +13,8 @@ const articleTitle = useTemplateRef<HTMLElement>('articleTitle')
 const articleBody = useTemplateRef<HTMLElement>('articleBody')
 const readingAids = useStorePreference('blogReadingAids')
 const listen = useStorePreference('blogListen')
+/** The sign-in a guest may open from the finished quiz. */
+const quizSignInOpen = ref(false)
 
 const {
   canonicalUrl,
@@ -27,6 +29,7 @@ const {
   blogPostBody,
   blogPostLanguage,
   blogPostSeries,
+  blogPostQuiz,
   relatedPosts,
   relatedPostsStatus,
 } = await useBlogPostPage({ postId: props.postId, articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
@@ -458,6 +461,20 @@ onReactivated(async () => {
             :title="articleTitle"
           />
         </article>
+
+        <!-- Live a screen before it is reached: a press on it before that is lost. -->
+        <LazyBlogQuiz
+          v-if="blogPostQuiz.length"
+          v-model:sign-in-open="quizSignInOpen"
+          :hydrate-on-visible="{ rootMargin: '600px' }"
+          :post-id="blogPost.id"
+          :questions="blogPostQuiz"
+          class="rounded-[1.25rem] border border-default p-5"
+        />
+        <LazyAccountLoginFormModal
+          v-if="quizSignInOpen"
+          v-model="quizSignInOpen"
+        />
 
         <BlogSeriesNext
           v-if="blogPostSeries?.next"

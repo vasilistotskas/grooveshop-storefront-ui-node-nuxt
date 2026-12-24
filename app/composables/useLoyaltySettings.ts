@@ -1,6 +1,6 @@
 /**
  * The loyalty programme's figures (redemption ratio, points factor, tier
- * multiplier, expiry, welcome bonus, XP per level), typed, from the
+ * multiplier, expiry, welcome bonus, quiz points, XP per level), typed, from the
  * store's one public settings payload (`useStoreSettings`): no request
  * and no route of its own.
  *
@@ -23,6 +23,8 @@ export function useLoyaltySettings(): ComputedRef<LoyaltySettings | null> {
     pointsExpirationDays: values.value.loyaltyPointsExpirationDays,
     newCustomerBonusEnabled: values.value.loyaltyNewCustomerBonusEnabled,
     newCustomerBonusPoints: values.value.loyaltyNewCustomerBonusPoints,
+    quizPoints: values.value.loyaltyQuizPoints,
+    quizDailyLimit: values.value.loyaltyQuizDailyLimit,
     xpPerLevel: values.value.loyaltyXpPerLevel,
   })
 }

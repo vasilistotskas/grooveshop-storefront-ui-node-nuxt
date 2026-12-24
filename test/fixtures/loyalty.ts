@@ -121,6 +121,8 @@ export function makeLoyaltySettings(overrides: Partial<LoyaltySettings> = {}): L
     pointsExpirationDays: 0,
     newCustomerBonusEnabled: false,
     newCustomerBonusPoints: 0,
+    quizPoints: 0,
+    quizDailyLimit: 1,
     xpPerLevel: 1000,
     ...overrides,
   }

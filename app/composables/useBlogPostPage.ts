@@ -233,6 +233,12 @@ export async function useBlogPostPage(options: {
     }
   })
 
+  // An answer cached by the release before this one has no `quiz`; it lives
+  // for minutes after a deploy (`BlogPostDetailViewSet`).
+  const blogPostQuiz = computed(() =>
+    blogQuizItems(blogPost.value?.quiz ?? [], locale.value, useTenantStore().defaultLocale),
+  )
+
   const blogAuthorFullName = computed(() => {
     const author = blogPostAuthor.value
     if (!author?.user) return ''
@@ -375,6 +381,7 @@ export async function useBlogPostPage(options: {
     blogPostBody,
     blogPostLanguage,
     blogPostSeries,
+    blogPostQuiz,
     relatedPosts,
     relatedPostsStatus,
   }

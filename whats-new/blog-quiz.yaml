@@ -1,0 +1,13 @@
+kind: new
+area: content
+audience: staff
+feature: blog
+guide: /admin/content/blog/posts
+requires:
+  - grooveshop-django-api#1327
+el:
+  title: Κουίζ στο τέλος των άρθρων Blog
+  body: 'Στην καρτέλα «Κουίζ» ενός άρθρου γράφετε έως πέντε ερωτήσεις. Ο αναγνώστης βλέπει αμέσως τις σωστές απαντήσεις και το γιατί. Με το πρόγραμμα Loyalty μπορείτε να δίνετε πόντους σε όποιον ολοκληρώνει ένα κουίζ, μία φορά ανά άρθρο. Αρχικά δεν δίνονται πόντοι.'
+en:
+  title: A quiz at the end of blog posts
+  body: 'On a post''s Quiz tab, write up to five questions. Readers see the right answers, and why, at once. With the Loyalty programme you can give points to customers who finish a quiz, once per post. No points are given until you set them.'
