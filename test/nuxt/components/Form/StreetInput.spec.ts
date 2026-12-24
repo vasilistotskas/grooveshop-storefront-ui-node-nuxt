@@ -486,6 +486,21 @@ describe('Form/StreetInput', () => {
         expect(state).toEqual({ street: 'Ερμού', houseNumber: '12', floor: held('ορ. 3') })
       })
 
+      // The courier's suggestion writes the same address in capitals.
+      it('stays with an address spelt anew from outside, and while that one is corrected', async () => {
+        const { state, field } = await mountForm({ floor: own })
+        await autofill(field, 'Ermou 12 ορ. 3')
+        await flushPromises()
+
+        Object.assign(state, { street: 'ΕΡΜΟΥ', houseNumber: '12' })
+        await nextTick()
+        await replaceText(field, 'ΕΡΜΟΥ 14', 'insertText')
+        await leave(field)
+        await flushPromises()
+
+        expect(state).toEqual({ street: 'ΕΡΜΟΥ', houseNumber: '14', floor: held('ορ. 3') })
+      })
+
       it('goes when another line is typed over it', async () => {
         const { state, field } = await mountForm({ floor: own })
         await autofill(field, 'Ερμού 12 ορ. 3')
@@ -534,7 +549,7 @@ describe('Form/StreetInput', () => {
       await autofill(field, 'Τσιμισκή 43, 8ος όροφος, γραφείο 12, κτίριο Αλκαζάρ, είσοδος από την πίσω πλευρά')
       await flushPromises()
       expect(state.houseNumber.length).toBeGreaterThan(50)
-      expect(error()).toBe(texts.t('rest_too_long', { max: 50 }))
+      expect(error()).toBe(useNuxtApp().$i18n.t('validation.street_number.too_long_with_rest', { max: 50 }))
 
       await replaceText(field, 'Τσιμισκή 43, 8ος όροφος', 'insertText')
       await leave(field)

@@ -5,6 +5,15 @@
  * `test/nuxt/components/Form/StreetInput.spec.ts`.
  */
 export const STREET_LINES: ReadonlyArray<readonly [line: string, street: string, streetNumber: string, rest: string]> = [
+  // A letter or a second part written apart belongs to the number.
+  ['Ερμού 12 Α όροφος 3', 'Ερμού', '12 Α', 'όροφος 3'],
+  ['Ερμού 12 Β διαμ. 5', 'Ερμού', '12 Β', 'διαμ. 5'],
+  ['Ερμού 12 Β, ισόγειο', 'Ερμού', '12 Β', 'ισόγειο'],
+  ['Κ. Καραμανλή 101 Β 2ος', 'Κ. Καραμανλή', '101 Β', '2ος'],
+  ['Πατησίων 7 Γ κουδ. 3', 'Πατησίων', '7 Γ', 'κουδ. 3'],
+  ['Ermou 12 A floor 3', 'Ermou', '12 A', 'floor 3'],
+  ['Ερμού 12 - 14 ορ. 3', 'Ερμού', '12 - 14', 'ορ. 3'],
+  ['Ερμού 12 & 14, 2ος όροφος', 'Ερμού', '12 & 14', '2ος όροφος'],
   ['40 Εκκλησιών 5', '40 Εκκλησιών', '5', ''],
   ['Ερμού 12 2ος', 'Ερμού', '12', '2ος'],
   ['Ερμού 12 ορ. 3', 'Ερμού', '12', 'ορ. 3'],
@@ -110,6 +119,10 @@ export const STREET_LINES: ReadonlyArray<readonly [line: string, street: string,
 
 /** Lines whose house number is missing or cannot be told: asked about, with nothing filled in. */
 export const UNCLEAR_STREET_LINES: readonly string[] = [
+  // 12 Β, or the second floor of 12.
+  'Ερμού 12 Β όροφος',
+  'Ερμού 12 Β\' όροφος, διαμ. 5',
+  'Ερμού 12 Β 3',
   'Φιλίππου 45/2ος',
   'Φιλίππου 45-2ος',
   'ΕΟ 12 Κιλκίς',

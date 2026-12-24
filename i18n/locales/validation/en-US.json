@@ -48,7 +48,11 @@
       "no_letter": "Write the street name too, e.g. Ermou 12"
     },
     "street_number": {
-      "looks_like_postcode": "The number looks like a postcode. Enter the street with its number here and the postcode under Postcode"
+      "looks_like_postcode": "The number looks like a postcode. Enter the street with its number here and the postcode under Postcode",
+      "too_long_with_rest": "What you wrote after the street number is too long. Shorten it: together with the number it can have up to {max} characters."
+    },
+    "address_line_2": {
+      "too_long_with_rest": "What follows the number in “Street and number” is added here, and together they pass {max} characters. Shorten one of the two."
     },
     "zipcode": {
       "required": "Postcode is required",

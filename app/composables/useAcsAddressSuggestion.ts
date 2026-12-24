@@ -26,13 +26,17 @@ export function useAcsAddressSuggestion(options: {
   const { formState } = options
   const { resolved, isLoading, validate, cancel } = useAcsAddressValidation()
 
+  // The street and its number alone: a floor or a bell is no business of the
+  // look-up, and can be in either while the shopper types.
+  const asked = computed(() => streetForLookup(String(formState.value.street ?? ''), String(formState.value.streetNumber ?? '')))
+
   // The four fields the shopper typed, as one free-text string for ACS's
   // parser. Empty fields collapse; the composable short-circuits on
   // strings shorter than 5 chars so no API call fires for half-filled
   // forms.
   const currentAddress = computed(() => {
     const parts = [
-      joinStreetNumber(String(formState.value.street ?? ''), String(formState.value.streetNumber ?? '')),
+      joinStreetNumber(asked.value.street, asked.value.streetNumber),
       formState.value.zipcode,
       formState.value.city,
     ]
@@ -75,14 +79,14 @@ export function useAcsAddressSuggestion(options: {
     if (!r) return false
     const streetDiffers
       = normalize(r.resolvedStreet)
-        && normalize(r.resolvedStreet) !== normalize(formState.value.street)
+        && normalize(r.resolvedStreet) !== normalize(asked.value.street)
     const zipDiffers
       = normalize(r.resolvedZip)
         && normalize(r.resolvedZip) !== normalize(formState.value.zipcode)
     const numberDiffers
       = normalize(r.resolvedStreetNum)
         && normalize(r.resolvedStreetNum)
-        !== normalize(formState.value.streetNumber)
+        !== normalize(asked.value.streetNumber)
     return Boolean(streetDiffers || zipDiffers || numberDiffers)
   })
 

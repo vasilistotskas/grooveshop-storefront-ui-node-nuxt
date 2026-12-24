@@ -298,10 +298,11 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
       mockApi.mockReset().mockResolvedValue({})
       const wrapper = await mountSuspended(C)
       await flushPromises()
-      const vm = wrapper.vm as unknown as { state: Record<string, unknown> }
-      vm.state.country = 'GR'
-      await flushPromises()
-      Object.assign(vm.state, VALID, { country: 'GR', region: 'ATTIKI', street: '', streetNumber: '' })
+      await wrapper.get('select[autocomplete="country"]').setValue('GR')
+      const region = wrapper.get('select[autocomplete="address-level1"]')
+      await vi.waitFor(() => expect(region.find('option[value="ATTIKI"]').exists()).toBe(true))
+      await region.setValue('ATTIKI')
+      for (const name of ['title', 'firstName', 'lastName', 'city', 'zipcode'] as const) await wrapper.get(`input[name="${name}"]`).setValue(VALID[name])
       await wrapper.find('input[type="tel"]').setValue('6912345678')
       await autofill(wrapper.get('input[name="street"]'), line)
       await wrapper.find('form').trigger('submit')
@@ -315,6 +316,12 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
 
       expect(wrapper.find('input[name="streetNumber"]').exists()).toBe(false)
       expect(saved).toEqual([expect.objectContaining({ street: 'Ερμού', streetNumber: '12Α' })])
+    })
+
+    it('put what follows the number on the address line 2', async () => {
+      const { saved } = await saveWith('Ερμού 12, 2ος όροφος')
+
+      expect(saved).toEqual([expect.objectContaining({ street: 'Ερμού', streetNumber: '12', addressLine2: '2ος όροφος' })])
     })
 
     it('ask for a number that cannot be found, and save the street once it is said to have none', async () => {
@@ -415,22 +422,6 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
 
       const call = mockApi.mock.calls.find(([url]) => url === '/api/user/addresses')
       expect(call?.[1]).toMatchObject({ method: 'POST', body: { addressLine2: '3ος όροφος, διαμ. 5' } })
-    })
-
-    it('puts what follows the house number on the address line 2', async () => {
-      mockApi.mockReset().mockResolvedValue({})
-      const wrapper = await mountSuspended(C)
-      await flushPromises()
-      await submitValid(wrapper)
-      mockApi.mockClear()
-
-      await autofill(wrapper.get('input[name="street"]'), 'Ερμού 12, 2ος όροφος')
-      await flushPromises()
-      await wrapper.find('form').trigger('submit')
-      await flushPromises()
-
-      const call = mockApi.mock.calls.find(([url]) => url === '/api/user/addresses')
-      expect(call?.[1].body).toMatchObject({ street: 'Ερμού', streetNumber: '12', addressLine2: '2ος όροφος' })
     })
 
     it('puts the field errors Django names under their inputs and stays', async () => {

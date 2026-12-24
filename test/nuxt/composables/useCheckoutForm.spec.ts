@@ -672,6 +672,29 @@ describe('useCheckoutForm', () => {
       expect([...new Set(result.error?.issues.map(i => i.path[0]))].sort()).toEqual([...ADDRESS_FIELDS].sort())
     })
 
+    // An address saved with the number in both fields is sent with it once, so
+    // what followed it in the street lands elsewhere: judged here, where the
+    // shopper can still shorten it, and not by the order's refusal.
+    describe('what an address saved with the number in both fields becomes in the order', () => {
+      const REST = 'όροφος 3, διαμέρισμα 4, κουδούνι Παπαδοπούλου δεξιά'
+      const doubled = { street: `Ερμού 12 ${REST}`, streetNumber: '12' }
+      const refusals = async (overrides: Record<string, unknown>) => {
+        const { step2Schema } = await setup()
+        return step2Schema.safeParse(baseAddress({ ...doubled, ...overrides })).error?.issues.map(({ path, message }) => [path[0], message]) ?? []
+      }
+      const t = (key: string, max: number) => useNuxtApp().$i18n.t(`validation.${key}.too_long_with_rest`, { max })
+
+      it('keeps a second line that holds both within what the order takes', async () => {
+        expect(await refusals({ addressLine2: 'Α'.repeat(255 - REST.length - 2) })).toEqual([])
+        expect(await refusals({ addressLine2: 'Α'.repeat(255 - REST.length - 1) })).toEqual([['addressLine2', t('address_line_2', 255)]])
+      })
+
+      it('keeps the number of an invoice that shares it within what the invoice takes', async () => {
+        expect(await refusals({ ...invoice(), billingSameAsShipping: true })).toEqual([['streetNumber', t('street_number', 50)]])
+        expect(await refusals({ ...invoice(), billingSameAsShipping: false, billingStreet: doubled.street, billingStreetNumber: '12', billingCity: 'Αθήνα', billingZipcode: '10563' })).toEqual([['billingStreetNumber', t('street_number', 50)]])
+      })
+    })
+
     it.each([
       { shippingMethod: 'box_now_locker', boxnowLockerId: '4' },
       { shippingMethod: 'acs_smartpoint', acsStationExternalId: 'AAT' },
@@ -1079,11 +1102,14 @@ describe('useCheckoutForm', () => {
 
     it('picking another saved address applies it and stays in saved mode', async () => {
       const { formState, addressEntryMode, selectSavedAddress } = await setup()
+      // What the street's field put on the second line of the address before.
+      formState.movedRest = { rest: 'ορ. 3', from: { street: 'Ερμού', streetNumber: '12' } }
 
       await selectSavedAddress(2)
 
       expect(addressEntryMode.value).toBe('saved')
       expect(formState).toMatchObject({
+        movedRest: null,
         firstName: 'Other',
         phone: '+35796123456',
         street: 'Makariou',

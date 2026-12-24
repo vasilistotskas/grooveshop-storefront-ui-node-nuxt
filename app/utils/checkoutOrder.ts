@@ -532,6 +532,9 @@ export interface OrderCreateBodyContext {
  */
 export type OrderChoices = Omit<OrderCreateFromCartRequestWritable, 'expectedTotal' | 'expectedCartDigest' | 'legalDocuments'>
 
+/** The most characters Django takes for the second line of an address. */
+export const ADDRESS_LINE_2_MAX_LENGTH = 255
+
 /**
  * The street, the number and the second line a home delivery goes to, as they
  * are sent. An address saved with the number in both of its fields, and picked
@@ -540,6 +543,25 @@ export type OrderChoices = Omit<OrderCreateFromCartRequestWritable, 'expectedTot
 export function deliveryStreetOf(formState: { street?: string, streetNumber?: string, addressLine2?: string }) {
   const { street, streetNumber, rest } = sayNumberOnce(formState.street ?? '', formState.streetNumber ?? '')
   return { street, streetNumber, addressLine2: withRest(rest, formState.addressLine2) || undefined }
+}
+
+/**
+ * The street and the number of an invoice's address, as they are sent: the
+ * delivery's when the two are one. It has no second line, so what follows the
+ * number stays with it.
+ */
+export function billingStreetOf(formState: {
+  shippingMethod?: string
+  billingSameAsShipping?: boolean
+  street?: string
+  streetNumber?: string
+  billingStreet?: string
+  billingStreetNumber?: string
+}) {
+  const { street, numberAndRest } = billingSharesDelivery(formState)
+    ? sayNumberOnce(formState.street ?? '', formState.streetNumber ?? '')
+    : sayNumberOnce(formState.billingStreet ?? '', formState.billingStreetNumber ?? '')
+  return { street, streetNumber: numberAndRest }
 }
 
 /**
@@ -561,9 +583,7 @@ export function buildOrderCreateBody(
     : 'pickup_point'
   const carrierPayload = carrier?.buildOrderPayload?.(formState) ?? {}
   const sharedBilling = billingSharesDelivery(formState)
-  const billing = sharedBilling
-    ? sayNumberOnce(formState.street ?? '', formState.streetNumber ?? '')
-    : sayNumberOnce(formState.billingStreet ?? '', formState.billingStreetNumber ?? '')
+  const billing = billingStreetOf(formState)
 
   return {
     payWayId: formState.payWayId,
@@ -607,9 +627,8 @@ export function buildOrderCreateBody(
           billingCompanyName: formState.billingCompanyName || undefined,
           billingTaxOffice: formState.billingTaxOffice || undefined,
           billingActivity: formState.billingActivity || undefined,
-          // An invoice's address has no second line: what follows the number stays with it.
           billingStreet: billing.street || undefined,
-          billingStreetNumber: billing.numberAndRest || undefined,
+          billingStreetNumber: billing.streetNumber || undefined,
           billingCity: (sharedBilling
             ? formState.city
             : formState.billingCity) || undefined,

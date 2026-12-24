@@ -22,6 +22,8 @@ const ONE_NUMBER = String.raw`\d{1,3}(?:\s?\p{L}(?!\p{L}))?['’΄ʹ]?`
 const HOUSE_NUMBER = String.raw`${ONE_NUMBER}(?:\s?(?:[-‐‑‒–—−/&+]|και|kai)\s?(?:${ONE_NUMBER}|\p{L}(?!\p{L})))?`
 // The number may be announced ("Ερμού αρ. 12", "Ermou No 12"): the word goes with it.
 const ANNOUNCED = String.raw`(?:(?:αρ|αριθ|αριθμός|αριθμος|ar|no|nr|νο)(?:\.\s*|\s+))?`
+/** A house number at the start of a text, its letter or its second part written apart included; "12 δ." is a 12 and an abbreviation. */
+const STARTS_WITH_NUMBER = new RegExp(String.raw`^${HOUSE_NUMBER}(?=$|[\s,;])`, 'iu')
 const STREET_THEN_NUMBER = new RegExp(String.raw`^(.+?)[\s,]+${ANNOUNCED}(${HOUSE_NUMBER})$`, 'iu')
 
 /** A name ends as a word does ("Ερμού", "Γεωργίου Α'"), or in a year. */
@@ -57,6 +59,8 @@ const UNIT_WORDS: ReadonlySet<string> = new Set([
   'KTIRIO', 'KT', 'EISODOS', 'PORTA', 'KOUDOUNI', 'KOUD', 'GRAFEIO', 'GRAF', 'KATASTIMA',
   'FLOOR', 'FL', 'APARTMENT', 'APT', 'FLAT', 'UNIT', 'SUITE', 'BUILDING', 'BLOCK', 'OFFICE', 'DOOR', 'BELL',
 ])
+/** The unit words a letter can count ("Β όροφος"), as no other. */
+const FLOOR_WORDS: ReadonlySet<string> = new Set(['ΟΡΟΦΟΣ', 'ΟΡΟΦ', 'ΟΡ', 'OROFOS', 'OROF', 'FLOOR', 'FL'])
 /** The months a date in a street's name is in ("28ης Οκτωβρίου", "17 Νοέμβρη"). */
 const MONTHS: ReadonlySet<string> = new Set([
   'ΙΑΝΟΥΑΡΙΟΥ', 'ΦΕΒΡΟΥΑΡΙΟΥ', 'ΜΑΡΤΙΟΥ', 'ΑΠΡΙΛΙΟΥ', 'ΜΑΙΟΥ', 'ΙΟΥΝΙΟΥ',
@@ -252,12 +256,19 @@ export function houseNumberIn(line: string): string {
   if (/^\d+\p{L}?$/u.test(words[0] ?? '') && !ORDINAL.test(words[0]!) && !isInName(words, 0)) return ''
 
   const [number, ...others] = houseNumbersOf(all)
-  if (!number || others.length) return ''
+  if (!number) return ''
+  // "12 Α", "12 - 14": what belongs to the number though it is written apart.
+  const whole = STARTS_WITH_NUMBER.exec(line.slice(number.start))?.[0] ?? number.text
+  const end = number.start + whole.length
+  if (others.some(({ start }) => start >= end)) return ''
+  // "12 Β όροφος" can be 12 Β or the second floor; "12 Β όροφος 3" is 12 Β.
+  const [next, afterNext] = all.filter(({ start }) => start >= end)
+  if (/\s\p{L}['’΄ʹ]?$/u.test(whole) && next && FLOOR_WORDS.has(next.word) && !/\d/.test(afterNext?.word ?? '')) return ''
   const index = all.indexOf(number)
   const before = words[index - 1]
   if (before === undefined) return ''
   const followsName = !/\d/.test(before) || isInName(words, index - 1) || STREET_KINDS.has(words[index - 2] ?? '')
-  return followsName ? number.text : ''
+  return followsName ? whole : ''
 }
 
 /** Where a number stands in a line as words of its own ("Οδός 25 7" holds "7", "Οδός 27" does not), or -1. */
@@ -312,6 +323,29 @@ export function withoutRest(rest: string, addressLine2: string | null | undefine
 export function isSameAddress(line: string, address: { street: string, streetNumber: string }): boolean {
   const spaced = (text: string) => ` ${wordsOf(text).join(' ')} `
   return [address.street, address.streetNumber].some(part => spaced(line).includes(spaced(part)))
+}
+
+/**
+ * The street and the house number alone, for a look-up by someone else (the
+ * courier's address check): nothing of a floor, a flat or a bell, which can
+ * be in either of them while the shopper types, or in an address saved so.
+ */
+export function streetForLookup(street: string, streetNumber: string): { street: string, streetNumber: string } {
+  const once = sayNumberOnce(street, streetNumber)
+  const words = lineWords(once.street)
+  const unit = words.findIndex(({ word }, index) => index > 0
+    && (UNIT_WORDS.has(word) || (ORDINAL.test(word) && !isInName(words.map(each => each.word), index))))
+  const number = once.streetNumber === NO_STREET_NUMBER ? '' : once.streetNumber.trim()
+  return {
+    street: (unit < 0 ? once.street : once.street.slice(0, words[unit]!.start)).replace(/[\s,;]+$/, ''),
+    streetNumber: STARTS_WITH_NUMBER.exec(number)?.[0] ?? number.split(/[\s,;]/, 1)[0]!,
+  }
+}
+
+/** A text the street's field put on the second address line, and the address it came with. */
+export interface MovedRest {
+  rest: string
+  from: { street: string, streetNumber: string }
 }
 
 /** What follows a street's number, put before what the second line of the address holds, once. */

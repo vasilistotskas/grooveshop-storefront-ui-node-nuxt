@@ -74,6 +74,21 @@ describe.each(trees(AcsAddressSuggestion, WebsideAcsAddressSuggestion))('$tree C
       expect(acs.validate).toHaveBeenCalledWith('Πλατεία Χωριού 63100 Πολύγυρος')
     })
 
+    // A floor or a bell is no business of the look-up. It can be in either field
+    // while the shopper types, and in an address saved so.
+    it.each([
+      ['Ερμού', '12 σκάλα Β 3', 'Ερμού 12'],
+      ['Ερμού', '12 Α, όροφος 3', 'Ερμού 12 Α'],
+      ['Ερμού 12 κουδ. Παπαδόπουλος', '12', 'Ερμού 12'],
+      ['Πλατεία Χωριού, ισόγειο κουδ. 3', NO_STREET_NUMBER, 'Πλατεία Χωριού'],
+      ['Πλατεία Χωριού 2ος όροφος', NO_STREET_NUMBER, 'Πλατεία Χωριού'],
+      ['28ης Οκτωβρίου', '15', '28ης Οκτωβρίου 15'],
+    ])('asks for %j and %j with the street and the number alone', async (street, streetNumber, asked) => {
+      await mount(reactive({ street, streetNumber, zipcode: '17778', city: 'Ταύρος' }))
+
+      expect(acs.validate.mock.calls).toEqual([[`${asked} 17778 Ταύρος`]])
+    })
+
     it('waits while any field is empty, and asks the moment the last one is typed', async () => {
       const formState = reactive({ street: 'Πειραιώς', streetNumber: '', zipcode: '17778', city: 'Ταύρος' })
       await mount(formState)

@@ -163,6 +163,23 @@ describe.each(trees(DeliveryAddress, WebsideDeliveryAddress))('$tree Checkout/De
       expect(wrapper.get<HTMLInputElement>('input[name="addressLine2"]').element.value).toBe('2ος όροφος, κουδούνι Παπαδόπουλος')
     })
 
+    // The step is drawn anew after a look at the payment.
+    it('takes that text back when the shopper returns to the step with another address', async () => {
+      const formState = makeFormState({ addressLine2: 'κουδούνι Παπαδόπουλος' })
+      const required = () => formState.streetNumber ? [] : [{ name: 'streetNumber', message: 'Required' }]
+      const first = await mount({ formState }, {}, required)
+      await autofill(first.get('input[name="street"]'), 'Ερμού 12, 2ος όροφος')
+      await flushPromises()
+      first.unmount()
+      expect(formState.addressLine2).toBe('2ος όροφος, κουδούνι Παπαδόπουλος')
+
+      const second = await mount({ formState }, {}, required)
+      await autofill(second.get('input[name="street"]'), 'Σταδίου 5')
+      await flushPromises()
+
+      expect(formState).toMatchObject({ street: 'Σταδίου', streetNumber: '5', addressLine2: 'κουδούνι Παπαδόπουλος' })
+    })
+
     // Tab was on its way to the question under the line, and the answer takes it away.
     it.each([
       ['Tab', true],

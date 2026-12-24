@@ -116,19 +116,16 @@ describe.each(trees(Business, WebsideBusiness))('$tree Storefront/Account/Busine
 
     // The profile has no second line: what follows the number is saved, and printed, after it.
     it('keep what follows the number beside it', async () => {
-      const wrapper = await saveWith('Ερμού 12, 2ος όροφος')
-      await wrapper.get('form').trigger('submit')
+      await saveWith('Ερμού 12, 2ος όροφος')
 
       await vi.waitFor(() => expect(answer.saved).toEqual([expect.objectContaining({ billingStreet: 'Ερμού', billingStreetNumber: '12, 2ος όροφος' })]))
     })
 
     it('say in words when what follows the number is too long to be kept with it', async () => {
       const wrapper = await saveWith('Τσιμισκή 43, 8ος όροφος, γραφείο 12, κτίριο Αλκαζάρ, είσοδος από την πίσω πλευρά')
-      await wrapper.get('form').trigger('submit')
-      await flushPromises()
 
       expect(answer.saved).toEqual([])
-      expect(wrapper.text()).toContain(componentTexts(streetSource, 'StreetInput.vue').t('rest_too_long', { max: 50 }))
+      expect(wrapper.text()).toContain(useNuxtApp().$i18n.t('validation.street_number.too_long_with_rest', { max: 50 }))
     })
 
     it('ask for a number that cannot be found', async () => {

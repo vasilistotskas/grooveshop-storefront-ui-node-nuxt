@@ -41,6 +41,8 @@ const props = defineProps<{
 const street = defineModel<string>()
 const streetNumber = defineModel<string>('streetNumber')
 const addressLine2 = defineModel<string | null>('addressLine2')
+/** What this field put on the second line, for a form that keeps that line longer than it draws this field. */
+const movedRest = defineModel<MovedRest | null>('movedRest')
 
 const { t } = useStoreI18n('components/Form/StreetInput')
 const formBus = inject(formBusInjectionKey, undefined)
@@ -62,10 +64,13 @@ let guessedFor = ''
 // Nothing is filled in or moved while the shopper types: "Ερμού 12 ο" is on its
 // way to "ορ. 3", and the error of the line before may still be there.
 let typing = false
-// What this field put on the second address line, taken back with the line it came from.
-let moved = ''
-// The address that text belongs to, as last left.
-let movedFrom = { street: '', streetNumber: '' }
+// What this field put on the second address line, taken back with the address it
+// came with, as last left. The model of it reads the last render's, as above.
+let moved = movedRest.value ?? null
+function remember(next: MovedRest | null) {
+  moved = next
+  movedRest.value = next
+}
 // The number that came with the address (a saved one, the courier's
 // suggestion): it stays the number while the line still ends in it.
 let known = ''
@@ -86,7 +91,9 @@ const error = computed(() => {
   const ofStreet = errorOf(props.name)
   if (ofStreet) return ofStreet
   if (asksForNumber.value) return t(holdsDigit.value ? 'number_unclear' : 'number_missing')
-  return restTooLong.value ? t('rest_too_long', { max: STREET_NUMBER_MAX_LENGTH }) : errorOf(props.numberName)
+  return restTooLong.value
+    ? t('validation.street_number.too_long_with_rest', { max: STREET_NUMBER_MAX_LENGTH })
+    : errorOf(props.numberName)
 })
 
 // Never compared with the models first: they still read the values of the last
@@ -126,6 +133,8 @@ watch([street, streetNumber], () => {
   const outside = { street: street.value ?? '', streetNumber: streetNumber.value ?? '' }
   if (outside.street === written.street && outside.streetNumber === written.streetNumber) return
   written = outside
+  // The courier's spelling of the same address: what was moved is still its own.
+  if (moved && isSameAddress(joinStreetNumber(outside.street, outside.streetNumber), moved.from)) remember({ ...moved, from: outside })
   const none = outside.streetNumber === NO_STREET_NUMBER
   known = none ? '' : outside.streetNumber.trim()
   line.value = joinStreetNumber(outside.street, outside.streetNumber)
@@ -172,7 +181,7 @@ function onChange() {
   else setAnswer('')
   if (asksForNumber.value) offerGuess()
   if (!moved) return
-  if (isSameAddress(line.value, movedFrom)) movedFrom = written
+  if (isSameAddress(line.value, moved.from)) remember({ ...moved, from: written })
   else putRest('')
 }
 
@@ -186,21 +195,20 @@ function answerWith(value: string) {
 function moveRest() {
   const taken = takeNumberOut(line.value, answered.value)
   if (!props.addressLine2Name || !taken?.rest) return
-  putRest(taken.rest)
-  movedFrom = { street: taken.street, streetNumber: answered.value }
+  putRest(taken.rest, { street: taken.street, streetNumber: answered.value })
   take(`${taken.street} ${answered.value}`)
   if (tabbed) requestAnimationFrame(focusSecondLine)
 }
 
 /** Puts `rest` on the second address line in place of what this field put there before. */
-function putRest(rest: string) {
+function putRest(rest: string, from = { street: '', streetNumber: '' }) {
   if (!props.addressLine2Name) return
   const held = addressLine2.value ?? ''
-  const own = withoutRest(moved, held)
-  // It is there already, as it was put.
-  if (rest === moved && own !== held) return
+  const own = withoutRest(moved?.rest ?? '', held)
+  // There already, as it was put: it keeps its place among the shopper's own words.
+  if (rest && rest === moved?.rest && own !== held) return remember({ rest, from })
   const next = rest ? withRest(rest, own) : own
-  moved = next === own ? '' : rest
+  remember(next === own ? null : { rest, from })
   if (next === held) return
   addressLine2.value = next
   formBus?.emit({ type: 'change', name: props.addressLine2Name })
@@ -280,7 +288,6 @@ el:
   placeholder: π.χ. Ερμού 12
   number_missing: Δεν βρίσκουμε τον αριθμό. Γράψε τον μετά την οδό, π.χ. Ερμού 12.
   number_unclear: Δεν ξεχωρίζουμε τον αριθμό της οδού. Γράψε τον από κάτω.
-  rest_too_long: "Ό,τι γράφεις μετά τον αριθμό είναι μεγάλο. Συντόμευσέ το: μαζί με τον αριθμό χωράνε έως {max} χαρακτήρες."
   number: Αριθμός οδού
   number_help: Έλεγξε ότι είναι ο σωστός.
   no_number: Δεν έχει αριθμό. Κράτησε την οδό όπως την έγραψα.
@@ -288,7 +295,6 @@ en:
   placeholder: e.g. Ermou 12
   number_missing: We can't find the number. Write it after the street, e.g. Ermou 12.
   number_unclear: We can't tell the street number apart. Write it below.
-  rest_too_long: "What you wrote after the number is too long. Shorten it: together with the number it can have up to {max} characters."
   number: Street number
   number_help: Check that it is right.
   no_number: It has no number. Keep the street as I wrote it.
