@@ -165,18 +165,18 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
           class="text-muted"
         />
 
-        <!-- `wrap-anywhere` and `hyphens-auto`: one long word alone can be
-             wider than a 320px phone at this size. -->
+        <!-- One long word alone can be wider than a 320px phone at this size:
+             it breaks there, and only there. -->
         <component
           :is="headingTag"
           v-if="heading"
           class="
             font-display font-extrabold tracking-[-0.02em] text-balance
-            wrap-anywhere hyphens-auto text-highlighted
+            wrap-break-word text-highlighted
           "
           :class="ring
             ? 'text-[clamp(50px,6.6vw,96px)] leading-[0.98]'
-            : 'max-w-215 text-[clamp(40px,5vw,72px)] leading-none'"
+            : 'max-w-215 text-[clamp(40px,5vw,72px)] leading-none hyphens-auto'"
         >
           {{ heading }}
         </component>

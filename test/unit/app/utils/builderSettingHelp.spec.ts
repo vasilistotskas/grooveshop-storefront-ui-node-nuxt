@@ -15,7 +15,7 @@ describe('builderSettingHelpKey', () => {
     ['blog_posts_grid', 'layout', 'blocks.blog_posts_grid.settings.layout.help'],
     ['product_categories', 'layout', undefined],
     ['blog_categories', 'look', 'blocks.blog_categories.settings.look.help'],
-    ['hero_showcase', 'look', 'settings.look.help'],
+    ['hero_showcase', 'look', 'blocks.hero_showcase.settings.look.help'],
     ['products_grid', 'phoneLimit', 'settings.phoneLimit.help'],
   ])('reads %s’s %s help from %s', (type, path, key) => {
     expect(builderSettingHelpKey(type, path)).toBe(key)

@@ -52,7 +52,7 @@ const mark = useBuilderMark()
       :icon="primary.icon"
       :trailing-icon="primary.ownLook ? 'i-lucide:arrow-right' : undefined"
       :class="primary.ownLook && primary.variant === 'link' && `
-        px-0 font-bold underline underline-offset-4
+        px-0 font-bold text-highlighted underline underline-offset-4
       `"
     />
     <UButton
