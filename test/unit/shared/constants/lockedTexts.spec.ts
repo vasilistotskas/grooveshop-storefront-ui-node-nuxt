@@ -34,6 +34,8 @@ describe('isLockedText', () => {
     ['the order terms notice in the webside tree', 'components/variants/webside/Checkout/TermsNotice', 'privacy'],
     ['the legal texts changed above the order terms notice', 'components/Checkout/LegalTextsChanged', 'changed'],
     ['the refusal of marketing email', 'components/MarketingOptOut', 'refuse'],
+    ['where the store delivers, before an order', 'components/Checkout/DeliveryAndPayment', 'countries'],
+    ['a delivery limit, before an order', 'components/Checkout/DeliveryAndPayment', 'pickup_only'],
     ['the sign-up terms consent', 'components/Account/Signup/Form', 'terms.privacy'],
     ['the social sign-in terms consent', 'components/Account/Provider/List', 'terms.before'],
     ['the webside social sign-in privacy link', 'components/variants/webside/Account/Provider/List', 'terms.privacy'],

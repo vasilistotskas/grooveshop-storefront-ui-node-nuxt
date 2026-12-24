@@ -48,21 +48,18 @@ const giftCardsEnabled = useStoreFeature('giftCards')
  * without the cart has no checkout: it asks for no pay ways and names no
  * way to pay or carrier.
  *
- * Named the way checkout names them: a pay way's `key` is its
- * `PayWayEnum` key (`PAY_ON_DELIVERY`), which `getPaymentMethodName`
- * turns into the shopper's words. Each way is listed once: two pay ways
- * can share a key (card payments through two processors), and the
- * shopper is told how they can pay, not by whom.
+ * Named the way checkout names them, each way once (`acceptedPayments`,
+ * which the cart page and the checkout's first step list too).
  */
 const { data: payWays } = await useStorePayWays()
 
 const paymentMarks = computed(() => {
   if (!cartEnabled.value) return []
-  return [...new Set([
-    ...(payWays.value?.results ?? [])
-      .flatMap(payWay => payWay.key ? [getPaymentMethodName(payWay.key)] : []),
-    ...(giftCardsEnabled.value ? [t('gift_card')] : []),
-  ])]
+  return acceptedPayments(
+    payWays.value?.results ?? [],
+    getPaymentMethodName,
+    giftCardsEnabled.value ? t('gift_card') : null,
+  )
 })
 
 const carrierMarks = computed(() =>

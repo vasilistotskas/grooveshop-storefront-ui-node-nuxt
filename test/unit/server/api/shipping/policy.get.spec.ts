@@ -5,9 +5,9 @@ import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse } fro
 
 const route = '/api/shipping/policy'
 
-/** Django's row: the storefront's row without the regions the route adds. */
+/** Django's row: the storefront's row without what the route adds. */
 function djangoEntry(overrides: Parameters<typeof makeShippingPolicyRow>[0] = {}) {
-  const { regions: _regions, ...entry } = makeShippingPolicyRow(overrides)
+  const { regions: _regions, excludedRegions: _excluded, homeReachesEveryRegion: _every, ...entry } = makeShippingPolicyRow(overrides)
   return entry
 }
 
@@ -25,7 +25,7 @@ describe('GET /api/shipping/policy', () => {
     })
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual([{ ...policy[0], regions: [] }])
+    expect(response.body).toEqual([{ ...policy[0], regions: [], excludedRegions: [], homeReachesEveryRegion: false }])
     // A store with no regional row makes no second read.
     expect(backend.requests.map(request => request.path)).toEqual(['http://backend.test/api/v1/shipping/policy'])
     expect(backend.lastRequest.headers.get('x-forwarded-host')).toBe('shop.test')
@@ -50,11 +50,13 @@ describe('GET /api/shipping/policy', () => {
     const response = await callRoute(handler, { route, url: '/api/shipping/policy' })
 
     expect(response.status).toBe(200)
+    // GR-A is in no zone, so Greece is delivered to at home in part only;
+    // Cyprus's one region is all of it.
     expect(response.body).toEqual([
-      { ...policy[0], regions: [] },
-      { ...policy[1], regions: [crete, attica] },
-      { ...policy[2], regions: [attica] },
-      { ...policy[3], regions: [famagusta] },
+      { ...policy[0], regions: [], excludedRegions: [], homeReachesEveryRegion: false },
+      { ...policy[1], regions: [crete, attica], excludedRegions: [], homeReachesEveryRegion: false },
+      { ...policy[2], regions: [attica], excludedRegions: [], homeReachesEveryRegion: false },
+      { ...policy[3], regions: [famagusta], excludedRegions: [], homeReachesEveryRegion: true },
     ])
     expect(backend.requests.map(request => request.path).sort()).toEqual([
       'http://backend.test/api/v1/shipping/policy',
@@ -62,6 +64,17 @@ describe('GET /api/shipping/policy', () => {
       REGIONS_PATH('GR'),
     ].sort())
     expect(backend.requests.every(request => request.headers.get('x-forwarded-host') === 'shop.test')).toBe(true)
+  })
+
+  // A country-wide row names no region of its own, and still needs them read.
+  it('hands a country-wide row the records of the regions it does not reach', async () => {
+    const crete = makeRegion({ alpha: 'GR-M', sortOrder: 2 })
+    const policy = [djangoEntry({ excludedRegionCodes: [crete.alpha] })]
+    backend.reply(request => request.path === REGIONS_PATH('GR') ? [makeRegion(), crete] : policy)
+
+    const response = await callRoute(handler, { route, url: '/api/shipping/policy' })
+
+    expect(response.body).toEqual([{ ...policy[0], regions: [], excludedRegions: [crete], homeReachesEveryRegion: false }])
   })
 
   it('answers 422 when the backend payload drifts from the contract', async () => {

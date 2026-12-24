@@ -155,6 +155,14 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Marketing refusal wording',
   },
   {
+    // Where the store delivers, any limit, and how it takes payment, said
+    // before the order (Directive 2011/83 art. 8(3)): a reworded one could
+    // drop a limit.
+    namespace: component('Checkout/DeliveryAndPayment'),
+    key: ANY_KEY,
+    reason: 'Delivery limits and pay ways (EU law)',
+  },
+  {
     namespace: component('Account/Provider/List'),
     key: /^terms\./,
     reason: 'Consent wording',

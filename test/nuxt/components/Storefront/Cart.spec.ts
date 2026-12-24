@@ -9,6 +9,7 @@ import WebsideCart from '~/components/variants/webside/Storefront/Cart.vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart, makeFreeShippingProgress } from '~~/test/fixtures/cart'
 import { failWith } from '~~/test/helpers/api'
+import { makeShippingPolicyRow } from '~~/test/fixtures/shippingPolicy'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
@@ -51,6 +52,9 @@ const websideMessages = YAML.parse(
 const barMessages = YAML.parse(
   parseSfc(resolve(REPO, 'app/components/variants/webside/Cart/ActionBar.vue')).customBlocks.find(block => block.type === 'i18n')!.content,
 ).el
+// The store's shipping policy, which both carts read for their delivery line:
+// a route table replaces the whole table, so each one names it.
+const NO_POLICY = { '/api/shipping/policy': () => [] }
 const summaryMessages = YAML.parse(
   parseSfc(resolve(REPO, 'app/components/Cart/Summary.vue')).customBlocks.find(block => block.type === 'i18n')!.content,
 ).el
@@ -64,7 +68,7 @@ beforeEach(async () => {
   setTenant({ recommendationsEnabled: true })
   setTenantFeatures({ productSuggestions: false })
   clearNuxtData(['shipping:free-shipping-info', 'footer-pay-ways'])
-  api.routes({ '/api/shipping/free-shipping-info': () => ({ providers: [], minThreshold: 50, maxThreshold: 50, currency: 'EUR', countryCode: 'GR' }) })
+  api.routes({ ...NO_POLICY, '/api/shipping/free-shipping-info': () => ({ providers: [], minThreshold: 50, maxThreshold: 50, currency: 'EUR', countryCode: 'GR' }) })
   useCartStore().cart = makeCart({
     items: [
       { id: 1, quantity: 1, product: { id: 1, price: 30, finalPrice: 30 } },
@@ -137,7 +141,7 @@ describe('Storefront/Cart', () => {
 
   it('shows neither lines nor "empty" while the cart is still loading', async () => {
     useCartStore().cart = null
-    api.routes({ '/api/cart': () => new Promise(() => {}) })
+    api.routes({ ...NO_POLICY, '/api/cart': () => new Promise(() => {}) })
     void useCartStore().setupCart()
 
     const wrapper = await mountPage()
@@ -323,7 +327,7 @@ describe('Storefront/Cart', () => {
     })
 
     it('empties the cart through the API once confirmed', async () => {
-      api.routes({ '/api/shipping/free-shipping-info': () => ({ minThreshold: 50 }), '/api/cart': () => ({}) })
+      api.routes({ ...NO_POLICY, '/api/shipping/free-shipping-info': () => ({ minThreshold: 50 }), '/api/cart': () => ({}) })
       const wrapper = await mountPage()
       await openConfirm(wrapper)
 
@@ -335,7 +339,7 @@ describe('Storefront/Cart', () => {
     })
 
     it('keeps the cart and says so when emptying fails', async () => {
-      api.routes({ '/api/shipping/free-shipping-info': () => ({ minThreshold: 50 }), '/api/cart': failWith(502) })
+      api.routes({ ...NO_POLICY, '/api/shipping/free-shipping-info': () => ({ minThreshold: 50 }), '/api/cart': failWith(502) })
       const wrapper = await mountPage()
       await openConfirm(wrapper)
 
@@ -390,7 +394,7 @@ describe('Storefront/Cart', () => {
     it('shows no empty-cart strip while the cart is still loading', async () => {
       setTenantFeatures({ productSuggestions: true })
       useCartStore().cart = null
-      api.routes({ '/api/cart': () => new Promise(() => {}) })
+      api.routes({ ...NO_POLICY, '/api/cart': () => new Promise(() => {}) })
       void useCartStore().setupCart()
 
       const wrapper = await mountPage()
@@ -416,12 +420,27 @@ describe('Storefront/Cart (webside)', () => {
     return wrapper
   }
 
+  // Its words are `Checkout/DeliveryAndPayment`'s own spec; the default
+  // page's copy is in `Cart/Summary.spec.ts`.
+  it('says under the summary\'s checkout button where the store delivers', async () => {
+    clearNuxtData(['shipping-policy', 'footer-pay-ways'])
+    api.routes({ '/api/shipping/policy': () => [makeShippingPolicyRow()] })
+    useCartStore().cart = makeCart({ items: [{ id: 1, quantity: 1, product: { price: 5, finalPrice: 5 } }] })
+
+    const wrapper = await mountWebside()
+
+    const stated = wrapper.get('[data-testid="delivery-and-payment"]')
+    expect(stated.text()).toBe('Χώρες παράδοσης: Ελλάδα.')
+    const checkout = wrapper.findAll('a').find(link => link.text() === websideMessages.proceed_to_checkout)!
+    expect(checkout.element.compareDocumentPosition(stated.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it.each([
     { name: 'from what its cheapest delivery costs', estimate: { countryCode: 'GR', price: 1.99, currency: 'EUR', free: false }, says: () => websideMessages.shipping_from.replace('{price}', euro(1.99)) },
     { name: 'free when its cheapest delivery costs nothing', estimate: { countryCode: 'GR', price: 0, currency: 'EUR', free: true }, says: () => websideMessages.shipping_free },
   ])('says what delivery costs, $name', async ({ estimate, says }) => {
     clearNuxtData(key => key.startsWith('shipping:cart:'))
-    api.routes({ '/api/shipping/cart': () => ({ estimate }) })
+    api.routes({ ...NO_POLICY, '/api/shipping/cart': () => ({ estimate }) })
     useCartStore().cart = makeCart({ items: [{ id: 1, quantity: 1, product: { price: 5, finalPrice: 5 } }] })
 
     const wrapper = await mountWebside()

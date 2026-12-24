@@ -5484,11 +5484,14 @@ export const zShippingOption = z.object({
 })
 
 /**
- * One (provider, kind, country) the store ships.
+ * One offer of a (provider, kind) to a country, or to some of its
+ * regions.
  */
 export const zShippingPolicyEntry = z.object({
   countryCode: z.string().max(2),
   regionCodes: z.array(z.string()),
+  excludedRegionCodes: z.array(z.string()),
+  payWayKeys: z.array(z.string()),
   kind: zShippingKind,
   providerCode: z.string(),
   providerName: z.string(),
@@ -6203,6 +6206,8 @@ export const zStorePreferences = z.object({
   demoAccount: z.boolean().readonly(),
   externalLinksNewTab: z.boolean().readonly(),
   blogFaqFirstOpen: z.boolean().readonly(),
+  blogReadingAids: z.boolean().readonly(),
+  blogListen: z.boolean().readonly(),
   newsSitemap: z.boolean().readonly(),
   checkoutReminders: z.boolean().readonly(),
 })
@@ -10259,8 +10264,6 @@ export const zListBlogAuthorQuery = z.object({
   createdAt_Lte: z.iso.datetime({ offset: true }).optional(),
   createdBefore: z.iso.datetime({ offset: true }).optional(),
   cursor: z.string().optional(),
-  firstName: z.string().optional(),
-  fullName: z.string().optional(),
   hasLikes: z.union([
     z.literal('true'),
     z.literal('false'),
@@ -10291,7 +10294,6 @@ export const zListBlogAuthorQuery = z.object({
     z.array(z.int()),
   ]).optional(),
   languageCode: z.enum(['el', 'en']).optional().default('el'),
-  lastName: z.string().optional(),
   maxPosts: z.union([
     z.string().regex(/^-?\d+(\.\d+)?$/),
     z.number(),
@@ -10304,7 +10306,7 @@ export const zListBlogAuthorQuery = z.object({
     z.string().regex(/^-?\d+(\.\d+)?$/),
     z.number(),
   ]).optional(),
-  ordering: z.string().regex(/^(?:id|\-id|createdAt|\-createdAt|updatedAt|\-updatedAt|user_FirstName|\-user_FirstName|user_LastName|\-user_LastName|user_Email|\-user_Email|user_CreatedAt|\-user_CreatedAt|website|\-website|numberOfPosts|\-numberOfPosts|totalLikesReceived|\-totalLikesReceived)(?:,(?:id|\-id|createdAt|\-createdAt|updatedAt|\-updatedAt|user_FirstName|\-user_FirstName|user_LastName|\-user_LastName|user_Email|\-user_Email|user_CreatedAt|\-user_CreatedAt|website|\-website|numberOfPosts|\-numberOfPosts|totalLikesReceived|\-totalLikesReceived))*$/).optional(),
+  ordering: z.string().regex(/^(?:id|\-id|createdAt|\-createdAt|updatedAt|\-updatedAt|user_FirstName|\-user_FirstName|user_LastName|\-user_LastName|website|\-website|numberOfPosts|\-numberOfPosts|totalLikesReceived|\-totalLikesReceived)(?:,(?:id|\-id|createdAt|\-createdAt|updatedAt|\-updatedAt|user_FirstName|\-user_FirstName|user_LastName|\-user_LastName|website|\-website|numberOfPosts|\-numberOfPosts|totalLikesReceived|\-totalLikesReceived))*$/).optional(),
   page: z.union([
     z.string().regex(/^-?\d+$/),
     z.int(),
@@ -10328,13 +10330,6 @@ export const zListBlogAuthorQuery = z.object({
     z.string().regex(/^-?\d+$/),
     z.int(),
   ]).optional(),
-  user_Email: z.string().optional(),
-  user_Email_Icontains: z.string().optional(),
-  user_FirstName: z.string().optional(),
-  user_FirstName_Icontains: z.string().optional(),
-  user_LastName: z.string().optional(),
-  user_LastName_Icontains: z.string().optional(),
-  userEmail: z.string().optional(),
   uuid: z.uuid().optional(),
   website: z.string().optional(),
   website_Icontains: z.string().optional(),
@@ -10417,8 +10412,6 @@ export const zGetBlogAuthorPostsQuery = z.object({
     z.string().regex(/^-?\d+$/),
     z.int(),
   ]).optional(),
-  authorEmail: z.string().optional(),
-  authorName: z.string().optional(),
   category: z.union([
     z.string().regex(/^-?\d+$/),
     z.int(),
@@ -10856,8 +10849,6 @@ export const zListBlogCategoryPostsQuery = z.object({
     z.string().regex(/^-?\d+$/),
     z.int(),
   ]).optional(),
-  authorEmail: z.string().optional(),
-  authorName: z.string().optional(),
   category: z.union([
     z.string().regex(/^-?\d+$/),
     z.int(),
@@ -11113,10 +11104,6 @@ export const zListBlogCommentQuery = z.object({
     z.string().regex(/^-?\d+$/),
     z.int(),
   ]).optional(),
-  likedBy: z.union([
-    z.string().regex(/^-?\d+(\.\d+)?$/),
-    z.number(),
-  ]).optional(),
   maxContentLength: z.union([
     z.string().regex(/^-?\d+(\.\d+)?$/),
     z.number(),
@@ -11213,21 +11200,6 @@ export const zListBlogCommentQuery = z.object({
   user: z.union([
     z.string().regex(/^-?\d+$/),
     z.int(),
-  ]).optional(),
-  user_Email: z.string().optional(),
-  user_IsActive: z.union([
-    z.literal('true'),
-    z.literal('false'),
-    z.literal('1'),
-    z.literal('0'),
-    z.boolean(),
-  ]).optional(),
-  user_IsStaff: z.union([
-    z.literal('true'),
-    z.literal('false'),
-    z.literal('1'),
-    z.literal('0'),
-    z.boolean(),
   ]).optional(),
   uuid: z.uuid().optional(),
 })
@@ -11426,10 +11398,6 @@ export const zListBlogCommentRepliesQuery = z.object({
     z.string().regex(/^-?\d+$/),
     z.int(),
   ]).optional(),
-  likedBy: z.union([
-    z.string().regex(/^-?\d+(\.\d+)?$/),
-    z.number(),
-  ]).optional(),
   maxContentLength: z.union([
     z.string().regex(/^-?\d+(\.\d+)?$/),
     z.number(),
@@ -11525,21 +11493,6 @@ export const zListBlogCommentRepliesQuery = z.object({
   user: z.union([
     z.string().regex(/^-?\d+$/),
     z.int(),
-  ]).optional(),
-  user_Email: z.string().optional(),
-  user_IsActive: z.union([
-    z.literal('true'),
-    z.literal('false'),
-    z.literal('1'),
-    z.literal('0'),
-    z.boolean(),
-  ]).optional(),
-  user_IsStaff: z.union([
-    z.literal('true'),
-    z.literal('false'),
-    z.literal('1'),
-    z.literal('0'),
-    z.boolean(),
   ]).optional(),
   uuid: z.uuid().optional(),
 })
@@ -11648,10 +11601,6 @@ export const zGetBlogCommentThreadQuery = z.object({
     z.string().regex(/^-?\d+$/),
     z.int(),
   ]).optional(),
-  likedBy: z.union([
-    z.string().regex(/^-?\d+(\.\d+)?$/),
-    z.number(),
-  ]).optional(),
   maxContentLength: z.union([
     z.string().regex(/^-?\d+(\.\d+)?$/),
     z.number(),
@@ -11747,21 +11696,6 @@ export const zGetBlogCommentThreadQuery = z.object({
   user: z.union([
     z.string().regex(/^-?\d+$/),
     z.int(),
-  ]).optional(),
-  user_Email: z.string().optional(),
-  user_IsActive: z.union([
-    z.literal('true'),
-    z.literal('false'),
-    z.literal('1'),
-    z.literal('0'),
-    z.boolean(),
-  ]).optional(),
-  user_IsStaff: z.union([
-    z.literal('true'),
-    z.literal('false'),
-    z.literal('1'),
-    z.literal('0'),
-    z.boolean(),
   ]).optional(),
   uuid: z.uuid().optional(),
 })
@@ -11876,10 +11810,6 @@ export const zListMyBlogCommentsQuery = z.object({
     z.string().regex(/^-?\d+$/),
     z.int(),
   ]).optional(),
-  likedBy: z.union([
-    z.string().regex(/^-?\d+(\.\d+)?$/),
-    z.number(),
-  ]).optional(),
   maxContentLength: z.union([
     z.string().regex(/^-?\d+(\.\d+)?$/),
     z.number(),
@@ -11976,21 +11906,6 @@ export const zListMyBlogCommentsQuery = z.object({
     z.string().regex(/^-?\d+$/),
     z.int(),
   ]).optional(),
-  user_Email: z.string().optional(),
-  user_IsActive: z.union([
-    z.literal('true'),
-    z.literal('false'),
-    z.literal('1'),
-    z.literal('0'),
-    z.boolean(),
-  ]).optional(),
-  user_IsStaff: z.union([
-    z.literal('true'),
-    z.literal('false'),
-    z.literal('1'),
-    z.literal('0'),
-    z.boolean(),
-  ]).optional(),
   uuid: z.uuid().optional(),
 })
 
@@ -12001,8 +11916,6 @@ export const zListBlogPostQuery = z.object({
     z.string().regex(/^-?\d+$/),
     z.int(),
   ]).optional(),
-  authorEmail: z.string().optional(),
-  authorName: z.string().optional(),
   category: z.union([
     z.string().regex(/^-?\d+$/),
     z.int(),
@@ -12232,8 +12145,6 @@ export const zListBlogPostRelatedQuery = z.object({
     z.string().regex(/^-?\d+$/),
     z.int(),
   ]).optional(),
-  authorEmail: z.string().optional(),
-  authorName: z.string().optional(),
   category: z.union([
     z.string().regex(/^-?\d+$/),
     z.int(),
@@ -12351,8 +12262,6 @@ export const zListFeaturedBlogPostsQuery = z.object({
     z.string().regex(/^-?\d+$/),
     z.int(),
   ]).optional(),
-  authorEmail: z.string().optional(),
-  authorName: z.string().optional(),
   category: z.union([
     z.string().regex(/^-?\d+$/),
     z.int(),
@@ -12477,8 +12386,6 @@ export const zListPopularBlogPostsQuery = z.object({
     z.string().regex(/^-?\d+$/),
     z.int(),
   ]).optional(),
-  authorEmail: z.string().optional(),
-  authorName: z.string().optional(),
   category: z.union([
     z.string().regex(/^-?\d+$/),
     z.int(),
@@ -12590,8 +12497,6 @@ export const zListTrendingBlogPostsQuery = z.object({
     z.string().regex(/^-?\d+$/),
     z.int(),
   ]).optional(),
-  authorEmail: z.string().optional(),
-  authorName: z.string().optional(),
   category: z.union([
     z.string().regex(/^-?\d+$/),
     z.int(),
@@ -17629,13 +17534,10 @@ export const zListProductReviewQuery = z.object({
     z.string().regex(/^-?\d+(\.\d+)?$/),
     z.number(),
   ]).optional(),
-  userEmail: z.string().optional(),
-  userFirstName: z.string().optional(),
   userId: z.union([
     z.string().regex(/^-?\d+(\.\d+)?$/),
     z.number(),
   ]).optional(),
-  userLastName: z.string().optional(),
   userReviewCountMin: z.union([
     z.string().regex(/^-?\d+(\.\d+)?$/),
     z.number(),

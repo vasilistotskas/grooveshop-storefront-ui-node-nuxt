@@ -227,6 +227,10 @@ useSeoMeta({
             @retry="handleStockRetry"
           />
 
+          <!-- Every order passes the first step: the store's delivery limits
+               and pay ways are stated above its form. -->
+          <CheckoutDeliveryAndPayment v-if="currentStep === 0 && !awaitsOnlinePayment" />
+
           <NuxtErrorBoundary @error="onBoundaryError">
             <!-- Stripe or Viva Wallet, once the order exists. -->
             <CheckoutOnlinePaymentView

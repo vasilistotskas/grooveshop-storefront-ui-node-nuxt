@@ -10885,7 +10885,8 @@ export type ShippingOptionPayWay = {
 }
 
 /**
- * One (provider, kind, country) the store ships.
+ * One offer of a (provider, kind) to a country, or to some of its
+ * regions.
  */
 export type ShippingPolicyEntry = {
   /**
@@ -10893,9 +10894,17 @@ export type ShippingPolicyEntry = {
      */
   countryCode: string
   /**
-     * Οι περιοχές της χώρας στις οποίες ισχύει αυτή η γραμμή· κενό όταν ισχύει για ολόκληρη τη χώρα. Ένα κατάστημα που παραδίδει μόνο σε ορισμένες περιοχές μιας χώρας τις αναφέρει εδώ.
+     * Οι περιοχές της χώρας στις οποίες ισχύει αυτή η γραμμή· κενό όταν ισχύει για ολόκληρη τη χώρα. Ένα κατάστημα που παραδίδει μόνο σε ορισμένες περιοχές μιας χώρας τις αναφέρει εδώ, και μια περιοχή με μικρότερο όριο βάρους έχει δική της γραμμή, που ισχύει εκεί αντί για της χώρας. Μια περιοχή που δέχεται βαρύτερα δέματα από τη χώρα δεν έχει δική της γραμμή.
      */
   regionCodes: Array<string>
+  /**
+     * Σε παράδοση στη διεύθυνση που ισχύει για ολόκληρη τη χώρα, οι περιοχές της χώρας στις οποίες δεν φτάνει. Κενό σε κάθε άλλη γραμμή.
+     */
+  excludedRegionCodes: Array<string>
+  /**
+     * Τα κλειδιά των ενεργών τρόπων πληρωμής που μπορεί να χρησιμοποιήσει μια παραγγελία με αυτή την παράδοση, με τη σειρά της λίστας τρόπων πληρωμής.
+     */
+  payWayKeys: Array<string>
   kind: ShippingKind
   providerCode: string
   providerName: string
@@ -11454,6 +11463,8 @@ export type StorePreferences = {
   readonly demoAccount: boolean
   readonly externalLinksNewTab: boolean
   readonly blogFaqFirstOpen: boolean
+  readonly blogReadingAids: boolean
+  readonly blogListen: boolean
   readonly newsSitemap: boolean
   readonly checkoutReminders: boolean
 }
@@ -16378,14 +16389,6 @@ export type ListBlogAuthorData = {
          */
     cursor?: string
     /**
-         * Φίλτρο ανά όνομα (μερική αντιστοίχιση)
-         */
-    firstName?: string
-    /**
-         * Φίλτρο ανά πλήρες όνομα (όνομα + επώνυμο)
-         */
-    fullName?: string
-    /**
          * Φίλτρο συντακτών με/χωρίς επισημάνσεις στα άρθρα τους
          */
     hasLikes?: 'true' | 'false' | '1' | '0' | boolean
@@ -16407,10 +16410,6 @@ export type ListBlogAuthorData = {
          */
     languageCode?: 'el' | 'en'
     /**
-         * Φίλτρο ανά επώνυμο (μερική αντιστοίχιση)
-         */
-    lastName?: string
-    /**
          * Φίλτρο συντακτών με έως X άρθρα
          */
     maxPosts?: string | number
@@ -16423,7 +16422,7 @@ export type ListBlogAuthorData = {
          */
     minTotalLikes?: string | number
     /**
-         * Which field(s) to use when ordering the results. Multiple fields can be combined with commas (e.g. ``-isMain,-createdAt``). Available fields: id, -id, createdAt, -createdAt, updatedAt, -updatedAt, user_FirstName, -user_FirstName, user_LastName, -user_LastName, user_Email, -user_Email, user_CreatedAt, -user_CreatedAt, website, -website, numberOfPosts, -numberOfPosts, totalLikesReceived, -totalLikesReceived
+         * Which field(s) to use when ordering the results. Multiple fields can be combined with commas (e.g. ``-isMain,-createdAt``). Available fields: id, -id, createdAt, -createdAt, updatedAt, -updatedAt, user_FirstName, -user_FirstName, user_LastName, -user_LastName, website, -website, numberOfPosts, -numberOfPosts, totalLikesReceived, -totalLikesReceived
          */
     ordering?: string
     /**
@@ -16457,16 +16456,6 @@ export type ListBlogAuthorData = {
          * Φίλτρο ανά ID χρήστη
          */
     user?: string | number
-    user_Email?: string
-    user_Email_Icontains?: string
-    user_FirstName?: string
-    user_FirstName_Icontains?: string
-    user_LastName?: string
-    user_LastName_Icontains?: string
-    /**
-         * Φίλτρο ανά email χρήστη (μερική αντιστοίχιση)
-         */
-    userEmail?: string
     /**
          * Φίλτρο ανά ακριβές UUID
          */
@@ -16649,14 +16638,6 @@ export type GetBlogAuthorPostsData = {
          * Φίλτρο ανά ID συντάκτη
          */
     author?: string | number
-    /**
-         * Φίλτρο ανά email συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorEmail?: string
-    /**
-         * Φίλτρο ανά πλήρες όνομα συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorName?: string
     /**
          * Φίλτρο ανά ID κατηγορίας
          */
@@ -17287,14 +17268,6 @@ export type ListBlogCategoryPostsData = {
          */
     author?: string | number
     /**
-         * Φίλτρο ανά email συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorEmail?: string
-    /**
-         * Φίλτρο ανά πλήρες όνομα συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorName?: string
-    /**
          * Φίλτρο ανά ID κατηγορίας
          */
     category?: string | number
@@ -17637,10 +17610,6 @@ export type ListBlogCommentData = {
     lft_Gte?: string | number
     lft_Lte?: string | number
     /**
-         * Φίλτρο σχολίων με επισήμανση από συγκεκριμένο χρήστη
-         */
-    likedBy?: string | number
-    /**
          * Φίλτρο σχολίων με έως αυτό το μήκος περιεχομένου
          */
     maxContentLength?: string | number
@@ -17745,18 +17714,6 @@ export type ListBlogCommentData = {
          * Φίλτρο ανά ID χρήστη
          */
     user?: string | number
-    /**
-         * Φίλτρο ανά email χρήστη
-         */
-    user_Email?: string
-    /**
-         * Φίλτρο σχολίων από ενεργούς χρήστες
-         */
-    user_IsActive?: 'true' | 'false' | '1' | '0' | boolean
-    /**
-         * Φίλτρο σχολίων από staff
-         */
-    user_IsStaff?: 'true' | 'false' | '1' | '0' | boolean
     /**
          * Φίλτρο ανά ακριβές UUID
          */
@@ -18088,10 +18045,6 @@ export type ListBlogCommentRepliesData = {
     lft_Gte?: string | number
     lft_Lte?: string | number
     /**
-         * Φίλτρο σχολίων με επισήμανση από συγκεκριμένο χρήστη
-         */
-    likedBy?: string | number
-    /**
          * Φίλτρο σχολίων με έως αυτό το μήκος περιεχομένου
          */
     maxContentLength?: string | number
@@ -18192,18 +18145,6 @@ export type ListBlogCommentRepliesData = {
          * Φίλτρο ανά ID χρήστη
          */
     user?: string | number
-    /**
-         * Φίλτρο ανά email χρήστη
-         */
-    user_Email?: string
-    /**
-         * Φίλτρο σχολίων από ενεργούς χρήστες
-         */
-    user_IsActive?: 'true' | 'false' | '1' | '0' | boolean
-    /**
-         * Φίλτρο σχολίων από staff
-         */
-    user_IsStaff?: 'true' | 'false' | '1' | '0' | boolean
     /**
          * Φίλτρο ανά ακριβές UUID
          */
@@ -18317,10 +18258,6 @@ export type GetBlogCommentThreadData = {
     lft_Gte?: string | number
     lft_Lte?: string | number
     /**
-         * Φίλτρο σχολίων με επισήμανση από συγκεκριμένο χρήστη
-         */
-    likedBy?: string | number
-    /**
          * Φίλτρο σχολίων με έως αυτό το μήκος περιεχομένου
          */
     maxContentLength?: string | number
@@ -18421,18 +18358,6 @@ export type GetBlogCommentThreadData = {
          * Φίλτρο ανά ID χρήστη
          */
     user?: string | number
-    /**
-         * Φίλτρο ανά email χρήστη
-         */
-    user_Email?: string
-    /**
-         * Φίλτρο σχολίων από ενεργούς χρήστες
-         */
-    user_IsActive?: 'true' | 'false' | '1' | '0' | boolean
-    /**
-         * Φίλτρο σχολίων από staff
-         */
-    user_IsStaff?: 'true' | 'false' | '1' | '0' | boolean
     /**
          * Φίλτρο ανά ακριβές UUID
          */
@@ -18592,10 +18517,6 @@ export type ListMyBlogCommentsData = {
     lft_Gte?: string | number
     lft_Lte?: string | number
     /**
-         * Φίλτρο σχολίων με επισήμανση από συγκεκριμένο χρήστη
-         */
-    likedBy?: string | number
-    /**
          * Φίλτρο σχολίων με έως αυτό το μήκος περιεχομένου
          */
     maxContentLength?: string | number
@@ -18697,18 +18618,6 @@ export type ListMyBlogCommentsData = {
          */
     user?: string | number
     /**
-         * Φίλτρο ανά email χρήστη
-         */
-    user_Email?: string
-    /**
-         * Φίλτρο σχολίων από ενεργούς χρήστες
-         */
-    user_IsActive?: 'true' | 'false' | '1' | '0' | boolean
-    /**
-         * Φίλτρο σχολίων από staff
-         */
-    user_IsStaff?: 'true' | 'false' | '1' | '0' | boolean
-    /**
          * Φίλτρο ανά ακριβές UUID
          */
     uuid?: string
@@ -18740,14 +18649,6 @@ export type ListBlogPostData = {
          * Φίλτρο ανά ID συντάκτη
          */
     author?: string | number
-    /**
-         * Φίλτρο ανά email συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorEmail?: string
-    /**
-         * Φίλτρο ανά πλήρες όνομα συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorName?: string
     /**
          * Φίλτρο ανά ID κατηγορίας
          */
@@ -19144,14 +19045,6 @@ export type ListBlogPostRelatedData = {
          */
     author?: string | number
     /**
-         * Φίλτρο ανά email συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorEmail?: string
-    /**
-         * Φίλτρο ανά πλήρες όνομα συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorName?: string
-    /**
          * Φίλτρο ανά ID κατηγορίας
          */
     category?: string | number
@@ -19331,14 +19224,6 @@ export type ListFeaturedBlogPostsData = {
          * Φίλτρο ανά ID συντάκτη
          */
     author?: string | number
-    /**
-         * Φίλτρο ανά email συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorEmail?: string
-    /**
-         * Φίλτρο ανά πλήρες όνομα συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorName?: string
     /**
          * Φίλτρο ανά ID κατηγορίας
          */
@@ -19538,14 +19423,6 @@ export type ListPopularBlogPostsData = {
          */
     author?: string | number
     /**
-         * Φίλτρο ανά email συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorEmail?: string
-    /**
-         * Φίλτρο ανά πλήρες όνομα συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorName?: string
-    /**
          * Φίλτρο ανά ID κατηγορίας
          */
     category?: string | number
@@ -19692,14 +19569,6 @@ export type ListTrendingBlogPostsData = {
          * Φίλτρο ανά ID συντάκτη
          */
     author?: string | number
-    /**
-         * Φίλτρο ανά email συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorEmail?: string
-    /**
-         * Φίλτρο ανά πλήρες όνομα συντάκτη (χωρίς διάκριση πεζών/κεφαλαίων)
-         */
-    authorName?: string
     /**
          * Φίλτρο ανά ID κατηγορίας
          */
@@ -20611,6 +20480,7 @@ export type ApiV1BuilderDocumentsVersionsPublishCreateErrors = {
   403: ErrorResponse
   404: ErrorResponse
   409: ErrorResponse
+  503: ErrorResponse
 }
 
 export type ApiV1BuilderDocumentsVersionsPublishCreateError = ApiV1BuilderDocumentsVersionsPublishCreateErrors[keyof ApiV1BuilderDocumentsVersionsPublishCreateErrors]
@@ -20714,6 +20584,7 @@ export type ApiV1BuilderLinkLabelsRetrieveData = {
 export type ApiV1BuilderLinkLabelsRetrieveErrors = {
   400: ApiValidationError | ApiError | BuilderParamError
   404: ErrorResponse
+  503: ErrorResponse
 }
 
 export type ApiV1BuilderLinkLabelsRetrieveError = ApiV1BuilderLinkLabelsRetrieveErrors[keyof ApiV1BuilderLinkLabelsRetrieveErrors]
@@ -20747,6 +20618,7 @@ export type ApiV1BuilderLinkSearchRetrieveData = {
 export type ApiV1BuilderLinkSearchRetrieveErrors = {
   400: ApiValidationError | ApiError | BuilderParamError
   404: ErrorResponse
+  503: ErrorResponse
 }
 
 export type ApiV1BuilderLinkSearchRetrieveError = ApiV1BuilderLinkSearchRetrieveErrors[keyof ApiV1BuilderLinkSearchRetrieveErrors]
@@ -29172,21 +29044,9 @@ export type ListProductReviewData = {
          */
     user?: string | number
     /**
-         * Φίλτρο ανά email χρήστη (μερική αντιστοίχιση)
-         */
-    userEmail?: string
-    /**
-         * Φίλτρο ανά όνομα χρήστη (μερική αντιστοίχιση)
-         */
-    userFirstName?: string
-    /**
          * Φίλτρο ανά ID χρήστη
          */
     userId?: string | number
-    /**
-         * Φίλτρο ανά επώνυμο χρήστη (μερική αντιστοίχιση)
-         */
-    userLastName?: string
     /**
          * Φίλτρο χρηστών με ελάχιστο αριθμό αξιολογήσεων
          */

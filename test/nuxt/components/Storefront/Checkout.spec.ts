@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { mountSuspended, mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, reactive, ref } from 'vue'
@@ -10,6 +10,7 @@ import { makeCart } from '~~/test/fixtures/cart'
 import { makeCartQuote } from '~~/test/fixtures/checkoutQuote'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { makeOrder } from '~~/test/fixtures/order'
+import { makeShippingPolicyRow } from '~~/test/fixtures/shippingPolicy'
 
 /**
  * The checkout page drives its three steps. Every forward move — the
@@ -473,6 +474,48 @@ describe('Checkout page (default)', () => {
     const wrapper = await mountOnStep(2, { loggedIn: true, quote: makeCartQuote({ itemsSubtotal: 100, discountTotal: 20, freeThresholdValue: 80 }) })
 
     expect(wrapper.get('[data-part="CheckoutPointsPanel"]').attributes('data-max-discount')).toBe('80')
+  })
+})
+
+/**
+ * Where the store delivers and any limit is said before the first step's
+ * form, the one place every order passes (Directive 2011/83 art. 8(3)), in
+ * both designs; its words are `Checkout/DeliveryAndPayment`'s own spec.
+ */
+describe.each([
+  ['default', Checkout],
+  ['webside', WebsideCheckout],
+])('Checkout delivery limits (%s tree)', (tree, Page) => {
+  registerEndpoint('/api/shipping/policy', () => [makeShippingPolicyRow()])
+  registerEndpoint('/api/pay-way', () => ({ results: [] }))
+
+  async function mountOnStep(index: number) {
+    state.step = index
+    clearNuxtData(['shipping-policy', 'footer-pay-ways'])
+    setTenantFeatures({ cart: true })
+    const prefix = tree === 'webside' ? 'Webside' : ''
+    const wrapper = await mountSuspended(Page, {
+      route: false,
+      global: {
+        stubs: {
+          ...Object.fromEntries(STEPS.map(name => [`${prefix}${name}`, StepStub(name)])),
+          ...Object.fromEntries(['CheckoutSidebar', ...PARTS].flatMap(name => [[name, true], [`Webside${name}`, true]])),
+        },
+      },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('says where the store delivers above the first step\'s form, and on no later step', async () => {
+    const first = await mountOnStep(0)
+
+    await vi.waitFor(() => expect(first.find('[data-testid="delivery-and-payment"]').text()).toBe('Χώρες παράδοσης: Ελλάδα.'))
+    const stated = first.get('[data-testid="delivery-and-payment"]')
+    expect(stated.element.compareDocumentPosition(first.get('[data-step]').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    const second = await mountOnStep(1)
+    expect(second.find('[data-testid="delivery-and-payment"]').exists()).toBe(false)
   })
 })
 
