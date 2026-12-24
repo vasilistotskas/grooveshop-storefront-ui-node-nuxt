@@ -1,0 +1,13 @@
+kind: new
+area: settings
+audience: admin
+feature: blog
+guide: /admin/settings/store-settings
+requires:
+  - grooveshop-django-api#1318
+el:
+  title: Μπάρα ανάγνωσης, κουμπί «Πάνω» και ακρόαση στα άρθρα Blog
+  body: 'Δύο διακόπτες στις Ρυθμίσεις καταστήματος, κλειστοί από προεπιλογή. BLOG_READING_AIDS_ENABLED: μπάρα προόδου και κουμπί «Πάνω». BLOG_LISTEN_ENABLED: ο αναγνώστης ακούει το άρθρο με τη φωνή του browser ή της συσκευής του.'
+en:
+  title: Reading bar, back to top and listening on blog articles
+  body: 'Two switches in Store Settings, off by default. BLOG_READING_AIDS_ENABLED: a reading progress bar and a back to top button. BLOG_LISTEN_ENABLED: readers hear the article read by the voice of their browser or device.'
