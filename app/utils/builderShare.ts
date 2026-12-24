@@ -11,9 +11,9 @@ const SHARE_BODIES = {
   'blog': 'blog',
   'blog-post': 'blog-post',
   'blog-post-middle': 'blog-post',
-  'contact': 'contact',
-  'feedback': 'feedback',
-  'withdrawal': 'withdrawal',
+  'contact': 'template-page',
+  'feedback': 'template-page',
+  'withdrawal': 'template-page',
   'about': 'brand-page',
   'vision': 'brand-page',
   'what-is-microlearning': 'brand-page',
@@ -28,5 +28,5 @@ const SHARE_BODIES = {
 export function builderShareBody(page: string): { key: PageKey, props: Record<string, string> } {
   if (!isStaticLayoutPageType(page)) return { key: 'custom-page', props: { slug: page } }
   const key = SHARE_BODIES[page]
-  return { key, props: key === 'brand-page' ? { pageType: page } : {} }
+  return { key, props: key === 'brand-page' || key === 'template-page' ? { pageType: page } : {} }
 }

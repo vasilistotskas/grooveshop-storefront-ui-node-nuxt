@@ -15,6 +15,13 @@ export interface StaticLayoutRoute {
    * stores' catalogue does not list it as a template.
    */
   readonly designs?: readonly string[]
+  /**
+   * The page's ANCHOR: the section that is its working part (the contact
+   * form), by block type. The page always draws it exactly once, whatever
+   * the store saved (`withPageAnchor`), so what a page is for can never be
+   * hidden, copied or lost. The block says the same (`anchorOf`).
+   */
+  readonly anchor?: string
 }
 
 /**
@@ -28,6 +35,7 @@ export interface BlogPostLayoutTemplate {
   readonly onBlogPosts: true
   readonly requiresLayout: false
   readonly designs?: undefined
+  readonly anchor?: undefined
 }
 
 /**
@@ -56,9 +64,9 @@ export const STATIC_LAYOUT_ROUTES = {
   'blog': { path: '/blog', requiresLayout: false },
   'blog-post': { onBlogPosts: true, requiresLayout: false },
   'blog-post-middle': { onBlogPosts: true, requiresLayout: false },
-  'contact': { path: '/contact', requiresLayout: false },
-  'feedback': { path: '/feedback', requiresLayout: false },
-  'withdrawal': { path: '/withdrawal', requiresLayout: false },
+  'contact': { path: '/contact', requiresLayout: false, anchor: 'contact_form' },
+  'feedback': { path: '/feedback', requiresLayout: false, anchor: 'feedback_form' },
+  'withdrawal': { path: '/withdrawal', requiresLayout: false, anchor: 'withdrawal_form' },
   'about': { path: '/about', requiresLayout: true },
   'vision': { path: '/vision', requiresLayout: true },
   'what-is-microlearning': { path: '/what-is-microlearning', requiresLayout: true, designs: ['webside'] },
@@ -66,6 +74,20 @@ export const STATIC_LAYOUT_ROUTES = {
 } as const satisfies Readonly<Record<string, StaticLayoutRoute | BlogPostLayoutTemplate>>
 
 export type StaticLayoutPageType = keyof typeof STATIC_LAYOUT_ROUTES
+
+/** The page types whose working part is a section (`StaticLayoutRoute.anchor`). */
+export type AnchoredPageType = { [P in StaticLayoutPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { anchor: string } ? P : never }[StaticLayoutPageType]
+
+/** The anchor of each page type that has one, by page type. */
+export const PAGE_ANCHORS = Object.fromEntries(Object.entries(STATIC_LAYOUT_ROUTES).flatMap(([pageType, route]) =>
+  'anchor' in route ? [[pageType, route.anchor]] : [])) as Readonly<Record<AnchoredPageType, string>>
+
+const ANCHOR_TYPES: ReadonlySet<string> = new Set(Object.values(PAGE_ANCHORS))
+
+/** Whether a section is a page's working part, by its block type. */
+export function isPageAnchor(componentType: string): boolean {
+  return ANCHOR_TYPES.has(componentType)
+}
 
 /**
  * The page types a design has: every one that names no `designs` and every

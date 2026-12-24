@@ -15,9 +15,8 @@ import { defineAsyncComponent, hydrateOnIdle, hydrateOnVisible } from 'vue'
  * sections via ``<component :is>``, so Nuxt's template-level
  * ``hydrate-on-visible`` prop does not apply here):
  *
- * - ``eagerSection`` — heroes only. They are the LCP / above-the-fold
- *   content; per Nuxt guidance critical in-viewport content should not
- *   defer hydration.
+ * - ``eagerSection`` — heroes, the LCP / above-the-fold content, which
+ *   per Nuxt guidance should not defer hydration, and the pages' anchors.
  * - ``lazySection`` — ``hydrateOnVisible``: a page-builder page renders
  *   many sections but the visitor sees one screenful; deferring
  *   below-the-fold hydration cut the homepage's mobile main-thread work
@@ -87,6 +86,16 @@ export const componentRegistry: Record<string, ReturnType<typeof defineAsyncComp
   'pull_quote': lazySection(() => import('~/components/PageSection/PullQuote.vue')),
   'partner_strip': lazySection(() => import('~/components/PageSection/PartnerStrip.vue')),
   'contact_panel': lazySection(() => import('~/components/PageSection/ContactPanel.vue')),
+
+  // The pages' anchors (`PAGE_ANCHORS`): the working part of a page, drawn by
+  // each design as its page always was. They hydrate with the page, never on
+  // sight: a form that waits to be scrolled to does not work.
+  'contact_form': eagerSection(() => import('~/components/Storefront/Contact.vue')),
+  'contact_form@webside': eagerSection(() => import('~/components/variants/webside/Storefront/Contact.vue')),
+  'feedback_form': eagerSection(() => import('~/components/Storefront/Feedback.vue')),
+  'feedback_form@webside': eagerSection(() => import('~/components/variants/webside/Storefront/Feedback.vue')),
+  'withdrawal_form': eagerSection(() => import('~/components/Storefront/Withdrawal.vue')),
+  'withdrawal_form@webside': eagerSection(() => import('~/components/variants/webside/Storefront/Withdrawal.vue')),
 
   // «Εκ φύσεως Φυτειάς» tenant variants — the redesign's bands: the layout
   // DATA stays portable and only the presentation is per-tenant. Which

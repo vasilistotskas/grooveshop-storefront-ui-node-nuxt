@@ -276,6 +276,10 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
               block
               :loading="isSubmitting"
               :disabled="isSubmitting || attachments.isUploading.value"
+              class="
+                text-success-800
+                dark:text-success
+              "
             >
               {{ t('submit') }}
             </UButton>

@@ -24,15 +24,11 @@ const props = defineProps<{ sections: BuilderSection[] }>()
 defineSlots<{
   /** The page's h1, which is a page concern, not a section's. */
   title?: (props: object) => unknown
-  /** What the page carries UNDER its sections — `/contact`'s form. */
-  after?: (props: object) => unknown
 }>()
 
 const runs = computed(() => sectionRuns(props.sections))
 const hasBands = computed(() => runs.value.some(run => run.bands))
 const opensWithBand = computed(() => runs.value[0]?.bands === true)
-/** What the page carries after its sections closes the last framed run, or a frame of its own after a band. */
-const endsWithBand = computed(() => runs.value.at(-1)?.bands === true)
 </script>
 
 <template>
@@ -58,7 +54,6 @@ const endsWithBand = computed(() => runs.value.at(-1)?.bands === true)
           :position="position"
         />
       </div>
-      <slot name="after" />
     </section>
   </WebsidePageWrapper>
   <div v-else>
@@ -105,22 +100,8 @@ const endsWithBand = computed(() => runs.value.at(-1)?.bands === true)
               :section="section"
             />
           </div>
-          <slot
-            v-if="index === runs.length - 1"
-            name="after"
-          />
         </section>
       </WebsidePageWrapper>
     </template>
-    <WebsidePageWrapper v-if="endsWithBand && $slots.after">
-      <section
-        class="
-          grid grid-cols-1 gap-4 pt-4
-          md:flex md:flex-col md:gap-8
-        "
-      >
-        <slot name="after" />
-      </section>
-    </WebsidePageWrapper>
   </div>
 </template>
