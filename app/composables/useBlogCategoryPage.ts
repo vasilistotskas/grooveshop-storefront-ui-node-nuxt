@@ -79,10 +79,15 @@ export async function useBlogCategoryPage(options: {
   )
 
   if (error.value || !category.value) {
-    throw createError({
-      status: 404,
-      message: t('error.page.not.found'),
-    })
+    // Normalize upstream 5xx to 503 (see products/[id]/[slug].vue):
+    // temporary for crawlers + retryable by error.vue's one-shot reload. A
+    // 404 here would also be taken for a page that is gone, and redirected.
+    const upstreamStatus = error.value?.status ?? 404
+    throw createError(
+      upstreamStatus >= 500
+        ? { status: 503, message: t('error.service.unavailable') }
+        : { status: 404, message: t('error.page.not.found') },
+    )
   }
 
   const categoryTitle = computed(() => {

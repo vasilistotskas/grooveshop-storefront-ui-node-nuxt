@@ -22,6 +22,8 @@ const GREEK_ONLY_HOST = 'el-only-redirects.localhost'
 
 /** A product and a post the upstream does not have. */
 const MISSING_ID = 404404
+/** A blog category and author Django fails to answer. */
+const FAILING_ID = 503503
 
 const MAPS: Record<string, Record<string, { to: string, permanent: boolean }>> = {
   [HOST]: {
@@ -32,6 +34,12 @@ const MAPS: Record<string, Record<string, { to: string, permanent: boolean }>> =
     '/wp-content/uploads/2024/a.jpg': { to: '/img/logo.png', permanent: true },
     // A page the store has: never redirected.
     '/contact': { to: '/new-page', permanent: true },
+    // Addresses whose pages cannot be read now: not gone, so not redirected.
+    [`/blog/category/${FAILING_ID}/live`]: { to: '/elsewhere', permanent: true },
+    [`/blog/author/${FAILING_ID}`]: { to: '/elsewhere', permanent: true },
+    '/a?b': { to: '/encoded-question', permanent: true },
+    '/a': { to: '/plain-a', permanent: true },
+    '/old-notes.md': { to: '/new-page', permanent: true },
   },
   [OTHER_HOST]: { '/old-page': { to: '/their-page', permanent: false } },
   [GREEK_ONLY_HOST]: { '/old-page': { to: '/new-page', permanent: true } },
@@ -42,6 +50,10 @@ export function redirectsUpstream(req: IncomingMessage, res: ServerResponse, url
   const host = String(req.headers['x-forwarded-host'])
   if (url.pathname.endsWith('/redirects')) {
     sendJson(res, MAPS[host] ?? {})
+    return true
+  }
+  if (host === HOST && url.pathname.includes(`/${FAILING_ID}`)) {
+    sendJson(res, { detail: 'Service unavailable.' }, 503)
     return true
   }
   if (host === HOST && url.pathname.includes(`/${MISSING_ID}`)) {
@@ -63,6 +75,8 @@ export function describeRedirects(): void {
       ['a blog post page that is cached', `/blog/post/${MISSING_ID}/gone`, '/blog', 302],
       ['a file', '/wp-content/uploads/2024/A.jpg', '/img/logo.png', 301],
       ['an English address', '/en/old-page', '/en/new-page', 301],
+      ['an address with an encoded ?', '/a%3Fb', '/encoded-question', 301],
+      ['an address the tenant middleware lets through', '/old-notes.md', '/new-page', 301],
     ])('sends %s on', async (_what, path, location, status) => {
       const response = await request(path)
 
@@ -91,6 +105,16 @@ export function describeRedirects(): void {
       const response = await request('/en/old-page', GREEK_ONLY_HOST)
 
       expect([response.statusCode, response.location]).toEqual([301, '/new-page'])
+    })
+
+    it.each([
+      `/blog/category/${FAILING_ID}/live`,
+      `/blog/author/${FAILING_ID}`,
+    ])('never redirects %s while Django fails to answer it', async (path) => {
+      const response = await request(path)
+
+      expect(response.statusCode).toBe(503)
+      expect(response.location).toBeUndefined()
     })
 
     it('never redirects a page the store has', async () => {

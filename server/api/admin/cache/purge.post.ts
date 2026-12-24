@@ -125,6 +125,8 @@ export default defineEventHandler(async (event) => {
   // the store's new features. A platform-wide purge (no host) does it for
   // every store. Any other purge leaves both alone.
   if (!body.dryRun && body.tenantConfig) await invalidateTenantConfigs(host)
+  // Before the map is dropped, so a read in flight cannot put the old one back.
+  if (!body.dryRun && host) await moveRedirectEpoch(host, body.patterns)
 
   let matched = 0
   let deleted = 0

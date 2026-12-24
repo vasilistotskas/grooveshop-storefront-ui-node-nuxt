@@ -4,6 +4,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { BlogCategoryDetail, BlogPost } from '~~/shared/openapi/types.gen'
 import { makeBlogCategoryDetail, makeBlogPost } from '~~/test/fixtures/blog'
+import { failWith } from '~~/test/helpers/api'
 import { setTenant } from '~~/test/helpers/tenant'
 
 /**
@@ -179,6 +180,23 @@ describe('useBlogCategoryPage', () => {
     await mountPage()
 
     expect(faq.html).toEqual(['<p>Α</p><p>Β</p>'])
+  })
+
+  // A 404 is taken for a page that is gone, and the store's redirect for its
+  // address would answer it: a Django that fails is no such page.
+  it.each([[503, 503], [500, 503], [404, 404]])('answers a category read that fails with %s as %s', async (upstream, status) => {
+    api.routes({ '/api/blog/categories/4': failWith(upstream) })
+    let thrown: unknown
+    const Harness = defineComponent({
+      async setup() {
+        thrown = await useBlogCategoryPage({ documentTitle: name => name }).catch((error: unknown) => error)
+        return () => h('div')
+      },
+    })
+
+    await mountSuspended(Harness, { route: false })
+
+    expect(thrown).toMatchObject({ statusCode: status })
   })
 
   it('marks the page up as a collection of the posts on it, each at its address', async () => {

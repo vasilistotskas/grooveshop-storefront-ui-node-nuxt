@@ -1,4 +1,5 @@
-import { defineCachedFunction } from 'nitropack/runtime'
+import { randomUUID } from 'node:crypto'
+import { defineCachedFunction, useStorage } from 'nitropack/runtime'
 import { useRuntimeConfig } from 'nuxt/server'
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '../../i18n/locales'
 import { localizedPath } from '../../shared/i18n/localeFromPath'
@@ -79,12 +80,14 @@ export function findRedirect(
   const path = normaliseRedirectPath(asked)
   if (path === null) return null
 
-  let entry = Object.hasOwn(redirects, path) ? redirects[path] : undefined
+  // Every key starts with `/`, so none of them is a property every object has.
+  let entry = redirects[path]
   let target = entry?.to
   if (!entry) {
     const { locale, rest } = splitPrefix(path)
-    if (!locale || splitPrefix(rest).locale || !Object.hasOwn(redirects, rest)) return null
-    entry = redirects[rest]!
+    if (!locale || splitPrefix(rest).locale) return null
+    entry = redirects[rest]
+    if (!entry) return null
     target = servedLocales.includes(locale) ? inLocale(locale, entry.to) : entry.to
   }
 
@@ -100,6 +103,25 @@ export function isStorePath(location: string): boolean {
   return location.startsWith('/') && !location.startsWith('//') && !location.includes('\\')
 }
 
+/** Where the store's redirect epoch is kept, on the cache mount. */
+export const redirectEpochKey = (host: string): string => `redirect-epoch:${host}`
+
+/** The store's redirect epoch: an opaque value an edit's purge replaces, `''` before the first. */
+export async function readRedirectEpoch(host: string): Promise<string> {
+  return String(await useStorage('cache').getItem(redirectEpochKey(host)) ?? '')
+}
+
+/**
+ * Give the store a new redirect epoch when a purge names its redirect map.
+ * The epoch is part of the map's key, so a read that began before the edit
+ * stores its old answer where nothing reads it again, instead of after the
+ * purge that should have dropped it.
+ */
+export async function moveRedirectEpoch(host: string, patterns: readonly string[]): Promise<void> {
+  if (!patterns.some(pattern => pattern.includes('nitro:functions:redirectMap'))) return
+  await useStorage('cache').setItem(redirectEpochKey(host), randomUUID())
+}
+
 /**
  * The store's redirects, from Django and kept for every pod. Django names
  * this function in the purge it sends after an edit
@@ -110,7 +132,8 @@ export function isStorePath(location: string): boolean {
  * keeps the last one.
  */
 export const readRedirectMap = defineCachedFunction(
-  async (tenantHost: string): Promise<RedirectMap> => {
+  // `_epoch` is only a key: a map read under another epoch is not this one.
+  async (tenantHost: string, _epoch: string): Promise<RedirectMap> => {
     const response = await backendFetchFor({ tenantHost })(`${useRuntimeConfig().apiBaseUrl}/redirects`)
     return await parseDataAs(response, zApiV1RedirectsRetrieveResponse)
   },
@@ -119,6 +142,6 @@ export const readRedirectMap = defineCachedFunction(
     maxAge: 60 * 5,
     staleMaxAge: 60 * 60,
     swr: true,
-    getKey: (tenantHost: string) => hashedCacheKey(`${tenantHost}:redirects`),
+    getKey: (tenantHost: string, epoch: string) => hashedCacheKey(`${tenantHost}:${epoch}:redirects`),
   },
 )
