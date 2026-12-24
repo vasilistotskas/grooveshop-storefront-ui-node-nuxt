@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { computed } from 'vue'
+import { computed, defineComponent, h } from 'vue'
+import type { Component } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import Contact from '~/components/Storefront/Contact.vue'
@@ -14,7 +15,13 @@ import WebsideContact from '~/components/variants/webside/Storefront/Contact.vue
  * here is which of them the anchor decides to draw.
  */
 const layout = vi.hoisted(() => ({ sections: [] as BuilderSection[] }))
-mockNuxtImport('usePageAnchor', () => () => ({ sections: computed(() => layout.sections), position: computed(() => layout.sections.length) }))
+/** The anchor on a page of `layout.sections`, after them: its place is the page's own (`providePageAnchor`). */
+const onPage = (anchor: Component, type: string) => defineComponent({
+  setup() {
+    providePageAnchor(() => layout.sections, type)
+    return () => h(anchor)
+  },
+})
 
 // What the store published: webside's page reads it to decide whether the
 // form shares its row with the side cards.
@@ -37,7 +44,7 @@ beforeEach(() => {
 })
 
 async function mount() {
-  const wrapper = await mountSuspended(Contact, { route: false, global: { stubs: STUBS } })
+  const wrapper = await mountSuspended(onPage(Contact, 'contact_form'), { route: false, global: { stubs: STUBS } })
   await flushPromises()
   return wrapper
 }
@@ -89,7 +96,7 @@ const WEBSIDE_STUBS = {
 }
 
 async function mountWebside() {
-  const wrapper = await mountSuspended(WebsideContact, { route: false, global: { stubs: WEBSIDE_STUBS } })
+  const wrapper = await mountSuspended(onPage(WebsideContact, 'contact_form'), { route: false, global: { stubs: WEBSIDE_STUBS } })
   await flushPromises()
   return wrapper
 }

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { makeResolvedImage } from '~~/test/fixtures/media'
 import {
   HEADING_SECTION_TYPES,
+  anchorHeading,
   sectionRuns,
   sectionsHeadingText,
   sectionsProvideHours,
@@ -43,6 +44,18 @@ describe('pageSections', () => {
 
   it('counts a showcase whose heading is only its accent line', () => {
     expect(sectionsProvideHeading([{ componentType: 'hero_showcase', props: { headingAccent: 'technology' } }])).toBe(true)
+  })
+
+  it('gives a page\'s working part the h1, none under a hero, and an h2 above one', () => {
+    const form = { componentType: 'contact_form' }
+    const hero = { componentType: 'hero_banner', props: { heading: 'Charge fast' } }
+    const artwork = { componentType: 'hero_banner', props: {} }
+
+    expect(anchorHeading([form], 0)).toBe('h1')
+    expect(anchorHeading([artwork, form], 1)).toBe('h1')
+    expect(anchorHeading([hero, form], 1)).toBeUndefined()
+    expect(anchorHeading([form, hero], 0)).toBe('h2')
+    expect(anchorHeading([hero, form, hero], 1)).toBeUndefined()
   })
 
   it('takes the title from the first hero that draws a heading', () => {

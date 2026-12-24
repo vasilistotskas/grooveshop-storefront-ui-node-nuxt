@@ -13,7 +13,7 @@ useHead({
 })
 
 // The withdrawal page's anchor (`usePageAnchor`): the function itself, on every store.
-const { sections, position } = usePageAnchor()
+const { position, heading } = usePageAnchor()
 
 /** The surface opposite the band it follows, as Contact paints its own. */
 const surface = computed<'default' | 'muted'>(() =>
@@ -28,8 +28,9 @@ const surface = computed<'default' | 'muted'>(() =>
   >
     <div class="mx-auto flex w-full max-w-2xl flex-col gap-8">
       <header class="flex flex-col gap-2">
-        <h1
-          v-if="!sectionsProvideHeading(sections)"
+        <component
+          :is="heading"
+          v-if="heading"
           class="
             font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
             text-highlighted
@@ -37,7 +38,7 @@ const surface = computed<'default' | 'muted'>(() =>
           "
         >
           {{ t('title') }}
-        </h1>
+        </component>
         <p class="text-toned">
           {{ t('lead') }}
         </p>

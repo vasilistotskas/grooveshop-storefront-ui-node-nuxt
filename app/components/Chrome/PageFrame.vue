@@ -7,11 +7,11 @@ defineProps<{ sections: BuilderSection[] }>()
   <PageSectionsShell :sections="sections">
     <template #title>
       <!-- A page that opens with its own hero has no room above it for a
-           breadcrumb: the hero is the top of the page and owns its h1. The
-           crumb needs a content frame of its own, because the stack under
+           breadcrumb: the hero is the top of the page and owns its h1. Under
+           anything else it is no reason to leave the breadcrumb out. The crumb needs a content frame of its own, because the stack under
            it is full-width bands that each carry theirs. -->
       <UContainer
-        v-if="!sectionsProvideHeading(sections)"
+        v-if="!sectionsProvideHeading(sections.slice(0, 1))"
         class="pt-6"
       >
         <PageBreadcrumb />

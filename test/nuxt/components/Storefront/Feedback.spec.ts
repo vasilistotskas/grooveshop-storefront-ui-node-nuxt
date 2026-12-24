@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { computed } from 'vue'
-import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { defineComponent, h } from 'vue'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import Feedback from '~/components/Storefront/Feedback.vue'
 
@@ -9,7 +9,14 @@ import Feedback from '~/components/Storefront/Feedback.vue'
  * heading when one of the page's sections already is the page's.
  */
 const layout = vi.hoisted(() => ({ sections: [] as BuilderSection[] }))
-mockNuxtImport('usePageAnchor', () => () => ({ sections: computed(() => layout.sections), position: computed(() => layout.sections.length) }))
+
+/** The anchor on a page of `layout.sections`, after them: its place is the page's own (`providePageAnchor`). */
+const FeedbackPage = defineComponent({
+  setup() {
+    providePageAnchor(() => layout.sections, 'feedback_form')
+    return () => h(Feedback)
+  },
+})
 
 const STUBS = {
   FeedbackForm: { template: '<form data-stub="form" />' },
@@ -20,7 +27,7 @@ beforeEach(() => {
 })
 
 async function mount() {
-  const wrapper = await mountSuspended(Feedback, { route: false, global: { stubs: STUBS } })
+  const wrapper = await mountSuspended(FeedbackPage, { route: false, global: { stubs: STUBS } })
   await flushPromises()
   return wrapper
 }

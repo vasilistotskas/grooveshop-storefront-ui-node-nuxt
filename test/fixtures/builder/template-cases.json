@@ -1,0 +1,12 @@
+[
+  { "name": "a page saved before it had an anchor", "anchor": "contact_form", "sections": [["text", "rich_text@1"], ["map", "location_map@2"]], "drawn": ["text", "map", "contact_form"], "stored": ["text", "map", "contact_form"] },
+  { "name": "a page with no section", "anchor": "contact_form", "sections": [], "drawn": ["contact_form"], "stored": ["contact_form"] },
+  { "name": "the anchor alone", "anchor": "contact_form", "sections": [["form", "contact_form@1"]], "drawn": ["form"], "stored": ["form"] },
+  { "name": "the anchor first", "anchor": "contact_form", "sections": [["form", "contact_form@1"], ["text", "rich_text@1"]], "drawn": ["form", "text"], "stored": ["form", "text"] },
+  { "name": "the anchor in the middle", "anchor": "contact_form", "sections": [["text", "rich_text@1"], ["form", "contact_form@1"], ["map", "location_map@2"]], "drawn": ["text", "form", "map"], "stored": ["text", "form", "map"] },
+  { "name": "the anchor twice", "anchor": "contact_form", "sections": [["text", "rich_text@1"], ["form", "contact_form@1"], ["map", "location_map@2"], ["again", "contact_form@1"]], "drawn": ["text", "form", "map"], "refused": "anchor_repeated" },
+  { "name": "the feedback page's anchor", "anchor": "feedback_form", "sections": [["text", "rich_text@1"]], "drawn": ["text", "feedback_form"], "stored": ["text", "feedback_form"] },
+  { "name": "the withdrawal page's anchor", "anchor": "withdrawal_form", "sections": [["text", "rich_text@1"]], "drawn": ["text", "withdrawal_form"], "stored": ["text", "withdrawal_form"] },
+  { "name": "another page's anchor is not this page's", "anchor": "contact_form", "sections": [["text", "feedback_form@1"]], "drawn": ["text", "contact_form"], "refused": "block_not_allowed_here" },
+  { "name": "a page whose own section took the anchor's id", "anchor": "contact_form", "sections": [["contact_form", "rich_text@1"], ["map", "location_map@2"]], "drawn": ["contact_form", "map", "contact_form_2"], "stored": ["contact_form", "map", "contact_form_2"] }
+]

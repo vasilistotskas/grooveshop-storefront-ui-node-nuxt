@@ -13,7 +13,7 @@ useHead({
 })
 
 // The withdrawal page's anchor (`usePageAnchor`): the function itself, on every store.
-const { sections, position } = usePageAnchor()
+const { position, heading } = usePageAnchor()
 </script>
 
 <template>
@@ -25,7 +25,8 @@ const { sections, position } = usePageAnchor()
     `"
   >
     <WebsidePageTitle
-      v-if="!sectionsProvideHeading(sections)"
+      v-if="heading"
+      :level="heading"
       :text="t('title')"
       class="mb-4 text-center capitalize"
     />

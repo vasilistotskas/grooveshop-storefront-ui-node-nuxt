@@ -10,7 +10,7 @@ useHead({
 })
 
 // The feedback page's anchor (`usePageAnchor`): its heading and the form.
-const { sections } = usePageAnchor()
+const { heading } = usePageAnchor()
 </script>
 
 <template>
@@ -18,10 +18,11 @@ const { sections } = usePageAnchor()
     <!-- The narrow measure belongs to the form, not the page frame. -->
     <div class="flex w-full max-w-3xl flex-col gap-6">
       <header
-        v-if="!sectionsProvideHeading(sections)"
+        v-if="heading"
         class="flex flex-col gap-2"
       >
-        <h1
+        <component
+          :is="heading"
           class="
             font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
             text-highlighted
@@ -29,7 +30,7 @@ const { sections } = usePageAnchor()
           "
         >
           {{ t('heading') }}
-        </h1>
+        </component>
         <p class="text-toned">
           {{ t('lead') }}
         </p>

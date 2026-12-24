@@ -1,4 +1,4 @@
-import type { AsyncComponentLoader } from 'vue'
+import type { AsyncComponentLoader, Component } from 'vue'
 import { defineAsyncComponent, hydrateOnIdle, hydrateOnVisible } from 'vue'
 
 /**
@@ -30,17 +30,11 @@ import { defineAsyncComponent, hydrateOnIdle, hydrateOnVisible } from 'vue'
  *   section would NEVER hydrate under it (verified in the 3.5.41
  *   source: ``forEach((el) => { if (!(el instanceof Element)) return; … })``).
  */
-const eagerSection = (loader: AsyncComponentLoader) => defineAsyncComponent(loader)
-const lazySection = (loader: AsyncComponentLoader) => defineAsyncComponent({
-  loader,
-  hydrate: hydrateOnVisible({ rootMargin: '250px' }),
-})
-const idleSection = (loader: AsyncComponentLoader) => defineAsyncComponent({
-  loader,
-  hydrate: hydrateOnIdle(),
-})
+const eagerSection = (loader: AsyncComponentLoader) => lazyComponent(loader)
+const lazySection = (loader: AsyncComponentLoader) => lazyComponent(loader, { hydrate: hydrateOnVisible({ rootMargin: '250px' }) })
+const idleSection = (loader: AsyncComponentLoader) => lazyComponent(loader, { hydrate: hydrateOnIdle() })
 
-export const componentRegistry: Record<string, ReturnType<typeof defineAsyncComponent>> = {
+export const componentRegistry: Record<string, Component> = {
   'hero_banner': eagerSection(() => import('~/components/PageSection/HeroBanner.vue')),
   'hero_carousel': eagerSection(() => import('~/components/PageSection/HeroCarousel.vue')),
   'hero_showcase': eagerSection(() => import('~/components/PageSection/HeroShowcase.vue')),

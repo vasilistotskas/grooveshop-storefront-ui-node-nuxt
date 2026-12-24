@@ -1,5 +1,4 @@
 import type { Component } from 'vue'
-import { defineAsyncComponent } from 'vue'
 
 /**
  * Per-tenant CHROME and PAGE-BODY registry.
@@ -108,7 +107,7 @@ export type PageKey
 
 type Loader = () => Promise<{ default: Component }>
 
-const lazy = (loader: Loader) => defineAsyncComponent(loader)
+const lazy = (loader: Loader) => lazyComponent(loader)
 
 const chromeDefaults: Record<ChromeKey, Component> = {
   navbar: lazy(() => import('~/components/Chrome/Navbar.vue')),

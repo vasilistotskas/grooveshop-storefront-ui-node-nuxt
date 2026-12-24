@@ -10,7 +10,7 @@ useHead({
 })
 
 // The feedback page's anchor (`usePageAnchor`): its heading and the form.
-const { sections, position } = usePageAnchor()
+const { position, heading } = usePageAnchor()
 </script>
 
 <template>
@@ -20,7 +20,8 @@ const { sections, position } = usePageAnchor()
     :class="position === 0 && '-mt-4'"
   >
     <WebsidePageTitle
-      v-if="!sectionsProvideHeading(sections)"
+      v-if="heading"
+      :level="heading"
       :text="t('title')"
       class="mb-4 text-center capitalize"
     />

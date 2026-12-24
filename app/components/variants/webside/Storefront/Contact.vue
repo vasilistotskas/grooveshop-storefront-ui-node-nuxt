@@ -9,7 +9,7 @@ useHead({
 })
 
 // The contact page's anchor (`usePageAnchor`): the form and the ways to reach the store.
-const { sections, position } = usePageAnchor()
+const { sections, position, heading } = usePageAnchor()
 
 // The side cards (phone, email, offices, opening hours) are the merchant's
 // own data. With none to show the form keeps the page to itself, centred;
@@ -35,7 +35,8 @@ const hasSide = computed(() => hasMethods.value || showHours.value)
     `]"
   >
     <WebsidePageTitle
-      v-if="!sectionsProvideHeading(sections)"
+      v-if="heading"
+      :level="heading"
       :text="t('title')"
       class="mb-4 text-center capitalize"
     />

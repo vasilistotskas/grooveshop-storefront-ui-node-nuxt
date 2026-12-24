@@ -68,5 +68,44 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('Storefront/TemplatePage i
       const page = await mountSuspended(TemplatePage, { props: { pageType }, route: false, global: { stubs: STUBS } })
       await vi.waitFor(() => expect(page.findAll('h1').map(h1 => h1.text())).toEqual(['Μίλα μαζί μας']))
     })
+
+    it('keeps the breadcrumb and the form\'s own title above a hero that stands under it', async () => {
+      const alone = await drawn(pageType, 2)
+      const title = alone.wrapper.get('h1').text()
+
+      published.sections = [anchorOf(pageType, 'a'), makeBuilderSection({ componentType: 'hero_banner', props: { heading: 'Μίλα μαζί μας' } })]
+      const { wrapper } = await drawn(pageType, 2)
+
+      await vi.waitFor(() => expect(wrapper.findAll('h1').map(h1 => h1.text())).toEqual(['Μίλα μαζί μας']))
+      expect(wrapper.findAll('h2').filter(h2 => h2.text() === title)).toHaveLength(1)
+      expect(wrapper.html().indexOf(title)).toBeLessThan(wrapper.html().indexOf('Μίλα μαζί μας'))
+    })
+  })
+})
+
+/** What the form's own element says about its place, by design and page: the classes it has first on its page, and under one section. */
+const PLACE = [
+  ['test', 'contact', 'section', 'bg-default', 'bg-muted'],
+  ['test', 'withdrawal', 'section', 'bg-default', 'bg-muted'],
+  ['webside', 'contact', '.max-w-2xl, .max-w-5xl', 'pt-4', undefined],
+  ['webside', 'feedback', '.max-w-4xl', '-mt-4', undefined],
+  ['webside', 'withdrawal', '.max-w-2xl', 'pt-4', undefined],
+] as const
+
+describe.each(PLACE)('the place of the working part, in the design of %s, on %s', (schemaName, pageType, root, first, second) => {
+  /** The classes of the outermost element of the form's own that tells its place. */
+  async function placeClasses(sections: BuilderSection[], expected: number) {
+    published.sections = sections
+    const { wrapper } = await drawn(pageType, expected)
+    return wrapper.get('[data-stub="form"]').element.closest(root)!.classList
+  }
+
+  it('is dressed for the top of the page, and otherwise under a section of the store', async () => {
+    setTenant({ schemaName })
+
+    expect([...await placeClasses([], 2)]).toContain(first)
+    const under = [...await placeClasses([text('above')], 3)]
+    expect(under).not.toContain(first)
+    if (second) expect(under).toContain(second)
   })
 })

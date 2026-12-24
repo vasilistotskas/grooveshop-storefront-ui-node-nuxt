@@ -4,6 +4,7 @@ import { Window } from 'happy-dom'
 import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
 import { storeWithFeatures } from '../fixtures/tenantConfig'
 import { BROWSER_ACCEPT, requestWithHost, sendJson } from '../helpers/e2e'
+import { markupWithoutScriptsAndStyles } from '../helpers/html'
 
 /**
  * Is a page's working part there whatever the store saved, and whatever the
@@ -23,14 +24,14 @@ const STORE_TEXT = 'Ενότητα του καταστήματος'
 const text = { type: 'rich_text@1', settings: { content: `<p>${STORE_TEXT}</p>` } }
 
 /** What Django holds for the page of an anchor, by the host's first word: a document's sections, or an answer of its own. */
-const SAVED: Record<string, (anchor: string) => Record<string, unknown> | number> = {
-  never: () => 404,
-  unreadable: () => 503,
-  without: () => ({ own: text }),
-  newer: anchor => ({ own: text, form: { type: `${anchor}@99`, settings: {} } }),
-  first: anchor => ({ form: { type: `${anchor}@1`, settings: {} }, own: text }),
-  twice: anchor => ({ form: { type: `${anchor}@1`, settings: {} }, own: text, again: { type: `${anchor}@1`, settings: {} } }),
-}
+const SAVED = new Map<string, (anchor: string) => Record<string, unknown> | number>([
+  ['never', () => 404],
+  ['unreadable', () => 503],
+  ['without', () => ({ own: text })],
+  ['newer', anchor => ({ own: text, form: { type: `${anchor}@99`, settings: {} } })],
+  ['first', anchor => ({ form: { type: `${anchor}@1`, settings: {} }, own: text })],
+  ['twice', anchor => ({ form: { type: `${anchor}@1`, settings: {} }, own: text, again: { type: `${anchor}@1`, settings: {} } })],
+])
 
 const hostOf = (saved: string, design: Design) => `${saved}-anchor-${design}.localhost`
 const HOST = /^(\w+)-anchor-(\w+)\.localhost$/
@@ -42,12 +43,12 @@ export function pageAnchorsUpstream(req: IncomingMessage, res: ServerResponse, u
     sendJson(res, { ...storeWithFeatures([], hostOf(resolved, design as Design)), schemaName: SCHEMAS[design as Design] })
     return true
   }
-  const saved = HOST.exec(String(req.headers['x-forwarded-host']))?.[1]
+  const saved = SAVED.get(HOST.exec(String(req.headers['x-forwarded-host']))?.[1] ?? '')
   const pageType = url.pathname.match(/\/builder\/published\/(.+)$/)?.[1]
   const anchor = PAGES.find(([page]) => page === pageType)?.[1]
   if (!saved || !anchor) return false
 
-  const answer = SAVED[saved]!(anchor)
+  const answer = saved(anchor)
   if (typeof answer === 'number') {
     sendJson(res, { detail: 'No page.', ...(answer === 404 && { code: 'page_not_published' }) }, answer)
     return true
@@ -66,7 +67,7 @@ export function pageAnchorsUpstream(req: IncomingMessage, res: ServerResponse, u
 /** What the page's own content holds, in order: the store's section and the form. */
 function drawn(html: string): string[] {
   const { document } = new Window()
-  document.write(html.replace(/<script[\s\S]*?<\/script>/g, ''))
+  document.write(markupWithoutScriptsAndStyles(html))
   return [...document.querySelectorAll('#main-content form, #main-content p')]
     .flatMap(node => node.tagName === 'FORM' ? ['form'] : node.textContent === STORE_TEXT ? ['text'] : [])
 }

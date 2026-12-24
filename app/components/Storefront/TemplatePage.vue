@@ -11,6 +11,13 @@ const props = defineProps<{ pageType: AnchoredPageType }>()
 const tenantStore = useTenantStore()
 const frame = computed(() => resolveChrome('page_frame', tenantStore.schemaName))
 
+// On a navigation in the browser the files of the frame and of the anchor are
+// asked for together with the page's sections, not after them.
+if (import.meta.client) {
+  const anchor = resolveSectionComponent(PAGE_ANCHORS[props.pageType], tenantStore.schemaName)
+  for (const component of [frame.value, anchor]) if (component) preloadComponent(component)
+}
+
 const { sections: published } = await useBuilderPage(props.pageType)
 const sections = providePageAnchor(() => published.value, PAGE_ANCHORS[props.pageType])
 </script>

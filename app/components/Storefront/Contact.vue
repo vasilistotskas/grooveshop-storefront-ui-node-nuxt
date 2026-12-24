@@ -9,7 +9,7 @@ useHead({
 })
 
 // The contact page's anchor (`usePageAnchor`): the form and the ways to reach the store.
-const { sections, position } = usePageAnchor()
+const { sections, position, heading } = usePageAnchor()
 
 /**
  * A BAND like every section beside it, so it paints the surface opposite the
@@ -30,10 +30,11 @@ const layoutHasHours = computed(() => sectionsProvideHours(sections.value))
     padding="sm"
   >
     <header
-      v-if="!sectionsProvideHeading(sections)"
+      v-if="heading"
       class="mb-8 flex flex-col gap-2"
     >
-      <h1
+      <component
+        :is="heading"
         class="
           font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
           text-highlighted
@@ -41,7 +42,7 @@ const layoutHasHours = computed(() => sectionsProvideHours(sections.value))
         "
       >
         {{ t('heading') }}
-      </h1>
+      </component>
       <p class="max-w-2xl text-toned">
         {{ t('lead') }}
       </p>
