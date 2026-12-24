@@ -23,7 +23,9 @@ import { formBusInjectionKey, formErrorsInjectionKey, formInputsInjectionKey } f
  * and off this one, once the shopper is done with the number; it is taken back
  * when the line is about another address, or has another such text. A form without a
  * second line keeps it with the number ("12 ορ. 3"), so it is printed as it
- * was typed. Nothing is rewritten while it is typed.
+ * was typed, and the number's input holds all of it. Once done, a number
+ * corrected there takes the old one's place in the line and keeps what follows
+ * it. Nothing is rewritten while it is typed.
  */
 const props = defineProps<{
   label: string
@@ -75,6 +77,9 @@ function remember(next: MovedRest | null) {
 watch(movedRest, (outside) => {
   moved = outside ?? null
 })
+// The line around the number the shopper was done with: what a correction in
+// the number's input keeps.
+let settled: { street: string, tail: string } | null = null
 // The number that came with the address (a saved one, the courier's
 // suggestion): it stays the number while the line still ends in it.
 let known = ''
@@ -137,6 +142,7 @@ watch([street, streetNumber], () => {
   const outside = { street: street.value ?? '', streetNumber: streetNumber.value ?? '' }
   if (outside.street === written.street && outside.streetNumber === written.streetNumber) return
   written = outside
+  settled = null
   // The courier's spelling of the same address: what was moved is still its own.
   if (moved && isSameAddress(joinStreetNumber(outside.street, outside.streetNumber), moved.from)) remember({ ...moved, from: outside })
   const none = outside.streetNumber === NO_STREET_NUMBER
@@ -165,6 +171,7 @@ function onInput(event: Event) {
   const inputType = event instanceof InputEvent ? event.inputType : ''
   // Another line, not a correction of this one: what was answered was about the other.
   typing = inputType !== '' && !WHOLE_VALUE_INPUTS.has(inputType)
+  settled = null
   const replaced = value !== line.value
     && (!typing || (inputType === 'insertText' && value.charAt(0) !== line.value.charAt(0)))
   if (replaced) {
@@ -195,10 +202,54 @@ function answerWith(value: string) {
   formBus?.emit({ type: 'change', name: props.name })
 }
 
-/** What follows the answered number in the line goes to the second address line, if the form has one. */
+function answerNoNumber(none: boolean) {
+  settled = null
+  answerWith(none ? NO_STREET_NUMBER : '')
+}
+
+// A correction of a settled number replaces it: the street never holds it.
+function onNumberInput(value: string) {
+  if (!settled || !singleSpaced(value)) return answerWith(value)
+  setAnswer(value)
+  write({ street: settled.street, streetNumber: answered.value })
+  formBus?.emit({ type: 'change', name: props.name })
+}
+
+function onNumberChange() {
+  let number = answered.value
+  if (!settled || !number) return moveRest()
+  // A number typed alone keeps what followed the old one.
+  const typed = numberAndTail(number)
+  if (typed.number === number) number += settled.tail
+  line.value = `${settled.street} ${number}`
+  // As for any line that has had its guess: what the shopper wrote stays.
+  guessedFor = line.value
+  known = number
+  // With a second line, what follows the number stays in the line, to move.
+  setAnswer(props.addressLine2Name && typed.number ? typed.number : number)
+  write({ street: settled.street, streetNumber: answered.value })
+  formBus?.emit({ type: 'change', name: props.name })
+  moveRest()
+}
+
+/**
+ * The shopper is done with the number: what follows it in the line goes to the
+ * second address line, if the form has one. Without one it is sent with the
+ * number, and the number's input holds both.
+ */
 function moveRest() {
   const taken = takeNumberOut(line.value, answered.value)
-  if (!props.addressLine2Name || !taken?.rest) return
+  if (!taken) {
+    settled = null
+    return
+  }
+  if (!props.addressLine2Name) {
+    setAnswer(taken.numberAndRest)
+    settled = { street: taken.street, tail: numberAndTail(taken.numberAndRest).tail }
+    return
+  }
+  settled = { street: taken.street, tail: '' }
+  if (!taken.rest) return
   putRest({ rest: taken.rest, from: { street: taken.street, streetNumber: answered.value } })
   take(`${taken.street} ${answered.value}`)
   if (tabbed) requestAnimationFrame(focusSecondLine)
@@ -269,9 +320,9 @@ watch(asksForNumber, (asks) => {
         :model-value="answer"
         :size="size"
         autocomplete="off"
-        class="w-32"
-        @update:model-value="(value) => answerWith(String(value ?? ''))"
-        @change="moveRest"
+        :class="addressLine2Name ? 'w-32' : 'w-64 max-w-full'"
+        @update:model-value="(value) => onNumberInput(String(value ?? ''))"
+        @change="onNumberChange"
       />
     </UFormField>
     <UCheckbox
@@ -279,7 +330,7 @@ watch(asksForNumber, (asks) => {
       :model-value="withoutNumber"
       :label="t('no_number')"
       color="neutral"
-      @update:model-value="(value) => answerWith(value === true ? NO_STREET_NUMBER : '')"
+      @update:model-value="(value) => answerNoNumber(value === true)"
     />
   </div>
 </template>

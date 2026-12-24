@@ -265,6 +265,16 @@ function numberAtStart(text: string): string | undefined {
 }
 
 /**
+ * A number as it is sent, apart from what follows it with its separator ("7
+ * όροφος 2": "7" and " όροφος 2"); no `number` for a text that starts with
+ * none.
+ */
+export function numberAndTail(text: string): { number: string, tail: string } {
+  const number = numberAtStart(text) ?? ''
+  return { number, tail: number ? text.slice(number.length) : '' }
+}
+
+/**
  * The house number of a line that cannot be split, or '' when it is not
  * certain which it is: the only one the line can mean, right after the
  * street's name. A line that starts with a number is never read: it is a name
