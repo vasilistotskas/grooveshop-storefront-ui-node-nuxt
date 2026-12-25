@@ -185,6 +185,18 @@ describe.each(DESIGNS)('%s', (design: Design) => {
   }, 60_000)
 })
 
+it('a sign-in lasts a month, with or without a cart', async () => {
+  const visitor = await storefront.browser.newContext()
+  const page = await visitor.newPage()
+  await page.goto(storefront.url('default', '/contact', 'month'))
+  await signIn(page, 'anna@example.com')
+
+  const session = (await visitor.cookies()).find(cookie => cookie.name === 'nuxt-auth-session')!
+  await visitor.close()
+
+  expect((session.expires - Date.now() / 1000) / 86_400).toBeCloseTo(30, 1)
+})
+
 it('drew every page from what a store has', () => {
   expect([...faults]).toEqual([])
 })

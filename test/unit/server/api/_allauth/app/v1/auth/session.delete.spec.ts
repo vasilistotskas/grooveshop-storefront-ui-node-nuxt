@@ -1,6 +1,8 @@
+import type { UserSession } from '#auth-utils'
 import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/_allauth/app/v1/auth/session.delete'
-import { backend, callRoute, jsonResponse, testSession } from '~~/test/helpers/nitro'
+import { writeUserSession } from '~~/server/utils/userSession'
+import { backend, callRoute, createRequestEvent, jsonResponse, testSession } from '~~/test/helpers/nitro'
 
 /**
  * DELETE /api/_allauth/app/v1/auth/session: logout. Its `finally` is the
@@ -52,5 +54,21 @@ describe('DELETE /api/_allauth/app/v1/auth/session', () => {
     expect(response.status).toBe(status)
     expect(testSession.data).toEqual({})
     expect(cartCookieDeleted(response.headers)).toBe(true)
+  })
+
+  it('leaves the session and the cart alone when a sign-in took their place while allauth answered', async () => {
+    const session = { secure: { sessionToken: 'sess-1', accessToken: 'knox-1', generation: 'before' }, user: { id: 5 } }
+    testSession.set(session)
+    backend.reply(async () => {
+      // The other request's sign-in ends this one's session.
+      await writeUserSession(createRequestEvent({ method: 'POST' }), () => ({ user: { id: 8 } } as UserSession), { starts: true })
+      testSession.set(session)
+      return loggedOut
+    })
+
+    const response = await logout()
+
+    expect(response.status).toBe(401)
+    expect(response.headers.getSetCookie()).toEqual([])
   })
 })
