@@ -721,7 +721,8 @@ exports[`webside design render > login form 1`] = `
               </div>
               <!--v-if-->
             </div>
-          </div><button type="submit" data-slot="base" class="rounded-md font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors cursor-pointer tap-press px-3 py-2 text-base gap-2 w-full justify-center outline-secondary/25 text-(--ui-on-secondary) bg-(--ui-secondary) hover:bg-(--ui-secondary-hover) active:bg-(--ui-secondary-hover) disabled:bg-(--ui-secondary) aria-disabled:bg-(--ui-secondary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-secondary)">
+          </div><span role="status" class="sr-only"></span>
+          <!--v-if--><button type="submit" data-slot="base" class="rounded-md font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors cursor-pointer tap-press px-3 py-2 text-base gap-2 w-full justify-center outline-secondary/25 text-(--ui-on-secondary) bg-(--ui-secondary) hover:bg-(--ui-secondary-hover) active:bg-(--ui-secondary-hover) disabled:bg-(--ui-secondary) aria-disabled:bg-(--ui-secondary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-secondary)">
             <!--v-if--><span data-slot="label" class="truncate">Σύνδεση</span>
             <!--v-if-->
           </button>
@@ -788,7 +789,8 @@ exports[`webside design render > login form on a phone draws its hero as an imag
               </div>
               <!--v-if-->
             </div>
-          </div><button type="submit" data-slot="base" class="rounded-md font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors cursor-pointer tap-press px-3 py-2 text-base gap-2 w-full justify-center outline-secondary/25 text-(--ui-on-secondary) bg-(--ui-secondary) hover:bg-(--ui-secondary-hover) active:bg-(--ui-secondary-hover) disabled:bg-(--ui-secondary) aria-disabled:bg-(--ui-secondary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-secondary)">
+          </div><span role="status" class="sr-only"></span>
+          <!--v-if--><button type="submit" data-slot="base" class="rounded-md font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors cursor-pointer tap-press px-3 py-2 text-base gap-2 w-full justify-center outline-secondary/25 text-(--ui-on-secondary) bg-(--ui-secondary) hover:bg-(--ui-secondary-hover) active:bg-(--ui-secondary-hover) disabled:bg-(--ui-secondary) aria-disabled:bg-(--ui-secondary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-secondary)">
             <!--v-if--><span data-slot="label" class="truncate">Σύνδεση</span>
             <!--v-if-->
           </button>
@@ -2390,7 +2392,8 @@ exports[`webside design render > signed in > re-authenticate with a code: taking
       </div>
     </div>
     <div data-slot="body" class="p-4 sm:p-6 space-y-6">
-      <div class="space-y-6">
+      <div class="space-y-6"><span role="status" class="sr-only"></span>
+        <!--v-if-->
         <form class="space-y-6">
           <!--v-if-->
           <div class="flex flex-col items-center space-y-4">

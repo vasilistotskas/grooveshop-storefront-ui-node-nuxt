@@ -5,7 +5,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import LoginCodeForm from '~/components/Account/Login/Code/Form.vue'
 import WebsideLoginCodeForm from '~/components/variants/webside/Account/Login/Code/Form.vue'
 import { trees } from '~~/test/helpers/trees'
-import { asProxiedError, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
+import { asProxiedError, makeBadResponse, makeDailyLimitError, makePendingFlowResponse } from '~~/test/fixtures/allauth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
@@ -65,6 +65,28 @@ const successToast = expect.objectContaining({
 
 describe.each(trees(LoginCodeForm, WebsideLoginCodeForm))('$tree Account/Login/Code/Form', ({ C }) => {
   const mountForm = (route = CODE_PAGE()) => mountSuspended(C, { route })
+
+  it('says that the address has reached its limit of the day, and takes another', async () => {
+    requestLoginCode.mockRejectedValueOnce(makeDailyLimitError())
+    const wrapper = await mountForm()
+
+    await submitEmail(wrapper)
+
+    expect(wrapper.text()).toContain('Πολλοί λάθος κωδικοί για σήμερα')
+    expect(wrapper.text()).not.toContain(COPY.errorTitle)
+    expect(toastAdd).not.toHaveBeenCalled()
+
+    // The same address again: the answer is on the page already.
+    await submitEmail(wrapper)
+    expect(requestLoginCode).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('Πολλοί λάθος κωδικοί για σήμερα')
+
+    requestLoginCode.mockRejectedValueOnce(CODE_SENT)
+    await submitEmail(wrapper, 'other@example.com')
+
+    expect(wrapper.text()).not.toContain('Πολλοί λάθος κωδικοί για σήμερα')
+    expect(toastAdd).toHaveBeenCalledWith(successToast)
+  })
 
   // The server's page takes input before its scripts run.
   it('keeps what was typed before the page was ready', async () => {

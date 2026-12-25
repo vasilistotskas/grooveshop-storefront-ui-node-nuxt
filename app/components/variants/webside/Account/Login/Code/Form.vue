@@ -8,7 +8,7 @@ const localePath = useLocalePath()
 // Links between auth pages keep the destination the shopper came with.
 const { authLink } = useAuthLinks()
 
-const { schema, loading, hasError, onSubmit } = useLoginCodeRequest({
+const { schema, loading, hasError, limit, onSubmit } = useLoginCodeRequest({
   sent: () => ({
     title: t('success.title'),
     description: t('success.description'),
@@ -48,6 +48,11 @@ useKeepTypedInAuthForm(useTemplateRef('authForm'), ['email'])
     @submit="onSubmit"
   >
     <template #validation>
+      <AuthDailyLimit
+        :reached="limit"
+        other-way="sign-in"
+      />
+
       <UAlert
         v-if="hasError"
         color="error"

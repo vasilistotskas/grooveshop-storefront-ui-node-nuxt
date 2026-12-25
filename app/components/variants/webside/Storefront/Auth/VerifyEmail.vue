@@ -8,10 +8,21 @@ const { isMobileOrTablet } = useDevice()
 const { resendEmailVerificationCode } = useAllAuthAuthentication()
 const added = useAddedEmail()
 
-const { addsAddress, codeString, code, hasError, ended, taken, schema, onSubmit } = useVerifyEmail({
+const { addsAddress, codeString, code, hasError, ended, taken, limit, codesUsedUp, corrections, schema, onSubmit, startOver } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
   successDescription: () => t('success.description'),
   successIcon: 'i-heroicons-check-circle',
+})
+
+const { changing, saving: changeSaving, newEmail, schema: emailSchema, onChange: onChangeEmail } = useVerifyEmailChange({
+  addsAddress,
+  changed: startOver,
+  messages: {
+    required: () => t('validation.email_required'),
+    invalid: () => t('validation.email'),
+    sent: email => t('changed', { email }),
+    limit: () => t('change_limit'),
+  },
 })
 
 const description = computed(() => {
@@ -93,7 +104,10 @@ const items = computed(() => [
             <h1 class="text-2xl font-bold text-highlighted">
               {{ t('title') }}
             </h1>
-            <p class="mt-2 text-sm text-muted">
+            <p
+              v-if="!codesUsedUp"
+              class="mt-2 text-sm text-muted"
+            >
               {{ description }}
             </p>
           </div>
@@ -102,6 +116,8 @@ const items = computed(() => [
             :ended="ended"
             :adding-email="addsAddress"
           />
+
+          <AuthDailyLimit :reached="limit" />
 
           <AuthEmailTaken
             :taken="taken"
@@ -120,6 +136,7 @@ const items = computed(() => [
           />
 
           <UForm
+            v-if="!codesUsedUp"
             :schema="schema"
             :state="{ key: codeString }"
             class="space-y-6"
@@ -168,11 +185,60 @@ const items = computed(() => [
           </UForm>
 
           <AuthResendCode
+            v-if="!limit"
+            :key="corrections"
             :send="resendEmailVerificationCode"
             :start-over="addsAddress ? 'account-email' : 'account-signup'"
+            @limited="limit = $event"
           />
 
+          <div class="text-center text-sm text-muted">
+            {{ t('wrong_address') }}
+            <UButton
+              :label="t('change')"
+              :aria-expanded="changing"
+              color="neutral"
+              variant="link"
+              class="p-0 font-semibold text-accent"
+              @click="() => { changing = !changing }"
+            />
+          </div>
+
+          <UForm
+            v-if="changing"
+            :schema="emailSchema"
+            :state="{ email: newEmail }"
+            class="space-y-4"
+            @error="scrollToFirstFormError"
+            @submit="onChangeEmail"
+          >
+            <UFormField
+              name="email"
+              :label="t('new_email')"
+            >
+              <UInput
+                v-model="newEmail"
+                type="email"
+                autocomplete="email"
+                icon="i-heroicons-envelope"
+                size="xl"
+                class="w-full"
+              />
+            </UFormField>
+
+            <UButton
+              type="submit"
+              :label="t('change_submit')"
+              :loading="changeSaving"
+              block
+              color="neutral"
+              variant="outline"
+              size="lg"
+            />
+          </UForm>
+
           <UAlert
+            v-if="!codesUsedUp"
             color="info"
             variant="soft"
             icon="i-heroicons-information-circle"
@@ -187,10 +253,16 @@ const items = computed(() => [
 <i18n lang="yaml">
 el:
   title: Επιβεβαίωση Email
-  description: Θα πρέπει να επιβεβαιώσεις το email σου πριν συνεχίσεις.
+  description: Σου στείλαμε έναν κωδικό. Γράψε τον εδώ μέσα σε 5 λεπτά για να δημιουργηθεί ο λογαριασμός σου. Κράτησε αυτή τη σελίδα ανοιχτή.
   key: Κωδικός
   code_hint: Εισάγετε τον 6-ψήφιο κωδικό από το email σας
-  info_text: Δεν έλαβες το email; Ελέγξε τον φάκελο spam ή ζήτησε νέο κωδικό.
+  info_text: Δεν ήρθε κωδικός; Διάβασε το email που σου στείλαμε, δες και τα ανεπιθύμητα.
+  wrong_address: Λάθος email;
+  change: Άλλαξέ το
+  new_email: Σωστό email
+  change_submit: Αλλαγή και νέα αποστολή
+  changed: Σου στείλαμε νέο κωδικό στο {email}.
+  change_limit: Δεν μπορείς να αλλάξεις ξανά τη διεύθυνση. Ξεκίνα από την αρχή.
   added:
     description: Σου στείλαμε έναν κωδικό στο {email}. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, παίρνει τη θέση του σημερινού email σου και αποσυνδέονται οι άλλες συσκευές σου.
     description_unnamed: Σου στείλαμε έναν κωδικό στη νέα διεύθυνση. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, παίρνει τη θέση του σημερινού email σου και αποσυνδέονται οι άλλες συσκευές σου.
@@ -200,6 +272,8 @@ el:
     title: Μη έγκυρος κωδικός
     description: Ο κωδικός που εισαγάγατε δεν είναι έγκυρος ή έχει λήξει.
   validation:
+    email_required: Απαιτείται email
+    email: Δώσε ένα έγκυρο email
     code:
       length: Ο κωδικός πρέπει να έχει 6 ψηφία
   breadcrumb:
