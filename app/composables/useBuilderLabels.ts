@@ -3,6 +3,7 @@ import { DEFAULT_LOCALE } from '~~/i18n/locales'
 import type { SupportedLocale } from '~~/i18n/locales'
 import el from '~/builder/labels/el.json'
 import en from '~/builder/labels/en.json'
+import uiEl from '~/builder/labels/nuxt-ui.el.json'
 
 type BuilderLabelMessages = typeof el
 
@@ -17,6 +18,13 @@ type BuilderLabelMessages = typeof el
  * editor's chunk imports this file. Every key is checked for both
  * languages by `test/unit/app/builder/labels.spec.ts`.
  */
+const UI_LABELS: Readonly<Record<SupportedLocale, Readonly<Record<string, string>>>> = { el: uiEl, en: {} }
+function uiLabel(key: string, locale: SupportedLocale): string {
+  const name = key.replace(/\.label$/, '').split('.').at(-1)!
+  const words = name.replaceAll(/([a-z0-9])([A-Z])/g, '$1 $2').replaceAll('_', ' ').toLowerCase()
+  return UI_LABELS[locale][name] ?? words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 let composer: ReturnType<typeof createComposer> | undefined
 
 function createComposer() {
@@ -46,13 +54,16 @@ export function builderPresetText(type: string, preset: string): Readonly<Record
 export function useBuilderLabels() {
   const { locale } = useI18n({ useScope: 'global' })
   const labels = (composer ??= createComposer())
-  const read = (key: string) => labels.t(key, {}, { locale: locale.value })
+  /** The generated elements' names: a word of the file, else the key's own last word, until every one is named (`labels/nuxt-ui`). */
+  const read = (key: string) => labels.te(key, DEFAULT_LOCALE)
+    ? labels.t(key, {}, { locale: locale.value })
+    : uiLabel(key, locale.value)
   /**
    * What a block type is called. A type this build does not define (a
    * document written by another build) is shown by its type name, which
    * is what the merchant would have to report.
    */
-  const blockLabel = (type: string) => labels.te(`blocks.${type}.label`, DEFAULT_LOCALE) ? read(`blocks.${type}.label`) : type
+  const blockLabel = (type: string) => builderEditorBlocks.has(type) ? read(`blocks.${type}.label`) : type
 
   return {
     blockLabel,

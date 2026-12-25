@@ -34,6 +34,11 @@ const listed = computed(() => {
   return fields.value.filter(field => !held.has(field.path))
 })
 
+/** What few merchants change, kept closed under the rest (`editor.more`). */
+const more = computed(() => new Set(definition.value?.editor.more ?? []))
+const basic = computed(() => listed.value.filter(field => !more.value.has(field.path)))
+const extra = computed(() => listed.value.filter(field => more.value.has(field.path)))
+
 /** The node's translations into the language being edited, when it is not the draft's. */
 const translations = computed(() => {
   const document = store.opened[props.documentKey]
@@ -134,7 +139,7 @@ function update(path: string, value: unknown): void {
     </p>
     <template v-if="definition">
       <BuilderSettingField
-        v-for="field in listed"
+        v-for="field in basic"
         :key="field.path"
         :block-type="definition.type"
         :field="field"
@@ -144,6 +149,38 @@ function update(path: string, value: unknown): void {
         :translation="translation"
         @update="update"
       />
+      <BuilderItemList
+        :document-key="documentKey"
+        :node-id="nodeId"
+      />
+      <UCollapsible
+        v-if="extra.length"
+        class="flex flex-col gap-4"
+      >
+        <UButton
+          type="button"
+          color="neutral"
+          variant="ghost"
+          trailing-icon="i-lucide-chevron-down"
+          block
+          :label="t('more', { count: extra.length })"
+        />
+        <template #content>
+          <div class="flex flex-col gap-4">
+            <BuilderSettingField
+              v-for="field in extra"
+              :key="field.path"
+              :block-type="definition.type"
+              :field="field"
+              :settings="values"
+              :errors="errors"
+              :disabled="!store.canEdit"
+              :translation="translation"
+              @update="update"
+            />
+          </div>
+        </template>
+      </UCollapsible>
       <details
         v-if="undrawn.length"
         :open="undrawnProblem"
@@ -191,6 +228,7 @@ function update(path: string, value: unknown): void {
 
 <i18n lang="yaml">
 el:
+  more: "Περισσότερες ρυθμίσεις ({count})"
   noSettings: Αυτή η ενότητα δεν έχει ρυθμίσεις.
   undrawn:
     title: Δεν εμφανίζονται στο σχέδιο του καταστήματος
@@ -203,6 +241,7 @@ el:
     missing: Χρειάζεται τιμή.
     invalid: Δεν είναι έγκυρο.
 en:
+  more: "More settings ({count})"
   noSettings: This section has no settings.
   undrawn:
     title: Not drawn by this store's design

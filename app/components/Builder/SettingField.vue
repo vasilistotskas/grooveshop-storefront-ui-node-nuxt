@@ -153,6 +153,14 @@ function moveListItem(index: number, delta: -1 | 1): void {
     />
   </fieldset>
 
+  <BuilderLookField
+    v-else-if="field.kind === 'look'"
+    :field="field"
+    :value="(value as UiLook | undefined)"
+    :disabled="locked"
+    @update="set"
+  />
+
   <UFormField
     v-else
     :label="label"

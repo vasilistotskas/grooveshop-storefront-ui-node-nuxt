@@ -77,6 +77,7 @@ export const componentRegistry: Record<string, Component> = {
   'store_assurances': lazySection(() => import('~/components/PageSection/StoreAssurances.vue')),
   'pull_quote': lazySection(() => import('~/components/PageSection/PullQuote.vue')),
   'partner_strip': lazySection(() => import('~/components/PageSection/PartnerStrip.vue')),
+  'free_section': lazySection(() => import('~/components/PageSection/FreeSection.vue')),
   'contact_panel': lazySection(() => import('~/components/PageSection/ContactPanel.vue')),
 
   // The pages' anchors (`PAGE_ANCHORS`): the working part of a page, drawn by

@@ -27,7 +27,7 @@ export const PICKER_REF_KINDS = [...LINK_REF_KINDS, 'topic'] as const
  * How deep a document nests: a section is level 1, a block inside it 2,
  * a block inside that block 3. Django enforces the same cap on save.
  */
-export const BUILDER_MAX_NODE_DEPTH = 3
+export const BUILDER_MAX_NODE_DEPTH = 8
 
 /** A section or block id in a document (and a key of its `sections` / `blocks` maps). */
 export const BUILDER_NODE_ID_PATTERN = /^[\w-]{1,64}$/

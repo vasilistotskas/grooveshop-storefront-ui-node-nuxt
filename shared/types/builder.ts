@@ -188,6 +188,8 @@ export interface BlockConfig<Schema extends ZodObject = ZodObject> {
 
 /** How the editor presents a block (`BlockConfig.editor`). */
 export interface BlockEditorConfig {
+  /** The settings the form keeps closed under "More": what few merchants change. */
+  more?: readonly string[]
   /**
    * The text settings that name a node in the editor's outline, in order:
    * the first one with text wins ("New arrivals" rather than "Product

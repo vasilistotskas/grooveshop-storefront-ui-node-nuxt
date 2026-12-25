@@ -1,3 +1,4 @@
+import nuxtUiElements from './shared/builder/nuxt-ui/elements.json' with { type: 'json' }
 import type { NuxtModule } from 'nuxt/schema'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
@@ -162,7 +163,8 @@ export default defineNuxtConfig({
     // UContentToc on the blog post; the content set only registers with @nuxt/content otherwise.
     content: true,
     experimental: {
-      componentDetection: true,
+      // The elements a store adds in the page builder are loaded by name, never written in a template.
+      componentDetection: Object.values(nuxtUiElements.elements).map(({ component }) => component),
     },
   },
   runtimeConfig: {

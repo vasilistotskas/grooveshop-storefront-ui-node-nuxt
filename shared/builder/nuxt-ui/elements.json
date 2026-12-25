@@ -1,0 +1,5850 @@
+{
+ "version": "4.13.3",
+ "groups": {
+  "avatar": {
+   "src": [
+    "media"
+   ],
+   "alt": [
+    "text",
+    200
+   ],
+   "icon": [
+    "icon"
+   ],
+   "text": [
+    "text",
+    10
+   ]
+  },
+  "badge": {
+   "label": [
+    "text",
+    50
+   ],
+   "color": [
+    "choice",
+    "primary",
+    "secondary",
+    "success",
+    "info",
+    "warning",
+    "error",
+    "neutral"
+   ],
+   "variant": [
+    "choice",
+    "link",
+    "solid",
+    "outline",
+    "soft",
+    "subtle",
+    "ghost"
+   ]
+  },
+  "button": {
+   "label": [
+    "text",
+    100
+   ],
+   "color": [
+    "choice",
+    "primary",
+    "secondary",
+    "success",
+    "info",
+    "warning",
+    "error",
+    "neutral"
+   ],
+   "variant": [
+    "choice",
+    "link",
+    "solid",
+    "outline",
+    "soft",
+    "subtle",
+    "ghost"
+   ]
+  }
+ },
+ "elements": {
+  "accordion": {
+   "component": "Accordion",
+   "class": "container",
+   "purpose": "A stacked set of collapsible panels.",
+   "settings": {
+    "trailingIcon": [
+     "icon"
+    ],
+    "collapsible": [
+     "boolean"
+    ],
+    "defaultValue": [
+     "number",
+     1,
+     50
+    ],
+    "type": [
+     "choice",
+     "single",
+     "multiple"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "unmountOnHide": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "item",
+    "header",
+    "trigger",
+    "content",
+    "body",
+    "leadingIcon",
+    "trailingIcon",
+    "label"
+   ],
+   "itemSlot": "body",
+   "items": [
+    {
+     "prop": "items",
+     "type": "accordion_item"
+    }
+   ],
+   "itemTypes": {
+    "accordion_item": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "icon": [
+       "icon"
+      ],
+      "trailingIcon": [
+       "icon"
+      ],
+      "content": [
+       "text",
+       2000
+      ],
+      "disabled": [
+       "boolean"
+      ]
+     },
+     "elements": true
+    }
+   }
+  },
+  "alert": {
+   "component": "Alert",
+   "class": "element",
+   "purpose": "A callout to draw the user's attention.",
+   "settings": {
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "solid",
+     "outline",
+     "soft",
+     "subtle"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "close": [
+     "boolean"
+    ],
+    "closeIcon": [
+     "icon"
+    ]
+   },
+   "look": [
+    "root",
+    "wrapper",
+    "title",
+    "description",
+    "icon",
+    "avatar",
+    "avatarSize",
+    "actions",
+    "close"
+   ],
+   "slots": {
+    "actions": "actions"
+   },
+   "existing": true
+  },
+  "avatar": {
+   "component": "Avatar",
+   "class": "element",
+   "purpose": "An img element with fallback and Nuxt Image support.",
+   "settings": {
+    "src": [
+     "media"
+    ],
+    "alt": [
+     "text",
+     200
+    ],
+    "icon": [
+     "icon"
+    ],
+    "text": [
+     "text",
+     200
+    ],
+    "size": [
+     "choice",
+     "2xl",
+     "md",
+     "3xs",
+     "2xs",
+     "xs",
+     "sm",
+     "lg",
+     "xl",
+     "3xl"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "chip": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "image",
+    "fallback",
+    "icon"
+   ],
+   "existing": true
+  },
+  "avatar_group": {
+   "component": "AvatarGroup",
+   "class": "container",
+   "purpose": "Stack multiple avatars in a group.",
+   "settings": {
+    "size": [
+     "choice",
+     "2xl",
+     "md",
+     "3xs",
+     "2xs",
+     "xs",
+     "sm",
+     "lg",
+     "xl",
+     "3xl"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "max": [
+     "number",
+     1,
+     20
+    ]
+   },
+   "look": [
+    "root",
+    "base"
+   ],
+   "main": "default",
+   "only": [
+    "avatar"
+   ]
+  },
+  "badge": {
+   "component": "Badge",
+   "class": "element",
+   "purpose": "A short text to represent a status or a category.",
+   "settings": {
+    "label": [
+     "text",
+     100
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "solid",
+     "outline",
+     "soft",
+     "subtle"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "square": [
+     "boolean"
+    ],
+    "leadingIcon": [
+     "icon"
+    ],
+    "trailingIcon": [
+     "icon"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "leading": [
+     "boolean"
+    ],
+    "trailing": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "base",
+    "label",
+    "leadingIcon",
+    "leadingAvatar",
+    "leadingAvatarSize",
+    "trailingIcon"
+   ],
+   "existing": true
+  },
+  "banner": {
+   "component": "Banner",
+   "class": "element",
+   "purpose": "Display a banner at the top of your website to inform users about important information.",
+   "settings": {
+    "icon": [
+     "icon"
+    ],
+    "title": [
+     "text",
+     200
+    ],
+    "to": [
+     "link"
+    ],
+    "target": [
+     "newTab"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "close": [
+     "boolean"
+    ],
+    "closeIcon": [
+     "icon"
+    ]
+   },
+   "look": [
+    "root",
+    "container",
+    "left",
+    "center",
+    "right",
+    "icon",
+    "title",
+    "actions",
+    "close"
+   ],
+   "slots": {
+    "actions": "actions"
+   }
+  },
+  "button": {
+   "component": "Button",
+   "class": "element",
+   "purpose": "A button element that can act as a link or trigger an action.",
+   "settings": {
+    "label": [
+     "text",
+     200
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "link",
+     "solid",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "square": [
+     "boolean"
+    ],
+    "block": [
+     "boolean"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "leading": [
+     "boolean"
+    ],
+    "leadingIcon": [
+     "icon"
+    ],
+    "trailing": [
+     "boolean"
+    ],
+    "trailingIcon": [
+     "icon"
+    ],
+    "type": [
+     "choice",
+     "button",
+     "reset",
+     "submit"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "to": [
+     "link"
+    ],
+    "target": [
+     "newTab"
+    ]
+   },
+   "look": [
+    "base",
+    "label",
+    "leadingIcon",
+    "leadingAvatar",
+    "leadingAvatarSize",
+    "trailingIcon"
+   ],
+   "existing": true
+  },
+  "calendar": {
+   "component": "Calendar",
+   "class": "field",
+   "purpose": "A calendar component for selecting single dates, multiple dates or date ranges.",
+   "settings": {
+    "type": [
+     "choice",
+     "date",
+     "month",
+     "year"
+    ],
+    "nextYearIcon": [
+     "icon"
+    ],
+    "nextMonthIcon": [
+     "icon"
+    ],
+    "prevYearIcon": [
+     "icon"
+    ],
+    "prevMonthIcon": [
+     "icon"
+    ],
+    "viewControl": [
+     "boolean"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "solid",
+     "outline",
+     "soft",
+     "subtle"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "range": [
+     "boolean"
+    ],
+    "multiple": [
+     "boolean"
+    ],
+    "monthControls": [
+     "boolean"
+    ],
+    "yearControls": [
+     "boolean"
+    ],
+    "weekNumbers": [
+     "boolean"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "readonly": [
+     "boolean"
+    ],
+    "allowNonContiguousRanges": [
+     "boolean"
+    ],
+    "pagedNavigation": [
+     "boolean"
+    ],
+    "preventDeselect": [
+     "boolean"
+    ],
+    "maximumDays": [
+     "number",
+     1,
+     365
+    ],
+    "weekdayFormat": [
+     "choice",
+     "narrow",
+     "short",
+     "long"
+    ],
+    "fixedWeeks": [
+     "boolean"
+    ],
+    "maxValue": [
+     "date"
+    ],
+    "minValue": [
+     "date"
+    ],
+    "numberOfMonths": [
+     "number",
+     1,
+     3
+    ],
+    "initialFocus": [
+     "boolean"
+    ],
+    "disableDaysOutsideCurrentView": [
+     "boolean"
+    ],
+    "fixedDate": [
+     "choice",
+     "start",
+     "end"
+    ],
+    "yearsPerPage": [
+     "number",
+     4,
+     24
+    ]
+   },
+   "look": [
+    "root",
+    "header",
+    "body",
+    "heading",
+    "headingLabel",
+    "grid",
+    "gridRow",
+    "gridWeekDaysRow",
+    "gridBody",
+    "headCell",
+    "headCellWeek",
+    "cell",
+    "cellTrigger",
+    "cellWeek"
+   ]
+  },
+  "card": {
+   "component": "Card",
+   "class": "container",
+   "purpose": "Display content in a card with a header, body and footer.",
+   "settings": {
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "variant": [
+     "choice",
+     "solid",
+     "outline",
+     "soft",
+     "subtle"
+    ]
+   },
+   "look": [
+    "root",
+    "header",
+    "title",
+    "description",
+    "body",
+    "footer"
+   ],
+   "main": "default",
+   "slots": {
+    "header": "header",
+    "footer": "footer"
+   }
+  },
+  "carousel": {
+   "component": "Carousel",
+   "class": "container",
+   "purpose": "A carousel with motion and swipe built using Embla.",
+   "settings": {
+    "prev": [
+     "group",
+     "button"
+    ],
+    "prevIcon": [
+     "icon"
+    ],
+    "next": [
+     "group",
+     "button"
+    ],
+    "nextIcon": [
+     "icon"
+    ],
+    "arrows": [
+     "boolean"
+    ],
+    "dots": [
+     "boolean"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "autoplay": [
+     "boolean"
+    ],
+    "autoScroll": [
+     "boolean"
+    ],
+    "autoHeight": [
+     "boolean"
+    ],
+    "classNames": [
+     "boolean"
+    ],
+    "fade": [
+     "boolean"
+    ],
+    "wheelGestures": [
+     "boolean"
+    ],
+    "active": [
+     "boolean"
+    ],
+    "duration": [
+     "number",
+     10,
+     60
+    ],
+    "align": [
+     "choice",
+     "start",
+     "center",
+     "end"
+    ],
+    "containScroll": [
+     "choice",
+     "trimSnaps",
+     "keepSnaps"
+    ],
+    "slidesToScroll": [
+     "number",
+     1,
+     6
+    ],
+    "dragFree": [
+     "boolean"
+    ],
+    "loop": [
+     "boolean"
+    ],
+    "skipSnaps": [
+     "boolean"
+    ],
+    "startIndex": [
+     "number",
+     0,
+     49
+    ]
+   },
+   "look": [
+    "root",
+    "viewport",
+    "container",
+    "item",
+    "controls",
+    "arrows",
+    "prev",
+    "next",
+    "dots",
+    "dot"
+   ],
+   "main": "default",
+   "repeat": true
+  },
+  "changelog_version": {
+   "component": "ChangelogVersion",
+   "class": "container",
+   "purpose": "A customizable article to display in a changelog.",
+   "settings": {
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "date": [
+     "date"
+    ],
+    "badge": [
+     "group",
+     "badge"
+    ],
+    "image": [
+     "media"
+    ],
+    "indicator": [
+     "boolean"
+    ],
+    "to": [
+     "link"
+    ],
+    "target": [
+     "newTab"
+    ]
+   },
+   "look": [
+    "root",
+    "container",
+    "header",
+    "meta",
+    "date",
+    "badge",
+    "title",
+    "description",
+    "imageWrapper",
+    "image",
+    "authors",
+    "footer",
+    "indicator",
+    "dot",
+    "dotInner"
+   ],
+   "main": "body",
+   "slots": {
+    "header": "header",
+    "footer": "footer",
+    "actions": "actions"
+   }
+  },
+  "changelog_versions": {
+   "component": "ChangelogVersions",
+   "class": "container",
+   "purpose": "Display a list of changelog versions in a timeline.",
+   "settings": {
+    "indicator": [
+     "boolean"
+    ],
+    "indicatorMotion": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "container",
+    "indicator",
+    "beam"
+   ],
+   "main": "default",
+   "only": [
+    "changelog_version"
+   ]
+  },
+  "chart": {
+   "component": "Chart",
+   "class": "element",
+   "purpose": "A chart to visualize data as lines, areas, bars or a donut.",
+   "settings": {
+    "type": [
+     "choice",
+     "line",
+     "area",
+     "bar",
+     "donut"
+    ],
+    "stacked": [
+     "boolean"
+    ],
+    "curve": [
+     "choice",
+     "step",
+     "linear",
+     "monotone"
+    ],
+    "points": [
+     "boolean"
+    ],
+    "grid": [
+     "boolean"
+    ],
+    "xAxis": [
+     "boolean"
+    ],
+    "yAxis": [
+     "boolean"
+    ],
+    "xLabel": [
+     "text",
+     200
+    ],
+    "yLabel": [
+     "text",
+     200
+    ],
+    "legend": [
+     "boolean"
+    ],
+    "tooltip": [
+     "boolean"
+    ],
+    "transition": [
+     "boolean"
+    ],
+    "thickness": [
+     "number",
+     1,
+     80
+    ],
+    "height": [
+     "number",
+     100,
+     800
+    ],
+    "aspectRatio": [
+     "number",
+     1,
+     4
+    ],
+    "ariaLabel": [
+     "text",
+     200
+    ],
+    "ariaDescription": [
+     "text",
+     2000
+    ]
+   },
+   "look": [
+    "root",
+    "base",
+    "tooltip",
+    "tooltipTitle",
+    "tooltipRow",
+    "tooltipIndicator",
+    "tooltipLabel",
+    "tooltipValue",
+    "center"
+   ],
+   "items": [
+    {
+     "prop": "categories",
+     "type": "chart_series"
+    },
+    {
+     "prop": "data",
+     "type": "chart_point"
+    }
+   ],
+   "itemTypes": {
+    "chart_series": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "color": [
+       "choice",
+       "primary",
+       "secondary",
+       "success",
+       "info",
+       "warning",
+       "error",
+       "neutral"
+      ]
+     }
+    },
+    "chart_point": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "values": [
+       "texts",
+       20
+      ]
+     }
+    }
+   }
+  },
+  "chat_message": {
+   "component": "ChatMessage",
+   "class": "element",
+   "purpose": "Display a chat message with icon, avatar, and actions.",
+   "settings": {
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "variant": [
+     "choice",
+     "solid",
+     "outline",
+     "soft",
+     "subtle",
+     "naked"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "side": [
+     "choice",
+     "left",
+     "right"
+    ],
+    "compact": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "header",
+    "container",
+    "body",
+    "leading",
+    "leadingIcon",
+    "leadingAvatar",
+    "leadingAvatarSize",
+    "files",
+    "content",
+    "text",
+    "actions"
+   ],
+   "main": "body",
+   "slots": {
+    "header": "header",
+    "actions": "actions"
+   }
+  },
+  "chat_shimmer": {
+   "component": "ChatShimmer",
+   "class": "element",
+   "purpose": "Display a text shimmer animation effect.",
+   "settings": {
+    "text": [
+     "text",
+     200
+    ],
+    "duration": [
+     "number",
+     1,
+     10
+    ],
+    "spread": [
+     "number",
+     1,
+     10
+    ]
+   },
+   "look": []
+  },
+  "checkbox": {
+   "component": "Checkbox",
+   "class": "field",
+   "purpose": "An input element to toggle between checked and unchecked states.",
+   "settings": {
+    "label": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "list",
+     "card"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "indicator": [
+     "choice",
+     "hidden",
+     "start",
+     "end"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "indeterminateIcon": [
+     "icon"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "required": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "container",
+    "base",
+    "indicator",
+    "icon",
+    "wrapper",
+    "label",
+    "description"
+   ]
+  },
+  "checkbox_group": {
+   "component": "CheckboxGroup",
+   "class": "field",
+   "purpose": "A set of checkboxes to select multiple options from a list.",
+   "settings": {
+    "legend": [
+     "text",
+     200
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "variant": [
+     "choice",
+     "list",
+     "card",
+     "table"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "max": [
+     "number",
+     1,
+     50
+    ],
+    "loop": [
+     "boolean"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "indicator": [
+     "choice",
+     "hidden",
+     "start",
+     "end"
+    ]
+   },
+   "look": [
+    "root",
+    "fieldset",
+    "legend",
+    "item",
+    "container",
+    "base",
+    "indicator",
+    "icon",
+    "wrapper",
+    "label",
+    "description"
+   ],
+   "items": [
+    {
+     "prop": "items",
+     "type": "checkbox_group_item"
+    }
+   ],
+   "itemTypes": {
+    "checkbox_group_item": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "description": [
+       "text",
+       2000
+      ],
+      "disabled": [
+       "boolean"
+      ],
+      "icon": [
+       "icon"
+      ]
+     }
+    }
+   }
+  },
+  "chip": {
+   "component": "Chip",
+   "class": "container",
+   "purpose": "An indicator of a numeric value or a state.",
+   "settings": {
+    "text": [
+     "text",
+     200
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "size": [
+     "choice",
+     "2xl",
+     "md",
+     "3xs",
+     "2xs",
+     "xs",
+     "sm",
+     "lg",
+     "xl",
+     "3xl"
+    ],
+    "position": [
+     "choice",
+     "top-right",
+     "bottom-right",
+     "top-left",
+     "bottom-left"
+    ],
+    "inset": [
+     "boolean"
+    ],
+    "standalone": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "base"
+   ],
+   "main": "default",
+   "slots": {
+    "content": "content"
+   }
+  },
+  "collapsible": {
+   "component": "Collapsible",
+   "class": "container",
+   "purpose": "A collapsible element to toggle visibility of its content.",
+   "settings": {
+    "disabled": [
+     "boolean"
+    ],
+    "unmountOnHide": [
+     "boolean"
+    ],
+    "defaultOpen": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "content"
+   ],
+   "main": "content",
+   "trigger": true
+  },
+  "color_picker": {
+   "component": "ColorPicker",
+   "class": "field",
+   "purpose": "A component to select a color.",
+   "settings": {
+    "disabled": [
+     "boolean"
+    ],
+    "format": [
+     "choice",
+     "hex",
+     "rgb",
+     "hsl",
+     "cmyk",
+     "lab"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ]
+   },
+   "look": [
+    "root",
+    "picker",
+    "selector",
+    "selectorBackground",
+    "selectorThumb",
+    "track",
+    "trackThumb"
+   ]
+  },
+  "container": {
+   "component": "Container",
+   "class": "container",
+   "purpose": "A layout element to center and constrain the width of your content.",
+   "settings": {},
+   "look": [
+    "base"
+   ],
+   "main": "default"
+  },
+  "context_menu": {
+   "component": "ContextMenu",
+   "class": "container",
+   "purpose": "A menu to display actions when right-clicking on an element.",
+   "settings": {
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "checkedIcon": [
+     "icon"
+    ],
+    "externalIcon": [
+     "icon"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "pressOpenDelay": [
+     "number",
+     300,
+     2000
+    ]
+   },
+   "look": [
+    "content",
+    "viewport",
+    "group",
+    "label",
+    "separator",
+    "item",
+    "itemLeadingIcon",
+    "itemLeadingAvatar",
+    "itemLeadingAvatarSize",
+    "itemTrailing",
+    "itemTrailingIcon",
+    "itemTrailingKbds",
+    "itemTrailingKbdsSize",
+    "itemWrapper",
+    "itemLabel",
+    "itemDescription",
+    "itemLabelExternalIcon"
+   ],
+   "trigger": true,
+   "slots": {
+    "contentTop": "content-top",
+    "contentBottom": "content-bottom"
+   },
+   "items": [
+    {
+     "prop": "items",
+     "type": "context_menu_item"
+    }
+   ],
+   "itemTypes": {
+    "context_menu_item": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "description": [
+       "text",
+       2000
+      ],
+      "icon": [
+       "icon"
+      ],
+      "color": [
+       "choice",
+       "primary",
+       "secondary",
+       "success",
+       "info",
+       "warning",
+       "error",
+       "neutral"
+      ],
+      "avatar": [
+       "group",
+       "avatar"
+      ],
+      "content": [
+       "text",
+       2000
+      ],
+      "kbds": [
+       "texts",
+       20
+      ],
+      "disabled": [
+       "boolean"
+      ],
+      "defaultOpen": [
+       "boolean"
+      ],
+      "to": [
+       "link"
+      ],
+      "target": [
+       "newTab"
+      ]
+     },
+     "items": [
+      {
+       "prop": "children",
+       "type": "context_menu_item"
+      }
+     ]
+    }
+   }
+  },
+  "drawer": {
+   "component": "Drawer",
+   "class": "container",
+   "purpose": "A drawer that smoothly slides in and out of the screen.",
+   "settings": {
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "inset": [
+     "boolean"
+    ],
+    "overlay": [
+     "boolean"
+    ],
+    "handle": [
+     "boolean"
+    ],
+    "close": [
+     "boolean"
+    ],
+    "closeIcon": [
+     "icon"
+    ],
+    "direction": [
+     "choice",
+     "left",
+     "right",
+     "top",
+     "bottom"
+    ],
+    "defaultOpen": [
+     "boolean"
+    ],
+    "dismissible": [
+     "boolean"
+    ],
+    "closeThreshold": [
+     "number",
+     0,
+     1
+    ],
+    "shouldScaleBackground": [
+     "boolean"
+    ],
+    "setBackgroundColorOnScale": [
+     "boolean"
+    ],
+    "scrollLockTimeout": [
+     "number",
+     0,
+     2000
+    ],
+    "noBodyStyles": [
+     "boolean"
+    ],
+    "handleOnly": [
+     "boolean"
+    ],
+    "preventScrollRestoration": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "overlay",
+    "content",
+    "handle",
+    "container",
+    "header",
+    "wrapper",
+    "title",
+    "description",
+    "actions",
+    "body",
+    "footer",
+    "close"
+   ],
+   "main": "body",
+   "trigger": true,
+   "slots": {
+    "header": "header",
+    "actions": "actions",
+    "footer": "footer"
+   }
+  },
+  "dropdown_menu": {
+   "component": "DropdownMenu",
+   "class": "container",
+   "purpose": "A menu to display actions when clicking on an element.",
+   "settings": {
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "checkedIcon": [
+     "icon"
+    ],
+    "externalIcon": [
+     "icon"
+    ],
+    "arrow": [
+     "boolean"
+    ],
+    "filter": [
+     "boolean"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "defaultOpen": [
+     "boolean"
+    ],
+    "side": [
+     "choice",
+     "top",
+     "right",
+     "bottom",
+     "left"
+    ],
+    "align": [
+     "choice",
+     "start",
+     "center",
+     "end"
+    ]
+   },
+   "look": [
+    "content",
+    "input",
+    "empty",
+    "viewport",
+    "arrow",
+    "group",
+    "label",
+    "separator",
+    "item",
+    "itemLeadingIcon",
+    "itemLeadingAvatar",
+    "itemLeadingAvatarSize",
+    "itemTrailing",
+    "itemTrailingIcon",
+    "itemTrailingKbds",
+    "itemTrailingKbdsSize",
+    "itemWrapper",
+    "itemLabel",
+    "itemDescription",
+    "itemLabelExternalIcon"
+   ],
+   "trigger": true,
+   "slots": {
+    "contentTop": "content-top",
+    "contentBottom": "content-bottom"
+   },
+   "items": [
+    {
+     "prop": "items",
+     "type": "dropdown_menu_item"
+    }
+   ],
+   "itemTypes": {
+    "dropdown_menu_item": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "description": [
+       "text",
+       2000
+      ],
+      "icon": [
+       "icon"
+      ],
+      "color": [
+       "choice",
+       "primary",
+       "secondary",
+       "success",
+       "info",
+       "warning",
+       "error",
+       "neutral"
+      ],
+      "avatar": [
+       "group",
+       "avatar"
+      ],
+      "content": [
+       "text",
+       2000
+      ],
+      "kbds": [
+       "texts",
+       20
+      ],
+      "disabled": [
+       "boolean"
+      ],
+      "defaultOpen": [
+       "boolean"
+      ],
+      "filter": [
+       "boolean"
+      ],
+      "to": [
+       "link"
+      ],
+      "target": [
+       "newTab"
+      ]
+     },
+     "items": [
+      {
+       "prop": "children",
+       "type": "dropdown_menu_item"
+      }
+     ]
+    }
+   }
+  },
+  "empty": {
+   "component": "Empty",
+   "class": "container",
+   "purpose": "A component to display an empty state.",
+   "settings": {
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "variant": [
+     "choice",
+     "solid",
+     "outline",
+     "soft",
+     "subtle",
+     "naked"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ]
+   },
+   "look": [
+    "root",
+    "header",
+    "avatar",
+    "title",
+    "description",
+    "body",
+    "actions",
+    "footer"
+   ],
+   "main": "body",
+   "slots": {
+    "header": "header",
+    "actions": "actions",
+    "footer": "footer"
+   }
+  },
+  "field_group": {
+   "component": "FieldGroup",
+   "class": "container",
+   "purpose": "Group multiple button-like elements together.",
+   "settings": {
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ]
+   },
+   "look": [
+    "base"
+   ],
+   "main": "default",
+   "only": [
+    "button"
+   ]
+  },
+  "file_upload": {
+   "component": "FileUpload",
+   "class": "field",
+   "purpose": "An input element to upload files.",
+   "settings": {
+    "icon": [
+     "icon"
+    ],
+    "label": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "button",
+     "area"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "layout": [
+     "choice",
+     "list",
+     "grid"
+    ],
+    "position": [
+     "choice",
+     "inside",
+     "outside"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "accept": [
+     "choice",
+     "images",
+     "pdf",
+     "documents"
+    ],
+    "multiple": [
+     "boolean"
+    ],
+    "reset": [
+     "boolean"
+    ],
+    "dropzone": [
+     "boolean"
+    ],
+    "interactive": [
+     "boolean"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "fileIcon": [
+     "icon"
+    ],
+    "fileImage": [
+     "boolean"
+    ],
+    "fileDelete": [
+     "boolean"
+    ],
+    "fileDeleteIcon": [
+     "icon"
+    ],
+    "preview": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "base",
+    "wrapper",
+    "icon",
+    "avatar",
+    "label",
+    "description",
+    "actions",
+    "files",
+    "file",
+    "fileLeadingAvatar",
+    "fileWrapper",
+    "fileName",
+    "fileSize",
+    "fileTrailingButton"
+   ]
+  },
+  "footer": {
+   "component": "Footer",
+   "class": "container",
+   "purpose": "A responsive footer for your site links and legal notices.",
+   "settings": {},
+   "look": [
+    "root",
+    "top",
+    "bottom",
+    "container",
+    "left",
+    "center",
+    "right"
+   ],
+   "main": "default",
+   "slots": {
+    "left": "left",
+    "right": "right",
+    "top": "top",
+    "bottom": "bottom"
+   },
+   "chrome": true
+  },
+  "form": {
+   "component": "Form",
+   "class": "container",
+   "purpose": "A form component with built-in validation and submission handling.",
+   "settings": {
+    "disabled": [
+     "boolean"
+    ],
+    "autocomplete": [
+     "choice",
+     "off",
+     "name",
+     "given-name",
+     "family-name",
+     "email",
+     "tel",
+     "organization",
+     "street-address",
+     "postal-code",
+     "address-level2"
+    ]
+   },
+   "look": [
+    "base"
+   ],
+   "main": "default"
+  },
+  "form_field": {
+   "component": "FormField",
+   "class": "field",
+   "purpose": "A wrapper for form elements that provides validation and error handling.",
+   "settings": {
+    "label": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "help": [
+     "text",
+     200
+    ],
+    "hint": [
+     "text",
+     200
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ]
+   },
+   "look": [
+    "root",
+    "wrapper",
+    "labelWrapper",
+    "label",
+    "container",
+    "description",
+    "error",
+    "hint",
+    "help"
+   ]
+  },
+  "header": {
+   "component": "Header",
+   "class": "container",
+   "purpose": "A responsive header for your site navigation.",
+   "settings": {
+    "title": [
+     "text",
+     200
+    ],
+    "to": [
+     "link"
+    ],
+    "mode": [
+     "choice",
+     "modal",
+     "slideover",
+     "drawer"
+    ],
+    "toggle": [
+     "boolean"
+    ],
+    "toggleSide": [
+     "choice",
+     "left",
+     "right"
+    ],
+    "autoClose": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "container",
+    "left",
+    "center",
+    "right",
+    "title",
+    "toggle",
+    "content",
+    "overlay",
+    "header",
+    "body"
+   ],
+   "main": "default",
+   "slots": {
+    "left": "left",
+    "right": "right",
+    "top": "top",
+    "bottom": "bottom",
+    "body": "body"
+   },
+   "chrome": true
+  },
+  "icon": {
+   "component": "Icon",
+   "class": "element",
+   "purpose": "A component to display any icon from Iconify or another component.",
+   "settings": {
+    "name": [
+     "icon"
+    ],
+    "size": [
+     "number",
+     8,
+     256
+    ]
+   },
+   "look": []
+  },
+  "input": {
+   "component": "Input",
+   "class": "field",
+   "purpose": "An input element to enter text.",
+   "settings": {
+    "type": [
+     "choice",
+     "text",
+     "email",
+     "tel",
+     "url",
+     "search"
+    ],
+    "placeholder": [
+     "text",
+     200
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost",
+     "none"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "autocomplete": [
+     "choice",
+     "off",
+     "name",
+     "given-name",
+     "family-name",
+     "email",
+     "tel",
+     "organization",
+     "street-address",
+     "postal-code",
+     "address-level2"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "leading": [
+     "boolean"
+    ],
+    "leadingIcon": [
+     "icon"
+    ],
+    "trailing": [
+     "boolean"
+    ],
+    "trailingIcon": [
+     "icon"
+    ],
+    "max": [
+     "number",
+     -1000000,
+     1000000
+    ],
+    "maxlength": [
+     "number",
+     1,
+     5000
+    ],
+    "min": [
+     "number",
+     -1000000,
+     1000000
+    ],
+    "minlength": [
+     "number",
+     0,
+     5000
+    ],
+    "readonly": [
+     "boolean"
+    ],
+    "step": [
+     "number",
+     0,
+     1000000
+    ]
+   },
+   "look": [
+    "root",
+    "base",
+    "leading",
+    "leadingIcon",
+    "leadingAvatar",
+    "leadingAvatarSize",
+    "trailing",
+    "trailingIcon"
+   ]
+  },
+  "input_date": {
+   "component": "InputDate",
+   "class": "field",
+   "purpose": "An input component for date selection.",
+   "settings": {
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost",
+     "none"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "separatorIcon": [
+     "icon"
+    ],
+    "range": [
+     "boolean"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "leading": [
+     "boolean"
+    ],
+    "leadingIcon": [
+     "icon"
+    ],
+    "trailing": [
+     "boolean"
+    ],
+    "trailingIcon": [
+     "icon"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "readonly": [
+     "boolean"
+    ],
+    "maxValue": [
+     "date"
+    ],
+    "minValue": [
+     "date"
+    ],
+    "stepSnapping": [
+     "boolean"
+    ],
+    "granularity": [
+     "choice",
+     "day",
+     "hour",
+     "minute",
+     "second"
+    ],
+    "hideTimeZone": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "base",
+    "leading",
+    "leadingIcon",
+    "leadingAvatar",
+    "leadingAvatarSize",
+    "trailing",
+    "trailingIcon",
+    "segment",
+    "separatorIcon"
+   ]
+  },
+  "input_menu": {
+   "component": "InputMenu",
+   "class": "field",
+   "purpose": "An autocomplete input with real-time suggestions.",
+   "settings": {
+    "type": [
+     "choice",
+     "text",
+     "email",
+     "tel",
+     "url",
+     "search"
+    ],
+    "placeholder": [
+     "text",
+     200
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost",
+     "none"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "trailingIcon": [
+     "icon"
+    ],
+    "selectedIcon": [
+     "icon"
+    ],
+    "deleteIcon": [
+     "icon"
+    ],
+    "clear": [
+     "boolean"
+    ],
+    "clearIcon": [
+     "icon"
+    ],
+    "arrow": [
+     "boolean"
+    ],
+    "multiple": [
+     "boolean"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "mode": [
+     "choice",
+     "autocomplete",
+     "combobox"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "loop": [
+     "boolean"
+    ],
+    "defaultOpen": [
+     "boolean"
+    ],
+    "highlightOnHover": [
+     "boolean"
+    ],
+    "openOnClick": [
+     "boolean"
+    ],
+    "openOnFocus": [
+     "boolean"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "leading": [
+     "boolean"
+    ],
+    "leadingIcon": [
+     "icon"
+    ],
+    "trailing": [
+     "boolean"
+    ],
+    "autocomplete": [
+     "choice",
+     "off",
+     "name",
+     "given-name",
+     "family-name",
+     "email",
+     "tel",
+     "organization",
+     "street-address",
+     "postal-code",
+     "address-level2"
+    ],
+    "readonly": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "base",
+    "leading",
+    "leadingIcon",
+    "leadingAvatar",
+    "leadingAvatarSize",
+    "trailing",
+    "trailingIcon",
+    "trailingClear",
+    "arrow",
+    "content",
+    "viewport",
+    "group",
+    "empty",
+    "label",
+    "separator",
+    "item",
+    "itemLeadingIcon",
+    "itemLeadingAvatar",
+    "itemLeadingAvatarSize",
+    "itemLeadingChip",
+    "itemLeadingChipSize",
+    "itemTrailing",
+    "itemTrailingIcon",
+    "itemWrapper",
+    "itemLabel",
+    "itemDescription",
+    "tagsItem",
+    "tagsItemText",
+    "tagsItemDelete",
+    "tagsItemDeleteIcon",
+    "tagsInput"
+   ],
+   "items": [
+    {
+     "prop": "items",
+     "type": "input_menu_item"
+    }
+   ],
+   "itemTypes": {
+    "input_menu_item": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "description": [
+       "text",
+       2000
+      ],
+      "icon": [
+       "icon"
+      ],
+      "avatar": [
+       "group",
+       "avatar"
+      ],
+      "chip": [
+       "boolean"
+      ],
+      "disabled": [
+       "boolean"
+      ]
+     }
+    }
+   }
+  },
+  "input_number": {
+   "component": "InputNumber",
+   "class": "field",
+   "purpose": "An input for numerical values with a customizable range.",
+   "settings": {
+    "placeholder": [
+     "text",
+     200
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost",
+     "none"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "increment": [
+     "boolean"
+    ],
+    "incrementIcon": [
+     "icon"
+    ],
+    "incrementDisabled": [
+     "boolean"
+    ],
+    "decrement": [
+     "boolean"
+    ],
+    "decrementIcon": [
+     "icon"
+    ],
+    "decrementDisabled": [
+     "boolean"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "max": [
+     "number",
+     -1000000,
+     1000000
+    ],
+    "min": [
+     "number",
+     -1000000,
+     1000000
+    ],
+    "readonly": [
+     "boolean"
+    ],
+    "step": [
+     "number",
+     0,
+     1000000
+    ],
+    "stepSnapping": [
+     "boolean"
+    ],
+    "startingValue": [
+     "number",
+     -1000000,
+     1000000
+    ],
+    "allowInvalid": [
+     "boolean"
+    ],
+    "disableWheelChange": [
+     "boolean"
+    ],
+    "invertWheelChange": [
+     "boolean"
+    ],
+    "focusOnChange": [
+     "boolean"
+    ],
+    "autocomplete": [
+     "choice",
+     "off",
+     "name",
+     "given-name",
+     "family-name",
+     "email",
+     "tel",
+     "organization",
+     "street-address",
+     "postal-code",
+     "address-level2"
+    ]
+   },
+   "look": [
+    "root",
+    "base",
+    "increment",
+    "decrement"
+   ]
+  },
+  "input_rating": {
+   "component": "InputRating",
+   "class": "field",
+   "purpose": "A component to display and collect ratings from users.",
+   "settings": {
+    "readonly": [
+     "boolean"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "emptyIcon": [
+     "icon"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "length": [
+     "number",
+     1,
+     10
+    ],
+    "required": [
+     "boolean"
+    ],
+    "step": [
+     "number",
+     0.5,
+     1
+    ],
+    "clearable": [
+     "boolean"
+    ],
+    "hoverable": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "item",
+    "indicator",
+    "icon",
+    "emptyIcon"
+   ]
+  },
+  "input_tags": {
+   "component": "InputTags",
+   "class": "field",
+   "purpose": "An input element that displays interactive tags.",
+   "settings": {
+    "placeholder": [
+     "text",
+     200
+    ],
+    "maxLength": [
+     "number",
+     1,
+     200
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost",
+     "none"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "deleteIcon": [
+     "icon"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "max": [
+     "number",
+     1,
+     50
+    ],
+    "addOnPaste": [
+     "boolean"
+    ],
+    "addOnTab": [
+     "boolean"
+    ],
+    "addOnBlur": [
+     "boolean"
+    ],
+    "duplicate": [
+     "boolean"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "leading": [
+     "boolean"
+    ],
+    "leadingIcon": [
+     "icon"
+    ],
+    "trailing": [
+     "boolean"
+    ],
+    "trailingIcon": [
+     "icon"
+    ],
+    "autocomplete": [
+     "choice",
+     "off",
+     "name",
+     "given-name",
+     "family-name",
+     "email",
+     "tel",
+     "organization",
+     "street-address",
+     "postal-code",
+     "address-level2"
+    ],
+    "readonly": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "base",
+    "leading",
+    "leadingIcon",
+    "leadingAvatar",
+    "leadingAvatarSize",
+    "trailing",
+    "trailingIcon",
+    "item",
+    "itemText",
+    "itemDelete",
+    "itemDeleteIcon",
+    "input"
+   ]
+  },
+  "input_time": {
+   "component": "InputTime",
+   "class": "field",
+   "purpose": "An input for selecting a time.",
+   "settings": {
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost",
+     "none"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "separatorIcon": [
+     "icon"
+    ],
+    "range": [
+     "boolean"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "leading": [
+     "boolean"
+    ],
+    "leadingIcon": [
+     "icon"
+    ],
+    "trailing": [
+     "boolean"
+    ],
+    "trailingIcon": [
+     "icon"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "readonly": [
+     "boolean"
+    ],
+    "maxValue": [
+     "text",
+     5
+    ],
+    "minValue": [
+     "text",
+     5
+    ],
+    "stepSnapping": [
+     "boolean"
+    ],
+    "granularity": [
+     "choice",
+     "hour",
+     "minute",
+     "second"
+    ],
+    "hideTimeZone": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "base",
+    "leading",
+    "leadingIcon",
+    "leadingAvatar",
+    "leadingAvatarSize",
+    "trailing",
+    "trailingIcon",
+    "segment",
+    "separatorIcon"
+   ]
+  },
+  "kbd": {
+   "component": "Kbd",
+   "class": "element",
+   "purpose": "A kbd element to display a keyboard key.",
+   "settings": {
+    "value": [
+     "text",
+     20
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "solid",
+     "outline",
+     "soft",
+     "subtle"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "sm",
+     "lg"
+    ]
+   },
+   "look": [
+    "base"
+   ]
+  },
+  "link": {
+   "component": "Link",
+   "class": "element",
+   "purpose": "A wrapper around NuxtLink with extra props.",
+   "settings": {
+    "disabled": [
+     "boolean"
+    ],
+    "to": [
+     "link"
+    ],
+    "target": [
+     "newTab"
+    ]
+   },
+   "look": [],
+   "main": "default"
+  },
+  "listbox": {
+   "component": "Listbox",
+   "class": "field",
+   "purpose": "A selectable list of items with search, virtualization and rich item rendering.",
+   "settings": {
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "multiple": [
+     "boolean"
+    ],
+    "filter": [
+     "boolean"
+    ],
+    "selectedIcon": [
+     "icon"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "loop": [
+     "boolean"
+    ],
+    "highlightOnHover": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "input",
+    "content",
+    "group",
+    "label",
+    "separator",
+    "empty",
+    "loading",
+    "loadingIcon",
+    "item",
+    "itemLeadingIcon",
+    "itemLeadingAvatar",
+    "itemLeadingAvatarSize",
+    "itemLeadingChip",
+    "itemLeadingChipSize",
+    "itemWrapper",
+    "itemLabel",
+    "itemDescription",
+    "itemTrailing",
+    "itemTrailingIcon"
+   ],
+   "items": [
+    {
+     "prop": "items",
+     "type": "listbox_item"
+    }
+   ],
+   "itemTypes": {
+    "listbox_item": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "description": [
+       "text",
+       2000
+      ],
+      "icon": [
+       "icon"
+      ],
+      "avatar": [
+       "group",
+       "avatar"
+      ],
+      "chip": [
+       "boolean"
+      ],
+      "disabled": [
+       "boolean"
+      ]
+     }
+    }
+   }
+  },
+  "marquee": {
+   "component": "Marquee",
+   "class": "container",
+   "purpose": "A component to create infinite scrolling content.",
+   "settings": {
+    "pauseOnHover": [
+     "boolean"
+    ],
+    "reverse": [
+     "boolean"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "repeat": [
+     "number",
+     2,
+     10
+    ],
+    "overlay": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "content"
+   ],
+   "main": "default"
+  },
+  "modal": {
+   "component": "Modal",
+   "class": "container",
+   "purpose": "A dialog window that can be used to display a message or request user input.",
+   "settings": {
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "overlay": [
+     "boolean"
+    ],
+    "scrollable": [
+     "boolean"
+    ],
+    "transition": [
+     "boolean"
+    ],
+    "fullscreen": [
+     "boolean"
+    ],
+    "close": [
+     "boolean"
+    ],
+    "closeIcon": [
+     "icon"
+    ],
+    "dismissible": [
+     "boolean"
+    ],
+    "defaultOpen": [
+     "boolean"
+    ],
+    "unmountOnHide": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "overlay",
+    "content",
+    "header",
+    "wrapper",
+    "body",
+    "footer",
+    "title",
+    "description",
+    "close"
+   ],
+   "main": "body",
+   "trigger": true,
+   "slots": {
+    "header": "header",
+    "actions": "actions",
+    "footer": "footer"
+   }
+  },
+  "page": {
+   "component": "Page",
+   "class": "container",
+   "purpose": "A grid layout for your pages with left and right columns.",
+   "settings": {},
+   "look": [
+    "root",
+    "left",
+    "center",
+    "right"
+   ],
+   "main": "default",
+   "slots": {
+    "left": "left",
+    "right": "right"
+   }
+  },
+  "page_aside": {
+   "component": "PageAside",
+   "class": "container",
+   "purpose": "A sticky aside to display your page navigation.",
+   "settings": {},
+   "look": [
+    "root",
+    "container",
+    "top",
+    "topHeader",
+    "topBody",
+    "topFooter"
+   ],
+   "main": "default",
+   "slots": {
+    "top": "top",
+    "bottom": "bottom"
+   }
+  },
+  "page_body": {
+   "component": "PageBody",
+   "class": "container",
+   "purpose": "The main content of your page.",
+   "settings": {},
+   "look": [
+    "base"
+   ],
+   "main": "default"
+  },
+  "page_cta": {
+   "component": "PageCTA",
+   "class": "container",
+   "purpose": "A call to action section to display in your pages.",
+   "settings": {
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "reverse": [
+     "boolean"
+    ],
+    "variant": [
+     "choice",
+     "solid",
+     "outline",
+     "soft",
+     "subtle",
+     "naked"
+    ]
+   },
+   "look": [
+    "root",
+    "container",
+    "wrapper",
+    "header",
+    "title",
+    "description",
+    "body",
+    "footer",
+    "links"
+   ],
+   "main": "default",
+   "slots": {
+    "top": "top",
+    "header": "header",
+    "body": "body",
+    "footer": "footer",
+    "links": "links",
+    "bottom": "bottom"
+   }
+  },
+  "page_card": {
+   "component": "PageCard",
+   "class": "container",
+   "purpose": "A pre-styled card component that displays a title, description and optional link.",
+   "settings": {
+    "icon": [
+     "icon"
+    ],
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "reverse": [
+     "boolean"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "highlightColor": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "spotlight": [
+     "boolean"
+    ],
+    "spotlightColor": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "solid",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost",
+     "naked"
+    ],
+    "to": [
+     "link"
+    ],
+    "target": [
+     "newTab"
+    ]
+   },
+   "look": [
+    "root",
+    "spotlight",
+    "container",
+    "wrapper",
+    "header",
+    "body",
+    "footer",
+    "leading",
+    "leadingIcon",
+    "title",
+    "description"
+   ],
+   "main": "default",
+   "slots": {
+    "header": "header",
+    "body": "body",
+    "footer": "footer"
+   }
+  },
+  "page_columns": {
+   "component": "PageColumns",
+   "class": "container",
+   "purpose": "A responsive multi-column layout system for organizing content side-by-side.",
+   "settings": {},
+   "look": [
+    "base"
+   ],
+   "main": "default"
+  },
+  "page_feature": {
+   "component": "PageFeature",
+   "class": "container",
+   "purpose": "A component to showcase key features of your application.",
+   "settings": {
+    "icon": [
+     "icon"
+    ],
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "to": [
+     "link"
+    ],
+    "target": [
+     "newTab"
+    ]
+   },
+   "look": [
+    "root",
+    "wrapper",
+    "leading",
+    "leadingIcon",
+    "title",
+    "description"
+   ],
+   "main": "default"
+  },
+  "page_grid": {
+   "component": "PageGrid",
+   "class": "container",
+   "purpose": "A responsive grid system for displaying content in a flexible layout.",
+   "settings": {},
+   "look": [
+    "base"
+   ],
+   "main": "default"
+  },
+  "page_header": {
+   "component": "PageHeader",
+   "class": "container",
+   "purpose": "A responsive header for your pages.",
+   "settings": {
+    "headline": [
+     "text",
+     200
+    ],
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ]
+   },
+   "look": [
+    "root",
+    "container",
+    "wrapper",
+    "headline",
+    "title",
+    "description",
+    "links"
+   ],
+   "main": "default",
+   "slots": {
+    "links": "links"
+   }
+  },
+  "page_hero": {
+   "component": "PageHero",
+   "class": "container",
+   "purpose": "A responsive hero for your pages.",
+   "settings": {
+    "headline": [
+     "text",
+     200
+    ],
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "reverse": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "container",
+    "wrapper",
+    "header",
+    "headline",
+    "title",
+    "description",
+    "body",
+    "footer",
+    "links"
+   ],
+   "main": "default",
+   "slots": {
+    "top": "top",
+    "header": "header",
+    "body": "body",
+    "footer": "footer",
+    "links": "links",
+    "bottom": "bottom"
+   }
+  },
+  "page_links": {
+   "component": "PageLinks",
+   "class": "element",
+   "purpose": "A list of links to be displayed in the page.",
+   "settings": {
+    "title": [
+     "text",
+     200
+    ]
+   },
+   "look": [
+    "root",
+    "title",
+    "list",
+    "item",
+    "link",
+    "linkLeadingIcon",
+    "linkLabel",
+    "linkLabelExternalIcon"
+   ],
+   "items": [
+    {
+     "prop": "links",
+     "type": "page_link"
+    }
+   ],
+   "itemTypes": {
+    "page_link": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "icon": [
+       "icon"
+      ],
+      "disabled": [
+       "boolean"
+      ],
+      "to": [
+       "link"
+      ],
+      "target": [
+       "newTab"
+      ]
+     }
+    }
+   }
+  },
+  "page_list": {
+   "component": "PageList",
+   "class": "container",
+   "purpose": "A vertical list layout for displaying content in a stacked format.",
+   "settings": {
+    "divide": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "base"
+   ],
+   "main": "default"
+  },
+  "page_logos": {
+   "component": "PageLogos",
+   "class": "element",
+   "purpose": "A list of logos or images to display on your pages.",
+   "settings": {
+    "title": [
+     "text",
+     200
+    ],
+    "marquee": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "title",
+    "logos",
+    "logo"
+   ],
+   "items": [
+    {
+     "prop": "items",
+     "type": "page_logo"
+    }
+   ],
+   "itemTypes": {
+    "page_logo": {
+     "settings": {
+      "src": [
+       "media"
+      ],
+      "alt": [
+       "text",
+       200
+      ],
+      "icon": [
+       "icon"
+      ]
+     }
+    }
+   }
+  },
+  "page_section": {
+   "component": "PageSection",
+   "class": "container",
+   "purpose": "A responsive section for your pages.",
+   "settings": {
+    "headline": [
+     "text",
+     200
+    ],
+    "icon": [
+     "icon"
+    ],
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "reverse": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "container",
+    "wrapper",
+    "header",
+    "leading",
+    "leadingIcon",
+    "headline",
+    "title",
+    "description",
+    "body",
+    "features",
+    "footer",
+    "links"
+   ],
+   "main": "default",
+   "slots": {
+    "top": "top",
+    "header": "header",
+    "body": "body",
+    "features": "features",
+    "footer": "footer",
+    "links": "links",
+    "bottom": "bottom"
+   }
+  },
+  "pin_input": {
+   "component": "PinInput",
+   "class": "field",
+   "purpose": "An input element to enter a pin.",
+   "settings": {
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost",
+     "none"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "length": [
+     "number",
+     3,
+     10
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "separator": [
+     "boolean"
+    ],
+    "type": [
+     "choice",
+     "number",
+     "text"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "otp": [
+     "boolean"
+    ],
+    "mask": [
+     "boolean"
+    ],
+    "placeholder": [
+     "text",
+     200
+    ]
+   },
+   "look": [
+    "root",
+    "base",
+    "separator"
+   ]
+  },
+  "popover": {
+   "component": "Popover",
+   "class": "container",
+   "purpose": "A non-modal dialog that floats around a trigger element.",
+   "settings": {
+    "mode": [
+     "choice",
+     "click",
+     "hover"
+    ],
+    "arrow": [
+     "boolean"
+    ],
+    "dismissible": [
+     "boolean"
+    ],
+    "defaultOpen": [
+     "boolean"
+    ],
+    "openDelay": [
+     "number",
+     0,
+     2000
+    ],
+    "closeDelay": [
+     "number",
+     0,
+     2000
+    ],
+    "enableTouch": [
+     "boolean"
+    ],
+    "side": [
+     "choice",
+     "top",
+     "right",
+     "bottom",
+     "left"
+    ],
+    "align": [
+     "choice",
+     "start",
+     "center",
+     "end"
+    ]
+   },
+   "look": [
+    "content",
+    "arrow"
+   ],
+   "main": "content",
+   "trigger": true
+  },
+  "pricing_plan": {
+   "component": "PricingPlan",
+   "class": "container",
+   "purpose": "A customizable pricing plan to display in a pricing page.",
+   "settings": {
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "badge": [
+     "group",
+     "badge"
+    ],
+    "billingCycle": [
+     "text",
+     50
+    ],
+    "billingPeriod": [
+     "text",
+     50
+    ],
+    "price": [
+     "text",
+     50
+    ],
+    "discount": [
+     "text",
+     50
+    ],
+    "features": [
+     "texts",
+     200
+    ],
+    "tagline": [
+     "text",
+     200
+    ],
+    "terms": [
+     "text",
+     200
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "variant": [
+     "choice",
+     "solid",
+     "outline",
+     "soft",
+     "subtle"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "scale": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "header",
+    "body",
+    "footer",
+    "titleWrapper",
+    "title",
+    "description",
+    "priceWrapper",
+    "price",
+    "discount",
+    "billing",
+    "billingPeriod",
+    "billingCycle",
+    "features",
+    "feature",
+    "featureIcon",
+    "featureTitle",
+    "badge",
+    "button",
+    "tagline",
+    "terms"
+   ],
+   "main": "body",
+   "slots": {
+    "button": "button",
+    "header": "header",
+    "footer": "footer"
+   }
+  },
+  "pricing_plans": {
+   "component": "PricingPlans",
+   "class": "container",
+   "purpose": "Display a list of pricing plans in a responsive grid layout.",
+   "settings": {
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "compact": [
+     "boolean"
+    ],
+    "scale": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "base"
+   ],
+   "main": "default",
+   "only": [
+    "pricing_plan"
+   ]
+  },
+  "pricing_table": {
+   "component": "PricingTable",
+   "class": "element",
+   "purpose": "A responsive pricing table component that displays tiered pricing plans with feature comparisons.",
+   "settings": {
+    "caption": [
+     "text",
+     200
+    ]
+   },
+   "look": [
+    "root",
+    "table",
+    "list",
+    "item",
+    "caption",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
+    "tier",
+    "tierWrapper",
+    "tierTitleWrapper",
+    "tierTitle",
+    "tierDescription",
+    "tierBadge",
+    "tierPriceWrapper",
+    "tierPrice",
+    "tierDiscount",
+    "tierBilling",
+    "tierBillingPeriod",
+    "tierBillingCycle",
+    "tierButton",
+    "tierFeatureIcon",
+    "section",
+    "sectionTitle",
+    "feature",
+    "featureTitle",
+    "featureValue"
+   ],
+   "items": [
+    {
+     "prop": "tiers",
+     "type": "pricing_table_tier"
+    },
+    {
+     "prop": "sections",
+     "type": "pricing_table_section"
+    }
+   ],
+   "itemTypes": {
+    "pricing_table_tier": {
+     "settings": {
+      "title": [
+       "text",
+       200
+      ],
+      "description": [
+       "text",
+       2000
+      ],
+      "highlight": [
+       "boolean"
+      ],
+      "button": [
+       "group",
+       "button"
+      ],
+      "badge": [
+       "text",
+       50
+      ],
+      "price": [
+       "text",
+       50
+      ],
+      "discount": [
+       "text",
+       50
+      ],
+      "billingPeriod": [
+       "text",
+       50
+      ],
+      "billingCycle": [
+       "text",
+       50
+      ]
+     }
+    },
+    "pricing_table_section": {
+     "settings": {
+      "title": [
+       "text",
+       200
+      ]
+     },
+     "items": [
+      {
+       "prop": "features",
+       "type": "pricing_table_section_feature"
+      }
+     ]
+    },
+    "pricing_table_section_feature": {
+     "settings": {
+      "title": [
+       "text",
+       200
+      ],
+      "tiers": [
+       "texts",
+       200
+      ]
+     }
+    }
+   }
+  },
+  "progress": {
+   "component": "Progress",
+   "class": "element",
+   "purpose": "An indicator showing the progress of a task.",
+   "settings": {
+    "max": [
+     "texts",
+     100
+    ],
+    "status": [
+     "boolean"
+    ],
+    "inverted": [
+     "boolean"
+    ],
+    "size": [
+     "choice",
+     "2xl",
+     "md",
+     "2xs",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "animation": [
+     "choice",
+     "carousel",
+     "carousel-inverse",
+     "swing",
+     "elastic"
+    ],
+    "modelValue": [
+     "number",
+     0,
+     100
+    ]
+   },
+   "look": [
+    "root",
+    "base",
+    "indicator",
+    "status",
+    "steps",
+    "step"
+   ]
+  },
+  "progress_group": {
+   "component": "ProgressGroup",
+   "class": "element",
+   "purpose": "A progress bar split into multiple segments that add up to a total.",
+   "settings": {
+    "max": [
+     "number",
+     1,
+     1000000
+    ],
+    "status": [
+     "boolean"
+    ],
+    "size": [
+     "choice",
+     "2xl",
+     "md",
+     "2xs",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ]
+   },
+   "look": [
+    "root",
+    "base",
+    "segment",
+    "indicator",
+    "status",
+    "list",
+    "item",
+    "itemLeadingIcon",
+    "itemLeadingDot",
+    "itemLabel",
+    "itemTrailing"
+   ],
+   "items": [
+    {
+     "prop": "items",
+     "type": "progress_group_item"
+    }
+   ],
+   "itemTypes": {
+    "progress_group_item": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "icon": [
+       "icon"
+      ],
+      "value": [
+       "number",
+       0,
+       1000000
+      ],
+      "color": [
+       "choice",
+       "primary",
+       "secondary",
+       "success",
+       "info",
+       "warning",
+       "error",
+       "neutral"
+      ]
+     }
+    }
+   }
+  },
+  "radio_group": {
+   "component": "RadioGroup",
+   "class": "field",
+   "purpose": "A set of radio buttons to select a single option from a list.",
+   "settings": {
+    "legend": [
+     "text",
+     200
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "variant": [
+     "choice",
+     "list",
+     "card",
+     "table"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "indicator": [
+     "choice",
+     "hidden",
+     "start",
+     "end"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "loop": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "fieldset",
+    "legend",
+    "item",
+    "container",
+    "base",
+    "indicator",
+    "wrapper",
+    "label",
+    "icon",
+    "description"
+   ],
+   "items": [
+    {
+     "prop": "items",
+     "type": "radio_group_item"
+    }
+   ],
+   "itemTypes": {
+    "radio_group_item": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "description": [
+       "text",
+       2000
+      ],
+      "disabled": [
+       "boolean"
+      ],
+      "icon": [
+       "icon"
+      ]
+     }
+    }
+   }
+  },
+  "scroll_area": {
+   "component": "ScrollArea",
+   "class": "container",
+   "purpose": "A flexible scroll container with virtualization support.",
+   "settings": {
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "shadow": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "viewport",
+    "item"
+   ]
+  },
+  "select": {
+   "component": "Select",
+   "class": "field",
+   "purpose": "A select element to choose from a list of options.",
+   "settings": {
+    "placeholder": [
+     "text",
+     200
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost",
+     "none"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "trailingIcon": [
+     "icon"
+    ],
+    "selectedIcon": [
+     "icon"
+    ],
+    "arrow": [
+     "boolean"
+    ],
+    "multiple": [
+     "boolean"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "autocomplete": [
+     "choice",
+     "off",
+     "name",
+     "given-name",
+     "family-name",
+     "email",
+     "tel",
+     "organization",
+     "street-address",
+     "postal-code",
+     "address-level2"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "defaultOpen": [
+     "boolean"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "leading": [
+     "boolean"
+    ],
+    "leadingIcon": [
+     "icon"
+    ],
+    "trailing": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "base",
+    "leading",
+    "leadingIcon",
+    "leadingAvatar",
+    "leadingAvatarSize",
+    "trailing",
+    "trailingIcon",
+    "value",
+    "placeholder",
+    "arrow",
+    "content",
+    "viewport",
+    "group",
+    "empty",
+    "label",
+    "separator",
+    "item",
+    "itemLeadingIcon",
+    "itemLeadingAvatar",
+    "itemLeadingAvatarSize",
+    "itemLeadingChip",
+    "itemLeadingChipSize",
+    "itemTrailing",
+    "itemTrailingIcon",
+    "itemWrapper",
+    "itemLabel",
+    "itemDescription"
+   ],
+   "items": [
+    {
+     "prop": "items",
+     "type": "select_item"
+    }
+   ],
+   "itemTypes": {
+    "select_item": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "description": [
+       "text",
+       2000
+      ],
+      "icon": [
+       "icon"
+      ],
+      "avatar": [
+       "group",
+       "avatar"
+      ],
+      "chip": [
+       "boolean"
+      ],
+      "disabled": [
+       "boolean"
+      ]
+     }
+    }
+   }
+  },
+  "select_menu": {
+   "component": "SelectMenu",
+   "class": "field",
+   "purpose": "An advanced searchable select element.",
+   "settings": {
+    "placeholder": [
+     "text",
+     200
+    ],
+    "searchInput": [
+     "boolean"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost",
+     "none"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "trailingIcon": [
+     "icon"
+    ],
+    "selectedIcon": [
+     "icon"
+    ],
+    "clear": [
+     "boolean"
+    ],
+    "clearIcon": [
+     "icon"
+    ],
+    "arrow": [
+     "boolean"
+    ],
+    "multiple": [
+     "boolean"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "loop": [
+     "boolean"
+    ],
+    "defaultOpen": [
+     "boolean"
+    ],
+    "highlightOnHover": [
+     "boolean"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "leading": [
+     "boolean"
+    ],
+    "leadingIcon": [
+     "icon"
+    ],
+    "trailing": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "base",
+    "leading",
+    "leadingIcon",
+    "leadingAvatar",
+    "leadingAvatarSize",
+    "trailing",
+    "trailingIcon",
+    "value",
+    "placeholder",
+    "arrow",
+    "content",
+    "viewport",
+    "group",
+    "empty",
+    "label",
+    "separator",
+    "item",
+    "itemLeadingIcon",
+    "itemLeadingAvatar",
+    "itemLeadingAvatarSize",
+    "itemLeadingChip",
+    "itemLeadingChipSize",
+    "itemTrailing",
+    "itemTrailingIcon",
+    "itemWrapper",
+    "itemLabel",
+    "itemDescription",
+    "input",
+    "focusScope",
+    "trailingClear"
+   ],
+   "items": [
+    {
+     "prop": "items",
+     "type": "select_menu_item"
+    }
+   ],
+   "itemTypes": {
+    "select_menu_item": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "description": [
+       "text",
+       2000
+      ],
+      "icon": [
+       "icon"
+      ],
+      "avatar": [
+       "group",
+       "avatar"
+      ],
+      "chip": [
+       "boolean"
+      ],
+      "disabled": [
+       "boolean"
+      ]
+     }
+    }
+   }
+  },
+  "separator": {
+   "component": "Separator",
+   "class": "element",
+   "purpose": "Separates content horizontally or vertically.",
+   "settings": {
+    "label": [
+     "text",
+     200
+    ],
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "type": [
+     "choice",
+     "solid",
+     "dashed",
+     "dotted"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "position": [
+     "choice",
+     "center",
+     "start",
+     "end"
+    ],
+    "decorative": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "border",
+    "container",
+    "icon",
+    "avatar",
+    "avatarSize",
+    "label"
+   ],
+   "existing": true
+  },
+  "slideover": {
+   "component": "Slideover",
+   "class": "container",
+   "purpose": "A dialog that slides in from any side of the screen.",
+   "settings": {
+    "title": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "overlay": [
+     "boolean"
+    ],
+    "transition": [
+     "boolean"
+    ],
+    "side": [
+     "choice",
+     "left",
+     "right",
+     "top",
+     "bottom"
+    ],
+    "inset": [
+     "boolean"
+    ],
+    "close": [
+     "boolean"
+    ],
+    "closeIcon": [
+     "icon"
+    ],
+    "dismissible": [
+     "boolean"
+    ],
+    "defaultOpen": [
+     "boolean"
+    ],
+    "unmountOnHide": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "overlay",
+    "content",
+    "header",
+    "wrapper",
+    "body",
+    "footer",
+    "title",
+    "description",
+    "close"
+   ],
+   "main": "body",
+   "trigger": true,
+   "slots": {
+    "header": "header",
+    "actions": "actions",
+    "footer": "footer"
+   }
+  },
+  "slider": {
+   "component": "Slider",
+   "class": "field",
+   "purpose": "An input to select a numeric value within a range.",
+   "settings": {
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "tooltip": [
+     "boolean"
+    ],
+    "defaultValue": [
+     "number",
+     -1000000,
+     1000000
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "max": [
+     "number",
+     -1000000,
+     1000000
+    ],
+    "min": [
+     "number",
+     -1000000,
+     1000000
+    ],
+    "step": [
+     "number",
+     0,
+     1000000
+    ],
+    "inverted": [
+     "boolean"
+    ],
+    "minStepsBetweenThumbs": [
+     "number",
+     0,
+     100
+    ]
+   },
+   "look": [
+    "root",
+    "track",
+    "range",
+    "thumb"
+   ]
+  },
+  "splitter": {
+   "component": "Splitter",
+   "class": "container",
+   "purpose": "A set of resizable panels separated by draggable handles.",
+   "settings": {
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "keyboardResizeBy": [
+     "number",
+     1,
+     50
+    ]
+   },
+   "look": [
+    "root",
+    "panel",
+    "handle"
+   ],
+   "items": [
+    {
+     "prop": "items",
+     "type": "splitter_item"
+    }
+   ],
+   "itemTypes": {
+    "splitter_item": {
+     "settings": {
+      "collapsible": [
+       "boolean"
+      ],
+      "minSize": [
+       "number",
+       0,
+       100
+      ],
+      "maxSize": [
+       "number",
+       0,
+       100
+      ],
+      "defaultSize": [
+       "number",
+       0,
+       100
+      ],
+      "collapsedSize": [
+       "number",
+       0,
+       100
+      ]
+     },
+     "elements": true
+    }
+   }
+  },
+  "stepper": {
+   "component": "Stepper",
+   "class": "container",
+   "purpose": "A set of steps that are used to indicate progress through a multi-step process.",
+   "settings": {
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "defaultValue": [
+     "number",
+     1,
+     50
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "linear": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "header",
+    "item",
+    "container",
+    "trigger",
+    "indicator",
+    "icon",
+    "separator",
+    "wrapper",
+    "title",
+    "description",
+    "content"
+   ],
+   "itemSlot": "content",
+   "items": [
+    {
+     "prop": "items",
+     "type": "stepper_item"
+    }
+   ],
+   "itemTypes": {
+    "stepper_item": {
+     "settings": {
+      "title": [
+       "text",
+       200
+      ],
+      "description": [
+       "text",
+       2000
+      ],
+      "icon": [
+       "icon"
+      ],
+      "content": [
+       "text",
+       2000
+      ],
+      "disabled": [
+       "boolean"
+      ]
+     },
+     "elements": true
+    }
+   }
+  },
+  "switch": {
+   "component": "Switch",
+   "class": "field",
+   "purpose": "A control that toggles between two states.",
+   "settings": {
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "checkedIcon": [
+     "icon"
+    ],
+    "uncheckedIcon": [
+     "icon"
+    ],
+    "label": [
+     "text",
+     200
+    ],
+    "description": [
+     "text",
+     2000
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "required": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "base",
+    "container",
+    "thumb",
+    "icon",
+    "wrapper",
+    "label",
+    "description"
+   ]
+  },
+  "table": {
+   "component": "Table",
+   "class": "element",
+   "purpose": "A responsive table element to display data in rows and columns.",
+   "settings": {
+    "caption": [
+     "text",
+     200
+    ],
+    "empty": [
+     "text",
+     200
+    ],
+    "sticky": [
+     "choice",
+     "header",
+     "footer"
+    ]
+   },
+   "look": [
+    "root",
+    "base",
+    "caption",
+    "thead",
+    "tbody",
+    "tfoot",
+    "tr",
+    "th",
+    "td",
+    "separator",
+    "empty",
+    "loading"
+   ],
+   "slots": {
+    "bodyTop": "body-top",
+    "bodyBottom": "body-bottom"
+   },
+   "items": [
+    {
+     "prop": "columns",
+     "type": "table_column"
+    },
+    {
+     "prop": "data",
+     "type": "table_row"
+    }
+   ],
+   "itemTypes": {
+    "table_column": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ]
+     }
+    },
+    "table_row": {
+     "settings": {
+      "cells": [
+       "texts",
+       500
+      ]
+     }
+    }
+   }
+  },
+  "tabs": {
+   "component": "Tabs",
+   "class": "container",
+   "purpose": "A set of tab panels that are displayed one at a time.",
+   "settings": {
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "link",
+     "pill"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "content": [
+     "boolean"
+    ],
+    "defaultValue": [
+     "number",
+     1,
+     50
+    ],
+    "unmountOnHide": [
+     "boolean"
+    ],
+    "activationMode": [
+     "choice",
+     "automatic",
+     "manual"
+    ]
+   },
+   "look": [
+    "root",
+    "list",
+    "indicator",
+    "trigger",
+    "leadingIcon",
+    "leadingAvatar",
+    "leadingAvatarSize",
+    "label",
+    "trailingBadge",
+    "trailingBadgeSize",
+    "content"
+   ],
+   "itemSlot": "content",
+   "slots": {
+    "listLeading": "list-leading",
+    "listTrailing": "list-trailing"
+   },
+   "items": [
+    {
+     "prop": "items",
+     "type": "tabs_item"
+    }
+   ],
+   "itemTypes": {
+    "tabs_item": {
+     "settings": {
+      "label": [
+       "text",
+       200
+      ],
+      "icon": [
+       "icon"
+      ],
+      "avatar": [
+       "group",
+       "avatar"
+      ],
+      "badge": [
+       "text",
+       50
+      ],
+      "content": [
+       "text",
+       2000
+      ],
+      "disabled": [
+       "boolean"
+      ]
+     },
+     "elements": true
+    }
+   }
+  },
+  "textarea": {
+   "component": "Textarea",
+   "class": "field",
+   "purpose": "A textarea element to input multi-line text.",
+   "settings": {
+    "placeholder": [
+     "text",
+     200
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost",
+     "none"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "autoresize": [
+     "boolean"
+    ],
+    "autoresizeDelay": [
+     "number",
+     0,
+     1000
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "rows": [
+     "number",
+     1,
+     20
+    ],
+    "maxrows": [
+     "number",
+     1,
+     40
+    ],
+    "highlight": [
+     "boolean"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "leading": [
+     "boolean"
+    ],
+    "leadingIcon": [
+     "icon"
+    ],
+    "trailing": [
+     "boolean"
+    ],
+    "trailingIcon": [
+     "icon"
+    ],
+    "autocomplete": [
+     "choice",
+     "off",
+     "name",
+     "given-name",
+     "family-name",
+     "email",
+     "tel",
+     "organization",
+     "street-address",
+     "postal-code",
+     "address-level2"
+    ],
+    "maxlength": [
+     "number",
+     1,
+     5000
+    ],
+    "minlength": [
+     "number",
+     0,
+     5000
+    ],
+    "readonly": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "base",
+    "leading",
+    "leadingIcon",
+    "leadingAvatar",
+    "leadingAvatarSize",
+    "trailing",
+    "trailingIcon"
+   ]
+  },
+  "timeline": {
+   "component": "Timeline",
+   "class": "element",
+   "purpose": "A component that displays a sequence of events with dates, titles, icons or avatars.",
+   "settings": {
+    "size": [
+     "choice",
+     "2xl",
+     "md",
+     "3xs",
+     "2xs",
+     "xs",
+     "sm",
+     "lg",
+     "xl",
+     "3xl"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "defaultValue": [
+     "number",
+     1,
+     50
+    ],
+    "reverse": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "item",
+    "container",
+    "indicator",
+    "separator",
+    "wrapper",
+    "date",
+    "title",
+    "description"
+   ],
+   "items": [
+    {
+     "prop": "items",
+     "type": "timeline_item"
+    }
+   ],
+   "itemTypes": {
+    "timeline_item": {
+     "settings": {
+      "date": [
+       "text",
+       50
+      ],
+      "title": [
+       "text",
+       200
+      ],
+      "description": [
+       "text",
+       2000
+      ],
+      "icon": [
+       "icon"
+      ],
+      "avatar": [
+       "group",
+       "avatar"
+      ]
+     },
+     "elements": true
+    }
+   }
+  },
+  "toggle": {
+   "component": "Toggle",
+   "class": "field",
+   "purpose": "A button that can be pressed on or off.",
+   "settings": {
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "link",
+     "solid",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "leadingIcon": [
+     "icon"
+    ],
+    "trailingIcon": [
+     "icon"
+    ],
+    "label": [
+     "text",
+     200
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "square": [
+     "boolean"
+    ],
+    "block": [
+     "boolean"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "leading": [
+     "boolean"
+    ],
+    "trailing": [
+     "boolean"
+    ],
+    "required": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "base",
+    "label",
+    "leadingIcon",
+    "leadingAvatar",
+    "leadingAvatarSize",
+    "trailingIcon"
+   ]
+  },
+  "toggle_group": {
+   "component": "ToggleGroup",
+   "class": "field",
+   "purpose": "A set of buttons that can be pressed on or off.",
+   "settings": {
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "variant": [
+     "choice",
+     "link",
+     "solid",
+     "outline",
+     "soft",
+     "subtle",
+     "ghost"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "attached": [
+     "boolean"
+    ],
+    "type": [
+     "choice",
+     "single",
+     "multiple"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "required": [
+     "boolean"
+    ],
+    "loop": [
+     "boolean"
+    ],
+    "rovingFocus": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "item"
+   ],
+   "items": [
+    {
+     "prop": "items",
+     "type": "toggle_group_item"
+    }
+   ],
+   "itemTypes": {
+    "toggle_group_item": {
+     "settings": {
+      "disabled": [
+       "boolean"
+      ],
+      "leadingIcon": [
+       "icon"
+      ],
+      "trailingIcon": [
+       "icon"
+      ],
+      "label": [
+       "text",
+       200
+      ],
+      "color": [
+       "choice",
+       "primary",
+       "secondary",
+       "success",
+       "info",
+       "warning",
+       "error",
+       "neutral"
+      ],
+      "variant": [
+       "choice",
+       "link",
+       "solid",
+       "outline",
+       "soft",
+       "subtle",
+       "ghost"
+      ],
+      "size": [
+       "choice",
+       "md",
+       "xs",
+       "sm",
+       "lg",
+       "xl"
+      ],
+      "square": [
+       "boolean"
+      ],
+      "block": [
+       "boolean"
+      ],
+      "icon": [
+       "icon"
+      ],
+      "avatar": [
+       "group",
+       "avatar"
+      ],
+      "leading": [
+       "boolean"
+      ],
+      "trailing": [
+       "boolean"
+      ]
+     }
+    }
+   }
+  },
+  "tooltip": {
+   "component": "Tooltip",
+   "class": "container",
+   "purpose": "A popup that reveals information when hovering over an element.",
+   "settings": {
+    "text": [
+     "text",
+     200
+    ],
+    "kbds": [
+     "texts",
+     20
+    ],
+    "arrow": [
+     "boolean"
+    ],
+    "defaultOpen": [
+     "boolean"
+    ],
+    "delayDuration": [
+     "number",
+     0,
+     2000
+    ],
+    "disableHoverableContent": [
+     "boolean"
+    ],
+    "disableClosingTrigger": [
+     "boolean"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "ignoreNonKeyboardFocus": [
+     "boolean"
+    ],
+    "side": [
+     "choice",
+     "top",
+     "right",
+     "bottom",
+     "left"
+    ],
+    "align": [
+     "choice",
+     "start",
+     "center",
+     "end"
+    ]
+   },
+   "look": [
+    "content",
+    "arrow",
+    "text",
+    "kbds",
+    "kbdsSize"
+   ],
+   "main": "content",
+   "trigger": true
+  },
+  "tree": {
+   "component": "Tree",
+   "class": "element",
+   "purpose": "A tree view component to display and interact with hierarchical data structures.",
+   "settings": {
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "size": [
+     "choice",
+     "md",
+     "xs",
+     "sm",
+     "lg",
+     "xl"
+    ],
+    "trailingIcon": [
+     "icon"
+    ],
+    "expandedIcon": [
+     "icon"
+    ],
+    "collapsedIcon": [
+     "icon"
+    ],
+    "multiple": [
+     "boolean"
+    ],
+    "nested": [
+     "boolean"
+    ],
+    "disabled": [
+     "boolean"
+    ],
+    "loop": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "item",
+    "listWithChildren",
+    "itemWithChildren",
+    "link",
+    "linkLeadingIcon",
+    "linkLabel",
+    "linkTrailing",
+    "linkTrailingIcon"
+   ],
+   "items": [
+    {
+     "prop": "items",
+     "type": "tree_item"
+    }
+   ],
+   "itemTypes": {
+    "tree_item": {
+     "settings": {
+      "icon": [
+       "icon"
+      ],
+      "label": [
+       "text",
+       200
+      ],
+      "trailingIcon": [
+       "icon"
+      ],
+      "defaultExpanded": [
+       "boolean"
+      ],
+      "disabled": [
+       "boolean"
+      ]
+     },
+     "items": [
+      {
+       "prop": "children",
+       "type": "tree_item"
+      }
+     ]
+    }
+   }
+  },
+  "user": {
+   "component": "User",
+   "class": "element",
+   "purpose": "Display user information with name, description and avatar.",
+   "settings": {
+    "description": [
+     "text",
+     2000
+    ],
+    "avatar": [
+     "group",
+     "avatar"
+    ],
+    "chip": [
+     "boolean"
+    ],
+    "size": [
+     "choice",
+     "2xl",
+     "md",
+     "3xs",
+     "2xs",
+     "xs",
+     "sm",
+     "lg",
+     "xl",
+     "3xl"
+    ],
+    "orientation": [
+     "choice",
+     "horizontal",
+     "vertical"
+    ],
+    "to": [
+     "link"
+    ],
+    "target": [
+     "newTab"
+    ]
+   },
+   "look": [
+    "root",
+    "wrapper",
+    "name",
+    "description",
+    "avatar"
+   ]
+  },
+  "color_mode_avatar": {
+   "component": "ColorModeAvatar",
+   "folder": "color-mode",
+   "class": "element",
+   "purpose": "An Avatar with a different source for light and dark mode.",
+   "settings": {
+    "light": [
+     "media"
+    ],
+    "dark": [
+     "media"
+    ],
+    "alt": [
+     "text",
+     200
+    ],
+    "crossorigin": [
+     "choice",
+     "anonymous",
+     "use-credentials"
+    ],
+    "color": [
+     "choice",
+     "primary",
+     "secondary",
+     "success",
+     "info",
+     "warning",
+     "error",
+     "neutral"
+    ],
+    "size": [
+     "choice",
+     "2xl",
+     "md",
+     "3xs",
+     "2xs",
+     "xs",
+     "sm",
+     "lg",
+     "xl",
+     "3xl"
+    ],
+    "icon": [
+     "icon"
+    ],
+    "text": [
+     "text",
+     200
+    ],
+    "chip": [
+     "boolean"
+    ]
+   },
+   "look": [
+    "root",
+    "image",
+    "fallback",
+    "icon"
+   ]
+  },
+  "color_mode_image": {
+   "component": "ColorModeImage",
+   "folder": "color-mode",
+   "class": "element",
+   "purpose": "An image element with a different source for light and dark mode.",
+   "settings": {
+    "dark": [
+     "media"
+    ],
+    "light": [
+     "media"
+    ],
+    "crossorigin": [
+     "choice",
+     "anonymous",
+     "use-credentials"
+    ]
+   },
+   "look": []
+  }
+ }
+}
