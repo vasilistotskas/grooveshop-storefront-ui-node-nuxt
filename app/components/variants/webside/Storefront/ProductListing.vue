@@ -8,6 +8,7 @@
 const { title, intro, footer } = useListingPage()
 const { categoryId } = useListingScope()
 const { sections, position } = usePageAnchor()
+const { isMobileOrTablet } = useDevice()
 
 const sidebarRef = ref<{ toggleDrawer: () => void } | null>(null)
 </script>
@@ -41,10 +42,11 @@ const sidebarRef = ref<{ toggleDrawer: () => void } | null>(null)
       v-html="intro"
     />
     <div
-      class="
-        flex flex-col gap-6
-        lg:flex-row
-      "
+      class="flex gap-6"
+      :class="{
+        'flex-col': isMobileOrTablet,
+        'flex-row': !isMobileOrTablet,
+      }"
     >
       <WebsideProductsSidebar id="filters" ref="sidebarRef" />
       <WebsideProductsList
