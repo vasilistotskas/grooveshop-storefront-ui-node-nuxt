@@ -1,3 +1,9 @@
+## [3.412.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.2...v3.412.3) (2026-12-25)
+
+### Bug Fixes
+
+* **cart:** an added product stays when an older cart read answers after it ([#845](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/845)) ([7094a25](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/7094a25f5c62b230ef40e83dd7aa9249c42f5603))
+
 ## [3.412.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.1...v3.412.2) (2026-12-25)
 
 ### Bug Fixes
