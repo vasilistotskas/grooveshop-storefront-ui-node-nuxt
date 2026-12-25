@@ -473,7 +473,7 @@
       "max_discount": "Μέγιστη έκπτωση {amount}",
       "first_order": "Μόνο για την πρώτη σου παραγγελία",
       "no_sale_items": "Δεν ισχύει σε προϊόντα που είναι ήδη σε έκπτωση",
-      "not_stackable": "Δεν συνδυάζεται με άλλες προσφορές"
+      "not_stackable": "Δεν συνδυάζεται με άλλες προσφορές στο ίδιο προϊόν"
     },
     "relation": {
       "PRODUCT": "Για αυτό το προϊόν",
@@ -494,7 +494,8 @@
       "discount_code_not_started": "Η προσφορά δεν έχει ξεκινήσει ακόμα",
       "discount_code_minimum_not_met": "Το καλάθι δεν πληροί την ελάχιστη προϋπόθεση της προσφοράς",
       "discount_code_usage_limit_reached": "Ο κωδικός έχει εξαντληθεί",
-      "discount_code_combination_disallowed": "Ο κωδικός δεν συνδυάζεται με τις ενεργές προσφορές",
+      "discount_code_combination_disallowed": "Το καλάθι σου έχει ήδη ίση ή καλύτερη προσφορά",
+      "wholesale": "Οι κωδικοί δεν ισχύουν στις τιμές χονδρικής",
       "discount_code_user_ineligible": "Ο κωδικός δεν είναι διαθέσιμος για τον λογαριασμό σου",
       "discount_code_not_applicable": "Κανένα προϊόν του καλαθιού δεν καλύπτεται από αυτόν τον κωδικό",
       "discount_code_gift_unavailable": "Το δώρο αυτού του κωδικού δεν είναι διαθέσιμο αυτή τη στιγμή"
