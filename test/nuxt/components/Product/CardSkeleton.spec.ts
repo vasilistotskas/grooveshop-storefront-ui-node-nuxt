@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import ProductCardSkeleton from '~/components/Product/CardSkeleton.vue'
+import { setTenantFeatures } from '~~/test/helpers/tenant'
 
 /**
  * The skeleton exists to hold the card's space, so what is worth
@@ -28,12 +29,15 @@ describe('ProductCardSkeleton', () => {
     expect(wrapper.element.tagName).toBe('DIV')
   })
 
-  it('reserves every row of the card, not just a box', async () => {
+  it.each([
+    ['with the rating of a store that has reviews', true, 6],
+    ['without one where reviews are off', false, 5],
+  ])('reserves every row of the card, %s', async (_what, productReviews, rows) => {
+    setTenantFeatures({ productReviews })
     const wrapper = await mountSuspended(ProductCardSkeleton, { route: false })
 
     // Image, brand, two title lines, rating, price — the buy button
-    // sits on the photograph, so it takes no row of its own.
-    const skeletons = wrapper.findAllComponents({ name: 'USkeleton' })
-    expect(skeletons).toHaveLength(6)
+    // sits on the photograph, or beside the price on a phone.
+    expect(wrapper.findAllComponents({ name: 'USkeleton' })).toHaveLength(rows)
   })
 })

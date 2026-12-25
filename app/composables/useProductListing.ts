@@ -6,8 +6,8 @@
  * among the products on screen.
  *
  * Shared by every drawing of the listing (`Products/List.vue` and the
- * tenants' own), so the request, its key and the page logic are decided
- * once. Call it from a `<script setup>`; it registers every lifecycle hook
+ * tenants' own), so the request and the page logic are decided once.
+ * Call it from a `<script setup>`; it registers every lifecycle hook
  * before its one `await`, like every async composable here.
  */
 export async function useProductListing(options: {

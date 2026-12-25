@@ -81,6 +81,7 @@ useItemListTracking(
          when the products land. -->
     <ol
       v-if="status === 'pending'"
+      aria-hidden="true"
       :class="GRID_CLASS"
     >
       <ProductCardSkeleton

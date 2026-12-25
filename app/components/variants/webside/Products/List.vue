@@ -68,6 +68,7 @@ useItemListTracking(
     <!-- Loading state -->
     <ol
       v-if="status === 'pending'"
+      aria-hidden="true"
       class="
         grid grid-cols-2 gap-3
         sm:gap-4

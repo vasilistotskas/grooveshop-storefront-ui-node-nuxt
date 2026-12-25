@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { makeBlogPost } from '../fixtures/blog'
 import { makeAttribute, makeAttributeValue, makeBrand, makeCategory, makeProductSearchHit, makeProductSearchResponse } from '../fixtures/productFilters'
 import { sendJson } from '../helpers/e2e'
-import { DESIGNS, browserStoreUpstream } from './store'
+import { DESIGNS, browserStoreUpstream, designOf } from './store'
+import type { Design } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
@@ -19,13 +20,19 @@ const from = (first: number, count: number) => Array.from({ length: count }, (_,
 const listOf = <T>(results: T[], { page = 1, size = 100, count = results.length } = {}) =>
   ({ count, links: { next: null, previous: null }, totalPages: Math.ceil(count / size), pageSize: size, pageTotalResults: results.length, page, results })
 
-function searchProducts(query: URLSearchParams) {
+/** As long as the names of the stores drawn this way (read 2026-12-25): webside's fill two lines of a card. */
+const NAME: Record<Design, string> = {
+  default: 'Φορτιστής GaN 65W με USB-C',
+  ekfyseosfyteias: 'Φορτιστής GaN 65W με USB-C',
+  webside: 'Φορτιστής GaN 65W με δύο θύρες USB-C και καλώδιο',
+}
+function searchProducts(query: URLSearchParams, design: Design) {
   const [offset, limit] = [Number(query.get('offset')), Number(query.get('limit'))]
   return makeProductSearchResponse({
     offset,
     limit,
     estimatedTotalHits: TOTAL,
-    results: from(offset + 1, limit).map(id => makeProductSearchHit({ id, ...PICTURE })),
+    results: from(offset + 1, limit).map(id => makeProductSearchHit({ id, ...PICTURE, name: `${NAME[design]} ${id}`, brandName: 'Volt', ...(design !== 'webside' && { reviewAverage: 9, reviewCount: 4 }) })),
     facetDistribution: { category: { 1: TOTAL }, brand: { 1: TOTAL }, attributeValues: { 1: TOTAL } },
     facetStats: { effectivePrice: { min: 10, max: 300 }, likesCount: { min: 0, max: 10 }, viewCount: { min: 0, max: 100 } },
   })
@@ -35,7 +42,7 @@ function posts(query: URLSearchParams) {
   return listOf(from((page - 1) * size + 1, size).map(id => makeBlogPost({ id, ...PICTURE })), { page, size, count: TOTAL })
 }
 
-const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
+const ANSWERS: Record<string, (query: URLSearchParams, design: Design) => unknown> = {
   '/search/product': searchProducts,
   '/product/category/1': () => ({
     ...makeCategory({ id: 1, slug: 'chargers' }),
@@ -50,7 +57,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
 function upstream(req: IncomingMessage, res: ServerResponse, url: URL) {
   const answer = ANSWERS[url.pathname.replace('/api/v1', '')]
   if (!answer) return browserStoreUpstream(req, res, url)
-  sendJson(res, answer(url.searchParams))
+  sendJson(res, answer(url.searchParams, designOf(String(req.headers['x-forwarded-host']))!))
 }
 
 /** Each list: its address, the read of a page, what tells page 2's, and the links of its items. */
@@ -156,6 +163,35 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
 
     release()
     await settles(page, item, '13')
+    await page.close()
+  })
+
+  it.each([['a desk', 1440], ['a phone', 390]] as const)('holds the products\' place while they load, on %s, and says nothing of it to a screen reader', async (_what, width) => {
+    const { address, read, item } = LISTS.products
+    const page = await storefront.browser.newPage({ viewport: { width, height: 900 } })
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await withoutPayloads(page)
+    await page.route(read, async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.goto(storefront.url(design, address))
+    await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+    const grid = () => page.locator('#main-content ol').filter({ has: page.locator('li') }).evaluateAll(lists =>
+      Math.max(...lists.map(list => list.getBoundingClientRect().height)))
+
+    await page.evaluate(path => void window.useNuxtApp!().$router.push(path), `${address}?page=2`)
+    await settles(page, item, undefined)
+    const loading = await grid()
+    expect(await page.locator('#main-content ol[aria-hidden="true"]').count()).toBe(1)
+    expect(await page.locator('#main-content').getByRole('alert').count()).toBe(0)
+
+    release()
+    await settles(page, item, '13')
+    expect(Math.abs(loading - await grid())).toBeLessThanOrEqual(8)
     await page.close()
   })
 })

@@ -1,7 +1,7 @@
 /**
  * The signed-in shopper's saved addresses, a page at a time, in the order
  * the page asks for. Every drawing of the account's addresses page reads
- * them here, so they are one request under one key; the page is the
+ * them here, so they ask the same way; the page is the
  * route's `?page=`.
  *
  * `ordering` is Django's (`-isMain,-createdAt`: the default first, the
