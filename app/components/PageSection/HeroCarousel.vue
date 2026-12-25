@@ -92,17 +92,27 @@ const items = computed<CarouselItem[]>(() => props.slides
 
 const several = computed(() => items.value.length > 1)
 
-/** Each slide's chip, or `undefined` where it names no readable product. */
-const chips = computed(() => items.value.map((slide) => {
-  const product = slide.product?.status === 'ok' ? slide.product.value : undefined
+/** Each slide's product, or `undefined` where it names no readable one. */
+const products = computed(() => items.value.map(slide =>
+  slide.product?.status === 'ok' ? slide.product.value : undefined))
+
+// The page's HTML is anonymous: a wholesale price swaps in after hydration.
+const { register: registerB2BPrice, pricingOf } = useB2BPricing()
+watch(products, (named) => {
+  registerB2BPrice(named.flatMap(product => product?.id ?? []))
+}, { immediate: true })
+
+/** Each slide's chip, or `undefined` where it has no product. */
+const chips = computed(() => products.value.map((product) => {
   if (!product) return undefined
-  const prior = productAnnouncement(product)?.priorPrice
+  const { price, wasPrice, announcement } = pricingOf(product.id, product)
   return {
     to: localePath({ path: productUrl(product.id, product.slug) }),
     image: product.mainImagePath,
     name: extractTranslated(product, 'name', locale.value) ?? '',
-    price: formatPrice(productCurrentPrice(product)),
-    prior,
+    price: formatPrice(price),
+    wasPrice,
+    announcement,
   }
 }))
 
@@ -325,10 +335,14 @@ const promotion = usePromotionTracking(() => props.title)
                       "
                     >{{ chips[index]!.price }}</span>
                     <ProductPriorPrice
-                      v-if="chips[index]!.prior"
-                      :price="chips[index]!.prior!"
+                      v-if="chips[index]!.announcement"
+                      :price="chips[index]!.announcement!.priorPrice"
                       class="font-mono text-xs text-muted tabular-nums"
                     />
+                    <s
+                      v-else-if="chips[index]!.wasPrice"
+                      class="font-mono text-xs text-muted tabular-nums"
+                    >{{ formatPrice(chips[index]!.wasPrice!) }}</s>
                   </span>
                 </span>
               </NuxtLink>

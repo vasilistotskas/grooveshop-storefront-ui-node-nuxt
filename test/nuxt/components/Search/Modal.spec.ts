@@ -16,6 +16,7 @@ import {
 } from '~~/test/fixtures/productFilters'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { setPersonalizationConsent } from '~~/test/helpers/consent'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
 
 /**
  * The default modal is a command palette (the second suite below); the
@@ -33,6 +34,10 @@ import { setPersonalizationConsent } from '~~/test/helpers/consent'
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
+
+const b2bPrice = vi.hoisted(() => vi.fn((_id: number): { finalPrice: string } | undefined => undefined))
+const registerB2BPrice = vi.hoisted(() => vi.fn())
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(b2bPrice, { register: registerB2BPrice }))
 
 const { trackResultClick } = vi.hoisted(() => ({ trackResultClick: vi.fn() }))
 mockNuxtImport('useSearchClickTracking', () => () => ({ trackResultClick }))
@@ -431,6 +436,25 @@ describe('Search/Modal (palette)', () => {
       expect(optionTexts()[2]).not.toContain('%')
       expect(optionTexts()[3]).not.toContain('Προσφορά')
       expect(optionTexts()[3]).not.toContain('%')
+    })
+
+    it('shows a wholesale buyer their own price and no reduction, by the product\'s id', async () => {
+      b2bPrice.mockImplementation(id => (id === 71 ? { finalPrice: '11.78' } : undefined))
+      api.routes({
+        '/api/search': answering(() => searchResponse([
+          makeProductSearchHit({ id: 1, master: 71, name: 'Προϊόν 1', finalPrice: 12.4, effectivePrice: 11.16, priorPrice: 12.4, announcedDiscountPercent: 10 }),
+          makeProductSearchHit({ id: 2, master: 72, name: 'Προϊόν 2', finalPrice: 27.9 }),
+        ], [])),
+      })
+
+      await openModal(SearchModal, 'lap')
+      b2bPrice.mockReset()
+
+      expect(registerB2BPrice).toHaveBeenLastCalledWith([71, 72])
+      expect(optionTexts()[0]).toContain(eur(11.78))
+      expect(optionTexts()[0]).not.toContain(eur(11.16))
+      expect(optionTexts()[0]).not.toContain('%')
+      expect(optionTexts()[1]).toContain(eur(27.9))
     })
 
     it('names the category under a product that has one', async () => {
