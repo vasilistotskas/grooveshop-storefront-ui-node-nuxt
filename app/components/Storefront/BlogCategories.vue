@@ -17,34 +17,50 @@ useSeoMeta({
   description: () => t('seo.description'),
   ogDescription: () => t('seo.description'),
 })
+
+const { page, sections } = await useBuilderPage('blog-categories')
 </script>
 
 <template>
-  <UContainer
-    class="
-      flex flex-col gap-6 pt-6 pb-14
-      lg:gap-8 lg:pb-22
-    "
+  <StorefrontAnchoredPage
+    page-type="blog-categories"
+    :page="page"
+    :sections="sections"
   >
-    <PageBreadcrumb :items="breadcrumb" />
+    <template #trail>
+      <UContainer class="pt-6">
+        <PageBreadcrumb :items="breadcrumb" />
+      </UContainer>
+    </template>
 
-    <header class="flex flex-col gap-2">
-      <h1
+    <template #default="{ heading }">
+      <UContainer
         class="
-          font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
-          text-highlighted
-          lg:text-[2.25rem]/[1.1]
+          flex flex-col gap-6 pt-6 pb-14
+          lg:gap-8 lg:pt-8 lg:pb-22
         "
       >
-        {{ t('title') }}
-      </h1>
-      <p class="max-w-prose text-toned">
-        {{ t('lead') }}
-      </p>
-    </header>
+        <header class="flex flex-col gap-2">
+          <component
+            :is="heading"
+            v-if="heading"
+            class="
+              font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
+              text-highlighted
+              lg:text-[2.25rem]/[1.1]
+            "
+          >
+            {{ t('title') }}
+          </component>
+          <p class="max-w-prose text-toned">
+            {{ t('lead') }}
+          </p>
+        </header>
 
-    <BlogCategoriesList class="w-full" />
-  </UContainer>
+        <BlogCategoriesList class="w-full" />
+      </UContainer>
+    </template>
+  </StorefrontAnchoredPage>
 </template>
 
 <i18n lang="yaml">

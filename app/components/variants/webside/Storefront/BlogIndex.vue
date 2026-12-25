@@ -25,59 +25,69 @@ useHead({
   title: t('seo.title'),
 })
 
-// Optional per-tenant branded band above the page content — sections
-// from the published 'blog' builder page. Fallback is EMPTY, so pages
-// without a layout render exactly as before.
-const { sections: brandSections } = await useBuilderPage('blog')
+const { page, sections } = await useBuilderPage('blog')
 </script>
 
 <template>
-  <WebsidePageWrapper class="flex flex-col">
-    <!-- Every page owns exactly one h1. This one is visually hidden
-         because the design has no heading slot here — the navbar logo
-         used to supply the h1, which put the store name in the h1 of
-         several unrelated URLs. -->
-    <WebsidePageTitle
-      v-if="!sectionsProvideHeading(brandSections)"
-      :text="t('title')"
-      class="sr-only"
-    />
-    <!-- Breadcrumb ABOVE the branded band (crumb landed mid-page for
-         tenants with published sections). -->
-    <UBreadcrumb
-      :items="items"
-      :ui="{
-        item: `
-          text-primary-950
-          dark:text-primary-50
-        `,
-        root: `
-          text-xs
-          md:text-base
-        `,
-      }"
-      class="mb-5"
-    />
-    <div
-      v-if="brandSections.length"
-      class="
-        mb-8 grid gap-6
-        md:gap-10
-      "
-    >
-      <PageSectionRenderer
-        v-for="(section, position) in brandSections"
-        :key="section.id"
-        :section="section"
-        :position="position"
+  <StorefrontAnchoredPage
+    page-type="blog"
+    :page="page"
+    :sections="sections"
+    contained
+    class="
+      mt-2 mb-6
+      md:mt-4 md:mb-12
+    "
+  >
+    <template #trail>
+      <!-- Every page owns exactly one h1. This one is visually hidden
+           because the design has no heading slot here — the navbar logo
+           used to supply the h1, which put the store name in the h1 of
+           several unrelated URLs. -->
+      <WebsidePageTitle
+        v-if="!sectionsProvideHeading(sections)"
+        :text="t('title')"
+        class="sr-only"
       />
-    </div>
-    <WebsideBlogPostsList>
-      <template #sidebar>
-        <WebsideBlogTagsList />
-      </template>
-    </WebsideBlogPostsList>
-  </WebsidePageWrapper>
+      <UBreadcrumb
+        :items="items"
+        :ui="{
+          item: `
+            text-primary-950
+            dark:text-primary-50
+          `,
+          root: `
+            text-xs
+            md:text-base
+          `,
+        }"
+        class="mb-5"
+      />
+    </template>
+
+    <template #default="{ above, below }">
+      <!-- Room between it and a section of the store above or below it. -->
+      <UContainer
+        class="flex flex-col"
+        :class="[
+          above && `
+            pt-4
+            md:pt-8
+          `,
+          below && `
+            pb-4
+            md:pb-8
+          `,
+        ]"
+      >
+        <WebsideBlogPostsList>
+          <template #sidebar>
+            <WebsideBlogTagsList />
+          </template>
+        </WebsideBlogPostsList>
+      </UContainer>
+    </template>
+  </StorefrontAnchoredPage>
 </template>
 
 <i18n lang="yaml">

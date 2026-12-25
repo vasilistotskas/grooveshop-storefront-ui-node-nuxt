@@ -30,6 +30,21 @@ export function providePageAnchor(sections: () => readonly BuilderSection[], pag
   return drawn
 }
 
+/**
+ * The store's sections above and below an anchor the page draws in its own
+ * markup, between them (a blog post's article, whose bands stand inside the
+ * article's own frame), and the section that stands for the anchor.
+ */
+export function useSectionsAroundAnchor(sections: () => readonly BuilderSection[], pageType: AnchoredPageType) {
+  const drawn = providePageAnchor(sections, pageType)
+  const position = computed(() => drawn.value.findIndex(({ componentType }) => componentType === PAGE_ANCHORS[pageType]))
+  return {
+    above: computed(() => drawn.value.slice(0, position.value)),
+    anchor: computed(() => drawn.value[position.value]!),
+    below: computed(() => drawn.value.slice(position.value + 1)),
+  }
+}
+
 const isAnchorOf = (place: PageAnchorPlace, section: BuilderSection) => place.sections.value[place.position.value]?.id === section.id
 
 /** Whether a section is the anchor of the page it is drawn on, and not another page's. */

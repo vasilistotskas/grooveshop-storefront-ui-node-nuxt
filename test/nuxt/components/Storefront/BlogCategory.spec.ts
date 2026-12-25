@@ -75,6 +75,7 @@ const envelope = (results: BlogPost[]) => ({
 
 function given(posts: BlogPost[], category: BlogCategoryDetail = CATEGORY) {
   api.routes({
+    '/api/builder/pages/blog-category': { page: null },
     '/api/blog/categories/4': () => category,
     '/api/blog/categories/4/posts': () => envelope(posts),
   })
@@ -88,7 +89,7 @@ beforeEach(() => {
 })
 
 async function mountPage() {
-  const wrapper = await mountSuspended(BlogCategory, { route: false })
+  const wrapper = await mountSuspended(BlogCategory, { props: { categoryId: '4' }, route: false })
   await flushPromises()
   return wrapper
 }
@@ -164,7 +165,7 @@ describe('Storefront/BlogCategory', () => {
   })
 
   it('is a 404 for a category that does not exist', async () => {
-    api.routes({ '/api/blog/categories/4': failWith(404) })
+    api.routes({ '/api/builder/pages/blog-category': { page: null }, '/api/blog/categories/4': failWith(404) })
     let captured: unknown
     const Parent = defineComponent({
       setup() {
@@ -172,7 +173,7 @@ describe('Storefront/BlogCategory', () => {
           captured ??= error
           return false
         })
-        return () => h(BlogCategory)
+        return () => h(BlogCategory, { categoryId: '4' })
       },
     })
 
@@ -188,7 +189,7 @@ describe('Storefront/BlogCategory', () => {
     })
 
     async function ogMeta(category: BlogCategoryDetail) {
-      api.routes({ '/api/blog/categories/4': () => category, '/api/blog/categories/4/posts': () => envelope([]) })
+      api.routes({ '/api/builder/pages/blog-category': { page: null }, '/api/blog/categories/4': () => category, '/api/blog/categories/4/posts': () => envelope([]) })
       const head = injectHead()
       const before = new Set(head.entries.keys())
       const wrapper = await mountPage()
@@ -259,14 +260,14 @@ describe('webside Storefront/BlogCategory', () => {
   it('asks for the page, the sort and the language from the posts route', async () => {
     state.query = { page: '2', ordering: 'createdAt' }
 
-    await mountSuspended(WebsideBlogCategory, { route: false })
+    await mountSuspended(WebsideBlogCategory, { props: { categoryId: '4' }, route: false })
     await flushPromises()
 
     expect(api.callsTo('/api/blog/categories/4/posts')[0]!.options.query).toMatchObject({ page: 2, ordering: 'createdAt', languageCode: 'el' })
   })
 
   async function mountWebside() {
-    const wrapper = await mountSuspended(WebsideBlogCategory, { route: false })
+    const wrapper = await mountSuspended(WebsideBlogCategory, { props: { categoryId: '4' }, route: false })
     await flushPromises()
     return wrapper
   }
@@ -302,7 +303,7 @@ describe('webside Storefront/BlogCategory', () => {
   })
 
   it('is a 404 for a category that does not exist', async () => {
-    api.routes({ '/api/blog/categories/4': failWith(404) })
+    api.routes({ '/api/builder/pages/blog-category': { page: null }, '/api/blog/categories/4': failWith(404) })
     let captured: unknown
     const Parent = defineComponent({
       setup() {
@@ -310,7 +311,7 @@ describe('webside Storefront/BlogCategory', () => {
           captured ??= error
           return false
         })
-        return () => h(WebsideBlogCategory)
+        return () => h(WebsideBlogCategory, { categoryId: '4' })
       },
     })
 

@@ -564,6 +564,13 @@ el:
       failed:
         title: Το άρθρο για την προεπισκόπηση δεν φορτώθηκε
         description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και τα άρθρα του καταστήματος δεν φορτώθηκαν.
+    blogCategory:
+      empty:
+        title: Δεν υπάρχει κατηγορία Blog για προεπισκόπηση
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κατηγορία του Blog. Δημοσιεύστε ένα άρθρο σε μια κατηγορία για να τη δείτε εδώ.
+      failed:
+        title: Η κατηγορία για την προεπισκόπηση δεν φορτώθηκε
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κατηγορία του Blog, και οι κατηγορίες του Blog δεν φορτώθηκαν.
     blogAuthor:
       empty:
         title: Δεν υπάρχει συντάκτης για προεπισκόπηση
@@ -622,6 +629,13 @@ en:
       failed:
         title: The post to preview on didn't load
         description: This page is shown inside every blog post, and the store's posts couldn't be loaded.
+    blogCategory:
+      empty:
+        title: No blog category to preview on
+        description: This page is shown on every blog category. Publish a post in a category to see it here.
+      failed:
+        title: The blog category to preview on didn't load
+        description: This page is shown on every blog category, and the blog's categories couldn't be loaded.
     blogAuthor:
       empty:
         title: No author to preview on

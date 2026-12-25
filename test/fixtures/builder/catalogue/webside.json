@@ -1,5 +1,5 @@
 {
-  "hash": "269e93ceb2a404d4",
+  "hash": "80b59be312c48e8e",
   "blocks": [
     {
       "type": "about_content",
@@ -137,6 +137,43 @@
         {
           "id": "default",
           "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "article",
+      "version": 1,
+      "purpose": "The working part of the page of a blog post: the title, the author, the picture, the text, the likes, the comments and the related posts. The page always draws it once; other sections go above or below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "blog-post"
+      ],
+      "anchorOf": [
+        "blog-post"
+      ],
+      "presets": [
+        {
+          "id": "default"
         }
       ]
     },
@@ -385,6 +422,43 @@
       ]
     },
     {
+      "type": "blog_author",
+      "version": 1,
+      "purpose": "The working part of the page of a blog author: the name, the portrait, the text about the author and the author's posts. The page always draws it once; other sections go above or below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "blog-author"
+      ],
+      "anchorOf": [
+        "blog-author"
+      ],
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
       "type": "blog_categories",
       "version": 4,
       "purpose": "The blog's categories as a swipeable rail of cards, or as image tiles with each category's post count, under an optional eyebrow, title and subheading. Use it on a blog or home page to send readers into a topic.",
@@ -479,6 +553,82 @@
               "limit": 10
             }
           }
+        }
+      ]
+    },
+    {
+      "type": "blog_category_list",
+      "version": 1,
+      "purpose": "The working part of the page that lists the blog's categories: the heading and the categories, each with a link to its posts. The page always draws it once; other sections go above or below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "blog-categories"
+      ],
+      "anchorOf": [
+        "blog-categories"
+      ],
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "blog_listing",
+      "version": 1,
+      "purpose": "The working part of the blog's first page and of every blog category page: the heading, the filters or the sorting, the posts and the links to the other pages of the list. On a category it is headed by the category's name and shows the category's texts. The page always draws it once; other sections go above or below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "blog",
+        "blog-category"
+      ],
+      "anchorOf": [
+        "blog",
+        "blog-category"
+      ],
+      "presets": [
+        {
+          "id": "default"
         }
       ]
     },
@@ -7506,6 +7656,9 @@
   "templates": [
     "about",
     "blog",
+    "blog-author",
+    "blog-categories",
+    "blog-category",
     "blog-post",
     "blog-post-middle",
     "contact",
@@ -7521,12 +7674,69 @@
     "withdrawal"
   ],
   "templatesWithoutAddress": [
+    "blog-author",
+    "blog-category",
     "blog-post",
     "blog-post-middle",
     "product",
     "products-category"
   ],
   "templateDefaults": {
+    "blog": {
+      "sections": {
+        "blog_listing": {
+          "type": "blog_listing@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "blog_listing"
+      ]
+    },
+    "blog-author": {
+      "sections": {
+        "blog_author": {
+          "type": "blog_author@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "blog_author"
+      ]
+    },
+    "blog-categories": {
+      "sections": {
+        "blog_category_list": {
+          "type": "blog_category_list@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "blog_category_list"
+      ]
+    },
+    "blog-category": {
+      "sections": {
+        "blog_listing": {
+          "type": "blog_listing@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "blog_listing"
+      ]
+    },
+    "blog-post": {
+      "sections": {
+        "article": {
+          "type": "article@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "article"
+      ]
+    },
     "contact": {
       "sections": {
         "contact_form": {
@@ -7624,6 +7834,10 @@
       ]
     }
   },
+  "templatesAnchorFirst": [
+    "blog-post",
+    "product"
+  ],
   "reservedSegments": [
     "about",
     "account",
@@ -7632,6 +7846,9 @@
     "api",
     "auth",
     "blog",
+    "blog-author",
+    "blog-categories",
+    "blog-category",
     "blog-post",
     "blog-post-middle",
     "cart",

@@ -11,6 +11,8 @@
  * from a body's `<script setup>`, before the first `await`.
  */
 export async function useBlogAuthorPage(options: {
+  /** The author: the one the route names, or the one a builder preview draws the page on. */
+  authorId: string
   documentTitle: (name: string) => string
 }) {
   const { locale, t } = useI18n({ useScope: 'global' })
@@ -24,7 +26,7 @@ export async function useBlogAuthorPage(options: {
   const inPageScope = useSetupScope()
 
   const paginationType = PaginationTypeEnum.PAGE_NUMBER
-  const authorId = 'id' in route.params ? route.params.id : undefined
+  const { authorId } = options
 
   // The author-posts endpoint reuses the AUTHOR filterset's ordering
   // allow-list (id / createdAt / updatedAt / user_* / website), so the

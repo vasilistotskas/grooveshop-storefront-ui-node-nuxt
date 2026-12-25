@@ -108,6 +108,9 @@ describe('builderDocumentRecord', () => {
     ['template:blog-post', 'blogPost'],
     ['template:blog-post-middle', 'blogPost'],
     ['template:products-category', 'category'],
+    ['template:blog-category', 'blogCategory'],
+    ['template:blog-author', 'blogAuthor'],
+    ['template:blog-categories', undefined],
     ['template:products', undefined],
     ['template:blog', undefined],
     ['page:blog-post', undefined],
@@ -126,6 +129,12 @@ describe('builderDocumentAnchor', () => {
     ['template:products', 'product_listing'],
     ['template:products-category', 'product_listing'],
     ['template:search', 'search_results'],
+    ['template:blog', 'blog_listing'],
+    ['template:blog-category', 'blog_listing'],
+    ['template:blog-categories', 'blog_category_list'],
+    ['template:blog-author', 'blog_author'],
+    ['template:blog-post', 'article'],
+    ['template:blog-post-middle', undefined],
     // Drawn on the contact page too, and held to the same rule by Django.
     ['page:contact', 'contact_form'],
     ['template:home', undefined],
@@ -150,6 +159,8 @@ describe('builderRecordAt', () => {
     ['/products', 'product', undefined],
     ['/en/products/category/3/phones', 'category', '/products/category/3/phones'],
     ['/blog/author/7', 'blogAuthor', '/blog/author/7'],
+    ['/en/blog/category/3/news', 'blogCategory', '/blog/category/3/news'],
+    ['/blog/categories', 'blogCategory', undefined],
     ['/blog/author/7/posts/2', 'blogAuthor', undefined],
   ] as const)('%j is a page of the kind %j: %j', (path, kind, route) => {
     expect(builderRecordAt(path, kind)).toBe(route)

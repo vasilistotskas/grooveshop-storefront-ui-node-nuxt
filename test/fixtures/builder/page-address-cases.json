@@ -91,6 +91,27 @@
     ]
   },
   {
+    "slug": "blog-category",
+    "servedOn": [
+      "default",
+      "webside"
+    ]
+  },
+  {
+    "slug": "blog-categories",
+    "servedOn": [
+      "default",
+      "webside"
+    ]
+  },
+  {
+    "slug": "blog-author",
+    "servedOn": [
+      "default",
+      "webside"
+    ]
+  },
+  {
     "slug": "my_page",
     "servedOn": []
   },

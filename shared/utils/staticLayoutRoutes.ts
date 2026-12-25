@@ -31,14 +31,14 @@ export interface StaticLayoutRoute {
   readonly answersSearch?: true
 }
 
-/** The kinds of record a template can be drawn for: one page per product, category, blog post or author. */
-export type LayoutRecordKind = 'product' | 'category' | 'blogPost' | 'blogAuthor'
+/** The kinds of record a template can be drawn for: one page per product, product category, blog post, blog category or author. */
+export type LayoutRecordKind = 'product' | 'category' | 'blogPost' | 'blogCategory' | 'blogAuthor'
 
 /**
  * A template the page of every record of a kind draws (every product and every
  * category, whose working part is the anchor: `Storefront/ProductDetail.vue`, each
- * design's `Storefront/ProductsCategory.vue`; every blog post,
- * around its own article: each design's `Storefront/BlogPost.vue`): it has no
+ * design's `Storefront/ProductsCategory.vue`; every blog post, blog category and
+ * author: each design's `Storefront/BlogPost.vue` and so on): it has no
  * address of its own. The
  * editor and a share link preview it on a record of the store
  * (`useBuilderPreviewRecord`), a change to it reaches every such page, and
@@ -48,8 +48,14 @@ export interface RecordLayoutTemplate {
   readonly record: LayoutRecordKind
   readonly requiresLayout: false
   readonly designs?: undefined
-  /** As `StaticLayoutRoute.anchor`: the product page's buy box, a category's list of products. */
+  /** As `StaticLayoutRoute.anchor`: the product page's buy box, a category's list of products, a post's article. */
   readonly anchor?: string
+  /**
+   * The page opens with its anchor: a document that holds none gets it before
+   * its sections, not after them (`anchorOpensPage`). A product and an article
+   * come before what a store adds; a form or a list, after it.
+   */
+  readonly anchorFirst?: true
   /**
    * The sections of the page for a store that never saved it, by block type
    * and in order, the anchor among them; `standardIn` where a design has them
@@ -64,6 +70,7 @@ const RECORD_LISTS: Readonly<Record<LayoutRecordKind, `/${string}`>> = {
   product: '/products',
   category: '/products',
   blogPost: '/blog',
+  blogCategory: '/blog/categories',
   blogAuthor: '/blog',
 }
 
@@ -95,12 +102,17 @@ export const STATIC_LAYOUT_ROUTES = {
     record: 'product',
     requiresLayout: false,
     anchor: 'product_main',
+    anchorFirst: true,
     standard: ['product_main', 'product_reviews', 'product_suggestions'],
     standardIn: { webside: ['product_main', 'product_suggestions', 'product_reviews'] },
   },
   'search': { path: '/search', requiresLayout: false, anchor: 'search_results', answersSearch: true },
-  'blog': { path: '/blog', requiresLayout: false },
-  'blog-post': { record: 'blogPost', requiresLayout: false },
+  'blog': { path: '/blog', requiresLayout: false, anchor: 'blog_listing' },
+  'blog-category': { record: 'blogCategory', requiresLayout: false, anchor: 'blog_listing' },
+  'blog-categories': { path: '/blog/categories', requiresLayout: false, anchor: 'blog_category_list' },
+  'blog-author': { record: 'blogAuthor', requiresLayout: false, anchor: 'blog_author' },
+  'blog-post': { record: 'blogPost', requiresLayout: false, anchor: 'article', anchorFirst: true },
+  // Inside an article's text, where a section cannot be a neighbour of the anchor.
   'blog-post-middle': { record: 'blogPost', requiresLayout: false },
   'contact': { path: '/contact', requiresLayout: false, anchor: 'contact_form' },
   'feedback': { path: '/feedback', requiresLayout: false, anchor: 'feedback_form' },
@@ -117,7 +129,7 @@ export type StaticLayoutPageType = keyof typeof STATIC_LAYOUT_ROUTES
 export type AnchoredPageType = { [P in StaticLayoutPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { anchor: string } ? P : never }[StaticLayoutPageType]
 
 /** Those one body draws from their sections alone (`Storefront/TemplatePage.vue`); the body of any other loads what its anchor shows. */
-export type TemplatePageType = Exclude<{ [P in AnchoredPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { path: string } ? P : never }[AnchoredPageType], 'products' | 'search'>
+export type TemplatePageType = Exclude<{ [P in AnchoredPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { path: string } ? P : never }[AnchoredPageType], 'products' | 'search' | 'blog' | 'blog-categories'>
 
 /** The anchor of each page type that has one, by page type. */
 export const PAGE_ANCHORS = Object.fromEntries(Object.entries(STATIC_LAYOUT_ROUTES).flatMap(([pageType, route]) =>
@@ -135,16 +147,13 @@ export function standardPageTypes(pageType: AnchoredPageType, design?: string | 
   return named ?? [PAGE_ANCHORS[pageType]]
 }
 
-/**
- * Where a page draws its anchor when the store's sections hold none: before
- * them where the standard page opens with it and goes on (a product comes
- * before what the store adds), else after them.
- */
+/** The page types that open with their anchor (`RecordLayoutTemplate.anchorFirst`), which the catalogue tells Django. */
+export const ANCHOR_FIRST_PAGES: readonly AnchoredPageType[] = (Object.keys(PAGE_ANCHORS) as AnchoredPageType[])
+  .filter(pageType => 'anchorFirst' in STATIC_LAYOUT_ROUTES[pageType])
+
+/** Where a page draws its anchor when the store's sections hold none: before them (`ANCHOR_FIRST_PAGES`), else after them. */
 export function anchorOpensPage(anchor: string): boolean {
-  return (Object.keys(PAGE_ANCHORS) as AnchoredPageType[]).some((pageType) => {
-    const [first, ...others] = standardPageTypes(pageType)
-    return first === anchor && others.length > 0
-  })
+  return ANCHOR_FIRST_PAGES.some(pageType => PAGE_ANCHORS[pageType] === anchor)
 }
 
 /** Whether a section is a page's working part, by its block type. */
