@@ -10,6 +10,8 @@ describe('missingPageError', () => {
     ['one a visitor may not see', { status: 403 }, 404, 'error.page.not.found'],
     ['a Django that fails', { status: 500 }, 503, 'error.service.unavailable'],
     ['a Django that does not answer in time', { status: 504 }, 503, 'error.service.unavailable'],
+    ['a Django that gave up waiting for the request', { status: 408 }, 503, 'error.service.unavailable'],
+    ['a Django that was asked too often', { status: 429 }, 503, 'error.service.unavailable'],
     // A browser without a connection: the page may well be there.
     ['a read that got no answer', {}, 503, 'error.service.unavailable'],
   ])('is the page\'s own answer to %s, and fatal in the browser', (_what, failure, status, message) => {
