@@ -1,5 +1,5 @@
 {
-  "hash": "2022ee8484de2e61",
+  "hash": "db38b31d2427e7b6",
   "blocks": [
     {
       "type": "alert",
@@ -4190,6 +4190,114 @@
       ]
     },
     {
+      "type": "product_main",
+      "version": 1,
+      "purpose": "The working part of the product page: the photographs, the name, the price, the stock, the variants, the quantity and the buy button, the store's promises, the description with the specifications, and the manufacturer and safety information of the product the visitor opened. The page always draws it once; other sections go above or below it. Its extras slot takes a few small elements under the promises, such as a badge or a notice.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "static": {
+        "extras": "element_group"
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "product"
+      ],
+      "anchorOf": [
+        "product"
+      ],
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "product_reviews",
+      "version": 1,
+      "purpose": "The customer reviews of the product the visitor opened: the average rating, a button to write a review and the reviews themselves. Only on the product page, once. It draws nothing while the store has reviews turned off.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "product"
+      ],
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "product_suggestions",
+      "version": 1,
+      "purpose": "Products suggested beside the one the visitor opened, chosen by the store's suggestion settings: related products, or replacements when it is sold out (webside shows the replacements beside the price instead). Only on the product page, once. It draws nothing while the store has suggestions turned off or there is nothing to suggest.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "product"
+      ],
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
       "type": "products_grid",
       "version": 5,
       "purpose": "A grid of products, hand-picked in the merchant's order or chosen by a rule such as newest, most viewed or top rated, with an optional eyebrow, a category tile, a see-all button and a phone limit. Use it to show a set of products on a home or landing page.",
@@ -6990,13 +7098,15 @@
     "contact",
     "feedback",
     "home",
+    "product",
     "products",
     "vision",
     "withdrawal"
   ],
   "templatesWithoutAddress": [
     "blog-post",
-    "blog-post-middle"
+    "blog-post-middle",
+    "product"
   ],
   "templateDefaults": {
     "contact": {
@@ -7019,6 +7129,36 @@
       },
       "order": [
         "feedback_form"
+      ]
+    },
+    "product": {
+      "sections": {
+        "product_main": {
+          "type": "product_main@1",
+          "settings": {},
+          "blocks": {
+            "product_main-extras": {
+              "type": "element_group@1",
+              "settings": {}
+            }
+          },
+          "blockOrder": [
+            "product_main-extras"
+          ]
+        },
+        "product_reviews": {
+          "type": "product_reviews@1",
+          "settings": {}
+        },
+        "product_suggestions": {
+          "type": "product_suggestions@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "product_main",
+        "product_reviews",
+        "product_suggestions"
       ]
     },
     "withdrawal": {
@@ -7065,6 +7205,7 @@
     "openapi",
     "platform-favicon",
     "privacy-policy",
+    "product",
     "products",
     "return-policy",
     "screenshots",

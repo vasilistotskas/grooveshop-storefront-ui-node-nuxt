@@ -6,10 +6,11 @@
  * had one.
  */
 
-/** The page `documentKey` as a store that saved none has it, or `undefined` for a document without an anchor. */
-export function builderStandardPage(documentKey: string, blocks: ReadonlyMap<string, BlockDefinition>): BuilderWorkingCopy | undefined {
-  const anchor = blocks.get(builderDocumentAnchor(documentKey) ?? '')
-  return anchor && { draft: standardPageDocument(anchor), i18n: {} }
+/** The page `documentKey` as a store of the design `design` (its tenant schema) that saved none has it, or `undefined` for a document without an anchor. */
+export function builderStandardPage(documentKey: string, blocks: ReadonlyMap<string, BlockDefinition>, design: string | null | undefined): BuilderWorkingCopy | undefined {
+  if (builderDocumentAnchor(documentKey) === undefined) return undefined
+  const { name } = parseBuilderDocumentKey(documentKey)
+  return { draft: standardPageDocument(standardPageTypes(name as AnchoredPageType, design), blocks), i18n: {} }
 }
 
 /**
@@ -36,16 +37,15 @@ function anchorIds(documentKey: string, draft: BuilderDocument): string[] {
 
 /**
  * The copy with its page's anchor: the copy itself when it holds one or its
- * page has none, else with the standard page's after its sections, where the
- * page draws a missing one (`withPageAnchor`) and Django stores it
- * (`with_anchor`, `src/builder/anchors.py`), under the same id.
+ * page has none, else with one where the page draws a missing one
+ * (`withPageAnchor`) and Django stores it (`with_anchor`,
+ * `src/builder/anchors.py`), under the same id.
  */
 export function withBuilderAnchor(documentKey: string, copy: BuilderWorkingCopy, blocks: ReadonlyMap<string, BlockDefinition>): BuilderWorkingCopy {
-  const standard = builderStandardPage(documentKey, blocks)
-  if (!standard || anchorIds(documentKey, copy.draft).length > 0) return copy
-  const [type] = standard.draft.order as [string]
-  const taken = new Set(builderDocumentNodes(copy.draft).map(({ id }) => id))
-  return insertNode(copy, { index: copy.draft.order.length }, freeNodeId(type, taken), standard.draft.sections[type]!)
+  const anchor = builderDocumentAnchor(documentKey)
+  if (anchor === undefined || anchorIds(documentKey, copy.draft).length > 0) return copy
+  const id = freeNodeId(anchor, new Set(builderDocumentNodes(copy.draft).map(({ id }) => id)))
+  return insertNode(copy, { index: anchorOpensPage(anchor) ? 0 : copy.draft.order.length }, id, standardNode(anchor, id, blocks))
 }
 
 /**

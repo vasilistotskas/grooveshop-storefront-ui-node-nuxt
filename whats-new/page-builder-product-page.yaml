@@ -1,0 +1,12 @@
+kind: new
+area: content
+audience: admin
+feature: catalogue
+requires:
+  - grooveshop-django-api#1330
+el:
+  title: Βάλτε δικές σας ενότητες στη σελίδα προϊόντος
+  body: Η Σελίδα προϊόντος ανοίγει πλέον στον επεξεργαστή σελίδων. Προσθέτετε ενότητες πάνω ή κάτω από το προϊόν, μετακινείτε ή αφαιρείτε τις κριτικές και τα σχετικά προϊόντα, και βάζετε μικρά στοιχεία, όπως ένα σήμα, κάτω από τις υποσχέσεις αγοράς. Οι αλλαγές ισχύουν σε όλα τα προϊόντα. Η τιμή, το απόθεμα, το κουμπί αγοράς και οι πληροφορίες ασφάλειας μένουν πάντα στη σελίδα.
+en:
+  title: Put your own sections on the product page
+  body: The Product page now opens in the page editor. You can add sections above or below the product, move or remove the reviews and the related products, and put small elements, such as a badge, under the purchase promises. Changes apply to every product. The price, the stock, the buy button and the safety information always stay on the page.

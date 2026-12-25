@@ -223,8 +223,8 @@ describe('the page editor', () => {
     await flushPromises()
     const options = [...document.querySelectorAll('[role="option"]')].map(option => option.textContent?.trim())
 
-    // The three pages with a working part are there though the store has saved none of them.
-    expect(options).toEqual(['Επικοινωνία', 'Feedback', 'Αρχική σελίδα', 'Υπαναχώρηση', '/summer-sale'])
+    // The pages with a working part are there though the store has saved none of them.
+    expect(options).toEqual(['Επικοινωνία', 'Feedback', 'Αρχική σελίδα', 'Σελίδα προϊόντος', 'Υπαναχώρηση', '/summer-sale'])
   })
 
   describe('for STAFF, who may look but not change', () => {

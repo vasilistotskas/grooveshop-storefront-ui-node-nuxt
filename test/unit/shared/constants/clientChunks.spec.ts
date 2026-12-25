@@ -24,6 +24,8 @@ describe('isRouteBootModule', () => {
       ['the default layout', at('app', 'layouts', 'default.vue')],
       ['the checkout layout', at('app', 'layouts', 'checkout.vue')],
       ['the i18n config', at('i18n', 'i18n.config.mts')],
+      ['the read of a page\'s sections', at('app', 'composables', 'useBuilderSections.ts')],
+      ['the boundary around each section', at('app', 'components', 'PageSection', 'Boundary.vue')],
     ])('takes %s', (_name, id) => {
       expect(isRouteBootModule(id)).toBe(true)
     })

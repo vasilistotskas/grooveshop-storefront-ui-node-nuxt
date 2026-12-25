@@ -94,6 +94,8 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
   blog_categories: [text(6, 8, 50, 6), ...[0, 1, 2, 3].map(chip => accent(6 + chip * 27, 26, 23)), ...[0, 1, 2].map(chip => shape('text', 6 + chip * 27, 40, 23, 8, true))],
 
   // Store
+  product_reviews: [...copy(6, 12, 34, 1), accent(6, 34, 30), frame(50, 12, 64, 18), frame(50, 34, 64, 18), frame(50, 56, 64, 18)],
+  product_suggestions: productRow(4),
   contact_panel: [...copy(6, 10, 50, 3), frame(64, 10, 50, 60), text(70, 18, 36), text(70, 30, 36), accent(70, 56, 30)],
   business_hours: [text(6, 8, 50, 6), ...[22, 32, 42, 52, 62].flatMap(y => [text(10, y, 30), text(80, y, 26)])],
   location_map: [frame(0, 0, 120, 80), shape('accent', 56, 30, 10, 10, true), frame(8, 52, 44, 20)],

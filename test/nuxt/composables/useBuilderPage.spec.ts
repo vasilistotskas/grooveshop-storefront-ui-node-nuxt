@@ -23,12 +23,12 @@ mockNuxtImport('useRequestEvent', () => requestEvent)
  * the i18n module's own setup plugin and would 500 every page render. The
  * test provides the context the composable requires instead.
  */
-async function callUseBuilderPage(pageKey: string, options?: { placement?: 'top' | 'below-content' }) {
+async function callUseBuilderPage(pageKey: string) {
   let result!: Awaited<ReturnType<typeof useBuilderPage>>
   await mountSuspended(
     defineComponent({
       async setup() {
-        result = await useBuilderPage(pageKey, options)
+        result = await useBuilderPage(pageKey)
         return () => null
       },
     }),
@@ -241,7 +241,7 @@ describe('useBuilderPage', () => {
      */
     async function resolvedHead(
       defaults: { title: string, description: string },
-      options: { placement?: 'top' | 'below-content' } = {},
+      read: (pageKey: string) => Promise<unknown> = useBuilderPage,
     ) {
       let head!: ReturnType<typeof injectHead>
       let before!: Set<number>
@@ -250,7 +250,7 @@ describe('useBuilderPage', () => {
           async setup() {
             head = injectHead()
             before = new Set(head.entries.keys())
-            await useBuilderPage('about', options)
+            await read('about')
             useSeoMeta({ title: defaults.title, description: defaults.description })
             return () => null
           },
@@ -306,7 +306,7 @@ describe('useBuilderPage', () => {
       // not replace the article's own title and description.
       mockUseFetchFn.mockReturnValue(pageWith({ seoTitle: 'Page title', seoDescription: 'Page description' }))
 
-      const head = await resolvedHead({ title: 'Article title', description: 'Article description' }, { placement: 'below-content' })
+      const head = await resolvedHead({ title: 'Article title', description: 'Article description' }, useBuilderSections)
 
       expect(head.title).toContain('Article title')
       expect(head.title).not.toContain('Page title')
