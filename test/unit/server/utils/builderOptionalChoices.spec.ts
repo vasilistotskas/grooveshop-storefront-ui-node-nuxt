@@ -36,6 +36,8 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   blog_posts_list: { '/surface': 'default', '/colorScheme': null, '/look': null },
   business_hours: { '/surface': 'default' },
   contact_panel: { '/surface': 'primary' },
+  // The check mark in the usual look, none in the magazine one.
+  bullet: { '/icon': null },
   // An element left to the section around it: its look draws it (a hero's main button solid, in an accent shade of its own).
   button: { '/color': null, '/variant': null, '/size': null, '/icon': null },
   cta_banner: { '/surface': 'default', '/look': null },
@@ -44,7 +46,7 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   feature_item: { '/icon': null },
   featured_products: { '/surface': 'default', '/colorScheme': null, '/products/stock': 'any' },
   // Left out, a cell shows its icon, and a phone stacks the cells.
-  features_grid: { '/surface': 'default', '/decor': 'none', '/marker': null, '/phoneLayout': null, '/look': null },
+  features_grid: { '/surface': 'default', '/decor': 'none', '/marker': null, '/phoneLayout': null, '/layout': 'grid', '/look': null },
   hero_banner: { '/decor': 'none', '/align': 'center', '/theme': 'auto', '/layout': null },
   hero_carousel: { '/aspect': 'wide' },
   hero_showcase: { '/colorScheme': null, '/look': null },
@@ -52,7 +54,7 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   location_map: { '/surface': 'default' },
   // No ground of its own, where `default` adds the raised band's hairlines.
   loyalty_hero: { '/surface': null },
-  media_text: { '/surface': 'default', '/imagePosition': 'left', '/decor': 'none', '/look': null },
+  media_text: { '/surface': 'default', '/imagePosition': 'left', '/imageFit': 'cropped', '/decor': 'none', '/look': null },
   nav_link: { '/icon': null },
   partner_strip: { '/surface': 'ink' },
   pull_quote: { '/surface': 'ink' },

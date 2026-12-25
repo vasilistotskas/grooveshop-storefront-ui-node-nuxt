@@ -34,6 +34,10 @@ const FILL: Record<string, Record<string, unknown>> = {
   hero_slide: { heading: 'Τίτλος' },
   contact_panel: { heading: 'Επικοινωνία' },
   features_grid: { prompt: { title: 'Δεν το βρήκες;' } },
+  feature_item: { image: picture, to: '/products' },
+  badge: { label: 'Νέο' },
+  alert: { title: 'Προσοχή' },
+  avatar: { text: 'ΑΒ' },
   trust_badge: { label: 'Εγγύηση', icon: 'i-lucide-shield-check' },
   testimonial: { name: 'Μαρία', text: 'Υπέροχη εξυπηρέτηση' },
 }
@@ -46,8 +50,10 @@ const FILL: Record<string, Record<string, unknown>> = {
 const fedByQueries = (block: BlockDefinition) => block.type === 'loyalty_hero' || Object.values(block.data).some(declaration => declaration.field === 'query')
 
 /** The looks and layouts a section's settings turn on, each drawn by a component of its own. */
-const LOOKS: readonly (readonly [string, { look?: string, layout?: string }])[] = [
+const LOOKS: readonly (readonly [string, { look?: string, layout?: string, imageBelow?: boolean }])[] = [
   ...['features_grid', 'media_text', 'story_timeline', 'image_gallery', 'cta_banner'].map(type => [type, { look: 'magazine' }] as const),
+  ['features_grid', { layout: 'uneven' }],
+  ['media_text', { imageBelow: true }],
   ...['ring', 'card', 'type'].map(layout => ['hero_banner', { layout }] as const),
 ]
 

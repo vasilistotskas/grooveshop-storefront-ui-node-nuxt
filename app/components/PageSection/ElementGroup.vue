@@ -6,17 +6,20 @@
  * something (`useElementGroup`) or while it is hidden (the section then
  * receives no part at all), so a section that offers a slot is the page it was
  * until an element is added and given something to show. Each type is dressed
- * by `ELEMENT_GROUP_LOOKS` where the merchant chose nothing; the section's own
+ * by `looks` (`ELEMENT_GROUP_LOOKS`) where the merchant chose nothing; the section's own
  * markup around the slot, and any class on it, are the section's.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   group: ElementGroupProps | undefined
-}>()
+  /** What dresses each type, for a slot on a ground of its own. */
+  looks?: ElementLooks
+}>(), {
+  looks: () => ELEMENT_GROUP_LOOKS,
+})
 
 const read = useElementGroup()
 const elements = computed(() => read(props.group))
 const mark = useBuilderMark()
-const looks = ELEMENT_GROUP_LOOKS
 </script>
 
 <template>
