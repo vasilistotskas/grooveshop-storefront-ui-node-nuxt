@@ -371,7 +371,7 @@ async function goTo(target: WizardStep) {
             <!-- The title names the step's button, so it says the number the
                  button shows (WCAG 2.5.3). -->
             <template #title="{ item }">
-              <span class="sr-only">{{ steps.indexOf(item) + 1 }} </span>{{ item.title }}
+              <span class="sr-only">{{ `${steps.indexOf(item) + 1}. ` }}</span>{{ item.title }}
             </template>
           </UStepper>
 
