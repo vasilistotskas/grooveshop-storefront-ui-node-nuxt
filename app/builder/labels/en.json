@@ -66,7 +66,15 @@
       }
     },
     "bullet": {
-      "label": "Bullet point"
+      "label": "Bullet point",
+      "settings": {
+        "title": {
+          "help": "With a title and an icon of its own, the point reads as a feature."
+        },
+        "icon": {
+          "help": "Empty: the check mark (none in the Magazine look)."
+        }
+      }
     },
     "business_hours": {
       "label": "Opening hours"
@@ -104,7 +112,15 @@
       "label": "Question"
     },
     "feature_item": {
-      "label": "Feature"
+      "label": "Feature",
+      "settings": {
+        "image": {
+          "help": "Above the card's title."
+        },
+        "to": {
+          "help": "A click anywhere on the card goes there."
+        }
+      }
     },
     "featured_products": {
       "label": "Featured products"
@@ -112,6 +128,9 @@
     "features_grid": {
       "label": "Feature grid",
       "settings": {
+        "layout": {
+          "help": "Uneven columns: each card is as tall as what it holds, in columns read top to bottom; Framed does not apply. Empty: rows of cards of one height."
+        },
         "look": {
           "help": "Magazine: large display headings, generous space and rounded cards; Decoration does not apply. Empty: the look it always had."
         },
@@ -183,6 +202,9 @@
     "media_text": {
       "label": "Image with text",
       "settings": {
+        "imageFit": {
+          "help": "Whole: all of the picture shows, for diagrams and drawings. Default: cropped to the section's shape."
+        },
         "look": {
           "help": "Magazine: a large display heading, the note as the picture's caption, and the bullet points as rows between dashed rules (text before a colon stands beside the rest); Decoration does not apply. Empty: the look it always had."
         }
@@ -493,6 +515,13 @@
       "label": "Decorative image",
       "help": "Turn on when the image adds nothing a screen reader user needs. Leaving the description empty does not do this: choose it here."
     },
+    "imageBelow": {
+      "label": "Picture under the text",
+      "help": "On every screen. Image position then does not apply."
+    },
+    "imageFit": {
+      "label": "Picture size"
+    },
     "imagePosition": {
       "label": "Image position"
     },
@@ -723,7 +752,8 @@
       "card": "Card",
       "feature": "Card with posts",
       "ring": "Picture in a ring",
-      "type": "Large type only"
+      "type": "Large type only",
+      "uneven": "Uneven columns"
     },
     "height": {
       "sm": "Small",
@@ -811,6 +841,9 @@
     "marker": {
       "letter": "First letter",
       "number": "Number"
+    },
+    "imageFit": {
+      "whole": "Whole"
     }
   },
   "routes": {

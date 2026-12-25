@@ -84,7 +84,7 @@ function given(posts: BlogPost[], category: BlogCategoryDetail = CATEGORY) {
 beforeEach(() => {
   state.query = {}
   schema.nodes = []
-  clearNuxtData(['blogCategory4', 'blogCategoryPosts4'])
+  clearNuxtData()
   given([makeBlogPost({ id: 1, category: 4 }), makeBlogPost({ id: 2, category: 4 })])
 })
 

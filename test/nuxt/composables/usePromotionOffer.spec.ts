@@ -105,6 +105,22 @@ describe('usePromotionOffer', () => {
     }))).toHaveLength(5)
   })
 
+  it('says what does not combine is alone on the product, not in the cart', () => {
+    const { conditions } = usePromotionOffer()
+
+    expect(conditions(offer({ stackable: false })))
+      .toEqual(['Δεν συνδυάζεται με άλλες προσφορές στο ίδιο προϊόν'])
+  })
+
+  it.each(['FREE_SHIPPING', 'FREE_GIFT'])(
+    'does not say that %s cannot be combined: it always is',
+    (benefitType) => {
+      const { conditions } = usePromotionOffer()
+
+      expect(conditions(offer({ benefitType, stackable: false }))).toEqual([])
+    },
+  )
+
   it('ignores a minimum quantity of one — every cart meets it', () => {
     const { conditions } = usePromotionOffer()
 

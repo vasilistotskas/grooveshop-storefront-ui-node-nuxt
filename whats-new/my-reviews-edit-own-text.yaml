@@ -1,0 +1,11 @@
+kind: fixed
+area: customers
+audience: staff
+feature: product_reviews
+requires: []
+el:
+  title: "Κάθε κριτική ανοίγει για επεξεργασία με το δικό της κείμενο"
+  body: "Όταν ένας πελάτης άνοιγε δεύτερη κριτική του από «Οι κριτικές μου», η φόρμα έδειχνε τα αστέρια και το κείμενο της πρώτης, και μπορούσε να τα αποθηκεύσει σε λάθος προϊόν. Τώρα κάθε κριτική δείχνει τα δικά της."
+en:
+  title: "Each review opens for editing with its own text"
+  body: "When a customer opened a second review from \"My reviews\", the form showed the stars and text of the first, and could save them on the wrong product. Each review now shows its own."

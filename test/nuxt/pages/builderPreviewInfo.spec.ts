@@ -42,7 +42,7 @@ function serve(page: string, anchor: string, texts: unknown = list([])) {
 }
 
 async function open(page: string) {
-  const wrapper = await mountSuspended(SharePreviewPage, { route: `/_builder/preview/${TOKEN}?page=${page}` })
+  const wrapper = await mountSuspended(SharePreviewPage, { route: `/_builder/preview/${TOKEN}/${page}` })
   await flushPromises()
   return wrapper
 }

@@ -35,7 +35,7 @@ const state = ref<'loading' | 'drawn' | 'failed'>('loading')
 const recordKind = computed(() => builderDocumentRecord(props.documentKey))
 /** The search page has results to show only for a search: it searches for a word of the newest product. */
 const searches = computed(() => builderDocumentAnswersSearch(props.documentKey))
-const { record: newestRecord, status: recordStatus, refresh: refreshRecord } = useBuilderPreviewRecord(() => searches.value ? 'product' : recordKind.value)
+const { record: newestRecord, status: recordStatus, refresh: refreshRecord } = useBuilderPreviewRecord(() => searches.value ? 'product' : recordKind.value, locale)
 /** That product is still being found: the page waits, to be loaded once. */
 const findingWord = computed(() => searches.value && (recordStatus.value === 'pending' || recordStatus.value === 'idle'))
 const followedRecord = ref<string>()

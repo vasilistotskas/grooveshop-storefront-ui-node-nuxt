@@ -8,15 +8,18 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'features_grid',
-  purpose: 'A grid of cells that say what the store offers (an icon in each, or a seal holding the first letter of its title or its number), with an optional heading and text, a link to the full list and an optional closing card with its own button for the shopper who did not find theirs. Use it to list services or benefits on a home or landing page.',
+  purpose: 'A grid of cards that say what the store offers (an icon in each, or a seal holding the first letter of its title or its number, and where wanted a picture, a link and a few elements), in even rows or in columns of uneven height, with an optional eyebrow, heading and text, a link to the full list and an optional closing card with its own button for the shopper who did not find theirs. Use it to list services, benefits or places to go on a home or landing page.',
   version: 3,
   kinds: ['section'],
   schema: z.object({
     /** `primary`: a tint of the store's primary colour. */
     surface: z.enum(['muted', 'primary']).optional(),
+    eyebrow: builderField.text(100).optional(),
     heading: builderField.text(200).optional(),
     body: builderField.text(600).optional(),
     columns: builderField.integer(1, 4).optional(),
+    /** `uneven`: each card as tall as what it holds, packed in columns read top to bottom. Left out, rows of cards of one height. */
+    layout: z.enum(['uneven']).optional(),
     decor: z.enum(['gradient_tiles', 'framed']).optional(),
     /** A seal in place of each icon, with the first letter of the title or the number of the cell. */
     marker: z.enum(FEATURE_MARKERS).optional(),
@@ -36,11 +39,11 @@ export default defineBlock({
       promptButton: { type: 'button@1', settings: { label: '/prompt/ctaText', to: '/prompt/ctaLink' } },
     }),
   },
-  translatable: ['/heading', '/body', '/prompt/title', '/prompt/text'],
+  translatable: ['/eyebrow', '/heading', '/body', '/prompt/title', '/prompt/text'],
   static: { seeAllButton: 'button', promptButton: 'button' },
   // Twelve cards and the two parts, which count among its blocks.
   limits: { maxBlocks: 14 },
-  children: { allowed: ['feature_item'], maxDepth: 1 },
+  children: { allowed: ['feature_item'], maxDepth: 2 },
   childList: { feature_item: 'items' },
   presets: [{ id: BUILDER_DEFAULT_PRESET, blocks: Array.from({ length: 3 }, () => ({ type: 'feature_item' })) }],
   editor: {

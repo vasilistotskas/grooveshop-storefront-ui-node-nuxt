@@ -1,6 +1,6 @@
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { CATEGORY_TEXTS, HERO_HEADING, LISTINGS, SAVED, STORE_TEXT, listingStoreUpstream } from './listingStore'
+import { CATEGORY_TEXTS, HERO_HEADING, LISTINGS, SAVED, SHARE_TOKEN, STORE_TEXT, listingStoreUpstream } from './listingStore'
 import type { Listing } from './listingStore'
 import { DESIGNS, faults } from './store'
 import type { Design } from './store'
@@ -118,18 +118,33 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
     const openAll = page.getByRole('button', { name: /Άνοιγμα όλων/ })
     if (await openAll.count()) await openAll.first().click()
     await page.getByRole('checkbox', { name: /Μάρκα 1/ }).or(page.getByRole('button', { name: /Μάρκα 1/ })).first().click()
-    const chargers = every(7, 29, 2).toReversed()
-    await becomes(page, chargers)
+    const ofBrand = (listing === 'products' ? every(8, 29, 1).filter(id => id % 4 < 2) : every(1, 29, 4)).toReversed()
+    await becomes(page, ofBrand)
     const shared = page.url()
 
     await page.goBack()
     await becomes(page, byPrice)
     await page.goForward()
-    await becomes(page, chargers)
+    await becomes(page, ofBrand)
 
     await page.goto('about:blank')
     await page.goto(shared)
-    expect(await listed(page)).toEqual(chargers)
+    expect(await listed(page)).toEqual(ofBrand)
+    await page.close()
+  })
+
+  it.each(NAMES)('keeps a shared preview of %s on its page through the pages of the list and a reload', async (listing) => {
+    const page = await storefront.browser.newPage()
+    const word = listing === 'search' ? `&query=${encodeURIComponent('φορτιστής')}` : ''
+    await page.goto(storefront.url(design, `/_builder/preview/${SHARE_TOKEN}?page=${listing}${word}`))
+    await live(page)
+    await becomes(page, PAGES[listing][0])
+    await page.locator('#main-content a[href*="page=2"]').first().click()
+    await becomes(page, PAGES[listing][1])
+    await page.reload()
+    await live(page)
+    await becomes(page, PAGES[listing][1])
+    expect(await page.locator('#main-content').first().getByText(STORE_TEXT).count()).toBe(1)
     await page.close()
   })
 
@@ -144,19 +159,28 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
   })
 
   it.each(NAMES.flatMap(listing => ([
-    [listing, 'answers 500', 0, 500],
-    [listing, 'answers after 4 seconds', 4000, 200],
-    [listing, 'is an older server\'s, which knows no such page', 0, 200],
-  ] as const)))('lists the products of %s after a move inside the store when the read of its sections %s', async (listing, _what, wait, status) => {
+    [listing, 'answers 500', false, 500],
+    [listing, 'is still on its way for a while', true, 200],
+    [listing, 'is an older server\'s, which knows no such page', false, 200],
+  ] as const)))('lists the products of %s after a move inside the store when the read of its sections %s', async (listing, _what, held, status) => {
     const page = await storefront.browser.newPage()
+    const answer = Promise.withResolvers<undefined>()
+    if (!held) answer.resolve(undefined)
+    // The page's payload holds its sections already: without it the browser reads them itself.
+    await page.route('**/_payload.json*', route => route.fulfill({ status: 404 }))
     await page.route(`**/api/builder/pages/${listing}*`, async (route) => {
-      await new Promise(resolve => setTimeout(resolve, wait))
+      await answer.promise
       await route.fulfill({ status, json: { page: null } })
     })
     await page.goto(storefront.url(design, '/contact'))
     await live(page)
     // As a link of the store does, without loading the page anew.
+    const asked = page.waitForRequest(`**/api/builder/pages/${listing}*`)
     await page.evaluate(path => void window.useNuxtApp!().$router.push(path), LISTINGS[listing].address)
+    await asked
+    // Until the answer is there the page left stays, never an empty one.
+    expect(!held || await page.locator('#main-content form').count() > 0).toBe(true)
+    answer.resolve(undefined)
     await becomes(page, PAGES[listing][0])
     expect((await page.locator('h1').allInnerTexts()).map(text => text.trim())).toEqual([heading(design, listing)])
     await page.close()

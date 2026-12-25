@@ -7,6 +7,7 @@ import {
   zBlogPostMeiliSearchResult,
   zBrand,
   zProductCategory,
+  zProductCategoryDetail,
   zProductMeiliSearchResponse,
   zProductMeiliSearchResult,
 } from '~~/shared/openapi/zod.gen'
@@ -18,6 +19,7 @@ import {
   makeBlogPostSearchResponse,
   makeBrand,
   makeCategory,
+  makeCategoryDetail,
   makeProductSearchHit,
   makeProductSearchResponse,
 } from '~~/test/fixtures/productFilters'
@@ -33,6 +35,7 @@ import { problems } from '~~/test/unit/fixtures/strictSchema'
 describe('the catalogue fixtures', () => {
   it.each([
     ['makeCategory', zProductCategory, () => makeCategory()],
+    ['makeCategoryDetail', zProductCategoryDetail, () => makeCategoryDetail(makeCategory(), { description: '<p>Πάνω</p>', footerText: '<p>Κάτω</p>' })],
     ['makeBrand', zBrand, () => makeBrand()],
     ['makeAttribute', zAttribute, () => makeAttribute()],
     ['makeAttributeValue', zAttributeValue, () => makeAttributeValue()],

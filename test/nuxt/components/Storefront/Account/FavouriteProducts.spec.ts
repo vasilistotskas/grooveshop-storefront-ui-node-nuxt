@@ -68,7 +68,7 @@ beforeEach(() => {
   countFetches = 0
   state.query = undefined
   state.favourites = [favourite(11, 101), favourite(12, 102)]
-  clearNuxtData(['favourite-products-7', 'favourite-products-count-7', 'favourite-posts-count-7'])
+  clearNuxtData()
   registerEndpoint('/api/user/account/7/favourite-products', (event) => {
     const query = new URL(event.node.req.url!, 'http://x').searchParams
     if (query.get('pageSize') === '1') countFetches++

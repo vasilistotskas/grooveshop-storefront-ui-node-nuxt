@@ -32,7 +32,7 @@ const PAGES = {
 
 describe.each(Object.keys(PAGES) as (keyof typeof PAGES)[])('a share link of %s', (name) => {
   const { list: address, record, anchor, h1, none, failed } = PAGES[name]
-  const link = { route: `/_builder/preview/${TOKEN}?page=${name}` }
+  const link = { route: `/_builder/preview/${TOKEN}/${name}` }
   const serve = (records: unknown) => api.routes({
     [`/api/builder/shared/${TOKEN}`]: { pages: { [`template:${name}`]: { sections: [{ id: 'main', componentType: anchor, props: {}, embeddedVideos: [] }, text] } }, navigation: {} },
     [address]: records,
