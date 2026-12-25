@@ -37,6 +37,9 @@ const mark = useBuilderMark()
 const linkTo = useLinkTo()
 const tenantStore = useTenantStore()
 
+/** How often the moving row repeats its badges: enough that a wide screen never shows its end. */
+const MARQUEE_COPIES = 4
+
 const visible = computed(() =>
   (props.items ?? [])
     .filter(item => item.kind !== 'ai' || tenantStore.agentCommerceEnabled)
@@ -63,37 +66,62 @@ const takesFocus = computed(() => !wide.value && !visible.value.some(item => Boo
       lg:pt-6
     "
   >
-    <UMarquee
+    <!-- Drawn here, not by `UMarquee`: it repeats its slot without saying
+         which copy it draws, and each copy of a linked badge was another tab
+         stop. Only the first is for the keyboard and a screen reader. -->
+    <div
       v-if="marquee"
-      :ui="{ root: '[--gap:2rem]' }"
+      class="
+        relative flex items-center gap-(--gap) overflow-hidden [--duration:20s]
+        [--gap:2rem] backface-hidden
+        before:pointer-events-none before:absolute before:inset-y-0
+        before:inset-s-0 before:z-2 before:w-1/3 before:bg-linear-to-r
+        before:from-default before:to-transparent
+        after:pointer-events-none after:absolute after:inset-y-0 after:inset-e-0
+        after:z-2 after:w-1/3 after:bg-linear-to-l after:from-default
+        after:to-transparent
+      "
     >
-      <component
-        :is="badge.href ? ULink : 'div'"
-        v-for="badge in visible"
-        :key="badge.label"
-        v-bind="mark(badge)"
-        :to="badge.href ? linkTo(badge.href) : undefined"
-        class="flex items-center gap-2.5 text-sm font-semibold text-highlighted"
+      <div
+        v-for="copy in MARQUEE_COPIES"
+        :key="copy"
+        :inert="copy > 1"
+        class="
+          flex w-full min-w-max shrink-0 items-center justify-around gap-(--gap)
+          backface-hidden
+          motion-safe:animate-[marquee_var(--duration)_linear_infinite]
+        "
       >
-        <ImgWithFallback
-          v-if="badge.picture"
-          :src="badge.picture.path"
-          :alt="badge.picture?.alt || badge.label"
-          :width="72"
-          :height="24"
-          fit="contain"
-          loading="lazy"
-          densities="x1 x2"
-          class="h-6 w-auto object-contain"
-        />
-        <UIcon
-          v-else-if="badge.icon"
-          :name="badge.icon"
-          class="size-4"
-        />
-        <span>{{ badge.label }}</span>
-      </component>
-    </UMarquee>
+        <component
+          :is="badge.href ? ULink : 'div'"
+          v-for="badge in visible"
+          :key="badge.label"
+          v-bind="mark(badge)"
+          :to="badge.href ? linkTo(badge.href) : undefined"
+          class="
+            flex items-center gap-2.5 text-sm font-semibold text-highlighted
+          "
+        >
+          <ImgWithFallback
+            v-if="badge.picture"
+            :src="badge.picture.path"
+            :alt="badge.picture?.alt || badge.label"
+            :width="72"
+            :height="24"
+            fit="contain"
+            loading="lazy"
+            densities="x1 x2"
+            class="h-6 w-auto object-contain"
+          />
+          <UIcon
+            v-else-if="badge.icon"
+            :name="badge.icon"
+            class="size-4"
+          />
+          <span>{{ badge.label }}</span>
+        </component>
+      </div>
+    </div>
 
     <!-- On a phone the row runs to the viewport's edges, so it can
          scroll there: it takes the container's gutters back as its own
