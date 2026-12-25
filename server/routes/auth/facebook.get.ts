@@ -5,8 +5,10 @@ const facebookHandler = defineOAuthFacebookEventHandler({
     clientId: process.env.NUXT_OAUTH_FACEBOOK_CLIENT_ID,
     clientSecret: process.env.NUXT_OAUTH_FACEBOOK_CLIENT_SECRET,
     scope: ['email', 'public_profile'],
-    authorizationURL: 'https://www.facebook.com/v20.0/dialog/oauth',
-    tokenURL: 'https://graph.facebook.com/v20.0/oauth/access_token',
+    // Meta's Graph API, for every address of the flow; Django's
+    // META_GRAPH_API_VERSION is the same one, so move the two together:
+    // https://developers.facebook.com/docs/graph-api/changelog/versions/
+    apiVersion: 'v27.0',
   },
   async onSuccess(event, { tokens }) {
     const oauthProcess = readAndClearOAuthProcess(event)

@@ -110,7 +110,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           target: production
           build-args: |
-            NODE_VERSION=26.15.0
+            NODE_VERSION=26.15.1
           sbom: true
           provenance: mode=max
 

@@ -217,7 +217,7 @@ export default defineConfig({
           include: ['test/unit/**/*.spec.ts'],
           environment: 'node',
           setupFiles: ['./test/fixtures/setup/nitro.ts'],
-          server: { deps: { inline: ['@nuxt/nitro-server', /[\\/]nuxt[\\/]dist[\\/](?:runtime[\\/])?server[\\/]/] } },
+          server: { deps: { inline: ['@nuxt/nitro-server', 'nuxt-auth-utils', /[\\/]nuxt[\\/]dist[\\/](?:runtime[\\/])?server[\\/]/] } },
           ...isolation,
         },
       },

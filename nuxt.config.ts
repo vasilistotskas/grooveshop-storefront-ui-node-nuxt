@@ -29,9 +29,9 @@ import type { StaticLayoutPageType } from './shared/utils/staticLayoutRoutes.ts'
  * pulling its own build's 380KB stylesheet into the page, and the older
  * stylesheet's base utilities overrode the new `lg:` ones.
  *
- * nuxt/nuxt#36136. Its merged fix (#36198, unreleased at 4.5.2) drops
+ * nuxt/nuxt#36136, still open. The released half of its fix (#36198) drops
  * only the entry JS from the list; the stylesheet name stays, which the
- * issue measures. A per-build tag makes a reused name impossible, at the
+ * issue measures up to Nuxt 4.7.1. A per-build tag makes a reused name impossible, at the
  * cost of cross-deploy caching for JS (CSS keeps its content hash). The
  * entry is tagged too: its own preload list names the other chunks.
  * Drop this once Nuxt keeps preload lists out of hashed chunks.
@@ -153,10 +153,8 @@ export default defineNuxtConfig({
     preference: 'system',
     fallback: 'light',
     storage: 'cookie',
-    // Named as useCookie reads them. @nuxtjs/color-mode 4.0.1's default is
-    // `{ 'max-age': '31536000' }`, which useCookie ignores, so the choice
-    // was a session cookie (nuxt-modules/color-mode#435, not released).
-    cookieAttrs: { maxAge: 60 * 60 * 24 * 365, path: '/', sameSite: 'lax', secure: true },
+    // Added to the module's own defaults, a year and the whole site.
+    cookieAttrs: { sameSite: 'lax', secure: true },
   },
   ui: {
     // UContentToc on the blog post; the content set only registers with @nuxt/content otherwise.
