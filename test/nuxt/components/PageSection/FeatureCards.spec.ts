@@ -103,6 +103,13 @@ describe.each([['usual', undefined], ['magazine', 'magazine']] as const)('a card
   })
 })
 
+it('dresses a card\'s button in the accent, and in neutral on the tinted cards of the magazine look, where the accent does not read', async () => {
+  const dress = async (look?: 'magazine') => (await mountGrid({ elements: [button] }, { look })).getComponent({ name: 'UButton' }).props()
+  const [usual, magazine] = [await dress(), await dress('magazine')]
+
+  expect([[usual.color, usual.variant], [magazine.color, magazine.variant]]).toEqual([['secondary', 'outline'], ['neutral', 'outline']])
+})
+
 it('numbers the cards of uneven columns as a list, in the magazine look', async () => {
   const wrapper = await mountGrid({}, { look: 'magazine', layout: 'uneven', marker: 'number' })
 

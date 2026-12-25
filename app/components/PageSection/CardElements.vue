@@ -6,7 +6,11 @@
  * press on the rest follows it. On the editor's preview every element stands
  * above it, to be picked.
  */
-defineProps<{ elements?: ElementItem[] }>()
+defineProps<{
+  elements?: ElementItem[]
+  /** The card is a tint of the store's primary colour. */
+  tinted?: boolean
+}>()
 
 const onCanvas = useBuilderSurface() === 'canvas'
 </script>
@@ -14,6 +18,7 @@ const onCanvas = useBuilderSurface() === 'canvas'
 <template>
   <PageSectionElementGroup
     :group="{ elements }"
+    :looks="tinted ? TINTED_CARD_LOOKS : undefined"
     :class="onCanvas ? '*:relative' : `
       [&_a]:relative
       [&_button]:relative

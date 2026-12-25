@@ -113,6 +113,7 @@ const COLUMN_CLASSES: Record<number, string> = {
           </p>
           <PageSectionCardElements
             :elements="item.elements"
+            tinted
             class="mt-auto pt-1"
           />
         </li>

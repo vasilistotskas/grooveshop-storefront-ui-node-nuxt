@@ -46,3 +46,14 @@ export const ELEMENT_GROUP_LOOKS: ElementLooks = {
   button: { color: 'secondary', variant: 'outline', size: 'lg' },
   image: undefined,
 }
+
+/**
+ * The same on a card in a tint of the store's primary colour (`features_grid`
+ * in its magazine look): neutral, on a ground of their own. The accent as text,
+ * or washed over the tint, falls under 4.5:1 there.
+ */
+export const TINTED_CARD_LOOKS: ElementLooks = {
+  ...ELEMENT_GROUP_LOOKS,
+  alert: { color: 'neutral', variant: 'outline' },
+  button: { color: 'neutral', variant: 'outline', size: 'lg' },
+}
