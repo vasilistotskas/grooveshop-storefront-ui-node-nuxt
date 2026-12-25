@@ -224,7 +224,7 @@ el:
   remove_named: Αφαίρεση του «{name}»
   remove: Αφαίρεση
   confirm_remove: Να αφαιρεθεί;
-  confirm_remove_named: Επιβεβαίωση αφαίρεσης του «{name}»
+  confirm_remove_named: 'Αφαίρεση του «{name}»: επιβεβαίωση'
   save: Αποθήκευση
   cancel: Άκυρο
   renamed: Το όνομα άλλαξε
@@ -250,7 +250,7 @@ en:
   remove_named: Remove “{name}”
   remove: Remove
   confirm_remove: Remove it?
-  confirm_remove_named: Confirm removing “{name}”
+  confirm_remove_named: 'Remove “{name}”: confirm'
   save: Save
   cancel: Cancel
   renamed: Name changed

@@ -28,7 +28,7 @@ const [{ page, sections }] = await Promise.all([useBuilderPage('products'), useP
         "
       >
         <a
-          href="#main-content"
+          href="#product-results"
           class="
             fixed top-4 left-4 z-50 rounded-lg bg-primary px-4 py-2
             font-semibold text-(--ui-on-primary) transition-all

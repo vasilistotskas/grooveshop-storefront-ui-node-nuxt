@@ -28,7 +28,7 @@ const trailIds = computed(() => trail.value.map(node => node.id))
     <ULink
       :to="localePath('products')"
       :aria-current="onIndex ? 'page' : undefined"
-      class="text-sm font-semibold"
+      class="-my-0.5 py-0.5 text-sm font-semibold"
       :class="onIndex ? 'text-accent' : `
         text-highlighted
         hover:text-accent

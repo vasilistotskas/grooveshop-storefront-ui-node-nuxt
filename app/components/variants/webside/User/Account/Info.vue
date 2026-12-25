@@ -109,6 +109,7 @@ const changeUserName = async () => {
           />
           <UInput
             v-model="username"
+            :aria-label="t('username.label')"
             :class="!userNameEditing ? `
               text-primary-950
               dark:text-primary-50
@@ -255,6 +256,7 @@ const changeUserName = async () => {
 el:
   orders: Παραγγελίες
   username:
+    label: Όνομα χρήστη
     empty: Το όνομα χρήστη δεν μπορεί να είναι κενό
   favourite:
     products: Αγαπημένα προϊόντα
@@ -262,6 +264,7 @@ el:
 en:
   orders: Orders
   username:
+    label: Username
     empty: Your username cannot be empty
   favourite:
     products: Favourite products

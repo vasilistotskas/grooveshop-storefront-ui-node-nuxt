@@ -225,10 +225,10 @@ el:
   resend: Νέα αποστολή
   resend_to: Νέα αποστολή επαλήθευσης στο {email}
   enter_code: Εισαγωγή κωδικού
-  enter_code_for: Εισαγωγή του κωδικού για το {email}
+  enter_code_for: 'Εισαγωγή κωδικού: {email}'
   resend_refused: Δεν μπορούμε να στείλουμε άλλον κωδικό τώρα. Γράψε αυτόν που σου στείλαμε.
   make_primary: Ορισμός ως κύριο
-  make_primary_named: Ορισμός του {email} ως κύριου
+  make_primary_named: 'Ορισμός ως κύριο: {email}'
   remove_named: Αφαίρεση του {email}
   added: Στείλαμε email επαλήθευσης στη νέα διεύθυνση
   resent: Στείλαμε ξανά το email επαλήθευσης
@@ -251,10 +251,10 @@ en:
   resend: Resend
   resend_to: Resend the verification to {email}
   enter_code: Enter code
-  enter_code_for: Enter the code for {email}
+  enter_code_for: 'Enter code: {email}'
   resend_refused: We can't send another code right now. Enter the one we already sent.
   make_primary: Make primary
-  make_primary_named: Make {email} the primary
+  make_primary_named: 'Make primary: {email}'
   remove_named: Remove {email}
   added: We sent a verification email to the new address
   resent: We sent the verification email again

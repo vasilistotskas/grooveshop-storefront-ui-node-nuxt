@@ -189,6 +189,7 @@ const formattedTotal = computed(() => {
           <QuantitySelector
             :max="cartItem.product.stock"
             :cart-item-id="cartItem.id"
+            :label="t('quantity_named', { name: alt })"
           />
         </div>
 
@@ -215,6 +216,7 @@ const formattedTotal = computed(() => {
 
 <i18n lang="yaml">
 el:
+  quantity_named: 'Ποσότητα: {name}'
   remove_from_cart: Αφαίρεση από το καλάθι {name}
   price: Τιμή
   total: Σύνολο
@@ -226,6 +228,7 @@ el:
     undo_failed: Η αναίρεση απέτυχε
     delete_failed: Αποτυχία αφαίρεσης από το καλάθι
 en:
+  quantity_named: 'Quantity: {name}'
   remove_from_cart: Remove {name} from the cart
   price: Price
   total: Total

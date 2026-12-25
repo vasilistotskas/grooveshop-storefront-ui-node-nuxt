@@ -58,7 +58,7 @@ describe('Quantity/Selector', () => {
   })
 
   async function mountStepper() {
-    const wrapper = await mountSuspended(QuantitySelector, { route: false, props: { max: 5, cartItemId: 1 } })
+    const wrapper = await mountSuspended(QuantitySelector, { route: false, props: { max: 5, cartItemId: 1, label: 'Ποσότητα: Φορτιστής' } })
     const input = wrapper.findComponent({ name: 'UInputNumber' })
     const spinbutton = () => wrapper.find('[role="spinbutton"]')
     // reka steps on a pointer press, not a click.
@@ -69,6 +69,12 @@ describe('Quantity/Selector', () => {
     const button = (label: 'Αύξηση' | 'Μείωση') => wrapper.find(`button[aria-label="${label}"]`)
     return { wrapper, input, spinbutton, button, tap }
   }
+
+  it('is named after the line whose quantity it is', async () => {
+    const { spinbutton } = await mountStepper()
+
+    expect(spinbutton().attributes('aria-label')).toBe('Ποσότητα: Φορτιστής')
+  })
 
   it('shows the line quantity and caps the stepper at the stock it was given', async () => {
     const { spinbutton } = await mountStepper()

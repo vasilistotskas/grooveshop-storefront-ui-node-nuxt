@@ -21,18 +21,4 @@ export interface KnownFinding {
   issue: number
 }
 
-const DESKTOP = ['desktop light', 'desktop dark']
-const PHONE = ['phone light', 'phone dark']
-const LISTS = ['the product list', 'the product list under a hero', 'a category']
-
-export const KNOWN_FINDINGS: readonly KnownFinding[] = [
-  // The filters: the tree of the categories, the switches and the handles of the price.
-  ...LISTS.flatMap(section => ['a.outline-primary/25', 'button.group/switch', 'span "Ελάχιστο"', 'span "Μέγιστο"'].flatMap(element => [
-    { designs: ['default'], section, rule: 'target-size', element, times: 1, states: DESKTOP, issue: 853 } as const,
-    { designs: ['ekfyseosfyteias'], section, rule: 'target-size', element, times: 1, states: [...DESKTOP, 'high contrast light', 'high contrast dark'], issue: 853 } as const,
-  ])),
-  // The button that opens them on a phone, named with other words than it shows.
-  ...LISTS.map(section => ({ designs: ['default', 'ekfyseosfyteias'] as const, section, rule: 'label-content-name-mismatch', element: 'button "Άνοιγμα φίλτρων"', times: 1, states: PHONE, issue: 853 })),
-  // webside: the button that clears the search field.
-  { designs: ['webside'], section: 'the search', rule: 'button-name', element: 'button.rounded-md', times: 1, states: [...DESKTOP, ...PHONE], issue: 853 },
-]
+export const KNOWN_FINDINGS: readonly KnownFinding[] = []

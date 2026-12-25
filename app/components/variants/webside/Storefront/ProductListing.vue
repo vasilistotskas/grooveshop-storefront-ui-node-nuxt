@@ -50,7 +50,7 @@ const sidebarRef = ref<{ toggleDrawer: () => void } | null>(null)
     >
       <WebsideProductsSidebar id="filters" ref="sidebarRef" />
       <WebsideProductsList
-        :id="categoryId === undefined ? 'main-content' : undefined"
+        id="product-results"
         :category-id="categoryId"
         @toggle-filters="() => sidebarRef?.toggleDrawer()"
       />
