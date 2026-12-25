@@ -12,8 +12,8 @@ const image = { image: { status: 'ok' as const, value: asset } }
 const mountText = (props: Record<string, unknown> = {}) =>
   mountSuspended(MediaText, { route: false, props: { heading: 'Η καμπύλη της λήθης', image, ...props } })
 
-/** The icons drawn in an element, by name. */
-const icons = (element: Pick<VueWrapper, 'findAllComponents'>): string[] => element.findAllComponents({ name: 'UIcon' }).map((icon: VueWrapper) => icon.props('name'))
+/** The icons drawn in the section, by name. */
+const icons = (wrapper: VueWrapper) => wrapper.findAllComponents({ name: 'UIcon' }).map(icon => icon.props('name'))
 
 beforeEach(() => {
   setTenant()
@@ -71,12 +71,12 @@ describe.each([['usual', undefined], ['magazine', 'magazine']] as const)('media_
     const point = wrapper.get('li')
     expect(point.get('strong').text()).toBe('Ευελιξία')
     expect(point.text().replace(/\s+/g, ' ')).toMatch(/^Ευελιξία ?Όποτε θέλεις: και στο κινητό\.$/)
-    expect(icons(point)).toEqual(['i-lucide-truck'])
+    expect(icons(wrapper)).toEqual(['i-lucide-truck'])
   })
 })
 
 it('marks a point without an icon of its own with a check, in the usual look alone', async () => {
-  const drawn = async (look?: 'magazine') => icons((await mountText({ look, bullets: [{ text: 'Ένα σημείο' }] })).get('li'))
+  const drawn = async (look?: 'magazine') => icons(await mountText({ look, bullets: [{ text: 'Ένα σημείο' }] }))
 
   expect([await drawn(), await drawn('magazine')]).toEqual([['i-heroicons-check-circle'], []])
 })
