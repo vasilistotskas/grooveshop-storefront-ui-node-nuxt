@@ -22,6 +22,10 @@ const props = defineProps<{
 
 const { t } = useStoreI18n('components/Product/Images')
 
+// The badge says what the price beside the gallery says: no reduction is
+// announced beside a wholesale price.
+const { announcement } = useShopperPrice(() => props.product.id, () => props.product)
+
 const { data: images } = await useProductImages(props.product.id)
 
 /** The main photograph first, the rest in the order the store set. */
@@ -51,7 +55,7 @@ function openZoom() {
   if (slides.value.length) zoomOpen.value = true
 }
 
-const discount = computed(() => productAnnouncement(props.product)?.percent ?? 0)
+const discount = computed(() => announcement.value?.percent ?? 0)
 const soldOut = computed(() => (props.product.stock ?? 0) <= 0)
 </script>
 

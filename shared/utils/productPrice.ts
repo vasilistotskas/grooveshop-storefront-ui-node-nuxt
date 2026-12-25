@@ -1,5 +1,3 @@
-/** The fields every product-shaped payload (list, detail, search hit) carries. */
-type CurrentPriceFields = { finalPrice: number, effectivePrice?: number | null }
 type ReductionFields = { priorPrice?: number | null, announcedDiscountPercent?: number | null }
 
 /** A price reduction a shopper may be told about (EU Omnibus rule). */
@@ -36,35 +34,56 @@ export function productAnnouncement(product: ReductionFields): PriceAnnouncement
     : undefined
 }
 
-/**
- * The number a listing strikes through next to `displayPrice`, or
- * `undefined` when there is nothing to strike.
- *
- * A wholesale (B2B) price below the current retail price strikes the retail
- * price: a comparison between two prices on offer today, outside the
- * consumer rule. Otherwise only an announced reduction strikes its prior
- * price.
- */
-export function productWasPrice(
-  product: CurrentPriceFields & ReductionFields,
-  displayPrice: number,
-): number | undefined {
-  const current = productCurrentPrice(product)
-  if (displayPrice < current) return current
-  return productAnnouncement(product)?.priorPrice
+/** What a shopper is shown a product costs, and what stands beside it. */
+export interface ShopperPricing<F extends number | null | undefined = number> {
+  price: number | F
+  /**
+   * The number to strike through, if any: the prior price of an announced
+   * reduction, or the retail price above a wholesale (B2B) one, which
+   * compares two prices on offer today, outside the consumer rule.
+   */
+  wasPrice: number | undefined
+  /** The reduction a consumer may be told about: none under a wholesale price. */
+  announcement: PriceAnnouncement | undefined
 }
 
 /**
- * What a shopper pays for a product: the wholesale (B2B) price when they
- * have one below the retail price, else the retail price. Retail is the
- * product's `productCurrentPrice`; the wholesale row comes from
- * `useB2BPricing`.
+ * What a shopper pays for a product: their wholesale (B2B) price, when they
+ * have one, else the retail price (`productCurrentPrice`).
+ *
+ * Django caps the wholesale price at `finalPrice`, so only a promotion makes
+ * retail the lower of the two. Unless the store lets promotions combine with
+ * wholesale prices (`promotionsCombine`), a wholesale cart gets no promotion:
+ * the wholesale price is then the one charged, and the one shown.
  */
 export function shopperFinalPrice<R extends number | null | undefined>(
   retail: R,
   wholesale: Pick<B2bPrice, 'finalPrice'> | undefined,
+  promotionsCombine: boolean,
 ): R | number {
-  return wholesale && Number(wholesale.finalPrice) < (retail ?? 0)
-    ? Number(wholesale.finalPrice)
-    : retail
+  if (!wholesale || retail == null) return retail
+  const price = Number(wholesale.finalPrice)
+  return promotionsCombine ? Math.min(price, retail) : price
+}
+
+/** {@link shopperFinalPrice} of a product, with what to say beside it. */
+export function shopperPricing<F extends number | null | undefined>(
+  product: { finalPrice: F, effectivePrice?: number | null } & ReductionFields,
+  wholesale: Pick<B2bPrice, 'finalPrice'> | undefined,
+  promotionsCombine: boolean,
+): ShopperPricing<F> {
+  const retail = productCurrentPrice(product)
+  const price = shopperFinalPrice(retail, wholesale, promotionsCombine)
+  // Which price applies, not which number: a wholesale price that equals the
+  // retail one is still wholesale. Where promotions combine, it is the lower.
+  const paysWholesale = wholesale !== undefined && (!promotionsCombine || price !== retail)
+  if (!paysWholesale) {
+    const announcement = productAnnouncement(product)
+    return { price, wasPrice: announcement?.priorPrice, announcement }
+  }
+  return {
+    price,
+    wasPrice: retail != null && price != null && price < retail ? retail : undefined,
+    announcement: undefined,
+  }
 }

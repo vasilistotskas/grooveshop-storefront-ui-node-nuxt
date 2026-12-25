@@ -23,6 +23,11 @@
  *  - Only 404/403 (feature dark / caller not in the program) halt for
  *    the session. A 401 is a transient session race — the ids stay
  *    wanted and re-fetch on the next auth transition.
+ *
+ * Whether promotions combine with a wholesale price is the store's setting,
+ * which the shopper's cart states (`b2bPricing.allowPromotions`). Until they
+ * have a cart nothing says so, and the wholesale price is shown: it is never
+ * below what the cart charges.
  */
 
 const FLUSH_DELAY_MS = 50
@@ -58,6 +63,7 @@ export function resetB2BPricing(): void {
 export function useB2BPricing() {
   const { loggedIn } = useUserSession()
   const wholesaleEnabled = useStoreFeature('wholesale')
+  const { cart } = storeToRefs(useCartStore())
 
   const prices = pricesState()
   const wanted = wantedState()
@@ -148,9 +154,25 @@ export function useB2BPricing() {
     return prices.value[productId]
   }
 
+  const promotionsCombine = () => cart.value?.b2bPricing?.allowPromotions === true
+
+  /** What this shopper pays when retail costs *retail*: a price of its own. */
+  function finalPriceOf<R extends number | null | undefined>(productId: number, retail: R): R | number {
+    return shopperFinalPrice(retail, priceFor(productId), promotionsCombine())
+  }
+
+  /** What this shopper pays for *product*, and what to say beside it. */
+  function pricingOf<F extends number | null | undefined>(
+    productId: number | undefined,
+    product: Parameters<typeof shopperPricing<F>>[0],
+  ): ShopperPricing<F> {
+    return shopperPricing(product, priceFor(productId), promotionsCombine())
+  }
+
   return {
     active,
     register,
-    priceFor,
+    finalPriceOf,
+    pricingOf,
   }
 }

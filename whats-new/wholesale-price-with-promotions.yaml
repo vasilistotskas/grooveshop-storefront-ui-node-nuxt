@@ -1,0 +1,10 @@
+kind: fixed
+area: customers
+audience: staff
+feature: wholesale
+el:
+  title: Ο πελάτης χονδρικής βλέπει πάντα τη δική του τιμή
+  body: 'Αν οι προσφορές δεν συνδυάζονται με τιμές χονδρικής, ο πελάτης χονδρικής βλέπει παντού την τιμή που θα χρεωθεί: στο προϊόν, στην αναζήτηση και στις παραλλαγές. Πριν, μια προσφορά μπορούσε να δείχνει χαμηλότερη τιμή από αυτή του καλαθιού.'
+en:
+  title: A wholesale customer always sees their own price
+  body: 'If promotions do not combine with wholesale prices, a wholesale customer sees the price they will be charged everywhere: on the product, in search and on its variants. Before, a promotion could show a lower price than the cart charged.'

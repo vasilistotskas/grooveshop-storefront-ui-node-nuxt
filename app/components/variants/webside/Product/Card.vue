@@ -84,27 +84,7 @@ const alt = computed(() => productName.value)
 const soldOut = computed(() => product.value.stock === 0)
 const isLowStock = computed(() => lowStockLeft(product.value) !== null)
 
-// Wholesale price hydration — client-only, retail renders first then
-// swaps (the cached/anonymous catalogue HTML must never carry a
-// per-customer price; see useB2BPricing).
-const { register: registerB2BPrice, priceFor: b2bPriceFor } = useB2BPricing()
-onMounted(() => {
-  registerB2BPrice(productId.value)
-})
-const b2bPrice = computed(() => b2bPriceFor(productId.value))
-const isWholesalePrice = computed(() =>
-  !!b2bPrice.value
-  && Number(b2bPrice.value.finalPrice) < productCurrentPrice(product.value),
-)
-const displayFinalPrice = computed(() =>
-  isWholesalePrice.value && b2bPrice.value
-    ? Number(b2bPrice.value.finalPrice)
-    : productCurrentPrice(product.value),
-)
-// The struck-through price (see productWasPrice) and the reduction a
-// consumer may be told about: none under a wholesale price.
-const wasPrice = computed(() => productWasPrice(product.value, displayFinalPrice.value))
-const announcement = computed(() => isWholesalePrice.value ? undefined : productAnnouncement(product.value))
+const { displayFinalPrice, wasPrice, announcement } = useShopperPrice(productId, product)
 
 const favouriteId = computed(
   () => getFavouriteIdByProductId(productId.value),
@@ -293,7 +273,7 @@ const onFavouriteDelete = () => emit('favourite-delete')
             "
           />
           <span
-            v-else-if="isWholesalePrice && wasPrice"
+            v-else-if="wasPrice"
             class="
               text-xs text-neutral-700 line-through
               dark:text-neutral-300

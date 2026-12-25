@@ -52,11 +52,12 @@ describe('productQuery', () => {
     expect(productQuery({ mode: 'filter', ordering, limit: 6 })).toEqual({ pageSize: 6, ordering: orderBy })
   })
 
-  it('lists only the products that announce a reduction for `discounted`', () => {
+  it('lists for `discounted` the products that announce a reduction and are on offer themselves', () => {
     expect(productQuery({ mode: 'filter', ordering: 'discounted', limit: 4 })).toEqual({
       pageSize: 4,
       ordering: '-announcedDiscountPercent',
       minAnnouncedDiscountPercent: 1,
+      onOffer: true,
     })
   })
 

@@ -6,6 +6,7 @@ import type { ProductOverrides } from '~~/test/fixtures/product'
 import { makeProduct } from '~~/test/fixtures/product'
 import { makeProductSearchHit } from '~~/test/fixtures/productFilters'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
 
 /**
  * The default tree's card only: the webside card is a different
@@ -24,7 +25,7 @@ vi.mock('~/components/Product/NotifyMe.vue', () => ({
 const { b2bPrice } = vi.hoisted(() => ({
   b2bPrice: vi.fn((_id: number): { finalPrice: string } | undefined => undefined),
 }))
-mockNuxtImport('useB2BPricing', () => () => ({ register: vi.fn(), priceFor: b2bPrice }))
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(b2bPrice))
 
 /**
  * A reduction a shopper may be told about: 100 € net at 24 % VAT is 124 €
@@ -202,13 +203,14 @@ describe('Product/Card', () => {
     expect(wrapper.text()).not.toContain('Χαμηλότερη τιμή 30 ημερών πριν την έκπτωση')
   })
 
-  it('ignores a wholesale price that is not lower than retail', async () => {
-    b2bPrice.mockImplementation(() => ({ finalPrice: '70' }))
+  it('shows the wholesale price, and no reduction, where a promotion takes retail below it', async () => {
+    b2bPrice.mockImplementation(() => ({ finalPrice: '58' }))
 
-    const wrapper = await mountCard(makeProduct({ price: 50 }))
+    const wrapper = await mountCard(makeProduct({ price: 50, effectivePrice: 55.8, priorPrice: 62, announcedDiscountPercent: 10 }))
 
-    expect(pricesOf(wrapper)).toEqual([money(62)])
+    expect(pricesOf(wrapper)).toEqual([money(58)])
     expect(wrapper.find('s').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('10%')
   })
 
   it('links the whole card to the product page, named after the product', async () => {

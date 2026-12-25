@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { Component } from 'vue'
 import ProductCard from '~/components/Product/Card.vue'
@@ -9,8 +9,9 @@ import { makeProduct } from '~~/test/fixtures/product'
 import { makeProductSearchHit } from '~~/test/fixtures/productFilters'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
 
-mockNuxtImport('useB2BPricing', () => () => ({ register: vi.fn(), priceFor: () => undefined }))
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(() => undefined))
 
 /**
  * One stock rule on every card of every design (`lowStockLeft`, the rule

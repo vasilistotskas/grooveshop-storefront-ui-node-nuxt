@@ -281,7 +281,7 @@ describe('GET /api/builder/pages/[pageKey]', () => {
       const read = backend.requests.find(({ path }) => path.endsWith('/product'))!
       expect(read.headers.get('x-forwarded-host')).toBe('shop.test')
       expect(read.headers.get('x-language')).toBe('en')
-      expect(read.query).toMatchObject({ pageSize: '6', ordering: '-announcedDiscountPercent', minAnnouncedDiscountPercent: '1', category: '2_4', languageCode: 'en' })
+      expect(read.query).toMatchObject({ pageSize: '6', ordering: '-announcedDiscountPercent', minAnnouncedDiscountPercent: '1', onOffer: 'true', category: '2_4', languageCode: 'en' })
     })
 
     // A block with no store feature of its own (a hero) can still name a
