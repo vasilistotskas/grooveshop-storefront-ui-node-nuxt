@@ -139,7 +139,7 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the way to the page setti
   })
 
   /** The outline and the settings pane on a page saved without sections, for a staff member of a role. */
-  async function edit(key: string, role: 'admin' | 'viewer' = 'admin') {
+  async function edit(key: string, role: 'admin' | 'staff' = 'admin') {
     setTenant({ schemaName })
     api.routes({
       '/api/builder/documents': [makeBuilderDocumentRow({ key })],
@@ -172,7 +172,7 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the way to the page setti
     texts ? outline.t(standard ? 'pageSettings.textsAndStandard' : 'pageSettings.texts') : standard ? outline.t('pageSettings.standard') : undefined
 
   it.each(staticLayoutPageTypesFor(schemaName))('is there on %s exactly when they hold something, and says what', async (page) => {
-    for (const role of ['admin', 'viewer'] as const) {
+    for (const role of ['admin', 'staff'] as const) {
       resetBuilderEditorStores()
       const { button, pane } = await edit(`template:${page}`, role)
       const name = button()?.text()
