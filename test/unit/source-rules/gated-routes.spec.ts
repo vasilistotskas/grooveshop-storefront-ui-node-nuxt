@@ -23,8 +23,8 @@ const GATED_DJANGO_PATHS = [
   /^cart(\/|$)/,
   /^contact\/attachment$/,
   /^feedback$/,
-  // A purchase's status and an e-mailed confirmation link are not gated.
-  /^giftcard\/(?!purchase-status$)/,
+  // A purchase's status, withdrawing from it and an e-mailed confirmation link are not gated.
+  /^giftcard\/(?!purchase-status$|withdrawal(?:\/|$))/,
   /^loyalty\//,
   /^meta-capi\//,
   /^order$/,

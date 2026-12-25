@@ -1,5 +1,5 @@
 {
-  "hash": "eea4d06474d4b01d",
+  "hash": "73c64dea9dc725d2",
   "blocks": [
     {
       "type": "about_content",
@@ -6127,7 +6127,7 @@
     {
       "type": "withdrawal_form",
       "version": 1,
-      "purpose": "The working part of the withdrawal page: the page heading and the form a shopper withdraws from an order with, which the law asks every store to offer. The page always draws it once; other sections go above or below it.",
+      "purpose": "The working part of the withdrawal page: the page heading and the form a shopper withdraws from an order or a gift card purchase with, which the law asks every store to offer. The page always draws it once; other sections go above or below it.",
       "accepts": [
         1
       ],

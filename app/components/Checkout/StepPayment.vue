@@ -314,7 +314,10 @@ function onFormSubmit() {
 
       <LegalGuaranteeReminder />
 
-      <CheckoutTermsNotice :changed="legalTextsChanged" />
+      <CheckoutTermsNotice
+        purchase="order"
+        :changed="legalTextsChanged"
+      />
     </section>
   </div>
 </template>

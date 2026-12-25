@@ -388,6 +388,7 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
       contactAttachmentsTypes: [],
       values: makePublicValues(),
       withdrawalPeriodDays: 14,
+      withdrawalTakesGiftCards: false,
     })
     return
   }

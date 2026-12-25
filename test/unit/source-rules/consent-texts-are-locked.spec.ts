@@ -139,21 +139,28 @@ function drawnTexts(node: ElementNode): DrawnText[] {
   return out
 }
 
+/** Why the text an expression draws is not locked: a locked `t('key')`, or a choice (`a ? b : c`) of two. */
+function problemWithExpression(node: AstNode, source: string, namespace: string): string | undefined {
+  if (node.type === 'ConditionalExpression') {
+    return problemWithExpression(node.consequent, source, namespace) ?? problemWithExpression(node.alternate, source, namespace)
+  }
+  if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && (node.callee.name === 't' || node.callee.name === '$t')) {
+    const key: AstNode | undefined = node.arguments[0]
+    if (key?.type === 'StringLiteral') {
+      const owner = node.callee.name === '$t' ? 'global' : namespace
+      return isLockedText(owner, key.value) ? undefined : `${owner} "${key.value}" is not locked`
+    }
+  }
+  return `"${source}" is no locked key`
+}
+
 /** Why a drawn text is not locked, or `undefined` when it is. */
 function problemWith(text: DrawnText, namespace: string): string | undefined {
   if ('unreadable' in text) return `${text.unreadable}, whose text cannot be read`
   if ('literal' in text) return `the literal "${text.literal}"`
   const source = text.expression.trim()
   if (TYPED_SENTENCE.test(source) || OTHER_LOCKED_SOURCES.has(source)) return
-  const call = parseExpression(source)
-  if (call.type === 'CallExpression' && call.callee.type === 'Identifier' && (call.callee.name === 't' || call.callee.name === '$t')) {
-    const key: AstNode | undefined = call.arguments[0]
-    if (key?.type === 'StringLiteral') {
-      const owner = call.callee.name === '$t' ? 'global' : namespace
-      return isLockedText(owner, key.value) ? undefined : `${owner} "${key.value}" is not locked`
-    }
-  }
-  return `"${source}" is no locked key`
+  return problemWithExpression(parseExpression(source), source, namespace)
 }
 
 interface Region { file: string, node: ElementNode }
