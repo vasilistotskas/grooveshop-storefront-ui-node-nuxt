@@ -469,7 +469,7 @@
       "max_discount": "Maximum discount {amount}",
       "first_order": "On your first order only",
       "no_sale_items": "Does not apply to products already on sale",
-      "not_stackable": "Cannot be combined with other offers"
+      "not_stackable": "Cannot be combined with other offers on the same product"
     },
     "relation": {
       "PRODUCT": "For this product",

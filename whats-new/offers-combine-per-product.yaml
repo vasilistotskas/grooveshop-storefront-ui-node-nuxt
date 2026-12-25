@@ -1,0 +1,10 @@
+kind: changed
+area: marketing
+audience: staff
+feature: promotions
+el:
+  title: Πιο σαφές πότε μια προσφορά δεν συνδυάζεται
+  body: 'Μια προσφορά που δεν συνδυάζεται λέει πια «Δεν συνδυάζεται με άλλες προσφορές στο ίδιο προϊόν», γιατί τα άλλα προϊόντα του καλαθιού μπορούν να πάρουν άλλη προσφορά. Η δωρεάν αποστολή και τα δώρα δεν το γράφουν, αφού δίνονται μαζί με κάθε προσφορά.'
+en:
+  title: Clearer when an offer cannot be combined
+  body: 'An offer that does not combine now says "Cannot be combined with other offers on the same product", because the other products in the cart can get another offer. Free shipping and gifts do not say it, since they are given beside any offer.'
