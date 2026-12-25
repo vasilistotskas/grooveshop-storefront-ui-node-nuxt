@@ -24,6 +24,11 @@ const BLOG_POST_ROUTE = '/blog/post'
 
 export const blogPostPath = (id: number, slug: string): string => `${BLOG_POST_ROUTE}/${id}/${slug}`
 
+/** The route the blog's categories are served under, before their id and slug. */
+const BLOG_CATEGORY_ROUTE = '/blog/category'
+
+export const blogCategoryPath = (id: number, slug: string): string => `${BLOG_CATEGORY_ROUTE}/${id}/${slug}`
+
 /** The route the blog's authors are served under, before their id. */
 const BLOG_AUTHOR_ROUTE = '/blog/author'
 
@@ -34,6 +39,7 @@ export const RECORD_ROUTES: Readonly<Record<LayoutRecordKind, string>> = {
   product: PRODUCT_ROUTE,
   category: CATEGORY_ROUTE,
   blogPost: BLOG_POST_ROUTE,
+  blogCategory: BLOG_CATEGORY_ROUTE,
   blogAuthor: BLOG_AUTHOR_ROUTE,
 }
 
@@ -42,8 +48,6 @@ export function isRecordPath(kind: LayoutRecordKind, route: string): boolean {
   const under = `${RECORD_ROUTES[kind]}/`
   return route.startsWith(under) && /^\d+(\/[^/]+)?$/.test(route.slice(under.length))
 }
-
-export const blogCategoryPath = (id: number, slug: string): string => `/blog/category/${id}/${slug}`
 
 /**
  * A page of the store by its page type. A page type a static route renders is

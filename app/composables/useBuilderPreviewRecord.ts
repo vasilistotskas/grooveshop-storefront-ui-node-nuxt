@@ -15,6 +15,7 @@ const PREVIEW_RECORDS: Readonly<Record<LayoutRecordKind, {
   // One with products: an empty category's page shows nothing of what the template holds.
   category: { list: '/api/products/categories', query: { ordering: '-createdAt', hasProducts: true }, path: ({ id, slug = '' }) => categoryPath(id, slug) },
   blogPost: { list: '/api/blog/posts', query: { ordering: '-publishedAt' }, path: ({ id, slug = '' }) => blogPostPath(id, slug) },
+  blogCategory: { list: '/api/blog/categories', query: { ordering: '-createdAt', hasPosts: true }, path: ({ id, slug = '' }) => blogCategoryPath(id, slug) },
   blogAuthor: { list: '/api/blog/authors', query: { ordering: '-createdAt', hasPosts: true }, path: ({ id }) => blogAuthorPath(id) },
 }
 

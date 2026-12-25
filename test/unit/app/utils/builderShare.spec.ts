@@ -8,6 +8,7 @@ describe('builderShareBody', () => {
     ['products', 'products'],
     ['search', 'search'],
     ['blog', 'blog'],
+    ['blog-categories', 'blog-categories'],
     ['blog-post', 'blog-post'],
     ['blog-post-middle', 'blog-post'],
   ])('draws the page type %s with the body of its route (%s)', (page, key) => {
@@ -22,9 +23,11 @@ describe('builderShareBody', () => {
     expect(builderShareBody(page)).toEqual({ key: 'template-page', props: { pageType: page } })
   })
 
-  it('draws the page of a product and of a category with the page every one has, which asks for its record', () => {
+  it('draws the page of a product, of a category and of an author with the page every one has, which asks for its record', () => {
     expect(builderShareBody('product')).toEqual({ key: 'product', props: {} })
     expect(builderShareBody('products-category')).toEqual({ key: 'products-category', props: {} })
+    expect(builderShareBody('blog-category')).toEqual({ key: 'blog-category', props: {} })
+    expect(builderShareBody('blog-author')).toEqual({ key: 'blog-author', props: {} })
   })
 
   it('draws a page the store made with the custom page body, which asks for its slug', () => {

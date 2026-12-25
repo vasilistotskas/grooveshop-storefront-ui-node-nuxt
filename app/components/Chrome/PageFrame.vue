@@ -11,7 +11,11 @@ defineSlots<{
 <template>
   <PageSectionsShell :sections="sections">
     <template #title>
-      <slot name="trail">
+      <slot
+        v-if="$slots.trail"
+        name="trail"
+      />
+      <template v-else>
         <!-- A page that opens with its own hero has no room above it for a
              breadcrumb: the hero is the top of the page and owns its h1. Under
              anything else it is no reason to leave the breadcrumb out. The crumb
@@ -23,7 +27,7 @@ defineSlots<{
         >
           <PageBreadcrumb />
         </UContainer>
-      </slot>
+      </template>
     </template>
   </PageSectionsShell>
 </template>

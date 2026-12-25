@@ -5,7 +5,8 @@ import type { BrowserContext, Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
-import { LISTINGS, listingStoreUpstream } from './listingStore'
+import { BLOG_PAGES, blogStoreUpstream } from './blogStore'
+import { LISTINGS } from './listingStore'
 import { productAddress } from './productStore'
 import { BADGE_LINK, CHROME_PATH, DESIGNS, DRESSED, SCHEMA, faults, pageSections, sectionPath, startPath, starts } from './store'
 import type { Design } from './store'
@@ -50,12 +51,12 @@ const PHONE_MENU: Record<Design, string> = { default: '[role=dialog]', webside: 
 const WORDLESS: Record<string, string> = { divider: 'hr, [data-slot=border]', spacer: '[aria-hidden=true]' }
 
 /**
- * The pages whose sections need a product, a category or a search. The product
+ * The pages whose sections need a product, a category, a search or the blog. The product
  * list, a category and the search, as a store that never saved them has them,
  * and the list between a store's sections. The product page: as a store that never saved
  * it has it, for one on offer and one sold out, and saved without the reviews,
  * whose stars then carry a sentence of their own. By name: its address, and
- * the store it is saved at (`productStore.ts`, `listingStore.ts`).
+ * the store it is saved at (`productStore.ts`, `listingStore.ts`, `blogStore.ts`).
  */
 const RECORD_PAGES: Record<string, [address: string, saved?: string]> = {
   'the product page': [productAddress('offered')],
@@ -65,6 +66,12 @@ const RECORD_PAGES: Record<string, [address: string, saved?: string]> = {
   'the product list under a hero': [LISTINGS.products.address, 'below'],
   'a category': [LISTINGS['products-category'].address],
   'the search': [LISTINGS.search.address],
+  'the blog': [BLOG_PAGES.blog.address, 'never'],
+  'the blog under a hero': [BLOG_PAGES.blog.address, 'below'],
+  'a blog category': [BLOG_PAGES['blog-category'].address, 'never'],
+  'the blog\'s categories': [BLOG_PAGES['blog-categories'].address, 'never'],
+  'a blog author': [BLOG_PAGES['blog-author'].address, 'never'],
+  'a blog post': [BLOG_PAGES['blog-post'].address, 'was-both'],
 }
 
 /** A new page as each of the editor's designs starts it, by name: its address. */
@@ -75,7 +82,7 @@ let storefront: Storefront
 const visitors = new Map<Design, BrowserContext>()
 
 beforeAll(async () => {
-  storefront = await startStorefront({ upstream: listingStoreUpstream })
+  storefront = await startStorefront({ upstream: blogStoreUpstream })
   await Promise.all(DESIGNS.map(async design => visitors.set(design, await returningVisitor(design))))
 })
 

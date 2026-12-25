@@ -29,9 +29,6 @@ export const PICKER_REF_KINDS = [...LINK_REF_KINDS, 'topic'] as const
  */
 export const BUILDER_MAX_NODE_DEPTH = 3
 
-/** The longest a node id may be; Django's `NODE_ID` holds the same. */
-export const BUILDER_NODE_ID_MAX_LENGTH = 64
-
 /** A section or block id in a document (and a key of its `sections` / `blocks` maps). */
 export const BUILDER_NODE_ID_PATTERN = /^[\w-]{1,64}$/
 

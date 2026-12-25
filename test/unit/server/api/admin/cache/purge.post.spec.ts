@@ -398,6 +398,11 @@ describe('POST /api/admin/cache/purge, builderDocuments', () => {
   // `/blog/post/12/my-slug` and `/en/blog/post/12/my-slug`, cut to Nitro's 16 characters.
   const POST = pageKey('blogpost12myslug')
   const POST_EN = pageKey('enblogpost12mysl')
+  // `/blog/category/3/news`, `/en/blog/category/3/news`, `/blog/author/7` and `/blog/categories`.
+  const BLOG_CATEGORY = pageKey('blogcategory3new')
+  const BLOG_CATEGORY_EN = pageKey('enblogcategory3n')
+  const BLOG_AUTHOR = pageKey('blogauthor7')
+  const BLOG_CATEGORIES = pageKey('blogcategories')
   // `/products/7/power-bank`, `/en/products/7/power-bank`, and the lists under the same route.
   const PRODUCT = pageKey('products7powerba')
   const PRODUCT_EN = pageKey('enproducts7power')
@@ -413,7 +418,7 @@ describe('POST /api/admin/cache/purge, builderDocuments', () => {
     setRuntimeConfig({ cachePurgeToken: TOKEN })
     chrome = CHROME()
     const cache = useStorage('cache')
-    for (const key of [HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, BLOG, POST, POST_EN, PRODUCT, PRODUCT_EN, PRODUCTS, CATEGORY, DEMO_HOME, chrome, DEMO_CHROME()]) {
+    for (const key of [HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, BLOG, BLOG_CATEGORY, BLOG_CATEGORY_EN, BLOG_AUTHOR, BLOG_CATEGORIES, POST, POST_EN, PRODUCT, PRODUCT_EN, PRODUCTS, CATEGORY, DEMO_HOME, chrome, DEMO_CHROME()]) {
       await cache.setItem(key, { value: 1 })
     }
   })
@@ -447,13 +452,13 @@ describe('POST /api/admin/cache/purge, builderDocuments', () => {
   it('purges every page, and the menus, for a section group: every page draws the chrome', async () => {
     const { purged } = await purgedBy(['group:header'])
 
-    expect(purged).toEqual([HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, BLOG, POST, POST_EN, PRODUCT, PRODUCT_EN, PRODUCTS, CATEGORY, chrome].sort())
+    expect(purged).toEqual([HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, BLOG, BLOG_CATEGORY, BLOG_CATEGORY_EN, BLOG_AUTHOR, BLOG_CATEGORIES, POST, POST_EN, PRODUCT, PRODUCT_EN, PRODUCTS, CATEGORY, chrome].sort())
   })
 
   it('purges every page, but not the menus, for the theme', async () => {
     const { purged } = await purgedBy(['theme'])
 
-    expect(purged).toEqual([HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, BLOG, POST, POST_EN, PRODUCT, PRODUCT_EN, PRODUCTS, CATEGORY].sort())
+    expect(purged).toEqual([HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, BLOG, BLOG_CATEGORY, BLOG_CATEGORY_EN, BLOG_AUTHOR, BLOG_CATEGORIES, POST, POST_EN, PRODUCT, PRODUCT_EN, PRODUCTS, CATEGORY].sort())
   })
 
   it.each(['template:blog-post', 'template:blog-post-middle'])('purges every blog post page for %s, which every post draws, and not the blog', async (document) => {
@@ -474,6 +479,12 @@ describe('POST /api/admin/cache/purge, builderDocuments', () => {
     expect(purged).toEqual([CATEGORY])
   })
 
+  it('purges each of the blog\'s other pages for its own template, in every language', async () => {
+    expect((await purgedBy(['template:blog-category'])).purged).toEqual([BLOG_CATEGORY, BLOG_CATEGORY_EN].sort())
+    expect((await purgedBy(['template:blog-author'])).purged).toEqual([BLOG_AUTHOR])
+    expect((await purgedBy(['template:blog-categories'])).purged).toEqual([BLOG_CATEGORIES])
+  })
+
   it('purges the blog, and no post, for the blog index template', async () => {
     const { purged } = await purgedBy(['template:blog'])
 
@@ -483,7 +494,7 @@ describe('POST /api/admin/cache/purge, builderDocuments', () => {
   it('purges every page for a template no route draws, instead of none', async () => {
     const { purged } = await purgedBy(['template:no-such-page-type'])
 
-    expect(purged).toEqual([HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, BLOG, POST, POST_EN, PRODUCT, PRODUCT_EN, PRODUCTS, CATEGORY].sort())
+    expect(purged).toEqual([HOME, HOME_EN, ABOUT, SUMMER_SALE, SUMMER_SALE_EN, BLOG, BLOG_CATEGORY, BLOG_CATEGORY_EN, BLOG_AUTHOR, BLOG_CATEGORIES, POST, POST_EN, PRODUCT, PRODUCT_EN, PRODUCTS, CATEGORY].sort())
   })
 
   it('never reaches another store', async () => {

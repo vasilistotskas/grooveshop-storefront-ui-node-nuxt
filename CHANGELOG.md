@@ -1,3 +1,9 @@
+# [3.417.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.416.0...v3.417.0) (2026-12-25)
+
+### Features
+
+* **builder:** cards that hold more, and a picture shown whole beside its text ([#861](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/861)) ([d2cac91](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d2cac917d0c10030a828b66caa73cb22da904d8d))
+
 # [3.416.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.415.2...v3.416.0) (2026-12-25)
 
 ### Features

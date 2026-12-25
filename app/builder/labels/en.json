@@ -6,6 +6,9 @@
     "alert": {
       "label": "Alert"
     },
+    "article": {
+      "label": "Article"
+    },
     "avatar": {
       "label": "Avatar",
       "settings": {
@@ -17,6 +20,9 @@
     "badge": {
       "label": "Badge"
     },
+    "blog_author": {
+      "label": "Author and their posts"
+    },
     "blog_categories": {
       "label": "Blog categories",
       "settings": {
@@ -24,6 +30,12 @@
           "help": "Bold: larger, heavier headings, an eyebrow in the accent and links as text. Empty: the look it always had. A slider of categories keeps its usual look."
         }
       }
+    },
+    "blog_category_list": {
+      "label": "Blog category list"
+    },
+    "blog_listing": {
+      "label": "Blog list"
     },
     "blog_posts_carousel": {
       "label": "Blog post carousel"
@@ -338,6 +350,9 @@
     "products-category": "Category page",
     "search": "Search",
     "blog": "Blog",
+    "blog-category": "Blog category page",
+    "blog-categories": "Blog categories",
+    "blog-author": "Author page",
     "blog-post": "Blog post",
     "blog-post-middle": "Inside a blog post",
     "contact": "Contact",

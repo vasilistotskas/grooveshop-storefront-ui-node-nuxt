@@ -102,8 +102,8 @@ const section = (type: string, settings: Record<string, unknown> = {}): BuilderN
 const text = section('rich_text@1', { content: `<p>${STORE_TEXT}</p>` })
 const hero = (heading: string) => section(`hero_banner@${realBlocks.find(({ type }) => type === 'hero_banner')!.version}`, { heading })
 
-/** A page as a store saved it: its sections, or the status of a read without them. */
-const savedWith = (anchor: (version?: number) => BuilderNode) => ({
+/** A page as a store saved it, by its anchor: its sections, or the status of a read without them. */
+export const savedWith = (anchor: (version?: number) => BuilderNode) => ({
   never: 404,
   unreadable: 503,
   empty: {},
@@ -127,7 +127,7 @@ export function listingStoreUpstream(req: IncomingMessage, res: ServerResponse, 
   const listing = path.match(/^\/builder\/published\/(.+)$/)?.[1]
   if (listing && Object.hasOwn(LISTINGS, listing)) {
     const { anchor } = LISTINGS[listing as Listing]
-    return sendSavedPage(res, listing, savedWith((version = 1) => section(`${anchor}@${version}`))[wordOf(req) as Saved])
+    return sendSavedPage(res, listing, savedWith((version = 1) => section(`${anchor}@${version}`))[wordOf(req) as Saved] ?? 404)
   }
   const shared = path.match(/^\/builder\/preview\/[^/]+\/(.+)$/)?.[1]
   if (shared && Object.hasOwn(LISTINGS, shared)) {
