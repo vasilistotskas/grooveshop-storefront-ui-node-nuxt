@@ -5,9 +5,12 @@ import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
-import { CHROME_PATH, DESIGNS, DRESSED, faults, pageSections, sectionPath } from './store'
+import { CHROME_PATH, DESIGNS, DRESSED, SCHEMA, faults, pageSections, sectionPath } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
+import { themeCss } from '../../shared/theme/compile'
+import { themeDefaultsFor } from '../../shared/theme/defaults'
+import { resolveDesign } from '../../shared/theme/design'
 import type { Storefront } from './storefront'
 
 /**
@@ -215,15 +218,29 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
   })
 })
 
+/** The theme a store of this design publishes with `action` as the colour of its buttons, in both schemes. */
+function themeWithAction(design: Design, action: string): string {
+  const own = resolveDesign(SCHEMA[design])
+  const settings = themeDefaultsFor(own)
+  return themeCss({ ...settings, colors: { light: { ...settings.colors.light, action }, dark: { ...settings.colors.dark, action } } }, own)
+}
+
 /** axe reads a page at rest, so a button's label under the pointer is read here: every solid primary button takes its fill from the one theme. */
 describe.each(DESIGNS)('a solid primary button of %s under the pointer', (design) => {
-  it.each(SCHEMES)('keeps its label readable, %s', async (scheme) => {
+  it.each(SCHEMES.flatMap(scheme => ([
+    ['the design’s own colour', undefined],
+    ['yellow', '#facc15'],
+    ['near-black', '#171717'],
+    ['a dark blue', '#1d4ed8'],
+  ] as const).map(([name, action]) => [scheme, name, action] as const)))('keeps its label readable, %s, in %s', async (scheme, _name, action) => {
     const page = await open(visitors.get(design)!, storefront.url(design, sectionPath('withdrawal_form')))
     await page.evaluate(AXE)
+    if (action) await page.addStyleTag({ content: themeWithAction(design, action) })
     await show(page, DEVICES[0][1], scheme)
     const button = page.locator('#main-content button[type=submit]')
     const fill = () => button.evaluate(element => getComputedStyle(element).backgroundColor)
     const atRest = await fill()
+    const resting = await check(page, scheme, '#main-content button[type=submit]')
     await button.hover()
     await standStill(page)
     const hovered = await fill()
@@ -231,8 +248,8 @@ describe.each(DESIGNS)('a solid primary button of %s under the pointer', (design
     await page.close()
 
     expect(hovered, 'the pointer changes the fill').not.toBe(atRest)
-    expect(findings).toEqual([])
-    expect(undecided).toBe(0)
+    expect([...resting.findings, ...findings]).toEqual([])
+    expect([resting.undecided, undecided]).toEqual([0, 0])
   })
 })
 

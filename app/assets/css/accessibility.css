@@ -45,6 +45,8 @@
   --ui-border-accented: #ffffff;
   --ui-border-inverted: #000000;
   --ui-primary: #ffffff;
+  --ui-on-primary: #000000;
+  --ui-primary-hover: #d9d9d9;
   --ui-secondary: #ffff00;
   --ui-on-secondary: #000000;
   /* The primary tint of a band (`bandGroundClass`): the scale's shade is a

@@ -324,7 +324,7 @@ el:
     system-mono: Του συστήματος, σταθερού πλάτους
   contrast:
     title: Αντίθεση
-    description: Πόσο ξεχωρίζουν τα χρώματα από το φόντο, κατά WCAG 2.2.
+    description: Πόσο ξεχωρίζουν τα χρώματα από το φόντο, κατά WCAG 2.2. Το κείμενο πάνω στα κουμπιά γίνεται μόνο του λευκό ή σκούρο, ώστε να διαβάζεται σε όποιο χρώμα διαλέξετε.
     ratio: "{ratio}:1, χρειάζεται {min}:1"
     pass: Εντάξει
     blocks: Εμποδίζει τη δημοσίευση
@@ -392,7 +392,7 @@ en:
     system-mono: The system's, fixed width
   contrast:
     title: Contrast
-    description: How far the colours stand out from the background, by WCAG 2.2.
+    description: How far the colours stand out from the background, by WCAG 2.2. The text on buttons turns white or dark by itself, so it reads on any colour you pick.
     ratio: "{ratio}:1, needs {min}:1"
     pass: OK
     blocks: Blocks publishing

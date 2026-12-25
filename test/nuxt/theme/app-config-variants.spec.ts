@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { UAlert, UBadge, UButton } from '#components'
+import { UAlert, UBadge, UBanner, UButton, UCheckbox, UChip, UStepper, UTabs, UTimeline } from '#components'
 
 /**
  * The Nuxt UI theme overrides in `app/app.config.ts`, as rendered —
@@ -8,8 +8,10 @@ import { UAlert, UBadge, UButton } from '#components'
  *
  * Nuxt UI pairs a solid colour with `text-inverted`: white in light
  * mode, near-BLACK in dark. That is right for its own palette, whose
- * tokens flip between modes, and wrong for three of ours:
+ * tokens flip between modes, and wrong for four of ours:
  *
+ * - `primary` is the store's action colour, which may be light or dark in
+ *   either mode: white on a yellow one measured 1.53:1;
  * - `secondary` is a tenant's brand colour and stays a mid blue in both
  *   modes, so dark mode came out dark-on-blue (3.72:1 on the "New"
  *   badge, 4.18:1 on the offers page's "Gift" one);
@@ -31,6 +33,7 @@ const rootClasses = (wrapper: { element: Element }) => wrapper.element.getAttrib
 
 describe('a solid button', () => {
   it.each([
+    ['primary', 'text-(--ui-on-primary)'],
     ['secondary', 'text-(--ui-on-secondary)'],
     ['success', 'text-(--ui-on-success)'],
   ] as const)('puts the %s foreground token on the fill', async (color, token) => {
@@ -53,6 +56,7 @@ describe('a solid primary button', () => {
 
 describe('a solid badge', () => {
   it.each([
+    ['primary', 'text-(--ui-on-primary)'],
     ['secondary', 'text-(--ui-on-secondary)'],
     ['success', 'text-(--ui-on-success)'],
     ['warning', 'text-(--ui-on-warning)'],
@@ -62,6 +66,31 @@ describe('a solid badge', () => {
     const classes = rootClasses(wrapper)
     expect(classes).toContain(token)
     expect(classes, 'tailwind-merge kept Nuxt UI\'s mode-flipping default').not.toMatch(/\btext-inverted\b/)
+  })
+})
+
+/**
+ * Every other component that puts text or an icon on a solid primary. The
+ * action colour is the store's, so what sits on it is `--ui-on-primary`: with
+ * `text-inverted` a yellow action had white on it at 1.53:1.
+ */
+describe('what sits on a solid primary', () => {
+  const items = [{ label: 'Πρώτο', value: 0, icon: 'i-lucide-check' }, { label: 'Δεύτερο', value: 1, icon: 'i-lucide-check' }]
+  /** The text colours a class list sets, whatever state they wait for. */
+  const textColours = (classes: string[]) => [...new Set(classes.map(name => name.split(':').at(-1)!).filter(name => /^text-(?:inverted|\(--ui-on-primary\))$/.test(name)))]
+
+  it.each([
+    ['a tab', '[data-slot=trigger]', () => mountSuspended(UTabs, { props: { items, content: false } })],
+    ['a step', '[data-slot=trigger]', () => mountSuspended(UStepper, { props: { items } })],
+    ['a point of a timeline', '[data-slot=indicator]', () => mountSuspended(UTimeline, { props: { items } })],
+    ['a tick', '[data-slot=indicator]', () => mountSuspended(UCheckbox, { props: { modelValue: true } })],
+    ['a banner\'s title', '[data-slot=title]', () => mountSuspended(UBanner, { props: { title: 'Δωρεάν αποστολή', color: 'primary' } })],
+    ['a banner\'s icon', '[data-slot=icon]', () => mountSuspended(UBanner, { props: { icon: 'i-lucide-truck', color: 'primary' } })],
+    ['a chip\'s count', '[data-slot=base]', () => mountSuspended(UChip, { props: { text: '3', color: 'primary' } })],
+  ] as const)('%s is in its own token', async (_name, slot, mount) => {
+    const wrapper = await mount()
+
+    expect(textColours(wrapper.get(slot).classes())).toEqual(['text-(--ui-on-primary)'])
   })
 })
 

@@ -154,10 +154,17 @@
      per request. Drives the `font-mono` utility, so numeric/spec
      typography and `code` follow the tenant face together. */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  /* A solid primary button, hovered or pressed, in a store with its own
-     design (Groove Volt's button theme names its own). Nuxt UI fades the fill
+  /* The text on a solid primary surface, and the mark on a fill of the
+     primary scale's own 500. A store's theme writes both for its own colours
+     (`actionPair`, `shared/theme/compile.ts`); these draw the page editor
+     and a page with no store. */
+  --ui-on-primary: var(--ui-text-inverted);
+  --ui-on-primary-500: #ffffff;
+  /* A solid primary button, hovered or pressed. Nuxt UI fades the fill
      to 75% there, which on webside's grey took the white label from 4.74:1 to
-     3:1. Darker instead, the label reads better than at rest: 6.1:1. */
+     3:1. Darker instead, the label reads better than at rest: 6.1:1. A
+     store's theme writes it too, in its design's own way wherever the label
+     reads on it. */
   --ui-primary-hover: color-mix(in srgb, var(--ui-primary) 85%, black);
   --ui-success: var(--ui-color-success-600);
   --ui-info: var(--ui-color-info-600);
@@ -272,6 +279,11 @@
   }
 }
 
+/* The page editor's violet (`appConfig.builder`) a shade deeper than Nuxt
+   UI's 500, on which white reads at 4.40:1; on 600 it is 5.89:1. */
+:root:where([data-builder-editor]) {
+  --ui-primary: var(--ui-color-primary-600);
+}
 
 .dark {
   --ui-bg: var(--ui-color-neutral-950);
@@ -320,6 +332,8 @@
 
   /* Semantic colors - lighter shades for dark mode */
   --ui-primary: var(--ui-color-primary-100);
+  --ui-on-primary: var(--ui-text-inverted);
+  --ui-on-primary-500: #ffffff;
   /* Nuxt UI's own fade: a near-white fill under a dark label keeps 9:1. */
   --ui-primary-hover: color-mix(in oklab, var(--ui-primary) 75%, transparent);
   --ui-success: var(--ui-color-success-400);

@@ -144,7 +144,7 @@ const isCategoryDisabled = (categoryId: string) => {
                 <UIcon
                   v-if="selectedCategories.includes(category.id.toString())"
                   name="i-heroicons-check"
-                  class="size-5 text-white"
+                  class="size-5 text-(--ui-on-primary-500)"
                 />
               </span>
               <span class="truncate">

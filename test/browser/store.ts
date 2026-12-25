@@ -33,7 +33,7 @@ export const DESIGNS = ['default', 'webside', 'ekfyseosfyteias'] as const
 export type Design = (typeof DESIGNS)[number]
 
 /** Any schema without a design of its own is drawn by the default one. */
-const SCHEMA: Record<Design, string> = { default: 'test', webside: 'webside', ekfyseosfyteias: 'ekfyseosfyteias' }
+export const SCHEMA: Record<Design, string> = { default: 'test', webside: 'webside', ekfyseosfyteias: 'ekfyseosfyteias' }
 
 /** Chromium takes every `*.localhost` name to the loopback address (RFC 6761). */
 export const hostOf = (design: Design) => `${design}.localhost`
@@ -78,6 +78,7 @@ export const DRESSED: Record<string, { type: string, settings: Record<string, un
   features_grid_magazine_primary: { type: 'features_grid', settings: { look: 'magazine', marker: 'number', surface: 'primary' } },
   media_text_magazine: { type: 'media_text', settings: { look: 'magazine', surface: 'soft' } },
   media_text_soft: { type: 'media_text', settings: { surface: 'soft' } },
+  trust_badges_moving: { type: 'trust_badges', settings: { marquee: true } },
   story_timeline_ink: { type: 'story_timeline', settings: { surface: 'ink' } },
   story_timeline_magazine: { type: 'story_timeline', settings: { look: 'magazine', surface: 'ink' } },
   image_gallery_magazine: { type: 'image_gallery', settings: { look: 'magazine', surface: 'soft' } },

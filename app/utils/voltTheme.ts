@@ -46,8 +46,7 @@ export const VOLT_UI = {
       { size: 'md', square: true, class: 'w-11 px-0 justify-center' },
       { size: 'lg', square: true, class: 'w-13 px-0 justify-center' },
       { size: 'xl', square: true, class: 'w-14 px-0 justify-center' },
-      // Ink lightens a step on hover; the accent darkens one.
-      { color: 'primary', variant: 'solid', class: 'hover:bg-primary/90 active:bg-primary/90' },
+      // The accent darkens a step on hover (the ink's is `--ui-primary-hover`).
       { color: 'secondary', variant: 'solid', class: 'hover:bg-(--ui-secondary-hover) active:bg-(--ui-secondary-hover)' },
       // The outline button keeps its white face and darkens its line.
       { color: 'neutral', variant: 'outline', class: 'ring-default hover:ring-accented hover:bg-default active:bg-default' },

@@ -18,6 +18,8 @@ import { APP, readSource, withoutComments } from '../../helpers/sourceText'
  * - `--ui-secondary-text` is the accent used AS TEXT; the fill measured
  *   4.18:1 on the dark page. It is derived from the accent so a tenant
  *   theme overriding `--ui-secondary` stays correct without knowing this.
+ * - `--ui-on-primary` is the text on the store's action colour: white on a
+ *   yellow measured 1.53:1. `--ui-on-primary-500` is the mark on the scale's 500.
  * - `--ui-primary-hover` is a solid primary button's fill while hovered or
  *   pressed; Nuxt UI's fade left webside's label at 3:1.
  * - `.tap-press` is the pressed state every UButton carries. Tailwind's
@@ -48,6 +50,8 @@ const declares = (body: string, token: string) =>
 describe('the theme tokens app.config.ts relies on', () => {
   it.each([
     '--ui-primary-hover',
+    '--ui-on-primary',
+    '--ui-on-primary-500',
     '--ui-on-secondary',
     '--ui-on-success',
     '--ui-on-warning',
@@ -124,6 +128,8 @@ describe('the Volt design scope', () => {
   // which draw the page editor and a page with no store.
   it.each([
     '--ui-primary',
+    '--ui-on-primary',
+    '--ui-primary-hover',
     '--ui-secondary',
     '--ui-success',
     '--ui-warning',

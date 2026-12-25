@@ -112,12 +112,15 @@ export default defineAppConfig({
         },
       },
       compoundVariants: [
-        // Nuxt UI fades the fill to 75% on hover, which took the label of
-        // webside's grey button to 3:1 in light mode (`main.css`).
+        // The action colour is the store's: its label and its hover are
+        // picked for it (`actionPair`, `shared/theme/compile.ts`), never
+        // `text-inverted` and Nuxt UI's fade. The same label sits on every
+        // solid primary below: badge, banner, tabs, stepper, timeline,
+        // checkbox and chip.
         {
           color: 'primary',
           variant: 'solid',
-          class: 'hover:bg-(--ui-primary-hover) active:bg-(--ui-primary-hover)',
+          class: 'text-(--ui-on-primary) hover:bg-(--ui-primary-hover) active:bg-(--ui-primary-hover)',
         },
         {
           color: 'secondary',
@@ -206,6 +209,11 @@ export default defineAppConfig({
           },
         })),
         {
+          color: 'primary',
+          variant: 'solid',
+          class: 'text-(--ui-on-primary)',
+        },
+        {
           color: 'secondary',
           variant: 'solid',
           class: 'text-(--ui-on-secondary) bg-(--ui-secondary)',
@@ -228,10 +236,48 @@ export default defineAppConfig({
         },
       ],
     },
+    banner: {
+      variants: {
+        color: {
+          primary: {
+            icon: 'text-(--ui-on-primary)',
+            title: 'text-(--ui-on-primary)',
+            close: 'text-(--ui-on-primary)',
+          },
+        },
+      },
+      compoundVariants: [
+        { color: 'primary', to: true, class: { root: 'hover:bg-(--ui-primary-hover)' } },
+      ],
+    },
+    checkbox: {
+      variants: {
+        color: {
+          primary: { indicator: 'text-(--ui-on-primary)' },
+        },
+      },
+    },
+    stepper: {
+      variants: {
+        color: {
+          primary: { trigger: 'group-data-[state=completed]:text-(--ui-on-primary) group-data-[state=active]:text-(--ui-on-primary)' },
+        },
+      },
+    },
+    timeline: {
+      variants: {
+        color: {
+          primary: { indicator: 'group-data-[state=completed]:text-(--ui-on-primary) group-data-[state=active]:text-(--ui-on-primary)' },
+        },
+      },
+    },
     chip: {
       variants: {
         size: {
           '3xl': 'h-[16px] min-w-[16px] text-[14px]',
+        },
+        color: {
+          primary: 'text-(--ui-on-primary)',
         },
       },
     },
@@ -278,6 +324,13 @@ export default defineAppConfig({
         // page's own filters, which are the navigation of those pages.
         trigger: 'cursor-pointer data-[state=inactive]:text-toned',
       },
+      compoundVariants: [
+        {
+          color: 'primary',
+          variant: 'pill',
+          class: { trigger: 'data-[state=active]:text-(--ui-on-primary)' },
+        },
+      ],
     },
     accordion: {
       slots: {

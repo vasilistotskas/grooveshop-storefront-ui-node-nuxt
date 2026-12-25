@@ -102,6 +102,8 @@ exports[`default > the menus > undecided contrast 1`] = `"desktop light 0, deskt
 
 exports[`default > trust_badges > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
+exports[`default > trust_badges_moving > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 2, phone dark 2"`;
+
 exports[`default > withdrawal_form > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`ekfyseosfyteias > blog_categories > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 3, phone dark 3"`;
@@ -205,6 +207,8 @@ exports[`ekfyseosfyteias > testimonials > undecided contrast 1`] = `"desktop lig
 exports[`ekfyseosfyteias > the menus > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0, phone menu light 0, phone menu dark 0"`;
 
 exports[`ekfyseosfyteias > trust_badges > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`ekfyseosfyteias > trust_badges_moving > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 2, phone dark 2"`;
 
 exports[`ekfyseosfyteias > withdrawal_form > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
@@ -311,6 +315,8 @@ exports[`webside > testimonials > undecided contrast 1`] = `"desktop light 0, de
 exports[`webside > the menus > undecided contrast 1`] = `"desktop light 1, desktop dark 1, phone light 1, phone dark 1, phone menu light 5, phone menu dark 5"`;
 
 exports[`webside > trust_badges > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`webside > trust_badges_moving > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 2, phone dark 2"`;
 
 exports[`webside > vision_content > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 

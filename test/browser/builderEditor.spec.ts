@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { OLD_TEXT, editedPage, editorStoreUpstream } from './editorStore'
@@ -12,6 +14,7 @@ import type { Storefront } from './storefront'
  * preview is the store's own page in a frame, which only a browser draws.
  */
 let storefront: Storefront
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 
 beforeAll(async () => {
   storefront = await startStorefront({ upstream: editorStoreUpstream })
@@ -42,6 +45,12 @@ describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design
   it('opens an old page with its form, which moves, is published, and comes back from a new start by undo', async () => {
     const saved = editedPage(design, 'contact')
     const { visitor, page, inPreview } = await openEditor(design)
+
+    // The editor's own violet carries its label.
+    await page.evaluate(AXE)
+    const contrast = await page.evaluate(async () => (await (window as unknown as { axe: { run: (scope: object, options: object) => Promise<{ passes: unknown[], violations: { nodes: { failureSummary: string }[] }[] }> } }).axe
+      .run([...document.querySelectorAll('button')].filter(button => button.textContent?.trim() === 'Δημοσίευση'), { runOnly: ['color-contrast'] })))
+    expect([contrast.passes.length, contrast.violations.flatMap(({ nodes }) => nodes.map(({ failureSummary }) => failureSummary))]).toEqual([1, []])
 
     // Opening wrote nothing. The form is a row of the outline that says why it is locked.
     expect(saved.saves).toEqual([])
