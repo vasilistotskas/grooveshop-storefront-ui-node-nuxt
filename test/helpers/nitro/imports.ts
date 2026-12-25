@@ -15,9 +15,10 @@
  * exporting one of them.
  *
  * Only the names the specs' sources need are listed — add one when a
- * spec needs it. Some server source uses names that are not here yet
+ * spec needs it. Some server source uses names that are not here
  * (`defineOAuthGoogleEventHandler` / `defineOAuthFacebookEventHandler` in
- * `server/routes/auth/*.get.ts`, which have no spec). The full set a
+ * `server/routes/auth/*.get.ts`: Google's has no spec, Facebook's brings
+ * the module's own handler). The full set a
  * build provides is in `.nuxt/types/nitro-imports.d.ts`.
  *
  * Plain data, no imports: the vitest config loads this file.
