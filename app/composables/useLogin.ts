@@ -12,6 +12,9 @@ import type { FormSubmitEvent } from '#ui/types'
  * sign the shopper in outright: allauth answers 401 with `mfa_authenticate`
  * pending, which is not a failure and sends the shopper to the
  * second-factor challenge.
+ *
+ * `refused` says that the email and the password were not accepted
+ * (`AuthSignInRefused` then says what to do next), until the form is sent again.
  */
 export function useLogin() {
   const { t } = useNuxtApp().$i18n
@@ -26,6 +29,7 @@ export function useLogin() {
   const formPath = router.currentRoute.value.path
 
   const isSubmitting = ref(false)
+  const refused = ref(false)
   const address = useAuthAddress()
 
   const schema = z.object({
@@ -48,6 +52,7 @@ export function useLogin() {
 
   const performLogin = async (email: string, password: string) => {
     isSubmitting.value = true
+    refused.value = false
     address.value = email
     try {
       await rememberSignInReturn(router)
@@ -58,6 +63,7 @@ export function useLogin() {
     }
     catch (error) {
       if (await tryAdvanceToPendingFlow(error, { fromPath: formPath })) return
+      refused.value = isRefusedSignInClientError(error)
       handleAllAuthClientError(error)
     }
     finally {
@@ -68,5 +74,5 @@ export function useLogin() {
 
   const onSubmit = (event: FormSubmitEvent<Schema>) => performLogin(event.data.email, event.data.password)
 
-  return { schema, state, isSubmitting, performLogin, onSubmit }
+  return { schema, state, isSubmitting, refused, performLogin, onSubmit }
 }

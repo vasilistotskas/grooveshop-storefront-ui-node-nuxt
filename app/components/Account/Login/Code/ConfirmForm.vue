@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-const emit = defineEmits(['confirmLoginCode'])
+const emit = defineEmits(['confirmLoginCode', 'limited'])
 
 const { resendLoginCode } = useAllAuthAuthentication()
 
 const { t } = useStoreI18n('components/Account/Login/Code/ConfirmForm')
 
-const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConfirm({
+const { code, codeString, hasError, ended, limit, schema, onSubmit } = useLoginCodeConfirm({
   welcome: () => ({
     title: t('logged_in'),
     description: t('welcome_back'),
@@ -14,6 +14,8 @@ const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConf
   }),
   onConfirmed: () => emit('confirmLoginCode'),
 })
+// The page around the form stops asking for a code too.
+watch(limit, () => emit('limited'))
 </script>
 
 <template>
@@ -24,7 +26,13 @@ const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConf
     @error="scrollToFirstFormError"
     @submit="onSubmit"
   >
+    <AuthDailyLimit
+      :reached="limit"
+      other-way="sign-in"
+    />
+
     <UFormField
+      v-if="!limit"
       name="code"
       :label="t('code_label')"
       :ui="{ label: 'sr-only' }"
@@ -54,6 +62,7 @@ const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConf
     />
 
     <UButton
+      v-if="!limit"
       :label="t('submit')"
       :disabled="codeString.length !== 6"
       size="lg"
@@ -62,8 +71,10 @@ const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConf
     />
 
     <AuthResendCode
+      v-if="!limit"
       :send="resendLoginCode"
       start-over="account-login-code"
+      @limited="limit = $event"
     />
   </UForm>
 </template>

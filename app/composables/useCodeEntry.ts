@@ -24,6 +24,9 @@ const SETTLE_MS = 1000
  *   `sendWhenFilled` sent once the typing rests (`SETTLE_MS`): sent at once,
  *   a half-typed one would spend a try.
  *
+ * `forget` is for another code asked for on the same page, with nothing to do
+ * with the ones refused before it.
+ *
  * The component marks its input `ref="codeInput"`.
  */
 export function useCodeEntry(options: {
@@ -98,6 +101,13 @@ export function useCodeEntry(options: {
     else if (options.sendWhenFilled) settle()
   }
 
+  function forget(): void {
+    stopSettling()
+    wrong.clear()
+    hasError.value = false
+    options.clear()
+  }
+
   if (options.sendWhenFilled) {
     watch(options.value, (code) => {
       // What changes while a code is on its way is seen to when it is answered.
@@ -111,5 +121,5 @@ export function useCodeEntry(options: {
     stopSettling()
   })
 
-  return { submitting, hasError, submit }
+  return { submitting, hasError, submit, forget }
 }

@@ -1,0 +1,12 @@
+kind: improved
+area: customers
+audience: staff
+feature: null
+requires:
+  - grooveshop-django-api#1390
+el:
+  title: Η σελίδα σύνδεσης λέει τι να κάνει ο πελάτης
+  body: Όταν το email ή ο κωδικός δεν είναι σωστά, η σελίδα ρωτά αν έμεινε μισή η εγγραφή και οδηγεί σε νέα εγγραφή ή σε αλλαγή κωδικού.
+en:
+  title: The sign-in page says what to do next
+  body: When the email or the password is not right, the page asks whether a sign-up was left halfway, and leads to a new sign-up or a password reset.

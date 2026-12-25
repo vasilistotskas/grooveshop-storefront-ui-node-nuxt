@@ -9,7 +9,8 @@
  * timer but keeps the action: Django is the one that refuses a resend, so
  * hiding the way to ask would only strand the shopper whose mail did not
  * arrive. A 429 asks them to wait; a 409 means there is no code left to
- * send, so they go back to the step that issues one.
+ * send, so they go back to the step that issues one. A daily limit of the
+ * address is the page's to show (`limited`).
  *
  * The button is never `disabled` (nor `loading`, which disables it): that
  * drops keyboard focus to the page the moment it is pressed. It is
@@ -24,7 +25,7 @@ const props = defineProps<{
   startOver: 'account-login-code' | 'account-signup' | 'account-reauthenticate-code' | 'account-email'
 }>()
 
-const emit = defineEmits<{ sent: [] }>()
+const emit = defineEmits<{ sent: [], limited: [limit: DailyLimit] }>()
 
 const { t } = useStoreI18n('components/Auth/ResendCode')
 const toast = useToast()
@@ -43,7 +44,7 @@ const sending = ref(false)
 
 const locked = computed(() => remaining.value > 0 || sending.value)
 
-/** Starts the wait again, for a code sent by something other than this button. */
+/** Starts the wait, for a code that was just sent. */
 function restart() {
   ready.value = false
   if (cooldown.value > 0) start(cooldown.value)
@@ -78,6 +79,11 @@ async function onResend() {
       await navigateTo(localePath(startOverLink()))
       return
     }
+    const limit = dailyLimitOf(error)
+    if (limit) {
+      emit('limited', limit)
+      return
+    }
     if (isRateLimitedClientError(error)) {
       toast.add({ title: t('wait'), color: 'warning' })
       restart()
@@ -91,8 +97,6 @@ async function onResend() {
 }
 
 onMounted(restart)
-
-defineExpose({ restart })
 </script>
 
 <template>
