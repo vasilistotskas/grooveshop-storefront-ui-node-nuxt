@@ -159,7 +159,7 @@ describe('Webside author page', () => {
 
   it.each([
     // A failed refresh keeps the last author in `data`: the error alone must 404.
-    { name: 'the author request fails', data: makeAuthor(), error: new Error('Not Found') },
+    { name: 'the author request fails', data: makeAuthor(), error: Object.assign(new Error('Not Found'), { status: 404 }) },
     { name: 'there is no such author', data: undefined, error: undefined },
   ])('is a 404 when $name', async ({ data, error }) => {
     author.data.value = data
@@ -217,7 +217,7 @@ describe('Storefront/BlogAuthor', () => {
 
   it.each([
     // A failed refresh keeps the last author in `data`: the error alone must 404.
-    { name: 'the author request fails', data: makeAuthor(), error: new Error('Not Found') },
+    { name: 'the author request fails', data: makeAuthor(), error: Object.assign(new Error('Not Found'), { status: 404 }) },
     { name: 'there is no such author', data: undefined, error: undefined },
   ])('is a 404 when $name', async ({ data, error }) => {
     author.data.value = data
