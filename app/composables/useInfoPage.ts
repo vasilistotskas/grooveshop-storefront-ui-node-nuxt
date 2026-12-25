@@ -7,12 +7,11 @@ import { SUPPORTED_LOCALES, type SupportedLocale } from '~~/i18n/locales'
  * canonical, Open Graph).
  *
  * Shared by every drawing of the page (`Storefront/Info.vue` and the
- * tenants' own). Call it from a body's `<script setup>`, before the first
- * `await`.
+ * tenants' own), which hands it the page's `slug`. Call it from a body's
+ * `<script setup>`, before the first `await`.
  */
-export async function useInfoPage() {
+export async function useInfoPage(pageSlug: () => string) {
   const { t, locale } = useI18n({ useScope: 'global' })
-  const route = useRoute(`info-slug___${locale.value}`)
   const siteConfig = useSiteConfig()
   const localePath = useLocalePath()
   // Every store and composable is read before the first await (see
@@ -22,7 +21,7 @@ export async function useInfoPage() {
   const { declare } = useDocumentLocales()
   const inPageScope = useSetupScope()
 
-  const slug = computed(() => route.params.slug)
+  const slug = computed(pageSlug)
 
   // Started before the redirect below is awaited: a request a composable
   // starts after an `await` has no component scope, so it outlives the page.

@@ -179,11 +179,11 @@ describe('a page with a working part nobody has saved', () => {
 
   it('is in the list with the stored ones, sorted, and not where the store does not serve it', async () => {
     const store = await openContact()
-    expect(store.pages.map(({ key }) => key)).toEqual([CONTACT, 'template:feedback', HOME, 'template:product', 'template:products', 'template:products-category', 'template:search', 'template:withdrawal'])
+    expect(store.pages.map(({ key }) => key)).toEqual([CONTACT, 'template:content-page', 'template:feedback', HOME, 'template:message', 'template:not-found', 'template:product', 'template:products', 'template:products-category', 'template:search', 'template:withdrawal'])
 
     setTenantFeatures({ feedback: false })
     await store.open(CONTACT)
-    expect(store.pages.map(({ key }) => key)).toEqual([CONTACT, HOME, 'template:product', 'template:products', 'template:products-category', 'template:search', 'template:withdrawal'])
+    expect(store.pages.map(({ key }) => key)).toEqual([CONTACT, 'template:content-page', HOME, 'template:message', 'template:not-found', 'template:product', 'template:products', 'template:products-category', 'template:search', 'template:withdrawal'])
   })
 
   it('opens as the store draws it, asking Django for no draft and no history, and writes nothing', async () => {
@@ -249,6 +249,44 @@ describe('moving a node', () => {
     store.move(HOME, 'b', 0)
     expect(store.opened[HOME]!.copy.draft.order).toEqual(['a', 'b'])
     expect(store.moved).toBeUndefined()
+  })
+})
+
+describe('the page of a message', () => {
+  const MESSAGE = 'template:message'
+  const node = (type: string) => ({ type, settings: {} })
+  const draft = (order: string[]) => ({ sections: { news: node('message_result@1'), text: node('rich_text@1'), more: node('faq@3') }, order })
+
+  async function openMessage(order: string[]) {
+    api.routes({
+      '/api/builder/documents': [row(MESSAGE), row(HEADER)],
+      [url(HEADER)]: envelope(HEADER, HEADER_DRAFT),
+      [url(MESSAGE)]: envelope(MESSAGE, draft(order)),
+    })
+    const store = useBuilderEditorStore()
+    store.role = 'admin'
+    await store.open(MESSAGE)
+    return store
+  }
+
+  it('opens with the message first, wherever it was saved, as the page draws it', async () => {
+    const store = await openMessage(['text', 'news', 'more'])
+
+    expect(store.opened[MESSAGE]!.copy.draft.order).toEqual(['news', 'text', 'more'])
+    expect(store.canUndo).toBe(false)
+  })
+
+  it('lets no section go above the message, and lets the others change places', async () => {
+    const store = await openMessage(['news', 'text', 'more'])
+
+    store.move(MESSAGE, 'text', 0)
+    store.move(MESSAGE, 'news', 1)
+    expect(store.opened[MESSAGE]!.copy.draft.order).toEqual(['news', 'text', 'more'])
+    expect(store.moved).toBeUndefined()
+    expect(store.canUndo).toBe(false)
+
+    store.move(MESSAGE, 'more', 1)
+    expect(store.opened[MESSAGE]!.copy.draft.order).toEqual(['news', 'more', 'text'])
   })
 })
 

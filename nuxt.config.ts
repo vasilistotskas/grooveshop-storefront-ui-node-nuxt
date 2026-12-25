@@ -272,9 +272,9 @@ export default defineNuxtConfig({
     // (`staticLayoutAddress`), in every locale, rather than becoming a 404.
     ...Object.fromEntries(
       (Object.keys(STATIC_LAYOUT_ROUTES) as StaticLayoutPageType[])
-        .map(pageType => [pageType, staticLayoutAddress(pageType)] as const)
-        .filter(([pageType, path]) => path !== `/${pageType}`)
-        .flatMap(([pageType, path]) => {
+        .flatMap((pageType) => {
+          const path = staticLayoutAddress(pageType)
+          if (path === undefined || path === `/${pageType}`) return []
           const targets = withLocalePrefixes(path)
           return withLocalePrefixes(`/${pageType}`).map((route, i) =>
             [route, { redirect: { to: targets[i], statusCode: 301 } }] as const)

@@ -3,7 +3,7 @@ import type { BuilderDocument } from '../../shared/types/builder'
 import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
 import { makeEmptyBrandGuide } from '../fixtures/brandGuide'
 import { sendJson } from '../helpers/e2e'
-import { blogStoreUpstream } from './blogStore'
+import { TEXTS, infoStoreUpstream } from './infoStore'
 import { hostOf } from './store'
 import type { Design } from './store'
 
@@ -11,7 +11,7 @@ import type { Design } from './store'
  * Django's side of the page editor for the `browser` project: one staff
  * member, the contact page of each store, saved before the page had a working
  * part of its own, and the feedback and withdrawal pages, which nobody has
- * saved, and the pages of the products, the categories, the search and the blog, which nobody has either. It keeps what the editor saves and publishes, creates a page with its
+ * saved, and the pages of the products, the categories, the search, the blog, the offers, the gift cards, the loyalty programme, the texts, the messages and the 404, which nobody has either. It keeps what the editor saves and publishes, creates a page with its
  * first save, and refuses one without its form, or with it hidden, as Django
  * does.
  */
@@ -85,7 +85,7 @@ const bodyOf = async <T>(req: IncomingMessage): Promise<T> => {
 /** The editor's calls and the pages it edits; anything else is the store's own. */
 export function editorStoreUpstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
   void answer(req, res, url).then((answered) => {
-    if (!answered) blogStoreUpstream(req, res, url)
+    if (!answered) infoStoreUpstream(req, res, url)
   })
 }
 
@@ -101,6 +101,8 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
     'GET /builder/assistant': () => ({ available: false, settingsUrl: null, budget: { exhausted: false, resetsAt: WHEN } }),
     'GET /builder/brand-guide': () => makeEmptyBrandGuide(),
     'GET /builder/schedules': () => listed([]),
+    'GET /content-page': () => listed([TEXTS[0]]),
+    [`GET /content-page/${TEXTS[0]!.slug}`]: () => TEXTS[0],
     'POST /builder/publish/check': () => ({ ok: true, changed: [], problems: [] }),
   }
   if (answers[call]) {

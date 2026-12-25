@@ -234,12 +234,7 @@ useSeoMeta({
 <template>
   <NuxtRouteAnnouncer />
   <LoadingIndicator />
-  <UApp
-    :toaster="{
-      position: 'top-right',
-      duration: 5000,
-    }"
-  >
+  <UApp :toaster="APP_TOASTER">
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

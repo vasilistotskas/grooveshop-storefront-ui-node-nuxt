@@ -437,7 +437,9 @@ jobs:
       needs.tested-in-pr.outputs.tested != 'true'
       || needs.tested-in-pr.outputs.fonts-cached != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The browser tests are most of it: 17 minutes on 25 December 2026, the
+    # build and the setup 2.5 (#883 splits them over several runners).
+    timeout-minutes: 30
     services:
       redis:
         image: redis:8-alpine

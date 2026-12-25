@@ -5,7 +5,7 @@ import { buildDesignCatalogue, definitionsForDesign } from '~~/server/utils/buil
 import { parseDocument } from '~~/shared/builder/document'
 import { OWN_DESIGN_SCHEMAS } from '~~/shared/theme/design'
 import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
-import type { RecordLayoutTemplate, StaticLayoutRoute } from '~~/shared/utils/staticLayoutRoutes'
+import type { LayoutTemplate } from '~~/shared/utils/staticLayoutRoutes'
 import home from '~~/test/fixtures/builder/seeds/home.json'
 import type { BuilderDocument } from '~~/shared/types/builder'
 import { realBlocks } from '~~/test/helpers/realBlocks'
@@ -57,7 +57,7 @@ const OTHER_STORE = 'default'
 /** Every tenant schema the build serves a catalogue of its own. */
 const NAMED_DESIGNS = [...new Set([
   ...definitions.flatMap(definition => definition.designs ?? []),
-  ...Object.values(STATIC_LAYOUT_ROUTES).flatMap((route: StaticLayoutRoute | RecordLayoutTemplate) => route.designs ?? []),
+  ...Object.values(STATIC_LAYOUT_ROUTES).flatMap((route: LayoutTemplate) => route.designs ?? []),
   ...OWN_DESIGN_SCHEMAS,
 ])].sort()
 

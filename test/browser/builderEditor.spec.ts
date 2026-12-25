@@ -149,6 +149,44 @@ describe.concurrent.each(DESIGNS)('the blog\'s pages in the editor, in the desig
   })
 })
 
+describe.concurrent.each(DESIGNS)('the pages of the store\'s texts, offers and messages in the editor, in the design %s', (design) => {
+  const webside = design === 'webside'
+  it.each([
+    ['offers', 'Προσφορές', 'Λίστα προσφορών', '/offers?builder-canvas'],
+    ['gift-cards', 'Δωροκάρτες', 'Αγορά δωροκάρτας', '/gift-cards?builder-canvas'],
+    ['loyalty-program', webside ? 'Πρόγραμμα Επιβράβευσης' : 'Κάθε ευρώ σου κερδίζει πόντους.', 'Πρόγραμμα Loyalty', '/loyalty-program?builder-canvas'],
+    ['content-page', 'Αποστολές', 'Κείμενο της σελίδας', '/info/shipping?builder-canvas'],
+    // A message is shown at an address no mail ever held, and the 404 at one nobody serves.
+    ['message', 'Επιβεβαίωση εγγραφής', 'Μήνυμα', '/newsletter/confirm/preview?builder-canvas'],
+    ['not-found', webside ? '404' : 'Δεν βρήκαμε αυτή τη σελίδα.', 'Η σελίδα δεν βρέθηκε', '/not-found?builder-canvas'],
+  ] as const)('opens %s where the store draws it, with its working part locked and marked, and creates the page with the first change', async (name, heading, anchor, address) => {
+    const saved = editedPage(design, name)
+    const { visitor, page } = await openEditor(design, name, undefined)
+    const preview = page.frameLocator('iframe').locator('main')
+    await preview.getByRole('heading', { level: 1, name: heading }).waitFor()
+    expect(await page.locator('iframe').getAttribute('src')).toBe(address)
+
+    const row = page.getByRole('treeitem', { name: anchor, exact: false }).first()
+    expect(await row.textContent()).toContain('κλειδωμένη: η σελίδα τη χρειάζεται')
+    expect(await preview.locator(`[data-builder-node="${PAGE_ANCHORS[name]}"]`).count()).toBe(1)
+    expect(saved.revision).toBe(0)
+
+    await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
+    const library = page.getByRole('dialog')
+    await library.getByRole('button', { name: /^Κείμενο/ }).first().waitFor()
+    // A message takes no form and no products beside its button.
+    expect(await library.getByRole('button', { name: /^Εγγραφή στο newsletter|^Newsletter/ }).count() > 0).toBe(name !== 'message')
+    await library.getByRole('button', { name: /^Κείμενο/ }).first().click()
+    await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => order.length)]).toEqual([1, [2]]), { timeout: 15000 })
+    expect(saved.saves[0]![0]).toBe(PAGE_ANCHORS[name])
+    // What was added is drawn beside the working part, which is still whole.
+    await vi.waitFor(async () => expect(await preview.locator('[data-builder-node]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-builder-node')))).toEqual(saved.saves[0]), { timeout: 15000 })
+    await preview.getByRole('heading', { level: 1, name: heading }).waitFor()
+
+    await visitor.close()
+  })
+})
+
 describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design %s', (design) => {
   it('opens an old page with its form, which moves, is published, and comes back from a new start by undo', async () => {
     const saved = editedPage(design, 'contact')
