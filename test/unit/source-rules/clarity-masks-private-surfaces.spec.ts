@@ -29,6 +29,7 @@ const PRIVATE_SURFACES: Surface[] = [
   { file: 'components/variants/webside/Chrome/AccountShell.vue', tags: ['slot'] },
   { file: 'components/Storefront/CheckoutSuccess.vue', tags: ['UContainer'] },
   { file: 'components/variants/webside/Storefront/CheckoutSuccess.vue', tags: ['WebsidePageWrapper'] },
+  { file: 'components/Blog/Quiz.vue', tags: ['URadioGroup', 'ol'] },
   { file: 'components/Chrome/AccountMenu.vue', expressions: ['menu.avatarSrc.value', 'menu.name.value', 'menu.email.value'] },
   { file: 'components/Chrome/AccountSheet.vue', expressions: ['menu.avatarSrc.value', 'menu.name.value', 'standing'] },
   { file: 'components/Chrome/MobileMenuAccount.vue', tags: ['UAvatar'], expressions: ['user?.email'] },

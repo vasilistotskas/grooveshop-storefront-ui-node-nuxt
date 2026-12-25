@@ -72,6 +72,7 @@ const POST = {
   embeddedVideos: [],
   level: null,
   series: null,
+  quiz: [],
 }
 
 const RELATED = makeBlogPost({

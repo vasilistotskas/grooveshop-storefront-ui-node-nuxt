@@ -418,7 +418,18 @@ export function setupTikTokPixelConsent() {
     // allows the origins).
     scriptOptions: { trigger, bundle: false },
   })
+
+  // Opt out of TikTok's automatic events, as of Meta's above: once a store
+  // turns them on in TikTok, each tap on a button sends the button's text,
+  // value and place, a quiz's answer too. The option is the second argument
+  // of TikTok's own `ttq.load(id, options)`, which the registry does not take
+  // and leaves empty; TikTok's script reads it as it loads. The events this
+  // store sends itself are unaffected.
+  window.ttq._o = { ...window.ttq._o, [pixelId]: { autoConfig: false } }
 }
+
+/** Its visitor and its session (learn.microsoft.com/clarity/setup-and-installation/clarity-cookies). */
+const CLARITY_COOKIES = ['_clck', '_clsk']
 
 /**
  * Initialise Microsoft Clarity, which records how shoppers use the store,
@@ -440,6 +451,15 @@ export function setupTikTokPixelConsent() {
  * store (``test/unit/source-rules/clarity-masks-private-surfaces.spec.ts``),
  * because Clarity's default mode hides only numbers and email addresses.
  *
+ * A mask hides words, not which option is chosen or where a press lands. So
+ * while a page asks not to be recorded (``useRecordingHold``) Clarity is
+ * stopped, and starts again once the page is gone, with ``stop`` and ``start``
+ * of its client (clarity-js, ``src/clarity.ts``). While it is stopped, and
+ * before it has loaded, a call waits in its queue and runs right after the
+ * next start: a ``stop`` that waits ends that start before anything of the
+ * page is sent. The tag loads after the page is live, so the first page's hold
+ * is known by then.
+ *
  * No-op when the tenant's ``clarityProjectId`` is not provisioned.
  */
 export function setupClarityConsent() {
@@ -452,7 +472,10 @@ export function setupClarityConsent() {
 
   const analyticsConsent = useStorageConsent('analytics_storage')
   const adConsent = useAdStorageConsent()
-  const trigger = useScriptTriggerConsent({ consent: analyticsConsent })
+  const trigger = useScriptTriggerConsent({
+    consent: analyticsConsent,
+    postConsentTrigger: 'onNuxtReady',
+  })
 
   const { proxy } = useScriptClarity({
     id: projectId,
@@ -460,16 +483,46 @@ export function setupClarityConsent() {
     scriptOptions: { trigger, bundle: false },
   })
 
+  const { held } = useRecordingHold()
+  // One `stop` for one `start`: a second would wait in the queue and end the
+  // recording that the next `start` begins.
+  let stopped = false
+  const startAgain = () => {
+    if (!stopped || held.value || !analyticsConsent.value) return
+    stopped = false
+    proxy.clarity('start', {})
+  }
+  watch(held, async () => {
+    if (held.value) {
+      if (!stopped) proxy.clarity('stop')
+      stopped = true
+      return
+    }
+    // Clarity reads the page as it starts: the part must be out of it.
+    await nextTick()
+    startAgain()
+  }, { flush: 'sync' })
+  // Clarity starts itself on a page restored from the back/forward cache.
+  useEventListener(window, 'pageshow', (event) => {
+    if (event.persisted && stopped && analyticsConsent.value) proxy.clarity('stop')
+  })
+
   watch(
     [analyticsConsent, adConsent],
     async ([analytics, ads], previous) => {
       if (!analytics) {
         // At once, so the cookies are gone before the reload that follows.
-        if (previous?.[0]) proxy.clarity('consent', false)
+        if (!previous?.[0]) return
+        // Stopped, Clarity would leave the call waiting. Started for it, it
+        // erases on the wrong domain: it learns its cookies' domain from the
+        // first it writes.
+        if (stopped) eraseCookies(CLARITY_COOKIES)
+        else proxy.clarity('consent', false)
         return
       }
       // Waiting for the next paint lets the banner close first, as for gtag.
       await afterNextPaint()
+      startAgain()
       proxy.clarity('consentv2', {
         ad_Storage: ads ? 'granted' : 'denied',
         analytics_Storage: 'granted',
