@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   builderPageSettingFields,
   builderPageSettingValue,
+  builderPageSettingsHold,
   builderProblemPageSetting,
   setBuilderPageSetting,
 } from '~/utils/builderPageSettings'
@@ -45,6 +46,25 @@ describe('builderPageSettingFields', () => {
   it('has nothing for a document with no page root', () => {
     expect(builderPageSettingFields('group:header')).toEqual([])
     expect(builderPageSettingFields('theme')).toEqual([])
+  })
+})
+
+describe('builderPageSettingsHold', () => {
+  it.each([
+    ['template:home', true, false, false],
+    ['template:contact', true, true, false],
+    ['template:products', true, true, false],
+    ['template:product', false, true, false],
+    ['template:products-category', false, true, false],
+    ['template:search', false, true, false],
+    ['template:blog-post', false, false, false],
+    ['page:summer-sale', true, false, true],
+    ['page:contact', true, true, true],
+    ['group:header', false, false, false],
+  ])('says what %s has: texts %s, a standard page %s, a deletion %s', (key, texts, standard, deletion) => {
+    expect(builderPageSettingsHold(key, true)).toEqual({ texts, standard, deletion })
+    // Who may only look can change none of them, and still reads the texts.
+    expect(builderPageSettingsHold(key, false)).toEqual({ texts, standard: false, deletion: false })
   })
 })
 

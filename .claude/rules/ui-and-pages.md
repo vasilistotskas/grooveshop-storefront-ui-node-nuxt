@@ -113,6 +113,9 @@ is stored, and creates it with the first save, `If-Match: 0`). Nobody has to pub
 both are saved before a publish, a schedule, a share link or a named version asks Django to
 judge the draft (`completed`, `settle`). "Start again" in the page settings is
 `builderStandardPage`, the catalogue's `templateDefaults` of that page.
+What the page settings hold is `builderPageSettingsHold`'s to say, for the panel and for the
+outline's button to it, so a page with no search-engine copy (the product, a category, the
+search) still has its button, whose label names what is behind it.
 `template-cases.json` holds the cases of both rules, shared with Django.
 
 **The product page is a template** (`product`; its anchor `product_main`). One page body

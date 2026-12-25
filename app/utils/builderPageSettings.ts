@@ -37,6 +37,21 @@ export function builderPageSettingFields(documentKey: string): BuilderPageSettin
     .map(([key, property]) => ({ key, maxLength: property.maxLength }))
 }
 
+/**
+ * What the page settings of a document hold: its texts, the way back to the
+ * standard page (one with a working part of its own, `builderStandardPage`)
+ * and the deletion of a page the store made, the last two for who may edit.
+ * The outline offers the settings when there is any of them, and the panel
+ * shows each, so nothing in the panel is without a way to it.
+ */
+export function builderPageSettingsHold(documentKey: string, canEdit: boolean): { texts: boolean, standard: boolean, deletion: boolean } {
+  return {
+    texts: builderPageSettingFields(documentKey).length > 0,
+    standard: canEdit && builderDocumentAnchor(documentKey) !== undefined,
+    deletion: canEdit && parseBuilderDocumentKey(documentKey).kind === 'page',
+  }
+}
+
 /** A root setting's text: the draft's, or its translation into `locale` when that is not the draft's language. */
 export function builderPageSettingValue(copy: BuilderWorkingCopy, key: string, locale?: string): string {
   const value = locale === undefined

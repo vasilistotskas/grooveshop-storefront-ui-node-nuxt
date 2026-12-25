@@ -4,7 +4,12 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
 import { UApp } from '#components'
 import BuilderPageSettings from '~/components/Builder/PageSettings.vue'
+import BuilderInspector from '~/components/Builder/Inspector.vue'
+import BuilderOutline from '~/components/Builder/Outline.vue'
+import outlineSource from '~/components/Builder/Outline.vue?raw'
 import pageSettingsSource from '~/components/Builder/PageSettings.vue?raw'
+import { PAGE_ANCHORS, standardPageTypes, staticLayoutPageTypesFor } from '~~/shared/utils/staticLayoutRoutes'
+import type { AnchoredPageType } from '~~/shared/utils/staticLayoutRoutes'
 import { makeBuilderDocumentInvalidError, makeBuilderDocumentRow, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 import { failWith } from '~~/test/helpers/api'
 import { resetBuilderEditorStores } from '~~/test/helpers/builderEditor'
@@ -14,7 +19,8 @@ import { setTenant } from '~~/test/helpers/tenant'
 /**
  * The page settings panel: deleting a custom page refused with `page_in_use`
  * names the linking documents in the toast by their editor labels; a refusal
- * without linking documents keeps Django's own message.
+ * without linking documents keeps Django's own message. And on every page of
+ * every design, whatever the settings hold can be opened from the outline.
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
@@ -23,6 +29,7 @@ mockNuxtImport('$fetch', () => api)
 // Avoid booting the full builder page shell on route navigation: only the query matters here.
 vi.mock('~/pages/_builder.vue', () => ({ default: defineComponent({ render: () => null }) }))
 
+const outline = componentTexts(outlineSource, 'Outline.vue')
 const texts = componentTexts(pageSettingsSource, 'PageSettings.vue')
 const PAGE_KEY = 'page:summer-sale'
 const PAGE_URL = `/api/builder/documents/${encodeURIComponent(PAGE_KEY)}`
@@ -121,5 +128,79 @@ describe('BuilderPageSettings', () => {
         color: 'error',
       }),
     ])
+  })
+})
+
+describe.each(['test', 'webside', 'ekfyseosfyteias'])('the way to the page settings, in the design of %s', (schemaName) => {
+  let unmount: (() => void) | undefined
+  afterEach(() => {
+    unmount?.()
+    unmount = undefined
+  })
+
+  /** The outline and the settings pane on a page saved without sections, for a staff member of a role. */
+  async function edit(key: string, role: 'admin' | 'viewer' = 'admin') {
+    setTenant({ schemaName })
+    api.routes({
+      '/api/builder/documents': [makeBuilderDocumentRow({ key })],
+      [`/api/builder/documents/${encodeURIComponent(key)}`]: { ...PAGE, ...makeBuilderDocumentRow({ key }) },
+    })
+    const store = useBuilderEditorStore()
+    store.role = role
+    await store.open(key)
+    const wrapper = await mountSuspended(defineComponent({
+      render: () => h(UApp, null, { default: () => [h(BuilderOutline), h('aside', [h(BuilderInspector)])] }),
+    }), { route: `/_builder?doc=${key}`, attachTo: document.body })
+    await flushPromises()
+    unmount = () => wrapper.unmount()
+    const button = () => wrapper.findAll('nav button').find(node => node.text().startsWith('Ρυθμίσεις σελίδας'))
+    const pane = async () => {
+      await useRouter().replace({ query: { doc: key, panel: 'page' } })
+      await flushPromises()
+      return wrapper.get('aside')
+    }
+    return { store, wrapper, button, pane }
+  }
+
+  /** What the pane offers to set or do. */
+  const offered = (pane: Awaited<ReturnType<Awaited<ReturnType<typeof edit>>['pane']>>) => ({
+    texts: pane.findAll('input, textarea').length > 0,
+    standard: pane.findAll('button').some(node => node.text() === texts.t('startAgain.action')),
+    none: pane.text().includes(texts.t('none')),
+  })
+  const label = ({ texts, standard }: { texts: boolean, standard: boolean }) =>
+    texts ? outline.t(standard ? 'pageSettings.textsAndStandard' : 'pageSettings.texts') : standard ? outline.t('pageSettings.standard') : undefined
+
+  it.each(staticLayoutPageTypesFor(schemaName))('is there on %s exactly when they hold something, and says what', async (page) => {
+    for (const role of ['admin', 'viewer'] as const) {
+      resetBuilderEditorStores()
+      const { button, pane } = await edit(`template:${page}`, role)
+      const name = button()?.text()
+      const holds = offered(await pane())
+
+      expect(name, role).toBe(label(holds))
+      expect(holds.none, role).toBe(!holds.texts && !holds.standard)
+      unmount!()
+      unmount = undefined
+    }
+  })
+
+  it.each(Object.keys(PAGE_ANCHORS) as AnchoredPageType[])('leads from %s to its standard page', async (page) => {
+    const key = `template:${page}`
+    const { store, button, wrapper } = await edit(key)
+    await button()!.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain(texts.t('startAgain.action')))
+    store.change(key, { draft: { sections: { text: { type: 'rich_text@1', settings: {} } }, order: ['text'] }, i18n: {} })
+    await flushPromises()
+
+    await wrapper.findAll('aside button').find(node => node.text() === texts.t('startAgain.action'))!.trigger('click')
+    await flushPromises()
+    const hasTexts = builderPageSettingFields(key).length > 0
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain(texts.t(hasTexts ? 'startAgain.description' : 'startAgain.descriptionWithoutTexts'))
+    dialogButton(texts.t('startAgain.confirm')).click()
+    await flushPromises()
+
+    const { draft } = store.opened[key]!.copy
+    expect(draft.order.map(id => builderBlockType(draft.sections[id]!))).toEqual(standardPageTypes(page, schemaName))
   })
 })

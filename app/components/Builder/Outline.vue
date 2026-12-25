@@ -17,8 +17,12 @@ const trees = computed(() => {
 
 const library = useBuilderLibraryStore()
 
-/** Whether the open document has settings of its own (a page or a template: its search-engine copy, its heading). */
-const hasPageSettings = computed(() => documentKey.value !== undefined && builderPageSettingFields(documentKey.value).length > 0)
+/** What the open page's settings hold, as their button says it; `undefined` for a page with none. */
+const pageSettings = computed(() => {
+  const { texts, standard } = builderPageSettingsHold(documentKey.value, store.canEdit)
+  if (texts) return standard ? t('pageSettings.textsAndStandard') : t('pageSettings.texts')
+  return standard ? t('pageSettings.standard') : undefined
+})
 
 /** Opens the library to add a section at the end of the document `key`. */
 function addSection(key: string): void {
@@ -63,12 +67,12 @@ function addSection(key: string): void {
       />
     </section>
     <UButton
-      v-if="hasPageSettings"
+      v-if="pageSettings"
       icon="i-lucide-file-cog"
       color="neutral"
       :variant="panel === 'page' ? 'soft' : 'ghost'"
       :aria-pressed="panel === 'page'"
-      :label="t('pageSettings')"
+      :label="pageSettings"
       class="justify-start"
       @click="() => openPanel(panel === 'page' ? undefined : 'page')"
     />
@@ -99,14 +103,20 @@ el:
   label: Δομή σελίδας
   page: Αυτή η σελίδα
   add: "Προσθήκη ενότητας: {name}"
-  pageSettings: "Ρυθμίσεις σελίδας: τίτλος και περιγραφή στην αναζήτηση"
+  pageSettings:
+    texts: "Ρυθμίσεις σελίδας: τίτλος και περιγραφή στην αναζήτηση"
+    textsAndStandard: "Ρυθμίσεις σελίδας: τίτλος στην αναζήτηση, αρχική μορφή"
+    standard: "Ρυθμίσεις σελίδας: επιστροφή στην αρχική μορφή"
   theme: "Θέμα: χρώματα, γωνίες, γραμματοσειρές"
   brandVoice: "Οδηγός επωνυμίας: ύφος και κανόνες γραφής"
 en:
   label: Page outline
   page: This page
   add: "Add a section to {name}"
-  pageSettings: "Page settings: title and description in search"
+  pageSettings:
+    texts: "Page settings: title and description in search"
+    textsAndStandard: "Page settings: title in search, standard page"
+    standard: "Page settings: back to the standard page"
   theme: "Theme: colours, corners, fonts"
   brandVoice: "Brand voice: tone and writing rules"
 </i18n>
