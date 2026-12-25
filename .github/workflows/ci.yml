@@ -523,13 +523,14 @@ jobs:
       # long. Anyone signed in to GitHub can download it (the repository is
       # public), as they could read the site: no secret is in it, see the
       # ``.env`` step.
-      # Its name holds the attempt, and the shards are given that name. Two
-      # attempts of a run keep their artifacts side by side, and of two under
-      # one name download-artifact takes the one with the higher id, which is
-      # not always the newer: a Build run again passed its shards on the build
-      # of the attempt before (2026-12-25). ``overwrite`` would not do: for a
-      # file that is not archived it deletes by another name
-      # (actions/upload-artifact#769), and a failed delete is not reported.
+      # Its name holds the attempt, and the shards are given that name. Build
+      # run again alone leaves the artifact of the attempt before beside its
+      # own ("Re-run all jobs" drops it), and of two under one name
+      # download-artifact takes the one with the higher id, which is not always
+      # the newer: the shards then passed on the older build (2026-12-25).
+      # ``overwrite`` would not do: for a file that is not archived it deletes
+      # by another name (actions/upload-artifact#769), and a failed delete is
+      # not reported.
       - name: Pack the build for the browser tests
         id: pack
         if: needs.tested-in-pr.outputs.tested != 'true'
