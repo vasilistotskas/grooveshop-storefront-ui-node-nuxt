@@ -58,7 +58,10 @@ describe('PageSection/TrustBadges image', () => {
     const items: Item[] = [{ kind: 'payment', label: 'Visa', href: '/payments' }, { kind: 'shipping', label: 'ACS' }]
     const wrapper = await mountSuspended(TrustBadges, { route: false, props: { marquee: true, items } })
 
-    expect(wrapper.findAll('a').map(link => link.element.closest('[inert]') !== null)).toEqual([false, true, true, true])
+    expect(wrapper.findAll('a').map(link => [link.element.closest('[aria-hidden=true]') !== null, link.attributes('tabindex')]))
+      .toEqual([[false, undefined], [true, '-1'], [true, '-1'], [true, '-1']])
+    // `inert` would stop a click too.
+    expect(wrapper.find('[inert]').exists()).toBe(false)
   })
 
   describe('the row under the keyboard', () => {

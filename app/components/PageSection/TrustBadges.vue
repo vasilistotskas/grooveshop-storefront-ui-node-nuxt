@@ -68,7 +68,8 @@ const takesFocus = computed(() => !wide.value && !visible.value.some(item => Boo
   >
     <!-- Drawn here, not by `UMarquee`: it repeats its slot without saying
          which copy it draws, and each copy of a linked badge was another tab
-         stop. Only the first is for the keyboard and a screen reader. -->
+         stop. Only the first is for the keyboard and a screen reader; every
+         copy takes a click or a tap, so never `inert`. -->
     <div
       v-if="marquee"
       class="
@@ -85,7 +86,7 @@ const takesFocus = computed(() => !wide.value && !visible.value.some(item => Boo
       <div
         v-for="copy in MARQUEE_COPIES"
         :key="copy"
-        :inert="copy > 1"
+        :aria-hidden="copy > 1 || undefined"
         class="
           flex w-full min-w-max shrink-0 items-center justify-around gap-(--gap)
           backface-hidden
@@ -98,6 +99,7 @@ const takesFocus = computed(() => !wide.value && !visible.value.some(item => Boo
           :key="badge.label"
           v-bind="mark(badge)"
           :to="badge.href ? linkTo(badge.href) : undefined"
+          :tabindex="badge.href && copy > 1 ? -1 : undefined"
           class="
             flex items-center gap-2.5 text-sm font-semibold text-highlighted
           "

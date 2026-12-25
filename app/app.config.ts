@@ -115,8 +115,9 @@ export default defineAppConfig({
         // The action colour is the store's: its label and its hover are
         // picked for it (`actionPair`, `shared/theme/compile.ts`), never
         // `text-inverted` and Nuxt UI's fade. The same label sits on every
-        // solid primary below: badge, banner, tabs, stepper, timeline,
-        // checkbox and chip.
+        // solid primary below, and `--ui-on-secondary` on every solid
+        // accent: badge, banner, tabs, stepper, timeline, checkbox, chip
+        // and calendar.
         {
           color: 'primary',
           variant: 'solid',
@@ -244,6 +245,11 @@ export default defineAppConfig({
             title: 'text-(--ui-on-primary)',
             close: 'text-(--ui-on-primary)',
           },
+          secondary: {
+            icon: 'text-(--ui-on-secondary)',
+            title: 'text-(--ui-on-secondary)',
+            close: 'text-(--ui-on-secondary)',
+          },
         },
       },
       compoundVariants: [
@@ -254,13 +260,24 @@ export default defineAppConfig({
       variants: {
         color: {
           primary: { indicator: 'text-(--ui-on-primary)' },
+          secondary: { indicator: 'text-(--ui-on-secondary)' },
         },
       },
+    },
+    calendar: {
+      compoundVariants: [
+        {
+          color: 'secondary',
+          variant: 'solid',
+          class: { cellTrigger: 'data-selected:text-(--ui-on-secondary)' },
+        },
+      ],
     },
     stepper: {
       variants: {
         color: {
           primary: { trigger: 'group-data-[state=completed]:text-(--ui-on-primary) group-data-[state=active]:text-(--ui-on-primary)' },
+          secondary: { trigger: 'group-data-[state=completed]:text-(--ui-on-secondary) group-data-[state=active]:text-(--ui-on-secondary)' },
         },
       },
     },
@@ -268,6 +285,7 @@ export default defineAppConfig({
       variants: {
         color: {
           primary: { indicator: 'group-data-[state=completed]:text-(--ui-on-primary) group-data-[state=active]:text-(--ui-on-primary)' },
+          secondary: { indicator: 'group-data-[state=completed]:text-(--ui-on-secondary) group-data-[state=active]:text-(--ui-on-secondary)' },
         },
       },
     },
@@ -278,6 +296,9 @@ export default defineAppConfig({
         },
         color: {
           primary: 'text-(--ui-on-primary)',
+          secondary: 'text-(--ui-on-secondary)',
+          // The cart's count when stock ran short: white on amber read at 2.94:1.
+          warning: 'text-(--ui-on-warning)',
         },
       },
     },
@@ -329,6 +350,11 @@ export default defineAppConfig({
           color: 'primary',
           variant: 'pill',
           class: { trigger: 'data-[state=active]:text-(--ui-on-primary)' },
+        },
+        {
+          color: 'secondary',
+          variant: 'pill',
+          class: { trigger: 'data-[state=active]:text-(--ui-on-secondary)' },
         },
       ],
     },

@@ -185,10 +185,11 @@ const link = computed(() => {
           "
         >
           <span
-            :class="{
-              'grid w-full items-center justify-center rounded-[0.25rem] bg-primary-100 px-2 py-1 text-primary-950 dark:bg-primary-900 dark:text-primary-50': true,
-              'bg-primary-400 dark:bg-primary-400': isInFirstPage,
-            }"
+            class="
+              grid w-full items-center justify-center rounded-[0.25rem]
+              bg-primary-100 px-2 py-1 text-primary-950
+              dark:bg-primary-900 dark:text-primary-50
+            "
           >{{ firstPageNumber }}</span>
           <span
             v-if="shouldDisplayPreviousTripleDots"
@@ -214,9 +215,17 @@ const link = computed(() => {
               category: route.query?.category,
             },
           }"
-          :class="{
-            'grid w-full items-center justify-center rounded-[0.25rem] bg-primary-100 px-2 py-1 dark:bg-primary-900': true,
-          }"
+          :class="[
+            `
+              grid w-full items-center justify-center rounded-[0.25rem] px-2
+              py-1
+            `,
+            pageEntry === page ? 'bg-primary text-(--ui-on-primary)' : `
+              bg-primary-100 text-primary-950
+              dark:bg-primary-900 dark:text-primary-50
+            `,
+          ]"
+          :aria-current="pageEntry === page ? 'page' : undefined"
           :text="String(pageEntry)"
           :title="t('go_to_page', { page: pageEntry })"
           @click="
@@ -224,14 +233,7 @@ const link = computed(() => {
               await navigateTo(localePath({ path: link, query: { limit, offset: (pageEntry - 1) * limit, ordering: route.query?.ordering, category: route.query?.category } }))
           "
         >
-          <span
-            class="
-              text-primary-950
-              dark:text-primary-50
-            "
-          >{{
-            pageEntry
-          }}</span>
+          {{ pageEntry }}
         </Anchor>
       </li>
 
@@ -270,10 +272,11 @@ const link = computed(() => {
             "
           >...</span>
           <span
-            :class="{
-              'grid w-full items-center justify-center rounded-[0.25rem] bg-primary-100 px-2 py-1 text-primary-950 dark:bg-primary-900 dark:text-primary-50': true,
-              'bg-primary-400 dark:bg-primary-400': isInLastPage,
-            }"
+            class="
+              grid w-full items-center justify-center rounded-[0.25rem]
+              bg-primary-100 px-2 py-1 text-primary-950
+              dark:bg-primary-900 dark:text-primary-50
+            "
           >{{ lastPageNumber }}</span>
         </Anchor>
       </li>

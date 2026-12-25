@@ -133,7 +133,7 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
             title: 'font-display text-base font-semibold text-highlighted',
             description: 'text-sm text-muted',
             leadingIcon: decor === 'gradient_tiles'
-              ? 'text-inverted'
+              ? 'text-(--ui-on-secondary)'
               : 'text-secondary',
             leading: decor === 'gradient_tiles' && !marker
               ? `

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { UAlert, UBadge, UBanner, UButton, UCheckbox, UChip, UStepper, UTabs, UTimeline } from '#components'
+import { UAlert, UBadge, UBanner, UButton, UCalendar, UCheckbox, UChip, UStepper, UTabs, UTimeline } from '#components'
 
 /**
  * The Nuxt UI theme overrides in `app/app.config.ts`, as rendered —
@@ -70,27 +70,41 @@ describe('a solid badge', () => {
 })
 
 /**
- * Every other component that puts text or an icon on a solid primary. The
- * action colour is the store's, so what sits on it is `--ui-on-primary`: with
- * `text-inverted` a yellow action had white on it at 1.53:1.
+ * Every other component that puts text or an icon on a solid colour of the
+ * store: `--ui-on-primary` on its action colour, `--ui-on-secondary` on its
+ * accent. With `text-inverted` a yellow one had white on it at 1.53:1.
  */
-describe('what sits on a solid primary', () => {
+describe.each(['primary', 'secondary'] as const)('what sits on a solid %s', (color) => {
   const items = [{ label: 'Πρώτο', value: 0, icon: 'i-lucide-check' }, { label: 'Δεύτερο', value: 1, icon: 'i-lucide-check' }]
   /** The text colours a class list sets, whatever state they wait for. */
-  const textColours = (classes: string[]) => [...new Set(classes.map(name => name.split(':').at(-1)!).filter(name => /^text-(?:inverted|\(--ui-on-primary\))$/.test(name)))]
+  const textColours = (classes: string[]) => [...new Set(classes.map(name => name.split(':').at(-1)!).filter(name => /^text-(?:inverted|\(--ui-on-\w+\))$/.test(name)))]
 
   it.each([
-    ['a tab', '[data-slot=trigger]', () => mountSuspended(UTabs, { props: { items, content: false } })],
-    ['a step', '[data-slot=trigger]', () => mountSuspended(UStepper, { props: { items } })],
-    ['a point of a timeline', '[data-slot=indicator]', () => mountSuspended(UTimeline, { props: { items } })],
-    ['a tick', '[data-slot=indicator]', () => mountSuspended(UCheckbox, { props: { modelValue: true } })],
-    ['a banner\'s title', '[data-slot=title]', () => mountSuspended(UBanner, { props: { title: 'Δωρεάν αποστολή', color: 'primary' } })],
-    ['a banner\'s icon', '[data-slot=icon]', () => mountSuspended(UBanner, { props: { icon: 'i-lucide-truck', color: 'primary' } })],
-    ['a chip\'s count', '[data-slot=base]', () => mountSuspended(UChip, { props: { text: '3', color: 'primary' } })],
+    ['a tab', '[data-slot=trigger]', () => mountSuspended(UTabs, { props: { items, content: false, color } })],
+    ['a step', '[data-slot=trigger]', () => mountSuspended(UStepper, { props: { items, color } })],
+    ['a point of a timeline', '[data-slot=indicator]', () => mountSuspended(UTimeline, { props: { items, color } })],
+    ['a tick', '[data-slot=indicator]', () => mountSuspended(UCheckbox, { props: { modelValue: true, color } })],
+    ['a banner\'s title', '[data-slot=title]', () => mountSuspended(UBanner, { props: { title: 'Δωρεάν αποστολή', color } })],
+    ['a banner\'s icon', '[data-slot=icon]', () => mountSuspended(UBanner, { props: { icon: 'i-lucide-truck', color } })],
+    ['a chip\'s count', '[data-slot=base]', () => mountSuspended(UChip, { props: { text: '3', color } })],
   ] as const)('%s is in its own token', async (_name, slot, mount) => {
     const wrapper = await mount()
 
-    expect(textColours(wrapper.get(slot).classes())).toEqual(['text-(--ui-on-primary)'])
+    expect(textColours(wrapper.get(slot).classes())).toEqual([`text-(--ui-on-${color})`])
+  })
+})
+
+describe('the calendar and the count of a cart short of stock', () => {
+  it('writes the chosen day in the accent\'s own text colour', async () => {
+    const wrapper = await mountSuspended(UCalendar, { props: { color: 'secondary' } })
+
+    expect(wrapper.get('[data-slot=cellTrigger]').classes().filter(name => name.startsWith('data-selected:text-'))).toEqual(['data-selected:text-(--ui-on-secondary)'])
+  })
+
+  it('writes the count in amber\'s own text colour', async () => {
+    const wrapper = await mountSuspended(UChip, { props: { text: '3', color: 'warning' } })
+
+    expect(wrapper.get('[data-slot=base]').classes().filter(name => /^text-(?:inverted|\()/.test(name))).toEqual(['text-(--ui-on-warning)'])
   })
 })
 

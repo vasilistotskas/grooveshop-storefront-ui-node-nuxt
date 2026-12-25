@@ -5,12 +5,13 @@ import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
-import { CHROME_PATH, DESIGNS, DRESSED, SCHEMA, faults, pageSections, sectionPath } from './store'
+import { BADGE_LINK, CHROME_PATH, DESIGNS, DRESSED, SCHEMA, faults, pageSections, sectionPath } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
 import { themeCss } from '../../shared/theme/compile'
 import { themeDefaultsFor } from '../../shared/theme/defaults'
 import { resolveDesign } from '../../shared/theme/design'
+import { WCAG_AA_TEXT_CONTRAST, contrastRatio } from '../../shared/utils/contrast'
 import type { Storefront } from './storefront'
 
 /**
@@ -218,11 +219,11 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
   })
 })
 
-/** The theme a store of this design publishes with `action` as the colour of its buttons, in both schemes. */
-function themeWithAction(design: Design, action: string): string {
+/** The theme a store of this design publishes with `colours` changed, in both schemes. */
+function themeWith(design: Design, colours: { action?: string, accent?: string }): string {
   const own = resolveDesign(SCHEMA[design])
   const settings = themeDefaultsFor(own)
-  return themeCss({ ...settings, colors: { light: { ...settings.colors.light, action }, dark: { ...settings.colors.dark, action } } }, own)
+  return themeCss({ ...settings, colors: { light: { ...settings.colors.light, ...colours }, dark: { ...settings.colors.dark, ...colours } } }, own)
 }
 
 /** axe reads a page at rest, so a button's label under the pointer is read here: every solid primary button takes its fill from the one theme. */
@@ -235,7 +236,7 @@ describe.each(DESIGNS)('a solid primary button of %s under the pointer', (design
   ] as const).map(([name, action]) => [scheme, name, action] as const)))('keeps its label readable, %s, in %s', async (scheme, _name, action) => {
     const page = await open(visitors.get(design)!, storefront.url(design, sectionPath('withdrawal_form')))
     await page.evaluate(AXE)
-    if (action) await page.addStyleTag({ content: themeWithAction(design, action) })
+    if (action) await page.addStyleTag({ content: themeWith(design, { action }) })
     await show(page, DEVICES[0][1], scheme)
     const button = page.locator('#main-content button[type=submit]')
     const fill = () => button.evaluate(element => getComputedStyle(element).backgroundColor)
@@ -250,6 +251,69 @@ describe.each(DESIGNS)('a solid primary button of %s under the pointer', (design
     expect(hovered, 'the pointer changes the fill').not.toBe(atRest)
     expect([...resting.findings, ...findings]).toEqual([])
     expect([resting.undecided, undecided]).toEqual([0, 0])
+  })
+})
+
+/** axe reads words, not icons: an icon on a solid accent is read here, in a store's bright accent and in the design's own. */
+describe.each(DESIGNS)('an icon on the accent of %s', (design) => {
+  it.each([
+    ['features_grid_tiles', '[data-slot=leading]', '[data-slot=leadingIcon]'],
+    ['story_timeline', '[data-slot=indicator]', '[data-slot=indicator] > *'],
+  ])('reads in every scheme, %s', async (section, ground, icon) => {
+    const page = await open(visitors.get(design)!, storefront.url(design, sectionPath(section)))
+    const colour = (selector: string, property: 'color' | 'backgroundColor') => page.locator(`#main-content ${selector}`).first().evaluate((element, property) => {
+      // Painted, for whatever notation the stylesheet computes to.
+      const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')!
+      canvas.fillStyle = getComputedStyle(element)[property]
+      canvas.fillRect(0, 0, 1, 1)
+      return `#${[...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)].map(channel => channel.toString(16).padStart(2, '0')).join('')}`
+    }, property)
+    const unreadable: string[] = []
+    const fills: string[] = []
+    for (const accent of [undefined, '#facc15', '#101010']) {
+      if (accent) await page.addStyleTag({ content: themeWith(design, { accent }) })
+      for (const scheme of SCHEMES) {
+        await show(page, DEVICES[0][1], scheme)
+        const [on, fill] = [await colour(icon, 'color'), await colour(ground, 'backgroundColor')]
+        fills.push(fill)
+        if (contrastRatio(on, fill) < WCAG_AA_TEXT_CONTRAST) unreadable.push(`${scheme}: ${on} on ${fill}`)
+      }
+    }
+    await page.close()
+
+    expect(fills.slice(2)).toEqual(['#facc15', '#facc15', '#101010', '#101010'])
+    expect(unreadable).toEqual([])
+  })
+})
+
+/** The moving badges repeat to fill the row: a copy is for the pointer alone. */
+describe.each(DESIGNS)('the moving trust badges of %s', (design) => {
+  it('open from a copy, which the keyboard and a screen reader do not meet', async () => {
+    const page = await open(visitors.get(design)!, storefront.url(design, sectionPath('trust_badges_moving')))
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize(DEVICES[0][1])
+    const row = page.locator('#main-content [aria-hidden=true]:has(> a)')
+    const links = page.locator('#main-content a')
+    const copies = row.locator('> a')
+    // The row stopped where its first copy has left and the second fills it.
+    await page.evaluate(() => {
+      for (const animation of document.getAnimations()) {
+        if ((animation as CSSAnimation).animationName !== 'marquee') continue
+        animation.pause()
+        animation.currentTime = 19_000
+      }
+    })
+    const [all, repeated, reachable] = [await links.count(), await copies.count(), await page.getByRole('main').getByRole('link').count()]
+    const stops = await links.evaluateAll(found => found.filter(link => (link as HTMLElement).tabIndex >= 0).length)
+    await page.route(BADGE_LINK, route => route.fulfill({ contentType: 'text/html', body: '<p>carrier</p>' }))
+    // A real pointer, on what is drawn at that place.
+    const box = (await copies.first().boundingBox())!
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await page.waitForURL(BADGE_LINK)
+    await page.close()
+
+    expect(repeated).toBe(all / 4 * 3)
+    expect([reachable, stops]).toEqual([all / 4, all / 4])
   })
 })
 
