@@ -358,8 +358,10 @@ describe.each(DESIGNS)('the assistant’s button of %s', (design) => {
     }
     if (WITH_HIGH_CONTRAST.includes(design)) {
       await page.evaluate(() => document.documentElement.classList.add('a11y-contrast'))
-      await standStill(page)
-      await read('high contrast')
+      for (const scheme of SCHEMES) {
+        await show(page, DEVICES[0][1], scheme)
+        await read(`high contrast ${scheme}`)
+      }
     }
     await page.close()
 

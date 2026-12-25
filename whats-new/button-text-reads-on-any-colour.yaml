@@ -5,7 +5,7 @@ feature: null
 guide: /admin/content/page-builder
 el:
   title: Το κείμενο των κουμπιών διαβάζεται σε όποιο χρώμα διαλέξετε
-  body: Αν το χρώμα κουμπιών ή έμφασης είναι ανοιχτό, π.χ. κίτρινο, το κείμενο πάνω του γίνεται μόνο του σκούρο, και σε ετικέτες, καρτέλες, βήματα και στον βοηθό. Τα πολύ σκούρα κουμπιά ανοίγουν λίγο κάτω από το ποντίκι. Ό,τι διαβαζόταν ήδη δεν αλλάζει.
+  body: Αν το χρώμα κουμπιών ή έμφασης είναι ανοιχτό, π.χ. κίτρινο, το κείμενο πάνω του γίνεται μόνο του σκούρο, και σε ετικέτες, καρτέλες, βήματα και στο κουμπί «Βοηθός». Τα πολύ σκούρα κουμπιά ανοίγουν λίγο κάτω από το ποντίκι. Ό,τι διαβαζόταν ήδη δεν αλλάζει.
 en:
   title: Button text is readable on any colour you pick
   body: If your button or accent colour is light, such as yellow, the text on it turns dark by itself, on labels, tabs, steps and the assistant too. Very dark buttons get a little lighter under the pointer. Text that already read well stays as it was.
