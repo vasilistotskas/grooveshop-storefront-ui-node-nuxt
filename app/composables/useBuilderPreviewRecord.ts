@@ -1,7 +1,8 @@
-/** What the preview reads of a record: its id, and its slug where its address has one. */
+/** What the preview reads of a record: its id, its slug where its address has one, and its name in each language where it has one. */
 interface PreviewRow {
   id: number
   slug?: string
+  translations?: Record<string, { name?: string }>
 }
 
 /** How the newest record of each kind is found, and where its page is. */
@@ -18,11 +19,20 @@ const PREVIEW_RECORDS: Readonly<Record<LayoutRecordKind, {
 }
 
 /**
+ * What a preview of the search page searches for: the first word of a
+ * product's name long enough to search by, so the results hold that product
+ * and those like it.
+ */
+export const builderPreviewWord = (name: string): string =>
+  name.split(/\s+/).find(word => word.length > 2) ?? name.trim()
+
+/**
  * The record a builder preview draws a template on that the page of every
  * record of a kind draws (`builderDocumentRecord`): the store's newest, as its
  * own list has it. The editor's canvas loads its page (`path`), and a share
  * link draws it with the store's body for it (`id`), so the template's
- * sections show where a visitor sees them.
+ * sections show where a visitor sees them. `name` is the record's in `language`,
+ * the page's own unless the caller draws the preview in another (the canvas).
  *
  * `record` is `null` while it loads, when the list cannot be read and for a
  * store without one; `status` tells them apart (`error` for an outage, a
@@ -32,7 +42,10 @@ const PREVIEW_RECORDS: Readonly<Record<LayoutRecordKind, {
  * asked. `loaded` settles once the request has (a page that renders the
  * record on the server awaits it).
  */
-export function useBuilderPreviewRecord(kind: MaybeRefOrGetter<LayoutRecordKind | undefined>) {
+export function useBuilderPreviewRecord(
+  kind: MaybeRefOrGetter<LayoutRecordKind | undefined>,
+  language: MaybeRefOrGetter<string> = useI18n({ useScope: 'global' }).locale,
+) {
   const source = computed(() => {
     const wanted = toValue(kind)
     return wanted && PREVIEW_RECORDS[wanted]
@@ -45,7 +58,7 @@ export function useBuilderPreviewRecord(kind: MaybeRefOrGetter<LayoutRecordKind 
   return {
     record: computed(() => {
       const row = request.data.value?.results[0]
-      return row && source.value ? { id: row.id, path: source.value.path(row) } : null
+      return row && source.value ? { id: row.id, path: source.value.path(row), name: extractTranslated(row.translations && { translations: row.translations }, 'name', toValue(language)) ?? '' } : null
     }),
     status: request.status,
     refresh: () => request.refresh(),

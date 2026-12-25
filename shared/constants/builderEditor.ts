@@ -64,7 +64,7 @@ export const BUILDER_DEFAULT_PRESET = 'default'
  */
 export const BUILDER_SHARE_ROUTE = '/_builder/preview'
 
-/** The query parameter of a share link that names the page of the link to draw (a slug). */
+/** The query parameter of a share link that names the page of the link to draw (a slug); opened, the link moves it into its path. */
 export const BUILDER_SHARE_PAGE_QUERY = 'page'
 
 /** The editor's route, without a locale prefix (`app/pages/_builder.vue`; Django's admin sends staff here). */

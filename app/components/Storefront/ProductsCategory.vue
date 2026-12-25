@@ -1,14 +1,24 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/Storefront/ProductsCategory')
 
-const categoryId = useProductCategoryRouteId()
+const props = defineProps<{
+  /** The category listed: the one the route names, or the one a builder preview draws the page on. */
+  categoryId: string
+}>()
 
 // The filters, chips and tree on this page are about this category.
-const scope: ListingScope = { categoryId: categoryId ? Number(categoryId) : undefined }
+const scope: ListingScope = { categoryId: Number(props.categoryId) }
 provideListingScope(scope)
 const { trail } = useCategoryForest(scope)
 
-const { categoryName, categoryDescription, categoryFooter } = await useProductCategoryPage(categoryId, t)
+// The store's sections are read beside the category, never with its id: one
+// answer serves every category.
+const [{ categoryName, categoryDescription, categoryFooter }, { page, sections }] = await Promise.all([
+  useProductCategoryPage(props.categoryId, t),
+  useBuilderSections('products-category'),
+])
+// The category's OWN name, which is the subject of the page.
+provideListingPage({ title: computed(() => categoryName.value || t('title')), description: categoryDescription, footer: categoryFooter })
 
 /**
  * Home → Products → each parent → this category. The tree's own trail
@@ -23,37 +33,24 @@ const breadcrumb = computed(() => [
 </script>
 
 <template>
-  <div>
-    <UContainer
-      class="
-        py-5
-        lg:pt-9 lg:pb-8
-      "
-    >
-      <PageBreadcrumb :items="breadcrumb" />
-      <!-- The category's OWN name, which is the subject of the page. -->
-      <ProductsHeader
-        class="mt-3.5"
-        :title="categoryName || t('title')"
-        :description="categoryDescription"
-      />
-    </UContainer>
+  <StorefrontAnchoredPage
+    page-type="products-category"
+    :page="page"
+    :sections="sections"
+  >
+    <template #trail>
+      <UContainer
+        class="
+          pt-5
+          lg:pt-9
+        "
+      >
+        <PageBreadcrumb :items="breadcrumb" />
+      </UContainer>
+    </template>
 
-    <UContainer
-      class="
-        flex flex-col gap-4.5 pb-12
-        lg:gap-7 lg:pb-22
-      "
-    >
-      <ProductsCategoryChips />
-      <ProductsBrowse />
-      <div
-        v-if="categoryFooter"
-        class="article max-w-none"
-        v-html="categoryFooter"
-      />
-    </UContainer>
-  </div>
+    <StorefrontProductListing />
+  </StorefrontAnchoredPage>
 </template>
 
 <i18n lang="yaml">

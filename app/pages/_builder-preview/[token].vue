@@ -1,6 +1,8 @@
 <script lang="ts" setup>
-// A share-preview link (`/_builder/preview/<token>?page=<slug>`): the store's
-// page drawn from the drafts frozen in the link, for someone without an
+// A share-preview link (`/_builder/preview/<token>?page=<slug>`): opened, it
+// moves to the page's own address, `/_builder/preview/<token>/<slug>`, because a
+// list and the search write their state in the query, `?page=2` included, and
+// would leave the link without its page. The store's page drawn from the drafts frozen in the link, for someone without an
 // account. The path is set here rather than by the file's place so that the
 // editor's own page (`/_builder`) stays a page of its own, not a parent route.
 // Not part of the cached storefront: no route rule gives it a cache, so every
@@ -10,7 +12,15 @@ definePageMeta({
   layout: 'default',
   // Its path is a preview's share token: no sign-in page's address carries it back.
   signInReturn: 'nowhere',
-  path: '/_builder/preview/:token',
+  path: '/_builder/preview/:token/:page?',
+  middleware: (to) => {
+    if ('page' in to.params && to.params.page) return
+    const { [BUILDER_SHARE_PAGE_QUERY]: page, ...query } = to.query
+    const slug = typeof page === 'string' && page ? page : 'home'
+    // The link's own path, its language with it.
+    const path = [to.path, encodeURIComponent(slug)].join('/')
+    return navigateTo({ path, query }, { replace: true })
+  },
 })
 defineRouteRules({
   robots: false,
@@ -21,13 +31,14 @@ const route = useRoute()
 const tenantStore = useTenantStore()
 
 const token = String(route.params.token)
-const page = typeof route.query[BUILDER_SHARE_PAGE_QUERY] === 'string' ? route.query[BUILDER_SHARE_PAGE_QUERY] : 'home'
+const page = String(route.params.page)
 
 // A template the page of every record draws (a product, a blog post) is drawn
 // on the store's newest, by the store's own body for it, which asks for the
 // record it draws.
 const RECORD_PROPS: Readonly<Partial<Record<LayoutRecordKind, (id: number) => Record<string, string | number>>>> = {
   product: id => ({ productId: String(id) }),
+  category: id => ({ categoryId: String(id) }),
   blogPost: id => ({ postId: id }),
 }
 const recordKind = layoutRecordKind(page)
@@ -146,6 +157,14 @@ el:
       failed:
         title: Το προϊόν για την προεπισκόπηση δεν φορτώθηκε
         description: Αυτή η σελίδα εμφανίζεται σε κάθε προϊόν, και τα προϊόντα του καταστήματος δεν φορτώθηκαν.
+    category:
+      none:
+        title: Δεν υπάρχει κατηγορία για προεπισκόπηση
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κατηγορία προϊόντων, και καμία κατηγορία του καταστήματος δεν έχει ακόμη προϊόντα.
+      finding: Φορτώνεται η κατηγορία της προεπισκόπησης…
+      failed:
+        title: Η κατηγορία για την προεπισκόπηση δεν φορτώθηκε
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κατηγορία προϊόντων, και οι κατηγορίες του καταστήματος δεν φορτώθηκαν.
     blogPost:
       none:
         title: Δεν υπάρχει άρθρο για προεπισκόπηση
@@ -174,6 +193,14 @@ en:
       failed:
         title: The product to preview on didn't load
         description: This page is shown on every product, and the store's products couldn't be loaded.
+    category:
+      none:
+        title: No category to preview on
+        description: This page is shown on every product category, and none of the store's categories has products yet.
+      finding: Loading the category to preview on…
+      failed:
+        title: The category to preview on didn't load
+        description: This page is shown on every product category, and the store's categories couldn't be loaded.
     blogPost:
       none:
         title: No post to preview on

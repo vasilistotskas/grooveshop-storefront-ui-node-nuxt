@@ -26,6 +26,8 @@ defineSlots<{
   title?: (props: object) => unknown
 }>()
 
+provideHeadingSections(() => props.sections)
+
 const runs = computed(() => sectionRuns(props.sections))
 const hasBands = computed(() => runs.value.some(run => run.bands))
 const opensWithBand = computed(() => runs.value[0]?.bands === true)
