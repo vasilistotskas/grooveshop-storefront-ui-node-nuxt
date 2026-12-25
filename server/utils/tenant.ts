@@ -7,13 +7,26 @@ import { useRuntimeConfig } from 'nuxt/server'
 // Negative results (404 / 5xx) are explicitly NOT cached, so adversarial
 // Host headers can't accumulate entries. A real tenant onboarding event
 // is rare on the timescale of cache TTL, so capping at MAX_ENTRIES with
-// a simple FIFO eviction is enough — anything fancier (LRU library)
-// adds runtime weight for no real-world payoff. Sweep on every set
-// keeps stale entries out without a setInterval (which leaks under
-// Nitro HMR / test isolation). See H17 in MULTI_TENANT_AUDIT.md.
+// the copy asked for longest ago going first is enough — anything fancier
+// (LRU library) adds runtime weight for no real-world payoff. A copy past
+// its TTL stays until then: it is what a quiet store stands on while Django
+// fails. See H17 in MULTI_TENANT_AUDIT.md.
 const TENANT_CACHE_TTL = 5 * 60 * 1000
 const TENANT_CACHE_MAX_ENTRIES = 1000
+// How long a copy past its TTL goes on standing in once Django failed to
+// answer for it, before Django is asked again. Without it every page of a store
+// answered 503 five minutes into an outage, the ones Nitro's cache holds included.
+const TENANT_STANDIN_MS = 30 * 1000
 const tenantCache = new Map<string, { config: TenantConfig, expiry: number }>()
+// The lookup in flight of each store: everyone who comes meanwhile waits for
+// that one, so a slow Django is asked once and all of them get one answer. A
+// purge drops it with the copy: what it brings is from before the purge.
+const lookups = new Map<string, Promise<TenantResult>>()
+
+function forgetTenant(domain: string) {
+  tenantCache.delete(domain)
+  lookups.delete(domain)
+}
 
 // The resolve payload carries `features`, and a feature flip must not wait
 // out the TTL. Every storefront pod keeps its own copy, and Django's
@@ -54,7 +67,7 @@ async function syncEpoch(domain: string) {
     ])
     const value = `${platform ?? 0}.${store ?? 0}`
     epochs.set(domain, { value, checkedAt: now })
-    if (known && known.value !== value) tenantCache.delete(domain)
+    if (known && known.value !== value) forgetTenant(domain)
   }
   catch (error) {
     // The shared storage is down: keep serving the copy the TTL bounds.
@@ -88,25 +101,17 @@ export async function invalidateTenantConfigs(host?: string) {
   await useStorage('cache').setItem(domain ? epochKeyOf(domain) : PLATFORM_EPOCH_KEY, `${Date.now()}`)
 }
 
-function rememberTenant(domain: string, config: TenantConfig) {
-  const now = Date.now()
-  // Drop expired entries opportunistically — bounds the map without a
-  // background timer.
-  for (const [key, entry] of tenantCache) {
-    if (entry.expiry <= now) {
-      tenantCache.delete(key)
-      epochs.delete(key)
-    }
-  }
-  // Hard cap: if we're still above the limit, evict the oldest entry
-  // (Map preserves insertion order so `.keys().next()` is the earliest).
+function rememberTenant(domain: string, config: TenantConfig, ttl: number) {
+  // The oldest entry makes room (Map preserves insertion order, so
+  // `.keys().next()` is the earliest); one asked for again is the newest.
+  tenantCache.delete(domain)
   while (tenantCache.size >= TENANT_CACHE_MAX_ENTRIES) {
     const oldest = tenantCache.keys().next().value
     if (oldest === undefined) break
     tenantCache.delete(oldest)
     epochs.delete(oldest)
   }
-  tenantCache.set(domain, { config, expiry: now + TENANT_CACHE_TTL })
+  tenantCache.set(domain, { config, expiry: Date.now() + ttl })
 }
 
 export async function getTenantConfig(host: string): Promise<TenantResult> {
@@ -126,6 +131,18 @@ export async function getTenantConfig(host: string): Promise<TenantResult> {
     return { type: 'ok', config: cached.config }
   }
 
+  const inFlight = lookups.get(domain)
+  if (inFlight) return inFlight
+  const lookup: Promise<TenantResult> = outsideRenderBudget(() => lookUpTenant(domain, () => lookups.get(domain) === lookup))
+    .finally(() => {
+      if (lookups.get(domain) === lookup) lookups.delete(domain)
+    })
+  lookups.set(domain, lookup)
+  return lookup
+}
+
+/** Ask Django for the store `domain` names. `isCurrent`: no purge came meanwhile, so the answer may be kept. */
+async function lookUpTenant(domain: string, isCurrent: () => boolean): Promise<TenantResult> {
   const config = useRuntimeConfig()
   try {
     const response = await backendFetchFor({ tenantHost: domain })(
@@ -153,7 +170,7 @@ export async function getTenantConfig(host: string): Promise<TenantResult> {
       return { type: 'not_found', config: null }
     }
 
-    rememberTenant(domain, tenantConfig)
+    if (isCurrent()) rememberTenant(domain, tenantConfig, TENANT_CACHE_TTL)
     await syncEpoch(domain)
     return { type: 'ok', config: tenantConfig }
   }
@@ -189,6 +206,8 @@ export async function getTenantConfig(host: string): Promise<TenantResult> {
         message: 'getTenantConfig: no store is registered for this host',
         domain,
       })
+      // Nor does its last copy stand in once Django fails later.
+      if (isCurrent()) tenantCache.delete(domain)
       return { type: 'not_found', config: null }
     }
     log.warn({
@@ -197,17 +216,24 @@ export async function getTenantConfig(host: string): Promise<TenantResult> {
       domain,
       status: status || 'network-error',
     })
+    // None is left when a purge came while Django was asked.
+    const last = tenantCache.get(domain)
+    if (last) {
+      rememberTenant(domain, last.config, TENANT_STANDIN_MS)
+      return { type: 'ok', config: last.config }
+    }
     return { type: 'error_5xx', config: null }
   }
 }
 
 export function clearTenantCache(host?: string) {
   if (host) {
-    tenantCache.delete(tenantHostOf(host))
+    forgetTenant(tenantHostOf(host))
     epochs.delete(tenantHostOf(host))
   }
   else {
     tenantCache.clear()
+    lookups.clear()
     epochs.clear()
   }
 }

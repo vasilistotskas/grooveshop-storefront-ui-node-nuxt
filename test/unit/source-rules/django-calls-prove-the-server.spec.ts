@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { uploadAgent, UPLOAD_FETCH_OPTIONS } from '~~/server/utils/djangoAgent'
 import { describe, expect, it } from 'vitest'
 import { REPO, relativeLabel, withoutComments } from '../../helpers/sourceText'
 
@@ -34,8 +35,9 @@ describe('calls to Django', () => {
     ])
     for (const { file, source } of proxying) {
       expect(source, file).toContain('...storefrontProofHeaders()')
-      expect(source, file).toContain('fetchOptions: { redirect: \'error\' }')
+      expect(source, file).toContain('fetchOptions: UPLOAD_FETCH_OPTIONS')
     }
+    expect(UPLOAD_FETCH_OPTIONS).toEqual({ redirect: 'error', dispatcher: uploadAgent })
   })
 
   it('are otherwise made through backendFetchFor alone', () => {

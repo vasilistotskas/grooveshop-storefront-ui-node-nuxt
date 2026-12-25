@@ -1053,7 +1053,7 @@ describe('useCheckoutSubmit', () => {
       })
 
       m.ga4.trackCheckoutError.mockClear()
-      await onPaymentError('Your card 4242 was declined.')
+      await onPaymentError(describeApiError(null))
 
       expect(m.ga4.trackCheckoutError).toHaveBeenCalledExactlyOnceWith({
         error_code: 'unknown',
@@ -1083,11 +1083,21 @@ describe('useCheckoutSubmit', () => {
       const { onSubmit, onPaymentError } = setup(STRIPE)
       await onSubmit()
 
-      await onPaymentError('Your card was declined.')
+      await onPaymentError(describeApiError({ status: 400, data: { detail: 'Your card was declined.' } }))
 
       expect(lastFailure()).toMatchObject({ title: t('payment_failed'), description: 'Your card was declined.' })
       expect(m.releaseReservations).toHaveBeenCalledExactlyOnceWith([42])
       expect(cart.cart).not.toBeNull()
+    })
+
+    it('never says the payment failed when its page only took too long to open', async () => {
+      api.routes({ '/api/orders': orderCreated() })
+      const { onSubmit, onPaymentError } = setup(STRIPE)
+      await onSubmit()
+
+      await onPaymentError(describeApiError({ status: 504, options: { method: 'POST' } }, { opensPayment: true }))
+
+      expect(lastFailure()).toMatchObject({ title: t('error.unanswered.title'), description: t('error.unanswered.payment_page') })
     })
   })
 
@@ -2206,6 +2216,20 @@ describe('useCheckoutSubmit', () => {
       await onSubmit()
       await onSubmit()
 
+      expect(orderKeys()).toEqual(['0000-idem-key', '0000-idem-key'])
+    })
+
+    it('is kept, and the order told as still being placed, when we stopped waiting for the answer', async () => {
+      api.routes({ '/api/orders': inSequence(orderRejected(504, { status: 504 }), orderCreated()) })
+      const { onSubmit } = setup(COD)
+
+      await onSubmit()
+
+      expect(lastFailure()).toMatchObject({
+        title: t('form.submit.error.order_in_progress'),
+        description: t('form.submit.error.order_in_progress_description'),
+      })
+      await onSubmit()
       expect(orderKeys()).toEqual(['0000-idem-key', '0000-idem-key'])
     })
 

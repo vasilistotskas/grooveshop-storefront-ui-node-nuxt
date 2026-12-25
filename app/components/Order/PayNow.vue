@@ -77,7 +77,7 @@ async function pay() {
     window.location.href = await open(props.order, orderPage.value)
   }
   catch (error) {
-    const described = describeApiError(error, { title: t('error_title'), fallback: t('error_fallback') })
+    const described = describeApiError(error, { title: t('error_title'), fallback: t('error_fallback'), opensPayment: true })
     log.error({ action: 'order:payNow', code: described.code, error })
     if (described.code && PAYMENT_LINK_CLOSED_CODES.includes(described.code)) {
       refusal.value = described

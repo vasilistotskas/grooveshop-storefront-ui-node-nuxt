@@ -46,6 +46,7 @@ export default defineCachedRoute(
             regionId: query.regionId,
           },
           headers,
+          timeout: COURIER_READ_LIMIT_MS,
         },
       )
 

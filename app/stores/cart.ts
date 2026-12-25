@@ -218,6 +218,51 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   /**
+   * When what the store holds was asked for, on a clock that ticks at every
+   * request and every change. A read is not in the queue below, since a slow
+   * first one would hold up every add, so its answer can come after that of a
+   * change made meanwhile: older than what is held, it would take the added line
+   * off the page.
+   */
+  let clock = 0
+  let heldAsOf = 0
+  let changedAt = 0
+  /** What the newest read answered. */
+  let lastRead: RetrieveCartResponse | null = null
+
+  /** The cart is another one now: no answer to a read sent before this is taken. */
+  function cartChanged() {
+    heldAsOf = changedAt = ++clock
+  }
+
+  /** Take the cart a change answered with. */
+  function takeCart(changed: Cart | null) {
+    cart.value = changed
+    cartChanged()
+  }
+
+  /**
+   * Read the cart from Django and hand it to `take`, in the same step as it is
+   * found to be the newest. An answer that a change overtook is dropped and the
+   * cart read again. One that only a later read overtook is dropped for that
+   * read's answer, which the store holds already.
+   */
+  async function readCart(take: (read: RetrieveCartResponse | null) => void): Promise<RetrieveCartResponse | null> {
+    const headers = useRequestHeaders()
+    for (;;) {
+      const askedAt = ++clock
+      const read = await $api<RetrieveCartResponse | null>('/api/cart', { method: 'GET', headers }) ?? null
+      if (askedAt > heldAsOf) {
+        heldAsOf = askedAt
+        lastRead = read
+        take(read)
+        return read
+      }
+      if (askedAt > changedAt) return lastRead
+    }
+  }
+
+  /**
    * Cart-changing calls run one at a time, in the order they were made.
    * Each of them answers with the whole cart, and the cart is set from the
    * answer: two in flight at once can be answered out of order, and the
@@ -249,7 +294,7 @@ export const useCartStore = defineStore('cart', () => {
    */
   async function changeCart(request: () => Promise<Cart>) {
     await serialized(async () => {
-      cart.value = await request()
+      takeCart(await request())
     })
   }
 
@@ -266,7 +311,7 @@ export const useCartStore = defineStore('cart', () => {
       const orderSource = orderAttribution.read()
       const metaEventId = metaPixel.serverEventId()
       // Django answers with the cart the add left behind: no reload.
-      cart.value = await $api('/api/cart/items', {
+      takeCart(await $api('/api/cart/items', {
         method: 'POST',
         headers: { ...useRequestHeaders(), ...metaEventHeader(metaEventId) },
         body: {
@@ -274,7 +319,7 @@ export const useCartStore = defineStore('cart', () => {
           ...(recommendationImpressionId ? { recommendationImpressionId } : {}),
           ...(orderSource ? { attribution: orderSource } : {}),
         },
-      })
+      }))
       error.value = null
 
       // Analytics fire only after the cart was successfully updated
@@ -329,13 +374,13 @@ export const useCartStore = defineStore('cart', () => {
       : undefined
     try {
       const metaEventId = metaPixel.serverEventId()
-      cart.value = await $api(`/api/cart/items/${id}`, {
+      takeCart(await $api(`/api/cart/items/${id}`, {
         method: 'PUT',
         headers: { ...useRequestHeaders(), ...metaEventHeader(metaEventId) },
         body: recommendationImpressionId
           ? { ...body, recommendationImpressionId }
           : body,
-      })
+      }))
       error.value = null
 
       const updatedItem = getCartItemById(id)
@@ -372,7 +417,8 @@ export const useCartStore = defineStore('cart', () => {
         method: 'DELETE',
         headers: useRequestHeaders(),
       })
-      await readCart()
+      cartChanged()
+      await refreshCart()
       error.value = null
 
       if (removedItem?.product?.id) {
@@ -409,7 +455,7 @@ export const useCartStore = defineStore('cart', () => {
         method: 'DELETE',
         headers: useRequestHeaders(),
       })
-      cart.value = null
+      takeCart(null)
       error.value = null
       for (const item of removedItems) {
         if (!item.product?.id) continue
@@ -441,16 +487,12 @@ export const useCartStore = defineStore('cart', () => {
 
   async function setupCart() {
     if (!cartOn()) return
-    const headers = useRequestHeaders()
     const opId = crypto.randomUUID()
     inFlight.add(opId)
     try {
-      const data = await $api<RetrieveCartResponse | null>('/api/cart', {
-        method: 'GET',
-        headers,
+      const data = await readCart((read) => {
+        cart.value = read
       })
-
-      cart.value = data ?? null
       error.value = null
       // A signed-in shopper always has a cart in Django (the API creates
       // one on read), so no cart here means the load went wrong upstream
@@ -474,24 +516,13 @@ export const useCartStore = defineStore('cart', () => {
    * failure is logged and leaves the cart on the page as it was, which a
    * caller that must show the cart as it is now (checkout after a quote
    * changed) cannot accept.
-   *
-   * In its turn among the changes: read beside an add, an older cart answered
-   * last would drop the line. A change that reads the cart itself holds the
-   * turn already and calls `readCart`, or it would wait for itself.
    */
-  const refreshCart = () => serialized(() => readCart())
-
-  async function readCart(): Promise<boolean> {
+  async function refreshCart(): Promise<boolean> {
     if (!cartOn()) return false
     try {
-      const data = await $api<RetrieveCartResponse | null>('/api/cart', {
-        method: 'GET',
-        headers: useRequestHeaders(),
+      const data = await readCart((read) => {
+        if (read) cart.value = read
       })
-
-      if (data) {
-        cart.value = data
-      }
       return Boolean(data)
     }
     catch (err) {
@@ -508,10 +539,10 @@ export const useCartStore = defineStore('cart', () => {
   async function claimCart(uuid: string) {
     if (!cartOn()) return
     try {
-      cart.value = await $api<RetrieveCartResponse>('/api/cart/claim', {
+      takeCart(await $api<RetrieveCartResponse>('/api/cart/claim', {
         method: 'POST',
         body: { uuid },
-      })
+      }))
     }
     catch (err) {
       log.error({ action: 'cart:claim', error: err })
@@ -520,20 +551,20 @@ export const useCartStore = defineStore('cart', () => {
 
   async function cleanCartState() {
     if (!cartOn()) {
-      cart.value = null
+      takeCart(null)
       inFlight.clear()
       error.value = null
       return
     }
     try {
       await $api('/api/cart/clear-session', { method: 'POST' })
-      cart.value = null
+      takeCart(null)
       inFlight.clear()
       error.value = null
     }
     catch (err) {
       log.error({ action: 'cart:clearSession', error: err })
-      cart.value = null
+      takeCart(null)
       inFlight.clear()
       error.value = null
     }

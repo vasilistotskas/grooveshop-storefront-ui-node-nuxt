@@ -137,7 +137,7 @@ export function useGiftCardPurchase({ form, deliverAt, onPaid, t }: GiftCardPurc
     }
     catch (error: any) {
       purchaseError.value
-        = describeApiError(error, { fallback: t('errors.purchase_failed') }).description
+        = describeApiError(error, { fallback: t('errors.purchase_failed'), opensPayment: true }).description
     }
     finally {
       submitting.value = false

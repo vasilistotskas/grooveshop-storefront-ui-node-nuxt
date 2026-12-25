@@ -48,13 +48,38 @@ export function bypassBrowserCache({ request, options }: FetchContext): void {
   }
 }
 
+const GATEWAY_TIMEOUT = 504
+
+/**
+ * The `onRequest` hook for a call to the storefront's own `/api` that fails
+ * with a 5xx.
+ *
+ * - While the server renders, the page goes on without what it asked for, so
+ *   no cache may keep it (`markDegradedRender`), whichever read it was.
+ * - A 504 says Django let the time run out (`server/utils/djangoLimits.ts`):
+ *   ofetch would ask the same again, and the visitor would wait twice.
+ */
+export function onFailedCall(nuxtApp: NuxtApp) {
+  const event = nuxtApp.ssrContext?.event
+  return ({ request, options }: FetchContext): void => {
+    if (typeof request !== 'string' || !request.startsWith('/api/')) return
+    options.onResponseError = [
+      ({ response, options }) => {
+        if (response.status === GATEWAY_TIMEOUT) options.retry = false
+        if (event && response.status >= 500) markDegradedRender(event)
+      },
+      ...[options.onResponseError ?? []].flat(),
+    ]
+  }
+}
+
 /**
  * The `onRequest` hooks every app fetcher runs: `$api`
  * (app/plugins/api.ts) and `useApi` / `useLazyApi` / `useRequestApi`
  * (app/composables/useApi.ts).
  */
 export function apiRequestHooks(nuxtApp: NuxtApp) {
-  return [pageLocaleHeader(nuxtApp), bypassBrowserCache]
+  return [pageLocaleHeader(nuxtApp), bypassBrowserCache, onFailedCall(nuxtApp)]
 }
 
 /**
