@@ -615,6 +615,8 @@ async function goTo(target: WizardStep) {
                 v-if="wizard !== 'payment'"
                 color="neutral"
                 size="lg"
+                class="min-w-0"
+                :ui="{ label: 'text-center whitespace-normal' }"
                 :label="wizard === 'amount' ? t('continue') : t('continue_to_payment', { amount: $i18n.n(formState.amount ?? 0, 'currency') })"
                 @click="() => goTo(wizard === 'amount' ? 'recipient' : 'payment')"
               />
