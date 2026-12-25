@@ -119,19 +119,19 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
         :is="uneven ? UPageColumns : 'div'"
         :class="uneven ? unevenColumnsClass(columns, row) : [
           row ? `
-            flex gap-px
+            flex
             sm:grid sm:grid-cols-2
           ` : `
-            grid grid-cols-1 gap-px
+            grid grid-cols-1
             sm:grid-cols-2
           `,
           columnsClass,
           framed
-            ? ['rounded-xl bg-accented ring ring-default', row ? `
+            ? ['gap-px rounded-xl bg-accented ring ring-default', row ? `
               max-sm:w-max
               sm:overflow-hidden
             ` : 'overflow-hidden']
-            : 'gap-5 bg-transparent',
+            : 'gap-5',
         ]"
       >
         <UPageCard
