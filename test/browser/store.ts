@@ -1,6 +1,6 @@
+import { readFileSync, readdirSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import el from '../../app/builder/labels/el.json'
-import { builderPageDesigns } from '../../app/utils/builderPageDesigns'
 import { definitionsForDesign } from '../../server/utils/builderCatalogue'
 import { parseDocument } from '../../shared/builder/document'
 import { parsePointer } from '../../shared/builder/pointers'
@@ -159,7 +159,10 @@ function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {
 export const sectionPath = (type: string) => `/section-${type.replaceAll('_', '-')}`
 export const CHROME_PATH = '/chrome'
 
-/** The page a new one starts as from one of the editor's designs (`builderPageDesigns`), as a store publishes it untouched. */
+/** The designs a new page can start from (`builderPageDesigns`), by name: each is drawn as a store publishes it untouched. */
+const STARTS = new URL('../../app/builder/pages/', import.meta.url)
+export const starts: ReadonlyMap<string, BuilderDocument> = new Map(readdirSync(STARTS).map(file =>
+  [file.replace('.json', ''), (JSON.parse(readFileSync(new URL(file, STARTS), 'utf8')) as { document: BuilderDocument }).document]))
 export const startPath = (name: string) => `/start-${name}`
 
 /** The ways a section fails while the server draws it. */
@@ -309,7 +312,7 @@ function answerAs(req: IncomingMessage, res: ServerResponse, url: URL): void {
   if (slug) {
     const name = [...blocks.keys(), ...Object.keys(DRESSED)].find(name => sectionPath(name) === `/${slug}`)
     const failure = slug.match(/^failing-(\w+)$/)?.[1]
-    const start = [...builderPageDesigns].find(([name]) => startPath(name) === `/${slug}`)?.[1].document
+    const start = [...starts].find(([name]) => startPath(name) === `/${slug}`)?.[1]
     if (!name && !failure && !start && `/${slug}` !== CHROME_PATH) return sendJson(res, { detail: 'Not found.', code: 'page_not_published' }, 404)
     const document = name ? documentOf(DRESSED[name]?.type ?? name, 'page', DRESSED[name]) : failure ? failureDocument(failure) : start ?? { sections: {}, order: [] }
     return sendJson(res, { ...RELEASE, groups: {}, page: { key: `page:${slug}`, version: 1, settings: {}, ...document } })

@@ -6,10 +6,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
 import { productAddress, productStoreUpstream } from './productStore'
-import { BADGE_LINK, CHROME_PATH, DESIGNS, DRESSED, SCHEMA, faults, pageSections, sectionPath, startPath } from './store'
+import { BADGE_LINK, CHROME_PATH, DESIGNS, DRESSED, SCHEMA, faults, pageSections, sectionPath, startPath, starts } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
-import { builderPageDesigns } from '../../app/utils/builderPageDesigns'
 import { themeCss } from '../../shared/theme/compile'
 import { themeDefaultsFor } from '../../shared/theme/defaults'
 import { resolveDesign } from '../../shared/theme/design'
@@ -62,7 +61,7 @@ const PRODUCT_PAGES: Record<string, [address: string, saved?: string]> = {
 }
 
 /** A new page as each of the editor's designs starts it, by name: its address. */
-const START_PAGES: Record<string, string> = Object.fromEntries([...builderPageDesigns.keys()].map(name => [`a new page from ${name}`, startPath(name)]))
+const START_PAGES: Record<string, string> = Object.fromEntries([...starts.keys()].map(name => [`a new page from ${name}`, startPath(name)]))
 
 let storefront: Storefront
 /** One visitor per design, whose pages share a cache as a browser's do. */

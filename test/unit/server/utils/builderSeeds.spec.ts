@@ -3,17 +3,11 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { buildDesignCatalogue, definitionsForDesign } from '~~/server/utils/builderCatalogue'
 import { parseDocument } from '~~/shared/builder/document'
-import { builderPlacementAllowed } from '~~/shared/builder/placement'
-import { parsePointer } from '~~/shared/builder/pointers'
-import { staticSlotOf } from '~~/shared/builder/staticParts'
 import { OWN_DESIGN_SCHEMAS } from '~~/shared/theme/design'
 import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
 import type { RecordLayoutTemplate, StaticLayoutRoute } from '~~/shared/utils/staticLayoutRoutes'
 import home from '~~/test/fixtures/builder/seeds/home.json'
-import type { BuilderNode } from '~~/shared/types/builder'
-import el from '~/builder/labels/el.json'
-import { builderPageDesigns } from '~/utils/builderPageDesigns'
-import { builderDocumentNodes, settingAtKeys } from '~/utils/builderWorkingCopy'
+import type { BuilderDocument } from '~~/shared/types/builder'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
@@ -40,6 +34,7 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * The designs a new page can start from (`app/builder/pages/*.json`,
  * `builderPageDesigns`) are such documents too, for the editor alone: Django
  * has no copy, and meets one as any draft it is asked to save.
+ * What they say is held by `test/unit/app/builder/pageDesigns.spec.ts`.
  *
  * A block, document-root or page-type change fails the spec until the files
  * are regenerated with
@@ -120,65 +115,20 @@ describe('the home seed', () => {
   })
 })
 
-describe.each([...builderPageDesigns])('the design %s of a new page', (name, { document, i18n }) => {
-  const blocks = new Map(definitions.map(block => [block.type, block]))
-  const nodes = builderDocumentNodes(document)
-  const definitionOf = (node: BuilderNode) => blocks.get(node.type.split('@')[0]!)!
-  /** Every text a node holds in the language of the draft, by its pointer. */
-  const textsOf = (node: BuilderNode) => definitionOf(node).translatable.filter(pointer => settingAtKeys(node.settings, parsePointer(pointer)) !== undefined)
+const pageDesigns = Object.entries(import.meta.glob<{ document: BuilderDocument }>('../../../../app/builder/pages/*.json', { eager: true, import: 'default' }))
+  .map(([path, { document }]) => [path.split('/').at(-1)!, document] as const)
 
-  it.each(DESIGNS)('is valid against the blocks of a store of %s: every section survives the parse unchanged', (design) => {
+describe('the designs a new page can start from', () => {
+  it('are found', () => {
+    // A canary: with no file, the check below would pass by running none.
+    expect(pageDesigns.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it.each(DESIGNS.flatMap(design => pageDesigns.map(([name, document]) => [name, design, document] as const)))('%s is valid against the blocks of a store of %s: every section survives the parse unchanged', (_name, design, document) => {
     const registry = new Map(definitionsForDesign(definitions, design).map(block => [block.type, block]))
     const parsed = parseDocument(document, 'page', registry, { featureOn: () => true })
 
     expect(parsed.order).toEqual(document.order)
     expect(parsed.sections).toEqual(document.sections)
   })
-
-  it('holds only sections a page takes, no more of one than it may, each with all its parts', () => {
-    const types = document.order.map(id => definitionOf(document.sections[id]!))
-    const missing = nodes.flatMap(({ id, node }) => Object.keys(definitionOf(node).static)
-      .filter(slot => !node.blockOrder?.some(childId => staticSlotOf(definitionOf(node), id, childId) === slot))
-      .map(slot => `${id} ${slot}`))
-
-    expect(types.filter(definition => !builderPlacementAllowed(definition, 'page:new')).map(({ type }) => type)).toEqual([])
-    expect(types.filter(({ type, limits }) => types.filter(other => other.type === type).length > (limits.maxPerTemplate ?? Infinity)).map(({ type }) => type)).toEqual([])
-    expect(missing).toEqual([])
-  })
-
-  it('says every text in English too, within the length its setting takes', () => {
-    const english = i18n.en!
-
-    expect(Object.keys(i18n)).toEqual(['en'])
-    expect(Object.entries(english).flatMap(([id, texts]) => Object.keys(texts).map(pointer => `${id} ${pointer}`)).sort())
-      .toEqual(nodes.flatMap(({ id, node }) => textsOf(node).map(pointer => `${id} ${pointer}`)).sort())
-    for (const { id, node } of nodes) {
-      const translated = structuredClone(node.settings) as Record<string, unknown>
-      for (const [pointer, text] of Object.entries(english[id] ?? {})) {
-        const keys = parsePointer(pointer)
-        const last = keys.pop()!
-        Object.assign(settingAtKeys(translated, keys) as object, { [last]: text })
-      }
-      expect(definitionOf(node).schema.safeParse(translated).success, `${id} in English`).toBe(true)
-    }
-  })
-
-  it('names no record, picture or colour of any store', () => {
-    // An id is a number in a data setting or a link; a colour is a hex.
-    const own = nodes.flatMap(({ id, node }) => [
-      ...Object.entries(definitionOf(node).data).filter(([pointer, { field }]) => field === 'ref' && settingAtKeys(node.settings, parsePointer(pointer)) !== undefined).map(([pointer]) => `${id} ${pointer}`),
-      ...(/"(?:ref|ids|parent|category|categories)":|"#[0-9a-f]{6}"/i.test(JSON.stringify(node.settings)) ? [id] : []),
-    ])
-
-    expect(own).toEqual([])
-  })
-
-  it('has a name', () => {
-    expect(Object.keys(el.pageDesigns)).toContain(name)
-  })
-})
-
-it('finds the designs of a new page', () => {
-  // A canary: with no file found, every check above would pass by running none.
-  expect(builderPageDesigns.size).toBeGreaterThanOrEqual(3)
 })
