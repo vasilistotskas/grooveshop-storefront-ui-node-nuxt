@@ -28,7 +28,7 @@ mockNuxtImport('useBuilderSurface', () => () => 'share')
 mockComponent('UTooltip', { template: '<div><slot /></div>' })
 
 const TOKEN = 'share-token-for-tests-0000'
-const LINK = { route: `/_builder/preview/${TOKEN}?page=product` }
+const LINK = { route: `/_builder/preview/${TOKEN}/product` }
 const empty = { count: 0, next: null, previous: null, results: [] }
 const SECTIONS = [
   { id: 'main', componentType: 'product_main', props: {}, embeddedVideos: [] },

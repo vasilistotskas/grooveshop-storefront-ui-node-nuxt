@@ -6,7 +6,7 @@ import '~/components/Storefront/ProductsCategory.vue'
 import '~/components/Storefront/SavedPage.vue'
 import '~/components/variants/webside/Storefront/ProductsCategory.vue'
 import SharePreviewPage from '~/pages/_builder-preview/[token].vue'
-import { makeCategory, makeProductSearchHit, makeProductSearchResponse } from '~~/test/fixtures/productFilters'
+import { makeCategory, makeCategoryDetail, makeProductSearchHit, makeProductSearchResponse } from '~~/test/fixtures/productFilters'
 import { failWith } from '~~/test/helpers/api'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
@@ -32,7 +32,7 @@ function serve(categories: unknown) {
   api.routes({
     [`/api/builder/shared/${TOKEN}`]: { pages: { 'template:products-category': { sections: SECTIONS } }, navigation: {} },
     '/api/products/categories': categories,
-    '/api/products/categories/5': CATEGORY,
+    '/api/products/categories/5': makeCategoryDetail(CATEGORY),
     '/api/products/categories/all': [CATEGORY],
     '/api/products/brands/all': [],
     '/api/products/search': makeProductSearchResponse({ results: [makeProductSearchHit({ id: 11, master: 9 })] }),

@@ -31,8 +31,8 @@ export const builderPreviewWord = (name: string): string =>
  * record of a kind draws (`builderDocumentRecord`): the store's newest, as its
  * own list has it. The editor's canvas loads its page (`path`), and a share
  * link draws it with the store's body for it (`id`), so the template's
- * sections show where a visitor sees them. `name` is the record's in the
- * page's language.
+ * sections show where a visitor sees them. `name` is the record's in `language`,
+ * the page's own unless the caller draws the preview in another (the canvas).
  *
  * `record` is `null` while it loads, when the list cannot be read and for a
  * store without one; `status` tells them apart (`error` for an outage, a
@@ -42,8 +42,10 @@ export const builderPreviewWord = (name: string): string =>
  * asked. `loaded` settles once the request has (a page that renders the
  * record on the server awaits it).
  */
-export function useBuilderPreviewRecord(kind: MaybeRefOrGetter<LayoutRecordKind | undefined>) {
-  const { locale } = useI18n({ useScope: 'global' })
+export function useBuilderPreviewRecord(
+  kind: MaybeRefOrGetter<LayoutRecordKind | undefined>,
+  language: MaybeRefOrGetter<string> = useI18n({ useScope: 'global' }).locale,
+) {
   const source = computed(() => {
     const wanted = toValue(kind)
     return wanted && PREVIEW_RECORDS[wanted]
@@ -56,7 +58,7 @@ export function useBuilderPreviewRecord(kind: MaybeRefOrGetter<LayoutRecordKind 
   return {
     record: computed(() => {
       const row = request.data.value?.results[0]
-      return row && source.value ? { id: row.id, path: source.value.path(row), name: extractTranslated(row.translations && { translations: row.translations }, 'name', locale.value) ?? '' } : null
+      return row && source.value ? { id: row.id, path: source.value.path(row), name: extractTranslated(row.translations && { translations: row.translations }, 'name', toValue(language)) ?? '' } : null
     }),
     status: request.status,
     refresh: () => request.refresh(),

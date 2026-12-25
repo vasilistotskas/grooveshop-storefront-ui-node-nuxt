@@ -82,7 +82,7 @@ describe.each(['default', 'webside', 'ekfyseosfyteias'])('a share link of the bl
   })
 
   it('draws the newest post at the link, and moves nowhere', async () => {
-    const wrapper = await mountSuspended(SharePreviewPage, { route: `/_builder/preview/${TOKEN}?page=blog-post` })
+    const wrapper = await mountSuspended(SharePreviewPage, { route: `/_builder/preview/${TOKEN}/blog-post` })
     await flushPromises()
 
     expect(wrapper.text()).toContain('Οδηγός άνοιξης')

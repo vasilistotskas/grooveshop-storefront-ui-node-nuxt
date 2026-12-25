@@ -5,6 +5,7 @@ import { defineComponent, h, ref } from 'vue'
 import { UApp } from '#components'
 import BuilderCanvas from '~/components/Builder/Canvas.vue'
 import { failWith } from '~~/test/helpers/api'
+import { setTenant } from '~~/test/helpers/tenant'
 
 /**
  * The editor's canvas draws a document on the store page that shows it. A
@@ -16,9 +17,9 @@ mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 
 const posts = (...results: { id: number, slug: string }[]) => ({ count: results.length, results })
-const mount = (documentKey: string) => mountSuspended(defineComponent({
+const mount = (documentKey: string, route = '/_builder') => mountSuspended(defineComponent({
   setup: () => () => h(UApp, null, { default: () => h(BuilderCanvas, { documentKey }) }),
-}), { route: '/_builder' })
+}), { route })
 
 beforeEach(() => {
   clearNuxtData()
@@ -124,6 +125,15 @@ describe('the canvas of the search page', () => {
     answer({ count: 1, results: [{ id: 3, slug: 'charger', translations: { el: { name: 'Φορτιστής USB-C' } } }] })
     await flushPromises()
     expect(decodeURIComponent(wrapper.get('iframe').attributes('src')!)).toBe(`/search?query=Φορτιστής&${BUILDER_CANVAS_QUERY}`)
+  })
+
+  it('searches in the language the page is edited in, not the editor\'s own', async () => {
+    setTenant({ defaultLocale: 'el', availableLocales: ['el', 'en'] })
+    api.routes({ '/api/products': { count: 1, results: [{ id: 3, slug: 'charger', translations: { el: { name: 'Φορτιστής USB-C' }, en: { name: 'Charger USB-C' } } }] } })
+    const wrapper = await mount('template:search', `/_builder?${BUILDER_EDITOR_QUERY.locale}=en`)
+    await flushPromises()
+
+    expect(decodeURIComponent(wrapper.get('iframe').attributes('src')!)).toBe(`/en/search?query=Charger&${BUILDER_CANVAS_QUERY}`)
   })
 
   it('opens without a search in a store with no product, or whose products cannot be read', async () => {

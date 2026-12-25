@@ -2335,6 +2335,31 @@ describe('sharing a preview', () => {
     expect(decodeURIComponent(made.slice(window.location.origin.length))).toBe(address)
   })
 
+  it.each([
+    ['is found', { count: 1, results: [{ id: 3, slug: 'charger', translations: { el: { name: 'Φορτιστής USB-C' } } }] }, '/_builder/preview/tok?page=search&query=Φορτιστής'],
+    ['cannot be read', undefined, '/_builder/preview/tok?page=search'],
+  ])('makes a link to the search only once the product it searches for %s', async (_what, products, address) => {
+    const { promise, resolve, reject } = Promise.withResolvers<unknown>()
+    store(LIST)
+    const wrapper = await open('/_builder?doc=template:search')
+    // The canvas has found the product by then: the dialog's own read is the one held.
+    clearNuxtData()
+    api.routes({ '/api/products': () => promise, '/api/builder/preview-links': [] })
+    vi.spyOn(useBuilderShareStore(), 'create').mockResolvedValue({ id: 2, token: 'tok' } as never)
+    await covered(wrapper)
+    const dialog = document.querySelector('[role="dialog"]')!
+    const made = () => dialog.querySelector<HTMLInputElement>(`input[aria-label="${shareTexts.t('created.label')}"]`)?.value
+
+    ;[...dialog.querySelectorAll('button')].find(button => button.textContent!.trim() === shareTexts.t('create'))!.click()
+    await flushPromises()
+    expect(made()).toBeUndefined()
+
+    if (products) resolve(products)
+    else reject(new Error('503'))
+    await flushPromises()
+    await vi.waitFor(() => expect(decodeURIComponent(made()!.slice(window.location.origin.length))).toBe(address))
+  })
+
   it('names no header in a store that has no header group', async () => {
     store(LIST.filter(({ key }) => key !== 'group:header'))
     const wrapper = await open()

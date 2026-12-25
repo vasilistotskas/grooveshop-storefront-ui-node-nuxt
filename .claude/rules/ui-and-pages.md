@@ -177,7 +177,8 @@ query and hash kept, from the entity the page already fetched
 server, a `replace` on a client navigation). A new id+slug page declares its own
 path and gets the redirect; never write one by hand. A share link
 (`useBuilderSurface()` is `share`) never redirects: it draws the entity at its
-own address, `/_builder/preview/<token>`, and a 301 would leave for the live
+own address, `/_builder/preview/<token>/<slug>` (the link's `?page=<slug>` moves into the
+path as it opens, so that the page's own `?page=2` and filters never replace it), and a 301 would leave for the live
 page and stay in the browser's cache.
 
 **`localePath` takes a route name or a location, never a path string.** With

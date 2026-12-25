@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BuilderNode } from '../../shared/types/builder'
 import { FIXTURE_TIMESTAMP } from '../fixtures/product'
-import { makeAttribute, makeAttributeValue, makeBlogPostSearchHit, makeBlogPostSearchResponse, makeBrand, makeCategory, makeProductSearchHit, makeProductSearchResponse } from '../fixtures/productFilters'
+import { makeAttribute, makeAttributeValue, makeBlogPostSearchHit, makeBlogPostSearchResponse, makeBrand, makeCategory, makeCategoryDetail, makeProductSearchHit, makeProductSearchResponse } from '../fixtures/productFilters'
 import { sendJson } from '../helpers/e2e'
 import { realBlocks } from '../helpers/realBlocks'
 import { productStoreUpstream } from './productStore'
@@ -20,19 +20,14 @@ const CATEGORIES = [
   makeCategory({ id: 2, name: { el: 'Καλώδια', en: 'Cables' }, slug: 'cables', recursiveProductCount: 15 }),
 ]
 export const CATEGORY_TEXTS = { intro: 'Όλα για τη φόρτιση.', footer: 'Πώς διαλέγεις φορτιστή' }
-const WRITTEN = {
-  ...CATEGORIES[0]!,
-  children: [],
-  translations: Object.fromEntries(Object.entries(CATEGORIES[0]!.translations).map(([locale, words]) =>
-    [locale, { ...words, description: `<p>${CATEGORY_TEXTS.intro}</p>`, footerText: `<h2>${CATEGORY_TEXTS.footer}</h2><p>Με βάση τα watt.</p>` }])),
-}
+const WRITTEN = makeCategoryDetail(CATEGORIES[0]!, { description: `<p>${CATEGORY_TEXTS.intro}</p>`, footerText: `<h2>${CATEGORY_TEXTS.footer}</h2><p>Με βάση τα watt.</p>` })
 
-/** Odd ones are chargers of brand 1, even ones cables of brand 2; the price is ten times the id. */
+/** Odd ones are chargers, even ones cables, half of each of brand 1 (1, 4, 5, 8, 9...); the price is ten times the id. */
 const PRODUCTS = Array.from({ length: 30 }, (_, index) => index + 1).map((id) => {
   const charger = id % 2 === 1
   return {
     category: charger ? 1 : 2,
-    brand: charger ? 1 : 2,
+    brand: id % 4 < 2 ? 1 : 2,
     price: id * 10,
     hit: makeProductSearchHit({
       id,
@@ -98,6 +93,9 @@ export const LISTINGS = {
 } as const
 export type Listing = keyof typeof LISTINGS
 
+/** The token of a share link, which holds each listing page with a section of the store under its list. */
+export const SHARE_TOKEN = 'share-token-for-tests-0000'
+
 export const STORE_TEXT = 'Ενότητα του καταστήματος'
 export const HERO_HEADING = 'Τίτλος του καταστήματος'
 const section = (type: string, settings: Record<string, unknown> = {}): BuilderNode => ({ type, settings })
@@ -130,6 +128,10 @@ export function listingStoreUpstream(req: IncomingMessage, res: ServerResponse, 
   if (listing && Object.hasOwn(LISTINGS, listing)) {
     const { anchor } = LISTINGS[listing as Listing]
     return sendSavedPage(res, listing, savedWith((version = 1) => section(`${anchor}@${version}`))[wordOf(req) as Saved])
+  }
+  const shared = path.match(/^\/builder\/preview\/[^/]+\/(.+)$/)?.[1]
+  if (shared && Object.hasOwn(LISTINGS, shared)) {
+    return sendSavedPage(res, shared, { list: section(`${LISTINGS[shared as Listing].anchor}@1`), text })
   }
   const answer = ANSWERS[path]
   if (!answer) return productStoreUpstream(req, res, url)
