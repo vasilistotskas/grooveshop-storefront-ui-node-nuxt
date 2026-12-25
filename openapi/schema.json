@@ -12471,6 +12471,114 @@
                 }
             }
         },
+        "/api/v1/blog/post/{id}/quiz/complete": {
+            "post": {
+                "operationId": "completeBlogPostQuiz",
+                "description": "Καταγράφει ότι ο συνδεδεμένος πελάτης ολοκλήρωσε το κουίζ του άρθρου και δίνει τους πόντους του καταστήματος γι' αυτό, μία φορά ανά άρθρο. Δεν δέχεται σώμα αιτήματος. Όταν δεν δίνονται πόντοι, η απάντηση λέει γιατί.",
+                "summary": "Ολοκλήρωση του κουίζ ενός άρθρου",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "string",
+                                    "pattern": "^-?\\d+$"
+                                },
+                                {
+                                    "type": "integer"
+                                }
+                            ]
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Blog Posts"
+                ],
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BlogQuizReward"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/blog/post/{id}/related_posts": {
             "get": {
                 "operationId": "listBlogPostRelated",
@@ -68018,6 +68126,14 @@
                         "readOnly": true,
                         "description": "Η σειρά στην οποία ανήκει το άρθρο, με τη θέση του σε αυτή και το προηγούμενο και επόμενο μέρος. Null για άρθρο εκτός σειράς."
                     },
+                    "quiz": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BlogQuizQuestion"
+                        },
+                        "readOnly": true,
+                        "description": "Οι ερωτήσεις του κουίζ του άρθρου, με τη σειρά τους. Κενό για άρθρο χωρίς κουίζ."
+                    },
                     "embeddedVideos": {
                         "type": "array",
                         "items": {
@@ -68049,6 +68165,7 @@
                     "mainImagePath",
                     "mainImageWidth",
                     "publishedAt",
+                    "quiz",
                     "readingTime",
                     "series",
                     "slug",
@@ -68535,6 +68652,118 @@
                     "category",
                     "slug",
                     "translations"
+                ]
+            },
+            "BlogQuizQuestion": {
+                "type": "object",
+                "description": "One question, its right answer included: everyone may answer, and\nthe reward is for finishing. An option left empty is not one.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "correctOption": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CorrectOptionEnum"
+                            }
+                        ],
+                        "readOnly": true,
+                        "title": "Σωστή απάντηση",
+                        "description": "Ο αριθμός της σωστής επιλογής.\n\n* `1` - 1\n* `2` - 2\n* `3` - 3\n* `4` - 4"
+                    },
+                    "translations": {
+                        "type": "object",
+                        "properties": {
+                            "el": {
+                                "type": "object",
+                                "properties": {
+                                    "question": {
+                                        "type": "string"
+                                    },
+                                    "option1": {
+                                        "type": "string"
+                                    },
+                                    "option2": {
+                                        "type": "string"
+                                    },
+                                    "option3": {
+                                        "type": "string"
+                                    },
+                                    "option4": {
+                                        "type": "string"
+                                    },
+                                    "explanation": {
+                                        "type": "string"
+                                    }
+                                }
+                            },
+                            "en": {
+                                "type": "object",
+                                "properties": {
+                                    "question": {
+                                        "type": "string"
+                                    },
+                                    "option1": {
+                                        "type": "string"
+                                    },
+                                    "option2": {
+                                        "type": "string"
+                                    },
+                                    "option3": {
+                                        "type": "string"
+                                    },
+                                    "option4": {
+                                        "type": "string"
+                                    },
+                                    "explanation": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        },
+                        "additionalProperties": false
+                    }
+                },
+                "required": [
+                    "correctOption",
+                    "id",
+                    "translations"
+                ]
+            },
+            "BlogQuizReasonEnum": {
+                "enum": [
+                    "already_completed",
+                    "loyalty_off",
+                    "no_points",
+                    "unverified_email",
+                    "daily_limit"
+                ],
+                "type": "string",
+                "description": "* `already_completed` - already_completed\n* `loyalty_off` - loyalty_off\n* `no_points` - no_points\n* `unverified_email` - unverified_email\n* `daily_limit` - daily_limit"
+            },
+            "BlogQuizReward": {
+                "type": "object",
+                "description": "What finishing the quiz paid: ``reason`` says why it paid nothing.",
+                "properties": {
+                    "points": {
+                        "type": "integer"
+                    },
+                    "reason": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/BlogQuizReasonEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "points",
+                    "reason"
                 ]
             },
             "BlogTag": {
@@ -72450,6 +72679,16 @@
                     "slug",
                     "translations"
                 ]
+            },
+            "CorrectOptionEnum": {
+                "enum": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "type": "integer",
+                "description": "* `1` - 1\n* `2` - 2\n* `3` - 3\n* `4` - 4"
             },
             "Country": {
                 "type": "object",
@@ -86785,6 +87024,12 @@
                         "type": "number",
                         "format": "double"
                     },
+                    "loyaltyQuizDailyLimit": {
+                        "type": "integer"
+                    },
+                    "loyaltyQuizPoints": {
+                        "type": "integer"
+                    },
                     "loyaltyRedemptionRatioEur": {
                         "type": "number",
                         "format": "double"
@@ -86844,6 +87089,8 @@
                     "loyaltyNewCustomerBonusPoints",
                     "loyaltyPointsExpirationDays",
                     "loyaltyPointsFactor",
+                    "loyaltyQuizDailyLimit",
+                    "loyaltyQuizPoints",
                     "loyaltyRedemptionRatioEur",
                     "loyaltyReferralFriendPoints",
                     "loyaltyReferralMaxFriends",

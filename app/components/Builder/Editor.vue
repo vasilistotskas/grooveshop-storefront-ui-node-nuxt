@@ -17,10 +17,23 @@ const { documentKey, openDocument } = useBuilderEditorView()
 const { selection, move } = useBuilderSelection()
 const { nodeLabel } = useBuilderLabels()
 
-/** The outline as a drawer, below the width that fits it beside the preview. */
-const outlineOpen = ref(false)
-/** The settings as a drawer, below the width that fits them beside the preview. */
-const settingsOpen = ref(false)
+/**
+ * A pane as a drawer, below the width that fits it beside the preview. From
+ * that width up the drawer is hidden by its styles alone: one open there is a
+ * dialog nobody sees, which hides the whole editor from a screen reader. The
+ * query is Tailwind's `lg` turned round, in rem as it is there: in pixels the
+ * two part for staff with a larger browser font, whose buttons open nothing.
+ */
+const drawers = useMediaQuery('(width < 64rem)')
+function drawer() {
+  const opened = ref(false)
+  return computed({
+    get: () => drawers.value && opened.value,
+    set: (value: boolean) => { opened.value = value && drawers.value },
+  })
+}
+const outlineOpen = drawer()
+const settingsOpen = drawer()
 
 // The assistant lives in the settings pane, beside the settings: whatever opens
 // it (the shortcut, the buttons, the canvas) opens that drawer on a narrow screen.

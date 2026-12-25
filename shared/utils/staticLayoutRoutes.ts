@@ -24,15 +24,19 @@ export interface StaticLayoutRoute {
   readonly anchor?: string
 }
 
+/** The kinds of record a template can be drawn for: one page per product, category, blog post or author. */
+export type LayoutRecordKind = 'product' | 'category' | 'blogPost' | 'blogAuthor'
+
 /**
- * A template every blog post draws around its own article
- * (`app/pages/blog/post/[id]/[slug].vue`, each design's
- * `Storefront/BlogPost.vue`): it has no address of its own. The editor and
- * a share link preview it on a post of the store
- * (`useBuilderPreviewPost`), and a change to it reaches every post page.
+ * A template the page of every record of a kind draws (every blog post,
+ * around its own article: `app/pages/blog/post/[id]/[slug].vue`, each
+ * design's `Storefront/BlogPost.vue`): it has no address of its own. The
+ * editor and a share link preview it on a record of the store
+ * (`useBuilderPreviewRecord`), a change to it reaches every such page, and
+ * the record gives the page its title and description for search engines.
  */
-export interface BlogPostLayoutTemplate {
-  readonly onBlogPosts: true
+export interface RecordLayoutTemplate {
+  readonly record: LayoutRecordKind
   readonly requiresLayout: false
   readonly designs?: undefined
   readonly anchor?: undefined
@@ -40,8 +44,8 @@ export interface BlogPostLayoutTemplate {
 
 /**
  * The builder pages the storefront's own routes render (the templates), by
- * page type: a STATIC route and the route that renders it, or every blog
- * post (`onBlogPosts`).
+ * page type: a STATIC route and the route that renders it, or the pages of
+ * every record of a kind (`record`).
  *
  * Every other published layout is a custom page: the catch-all
  * `app/pages/[slug].vue` serves it at `/<pageType>` (`isCustomPageSlug`),
@@ -54,16 +58,16 @@ export interface BlogPostLayoutTemplate {
  *
  * `test/unit/source-rules/static-layout-routes.spec.ts` pins the map to
  * the pages: every page type a static page renders is here, under the
- * route that renders it, every one each design's blog post draws is
- * `onBlogPosts`, `requiresLayout` exactly for the pages whose body answers
+ * route that renders it, every one each design's blog post draws has
+ * the record `blogPost`, `requiresLayout` exactly for the pages whose body answers
  * 404 without one, and nothing else is.
  */
 export const STATIC_LAYOUT_ROUTES = {
   'home': { path: '/', requiresLayout: false },
   'products': { path: '/products', requiresLayout: false },
   'blog': { path: '/blog', requiresLayout: false },
-  'blog-post': { onBlogPosts: true, requiresLayout: false },
-  'blog-post-middle': { onBlogPosts: true, requiresLayout: false },
+  'blog-post': { record: 'blogPost', requiresLayout: false },
+  'blog-post-middle': { record: 'blogPost', requiresLayout: false },
   'contact': { path: '/contact', requiresLayout: false, anchor: 'contact_form' },
   'feedback': { path: '/feedback', requiresLayout: false, anchor: 'feedback_form' },
   'withdrawal': { path: '/withdrawal', requiresLayout: false, anchor: 'withdrawal_form' },
@@ -71,7 +75,7 @@ export const STATIC_LAYOUT_ROUTES = {
   'vision': { path: '/vision', requiresLayout: true },
   'what-is-microlearning': { path: '/what-is-microlearning', requiresLayout: true, designs: ['webside'] },
   'why-microlearning': { path: '/why-microlearning', requiresLayout: true, designs: ['webside'] },
-} as const satisfies Readonly<Record<string, StaticLayoutRoute | BlogPostLayoutTemplate>>
+} as const satisfies Readonly<Record<string, StaticLayoutRoute | RecordLayoutTemplate>>
 
 export type StaticLayoutPageType = keyof typeof STATIC_LAYOUT_ROUTES
 
@@ -95,7 +99,7 @@ export function isPageAnchor(componentType: string): boolean {
  */
 export function staticLayoutPageTypesFor(design?: string): StaticLayoutPageType[] {
   return (Object.keys(STATIC_LAYOUT_ROUTES) as StaticLayoutPageType[]).filter((pageType) => {
-    const { designs }: StaticLayoutRoute | BlogPostLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+    const { designs }: StaticLayoutRoute | RecordLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
     return design === undefined || designs === undefined || designs.includes(design)
   })
 }
@@ -104,17 +108,19 @@ export function isStaticLayoutPageType(pageType: string): pageType is StaticLayo
   return Object.hasOwn(STATIC_LAYOUT_ROUTES, pageType)
 }
 
-/** Whether a page type is a template every blog post draws (`BlogPostLayoutTemplate`). */
-export function isBlogPostLayoutTemplate(pageType: string): boolean {
-  return isStaticLayoutPageType(pageType) && 'onBlogPosts' in STATIC_LAYOUT_ROUTES[pageType]
+/** The kind of record whose every page draws a page type's layout (`RecordLayoutTemplate`), if it is such a template. */
+export function layoutRecordKind(pageType: string): LayoutRecordKind | undefined {
+  if (!isStaticLayoutPageType(pageType)) return undefined
+  const route: StaticLayoutRoute | RecordLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+  return 'record' in route ? route.record : undefined
 }
 
 /**
  * The route that renders a page type's layout by itself, or `undefined` for
- * a template every blog post draws, which has none.
+ * a template the page of every record draws, which has none.
  */
 export function staticLayoutPath(pageType: StaticLayoutPageType): `/${string}` | undefined {
-  const route: StaticLayoutRoute | BlogPostLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+  const route: StaticLayoutRoute | RecordLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
   return 'path' in route ? route.path : undefined
 }
 

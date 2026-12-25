@@ -2,11 +2,12 @@
 import { DEFAULT_LOCALE } from '~~/i18n/locales'
 
 const { t } = useStoreI18n('components/Builder/Inspector')
-const { groupLabel, featureLabel } = useBuilderLabels()
+const { groupLabel, featureLabel, problemText } = useBuilderLabels()
 const { selection, remove } = useBuilderSelection()
 const store = useBuilderEditorStore()
 const tenantStore = useTenantStore()
 const assistant = useBuilderAssistantStore()
+const autosave = useBuilderAutosaveStore()
 
 /**
  * The store feature the selected node needs when the store has it off: the
@@ -42,6 +43,15 @@ const featureActions = computed(() => {
       ? [{ label: t('featureOff.turnOn', { feature }), color: 'warning' as const, variant: 'outline' as const, trailingIcon: 'i-lucide-external-link', to: turnOnUrl.value, target: '_blank' }]
       : []),
   ]
+})
+
+/** Why Django refused the last save because of the selected node itself (hidden, there twice, not taken here): a setting's reason is shown at the setting. */
+const refusals = computed(() => {
+  const current = selection.value
+  if (!current) return []
+  return (autosave.saves[current.documentKey]?.problems ?? [])
+    .filter(({ path }) => builderNodeProblem(path, current.nodeId))
+    .map(problemText)
 })
 
 /** Whether the assistant is working on the selected node (a soft marker: nothing is locked). */
@@ -172,6 +182,32 @@ const translating = computed(() => locale.value === DEFAULT_LOCALE ? undefined :
       :description="turnOnUrl ? t('featureOff.descriptionTurnOn') : t('featureOff.description')"
       :actions="featureActions"
     />
+    <UAlert
+      v-if="refusals.length"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      :title="t('refused')"
+    >
+      <template #description>
+        <ul class="flex flex-col gap-1">
+          <li
+            v-for="reason in refusals"
+            :key="reason"
+          >
+            {{ reason }}
+          </li>
+        </ul>
+      </template>
+    </UAlert>
+    <UAlert
+      v-if="selection.anchor"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-lock"
+      :title="t('locked.title')"
+      :description="t('locked.description')"
+    />
     <BuilderSettingsForm
       :key="`${selection.documentKey}/${selection.nodeId}`"
       :document-key="selection.documentKey"
@@ -190,6 +226,10 @@ const translating = computed(() => locale.value === DEFAULT_LOCALE ? undefined :
 <i18n lang="yaml">
 el:
   page: Αυτή η σελίδα
+  refused: Γιατί δεν αποθηκεύτηκε
+  locked:
+    title: Η σελίδα τη χρειάζεται
+    description: Αυτή η ενότητα είναι ο σκοπός της σελίδας, γι' αυτό είναι πάντα εκεί, μία φορά. Μπορείτε μόνο να τη μετακινήσετε. Βάλτε άλλες ενότητες πάνω ή κάτω από αυτήν.
   pageSettings: Ρυθμίσεις σελίδας
   theme: Θέμα του καταστήματος
   brandVoice: Οδηγός επωνυμίας
@@ -209,6 +249,10 @@ el:
     description: Διαλέξτε μια ενότητα ή ένα στοιχείο στη δομή της σελίδας για να αλλάξετε τις ρυθμίσεις του.
 en:
   page: This page
+  refused: Why it was not saved
+  locked:
+    title: The page needs it
+    description: This section is what the page is for, so it is always there, once. You can only move it. Add other sections above or below it.
   pageSettings: Page settings
   theme: Store theme
   brandVoice: Brand voice

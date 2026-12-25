@@ -1,5 +1,7 @@
 import { splitLocale } from '~~/shared/i18n/localeFromPath'
-import { isBlogPostLayoutTemplate, isStaticLayoutPageType, staticLayoutPath } from './staticLayoutRoutes'
+import { isRecordPath } from './entityPaths'
+import { PAGE_ANCHORS, isStaticLayoutPageType, layoutRecordKind, staticLayoutPath } from './staticLayoutRoutes'
+import type { LayoutRecordKind } from './staticLayoutRoutes'
 import { BUILDER_CANVAS_QUERY, BUILDER_EDITOR_GROUPS, BUILDER_EDITOR_ROUTE, BUILDER_SHARE_PAGE_QUERY, BUILDER_SHARE_ROUTE } from '../constants/builderEditor'
 import type { BuilderDocumentKind } from '../types/builder'
 import type { BuilderEditorGroup, BuilderSurface } from '../types/builderEditor'
@@ -56,8 +58,8 @@ export function builderDocumentKey(kind: Exclude<BuilderDocumentKind, 'theme'>, 
  * Where the store draws a page document alone, the address its preview
  * loads: a template at the route of its page type (`staticLayoutPath`), a
  * page the store made at its own slug. `undefined` for a document no page
- * draws alone (the theme, a section group, a template every blog post draws,
- * `builderDocumentOnBlogPosts`, a template of no route).
+ * draws alone (the theme, a section group, a template the page of every record
+ * draws, `builderDocumentRecord`, a template of no route).
  */
 export function builderDocumentPath(key: string): string | undefined {
   const { kind, name } = parseBuilderDocumentKey(key)
@@ -67,13 +69,27 @@ export function builderDocumentPath(key: string): string | undefined {
 }
 
 /**
- * Whether a document is a template every blog post draws around its article
- * (`BlogPostLayoutTemplate`): it is previewed on a post of the store and
- * reaches every post page.
+ * The kind of record whose every page draws a document around it
+ * (`RecordLayoutTemplate`: every blog post its article): it is previewed on a
+ * record of the store and reaches the page of each. `undefined` for any other
+ * document.
  */
-export function builderDocumentOnBlogPosts(key: string): boolean {
+export function builderDocumentRecord(key: string): LayoutRecordKind | undefined {
   const { kind, name } = parseBuilderDocumentKey(key)
-  return kind === 'template' && name !== undefined && isBlogPostLayoutTemplate(name)
+  return kind === 'template' && name !== undefined ? layoutRecordKind(name) : undefined
+}
+
+/**
+ * The block type of a page document's ANCHOR, the section that is the page's
+ * working part (`PAGE_ANCHORS`), or `undefined` for a document without one. A
+ * page the store made under a template's name (`page:contact`) is drawn on the
+ * same page, so it holds the same anchor, as Django has it (`page_type_of`,
+ * `src/builder/storefront.py`).
+ */
+export function builderDocumentAnchor(key: string): string | undefined {
+  const { name } = parseBuilderDocumentKey(key)
+  if (!builderPageKind(key) || name === undefined) return undefined
+  return Object.hasOwn(PAGE_ANCHORS, name) ? PAGE_ANCHORS[name as keyof typeof PAGE_ANCHORS] : undefined
 }
 
 /**
@@ -83,9 +99,18 @@ export function builderDocumentOnBlogPosts(key: string): boolean {
  * product, a blog post, the cart).
  */
 export function builderDocumentAt(path: string, keys: readonly string[]): string | undefined {
-  const route = splitLocale(path.split(/[?#]/, 1)[0] ?? '').route.replace(/(.)\/+$/, '$1')
+  const route = routeOf(path)
   return keys.find(key => parseBuilderDocumentKey(key).kind === 'template' && builderDocumentPath(key) === route)
     ?? keys.find(key => parseBuilderDocumentKey(key).kind === 'page' && builderDocumentPath(key) === route)
+}
+
+/** The route of a store address: without its locale prefix, query, fragment and closing slash. */
+const routeOf = (path: string): string => splitLocale(path.split(/[?#]/, 1)[0] ?? '').route.replace(/(.)\/+$/, '$1')
+
+/** The route of a store address, in any language, when it is the page of a record of `kind`; else `undefined`. */
+export function builderRecordAt(path: string, kind: LayoutRecordKind): string | undefined {
+  const route = routeOf(path)
+  return isRecordPath(kind, route) ? route : undefined
 }
 
 /** The page builder surface a path (with its query) is, or `null` for a page of the store (`BuilderSurface`). */
