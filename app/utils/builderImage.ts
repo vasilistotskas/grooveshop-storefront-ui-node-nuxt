@@ -38,3 +38,15 @@ export function imagePartAlt(
 ): string {
   return element?.decorative ? '' : shown?.alt || element?.image?.alt || fallback
 }
+
+/**
+ * The size and crop a section asks for with a picture it shows whole (`imageFit: 'whole'`), or
+ * under its text (`wide`): the file's own size, so its box has its proportions
+ * before it loads, and as wide as the room it is given. `undefined` for a
+ * picture cropped in its usual place, whose section names its own shape.
+ */
+export function pictureBox(shown: ResolvedAsset, whole: boolean, wide: boolean): { width?: number, height?: number, fit?: 'cover', sizes: string } | undefined {
+  const sizes = wide ? 'xs:100vw sm:100vw md:100vw lg:100vw xl:1200px' : 'xs:100vw sm:100vw md:50vw lg:50vw xl:640px'
+  if (whole) return { width: shown.width, height: shown.height, sizes }
+  return wide ? { width: 1280, height: 720, fit: 'cover', sizes } : undefined
+}

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 /**
- * What the store promises, in cells.
+ * What the store promises, in cells: a title, a line and an icon each, and what
+ * else the merchant gave one (a picture, a link, elements of its own).
  *
  * `decor` decides how the cells are drawn:
  * - `framed` — one bordered box divided by rules, for parts of a single
@@ -10,7 +11,9 @@
  *
  * `marker` puts a seal in place of the icon (`PageSection/Seal`), and
  * `phoneLayout: 'row'` runs the cells as a row to swipe on a phone
- * (`PageSection/PhoneRow`). `look: 'magazine'` draws the same parts as
+ * (`PageSection/PhoneRow`). `layout: 'uneven'` packs the cards in columns
+ * (`UPageColumns`), each as tall as what it holds, so `framed`, one box of
+ * equal cells, does not apply to it. `look: 'magazine'` draws the same parts as
  * `PageSection/FeaturesGridMagazine`.
  *
  * `prompt` is the cell at the end that answers "what if mine is not one
@@ -25,11 +28,14 @@
 const props = withDefaults(defineProps<{
   /** The operator's section title; `heading` wins when both are set. */
   title?: string
+  /** A small line above the heading. */
+  eyebrow?: string
   heading?: string
   /** A standfirst under the heading. */
   body?: string
-  items?: Array<{ title: string, text?: string, icon?: string, nodeId?: string }>
+  items?: FeatureItemProps[]
   columns?: number
+  layout?: 'uneven'
   decor?: 'none' | 'gradient_tiles' | 'framed'
   /** A seal in place of the icon. */
   marker?: FeatureMarker
@@ -47,6 +53,9 @@ const props = withDefaults(defineProps<{
 const mark = useBuilderMark()
 const linkTo = useLinkTo()
 const buttonElement = useButtonElement()
+const drawnElements = useElementGroup()
+
+const UPageColumns = resolveComponent('UPageColumns')
 
 // Static class map so Tailwind sees every variant at build time.
 const COLUMN_CLASSES: Record<number, string> = {
@@ -60,8 +69,12 @@ const columnsClass = computed(
   () => COLUMN_CLASSES[props.columns] ?? COLUMN_CLASSES[3],
 )
 
-const framed = computed(() => props.decor === 'framed')
+const uneven = computed(() => props.layout === 'uneven')
+const framed = computed(() => props.decor === 'framed' && !uneven.value)
 const row = computed(() => props.phoneLayout === 'row')
+
+/** The cards, each link as the address it goes to. */
+const cards = computed(() => (props.items ?? []).map(item => ({ ...item, to: item.to ? linkTo(item.to) : undefined })))
 
 const button = computed(() => buttonElement(props.seeAllButton, bandButtonLook(props.surface, props.look)))
 
@@ -76,10 +89,12 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
 <template>
   <PageSectionFeaturesGridMagazine
     v-if="look === 'magazine' && items?.length"
+    :eyebrow="eyebrow"
     :heading="heading || title"
     :body="body"
-    :items="items"
+    :items="cards"
     :columns="columns"
+    :uneven="uneven"
     :marker="marker"
     :phone-layout="phoneLayout"
     :prompt="prompt"
@@ -90,6 +105,7 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
   />
   <PageSectionBand
     v-else-if="items?.length"
+    :eyebrow="eyebrow"
     :heading="heading || title"
     :subheading="body"
     :button="button"
@@ -99,37 +115,37 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
       :row="row"
       :label="heading || title"
     >
-      <div
-        :class="[
+      <component
+        :is="uneven ? UPageColumns : 'div'"
+        :class="uneven ? unevenColumnsClass(columns, row) : [
           row ? `
-            flex gap-px
+            flex
             sm:grid sm:grid-cols-2
           ` : `
-            grid grid-cols-1 gap-px
+            grid grid-cols-1
             sm:grid-cols-2
           `,
           columnsClass,
           framed
-            ? ['rounded-xl bg-accented ring ring-default', row ? `
+            ? ['gap-px rounded-xl bg-accented ring ring-default', row ? `
               max-sm:w-max
               sm:overflow-hidden
             ` : 'overflow-hidden']
-            : 'gap-5 bg-transparent',
+            : 'gap-5',
         ]"
       >
-        <UPageFeature
-          v-for="(item, idx) in items"
+        <UPageCard
+          v-for="(item, idx) in cards"
           :key="idx"
           v-bind="mark(item)"
-          orientation="vertical"
+          :as="{ title: 'h3' }"
           :class="row && PHONE_ROW_ITEM"
           :icon="marker ? undefined : item.icon"
-          :title="item.title"
           :description="item.text"
           :ui="{
-            root: framed
-              ? 'bg-default p-6'
-              : 'rounded-xl bg-default p-6 ring ring-default',
+            root: framed ? 'rounded-sm ring-0' : 'rounded-xl',
+            container: 'p-6',
+            header: 'self-stretch',
             title: 'font-display text-base font-semibold text-highlighted',
             description: 'text-sm text-muted',
             leadingIcon: decor === 'gradient_tiles'
@@ -144,6 +160,17 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
           }"
         >
           <template
+            v-if="readyImage(item.image)"
+            #header
+          >
+            <PageSectionCardPicture
+              :image="item.image"
+              :decorative="item.imageDecorative"
+              :whole="uneven"
+              class="rounded-lg"
+            />
+          </template>
+          <template
             v-if="marker"
             #leading
           >
@@ -153,10 +180,28 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
               :index="idx"
             />
           </template>
-        </UPageFeature>
+          <template #title>
+            <PageSectionCardTitle
+              :title="item.title"
+              :to="item.to"
+              class="
+                underline-offset-4
+                after:rounded-xl
+                hover:underline
+              "
+            />
+          </template>
+          <template
+            v-if="drawnElements({ elements: item.elements }).length"
+            #footer
+          >
+            <PageSectionCardElements :elements="item.elements" />
+          </template>
+        </UPageCard>
 
         <UPageCard
           v-if="prompt"
+          :as="{ title: 'h3' }"
           :title="prompt.title"
           :description="prompt.text"
           :to="promptTo"
@@ -179,7 +224,7 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
             />
           </template>
         </UPageCard>
-      </div>
+      </component>
     </PageSectionPhoneRow>
   </PageSectionBand>
 </template>
