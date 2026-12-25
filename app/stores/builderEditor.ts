@@ -22,10 +22,11 @@ export interface BuilderEditorDocument {
   /**
    * `copy` was completed as it was opened, so Django does not hold it: its
    * draft lacks the page's anchor (`withBuilderAnchor`) or has it out of its
-   * place (`withLeadingAnchor`), or there is none, for
-   * a page nobody has saved (`builderStandardPage`). Nobody changed anything,
-   * so nothing is offered to publish for it; but Django would refuse what it
-   * holds, so `copy` is saved before Django is asked to judge it (`settle`).
+   * place (`withLeadingAnchor`), or there is none, for a template nobody has
+   * saved (`builderStandardPage`, or empty where it has no anchor). Nobody
+   * changed anything, so nothing is offered to publish for it; but Django
+   * would refuse what it holds, so `copy` is saved before Django is asked to
+   * judge it (`settle`).
    */
   completed?: true
 }
@@ -104,11 +105,13 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     return [...stored, ...unsaved.map(key => ({ key, kind: 'template' as const }))].sort((a, b) => a.key < b.key ? -1 : 1)
   }
 
-  /** A page nobody has saved, opened as the store draws it: Django creates it with the first save, made against no revision. */
+  /** A template nobody has saved, opened as the store draws it (or empty where it has no working part of its own): Django creates it with the first save, made against no revision. */
   function unsavedDocument(key: string): BuilderEditorDocument | undefined {
-    const copy = builderStandardPage(key, builderEditorBlocks, tenant.schemaName)
+    const { kind, name } = parseBuilderDocumentKey(key)
+    if (kind !== 'template' || name === undefined || !staticLayoutPageTypesFor(tenant.schemaName).includes(name as StaticLayoutPageType)) return undefined
+    const copy = builderStandardPage(key, builderEditorBlocks, tenant.schemaName) ?? { draft: { sections: {}, order: [] }, i18n: {} }
     const meta = { draftRevision: BUILDER_NEW_DOCUMENT_REVISION, publishedVersion: null, hasUnpublishedChanges: false }
-    return copy && { meta, copy, saved: copy, completed: true }
+    return { meta, copy, saved: copy, completed: true }
   }
 
   /** A document as Django answered it, opened: its working copy, with its page's anchor. `undefined` for one this build cannot open. */

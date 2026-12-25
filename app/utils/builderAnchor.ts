@@ -14,16 +14,16 @@ export function builderStandardPage(documentKey: string, blocks: ReadonlyMap<str
 }
 
 /**
- * The templates the editor offers beside the documents Django lists: the
- * pages with an anchor that the store draws and nobody has saved. Django
- * lists what is stored, and creates one of these with its first save. Left
- * out where the page is not served (its store feature is off,
+ * The templates the editor offers beside the documents Django lists: every
+ * template of the store's design (`staticLayoutPageTypesFor`) that nobody has
+ * saved. Django lists what is stored, and creates one of these with its first
+ * save. Left out where the page is not served (its store feature is off,
  * `FEATURE_GATED_ROUTES`) or a page the store made under that name is drawn
  * in its place.
  */
-export function builderUnsavedPages(stored: readonly string[], tenant: Pick<TenantConfig, 'features'> | null | undefined): string[] {
+export function builderUnsavedPages(stored: readonly string[], tenant: Pick<TenantConfig, 'features' | 'schemaName'> | null | undefined): string[] {
   const blocked = blockedFeaturePaths(tenant)
-  return (Object.keys(PAGE_ANCHORS) as AnchoredPageType[])
+  return staticLayoutPageTypesFor(tenant?.schemaName ?? '')
     .filter(page => !stored.includes(builderDocumentKey('template', page)) && !stored.includes(builderDocumentKey('page', page)))
     .filter(page => !isFeaturePathBlocked(staticLayoutAddress(page) ?? '/', blocked))
     .map(page => builderDocumentKey('template', page))
