@@ -90,9 +90,9 @@ const benefits = computed<{ icon: string, title: string, description?: string }[
 type WizardStep = 'amount' | 'recipient' | 'payment'
 const wizard = ref<WizardStep>('amount')
 const steps = computed(() => [
-  { title: t('steps.amount'), value: 'amount' },
-  { title: t('steps.recipient'), value: 'recipient' },
-  { title: t('steps.payment'), value: 'payment' },
+  { number: 1, title: t('steps.amount'), value: 'amount' },
+  { number: 2, title: t('steps.recipient'), value: 'recipient' },
+  { number: 3, title: t('steps.payment'), value: 'payment' },
 ])
 
 // The fields each step asks for, so Continue validates only those.
@@ -371,7 +371,7 @@ async function goTo(target: WizardStep) {
             <!-- The title names the step's button, so it says the number the
                  button shows (WCAG 2.5.3). -->
             <template #title="{ item }">
-              <span class="sr-only">{{ `${steps.indexOf(item) + 1}. ` }}</span>{{ item.title }}
+              <span class="sr-only">{{ `${item.number}. ` }}</span>{{ item.title }}
             </template>
           </UStepper>
 
