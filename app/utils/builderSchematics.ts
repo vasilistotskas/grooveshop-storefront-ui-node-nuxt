@@ -21,6 +21,9 @@ export interface BuilderSchematicShape {
 /** The schematic canvas, in its own units. */
 export const BUILDER_SCHEMATIC_VIEW = { width: 120, height: 80 } as const
 
+/** The canvas of a whole page's schematic (`builderPageSchematic`), in the same units. */
+export const BUILDER_PAGE_SCHEMATIC_VIEW = { width: 120, height: 160 } as const
+
 const shape = (tone: BuilderSchematicTone, x: number, y: number, width: number, height: number, round = false): BuilderSchematicShape =>
   ({ tone, x, y, width, height, ...(round && { round }) })
 
@@ -132,4 +135,14 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
   testimonial: [frame(14, 10, 92, 60), text(22, 20, 72), text(22, 30, 64), shape('accent', 22, 52, 10, 10, true), text(38, 54, 36)],
   timeline_entry: [shape('accent', 18, 34, 10, 10, true), text(36, 32, 56, 6), text(36, 44, 46)],
   trust_badge: [shape('accent', 34, 34, 12, 12, true), text(52, 38, 34)],
+}
+
+/** The space between two sections of a page's schematic. */
+const PAGE_GAP = 6
+
+/** The schematic of a page: those of its sections (`types`), one under the other, flattened to fill the page between them. */
+export function builderPageSchematic(types: readonly string[]): BuilderSchematicShape[] {
+  const band = (BUILDER_PAGE_SCHEMATIC_VIEW.height + PAGE_GAP) / types.length
+  const scale = (band - PAGE_GAP) / BUILDER_SCHEMATIC_VIEW.height
+  return types.flatMap((type, index) => (BUILDER_SCHEMATICS[type] ?? []).map(shape => ({ ...shape, y: index * band + shape.y * scale, height: shape.height * scale })))
 }

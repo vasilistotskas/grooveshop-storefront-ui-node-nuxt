@@ -7,17 +7,58 @@ import type { FormError, FormSubmitEvent } from '@nuxt/ui'
  * the storefront serves it (`isCustomPageSlug`: lowercase Latin letters,
  * digits and hyphens, no address a store page, a language or a service
  * already answers) and against the store's pages; Django checks it again
- * and keeps the store's page limit. The new page opens empty, and goes live
- * when it is published.
+ * and keeps the store's page limit.
+ *
+ * The page starts empty or from one of the ready designs
+ * (`builderPageDesigns`), drawn as a schematic of its sections and, when
+ * asked for, as the store itself would draw it, in the editor's own canvas.
+ * Either way it goes live when it is published.
  */
 const { t } = useStoreI18n('components/Builder/NewPage')
 const store = useBuilderEditorStore()
+const tenantStore = useTenantStore()
 const { openDocument } = useBuilderEditorView()
+const { pageDesignLabel, pageDesignDescription } = useBuilderLabels()
+// On a phone the dialog takes the whole screen, as the library's: a centred one taller than the screen clips its own title.
+const { isMobile } = useDevice()
 const { notify } = useApiError()
 
 const open = ref(false)
 const creating = ref(false)
-const state = reactive({ title: '', address: '' })
+/** No design: the page starts empty. */
+const EMPTY = 'empty'
+const state = reactive({ title: '', address: '', design: EMPTY })
+
+const starts = computed(() => [
+  { value: EMPTY, label: t('start.empty.label'), description: t('start.empty.description'), sections: [] },
+  ...[...builderPageDesigns].map(([name, design]) =>
+    ({ value: name, label: pageDesignLabel(name), description: pageDesignDescription(name), sections: builderDesignSections(design) })),
+])
+
+/** The page the chosen design makes in this store; none for an empty one. */
+const start = computed(() => {
+  const design = builderPageDesigns.get(state.design)
+  return design && builderPageFromDesign(design, {
+    blocks: builderEditorBlocks,
+    featureOn: feature => storeFeatureOn(tenantStore.config, feature),
+    locales: tenantStore.availableLocales,
+    newId: () => crypto.randomUUID(),
+  })
+})
+
+/** The design as the store draws it: in place of the home page, since the new one has no address yet. */
+const previewOpen = ref(false)
+const preview = computed(() => start.value && { key: BUILDER_EDITOR_HOME_DOCUMENT, copy: start.value })
+const PREVIEW_UI = { body: 'min-h-0 overflow-hidden p-0 sm:p-0' }
+
+/** Cards, two in a row where there is room, each its schematic beside its words. */
+const STARTS_UI = {
+  fieldset: 'grid grid-cols-1 gap-3 sm:grid-cols-2',
+  item: 'p-3',
+  wrapper: 'grid grid-cols-[auto_1fr] grid-rows-[auto_1fr] gap-x-3',
+  label: 'contents',
+  description: 'col-start-2',
+}
 
 /** The longest title the page's settings take (`seoTitle`). */
 const titleMax = computed(() => builderPageSettingFields(builderDocumentKey('page', 'new')).find(field => field.key === 'seoTitle')?.maxLength)
@@ -38,10 +79,11 @@ function validate(values: Partial<typeof state>): FormError[] {
 async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
   creating.value = true
   try {
-    const key = await store.createPage(event.data.address, event.data.title.trim())
+    const key = await store.createPage(event.data.address, event.data.title.trim(), start.value)
     open.value = false
     state.title = ''
     state.address = ''
+    state.design = EMPTY
     await openDocument(key)
   }
   catch (error) {
@@ -58,6 +100,8 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
     v-model:open="open"
     :title="t('title')"
     :description="t('description')"
+    :fullscreen="isMobile"
+    :ui="{ content: 'sm:max-w-3xl' }"
   >
     <UTooltip :text="t('title')">
       <UButton
@@ -106,7 +150,61 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
             </template>
           </UInput>
         </UFormField>
+        <UFormField
+          name="design"
+          :label="t('start.label')"
+          :help="t('start.help')"
+        >
+          <URadioGroup
+            v-model="state.design"
+            :items="starts"
+            variant="card"
+            :ui="STARTS_UI"
+          >
+            <template #label="{ item }">
+              <span
+                class="
+                  row-span-2 block w-16 self-start overflow-hidden rounded-sm
+                  bg-muted ring ring-default
+                "
+              ><BuilderSchematic :type="item.sections" /></span>
+              <span>{{ item.label }}</span>
+            </template>
+          </URadioGroup>
+        </UFormField>
+        <UButton
+          v-if="preview"
+          icon="i-lucide-eye"
+          color="neutral"
+          variant="outline"
+          class="self-start"
+          :label="t('preview.open')"
+          @click="() => { previewOpen = true }"
+        />
       </UForm>
+      <UModal
+        v-if="preview"
+        v-model:open="previewOpen"
+        fullscreen
+        :title="pageDesignLabel(state.design)"
+        :description="t('preview.description')"
+        :ui="PREVIEW_UI"
+      >
+        <template #body>
+          <BuilderCanvas
+            :document-key="BUILDER_EDITOR_HOME_DOCUMENT"
+            :preview="preview"
+          />
+        </template>
+        <template #footer>
+          <UButton
+            :label="t('preview.close')"
+            color="neutral"
+            variant="outline"
+            @click="() => { previewOpen = false }"
+          />
+        </template>
+      </UModal>
     </template>
 
     <template #footer="{ close }">
@@ -129,7 +227,7 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
 <i18n lang="yaml">
 el:
   title: Νέα σελίδα
-  description: Η σελίδα ξεκινά κενή. Εμφανίζεται στο κατάστημα όταν τη δημοσιεύσετε.
+  description: Εμφανίζεται στο κατάστημα όταν τη δημοσιεύσετε.
   fields:
     title: Τίτλος
     titleHelp: Ο τίτλος της σελίδας για τις μηχανές αναζήτησης. Αλλάζει από τις ρυθμίσεις της σελίδας.
@@ -142,12 +240,22 @@ el:
     addressStart: Η διεύθυνση ξεκινά με γράμμα ή αριθμό, όχι με παύλα.
     addressReserved: Αυτή τη διεύθυνση τη χρησιμοποιεί ήδη το κατάστημα. Διαλέξτε άλλη.
     addressTaken: Υπάρχει ήδη σελίδα με αυτή τη διεύθυνση.
+  start:
+    label: Ξεκινήστε από
+    help: Τα κείμενα ενός σχεδίου είναι οδηγίες προς εσάς. Αλλάξτε τα πριν δημοσιεύσετε.
+    empty:
+      label: Κενή σελίδα
+      description: Προσθέτετε μόνοι σας κάθε ενότητα.
+  preview:
+    open: Δείτε το στο κατάστημά σας
+    description: Στα δικά σας χρώματα, με δικά μας κείμενα. Δεν έχει δημιουργηθεί ακόμη τίποτα.
+    close: Πίσω στη νέα σελίδα
   failed: Η σελίδα δεν δημιουργήθηκε
   cancel: Ακύρωση
   create: Δημιουργία
 en:
   title: New page
-  description: The page starts empty. It shows on the store once you publish it.
+  description: It shows on the store once you publish it.
   fields:
     title: Title
     titleHelp: The page's title for search engines. You can change it in the page's settings.
@@ -160,6 +268,16 @@ en:
     addressStart: The address starts with a letter or a digit, not a hyphen.
     addressReserved: The store already uses this address. Choose another one.
     addressTaken: There is already a page at this address.
+  start:
+    label: Start from
+    help: A design's texts are notes to you. Change them before you publish.
+    empty:
+      label: An empty page
+      description: You add every section yourself.
+  preview:
+    open: See it in your store
+    description: In your own colours, with our texts. Nothing has been created yet.
+    close: Back to the new page
   failed: The page was not created
   cancel: Cancel
   create: Create

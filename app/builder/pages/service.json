@@ -1,0 +1,267 @@
+{
+  "document": {
+    "sections": {
+      "hero": {
+        "type": "hero_banner@5",
+        "settings": {
+          "layout": "type",
+          "eyebrow": "Υπηρεσία",
+          "heading": "Το όνομα της υπηρεσίας",
+          "subheading": "Σε ποιον απευθύνεται και τι αλλάζει για εκείνον."
+        },
+        "blocks": {
+          "hero-primaryButton": {
+            "type": "button@1",
+            "settings": {
+              "label": "Επικοινωνία",
+              "to": {
+                "route": "/contact"
+              }
+            }
+          },
+          "hero-secondaryButton": {
+            "type": "button@1",
+            "settings": {}
+          },
+          "hero-image": {
+            "type": "image@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "hero-primaryButton",
+          "hero-secondaryButton",
+          "hero-image"
+        ]
+      },
+      "steps": {
+        "type": "features_grid@3",
+        "settings": {
+          "columns": 3,
+          "look": "magazine",
+          "marker": "number",
+          "heading": "Πώς γίνεται"
+        },
+        "blocks": {
+          "steps-feature-item-1": {
+            "type": "feature_item@2",
+            "settings": {
+              "title": "Μας λέτε τι χρειάζεστε",
+              "text": "Πώς ξεκινά ο πελάτης: τηλέφωνο, φόρμα ή επίσκεψη."
+            }
+          },
+          "steps-feature-item-2": {
+            "type": "feature_item@2",
+            "settings": {
+              "title": "Συμφωνούμε",
+              "text": "Τι του απαντάτε, σε πόσο χρόνο και με ποιο κόστος."
+            }
+          },
+          "steps-feature-item-3": {
+            "type": "feature_item@2",
+            "settings": {
+              "title": "Το κάνουμε",
+              "text": "Τι παραλαμβάνει στο τέλος."
+            }
+          },
+          "steps-seeAllButton": {
+            "type": "button@1",
+            "settings": {}
+          },
+          "steps-promptButton": {
+            "type": "button@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "steps-feature-item-1",
+          "steps-feature-item-2",
+          "steps-feature-item-3",
+          "steps-seeAllButton",
+          "steps-promptButton"
+        ]
+      },
+      "details": {
+        "type": "media_text@5",
+        "settings": {
+          "imagePosition": "right",
+          "eyebrow": "Τι περιλαμβάνει",
+          "heading": "Όλα όσα παίρνετε",
+          "body": "Δύο ή τρεις προτάσεις για την υπηρεσία. Βάλτε δίπλα μια εικόνα που τη δείχνει."
+        },
+        "blocks": {
+          "details-bullet-1": {
+            "type": "bullet@1",
+            "settings": {
+              "title": "Διάρκεια",
+              "text": "Πόσο κρατά."
+            }
+          },
+          "details-bullet-2": {
+            "type": "bullet@1",
+            "settings": {
+              "title": "Κόστος",
+              "text": "Από πόσο ξεκινά και από τι εξαρτάται."
+            }
+          },
+          "details-bullet-3": {
+            "type": "bullet@1",
+            "settings": {
+              "title": "Περιοχή",
+              "text": "Πού την προσφέρετε."
+            }
+          },
+          "details-image": {
+            "type": "image@1",
+            "settings": {}
+          },
+          "details-primaryButton": {
+            "type": "button@1",
+            "settings": {
+              "label": "Ρωτήστε μας",
+              "to": {
+                "route": "/contact"
+              }
+            }
+          }
+        },
+        "blockOrder": [
+          "details-bullet-1",
+          "details-bullet-2",
+          "details-bullet-3",
+          "details-image",
+          "details-primaryButton"
+        ]
+      },
+      "questions": {
+        "type": "faq@3",
+        "settings": {
+          "surface": "muted",
+          "heading": "Συχνές ερωτήσεις"
+        },
+        "blocks": {
+          "questions-faq-item-1": {
+            "type": "faq_item@1",
+            "settings": {
+              "question": "Πόσο νωρίς πρέπει να κλείσω;",
+              "answer": "Γράψτε την απάντησή σας."
+            }
+          },
+          "questions-faq-item-2": {
+            "type": "faq_item@1",
+            "settings": {
+              "question": "Τι γίνεται αν αλλάξω γνώμη;",
+              "answer": "Γράψτε την απάντησή σας."
+            }
+          },
+          "questions-faq-item-3": {
+            "type": "faq_item@1",
+            "settings": {
+              "question": "Πώς πληρώνω;",
+              "answer": "Γράψτε την απάντησή σας."
+            }
+          },
+          "questions-contactButton": {
+            "type": "button@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "questions-faq-item-1",
+          "questions-faq-item-2",
+          "questions-faq-item-3",
+          "questions-contactButton"
+        ]
+      },
+      "contact": {
+        "type": "contact_panel@3",
+        "settings": {
+          "heading": "Μιλήστε μαζί μας",
+          "body": "Γράψτε ποιος απαντά και πότε."
+        },
+        "blocks": {
+          "contact-primaryButton": {
+            "type": "button@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "contact-primaryButton"
+        ]
+      }
+    },
+    "order": [
+      "hero",
+      "steps",
+      "details",
+      "questions",
+      "contact"
+    ]
+  },
+  "i18n": {
+    "en": {
+      "hero": {
+        "/eyebrow": "Service",
+        "/heading": "The name of the service",
+        "/subheading": "Who it is for and what changes for them."
+      },
+      "hero-primaryButton": {
+        "/label": "Contact us"
+      },
+      "steps": {
+        "/heading": "How it works"
+      },
+      "steps-feature-item-1": {
+        "/title": "You tell us what you need",
+        "/text": "How a customer starts: a call, the form or a visit."
+      },
+      "steps-feature-item-2": {
+        "/title": "We agree",
+        "/text": "What you answer, how soon and at what cost."
+      },
+      "steps-feature-item-3": {
+        "/title": "We do it",
+        "/text": "What they receive in the end."
+      },
+      "details": {
+        "/eyebrow": "What it includes",
+        "/heading": "Everything you get",
+        "/body": "Two or three sentences about the service. Put a picture that shows it beside them."
+      },
+      "details-bullet-1": {
+        "/title": "Duration",
+        "/text": "How long it takes."
+      },
+      "details-bullet-2": {
+        "/title": "Cost",
+        "/text": "Where it starts and what it depends on."
+      },
+      "details-bullet-3": {
+        "/title": "Area",
+        "/text": "Where you offer it."
+      },
+      "details-primaryButton": {
+        "/label": "Ask us"
+      },
+      "questions": {
+        "/heading": "Common questions"
+      },
+      "questions-faq-item-1": {
+        "/question": "How early should I book?",
+        "/answer": "Write your answer."
+      },
+      "questions-faq-item-2": {
+        "/question": "What if I change my mind?",
+        "/answer": "Write your answer."
+      },
+      "questions-faq-item-3": {
+        "/question": "How do I pay?",
+        "/answer": "Write your answer."
+      },
+      "contact": {
+        "/heading": "Talk to us",
+        "/body": "Write who answers and when."
+      }
+    }
+  }
+}

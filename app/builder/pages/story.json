@@ -1,0 +1,182 @@
+{
+  "document": {
+    "sections": {
+      "hero": {
+        "type": "hero_banner@5",
+        "settings": {
+          "layout": "ring",
+          "eyebrow": "Ποιοι είμαστε",
+          "heading": "Η ιστορία μας",
+          "subheading": "Μία ή δύο προτάσεις για το ποιοι είστε και τι θα βρει κανείς στο κατάστημά σας."
+        },
+        "blocks": {
+          "hero-primaryButton": {
+            "type": "button@1",
+            "settings": {
+              "label": "Δείτε τα προϊόντα",
+              "to": {
+                "route": "/products"
+              }
+            }
+          },
+          "hero-secondaryButton": {
+            "type": "button@1",
+            "settings": {
+              "label": "Επικοινωνία",
+              "to": {
+                "route": "/contact"
+              }
+            }
+          },
+          "hero-image": {
+            "type": "image@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "hero-primaryButton",
+          "hero-secondaryButton",
+          "hero-image"
+        ]
+      },
+      "start": {
+        "type": "media_text@5",
+        "settings": {
+          "eyebrow": "Πώς ξεκίνησε",
+          "heading": "Από πού ξεκινήσαμε",
+          "body": "Πείτε εδώ πώς άνοιξε το κατάστημα και γιατί.\n\nΣτη δεύτερη παράγραφο, τι κάνετε διαφορετικά από τους άλλους. Βάλτε δίπλα μια φωτογραφία σας ή του χώρου."
+        },
+        "blocks": {
+          "start-image": {
+            "type": "image@1",
+            "settings": {}
+          },
+          "start-primaryButton": {
+            "type": "button@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "start-image",
+          "start-primaryButton"
+        ]
+      },
+      "years": {
+        "type": "story_timeline@3",
+        "settings": {
+          "surface": "muted",
+          "heading": "Οι σταθμοί μας"
+        },
+        "blocks": {
+          "years-timeline-entry-1": {
+            "type": "timeline_entry@2",
+            "settings": {
+              "icon": "i-heroicons-building-storefront",
+              "date": "Έτος",
+              "title": "Το ξεκίνημα",
+              "text": "Πού και πώς άνοιξε το κατάστημα."
+            }
+          },
+          "years-timeline-entry-2": {
+            "type": "timeline_entry@2",
+            "settings": {
+              "icon": "i-heroicons-sparkles",
+              "date": "Έτος",
+              "title": "Ένα μεγάλο βήμα",
+              "text": "Κάτι που άλλαξε: νέος χώρος, νέα προϊόντα, νέοι άνθρωποι."
+            }
+          },
+          "years-timeline-entry-3": {
+            "type": "timeline_entry@2",
+            "settings": {
+              "icon": "i-heroicons-sun",
+              "date": "Σήμερα",
+              "title": "Εδώ που είμαστε",
+              "text": "Τι κάνετε σήμερα και πού θέλετε να πάτε."
+            }
+          }
+        },
+        "blockOrder": [
+          "years-timeline-entry-1",
+          "years-timeline-entry-2",
+          "years-timeline-entry-3"
+        ]
+      },
+      "belief": {
+        "type": "pull_quote@1",
+        "settings": {
+          "quote": "Μια φράση που πιστεύετε για τη δουλειά σας.",
+          "attribution": "Όνομα και ρόλος"
+        }
+      },
+      "contact": {
+        "type": "contact_panel@3",
+        "settings": {
+          "surface": "default",
+          "heading": "Ελάτε να γνωριστούμε"
+        },
+        "blocks": {
+          "contact-primaryButton": {
+            "type": "button@1",
+            "settings": {}
+          }
+        },
+        "blockOrder": [
+          "contact-primaryButton"
+        ]
+      }
+    },
+    "order": [
+      "hero",
+      "start",
+      "years",
+      "belief",
+      "contact"
+    ]
+  },
+  "i18n": {
+    "en": {
+      "hero": {
+        "/eyebrow": "Who we are",
+        "/heading": "Our story",
+        "/subheading": "One or two sentences on who you are and what people find in your store."
+      },
+      "hero-primaryButton": {
+        "/label": "See the products"
+      },
+      "hero-secondaryButton": {
+        "/label": "Contact us"
+      },
+      "start": {
+        "/eyebrow": "How it began",
+        "/heading": "Where we started",
+        "/body": "Say here how the store opened and why.\n\nIn a second paragraph, what you do differently. Put a photo of you or of the place beside it."
+      },
+      "years": {
+        "/heading": "Our milestones"
+      },
+      "years-timeline-entry-1": {
+        "/date": "Year",
+        "/title": "The beginning",
+        "/text": "Where and how the store opened."
+      },
+      "years-timeline-entry-2": {
+        "/date": "Year",
+        "/title": "A big step",
+        "/text": "Something that changed: a new place, new products, new people."
+      },
+      "years-timeline-entry-3": {
+        "/date": "Today",
+        "/title": "Where we are now",
+        "/text": "What you do today and where you want to go."
+      },
+      "belief": {
+        "/quote": "One sentence you believe about your work.",
+        "/attribution": "Name and role"
+      },
+      "contact": {
+        "/heading": "Come and meet us"
+      }
+    }
+  }
+}

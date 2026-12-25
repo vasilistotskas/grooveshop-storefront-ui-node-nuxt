@@ -6,9 +6,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
 import { productAddress, productStoreUpstream } from './productStore'
-import { BADGE_LINK, CHROME_PATH, DESIGNS, DRESSED, SCHEMA, faults, pageSections, sectionPath } from './store'
+import { BADGE_LINK, CHROME_PATH, DESIGNS, DRESSED, SCHEMA, faults, pageSections, sectionPath, startPath } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
+import { builderPageDesigns } from '../../app/utils/builderPageDesigns'
 import { themeCss } from '../../shared/theme/compile'
 import { themeDefaultsFor } from '../../shared/theme/defaults'
 import { resolveDesign } from '../../shared/theme/design'
@@ -59,6 +60,9 @@ const PRODUCT_PAGES: Record<string, [address: string, saved?: string]> = {
   'the product page, sold out': [productAddress('soldOut')],
   'the product page without reviews': [productAddress('offered'), 'bare'],
 }
+
+/** A new page as each of the editor's designs starts it, by name: its address. */
+const START_PAGES: Record<string, string> = Object.fromEntries([...builderPageDesigns.keys()].map(name => [`a new page from ${name}`, startPath(name)]))
 
 let storefront: Storefront
 /** One visitor per design, whose pages share a cache as a browser's do. */
@@ -205,8 +209,8 @@ function expectOnlyKnown(design: Design, section: string, checked: Checked[]) {
 const undecidedContrast = (checked: Checked[]) => checked.map(({ state, undecided }) => `${state} ${undecided}`).join(', ')
 
 describe.concurrent.each(DESIGNS)('%s', (design) => {
-  it.for([...pageSections(design).map(({ type }) => type), ...Object.keys(DRESSED), ...Object.keys(PRODUCT_PAGES)])('%s', async (type, { expect: expectHere }) => {
-    const [address, saved] = PRODUCT_PAGES[type] ?? [sectionPath(type)]
+  it.for([...pageSections(design).map(({ type }) => type), ...Object.keys(DRESSED), ...Object.keys(PRODUCT_PAGES), ...Object.keys(START_PAGES)])('%s', async (type, { expect: expectHere }) => {
+    const [address, saved] = PRODUCT_PAGES[type] ?? [START_PAGES[type] ?? sectionPath(type)]
     const page = await open(visitors.get(design)!, storefront.url(design, address, saved))
     await page.evaluate(AXE)
     const checked: Checked[] = []
@@ -429,7 +433,7 @@ describe('a page of webside on the narrowest phone', () => {
 describe('the check itself', () => {
   it('knows findings only of sections it draws', () => {
     const unknown = KNOWN_FINDINGS.flatMap(({ designs, section }) => designs
-      .filter(design => section !== MENUS && !Object.hasOwn(DRESSED, section) && !Object.hasOwn(PRODUCT_PAGES, section) && !pageSections(design).some(({ type }) => type === section))
+      .filter(design => section !== MENUS && !Object.hasOwn(DRESSED, section) && !Object.hasOwn(PRODUCT_PAGES, section) && !Object.hasOwn(START_PAGES, section) && !pageSections(design).some(({ type }) => type === section))
       .map(design => `${design} ${section}`))
     expect(unknown).toEqual([])
   })

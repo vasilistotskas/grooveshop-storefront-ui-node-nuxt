@@ -887,6 +887,24 @@
       }
     }
   },
+  "pageDesigns": {
+    "campaign": {
+      "label": "An offer or a season",
+      "description": "An offer with its products and its terms."
+    },
+    "service": {
+      "label": "A service",
+      "description": "What you do, how it works step by step and what customers ask."
+    },
+    "story": {
+      "label": "The story of the store",
+      "description": "Who you are, how you began and what you believe."
+    },
+    "visit": {
+      "label": "A visit to the store",
+      "description": "Opening hours, a map and what people need before they come."
+    }
+  },
   "categories": {
     "hero": "Heroes",
     "products": "Products",

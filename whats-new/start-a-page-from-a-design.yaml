@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Ξεκινήστε μια νέα σελίδα από έτοιμο σχέδιο
+  body: Στη «Νέα σελίδα» του Page Builder διαλέγετε ένα έτοιμο σχέδιο για προσφορά, υπηρεσία, την ιστορία σας ή την επίσκεψη στο κατάστημα, και το βλέπετε στα δικά σας χρώματα πριν το δημιουργήσετε. Τα κείμενα είναι οδηγίες που αλλάζετε. Η κενή σελίδα υπάρχει όπως πριν.
+en:
+  title: Start a new page from a ready design
+  body: In "New page" of the Page Builder you pick a ready design for an offer, a service, your story or a visit to the store, and see it in your own colours before you create it. Its texts are notes for you to change. The empty page is there as before.
