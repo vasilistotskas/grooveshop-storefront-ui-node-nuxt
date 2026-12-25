@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import ts from 'typescript'
+import { parse } from 'vue/compiler-sfc'
 
 /** What a prop's type is, once `undefined` and `null` are left out. */
 export type NuxtUiShape
@@ -139,8 +140,10 @@ interface DeclaredProp {
 /** The properties a shipped `.vue` file declares, by name; none for one that declares them otherwise. */
 function declaredProps(path: string): Map<string, DeclaredProp> {
   const declared = new Map<string, DeclaredProp>()
-  for (const [, script] of readFileSync(path, 'utf8').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) {
-    const source = ts.createSourceFile('component.js', script!, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
+  const { descriptor, errors } = parse(readFileSync(path, 'utf8'), { filename: path })
+  if (errors.length > 0) throw new Error(`cannot parse ${path}: ${errors[0]!.message}`)
+  if (descriptor.scriptSetup) {
+    const source = ts.createSourceFile('component.js', descriptor.scriptSetup.content, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
     const visit = (node: ts.Node): void => {
       if (ts.isCallExpression(node) && node.expression.getText(source) === 'defineProps' && node.arguments[0] && ts.isObjectLiteralExpression(node.arguments[0])) {
         for (const property of node.arguments[0].properties) {
