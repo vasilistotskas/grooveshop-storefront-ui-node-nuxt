@@ -1,3 +1,9 @@
+## [3.412.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.1...v3.412.2) (2026-12-25)
+
+### Bug Fixes
+
+* **ssr:** a page waits at most 8 seconds for a Django that never answers ([#840](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/840)) ([e10a184](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/e10a18419fa6d4432ee1293cf31abf415da29a6c)), closes [#834](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/834)
+
 ## [3.412.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.0...v3.412.1) (2026-12-25)
 
 ### Bug Fixes
