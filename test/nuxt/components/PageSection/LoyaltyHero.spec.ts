@@ -132,7 +132,7 @@ describe('PageSection/LoyaltyHero', () => {
   })
 
   it.each([
-    { surface: 'muted', classes: ['bg-muted'] },
+    { surface: 'muted', classes: ['bg-(--ds-theme-ground,var(--ui-bg-muted))'] },
     { surface: 'default', classes: ['bg-default', 'border-y'] },
   ])('lays the guest band on the $surface ground', async ({ surface, classes }) => {
     const wrapper = await mountBand({ surface })

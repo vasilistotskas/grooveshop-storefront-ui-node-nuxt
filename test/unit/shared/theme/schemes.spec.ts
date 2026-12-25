@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { themeCss } from '~~/shared/theme/compile'
 import { zThemeSettings } from '~~/shared/theme/settings'
 import type { StorefrontDesign } from '~~/shared/theme/design'
-import type { ThemeSettings } from '~~/shared/theme/settings'
+import type { ThemeColorScheme, ThemeSettings } from '~~/shared/theme/settings'
 import published from '~~/test/fixtures/builder/theme-published.json'
 import rootTokens from '~~/test/fixtures/builder/theme-root-tokens.json'
 import { APP, REPO, readSource } from '~~/test/helpers/sourceText'
@@ -152,6 +152,7 @@ describe('a store with an accent of its own', () => {
 })
 
 const BANDS_IN_HIGH_CONTRAST = {
+  '--ds-theme-ground': '#000000', '--ds-theme-ink': '#000000',
   '--ds-band-ground': '#000000', '--ds-band-primary': '#000000', '--ds-band-ink': '#000000', '--ds-band-card': '#000000', '--ds-band-accent': '#ffff00', '--ds-on-band-accent': '#000000', '--ds-band-accent-hover': '#d9d900',
 }
 
@@ -184,9 +185,55 @@ describe('the bands of a design with grounds of its own', () => {
   })
 
   it('leave no token of a band out of high contrast', () => {
-    const named = new Set(readSource(join(APP, 'utils/bandGround.ts')).match(/--ds-(?:on-)?band-[a-z]+(?:-[a-z]+)*/g))
+    const named = new Set(readSource(join(APP, 'utils/bandGround.ts')).match(/--ds-(?:(?:on-)?band|theme)-[a-z]+(?:-[a-z]+)*/g))
 
     expect([...named].sort()).toEqual(['--ds-band-tint', ...Object.keys(BANDS_IN_HIGH_CONTRAST)].sort())
+  })
+})
+
+/**
+ * The two grounds a store gives its bands in its theme: the muted one follows
+ * the scheme of the part, the ink the page's, a scheme that sets none leaves
+ * its bands to the design, and high contrast wins.
+ */
+describe('the bands of a store with grounds of its own', () => {
+  const [, base] = STORES[0]!
+  const names = new Set(['--ds-theme-ground', '--ds-theme-ink'])
+  const bands = (light: Partial<ThemeColorScheme>, dark: Partial<ThemeColorScheme>, design: StorefrontDesign | null, ...path: CascadeElement[]) =>
+    only(computedTokens(pageRules(themeCss({ ...base, colors: { light: { ...base.colors.light, ...light }, dark: { ...base.colors.dark, ...dark } } }, design)), path), names)
+  const LIGHT = { ground: '#f2f3ec', ink: '#1c1a17' }
+  const DARK = { ground: '#1d201a', ink: '#11120f' }
+
+  it.each(DESIGNS)('follow the scheme of the part, the ink the page, in %s', (_, design) => {
+    const volt = design === 'volt'
+    const at = (...path: CascadeElement[]) => bands(LIGHT, DARK, design, ...path)
+
+    expect(at(htmlElement('light', volt))).toEqual({ '--ds-theme-ground': '#f2f3ec', '--ds-theme-ink': '#1c1a17' })
+    expect(at(htmlElement('dark', volt))).toEqual({ '--ds-theme-ground': '#1d201a', '--ds-theme-ink': '#11120f' })
+    expect(at(htmlElement('light', volt), section('dark'))).toEqual({ '--ds-theme-ground': '#1d201a', '--ds-theme-ink': '#1c1a17' })
+    expect(at(htmlElement('dark', volt), section('light'))).toEqual({ '--ds-theme-ground': '#f2f3ec', '--ds-theme-ink': '#11120f' })
+  })
+
+  it('leave the scheme that sets none to the design, not to the other scheme', () => {
+    const unset = { '--ds-theme-ground': 'initial', '--ds-theme-ink': 'initial' }
+
+    expect(bands(LIGHT, {}, 'volt', htmlElement('dark', true))).toEqual(unset)
+    expect(bands(LIGHT, {}, 'volt', htmlElement('light', true), section('dark'))).toEqual({ '--ds-theme-ground': 'initial', '--ds-theme-ink': '#1c1a17' })
+    expect(bands({}, DARK, 'volt', htmlElement('light', true))).toEqual(unset)
+    expect(bands({}, DARK, 'volt', htmlElement('dark', true), section('light'))).toEqual({ '--ds-theme-ground': 'initial', '--ds-theme-ink': '#11120f' })
+  })
+
+  it('write nothing for a store that sets none', () => {
+    expect(themeCss(base, 'volt')).not.toContain('--ds-theme-')
+  })
+
+  it('give way to high contrast, in a forced part too', () => {
+    const black = { '--ds-theme-ground': '#000000', '--ds-theme-ink': '#000000' }
+
+    for (const scheme of SCHEMES) {
+      expect(bands(LIGHT, DARK, 'volt', htmlElement(scheme, true, 'a11y-contrast'))).toEqual(black)
+      expect(bands(LIGHT, DARK, 'volt', htmlElement(scheme, true, 'a11y-contrast'), section(scheme === 'light' ? 'dark' : 'light'))).toEqual(black)
+    }
   })
 })
 

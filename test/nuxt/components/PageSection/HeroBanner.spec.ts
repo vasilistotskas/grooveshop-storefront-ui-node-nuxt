@@ -170,7 +170,7 @@ describe('PageSection/HeroBanner text colours', () => {
   it('draws a dark band with no image in the dark colour scheme, its copy on the scheme\'s tokens', async () => {
     const wrapper = await mountBanner({ heading: 'Καλώς ήρθατε', subheading: 'Υπότιτλος', theme: 'dark' })
 
-    expect(wrapper.get('section').classes()).toEqual(expect.arrayContaining(['dark', 'text-default', 'bg-muted']))
+    expect(wrapper.get('section').classes()).toEqual(expect.arrayContaining(['dark', 'text-default', 'bg-(--ds-theme-ground,var(--ui-bg-muted))']))
     expect(wrapper.get('h1').classes()).toContain('text-highlighted')
     expect(wrapper.get('h1').classes()).not.toContain('text-white')
     expect(wrapper.get('h1 + p').classes()).toContain('text-muted')

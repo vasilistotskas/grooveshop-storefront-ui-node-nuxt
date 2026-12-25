@@ -1,5 +1,5 @@
 {
-  "hash": "e527afe091eb8a1f",
+  "hash": "adf158ba58467bb8",
   "blocks": [
     {
       "type": "alert",
@@ -6974,6 +6974,14 @@
                   "liked": {
                     "type": "string",
                     "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "ground": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "ink": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
                   }
                 },
                 "required": [
@@ -7255,6 +7263,14 @@
                   "liked": {
                     "type": "string",
                     "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "ground": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "ink": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
                   }
                 },
                 "required": [
@@ -7458,7 +7474,10 @@
         {
           "id": "accent-muted-light",
           "foreground": "/colors/light/accent",
-          "background": "#f7f7f5",
+          "background": {
+            "pointer": "/colors/light/ground",
+            "fallback": "#f7f7f5"
+          },
           "min": 3,
           "severity": "warning",
           "label": {
@@ -7473,7 +7492,10 @@
         {
           "id": "accent-muted-dark",
           "foreground": "/colors/dark/accent",
-          "background": "#0e0e10",
+          "background": {
+            "pointer": "/colors/dark/ground",
+            "fallback": "#0e0e10"
+          },
           "min": 3,
           "severity": "warning",
           "label": {
@@ -7522,7 +7544,10 @@
         {
           "id": "accent-text-muted-light",
           "foreground": "/colors/light/accent",
-          "background": "#f7f7f5",
+          "background": {
+            "pointer": "/colors/light/ground",
+            "fallback": "#f7f7f5"
+          },
           "min": 4.5,
           "severity": "warning",
           "label": {
@@ -7541,7 +7566,10 @@
             "toward": "#ffffff",
             "percent": 20
           },
-          "background": "#0e0e10",
+          "background": {
+            "pointer": "/colors/dark/ground",
+            "fallback": "#0e0e10"
+          },
           "min": 4.5,
           "severity": "warning",
           "label": {
@@ -7551,6 +7579,150 @@
           "fix": {
             "el": "Αλλάζει το χρώμα έμφασης όσο χρειάζεται για να διαβάζεται και σε μικρό κείμενο στο απαλό φόντο.",
             "en": "Changes the accent colour just enough for small text in it to read on the muted ground."
+          }
+        },
+        {
+          "id": "ground-text-light",
+          "foreground": {
+            "pointer": "/colors/light/ground",
+            "fallback": "#f7f7f5"
+          },
+          "background": "#17171a",
+          "min": 4.5,
+          "severity": "error",
+          "label": {
+            "el": "Κείμενο στο απαλό φόντο, ανοιχτό",
+            "en": "Text on the muted ground, light"
+          },
+          "fix": {
+            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το κείμενο πάνω του.",
+            "en": "Changes the muted ground just enough for the text on it to read."
+          }
+        },
+        {
+          "id": "ground-muted-text-light",
+          "foreground": {
+            "pointer": "/colors/light/ground",
+            "fallback": "#f7f7f5"
+          },
+          "background": "#5b5b63",
+          "min": 4.5,
+          "severity": "warning",
+          "label": {
+            "el": "Δευτερεύον κείμενο στο απαλό φόντο, ανοιχτό",
+            "en": "Secondary text on the muted ground, light"
+          },
+          "fix": {
+            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του.",
+            "en": "Changes the muted ground just enough for the secondary text on it to read."
+          }
+        },
+        {
+          "id": "ground-text-dark",
+          "foreground": {
+            "pointer": "/colors/dark/ground",
+            "fallback": "#0e0e10"
+          },
+          "background": "#f4f4f5",
+          "min": 4.5,
+          "severity": "error",
+          "label": {
+            "el": "Κείμενο στο απαλό φόντο, σκούρο",
+            "en": "Text on the muted ground, dark"
+          },
+          "fix": {
+            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το κείμενο πάνω του.",
+            "en": "Changes the muted ground just enough for the text on it to read."
+          }
+        },
+        {
+          "id": "ground-muted-text-dark",
+          "foreground": {
+            "pointer": "/colors/dark/ground",
+            "fallback": "#0e0e10"
+          },
+          "background": "#a1a1aa",
+          "min": 4.5,
+          "severity": "warning",
+          "label": {
+            "el": "Δευτερεύον κείμενο στο απαλό φόντο, σκούρο",
+            "en": "Secondary text on the muted ground, dark"
+          },
+          "fix": {
+            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του.",
+            "en": "Changes the muted ground just enough for the secondary text on it to read."
+          }
+        },
+        {
+          "id": "ink-text-light",
+          "foreground": {
+            "pointer": "/colors/light/ink",
+            "fallback": "#17171a"
+          },
+          "background": "#f4f4f5",
+          "min": 4.5,
+          "severity": "error",
+          "label": {
+            "el": "Κείμενο στο σκούρο φόντο, ανοιχτό",
+            "en": "Text on the dark ground, light"
+          },
+          "fix": {
+            "el": "Αλλάζει το σκούρο φόντο όσο χρειάζεται για να διαβάζεται το κείμενο πάνω του.",
+            "en": "Changes the dark ground just enough for the text on it to read."
+          }
+        },
+        {
+          "id": "ink-muted-text-light",
+          "foreground": {
+            "pointer": "/colors/light/ink",
+            "fallback": "#17171a"
+          },
+          "background": "#a1a1aa",
+          "min": 4.5,
+          "severity": "warning",
+          "label": {
+            "el": "Δευτερεύον κείμενο στο σκούρο φόντο, ανοιχτό",
+            "en": "Secondary text on the dark ground, light"
+          },
+          "fix": {
+            "el": "Αλλάζει το σκούρο φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του.",
+            "en": "Changes the dark ground just enough for the secondary text on it to read."
+          }
+        },
+        {
+          "id": "ink-text-dark",
+          "foreground": {
+            "pointer": "/colors/dark/ink",
+            "fallback": "#17171a"
+          },
+          "background": "#f4f4f5",
+          "min": 4.5,
+          "severity": "error",
+          "label": {
+            "el": "Κείμενο στο σκούρο φόντο, σκούρο",
+            "en": "Text on the dark ground, dark"
+          },
+          "fix": {
+            "el": "Αλλάζει το σκούρο φόντο όσο χρειάζεται για να διαβάζεται το κείμενο πάνω του.",
+            "en": "Changes the dark ground just enough for the text on it to read."
+          }
+        },
+        {
+          "id": "ink-muted-text-dark",
+          "foreground": {
+            "pointer": "/colors/dark/ink",
+            "fallback": "#17171a"
+          },
+          "background": "#a1a1aa",
+          "min": 4.5,
+          "severity": "warning",
+          "label": {
+            "el": "Δευτερεύον κείμενο στο σκούρο φόντο, σκούρο",
+            "en": "Secondary text on the dark ground, dark"
+          },
+          "fix": {
+            "el": "Αλλάζει το σκούρο φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του.",
+            "en": "Changes the dark ground just enough for the secondary text on it to read."
           }
         }
       ],

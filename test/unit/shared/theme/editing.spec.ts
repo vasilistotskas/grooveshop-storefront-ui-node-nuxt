@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { contrastSideColor, evaluateContrastRules } from '~~/shared/builder/contrastRules'
 import { themeContrastRulesFor } from '~~/shared/builder/documentRoots'
 import { themeDefaultsFor } from '~~/shared/theme/defaults'
-import { fixContrast, withLightAsDark, withScaleColour } from '~~/shared/theme/editing'
+import { fixContrast, withBandColour, withLightAsDark, withScaleColour } from '~~/shared/theme/editing'
 import { themeScaleFrom } from '~~/shared/theme/scale'
 import { zThemeSettings } from '~~/shared/theme/settings'
 import type { ContrastRule } from '~~/shared/types/builder'
@@ -41,6 +41,25 @@ describe('withLightAsDark', () => {
     expect(next.colors.dark).toEqual(theme.colors.light)
     expect(next.colors.dark).not.toBe(next.colors.light)
     expect(zThemeSettings.safeParse(next).success).toBe(true)
+  })
+
+  it('leaves the dark scheme its own muted ground, which holds light text, and copies the ink', () => {
+    const { colors } = themeDefaultsFor('volt')
+    const theme = { ...themeDefaultsFor('volt'), colors: { light: { ...colors.light, ground: '#f2f3ec', ink: '#1c1a17' }, dark: { ...colors.dark, ground: '#1d201a' } } }
+
+    expect(withLightAsDark(theme).colors.dark).toEqual({ ...colors.light, ground: '#1d201a', ink: '#1c1a17' })
+    expect(withLightAsDark({ ...theme, colors: { ...theme.colors, dark: colors.dark } }).colors.dark).toEqual({ ...colors.light, ink: '#1c1a17' })
+  })
+})
+
+describe('withBandColour', () => {
+  it('sets a ground, and leaves no trace of one given back to the design', () => {
+    const { light } = themeDefaultsFor('volt').colors
+
+    const set = withBandColour(light, 'ground', '#f2f3ec')
+
+    expect(set).toEqual({ ...light, ground: '#f2f3ec' })
+    expect(Object.keys(withBandColour(set, 'ground', undefined))).toEqual(Object.keys(light))
   })
 })
 
@@ -93,6 +112,27 @@ describe('fixContrast', () => {
     expect(evaluateContrastRules(fixed, [rule])[0]!.pass).toBe(true)
     expect(relativeLuminance(fixed.colors.dark.accent)).toBeGreaterThan(relativeLuminance('#ff3cc3'))
     expect(fixed.colors.dark.neutral).toEqual(theme.colors.dark.neutral)
+  })
+
+  it('fixes a band by moving its ground, not the text of the store', () => {
+    const theme = themeDefaultsFor(null)
+    theme.colors.light.ground = '#6b5f4a'
+
+    const fixed = fixContrast(theme, rules['ground-text-light']!)
+
+    expect(evaluateContrastRules(fixed, [rules['ground-text-light']!])[0]!.pass).toBe(true)
+    expect(relativeLuminance(fixed.colors.light.ground!)).toBeGreaterThan(relativeLuminance('#6b5f4a'))
+    expect({ ...fixed.colors.light, ground: undefined }).toEqual({ ...theme.colors.light, ground: undefined })
+  })
+
+  it('starts from the design\'s own where the store sets no ground', () => {
+    const theme = themeDefaultsFor('volt')
+    const strict: ContrastRule = { ...rules['ground-text-light']!, id: 'strict', foreground: { pointer: '/colors/light/ground', fallback: '#9a9a9a' }, background: '#17171a', min: 7 }
+
+    const { ground } = fixContrast(theme, strict).colors.light
+
+    expect(relativeLuminance(ground!)).toBeGreaterThan(relativeLuminance('#9a9a9a'))
+    expect(evaluateContrastRules({ colors: { light: { ground } } }, [strict])[0]!.pass).toBe(true)
   })
 
   it('leaves a theme whose rule passes, or a rule of two literals, as it is', () => {

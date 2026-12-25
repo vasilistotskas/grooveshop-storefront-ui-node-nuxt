@@ -1,4 +1,4 @@
-import { contrastSideColor, contrastSidePointer } from '../builder/contrastRules'
+import { contrastSideColor, contrastSidePointer, contrastSideSource } from '../builder/contrastRules'
 import { parsePointer } from '../builder/pointers'
 import type { ContrastRule } from '../types/builder'
 import { contrastRatio, relativeLuminance } from '../utils/contrast'
@@ -6,7 +6,7 @@ import { gamutMapToSrgb, hexFromSrgb, srgbFromHex, srgbToOklch } from '../utils/
 import { themeActionShadesFor } from './defaults'
 import type { StorefrontDesign } from './design'
 import { themeScaleFrom } from './scale'
-import type { ThemeColorScheme, ThemeSettings } from './settings'
+import type { ThemeBandColour, ThemeColorScheme, ThemeSettings } from './settings'
 
 /** A colour of a scheme the store edits with its whole scale. */
 export type ThemeScaleColour = 'primary' | 'secondary' | 'neutral'
@@ -23,9 +23,21 @@ export function withScaleColour(scheme: ThemeColorScheme, colour: ThemeScaleColo
   return next
 }
 
-/** The light scheme copied into the dark one: "apply light to dark". */
+/**
+ * The light scheme copied into the dark one: "apply light to dark". All but the
+ * bands' muted ground, which stays the dark scheme's own: a light one there
+ * would lie under light text.
+ */
 export function withLightAsDark(settings: ThemeSettings): ThemeSettings {
-  return { ...settings, colors: { ...settings.colors, dark: structuredClone(settings.colors.light) } }
+  const { ground: _, ...light } = structuredClone(settings.colors.light)
+  const { ground } = settings.colors.dark
+  return { ...settings, colors: { ...settings.colors, dark: { ...light, ...(ground && { ground }) } } }
+}
+
+/** A scheme with one of the bands' grounds set, or left to the store's design (`undefined`). */
+export function withBandColour(scheme: ThemeColorScheme, colour: ThemeBandColour, value: string | undefined): ThemeColorScheme {
+  const { [colour]: _, ...rest } = scheme
+  return value === undefined ? rest : { ...rest, [colour]: value }
 }
 
 /** `settings` with `value` at `path`, every object on the way copied. */
@@ -49,7 +61,8 @@ const FIX_MARGIN = 0.05
  * drawn), in OKLCH lightness only, so its hue and chroma stay the store's,
  * away from the other side (darker on a light background, lighter on a dark
  * one). It moves as little as it can: a binary search for the lightness
- * nearest the colour's own that reaches the rule's `min`. A rule that passes,
+ * nearest the colour's own that reaches the rule's `min`. A colour the theme
+ * leaves unset starts from the design's own, and is set. A rule that passes,
  * or that reads no pointer, comes back unchanged.
  */
 export function fixContrast(settings: ThemeSettings, rule: ContrastRule): ThemeSettings {
@@ -59,9 +72,10 @@ export function fixContrast(settings: ThemeSettings, rule: ContrastRule): ThemeS
   const [moved, other] = fromForeground ? [rule.foreground, rule.background] : [rule.background, rule.foreground]
   const against = contrastSideColor(settings, other)
   const drawnWith = (hex: string) => contrastSideColor(setAt(settings, pointer, hex), moved)
-  if (contrastRatio(drawnWith(contrastSideColor(settings, pointer)), against) >= rule.min) return settings
+  const own = contrastSideColor(settings, contrastSideSource(moved)!)
+  if (contrastRatio(drawnWith(own), against) >= rule.min) return settings
 
-  const colour = srgbToOklch(srgbFromHex(contrastSideColor(settings, pointer)))
+  const colour = srgbToOklch(srgbFromHex(own))
   const at = (l: number) => hexFromSrgb(gamutMapToSrgb({ ...colour, l }))
   const passes = (hex: string) => contrastRatio(drawnWith(hex), against) >= rule.min + FIX_MARGIN
   const darker = relativeLuminance(against) > 0.18

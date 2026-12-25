@@ -61,13 +61,13 @@ const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize 
       colorSchemeClass(colorScheme),
       surface === 'inverted' && 'bg-inverted text-inverted',
       open ? [
-        surface === 'muted' && 'border-y border-default bg-muted',
+        surface === 'muted' && ['border-y border-default', BAND_MUTED],
         padding !== 'none' && `
           pt-11
           lg:pt-22
         `,
       ] : [
-        surface === 'muted' && 'bg-muted',
+        surface === 'muted' && BAND_MUTED,
         surface === 'default' && 'border-y border-default bg-default',
         padding === 'md' && `
           py-12

@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
-import { evaluateContrastRules } from '~~/shared/builder/contrastRules'
-import { ACCENT_TEXT_DARK, MUTED_BACKGROUND, VOLT_BACKGROUND, VOLT_MUTED_BACKGROUND, builderDocumentRootsFor, themeContrastRulesFor, themeRootFor } from '~~/shared/builder/documentRoots'
+import { contrastRulePath, evaluateContrastRules } from '~~/shared/builder/contrastRules'
+import { ACCENT_TEXT_DARK, MUTED_BACKGROUND, VOLT_BACKGROUND, VOLT_MUTED_BACKGROUND, VOLT_MUTED_TEXT, VOLT_TEXT, builderDocumentRootsFor, themeContrastRulesFor, themeRootFor } from '~~/shared/builder/documentRoots'
 import { CONTAINER_MAP, FONT_ALLOWLIST } from '~~/shared/theme/constants'
 import { themeDefaultsFor } from '~~/shared/theme/defaults'
 import { zThemeSettings } from '~~/shared/theme/settings'
@@ -107,11 +107,12 @@ describe('themeContrastRulesFor', () => {
     expect(outcomes.filter(({ pass }) => !pass).map(({ rule }) => rule.id)).toEqual([])
   })
 
-  it('stops a publish on webside only on body text, and never on Volt, whose text the store cannot change', () => {
+  it('stops a publish on the text of the grounds a store gives its bands, and on webside on its body text, which Volt’s stores cannot change', () => {
     const errors = (design: 'volt' | null) => themeContrastRulesFor(design).filter(rule => rule.severity === 'error').map(rule => rule.id)
 
-    expect(errors(null)).toEqual(['body-text-light', 'body-text-dark'])
-    expect(errors('volt')).toEqual([])
+    const bands = ['ground-text-light', 'ground-text-dark', 'ink-text-light', 'ink-text-dark']
+    expect(errors(null)).toEqual(['body-text-light', 'body-text-dark', ...bands])
+    expect(errors('volt')).toEqual(bands)
   })
 
   // Every token a rule names is one its design paints with: a stylesheet that
@@ -140,6 +141,45 @@ describe('themeContrastRulesFor', () => {
     expect(VOLT_BACKGROUND.dark).toBe(volt.dark['--ui-bg'])
   })
 
+  // The grounds a store may give its bands, each under the text the design
+  // writes on it. Ink is a dark part on either page.
+  it('holds the text of a band to the ground the store gives it, or to the design\'s own', () => {
+    expect(VOLT_TEXT).toEqual({ light: volt.light['--ui-text'], dark: volt.dark['--ui-text'] })
+    expect(VOLT_MUTED_TEXT).toEqual({ light: volt.light['--ui-text-muted'], dark: volt.dark['--ui-text-muted'] })
+
+    const own = { text: { light: '/colors/light/neutral/scale/700', dark: '/colors/dark/neutral/scale/200' }, muted: { light: '/colors/light/neutral/scale/500', dark: '/colors/dark/neutral/scale/400' } }
+    for (const [design, { text, muted }, ground, ink] of [
+      [null, own, MUTED_BACKGROUND, '/colors/dark/neutral/scale/950'],
+      ['volt', { text: VOLT_TEXT, muted: VOLT_MUTED_TEXT }, VOLT_MUTED_BACKGROUND, VOLT_BACKGROUND.dark],
+    ] as const) {
+      const rules = Object.fromEntries(themeContrastRulesFor(design).map(rule => [rule.id, rule]))
+      for (const scheme of ['light', 'dark'] as const) {
+        const paper = { pointer: `/colors/${scheme}/ground`, fallback: ground[scheme] }
+        const dark = { pointer: `/colors/${scheme}/ink`, fallback: ink }
+        expect(rules[`ground-text-${scheme}`]).toMatchObject({ foreground: paper, background: text[scheme], min: 4.5, severity: 'error' })
+        expect(rules[`ground-muted-text-${scheme}`]).toMatchObject({ foreground: paper, background: muted[scheme], min: 4.5, severity: 'warning' })
+        expect(rules[`ink-text-${scheme}`]).toMatchObject({ foreground: dark, background: text.dark, min: 4.5, severity: 'error' })
+        expect(rules[`ink-muted-text-${scheme}`]).toMatchObject({ foreground: dark, background: muted.dark, min: 4.5, severity: 'warning' })
+      }
+    }
+  })
+
+  it.each([
+    [null, 'ground', 'light', '#6b5f4a', ['ground-text-light', 'ground-muted-text-light']],
+    ['volt', 'ground', 'dark', '#9a8f7a', ['ground-text-dark', 'ground-muted-text-dark']],
+    ['volt', 'ink', 'light', '#e8e0d0', ['ink-text-light', 'ink-muted-text-light']],
+    [null, 'ink', 'dark', '#8a8a8a', ['ink-text-dark', 'ink-muted-text-dark']],
+  ] as const)('names, for design %s, the pair that a %s of the %s scheme breaks, at that ground', (design, colour, scheme, value, failing) => {
+    const defaults = themeDefaultsFor(design)
+    // Without the accent, which a mid-tone ground fails too.
+    const rules = themeContrastRulesFor(design).filter(rule => !rule.id.startsWith('accent'))
+    const theme = { ...defaults, colors: { ...defaults.colors, [scheme]: { ...defaults.colors[scheme], [colour]: value } } }
+
+    const failed = evaluateContrastRules(theme, rules).filter(({ pass }) => !pass)
+
+    expect(failed.map(({ rule }) => [rule.id, contrastRulePath(rule)])).toEqual(failing.map(id => [id, `/colors/${scheme}/${colour}`]))
+  })
+
   // The accent drawn as large text on the muted ground (the newsletter band's
   // accent heading, the showcase hero's accent line): held against the muted
   // ground each design really paints.
@@ -152,8 +192,8 @@ describe('themeContrastRulesFor', () => {
 
     for (const [design, muted] of [[null, MUTED_BACKGROUND], ['volt', VOLT_MUTED_BACKGROUND]] as const) {
       const rules = Object.fromEntries(themeContrastRulesFor(design).map(rule => [rule.id, rule]))
-      expect(rules['accent-muted-light']).toMatchObject({ foreground: '/colors/light/accent', background: muted.light, min: 3, severity: 'warning' })
-      expect(rules['accent-muted-dark']).toMatchObject({ foreground: '/colors/dark/accent', background: muted.dark, min: 3, severity: 'warning' })
+      expect(rules['accent-muted-light']).toMatchObject({ foreground: '/colors/light/accent', background: { pointer: '/colors/light/ground', fallback: muted.light }, min: 3, severity: 'warning' })
+      expect(rules['accent-muted-dark']).toMatchObject({ foreground: '/colors/dark/accent', background: { pointer: '/colors/dark/ground', fallback: muted.dark }, min: 3, severity: 'warning' })
     }
   })
 
@@ -169,7 +209,7 @@ describe('themeContrastRulesFor', () => {
 
     expect((design === 'volt' ? volt : base).light['--ui-secondary-text']).toBe(text)
     expect(rules['accent-text-light']).toMatchObject({ foreground: '/colors/light/accent', background: page, min: 4.5, severity: 'warning' })
-    expect(rules['accent-text-muted-light']).toMatchObject({ foreground: '/colors/light/accent', background: muted, min: 4.5, severity: 'warning' })
+    expect(rules['accent-text-muted-light']).toMatchObject({ foreground: '/colors/light/accent', background: { pointer: '/colors/light/ground', fallback: muted }, min: 4.5, severity: 'warning' })
     expect(rules['accent-light']).toMatchObject({ min: 3 })
     expect(rules['accent-muted-light']).toMatchObject({ min: 3 })
   })
@@ -196,7 +236,7 @@ describe('themeContrastRulesFor', () => {
     expect(css['--ui-secondary-text']).toBe(`color-mix(in oklab, var(--ui-secondary) ${100 - ACCENT_TEXT_DARK.percent}%, white)`)
     expect(ACCENT_TEXT_DARK).toEqual({ mix: '/colors/dark/accent', toward: '#ffffff', percent: 20 })
     expect(rules['accent-text-dark']).toMatchObject({ foreground: ACCENT_TEXT_DARK, background: page, min: 4.5, severity: 'warning' })
-    expect(rules['accent-text-muted-dark']).toMatchObject({ foreground: ACCENT_TEXT_DARK, background: muted, min: 4.5, severity: 'warning' })
+    expect(rules['accent-text-muted-dark']).toMatchObject({ foreground: ACCENT_TEXT_DARK, background: { pointer: '/colors/dark/ground', fallback: muted }, min: 4.5, severity: 'warning' })
   })
 
   /** Webside's theme with a dark neutral picked in the panel (`themeScaleFrom`) and a dark accent. */

@@ -79,7 +79,9 @@ const openFlow = useBandFlow() === 'open'
     "
     :class="[
       openFlow ? 'lg:mt-22' : 'lg:mt-0',
-      surface === 'muted' ? 'lg:bg-muted' : 'lg:bg-default',
+      surface === 'muted' ? 'lg:bg-(--ds-theme-ground,var(--ui-bg-muted))' : `
+        lg:bg-default
+      `,
     ]"
   >
     <UContainer>
@@ -90,7 +92,7 @@ const openFlow = useBandFlow() === 'open'
           lg:gap-x-12 lg:gap-y-6 lg:rounded-none lg:border-0 lg:bg-transparent
           lg:px-0 lg:py-12
         "
-        :class="surface === 'muted' ? 'bg-muted' : 'bg-default'"
+        :class="surface === 'muted' ? BAND_MUTED : 'bg-default'"
       >
         <div
           class="
