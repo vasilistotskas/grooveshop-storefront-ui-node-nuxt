@@ -71,6 +71,8 @@ export const SAVED = {
   'newer': { text, main: main(99) },
   'hidden': { text, main: { ...main(), disabled: true } },
   'twice': { main: main(), text, again: main() },
+  /** The working parts of other pages, which only a broken document holds. */
+  'strangers': { listing: section('product_listing@1'), search: section('search_results@1'), form: section('contact_form@1'), text, main: main() },
   'below': { hero: hero(HERO_HEADING), main: main(), reviews: section('product_reviews@1'), text },
   'bare': { main: main(), text },
   'fails-slot': { main: main(1, { blocks: { badge }, blockOrder: ['badge'] }), text },

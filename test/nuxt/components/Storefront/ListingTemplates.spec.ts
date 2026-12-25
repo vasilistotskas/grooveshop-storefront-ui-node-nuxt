@@ -10,6 +10,7 @@ import '~/components/Storefront/SavedPage.vue'
 import WebsideProductListing from '~/components/variants/webside/Storefront/ProductListing.vue'
 import WebsideSearch from '~/components/variants/webside/Storefront/Search.vue'
 import { resolvePage } from '~/utils/variantRegistry'
+import { PAGE_ANCHORS } from '~~/shared/utils/staticLayoutRoutes'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { makeProductSearchHit, makeProductSearchResponse } from '~~/test/fixtures/productFilters'
 import { failWith } from '~~/test/helpers/api'
@@ -48,6 +49,9 @@ const heading = (page: PageName, schemaName: string) => page === 'search' && sch
 const STORE_TEXT = 'Ενότητα του καταστήματος'
 const text = makeBuilderSection({ id: 'text', componentType: 'rich_text', props: { content: `<p>${STORE_TEXT}</p>` } })
 const hero = makeBuilderSection({ id: 'hero', componentType: 'hero_banner', props: { heading: 'Τίτλος του καταστήματος' } })
+/** The working parts of the other pages, which only a broken document holds. */
+const strangersOn = (page: PageName) => [...new Set(Object.values(PAGE_ANCHORS))].filter(type => type !== PAGES[page].anchor)
+  .map(type => makeBuilderSection({ id: type, componentType: type }))
 const anchorOf = (page: PageName, id = 'anchor') => makeBuilderSection({ id, componentType: PAGES[page].anchor })
 
 function serve(page: PageName, sections: BuilderSection[] | null | 'failed') {
@@ -97,6 +101,7 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('in the design of %s', (sc
       ['saved with no section', [], ['products']],
       ['saved without its working part', [text], ['text', 'products']],
       ['with a section below its working part', [anchorOf(page), text], ['products', 'text']],
+      ['with the working parts of other pages', [...strangersOn(page), anchorOf(page), text], ['products', 'text']],
       ['with its working part twice', [anchorOf(page), text, anchorOf(page, 'again')], ['products', 'text']],
     ] as const)('draws a page %s', async (_what, saved, expected) => {
       const { wrapper, parts } = await draw(page, saved as Parameters<typeof serve>[1])
@@ -126,6 +131,19 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('in the design of %s', (sc
       await vi.waitFor(() => expect(parts()).toEqual(['products']))
       await vi.waitFor(() => expect(wrapper.text()).toContain('Τίτλος του καταστήματος'))
       expect(h1s(wrapper)).toEqual([page === 'products-category' ? 'Φορτιστές' : 'Τίτλος του καταστήματος'])
+    })
+
+    it('gives the h1 to the first of two heroes, wherever its working part stands', async () => {
+      const second = { ...hero, id: 'second', props: { heading: 'Δεύτερος τίτλος' } }
+      for (const sections of [[hero, second, anchorOf(page)], [hero, anchorOf(page), second]]) {
+        clearNuxtData()
+        const { wrapper } = await draw(page, sections)
+
+        await vi.waitFor(() => expect(wrapper.text()).toContain('Δεύτερος τίτλος'))
+        expect(h1s(wrapper)).toEqual([page === 'products-category' ? 'Φορτιστές' : 'Τίτλος του καταστήματος'])
+        expect(wrapper.findAll('h2').filter(h2 => h2.text() === 'Δεύτερος τίτλος')).toHaveLength(1)
+        wrapper.unmount()
+      }
     })
 
     it('is marked on the editor\'s canvas, where a page nobody saved is one too', async () => {

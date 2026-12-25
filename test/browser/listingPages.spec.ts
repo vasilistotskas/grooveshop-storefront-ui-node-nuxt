@@ -70,7 +70,7 @@ const live = (page: Page) => page.waitForFunction(() => window.useNuxtApp?.().is
 const refused = () => [...faults].filter(fault => fault.includes('validation:response'))
 
 /** The pages no cache may keep: a read or a section failed while the server drew them. No search is ever kept. */
-const NOT_KEPT = ['unreadable', 'fails-setup', 'fails-await', 'fails-render']
+const NOT_KEPT = ['unreadable', 'strangers', 'fails-setup', 'fails-await', 'fails-render']
 
 describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
   describe.each(NAMES)('%s', (listing) => {
@@ -80,13 +80,13 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
       const context = await store.browser.newContext({ javaScriptEnabled: false })
       const served = await context.newPage()
       const response = await served.goto(address)
-      // A hero above has the page's h1, and takes it along when it fails; a category keeps its own.
-      const underHero = listing !== 'products-category' && (saved === 'below' || saved.startsWith('fails-'))
+      // A hero above has the page's h1, the first of two, and takes it along when it fails; a category keeps its own.
+      const underHero = listing !== 'products-category' && (saved === 'below' || saved === 'heroes' || saved.startsWith('fails-'))
       expect({ status: response!.status(), kept: response!.headers()['cache-control'] !== 'private, no-store', ...await whole(served) }).toEqual({
         status: 200,
         kept: listing !== 'search' && !NOT_KEPT.includes(saved),
         products: PAGES[listing][0],
-        headings: !underHero ? [heading(design, listing)] : saved === 'below' ? [HERO_HEADING] : [],
+        headings: !underHero ? [heading(design, listing)] : !saved.startsWith('fails-') ? [HERO_HEADING] : [],
         lost: [],
         storeTexts: ['never', 'unreadable', 'empty', 'asis'].includes(saved) ? 0 : 1,
         ...OWN[listing],

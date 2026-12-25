@@ -11,7 +11,8 @@
  *
  * The FIRST slide's heading is the page's h1 (`heroCarouselHeading` in
  * `shared/pageSections.ts` is the same rule, read by the page so it
- * stands its own h1 down); the later slides' are h2s.
+ * stands its own h1 down), or an h2 where the page has its h1 elsewhere
+ * (`useHeroHeading`); the later slides' are h2s.
  *
  * The carousel follows the ten requirements Baymard's testing puts on
  * a homepage carousel (baymard.com/blog/homepage-carousel): the first
@@ -211,7 +212,7 @@ const chipLabel = (slide: CarouselItem, index: number) =>
   slide.eyebrow || String(index + 1)
 
 const firstHeading = useHeroHeading()
-const headingTag = (index: number) => (index === 0 ? firstHeading : 'h2')
+const headingTag = (index: number) => (index === 0 ? firstHeading.value : 'h2')
 
 const carouselUi = {
   // The card. `overflow-hidden` clips each slide to the radius, and

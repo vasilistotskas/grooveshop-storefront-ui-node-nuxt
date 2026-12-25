@@ -30,11 +30,28 @@ export function providePageAnchor(sections: () => readonly BuilderSection[], pag
   return drawn
 }
 
-/** The place of the anchor that asks: alone on its page when no page says otherwise. */
+const isAnchorOf = (place: PageAnchorPlace, section: BuilderSection) => place.sections.value[place.position.value]?.id === section.id
+
+/** Whether a section is the anchor of the page it is drawn on, and not another page's. */
+export function useIsPageAnchor(section: () => BuilderSection): ComputedRef<boolean> {
+  const place = inject(PAGE_ANCHOR, undefined)
+  return computed(() => place !== undefined && isAnchorOf(place, section()))
+}
+
+/**
+ * The place of the anchor that asks: alone on its page when no page says
+ * otherwise. Another page's anchor has none and fails, before it takes this
+ * page's title and draws a second h1.
+ */
 export function usePageAnchor(): PageAnchorPlace {
-  return inject(PAGE_ANCHOR, () => ({
+  const place = inject(PAGE_ANCHOR, () => ({
     sections: computed(() => []),
     position: computed(() => 0),
     heading: computed(() => 'h1' as const),
   }), true)
+  const drawn = useTrackingSection()?.().section
+  if (drawn && place.sections.value.length > 0 && !isAnchorOf(place, drawn)) {
+    throw new Error(`${drawn.componentType} was drawn on a page whose working part it is not`)
+  }
+  return place
 }

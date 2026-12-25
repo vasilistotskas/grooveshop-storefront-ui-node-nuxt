@@ -42,7 +42,7 @@ const WHOLE = { names: ['Προϊόν 1'], price: true, stock: 1, quantity: 1, g
 const buy = (page: Page) => page.locator('#main-content').getByRole('button', { name: 'Στο καλάθι' }).first()
 
 /** The pages no cache may keep: a read or a section failed while the server drew them. */
-const NOT_KEPT = ['unreadable', 'fails-slot', 'fails-setup', 'fails-await', 'fails-render']
+const NOT_KEPT = ['unreadable', 'strangers', 'fails-slot', 'fails-setup', 'fails-await', 'fails-render']
 
 /** The reads of the page that this Django answered in a shape the storefront refuses: a page drawn on them is not the one a store has. */
 const refused = () => [...faults].filter(fault => fault.includes('validation:response'))

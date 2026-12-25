@@ -5,15 +5,16 @@ const localePath = useLocalePath()
 // sign-in to point at.
 const customerAccounts = useStoreFeature('customerAccounts')
 
+// The withdrawal page's anchor (`usePageAnchor`): the function itself, on every store.
+// Asked before the head is written: drawn on another page it fails here, and leaves that page its title.
+const { position, heading } = usePageAnchor()
+
 useSeoMeta({
   title: t('title'),
 })
 useHead({
   title: t('title'),
 })
-
-// The withdrawal page's anchor (`usePageAnchor`): the function itself, on every store.
-const { position, heading } = usePageAnchor()
 </script>
 
 <template>

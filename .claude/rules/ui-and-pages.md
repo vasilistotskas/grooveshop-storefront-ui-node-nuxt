@@ -101,7 +101,10 @@ not know still has its form. Each design draws the anchor as its page always was
 `variants/webside/Storefront/Contact.vue`); it reads the page's sections and its own
 place from `usePageAnchor()` (a hero owns the h1, a band the opening hours), draws
 with no settings, hydrates with the page, and is the one section whose failure is the
-page's own. Its block says `anchorOf` (`app/blocks/contact_form.block.ts`).
+page's own. Another page's anchor, which only a broken document holds, takes only itself
+away: it is drawn in a boundary (`useIsPageAnchor`), and `usePageAnchor()` (the forms),
+`useListingPage()`, `useSearchPage()` and `useProductPage()` fail on it. A form asks for
+its place before it writes the head, so it leaves the page its title. Its block says `anchorOf` (`app/blocks/contact_form.block.ts`).
 In the editor (`app/utils/builderAnchor.ts`) it is a section with a lock: moved like any
 other, never hidden, copied or removed, and not in the library. A document saved before
 its page had one is opened with it (`withBuilderAnchor`), and a page nobody has saved is in
@@ -155,6 +158,7 @@ products, the filters and the way back on every page a store can save.
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
 product's, the category's and the blog post's) has one h1, the record's: the page says so
 (`provideRecordHeading`; a page with an anchor through `providePageAnchor`) and a hero there draws its heading as an h2 (`useHeroHeading`).
+On any other page the first hero with a heading has the h1 and the ones after it an h2 (`headingSection`; the sections shells and the brand pages hand their sections over with `provideHeadingSections`).
 It has no address: the editor and a share link draw it on the store's newest
 record (`useBuilderPreviewRecord(kind)`), a link to another record keeps the template
 open on that one, and its page settings leave out the search-engine copy, which is the

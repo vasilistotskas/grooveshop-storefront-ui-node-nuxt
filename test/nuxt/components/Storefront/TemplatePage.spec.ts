@@ -62,6 +62,16 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('Storefront/TemplatePage i
       expect((await drawn(pageType, 4)).texts).toEqual(['breadcrumb', 'above', 'form', 'below'])
     })
 
+    it('leaves out the working parts of other pages, and keeps its own h1', async () => {
+      const h1 = (await drawn(pageType, 2)).wrapper.get('h1').text()
+      const strangers = [...new Set(Object.values(PAGE_ANCHORS))].filter(type => type !== PAGE_ANCHORS[pageType])
+      published.sections = [text('above'), anchorOf(pageType, 'a'), ...strangers.map(type => makeBuilderSection({ id: type, componentType: type }))]
+
+      const { wrapper, texts } = await drawn(pageType, 3)
+      expect(texts).toEqual(['breadcrumb', 'above', 'form'])
+      expect(wrapper.findAll('h1').map(node => node.text())).toEqual([h1])
+    })
+
     it('has one h1, the hero\'s when a hero has one', async () => {
       const { wrapper } = await drawn(pageType, 2)
       expect(wrapper.findAll('h1')).toHaveLength(1)
