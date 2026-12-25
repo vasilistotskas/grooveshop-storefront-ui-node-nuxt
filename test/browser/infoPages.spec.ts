@@ -43,6 +43,8 @@ async function whole(page: Page, name: InfoPageName, design: Design) {
 }
 const live = (page: Page) => page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
 const waited = { timeout: 20000, interval: 100 }
+/** An address the browser itself says is not there: one without a route is loaded anew. */
+const REFUSED = '/not-found'
 /** The pages no cache may keep: a read or a section failed while the server drew them. */
 const NOT_KEPT = ['unreadable', 'strangers', 'fails-setup', 'fails-await', 'fails-render']
 /** No cache ever keeps the page that sells a gift card, one whose address is one visitor's, or one that is not there. */
@@ -73,23 +75,30 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
     })
 
     it.each([
-      ['answers 500', 0, 500],
-      ['answers after 4 seconds', 4000, 200],
-      ['is an older server\'s, which knows no such page', 0, 200],
-    ])('has what it is for after a move inside the store when the read of its sections %s', async (_what, wait, answer) => {
+      ['answers 500', false, 500],
+      ['is still on its way for a while', true, 200],
+      ['is an older server\'s, which knows no such page', false, 200],
+    ] as const)('has what it is for after a move inside the store when the read of its sections %s', async (_what, held, answered) => {
       const page = await storefront.browser.newPage()
-      await page.route(`**/api/builder/pages/${infoPage(name).template}`, async (route) => {
-        await new Promise(resolve => setTimeout(resolve, wait))
-        await route.fulfill({ status: answer, json: { page: null } })
+      const answer = Promise.withResolvers<undefined>()
+      if (!held) answer.resolve(undefined)
+      const read = `**/api/builder/pages/${infoPage(name).template}*`
+      // A page's payload holds its sections already: without it the browser reads them itself.
+      await page.route('**/_payload.json*', route => route.fulfill({ status: 404 }))
+      await page.route(read, async (route) => {
+        await answer.promise
+        await route.fulfill({ status: answered, json: { page: null } })
       })
       await page.goto(storefront.url(design, '/contact', 'never'))
       await live(page)
-      const startedAt = Date.now()
-      // One segment alone may be a page the store made, whose own body says it is not there.
-      await page.evaluate(path => void window.useNuxtApp!().$router.push(path), status === 404 ? '/nothing/here' : address)
+      const asked = page.waitForRequest(read)
+      await page.evaluate(path => void window.useNuxtApp!().$router.push(path), status === 404 ? REFUSED : address)
+      await asked
+      // The page that says an address is not there does not wait for what is around it; before any other the page left stays, never an empty one.
+      const early = status === 404 ? page.getByRole('heading', { level: 1, name: heading }) : page.locator('#main-content form').first()
+      if (held) await early.waitFor()
+      answer.resolve(undefined)
       await vi.waitFor(async () => expect((await whole(page, name, design)).headings).toEqual([heading]), waited)
-      // The page that says an address is not there does not wait for what is around it.
-      expect(name !== 'the 404' || wait === 0 || Date.now() - startedAt < wait).toBe(true)
       // The purchase that comes back paid says so by then.
       if (name !== 'the message of a paid gift card') {
         await vi.waitFor(async () => expect((await whole(page, name, design)).holds).toEqual(inDesign(holds, design).map(() => 1)), waited)
@@ -141,8 +150,12 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
     await live(page)
 
     await page.route('**/api/cart/items', route => route.fulfill({ status: 503, json: { message: 'x' } }))
-    await page.getByRole('main').getByRole('button', { name: /Προϊόν 2.*καλάθι|καλάθι.*Προϊόν 2/ }).first().click()
-    await page.locator('[data-slot="viewport"] li').first().waitFor()
+    const add = page.getByRole('main').getByRole('button', { name: /Προϊόν 2.*καλάθι|καλάθι.*Προϊόν 2/ }).first()
+    // A section under the first screen wakes up when it is seen.
+    await vi.waitFor(async () => {
+      await add.click()
+      expect(await page.locator('ol[data-slot="viewport"] li').count()).toBeGreaterThan(0)
+    }, { timeout: 20000, interval: 500 })
 
     await page.getByRole('main').locator('a[href*="/products/2/"]').first().click()
     await page.getByRole('heading', { level: 1, name: 'Προϊόν 2' }).waitFor()

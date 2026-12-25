@@ -505,6 +505,7 @@ exports[`webside design render > error screen 404 1`] = `
       </div>
     </div>
   </main>
+  <!--v-if-->
 </div>"
 `;
 
@@ -547,6 +548,7 @@ exports[`webside design render > error screen 500 1`] = `
       </div>
     </div>
   </main>
+  <!--v-if-->
 </div>"
 `;
 
