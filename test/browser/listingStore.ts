@@ -106,15 +106,15 @@ const hero = (heading: string) => section(`hero_banner@${realBlocks.find(({ type
 
 /** A page as a store saved it: its sections, or the status of a read without them. */
 const savedWith = (anchor: (version?: number) => BuilderNode) => ({
-  'never': 404,
-  'unreadable': 503,
-  'empty': {},
-  'without': { text },
-  'newer': { text, anchor: anchor(99) },
-  'hidden': { text, anchor: { ...anchor(), disabled: true } },
-  'twice': { anchor: anchor(), text, again: anchor() },
-  'asis': { anchor: anchor() },
-  'below': { hero: hero(HERO_HEADING), anchor: anchor(), text },
+  never: 404,
+  unreadable: 503,
+  empty: {},
+  without: { text },
+  newer: { text, anchor: anchor(99) },
+  hidden: { text, anchor: { ...anchor(), disabled: true } },
+  twice: { anchor: anchor(), text, again: anchor() },
+  asis: { anchor: anchor() },
+  below: { hero: hero(HERO_HEADING), anchor: anchor(), text },
   ...Object.fromEntries(['setup', 'await', 'render'].map(failure => [`fails-${failure}`, { failing: hero(failure), anchor: anchor(), text }])),
 }) satisfies Record<string, Record<string, BuilderNode> | number>
 export type Saved = keyof ReturnType<typeof savedWith>

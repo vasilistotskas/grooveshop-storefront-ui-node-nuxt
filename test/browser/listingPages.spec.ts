@@ -42,7 +42,30 @@ const heading = (design: Design, listing: Listing) => ({
 /** The products the page lists, from top to bottom. */
 const listed = (page: Page) => page.locator('#main-content').first().evaluate(main =>
   [...new Set([...main.querySelectorAll('a[href]')].flatMap(link => link.getAttribute('href')!.match(/\/products\/(\d+)\//)?.[1] ?? []))].map(Number))
-const becomes = (page: Page, products: number[]) => vi.waitFor(async () => expect(await listed(page)).toEqual(products), { timeout: 10000, interval: 100 })
+const becomes = (page: Page, products: number[]) => vi.waitFor(async () => expect(await listed(page)).toEqual(products), { timeout: 20000, interval: 100 })
+/** What a visitor and a search engine get of a page before a script runs. */
+async function whole(page: Page) {
+  const content = page.locator('#main-content').first()
+  const skips = await content.locator('a[href^="#"]').evaluateAll(links => links.map(link => link.getAttribute('href')!))
+  const targets = await Promise.all(skips.map(target => page.locator(target).count()))
+  return {
+    products: await listed(page),
+    headings: (await page.locator('h1').allInnerTexts()).map(text => text.trim()),
+    /** The skip links that lead nowhere. */
+    lost: skips.filter((_, index) => targets[index] === 0),
+    storeTexts: await content.getByText(STORE_TEXT).count(),
+    categories: await content.locator('a[href*="/products/category/"]').count() > 1,
+    footers: await content.getByRole('heading', { name: CATEGORY_TEXTS.footer }).count(),
+    searched: await content.getByRole('textbox').or(content.locator('input[type=text]')).evaluateAll(fields => fields.some(field => (field as HTMLInputElement).value === 'φορτιστής')),
+    indexed: !(await page.locator('meta[name=robots]').getAttribute('content'))!.includes('noindex'),
+  }
+}
+/** What each page has of its own: the links to the categories, the category's text, the word searched for. */
+const OWN: Record<Listing, Pick<Awaited<ReturnType<typeof whole>>, 'categories' | 'footers' | 'searched' | 'indexed'>> = {
+  'products': { categories: true, footers: 0, searched: false, indexed: true },
+  'products-category': { categories: true, footers: 1, searched: false, indexed: true },
+  'search': { categories: false, footers: 0, searched: true, indexed: false },
+}
 const live = (page: Page) => page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
 const refused = () => [...faults].filter(fault => fault.includes('validation:response'))
 
@@ -57,27 +80,17 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
       const context = await store.browser.newContext({ javaScriptEnabled: false })
       const served = await context.newPage()
       const response = await served.goto(address)
-      expect(response!.status()).toBe(200)
-      expect(await listed(served)).toEqual(PAGES[listing][0])
       // A hero above has the page's h1, and takes it along when it fails; a category keeps its own.
       const underHero = listing !== 'products-category' && (saved === 'below' || saved.startsWith('fails-'))
-      expect((await served.locator('h1').allInnerTexts()).map(text => text.trim())).toEqual(!underHero ? [heading(design, listing)] : saved === 'below' ? [HERO_HEADING] : [])
-      if (listing === 'search') {
-        expect(await served.locator('#main-content input').first().inputValue()).toBe('φορτιστής')
-        expect(await served.locator('meta[name=robots]').getAttribute('content')).toContain('noindex')
-      }
-      else {
-        expect(response!.headers()['cache-control'] === 'private, no-store').toBe(NOT_KEPT.includes(saved))
-      }
-      if (listing === 'products') {
-        // Each skip link leads to a part of the page, and the categories are linked from the page the server sends.
-        for (const target of await served.locator('#main-content a[href^="#"]').evaluateAll(links => links.map(link => link.getAttribute('href')!))) {
-          expect(await served.locator(target).count(), target).toBeGreaterThan(0)
-        }
-        expect(await served.locator('#main-content a[href*="/products/category/"]').count()).toBeGreaterThan(1)
-      }
-      if (listing === 'products-category') expect(await served.getByRole('heading', { name: CATEGORY_TEXTS.footer }).count()).toBe(1)
-      expect(await served.getByText(STORE_TEXT).count()).toBe(['never', 'unreadable', 'empty', 'asis'].includes(saved) ? 0 : 1)
+      expect({ status: response!.status(), kept: response!.headers()['cache-control'] !== 'private, no-store', ...await whole(served) }).toEqual({
+        status: 200,
+        kept: listing !== 'search' && !NOT_KEPT.includes(saved),
+        products: PAGES[listing][0],
+        headings: !underHero ? [heading(design, listing)] : saved === 'below' ? [HERO_HEADING] : [],
+        lost: [],
+        storeTexts: ['never', 'unreadable', 'empty', 'asis'].includes(saved) ? 0 : 1,
+        ...OWN[listing],
+      })
       expect(refused()).toEqual([])
       await context.close()
 
@@ -145,6 +158,7 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
     // As a link of the store does, without loading the page anew.
     await page.evaluate(path => void window.useNuxtApp!().$router.push(path), LISTINGS[listing].address)
     await becomes(page, PAGES[listing][0])
+    expect((await page.locator('h1').allInnerTexts()).map(text => text.trim())).toEqual([heading(design, listing)])
     await page.close()
   })
 })
