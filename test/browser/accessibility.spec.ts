@@ -85,6 +85,11 @@ afterAll(async () => {
   await storefront?.stop()
 })
 
+/** Run in a page before its own scripts: its visitor saves data, so it fetches none of the pages it links to. */
+function savesData() {
+  Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+}
+
 /**
  * A visitor who agreed to personalisation and has looked at products, which
  * the recently viewed rail needs to draw anything. Saves data, so no page
@@ -97,9 +102,7 @@ async function returningVisitor(design: Design): Promise<BrowserContext> {
   visitor.on('weberror', error => faults.add(`browser: ${error.error()}`))
   // Vue's only word of it in production: the browser drew another page than the server.
   visitor.on('console', message => message.text().includes('Hydration completed but contains mismatches') && faults.add(`browser: hydration mismatch on ${message.page()!.url()}`))
-  await visitor.addInitScript(() => {
-    Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
-  })
+  await visitor.addInitScript(savesData)
   const page = await open(visitor, storefront.url(design, CHROME_PATH))
   await page.evaluate(() => {
     const { $cookies } = window.useNuxtApp!()
@@ -293,7 +296,8 @@ describe.concurrent.each(DESIGNS)('the filters of %s, open', (design) => {
 
   it('have names and targets on a phone', async () => {
     // A phone's own browser: webside asks it, not the width, for the drawer.
-    const phone = await storefront.browser.newContext({ ...devices['iPhone 15'], defaultBrowserType: undefined, locale: 'el-GR', reducedMotion: 'reduce' })
+    const phone = await storefront.browser.newContext({ ...devices['iPhone 15'], locale: 'el-GR', reducedMotion: 'reduce' })
+    await phone.addInitScript(savesData)
     const page = await open(phone, storefront.url(design, address))
     await page.evaluate(AXE)
     await page.getByRole('button', { name: /^Φίλτρα/ }).filter({ visible: true }).first().click()
@@ -314,9 +318,7 @@ describe.concurrent.each(DESIGNS)('the filters of %s, open', (design) => {
 describe.concurrent.each(DESIGNS)('the lists of a shopper of %s', (design) => {
   it('have names and targets', async () => {
     const shopper = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce' })
-    await shopper.addInitScript(() => {
-      Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
-    })
+    await shopper.addInitScript(savesData)
     await signIn(shopper, storefront.url(design, '/'))
     const wrong: string[] = []
     for (const path of ['/cart', '/checkout', '/account/orders', '/account/addresses', '/account/favourites/products', '/account/favourites/posts', '/account/reviews', '/account/email', '/blog']) {

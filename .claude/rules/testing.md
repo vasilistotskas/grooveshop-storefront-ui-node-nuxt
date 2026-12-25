@@ -252,6 +252,12 @@ footer, light and dark, desktop and phone.
 
 - A new block is covered without a change here. It fails when it draws nothing:
   give it what it needs to show in `FILL` (`store.ts`), as a merchant would.
+- The product filters are checked open, on a desktop and in a phone's own browser, and the cart, the checkout, the
+  blog and the account's lists as a signed-in shopper has them (`signIn`, `accountStore.ts`): those for names and
+  targets alone.
+- `test/unit/source-rules/controls-are-named.spec.ts` holds the names on every page: an icon alone has an
+  `aria-label`, and a name of its own keeps the words the control shows. A control beside another needs a 24px
+  target: the slider's handle has it in the theme (`app.config.ts`), drawn as before.
 - A finding is fixed, not listed. `knownFindings.ts` holds what was there
   already, each entry with its issue; an entry that no longer occurs fails, so
   the fix deletes it.

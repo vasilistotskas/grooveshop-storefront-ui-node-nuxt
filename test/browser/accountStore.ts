@@ -2,13 +2,16 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BrowserContext } from 'playwright-core'
 import { makeAllAuthSession, makeAuthenticator, makeEmailAddress, makeSessionResponse } from '../fixtures/allauth'
 import { makeBlogPost } from '../fixtures/blog'
+import { makeBusinessProfile } from '../fixtures/business'
 import { makeCart } from '../fixtures/cart'
 import { makeOrderListItem } from '../fixtures/order'
-import { FIXTURE_TIMESTAMP, fixtureUuid, makeProduct, makeProductReview } from '../fixtures/product'
+import { FIXTURE_TIMESTAMP, fixtureUuid, makeProductReview } from '../fixtures/product'
 import { makeSummary } from '../fixtures/loyalty'
 import { makeUserAddress, makeUserDetails } from '../fixtures/user'
 import { sendJson } from '../helpers/e2e'
+import type { ProductRetrieve } from '../../shared/openapi/types.gen'
 import { listingStoreUpstream } from './listingStore'
+import { PRODUCTS } from './productStore'
 
 /**
  * Django's side of a signed-in shopper for the `browser` project: an account
@@ -20,9 +23,7 @@ const PICTURE = { mainImagePath: 'media/store/uploads/picture.jpg', mainImageWid
 
 const CART = makeCart({ items: [{ quantity: 1 }, { quantity: 2 }] })
 const paged = <T>(results: T[]) => ({ count: results.length, links: { next: null, previous: null }, totalPages: 1, pageSize: 100, pageTotalResults: results.length, page: 1, results })
-/** A product as its own read answers it. */
-const detailed = (id: number) => ({ ...makeProduct({ id, ...PICTURE }), ratingDistribution: [], productSafety: null })
-const favourite = (id: number) => ({ id, uuid: fixtureUuid(7, id), userId: USER_ID, userUsername: 'shopper', product: detailed(id), createdAt: FIXTURE_TIMESTAMP })
+const favourite = (product: ProductRetrieve) => ({ id: product.id, uuid: fixtureUuid(7, product.id), userId: USER_ID, userUsername: 'shopper', product, createdAt: FIXTURE_TIMESTAMP })
 
 const ANSWERS: Record<string, () => unknown> = {
   'GET /cart': () => CART,
@@ -36,7 +37,7 @@ const ANSWERS: Record<string, () => unknown> = {
   ] }),
   'GET /_allauth/app/v1/account/authenticators': () => ({ status: 200, data: [makeAuthenticator('webauthn')] }),
   [`GET /user/account/${USER_ID}`]: () => makeUserDetails({ id: USER_ID, country: 'GR' }),
-  [`GET /user/account/${USER_ID}/favourite_products`]: () => paged([1, 2].map(favourite)),
+  [`GET /user/account/${USER_ID}/favourite_products`]: () => paged([PRODUCTS.offered, PRODUCTS.soldOut].map(favourite)),
   [`GET /user/account/${USER_ID}/liked_blog_posts`]: () => paged([1, 2].map(id => makeBlogPost({ id, ...PICTURE }))),
   [`GET /user/account/${USER_ID}/product_reviews`]: () => paged([1, 2].map(id => makeProductReview({ id }))),
   'GET /order/my_orders': () => paged([1, 2].map(id => makeOrderListItem({ id }))),
@@ -49,6 +50,8 @@ const ANSWERS: Record<string, () => unknown> = {
   'POST /blog/post/liked_posts': () => ({ postIds: [] }),
   'GET /product/alert': () => paged([]),
   'GET /b2b/prices': () => [],
+  'GET /b2b/profile': () => makeBusinessProfile(),
+  'POST /recommendations/events': () => ({ detail: 'Recorded.', impressionId: fixtureUuid(8, 1) }),
   'GET /loyalty/summary': () => makeSummary(),
   'GET /loyalty/product/points': () => [],
   'GET /giftcard/mine': () => [],
