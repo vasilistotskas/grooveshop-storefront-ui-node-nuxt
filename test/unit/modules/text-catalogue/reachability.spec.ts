@@ -107,7 +107,7 @@ describe('what a store renders, over the real tree', () => {
   })
 
   it('reaches every element from every view', () => {
-    const elements = ['Alert', 'Avatar', 'Badge', 'Separator'].map(name => `components/PageSection/Element/${name}.vue`)
+    const elements = ['Ui', 'Button', 'Image', 'Text'].map(name => `components/PageSection/Element/${name}.vue`)
 
     for (const view of ['default', 'ekfyseosfyteias', 'webside']) expect(elements.map(file => reaches(view, file))).toEqual([true, true, true, true])
   })
