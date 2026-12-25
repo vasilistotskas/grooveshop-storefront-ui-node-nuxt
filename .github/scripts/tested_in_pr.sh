@@ -93,8 +93,8 @@ read -r run_id run_url status conclusion attempt source <<<"$run"
 #
 # ``REQUIRED_JOBS`` is the names of the jobs ``release`` needs that test code;
 # test/unit/scripts/tested-in-pr.spec.ts fails when it differs from ci.yml.
-# ``Unit & Nuxt Tests`` fails unless every test shard passed.
-REQUIRED_JOBS=('Security Scan (Trivy)' 'Typecheck & Lint' 'Unit & Nuxt Tests' 'E2E Regression Tests' 'Build' 'OpenAPI Schema Freshness')
+# ``Unit & Nuxt Tests`` and ``Browser tests`` fail unless every shard of theirs passed.
+REQUIRED_JOBS=('Security Scan (Trivy)' 'Typecheck & Lint' 'Unit & Nuxt Tests' 'E2E Regression Tests' 'Build' 'Browser tests' 'OpenAPI Schema Freshness')
 
 # One ``job<TAB>name<TAB>conclusion`` line per job, and ``merge<TAB>sha`` for
 # the step that names the test merge.
