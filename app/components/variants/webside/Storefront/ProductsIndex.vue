@@ -31,7 +31,7 @@ const [{ page, sections }] = await Promise.all([useBuilderPage('products'), useP
           href="#main-content"
           class="
             fixed top-4 left-4 z-50 rounded-lg bg-primary px-4 py-2
-            font-semibold text-white transition-all
+            font-semibold text-(--ui-on-primary) transition-all
           "
         >
           {{ t('skip_to_content') }}
@@ -40,7 +40,7 @@ const [{ page, sections }] = await Promise.all([useBuilderPage('products'), useP
           href="#filters"
           class="
             fixed top-4 left-32 z-50 rounded-lg bg-primary px-4 py-2
-            font-semibold text-white transition-all
+            font-semibold text-(--ui-on-primary) transition-all
           "
         >
           {{ t('skip_to_filters') }}

@@ -7,33 +7,36 @@
  * the catalogue, the offers page, the loyalty ledger, the 2FA settings
  * and the order confirmation.
  *
- * `info`, `primary` and `neutral` are NOT in this list: they measured
- * clean. Narrowing to the colours that fail is what keeps this a bug
- * fix rather than a restyle of a live store.
+ * Narrowing to the colours that fail is what keeps this a bug fix rather
+ * than a restyle of a live store.
  */
 const TINTED = (['success', 'warning', 'secondary'] as const).flatMap(
   color => (['soft', 'subtle'] as const).map(variant => ({ color, variant })),
 )
 
 /**
- * `error` joins them for ALERTS, and only for alerts.
- *
- * In dark mode `--ui-error` resolves to `error-400`, and on a 10% tint
- * of itself the account-deletion alert measured 2.78:1 on its title and
- * all four of its bullets (`/account/settings/privacy`, 2026-09-21).
- * Light mode passes, which is why the first pass — measured in light —
- * recorded error as clean.
- *
- * The BADGE keeps its red label: webside's design renders error
- * badges that pass, and nothing measured says otherwise. `--ui-error`
- * is a platform token, not a tenant one, so this alert fix lands
- * identically on every store — including webside's own auth errors,
- * which carry the same 2.78:1 today.
+ * `error` joins them for alerts. In dark mode `--ui-error` resolves to
+ * `error-400`, and on a 10% tint of itself the account-deletion alert measured
+ * 2.78:1 on its title and all four of its bullets
+ * (`/account/settings/privacy`, 2026-09-21).
  */
 const TINTED_ALERTS = [
   ...TINTED,
   ...(['soft', 'subtle'] as const).map(
     variant => ({ color: 'error' as const, variant }),
+  ),
+]
+
+/**
+ * And for BADGES so do `error`, `info` and `primary`: on webside's product
+ * page, in light mode, the sold-out badge measured 3.82:1, the reduction's
+ * 4.35:1 and the offers' 3.94:1 (#847). Groove Volt's own colours read on their
+ * tints and keep them (`voltTheme.ts`).
+ */
+const TINTED_BADGES = [
+  ...TINTED_ALERTS,
+  ...(['info', 'primary'] as const).flatMap(
+    color => (['soft', 'subtle'] as const).map(variant => ({ color, variant })),
   ),
 ]
 
@@ -112,17 +115,21 @@ export default defineAppConfig({
         },
       },
       compoundVariants: [
-        // Nuxt UI fades the fill to 75% on hover, which took the label of
-        // webside's grey button to 3:1 in light mode (`main.css`).
+        // The action colour is the store's: its label and its hover are
+        // picked for it (`actionPair`, `shared/theme/compile.ts`), never
+        // `text-inverted` and Nuxt UI's fade. The same label sits on every
+        // solid primary below, and `--ui-on-secondary` on every solid
+        // accent: badge, banner, tabs, stepper, timeline, checkbox, chip
+        // and calendar.
         {
           color: 'primary',
           variant: 'solid',
-          class: 'hover:bg-(--ui-primary-hover) active:bg-(--ui-primary-hover)',
+          class: 'text-(--ui-on-primary) hover:bg-(--ui-primary-hover) active:bg-(--ui-primary-hover)',
         },
         {
           color: 'secondary',
           variant: 'solid',
-          class: 'text-(--ui-on-secondary) bg-(--ui-secondary) hover:bg-(--ui-secondary)/75 disabled:bg-(--ui-secondary) aria-disabled:bg-(--ui-secondary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-secondary)',
+          class: 'text-(--ui-on-secondary) bg-(--ui-secondary) hover:bg-(--ui-secondary-hover) active:bg-(--ui-secondary-hover) disabled:bg-(--ui-secondary) aria-disabled:bg-(--ui-secondary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-secondary)',
         },
         // A solid SUCCESS button has the amber problem: green is light
         // enough that the white `text-inverted` Nuxt UI pairs it with
@@ -196,7 +203,7 @@ export default defineAppConfig({
         // straight into the badge root and a `label` override paints
         // nothing. The icon takes the colour back, so the badge still
         // reads as a status at a glance.
-        ...TINTED.map(({ color, variant }) => ({
+        ...TINTED_BADGES.map(({ color, variant }) => ({
           color,
           variant,
           class: {
@@ -205,6 +212,11 @@ export default defineAppConfig({
             trailingIcon: `text-${color}`,
           },
         })),
+        {
+          color: 'primary',
+          variant: 'solid',
+          class: 'text-(--ui-on-primary)',
+        },
         {
           color: 'secondary',
           variant: 'solid',
@@ -228,10 +240,69 @@ export default defineAppConfig({
         },
       ],
     },
+    banner: {
+      variants: {
+        color: {
+          primary: {
+            icon: 'text-(--ui-on-primary)',
+            title: 'text-(--ui-on-primary)',
+            close: 'text-(--ui-on-primary)',
+          },
+          secondary: {
+            icon: 'text-(--ui-on-secondary)',
+            title: 'text-(--ui-on-secondary)',
+            close: 'text-(--ui-on-secondary)',
+          },
+        },
+      },
+      compoundVariants: [
+        { color: 'primary', to: true, class: { root: 'hover:bg-(--ui-primary-hover)' } },
+        { color: 'secondary', to: true, class: { root: 'hover:bg-(--ui-secondary-hover)' } },
+      ],
+    },
+    checkbox: {
+      variants: {
+        color: {
+          primary: { indicator: 'text-(--ui-on-primary)' },
+          secondary: { indicator: 'text-(--ui-on-secondary)' },
+        },
+      },
+    },
+    calendar: {
+      compoundVariants: [
+        {
+          color: 'secondary',
+          variant: 'solid',
+          class: { cellTrigger: 'data-selected:text-(--ui-on-secondary)' },
+        },
+      ],
+    },
+    stepper: {
+      variants: {
+        color: {
+          primary: { trigger: 'group-data-[state=completed]:text-(--ui-on-primary) group-data-[state=active]:text-(--ui-on-primary)' },
+          secondary: { trigger: 'group-data-[state=completed]:text-(--ui-on-secondary) group-data-[state=active]:text-(--ui-on-secondary)' },
+        },
+      },
+    },
+    timeline: {
+      variants: {
+        color: {
+          primary: { indicator: 'group-data-[state=completed]:text-(--ui-on-primary) group-data-[state=active]:text-(--ui-on-primary)' },
+          secondary: { indicator: 'group-data-[state=completed]:text-(--ui-on-secondary) group-data-[state=active]:text-(--ui-on-secondary)' },
+        },
+      },
+    },
     chip: {
       variants: {
         size: {
           '3xl': 'h-[16px] min-w-[16px] text-[14px]',
+        },
+        color: {
+          primary: 'text-(--ui-on-primary)',
+          secondary: 'text-(--ui-on-secondary)',
+          // The cart's count when stock ran short: white on amber read at 2.94:1.
+          warning: 'text-(--ui-on-warning)',
         },
       },
     },
@@ -253,6 +324,20 @@ export default defineAppConfig({
         // switch track meets WCAG 2.1 AA 3:1 non-text contrast against
         // neutral-50 / neutral-950 backgrounds.
         base: 'cursor-pointer data-[state=unchecked]:bg-(--ui-secondary)/50 data-[state=unchecked]:dark:bg-gray-300/50',
+      },
+      variants: {
+        color: {
+          primary: { thumb: 'data-[state=checked]:bg-(--ui-knob-on-primary)' },
+          secondary: { thumb: 'data-[state=checked]:bg-(--ui-knob-on-secondary)' },
+        },
+      },
+    },
+    radioGroup: {
+      variants: {
+        color: {
+          primary: { indicator: 'after:bg-(--ui-knob-on-primary)' },
+          secondary: { indicator: 'after:bg-(--ui-knob-on-secondary)' },
+        },
       },
     },
     avatar: {
@@ -278,6 +363,18 @@ export default defineAppConfig({
         // page's own filters, which are the navigation of those pages.
         trigger: 'cursor-pointer data-[state=inactive]:text-toned',
       },
+      compoundVariants: [
+        {
+          color: 'primary',
+          variant: 'pill',
+          class: { trigger: 'data-[state=active]:text-(--ui-on-primary)' },
+        },
+        {
+          color: 'secondary',
+          variant: 'pill',
+          class: { trigger: 'data-[state=active]:text-(--ui-on-secondary)' },
+        },
+      ],
     },
     accordion: {
       slots: {

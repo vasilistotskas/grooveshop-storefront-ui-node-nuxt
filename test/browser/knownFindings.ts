@@ -21,18 +21,4 @@ export interface KnownFinding {
   issue: number
 }
 
-const LIGHT = ['desktop light', 'phone light']
-const EVERY = ['desktop light', 'desktop dark', 'phone light', 'phone dark']
-const contrast = { rule: 'color-contrast', times: 1, issue: 847 }
-
-export const KNOWN_FINDINGS: readonly KnownFinding[] = [
-  // The name and price of a sold-out variant, faded.
-  ...['the product page', 'the product page without reviews'].flatMap(section => ['span.text-sm', 'span.font-mono']
-    .map(element => ({ ...contrast, designs: ['default', 'ekfyseosfyteias'] as const, section, element, states: EVERY }))),
-  // webside: the soft badges of the reduction and the stock, and the offers' end date and kind.
-  ...['the product page', 'the product page without reviews', 'the product page, sold out'].flatMap(section => ['span.font-medium', 'span.flex', 'span.inline-flex']
-    .map(element => ({ ...contrast, designs: ['webside'] as const, section, element, states: LIGHT }))),
-  // webside: the price of the variant chosen.
-  ...['the product page', 'the product page without reviews']
-    .map(section => ({ ...contrast, designs: ['webside'] as const, section, element: 'span.text-xs', states: LIGHT })),
-]
+export const KNOWN_FINDINGS: readonly KnownFinding[] = []

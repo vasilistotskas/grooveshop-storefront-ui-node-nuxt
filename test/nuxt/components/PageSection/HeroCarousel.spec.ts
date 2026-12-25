@@ -47,7 +47,7 @@ const SLIDES = [
   },
 ]
 
-const mountHero = (props: Record<string, unknown>) => mountSuspended(HeroCarousel, { route: false, props })
+const mountHero = (props: Partial<HeroSlidesInput>) => mountSuspended(HeroCarousel, { route: false, props: { slides: [], ...props } })
 
 /** The column of a slide's grid an element sits in. */
 const column = (el: Pick<DOMWrapper<Element>, 'element'>) => el.element.closest('[data-slot="item"] > div > div')
@@ -241,24 +241,10 @@ describe('PageSectionHeroCarousel', () => {
     expect(images[1]!.attributes('loading')).toBe('lazy')
   })
 
-  it('still renders the flat artworks form, as the photograph alone', async () => {
-    // Layouts written before `slides` existed pass bare URLs and bake
-    // their wording into the artwork: no panel, one link over the
-    // picture.
-    const wrapper = await mountHero({
-      artworks: [makeResolvedImage('media/demo/uploads/hero-charging.avif')],
-      link: '/products',
-    })
-
-    expect(wrapper.findAll('img').length).toBe(1)
-    expect(wrapper.find('h1, h2').exists()).toBe(false)
-    expect(wrapper.find('a[href="/products"]').exists()).toBe(true)
-  })
-
   it('renders nothing without artwork', async () => {
     // A prop-less `hero_carousel` is what the default home seed holds
     // for a brand-new store. It must be absent, not an empty band.
-    const wrapper = await mountHero({})
+    const wrapper = await mountHero({ slides: [] })
 
     expect(wrapper.text().trim()).toBe('')
     expect(wrapper.find('img').exists()).toBe(false)
@@ -297,18 +283,6 @@ describe('PageSectionHeroCarousel', () => {
     expect(onCanvas.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(el => el.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE)))
       .toEqual(['slide1-image', 'slide1-primaryButton', 'slide1-secondaryButton', 'slide2-image', 'slide2-primaryButton'])
     expect(offCanvas.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
-  })
-
-  it('carries no part marks on the canvas for the flat artworks form', async () => {
-    const OnCanvas = defineComponent({
-      setup() {
-        provideBuilderMark()
-        return () => h(HeroCarousel, { artworks: [makeResolvedImage('media/demo/uploads/hero-charging.avif')], link: '/products' })
-      },
-    })
-    const onCanvas = await mountSuspended(OnCanvas, { route: false })
-
-    expect(onCanvas.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
   })
 
   it('counts a primary button with a label as copy even without a link, and respects button overrides', async () => {
@@ -430,41 +404,10 @@ describe('PageSectionHeroCarousel images', () => {
     expect(phone.get('img').attributes('src')).toContain('phone.avif')
   })
 
-  it('carries the description of a flat artwork, and names one without by the store', async () => {
-    const wrapper = await mountHero({ artworks: [makeResolvedImage(DESK, 'Ένας φορτιστής'), makeResolvedImage(DESK)] })
+  it('names a picture alone, with no description of its own, by the store', async () => {
+    setTenant({ storeName: 'Κατάστημα' })
+    const wrapper = await mountHero({ slides: [{ image: { image: makeResolvedImage(DESK) } }] })
 
-    expect(wrapper.findAll('img')[0]!.attributes('alt')).toBe('Ένας φορτιστής')
-    expect(wrapper.findAll('img')[1]!.attributes('alt')).not.toBe('')
-    expect(wrapper.findAll('img')[1]!.attributes('alt')).not.toBe('Ένας φορτιστής')
-  })
-
-  it('draws the phone image of a flat artwork at the same position on a phone', async () => {
-    device.mobile.value = true
-    const wrapper = await mountHero({ artworks: [makeResolvedImage(DESK), makeResolvedImage(DESK)], mobileArtworks: [makeResolvedImage(PHONE)] })
-
-    expect(wrapper.findAll('img').map(img => img.attributes('src')?.includes('phone.avif'))).toEqual([true, false])
-  })
-
-  it('leaves a gone artwork out of the flat list and links only those it draws', async () => {
-    const wrapper = await mountHero({ artworks: [makeResolvedImage(DESK), { status: 'missing' }], link: '/products' })
-
-    expect(wrapper.findAll('[data-slot="item"]')).toHaveLength(1)
-    expect(wrapper.findAll('img')).toHaveLength(1)
-    expect(wrapper.findAll('a[href="/products"]')).toHaveLength(1)
-  })
-
-  it('pairs the flat lists by position before leaving any out, so a phone keeps its own image of a gone desk one', async () => {
-    device.mobile.value = true
-    const wrapper = await mountHero({ artworks: [{ status: 'missing' }, makeResolvedImage(DESK)], mobileArtworks: [makeResolvedImage(PHONE), makeResolvedImage(PHONE)] })
-
-    expect(wrapper.findAll('img').map(img => img.attributes('src')?.includes('phone.avif'))).toEqual([true, true])
-  })
-
-  it('draws nothing when every flat artwork is gone', async () => {
-    const wrapper = await mountHero({ artworks: [{ status: 'missing' }, { status: 'failed' }], link: '/products' })
-
-    expect(wrapper.text().trim()).toBe('')
-    expect(wrapper.find('img').exists()).toBe(false)
-    expect(wrapper.find('a').exists()).toBe(false)
+    expect(wrapper.get('img').attributes('alt')).toBe('Κατάστημα')
   })
 })

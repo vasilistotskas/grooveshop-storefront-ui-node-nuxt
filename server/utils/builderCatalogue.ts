@@ -86,8 +86,8 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
  * (`design`) has it (`standardPageTypes`). `reservedSegments`
  * are the first path segments no custom page can take (`RESERVED_SEGMENTS`)
  * and `pageSlugPattern` the shape of one that can (`CUSTOM_PAGE_SLUG_PATTERN`):
- * Django refuses a `page:<slug>` that is neither a template nor a custom
- * page's address (`isCustomPageSlug`). `icons` is the
+ * Django refuses a new `page:<slug>` that is not a custom page's address
+ * (`isCustomPageSlug`), a template's name included. `icons` is the
  * one list of icons the builder offers (`BUILDER_ICONS`), each with the
  * editor's label in every language, for the Django fields that hold one of
  * them outside a block, such as a blog category's icon. All seven are part

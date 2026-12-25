@@ -40,6 +40,11 @@ const props = defineProps<{
   look?: 'bold' | 'magazine'
 }>()
 
+defineSlots<{
+  /** Draws the posts instead of the band's teaser (`PageSection/BlogPostsList`). */
+  posts?(props: BlogPostListPartInput): unknown
+}>()
+
 const { t } = useStoreI18n('components/PageSection/BlogPosts')
 const localePath = useLocalePath()
 const linkTo = useLinkTo()
@@ -101,22 +106,29 @@ const { items, hasMore, loading, added, loadMore: loadNext } = useBlogPostsLoadM
     :color-scheme="colorScheme"
     :look="look"
   >
-    <BlogRailMagazine
-      v-if="look === 'magazine'"
-      :posts="items"
-      :stacked="loadMore"
-      :phone-layout="phoneLayout"
-      :phone-limit="phoneLimit"
-    />
-    <BlogRail
-      v-else
+    <slot
+      name="posts"
       :posts="items"
       :category-name="categoryName"
       :stacked="loadMore"
-      :phone-layout="phoneLayout"
-      :phone-limit="phoneLimit"
-      :look="look"
-    />
+    >
+      <BlogRailMagazine
+        v-if="look === 'magazine'"
+        :posts="items"
+        :stacked="loadMore"
+        :phone-layout="phoneLayout"
+        :phone-limit="phoneLimit"
+      />
+      <BlogRail
+        v-else
+        :posts="items"
+        :category-name="categoryName"
+        :stacked="loadMore"
+        :phone-layout="phoneLayout"
+        :phone-limit="phoneLimit"
+        :look="look"
+      />
+    </slot>
     <PageSectionBlogPostsLoadMore
       v-if="loadMore"
       :has-more="hasMore"

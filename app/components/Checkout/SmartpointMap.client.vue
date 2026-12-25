@@ -118,7 +118,7 @@ let makeMarker: ((element: HTMLElement) => Marker) | null = null
 
 const PIN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>'
 
-const MARKER_CLASS = 'flex items-center justify-center rounded-full bg-primary text-inverted ring-2 ring-(--ui-bg) shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const MARKER_CLASS = 'flex items-center justify-center rounded-full bg-primary text-(--ui-on-primary) ring-2 ring-(--ui-bg) shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
 function clusterButton(instance: MapLibreMap, clusterId: number, count: number, lngLat: [number, number]): HTMLButtonElement {
   const button = document.createElement('button')
@@ -173,7 +173,7 @@ function openPopup(instance: MapLibreMap, locker: PlacedLocker): void {
   if (locker.limitedAvailability) line(t('shipping.locker_picker.limited_availability'), 'mt-1 text-xs font-medium text-warning')
   const choose = document.createElement('button')
   choose.type = 'button'
-  choose.className = 'mt-2 w-full cursor-pointer rounded-md bg-primary px-3 py-2 text-sm font-semibold text-inverted hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+  choose.className = 'mt-2 w-full cursor-pointer rounded-md bg-primary px-3 py-2 text-sm font-semibold text-(--ui-on-primary) hover:bg-(--ui-primary-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
   choose.textContent = t('shipping.locker_picker.choose', { carrier: '' }).trim()
   // By key: the lockers of one ACS area share their `id`.
   choose.addEventListener('click', () => {

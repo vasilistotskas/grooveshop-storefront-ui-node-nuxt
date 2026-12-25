@@ -45,8 +45,32 @@
   --ui-border-accented: #ffffff;
   --ui-border-inverted: #000000;
   --ui-primary: #ffffff;
+  --ui-on-primary: #000000;
+  --ui-primary-hover: #d9d9d9;
   --ui-secondary: #ffff00;
   --ui-on-secondary: #000000;
+  --ui-secondary-hover: #d9d900;
+  --ui-knob-on-primary: #000000;
+  --ui-knob-on-secondary: #000000;
+  /* Volt's highlight on an inverted surface, which is white here. */
+  --ui-volt-on-inverted: #000000;
+  /* The status colours as text on black, whatever the page's scheme, and the
+     text on them as fills. */
+  --ui-success: #4ade80;
+  --ui-warning: #fbbf24;
+  --ui-error: #f87171;
+  --ui-info: #8aa4ff;
+  --ui-on-success: #000000;
+  --ui-on-warning: #000000;
+  /* No pale tint under the white text. */
+  --ui-volt-soft: #000000;
+  --ui-volt-edge: #ffffff;
+  --ui-secondary-soft: #000000;
+  --ui-success-soft: #000000;
+  --ui-warning-soft: #000000;
+  --ui-error-soft: #000000;
+  --ui-info-soft: #000000;
+  --ds-accent-tint: #000000;
   /* The primary tint of a band (`bandGroundClass`): the scale's shade is a
      grey white text does not read on. */
   --ds-band-tint: #000000;
@@ -57,6 +81,7 @@
   --ds-band-card: #000000;
   --ds-band-accent: #ffff00;
   --ds-on-band-accent: #000000;
+  --ds-band-accent-hover: #d9d900;
 
   --fy-ground: #000000;
   --fy-raised: #000000;
@@ -75,6 +100,13 @@
   --fy-rule: #ffffff;
   --fy-rule-on-ink: #ffffff;
   --fy-focus: #ffff00;
+}
+
+/* Rich text draws these in greys of its own (`.article`, `main.css`). */
+:root.a11y-contrast .article :is(blockquote, code, pre, th, td) {
+  border-color: #ffffff;
+  background-color: #000000;
+  color: #ffffff;
 }
 
 /* The root is the one element whose filter does not become the containing

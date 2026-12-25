@@ -54,6 +54,16 @@ describe('PageSection/TrustBadges image', () => {
     expect(wrapper.find('ulink').exists()).toBe(false)
   })
 
+  it('leaves only the first copy of the scrolling row to the keyboard and a screen reader', async () => {
+    const items: Item[] = [{ kind: 'payment', label: 'Visa', href: '/payments' }, { kind: 'shipping', label: 'ACS' }]
+    const wrapper = await mountSuspended(TrustBadges, { route: false, props: { marquee: true, items } })
+
+    expect(wrapper.findAll('a').map(link => [link.element.closest('[aria-hidden=true]') !== null, link.attributes('tabindex')]))
+      .toEqual([[false, undefined], [true, '-1'], [true, '-1'], [true, '-1']])
+    // `inert` would stop a click too.
+    expect(wrapper.find('[inert]').exists()).toBe(false)
+  })
+
   describe('the row under the keyboard', () => {
     const { happyDOM } = window as unknown as { happyDOM: { setViewport: (size: { width: number, height: number }) => void } }
     const { innerWidth, innerHeight } = window

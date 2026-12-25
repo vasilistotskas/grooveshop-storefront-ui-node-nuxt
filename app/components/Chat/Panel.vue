@@ -118,6 +118,13 @@ const errorActions = computed(() => [
   },
 ])
 
+/** The header's own buttons: the accent's text on the accent, washed with it under the pointer. */
+const ON_ACCENT_BUTTON = `
+  text-(--ui-on-secondary)
+  hover:bg-(--ui-on-secondary)/15
+  active:bg-(--ui-on-secondary)/15
+`
+
 const uiStatus = computed(() => {
   if (status.value === 'streaming') {
     return isThinking.value ? 'submitted' : 'streaming'
@@ -137,34 +144,35 @@ function onSubmit() {
   <div class="flex h-full flex-col overflow-hidden bg-default">
     <div
       class="
-        flex shrink-0 items-center gap-3 bg-linear-to-br from-(--ui-secondary)
-        to-(--ui-chat-gradient-to) px-4 py-3
+        flex shrink-0 items-center gap-3 bg-(--ui-secondary) px-4 py-3
+        text-(--ui-on-secondary)
       "
     >
       <div class="relative">
         <div
           class="
-            flex size-9 items-center justify-center rounded-full bg-white/15
+            flex size-9 items-center justify-center rounded-full
+            bg-(--ui-on-secondary)/15
           "
         >
           <UIcon
             name="i-lucide-sparkles"
-            class="size-5 text-white"
+            class="size-5"
           />
         </div>
         <span
           class="
             absolute right-0 bottom-0 size-2.5 rounded-full bg-emerald-400
-            ring-2 ring-white/60
+            ring-2 ring-(--ui-on-secondary)/60
           "
           aria-hidden="true"
         />
       </div>
       <div class="min-w-0 flex-1">
-        <p class="truncate text-sm font-semibold text-white">
+        <p class="truncate text-sm font-semibold">
           {{ t('chat.title') }}
         </p>
-        <p class="truncate text-xs text-white/70">
+        <p class="truncate text-xs">
           {{ t('chat.subtitle') }}
         </p>
       </div>
@@ -173,10 +181,7 @@ function onSubmit() {
         icon="i-lucide-rotate-ccw"
         variant="ghost"
         size="sm"
-        class="
-          text-white
-          hover:bg-white/15
-        "
+        :class="ON_ACCENT_BUTTON"
         :aria-label="t('chat.new')"
         @click="reset"
       />
@@ -184,10 +189,7 @@ function onSubmit() {
         icon="i-lucide-x"
         variant="ghost"
         size="sm"
-        class="
-          text-white
-          hover:bg-white/15
-        "
+        :class="ON_ACCENT_BUTTON"
         :aria-label="t('chat.close')"
         @click="emit('close')"
       />
@@ -203,13 +205,13 @@ function onSubmit() {
       >
         <div
           class="
-            flex size-12 items-center justify-center rounded-2xl bg-linear-to-br
-            from-(--ui-secondary) to-(--ui-chat-gradient-to) shadow-lg
+            flex size-12 items-center justify-center rounded-2xl
+            bg-(--ui-secondary) text-(--ui-on-secondary) shadow-lg
           "
         >
           <UIcon
             name="i-lucide-sparkles"
-            class="size-6 text-white"
+            class="size-6"
           />
         </div>
         <div class="space-y-1">

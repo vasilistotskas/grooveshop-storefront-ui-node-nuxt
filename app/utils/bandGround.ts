@@ -15,8 +15,8 @@
  * - `--ds-band-primary`: the tint of the primary colour;
  * - `--ds-band-ink`: the ink ground, by the PAGE's scheme, not the band's;
  * - `--ds-band-card`: a card on a band (`BAND_CARD`);
- * - `--ds-band-accent` and `--ds-on-band-accent`: the accent as a fill and the
- *   text on it (`BAND_ACCENT`), where the theme's accent has to read as text and
+ * - `--ds-band-accent`, `--ds-on-band-accent` and `--ds-band-accent-hover`: the
+ *   accent as a fill, the text on it and the fill under the pointer (`BAND_ACCENT`), where the theme's accent has to read as text and
  *   as a focus ring too, so it cannot be a pale one.
  *
  * They are the bands' alone: the page behind them, and a plain `muted` band
@@ -42,4 +42,4 @@ export const BAND_CARD = 'bg-(--ds-band-card,var(--ui-bg))'
 export const BAND_ACCENT = 'bg-(--ds-band-accent,var(--ui-secondary))'
 
 /** The band's own solid accent button, over Nuxt UI's `secondary` one, whose focus ring stays the theme's accent. */
-export const BAND_ACCENT_BUTTON = `${BAND_ACCENT} text-(--ds-on-band-accent,var(--ui-on-secondary)) hover:bg-[color-mix(in_srgb,var(--ds-band-accent,var(--ui-secondary))_85%,var(--ui-text-highlighted))] active:bg-[color-mix(in_srgb,var(--ds-band-accent,var(--ui-secondary))_85%,var(--ui-text-highlighted))]`
+export const BAND_ACCENT_BUTTON = `${BAND_ACCENT} text-(--ds-on-band-accent,var(--ui-on-secondary)) hover:bg-(--ds-band-accent-hover,var(--ui-secondary-hover)) active:bg-(--ds-band-accent-hover,var(--ui-secondary-hover))`

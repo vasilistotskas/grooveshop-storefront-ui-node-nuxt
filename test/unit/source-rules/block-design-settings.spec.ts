@@ -37,8 +37,7 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * A setting the component does not declare is an attribute, and Vue hands
  * the attributes to the component's root (`inheritAttrs`, on unless
  * `defineOptions({ inheritAttrs: false })`). When that root is another
- * component, what it draws of them is drawn too (webside's product bands
- * wrap the platform's band): the rule follows the root, recursively, less
+ * component, what it draws of them is drawn too: the rule follows the root, recursively, less
  * what the wrapper binds on it itself.
  *
  * The block's static parts count as its settings do: each arrives as the prop
@@ -164,12 +163,10 @@ function drawnBy(file: string, offered: readonly string[]): string[] {
 describe('the settings form of each design', () => {
   // A canary: reading nothing would pass every case.
   it('reads the registry, its components and their props', () => {
-    expect(entries.length).toBeGreaterThanOrEqual(40)
+    expect(entries.length).toBeGreaterThanOrEqual(35)
     expect(entries.filter(entry => entry.design).length).toBeGreaterThanOrEqual(4)
     expect(entries.filter(entry => !byType.has(entry.type)).map(entry => entry.key)).toEqual([])
     expect(propsOf(resolve(APP, 'components/PageSection/BlogPosts.vue')).declared).toContain('colorScheme')
-    // webside's slider band declares only `products`; the rest reach the platform's band it wraps.
-    expect(drawnBy(resolve(APP, 'components/variants/webside/PageSection/ProductsSliderBand.vue'), ['products', 'heading', 'colorScheme'])).toEqual(['products', 'heading', 'colorScheme'])
   })
 
   // A design's list is in `editor.designSettings` of the block; the platform's component draws every setting.

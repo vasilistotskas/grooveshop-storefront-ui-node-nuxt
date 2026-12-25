@@ -16,6 +16,19 @@ const upgraded = (settings: Record<string, unknown>) => {
   return { node, parsed: slide.schema.safeParse(node.settings) }
 }
 
+describe('hero_carousel, from its flat pictures to slides', () => {
+  const carousel = realBlocks.find(definition => definition.type === 'hero_carousel')!
+
+  // Django refuses a node over its limit, and one refused document stops a store's whole run.
+  it('fits the most a version 3 could hold: eight hidden slides and ten pictures', () => {
+    const hidden = Object.fromEntries(Array.from({ length: 8 }, (_, index) => [`s${index}`, { type: 'hero_slide@4', settings: {}, disabled: true }]))
+    const node = upgradeNode({ type: 'hero_carousel@3', settings: { artworks: Array.from({ length: 10 }, (_, index) => index + 1) }, blocks: hidden, blockOrder: Object.keys(hidden) }, carousel, 'hero')
+
+    expect(node.blockOrder).toHaveLength(18)
+    expect(carousel.limits.maxBlocks).toBe(18)
+  })
+})
+
 describe('hero_slide, from version 1 to the current one', () => {
   it('names the product a slide shows as a product, moves its picture into its image part, and keeps the rest, which a store may translate', () => {
     const { node, parsed } = upgraded({ image: 1, heading: 'Φόρτιση', productId: 7 })

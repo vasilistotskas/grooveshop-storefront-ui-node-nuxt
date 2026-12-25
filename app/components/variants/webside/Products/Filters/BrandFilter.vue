@@ -59,7 +59,7 @@ async function toggleBrand(id: string) {
             <UIcon
               v-if="option.selected"
               name="i-heroicons-check"
-              class="size-3 text-white"
+              class="size-3 text-(--ui-on-primary-500)"
             />
           </span>
           <span class="truncate">{{ option.label }}</span>

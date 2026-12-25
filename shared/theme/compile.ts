@@ -2,7 +2,7 @@ import { CONTAINER_MAP, THEME_SHADES, fontStackValue } from './constants.ts'
 import { themeDefaultsFor } from './defaults.ts'
 import type { StorefrontDesign } from './design.ts'
 import type { ThemeColorScheme, ThemeSettings } from './settings.ts'
-import { WCAG_AA_TEXT_CONTRAST, contrastRatio, readableTextOn } from '../utils/contrast.ts'
+import { WCAG_AA_TEXT_CONTRAST, contrastRatio, readableTextOn, relativeLuminance } from '../utils/contrast.ts'
 
 /**
  * The accent's deep shade: each sRGB channel at 80%, which is what
@@ -51,22 +51,148 @@ export function accentHeadingOn(accent: string, grounds: readonly string[], towa
   return toward
 }
 
+type Scheme = 'light' | 'dark'
+
+/** How a design paints a solid button under the pointer, as its stylesheet value and as the colours that draws. */
+interface DesignHover {
+  css: string
+  /** Every colour the fill may show as: a fade shows what is behind it, at worst black or white. */
+  shownAs: (fill: string) => readonly string[]
+  /** The one it shows as on a page of the scheme. */
+  onPage: (fill: string) => string
+}
+
+type FillToken = '--ui-primary' | '--ui-secondary'
+
+const step = (token: FillToken, toward: 'black' | 'white'): DesignHover => {
+  const onPage = (fill: string) => mixToward(fill, toward === 'black' ? '#000000' : '#ffffff', 15)
+  return { css: `color-mix(in srgb, var(${token}) 85%, ${toward})`, shownAs: fill => [onPage(fill)], onPage }
+}
+
+const fade = (token: FillToken, percent: number, scheme: Scheme): DesignHover => ({
+  css: `color-mix(in oklab, var(${token}) ${100 - percent}%, transparent)`,
+  shownAs: fill => [mixToward(fill, '#000000', percent), mixToward(fill, '#ffffff', percent)],
+  onPage: fill => mixToward(fill, scheme === 'light' ? '#ffffff' : '#000000', percent),
+})
+
+type DesignHovers = Record<StorefrontDesign | 'own', Record<Scheme, DesignHover>>
+
+/** Each design's own hover: webside's (and the page editor's, `main.css`) and Groove Volt's, whose ink lightens a step. */
+const ACTION_HOVER: DesignHovers = {
+  own: { light: step('--ui-primary', 'black'), dark: fade('--ui-primary', 25, 'dark') },
+  volt: { light: fade('--ui-primary', 10, 'light'), dark: fade('--ui-primary', 10, 'dark') },
+}
+
+/** The accent's: a step darker, and lighter in Groove Volt's dark scheme, whose accent carries ink. */
+const ACCENT_HOVER: DesignHovers = {
+  own: { light: step('--ui-secondary', 'black'), dark: step('--ui-secondary', 'black') },
+  volt: { light: step('--ui-secondary', 'black'), dark: step('--ui-secondary', 'white') },
+}
+
+/** The least contrast between a button at rest and under the pointer that still shows as a change. */
+export const VISIBLE_HOVER_CONTRAST = 1.1
+
+/**
+ * The text each design sets on an inverted surface (`--ui-text-inverted`),
+ * which it also puts on a solid action colour that it reads on: white in the
+ * light scheme, near-black in the dark one (Nuxt UI's neutral 900, Groove
+ * Volt's own ink). `compile.spec.ts` holds it to the stylesheets.
+ */
+export function invertedTextOf(settings: ThemeSettings, design: StorefrontDesign | null, scheme: Scheme): string {
+  if (scheme === 'light') return '#ffffff'
+  return design === 'volt' ? '#17171a' : settings.colors.dark.neutral.scale['900']
+}
+
+/**
+ * The text a design writes on its own accent, light and dark:
+ * `--ui-on-secondary` of its stylesheet, to which `compile.spec.ts` holds it.
+ */
+export function ownAccentTextOf(design: StorefrontDesign | null, scheme: Scheme): string {
+  return design === 'volt' && scheme === 'dark' ? '#0e0e10' : '#ffffff'
+}
+
+const reads = (label: string, fill: string) => contrastRatio(label, fill) >= WCAG_AA_TEXT_CONTRAST
+
+/**
+ * A solid `fill` with `label` on it, under the pointer: the design's own hover
+ * when the label still reads on it and the change shows. A hover that fails
+ * moves the fill away from its label, by 15% or as much more as shows, or 15%
+ * toward it for a fill with no room left that way (near-black under white
+ * text, near-white under ink).
+ */
+function hoverOf(fill: string, label: string, own: DesignHover): string {
+  const shows = (hovered: string) => contrastRatio(fill, hovered) >= VISIBLE_HOVER_CONTRAST
+  if (shows(own.onPage(fill)) && own.shownAs(fill).every(hovered => reads(label, hovered))) return own.css
+
+  const [away, toward] = relativeLuminance(label) > 0.5 ? ['#000000', '#ffffff'] as const : ['#ffffff', '#000000'] as const
+  for (let percent = 15; percent <= 50; percent++) {
+    const further = mixToward(fill, away, percent)
+    if (shows(further)) return further
+  }
+  return mixToward(fill, toward, 15)
+}
+
+/**
+ * The label on a solid action colour and that colour under the pointer
+ * (`hoverOf`): the design's inverted text wherever it reads at 4.5:1 or more,
+ * else the readable one (`readableTextOn`).
+ */
+export function actionPair(action: string, inverted: string, scheme: Scheme, design: StorefrontDesign | null): { label: string, hover: string } {
+  const label = reads(inverted, action) ? inverted : readableTextOn(action)
+  return { label, hover: hoverOf(action, label, ACTION_HOVER[design ?? 'own'][scheme]) }
+}
+
+/**
+ * The label on a solid accent and the accent under the pointer (`hoverOf`):
+ * the design pairs its own accent with its own ink; an accent the store picked
+ * gets the readable one (`readableTextOn`).
+ */
+export function accentPair(accent: string, scheme: Scheme, design: StorefrontDesign | null): { label: string, hover: string, picked: boolean } {
+  const picked = accent.toLowerCase() !== themeDefaultsFor(design).colors[scheme].accent.toLowerCase()
+  const label = picked ? readableTextOn(accent) : ownAccentTextOf(design, scheme)
+  return { label, hover: hoverOf(accent, label, ACCENT_HOVER[design ?? 'own'][scheme]), picked }
+}
+
+/** WCAG 2.x minimum contrast of a graphic with what is beside it (SC 1.4.11). */
+const WCAG_GRAPHIC_CONTRAST = 3
+
+/**
+ * The page's surface (`--ui-bg`), which Nuxt UI draws a radio's dot and a
+ * switch's thumb in: neutral 50 / 950 for a store with its own design, Groove
+ * Volt's own colours for it. `compile.spec.ts` holds it to the stylesheets.
+ */
+export function surfaceOf(settings: ThemeSettings, design: StorefrontDesign | null, scheme: Scheme): string {
+  if (design === 'volt') return scheme === 'light' ? '#ffffff' : '#17171a'
+  return ownDesignTextGrounds(settings)[scheme][0]!
+}
+
+/** A dot or a thumb on a solid `fill`: the page's surface where it shows at 3:1 or more, else the fill's `label`. */
+const knobOn = (fill: string, surface: string, label: string) => contrastRatio(surface, fill) >= WCAG_GRAPHIC_CONTRAST ? surface : label
+
 /** The custom properties a colour scheme sets. */
-function schemeTokens(colours: ThemeColorScheme, designAccent: string): string[] {
+function schemeTokens(settings: ThemeSettings, scheme: Scheme, design: StorefrontDesign | null): string[] {
+  const colours: ThemeColorScheme = settings.colors[scheme]
+  const { label, hover } = actionPair(colours.action, invertedTextOf(settings, design, scheme), scheme, design)
+  const accent = accentPair(colours.accent, scheme, design)
+  const surface = surfaceOf(settings, design, scheme)
   const tokens = [
     `--ui-primary: ${colours.action}`,
+    `--ui-on-primary: ${label}`,
+    `--ui-primary-hover: ${hover}`,
+    // The mark on a fill of the primary scale's own 500 (webside's filter boxes).
+    `--ui-on-primary-500: ${readableTextOn(colours.primary.scale['500'])}`,
     `--ui-secondary: ${colours.accent}`,
+    `--ui-secondary-hover: ${accent.hover}`,
+    `--ui-knob-on-primary: ${knobOn(colours.action, surface, label)}`,
+    `--ui-knob-on-secondary: ${knobOn(colours.accent, surface, accent.label)}`,
     `--ui-success: ${colours.success}`,
     `--ui-warning: ${colours.warning}`,
     `--ui-error: ${colours.error}`,
     `--ui-info: ${colours.info}`,
     `--ui-liked: ${colours.liked}`,
   ]
-  // The text on a solid accent: the design pairs its own accent with its own
-  // ink; an accent the store picked gets the readable one (`readableTextOn`).
-  if (colours.accent.toLowerCase() !== designAccent.toLowerCase()) {
-    tokens.push(`--ui-on-secondary: ${readableTextOn(colours.accent)}`)
-  }
+  // The design's stylesheet writes the text on its own accent.
+  if (accent.picked) tokens.push(`--ui-on-secondary: ${accent.label}`)
   for (const colour of ['primary', 'secondary', 'neutral'] as const) {
     for (const shade of THEME_SHADES) tokens.push(`--ui-color-${colour}-${shade}: ${colours[colour].scale[shade]}`)
   }
@@ -81,8 +207,7 @@ function schemeTokens(colours: ThemeColorScheme, designAccent: string): string[]
  * `.dark` class (`html .light`, `html .dark`: a band whose `colorScheme` is light or
  * dark), so the part takes the store's own colours, not the stylesheet's; the
  * innermost class wins, since each one declares the scheme on its element.
- * The design's own stylesheet keeps only how it uses them (which mix, which
- * hover). Every value
+ * The design's own stylesheet keeps only how it uses them (which mix). Every value
  * is a validated hex, an allow-listed key's mapped value or a pre-bundled
  * font stack, so nothing a store wrote reaches the CSS raw.
  *
@@ -91,7 +216,6 @@ function schemeTokens(colours: ThemeColorScheme, designAccent: string): string[]
  * does (`server/plugins/tenant-theme.ts`).
  */
 export function themeCss(settings: ThemeSettings, design: StorefrontDesign | null): string {
-  const defaults = themeDefaultsFor(design)
   const deep = deepShadeOf(settings.colors.light.accent)
   const shared = [
     `--ui-radius: ${settings.radius}`,
@@ -109,11 +233,11 @@ export function themeCss(settings: ThemeSettings, design: StorefrontDesign | nul
   // The accent heading, for a store with its own design: Groove Volt keeps
   // its own treatment in its stylesheet (`[data-design="volt"]`).
   const grounds = ownDesignTextGrounds(settings)
-  const heading = (scheme: 'light' | 'dark') => design === null
+  const heading = (scheme: Scheme) => design === null
     ? [`--ds-accent-heading: ${accentHeadingOn(settings.colors[scheme].accent, grounds[scheme], scheme === 'light' ? '#000000' : '#ffffff')}`]
     : []
-  const light = [...shared, ...schemeTokens(settings.colors.light, defaults.colors.light.accent), ...heading('light')]
-  const dark = [...shared, ...schemeTokens(settings.colors.dark, defaults.colors.dark.accent), ...heading('dark')]
+  const light = [...shared, ...schemeTokens(settings, 'light', design), ...heading('light')]
+  const dark = [...shared, ...schemeTokens(settings, 'dark', design), ...heading('dark')]
   return `html:root, html .light { ${light.join('; ')} } html.dark, html .dark { ${dark.join('; ')} }`
 }
 

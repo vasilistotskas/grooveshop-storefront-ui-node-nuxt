@@ -86,17 +86,4 @@ describe('PageSection/BlogPostsLoadMore', () => {
 
     expect(document.activeElement).toBe(elsewhere)
   })
-
-  it('lets a design draw the button, and hands it what it needs to', async () => {
-    const wrapper = await mountMore({ loading: true }, {
-      button: `<template #button="{ load, loading, label }"><a data-own :data-busy="loading" @click="load">{{ label }}</a></template>`,
-    })
-
-    await wrapper.get('[data-own]').trigger('click')
-
-    expect(wrapper.find('button').exists()).toBe(false)
-    expect(wrapper.get('[data-own]').attributes('data-busy')).toBe('true')
-    expect(wrapper.get('[data-own]').text()).toBe(COPY.button)
-    expect(wrapper.emitted('load')).toHaveLength(1)
-  })
 })

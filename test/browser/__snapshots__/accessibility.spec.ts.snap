@@ -36,6 +36,8 @@ exports[`default > features_grid_magazine_primary > undecided contrast 1`] = `"d
 
 exports[`default > features_grid_marked > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 3, phone dark 3"`;
 
+exports[`default > features_grid_tiles > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 3, phone dark 3"`;
+
 exports[`default > feedback_form > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`default > hero_banner > undecided contrast 1`] = `"desktop light 8, desktop dark 8, phone light 8, phone dark 8"`;
@@ -47,6 +49,8 @@ exports[`default > hero_banner_ring > undecided contrast 1`] = `"desktop light 0
 exports[`default > hero_banner_type > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`default > hero_carousel > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`default > hero_carousel_pictures > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`default > hero_showcase > undecided contrast 1`] = `"desktop light 10, desktop dark 10, phone light 10, phone dark 10"`;
 
@@ -110,6 +114,8 @@ exports[`default > the search > undecided contrast 1`] = `"desktop light 0, desk
 
 exports[`default > trust_badges > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
+exports[`default > trust_badges_moving > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 2, phone dark 2"`;
+
 exports[`default > withdrawal_form > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`ekfyseosfyteias > blog_categories > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 3, phone dark 3"`;
@@ -148,6 +154,8 @@ exports[`ekfyseosfyteias > features_grid_magazine_primary > undecided contrast 1
 
 exports[`ekfyseosfyteias > features_grid_marked > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 3, phone dark 3"`;
 
+exports[`ekfyseosfyteias > features_grid_tiles > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 3, phone dark 3"`;
+
 exports[`ekfyseosfyteias > feedback_form > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`ekfyseosfyteias > hero_banner > undecided contrast 1`] = `"desktop light 8, desktop dark 8, phone light 8, phone dark 8"`;
@@ -159,6 +167,8 @@ exports[`ekfyseosfyteias > hero_banner_ring > undecided contrast 1`] = `"desktop
 exports[`ekfyseosfyteias > hero_banner_type > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`ekfyseosfyteias > hero_carousel > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`ekfyseosfyteias > hero_carousel_pictures > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`ekfyseosfyteias > hero_showcase > undecided contrast 1`] = `"desktop light 10, desktop dark 10, phone light 10, phone dark 10"`;
 
@@ -222,6 +232,8 @@ exports[`ekfyseosfyteias > the search > undecided contrast 1`] = `"desktop light
 
 exports[`ekfyseosfyteias > trust_badges > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
+exports[`ekfyseosfyteias > trust_badges_moving > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 2, phone dark 2"`;
+
 exports[`ekfyseosfyteias > withdrawal_form > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > a category > undecided contrast 1`] = `"desktop light 4, desktop dark 4, phone light 4, phone dark 4"`;
@@ -238,7 +250,7 @@ exports[`webside > blog_posts_grid_magazine > undecided contrast 1`] = `"desktop
 
 exports[`webside > blog_posts_list > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 12, phone dark 12"`;
 
-exports[`webside > blog_posts_list_magazine > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 12, phone dark 12"`;
+exports[`webside > blog_posts_list_magazine > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > business_hours > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
@@ -264,6 +276,8 @@ exports[`webside > features_grid_magazine_primary > undecided contrast 1`] = `"d
 
 exports[`webside > features_grid_marked > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 3, phone dark 3"`;
 
+exports[`webside > features_grid_tiles > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 3, phone dark 3"`;
+
 exports[`webside > feedback_form > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > hero_banner > undecided contrast 1`] = `"desktop light 8, desktop dark 8, phone light 8, phone dark 8"`;
@@ -275,6 +289,8 @@ exports[`webside > hero_banner_ring > undecided contrast 1`] = `"desktop light 0
 exports[`webside > hero_banner_type > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > hero_carousel > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`webside > hero_carousel_pictures > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > hero_showcase > undecided contrast 1`] = `"desktop light 10, desktop dark 10, phone light 10, phone dark 10"`;
 
@@ -328,13 +344,15 @@ exports[`webside > testimonials > undecided contrast 1`] = `"desktop light 0, de
 
 exports[`webside > the menus > undecided contrast 1`] = `"desktop light 1, desktop dark 1, phone light 1, phone dark 1, phone menu light 5, phone menu dark 5"`;
 
-exports[`webside > the product page > undecided contrast 1`] = `"desktop light 6, desktop dark 5, phone light 6, phone dark 5"`;
+exports[`webside > the product page > undecided contrast 1`] = `"desktop light 5, desktop dark 5, phone light 5, phone dark 5"`;
 
-exports[`webside > the product page without reviews > undecided contrast 1`] = `"desktop light 4, desktop dark 3, phone light 4, phone dark 3"`;
+exports[`webside > the product page without reviews > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 3, phone dark 3"`;
 
-exports[`webside > the product page, sold out > undecided contrast 1`] = `"desktop light 6, desktop dark 5, phone light 6, phone dark 5"`;
+exports[`webside > the product page, sold out > undecided contrast 1`] = `"desktop light 5, desktop dark 5, phone light 5, phone dark 5"`;
 
 exports[`webside > trust_badges > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`webside > trust_badges_moving > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 2, phone dark 2"`;
 
 exports[`webside > vision_content > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
