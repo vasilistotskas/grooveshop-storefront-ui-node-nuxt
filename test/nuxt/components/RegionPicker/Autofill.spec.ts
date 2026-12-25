@@ -13,7 +13,7 @@ const Host = defineComponent(() => {
   const state = reactive({ region: '' })
   const validate = (value: typeof state) => value.region ? [] : [{ name: 'region', message: REQUIRED }]
   return () => h(UForm, { state, validate }, () => h(UFormField, { name: 'region', label: 'Region' }, () =>
-    h(RegionPicker, { 'modelValue': state.region, 'onUpdate:modelValue': (value?: string) => { state.region = value ?? '' }, 'items': ITEMS })))
+    h(RegionPicker, { 'modelValue': state.region, 'onUpdate:modelValue': (value?: string) => { state.region = value ?? '' }, 'label': 'Region', 'items': ITEMS })))
 })
 
 describe('RegionPicker autofill', () => {

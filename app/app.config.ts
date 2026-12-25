@@ -91,6 +91,11 @@ export default defineAppConfig({
         placeholder: 'text-muted',
       },
     },
+    select: {
+      slots: {
+        placeholder: 'text-muted',
+      },
+    },
     textarea: {
       slots: {
         root: 'w-full',

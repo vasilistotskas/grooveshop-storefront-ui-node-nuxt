@@ -130,6 +130,7 @@ const canOfferSave = computed(() => loggedIn.value && props.mode !== 'saved')
       >
         <RegionPicker
           v-model="formState.region"
+          :label="t('form.region')"
           :items="regionOptions"
           :retry="retryRegions"
           size="lg"

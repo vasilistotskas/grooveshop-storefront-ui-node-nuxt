@@ -20,6 +20,10 @@ const { signOut } = useSignOut()
     :size="size"
     :title="t('logout')"
     :variant="'subtle'"
+    class="
+      text-error-700
+      dark:text-error-400
+    "
     @click="signOut"
   />
 </template>

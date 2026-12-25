@@ -54,7 +54,8 @@ const hiddenEligibleCount = computed(
       <span
         v-if="expiry(offer.endsAt)"
         class="
-          flex shrink-0 items-center gap-1 text-xs font-medium text-warning
+          flex shrink-0 items-center gap-1 text-xs font-medium text-warning-700
+          dark:text-warning-300
         "
       >
         <UIcon name="i-heroicons-clock" class="size-3.5" />
@@ -196,7 +197,10 @@ const hiddenEligibleCount = computed(
       </div>
       <p
         v-else
-        class="flex items-center gap-1.5 text-xs text-success"
+        class="
+          flex items-center gap-1.5 text-xs text-success-700
+          dark:text-success-400
+        "
       >
         <UIcon name="i-heroicons-sparkles" class="size-3.5 shrink-0" />
         {{ t('promotion.automatic') }}

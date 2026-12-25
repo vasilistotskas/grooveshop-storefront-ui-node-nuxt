@@ -95,6 +95,15 @@ const notes = computed(() => picked.value.flatMap((key) => {
   }))
 }))
 
+/** The name of a "Show" button: a screen reader lists them together, so each says what it shows. */
+const showWhat = (what: string) => `${t('show')}: ${what}`
+
+function problemLine(problem: PublishProblem): string {
+  return problem.document ? `${documentLabel(problem.document)}: ${problemText(problem)}` : problemText(problem)
+}
+
+const noteLine = (note: (typeof notes.value)[number]) => note.language ? `${nodeLabel(note.node)} (${note.language})` : nodeLabel(note.node)
+
 const items = computed(() => keys.value.map(key => ({
   value: key,
   label: documentLabel(key),
@@ -414,6 +423,7 @@ async function show(problem: Pick<PublishProblem, 'document' | 'path' | 'params'
                     size="xs"
                     class="shrink-0"
                     :label="t('show')"
+                    :aria-label="showWhat(problemLine(problem))"
                     @click="() => show(problem)"
                   />
                 </li>
@@ -435,13 +445,14 @@ async function show(problem: Pick<PublishProblem, 'document' | 'path' | 'params'
                   :key="left.nodeId"
                   class="flex items-start justify-between gap-2"
                 >
-                  <span class="font-medium">{{ nodeLabel(left.node) }}{{ left.language ? ` (${left.language})` : '' }}</span>
+                  <span class="font-medium">{{ noteLine(left) }}</span>
                   <UButton
                     color="warning"
                     variant="link"
                     size="xs"
                     class="shrink-0"
                     :label="t('show')"
+                    :aria-label="showWhat(noteLine(left))"
                     @click="() => showNote(left)"
                   />
                 </li>
@@ -470,6 +481,7 @@ async function show(problem: Pick<PublishProblem, 'document' | 'path' | 'params'
                     size="xs"
                     class="shrink-0"
                     :label="t('show')"
+                    :aria-label="showWhat(contrastRuleLabel(warning.rule))"
                     @click="() => showThemeRule(warning.rule.id)"
                   />
                 </li>

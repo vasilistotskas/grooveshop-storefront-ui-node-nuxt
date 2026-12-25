@@ -152,7 +152,7 @@ const formattedTotal = computed(() => {
           </Anchor>
         </h3>
         <div
-          class="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-500"
+          class="mt-1 flex flex-wrap items-center gap-2 text-sm text-toned"
         >
           <span>{{ t('price') }}: {{ formattedPrice }}</span>
         </div>

@@ -102,6 +102,13 @@ const purchases = () => api.callsTo('/api/giftcard/purchase')
 const lastBody = () => purchases().at(-1)!.options.body as Record<string, unknown>
 
 describe('Storefront/GiftCards', () => {
+  it('calls each step by the number it shows and its title', async () => {
+    const wrapper = await mount()
+
+    expect(wrapper.findAll('[data-slot="trigger"]').map(trigger => [trigger.text(), wrapper.get(`#${trigger.attributes('aria-labelledby')}`).text()]))
+      .toEqual([['1', '1. Ποσό'], ['2', '2. Παραλήπτης'], ['3', '3. Πληρωμή']])
+  })
+
   describe('step 1: the amount', () => {
     it('offers the suggested amounts and a typed one, 50 € chosen', async () => {
       const wrapper = await mount()
