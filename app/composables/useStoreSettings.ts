@@ -31,7 +31,7 @@ export const STORE_SETTINGS_KEY = 'store-settings'
 
 // The fail-soft payload: nothing configured. A disabled funding banner is
 // how Django itself spells "none".
-const EMPTY: Omit<PublicSettings, 'settings' | 'values' | 'withdrawalPeriodDays'> = {
+const EMPTY: Omit<PublicSettings, 'settings' | 'values' | 'withdrawalPeriodDays' | 'withdrawalTakesGiftCards'> = {
   announcementBar: null,
   authPanel: null,
   fundingBanner: { enabled: false },
@@ -65,6 +65,10 @@ export function useStoreSettings() {
   // (the legal minimum, lengthened by the store's return window); `null`
   // when the lookup failed, like `values`.
   const withdrawalPeriodDays = computed(() => data.value?.withdrawalPeriodDays ?? null)
+  // Whether anyone may have a gift card purchase to withdraw from: Django
+  // says `false` only for a store that sells none and never sold one; `null`
+  // when the lookup failed, like `values`.
+  const withdrawalTakesGiftCards = computed(() => data.value?.withdrawalTakesGiftCards ?? null)
   const announcementBar = computed(() => data.value?.announcementBar ?? EMPTY.announcementBar)
   const authPanel = computed(() => data.value?.authPanel ?? EMPTY.authPanel)
   const fundingBanner = computed(() => data.value?.fundingBanner ?? EMPTY.fundingBanner)
@@ -82,6 +86,7 @@ export function useStoreSettings() {
   return {
     values,
     withdrawalPeriodDays,
+    withdrawalTakesGiftCards,
     announcementBar,
     authPanel,
     fundingBanner,

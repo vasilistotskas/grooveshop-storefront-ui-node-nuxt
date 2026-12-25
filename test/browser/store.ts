@@ -201,6 +201,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
     contactAttachmentsTypes: [],
     values: makePublicValues({ returnWindowDays: 30, storeGeoLat: 40.52, storeGeoLng: 22.2, contactEmail: 'store@example.com' }),
     withdrawalPeriodDays: 14,
+    withdrawalTakesGiftCards: false,
   }),
   '/shipping/free-shipping-info': () => ({ providers: [], minThreshold: 50, maxThreshold: 50, currency: 'EUR', countryCode: 'GR' }),
   '/shipping/policy': () => [makeShippingPolicyRow({ freeShippingThreshold: 50, deliveryDaysMin: 1, deliveryDaysMax: 3 })],

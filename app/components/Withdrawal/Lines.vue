@@ -3,11 +3,12 @@ import * as z from 'zod'
 import type { FormSubmitEvent } from '#ui/types'
 
 /**
- * Step one of the statement: what is withdrawn, by whom, and, if the
- * shopper wants to say, why. A reason is never required.
+ * Step one of the statement: what is withdrawn (an order's lines; a gift card
+ * is withdrawn from whole), by whom, and, if the shopper wants to say, why. A
+ * reason is never required.
  */
 const props = defineProps<{
-  eligibility: OrderWithdrawalEligibility
+  offer: WithdrawalOffer
   /** What was written before going back, or before the lines were read again. */
   initial: WithdrawalDetails | null
 }>()
@@ -17,9 +18,13 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useStoreI18n('components/Withdrawal/Lines')
+const { $i18n } = useNuxtApp()
+
+const openLines = 'lines' in props.offer ? props.offer.lines : []
+const refund = computed(() => 'refundAmount' in props.offer ? props.offer.refundAmount : null)
 
 const state = reactive({
-  lines: props.eligibility.lines.map((line) => {
+  lines: openLines.map((line) => {
     const written = props.initial?.lines.find(chosen => chosen.item === line.item)
     return {
       item: line.item,
@@ -41,7 +46,7 @@ const schema = z.object({
     selected: z.boolean(),
     quantity: z.number().optional(),
   })).superRefine((lines, context) => {
-    if (!lines.some(line => line.selected)) {
+    if (lines.length && !lines.some(line => line.selected)) {
       context.addIssue({ code: 'custom', message: t('choose_item') })
     }
     lines.forEach((line, index) => {
@@ -85,14 +90,14 @@ function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
     >
       <template #description>
         <i18n-t
-          v-if="eligibility.deadline"
+          v-if="offer.deadline"
           keypath="deadline"
           tag="span"
         >
           <template #date>
             <!-- A calendar date, so UTC keeps it on its day. -->
             <NuxtTime
-              :datetime="eligibility.deadline"
+              :datetime="offer.deadline"
               :locale="locale"
               time-zone="UTC"
               day="numeric"
@@ -106,11 +111,15 @@ function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
       </template>
     </UAlert>
 
+    <p v-if="refund !== null">
+      {{ t('gift_card_refund', { amount: $i18n.n(refund, 'currency') }) }}
+    </p>
+
     <!-- A fieldset names the group: a UFormField label would be a <label
          for> its own id, which every checkbox inside inherits, so they
          would share one id and take the question as their name. The
          field stays for the group's error. -->
-    <fieldset>
+    <fieldset v-if="state.lines.length">
       <legend class="mb-1 text-sm font-medium text-default">
         {{ t('items') }}
       </legend>
@@ -179,6 +188,7 @@ function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
 el:
   deadline: Μπορείς να στείλεις τη δήλωση έως και {date}.
   not_delivered: Η προθεσμία υπαναχώρησης ξεκινά με την παράδοση. Μπορείς να υπαναχωρήσεις ήδη από τώρα.
+  gift_card_refund: "Μόλις στείλεις τη δήλωση η δωροκάρτα δεσμεύεται. Θα σου επιστραφεί η αξία που δεν χρησιμοποιήθηκε: {amount}."
   items: Από ποια προϊόντα υπαναχωρείς;
   quantity_of: "Ποσότητα: {name}"
   quantity_range: Διάλεξε από 1 έως {max}.
@@ -190,6 +200,7 @@ el:
 en:
   deadline: You can send your statement up to and including {date}.
   not_delivered: The withdrawal period starts on delivery. You can already withdraw now.
+  gift_card_refund: "The gift card is blocked as soon as you send the statement. The value not used will be refunded to you: {amount}."
   items: Which items are you withdrawing from?
   quantity_of: "Quantity: {name}"
   quantity_range: Choose between 1 and {max}.
