@@ -15,6 +15,8 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
 /** The post drawn (`useBlogPostPage`'s `postId`). */
 const props = defineProps<{ postId: number }>()
 
+provideRecordHeading()
+
 const { t, locale } = useStoreI18n('components/variants/ekfyseosfyteias/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()

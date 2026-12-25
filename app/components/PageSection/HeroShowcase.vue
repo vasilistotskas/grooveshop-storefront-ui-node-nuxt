@@ -53,6 +53,7 @@ const props = withDefaults(defineProps<{
 })
 
 const leadsPage = useLeadsPage()
+const headingTag = useHeroHeading()
 
 const { picture, shown, alt, linkName, pictureLink, spotlight, search, buttons, hasHeading, hasCopy, twoColumns, hasContent }
   = useHeroShowcase(props)
@@ -117,7 +118,8 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
           {{ eyebrow }}
         </p>
 
-        <h1
+        <component
+          :is="headingTag"
           v-if="hasHeading"
           class="
             max-w-3xl font-display text-4xl font-semibold tracking-tight
@@ -131,7 +133,7 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
             v-if="headingAccent"
             class="block text-accent"
           >{{ headingAccent }}</span>
-        </h1>
+        </component>
 
         <p
           v-if="subheading"
