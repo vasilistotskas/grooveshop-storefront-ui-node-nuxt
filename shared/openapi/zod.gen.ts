@@ -4051,6 +4051,19 @@ export const zQuoteBlockingCoupon = z.object({
 })
 
 /**
+ * The product the checkout offers to add (``CheckoutOffer``). It is
+ * not in the cart: a client shows it and adds one unit only when the
+ * shopper asks for it.
+ */
+export const zQuoteCheckoutOffer = z.object({
+  promotionId: z.int(),
+  name: z.string().readonly(),
+  product: zPromotionProductRef,
+  price: z.number().gt(-1000000000).lt(1000000000),
+  offerPrice: z.number().gt(-1000000000).lt(1000000000),
+})
+
+/**
  * One cart line as the quote priced it (``QuoteLine``).
  */
 export const zQuoteLine = z.object({
@@ -8007,7 +8020,8 @@ export const zQuoteShippingOption = z.object({
 
 /**
  * The body of ``POST /cart/quote``: the quote, and what each
- * delivery and pay way on offer would cost this cart.
+ * delivery and pay way on offer would cost this cart, and the product
+ * the checkout offers to add.
  */
 export const zCartQuote = z.object({
   lines: z.array(zQuoteLine).readonly(),
@@ -8044,6 +8058,7 @@ export const zCartQuote = z.object({
   cartDigest: z.string().nullable(),
   shippingOptions: z.array(zQuoteShippingOption).readonly().nullable(),
   payWays: z.array(zQuotePayWayOption).readonly(),
+  checkoutOffer: zQuoteCheckoutOffer.nullable(),
 })
 
 export const zWebSocketTicketResponse = z.object({
@@ -9822,7 +9837,8 @@ export const zQuoteAppliedPromotionWritable = z.object({
 
 /**
  * The body of ``POST /cart/quote``: the quote, and what each
- * delivery and pay way on offer would cost this cart.
+ * delivery and pay way on offer would cost this cart, and the product
+ * the checkout offers to add.
  */
 export const zCartQuoteWritable = z.object({
   itemsSubtotal: z.number().gt(-1000000000).lt(1000000000),
@@ -9902,6 +9918,17 @@ export const zOrderCreateErrorWritable = z.object({
   error: zOrderCreateErrorDetailWritable.optional(),
   cart: z.array(z.string()).optional(),
   fieldErrors: z.record(z.string(), z.array(z.string())).optional(),
+})
+
+/**
+ * The product the checkout offers to add (``CheckoutOffer``). It is
+ * not in the cart: a client shows it and adds one unit only when the
+ * shopper asks for it.
+ */
+export const zQuoteCheckoutOfferWritable = z.object({
+  promotionId: z.int(),
+  price: z.number().gt(-1000000000).lt(1000000000),
+  offerPrice: z.number().gt(-1000000000).lt(1000000000),
 })
 
 /**

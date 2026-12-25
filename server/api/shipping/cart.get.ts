@@ -24,6 +24,7 @@ export default defineEventHandler(async (event) => {
         ...createHeaders(event),
         ...await getCartIdentityHeaders(event),
       },
+      timeout: COURIER_READ_LIMIT_MS,
     })
     return await parseDataAs(response, zGetCartShippingResponse)
   }

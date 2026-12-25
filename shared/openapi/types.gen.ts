@@ -3258,7 +3258,8 @@ export type CartItemUpdateRequest = {
 
 /**
  * The body of ``POST /cart/quote``: the quote, and what each
- * delivery and pay way on offer would cost this cart.
+ * delivery and pay way on offer would cost this cart, and the product
+ * the checkout offers to add.
  */
 export type CartQuote = {
   /**
@@ -3345,6 +3346,10 @@ export type CartQuote = {
      * Κάθε μέθοδος πληρωμής που προσφέρεται για την επιλεγμένη παράδοση (όλες, όσο δεν έχει επιλεγεί καμία), με την επιβάρυνση που θα χρεωνόταν μια παραγγελία.
      */
   readonly payWays: Array<QuotePayWayOption>
+  /**
+     * Ένα προϊόν που ο αγοραστής μπορεί να προσθέσει σε καλύτερη τιμή, χάρη σε όσα έχει το καλάθι. Null όταν το κατάστημα δεν δείχνει κανένα στο ταμείο του ή δεν ισχύει κανένα.
+     */
+  checkoutOffer: QuoteCheckoutOffer | null
 }
 
 /**
@@ -10274,6 +10279,28 @@ export type QuoteBlockingCoupon = {
 }
 
 /**
+ * The product the checkout offers to add (``CheckoutOffer``). It is
+ * not in the cart: a client shows it and adds one unit only when the
+ * shopper asks for it.
+ */
+export type QuoteCheckoutOffer = {
+  promotionId: number
+  /**
+     * Το όνομα της προσφοράς στη γλώσσα του αιτήματος.
+     */
+  readonly name: string
+  product: PromotionProductRef
+  /**
+     * Τι θα πλήρωνε σήμερα αυτός ο αγοραστής για μία μονάδα μόνη της στο καλάθι, αφού αφαιρεθούν οι αυτόματες προσφορές, με ΦΠΑ.
+     */
+  price: number
+  /**
+     * Πόσο περισσότερο κοστίζουν τα προϊόντα αυτού του καλαθιού μόλις προστεθεί μία μονάδα, με ΦΠΑ: το itemsSubtotal μείον το discountTotal του επόμενου υπολογισμού αυξάνεται ακριβώς τόσο. Τα μεταφορικά και η χρέωση του τρόπου πληρωμής δεν περιλαμβάνονται.
+     */
+  offerPrice: number
+}
+
+/**
  * One cart line as the quote priced it (``QuoteLine``).
  */
 export type QuoteLine = {
@@ -13476,7 +13503,8 @@ export type CartItemMutationResponseWritable = {
 
 /**
  * The body of ``POST /cart/quote``: the quote, and what each
- * delivery and pay way on offer would cost this cart.
+ * delivery and pay way on offer would cost this cart, and the product
+ * the checkout offers to add.
  */
 export type CartQuoteWritable = {
   /**
@@ -15624,6 +15652,23 @@ export type QuoteAppliedPromotionWritable = {
      */
   code: string | null
   amount: number
+}
+
+/**
+ * The product the checkout offers to add (``CheckoutOffer``). It is
+ * not in the cart: a client shows it and adds one unit only when the
+ * shopper asks for it.
+ */
+export type QuoteCheckoutOfferWritable = {
+  promotionId: number
+  /**
+     * Τι θα πλήρωνε σήμερα αυτός ο αγοραστής για μία μονάδα μόνη της στο καλάθι, αφού αφαιρεθούν οι αυτόματες προσφορές, με ΦΠΑ.
+     */
+  price: number
+  /**
+     * Πόσο περισσότερο κοστίζουν τα προϊόντα αυτού του καλαθιού μόλις προστεθεί μία μονάδα, με ΦΠΑ: το itemsSubtotal μείον το discountTotal του επόμενου υπολογισμού αυξάνεται ακριβώς τόσο. Τα μεταφορικά και η χρέωση του τρόπου πληρωμής δεν περιλαμβάνονται.
+     */
+  offerPrice: number
 }
 
 /**

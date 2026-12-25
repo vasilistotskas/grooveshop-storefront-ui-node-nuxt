@@ -17,6 +17,7 @@ import { failWith } from '~~/test/helpers/api'
 import { inlineCopy } from '~~/test/helpers/inlineCopy'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import payNowSource from '~/components/Order/PayNow.vue?raw'
+import stillCheckingSource from '~/components/Checkout/StillChecking.vue?raw'
 import orderDetailSource from '~/components/Storefront/Account/OrderDetail.vue?raw'
 import websideOrderDetailSource from '~/components/variants/webside/Storefront/Account/OrderDetail.vue?raw'
 import { trees } from '~~/test/helpers/trees'
@@ -145,6 +146,23 @@ describe.each(trees(OrderDetailPage, WebsideOrderDetailPage))('$tree Storefront/
     const wrapper = await mountPage(C)
 
     expect(button(wrapper, reorderLabel()) !== undefined).toBe(offered)
+  })
+
+  it('says the order is still being checked when its read got no answer, and nothing of the kind when there is none', async () => {
+    const stillChecking = componentTexts(stillCheckingSource, 'StillChecking.vue')
+    registerEndpoint('/api/orders/3', () => {
+      throw createError({ statusCode: 504 })
+    })
+    const wrapper = await mountPage(C)
+
+    expect(wrapper.get('h1').text()).toBe(stillChecking.t('title'))
+    expect(wrapper.get('a[href="/account/orders/3"]').text()).toBe(stillChecking.t('again'))
+
+    clearNuxtData('order3')
+    registerEndpoint('/api/orders/3', () => {
+      throw createError({ statusCode: 404 })
+    })
+    expect((await mountPage(C)).text()).not.toContain(stillChecking.t('title'))
   })
 
   describe('an online order waiting for its payment', () => {

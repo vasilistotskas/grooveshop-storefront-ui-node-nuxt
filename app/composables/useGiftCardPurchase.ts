@@ -130,7 +130,7 @@ export function useGiftCardPurchase({ form, deliverAt, onPaid, t }: GiftCardPurc
       legalTexts.refusedAsUnavailable(refusal.documents)
       return t('errors.legal_unavailable')
     }
-    return describeApiError(error, { fallback: t('errors.purchase_failed') }).description
+    return describeApiError(error, { fallback: t('errors.purchase_failed'), opensPayment: true }).description
   }
 
   const startPurchase = async () => {

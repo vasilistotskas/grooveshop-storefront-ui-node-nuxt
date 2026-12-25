@@ -125,6 +125,17 @@ describe('useGiftCardPurchase, the legal texts', () => {
     expect(purchaseError.value).toBe('errors.legal_unread')
   })
 
+  // Opening the payment charges nothing, unlike a write left without an answer.
+  it('says to simply try again when Django does not answer the purchase', async () => {
+    routes({ [PURCHASE]: () => { throw Object.assign(new Error('Gateway Timeout'), { status: 504, request: PURCHASE, options: { method: 'POST' } }) } })
+    const { startPurchase, purchaseError, step } = await mount()
+
+    await startPurchase()
+
+    expect(purchaseError.value).toBe('Η σελίδα πληρωμής αργεί να ανοίξει. Δοκίμασε ξανά σε λίγο.')
+    expect(step.value).toBe('form')
+  })
+
   // The button named an amount; the texts are read after the press.
   it('buys what the button said when it was pressed, once, whatever changes while the texts are read', async () => {
     const read = Promise.withResolvers<unknown>()

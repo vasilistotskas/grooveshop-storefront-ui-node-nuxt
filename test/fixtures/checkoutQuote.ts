@@ -32,6 +32,7 @@ export function makeCartQuote(overrides: Partial<CartQuote> = {}): CartQuote {
     currency: 'EUR',
     expectedTotal: { amount: 6300, currency: 'EUR' },
     cartDigest: CART_DIGEST,
+    checkoutOffer: null,
     shippingOptions: [],
     payWays: [],
     ...overrides,

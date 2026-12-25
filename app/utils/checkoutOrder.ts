@@ -353,6 +353,23 @@ export function describeLegalTextUnavailable(t: Translate): { title: string, des
 }
 
 /**
+ * What to tell the shopper while the first submit with this key is still being
+ * placed (Django's 409 `idempotency_in_flight`, or an answer we stopped waiting
+ * for). Its outcome is not known yet, so nothing is wrong with the order: the
+ * key is kept (`rejectionSettlesAttempt`), and a later submit replays it.
+ */
+export function orderStillPlaced(t: Translate): OrderErrorInfo {
+  return {
+    title: t('form.submit.error.order_in_progress'),
+    description: t('form.submit.error.order_in_progress_description'),
+    shouldRetry: false,
+    stepErrors: {},
+    quoteChanged: false,
+    pickupPointRefused: false,
+  }
+}
+
+/**
  * What to tell the shopper about a rejected `POST /api/orders`, from the
  * error body Django sent (`response._data`).
  *
@@ -384,19 +401,7 @@ export function classifyOrderError(errorData: any, t: Translate, n: FormatNumber
   const pickupPointRefused = fieldErrors.some(isPickupRefusal)
   const loyaltyReason = loyaltyRefusalOf(errorData)
 
-  // The first submit with this key is still being placed. Its answer
-  // is not known yet, so nothing is wrong with the order: the key is
-  // kept (`rejectionSettlesAttempt`), and a later submit replays it.
-  if (errorData?.code === IDEMPOTENCY_IN_FLIGHT) {
-    return {
-      title: t('form.submit.error.order_in_progress'),
-      description: t('form.submit.error.order_in_progress_description'),
-      shouldRetry: false,
-      stepErrors,
-      quoteChanged: false,
-      pickupPointRefused: false,
-    }
-  }
+  if (errorData?.code === IDEMPOTENCY_IN_FLIGHT) return orderStillPlaced(t)
   // The carrier's catalogue could not be asked: the point may be right,
   // so the shopper is asked to try again, never to choose another.
   if (errorData?.code === PICKUP_POINT_CHECK_UNAVAILABLE) {

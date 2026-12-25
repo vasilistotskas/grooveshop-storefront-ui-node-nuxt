@@ -31,6 +31,7 @@ const {
   reloadOrder,
   recommendedPostsList,
   signInRequired,
+  stillChecking,
   offersAccount,
   confirmationNote,
 } = await useCheckoutSuccess({ guideCount: 8 })
@@ -161,6 +162,12 @@ const orderItemColumns: TableColumn<OrderItemDetail>[] = [
     data-clarity-mask="true"
   >
     <CheckoutSuccessSignIn />
+  </WebsidePageWrapper>
+  <WebsidePageWrapper
+    v-else-if="stillChecking"
+    data-clarity-mask="true"
+  >
+    <CheckoutStillChecking :again="localePath({ name: 'checkout-success' })" />
   </WebsidePageWrapper>
   <WebsidePageWrapper
     v-else

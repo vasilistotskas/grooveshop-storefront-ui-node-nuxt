@@ -23,13 +23,18 @@
  * redirect. All of it goes to Django only: `isInternalBackendUrl` keeps
  * the secrets off any other host.
  *
+ * Every call has a time limit, by what it is (`djangoLimits.ts`): a read a
+ * short one its retry counts against, a write a long one and no retry. A
+ * call whose time is up fails with 504, which nobody asks again for, so the
+ * page goes on with its fallback.
+ *
  * Nitro's global `$fetch` is not used on the server: Nitro v3 drops it,
  * and patching it is what made a store's identity depend on whether a
  * request context happened to be bound. Every call names its request, or
  * the store and language a cached function was keyed by.
  */
 import { $fetch } from 'ofetch'
-import type { $Fetch } from 'ofetch'
+import type { $Fetch, FetchOptions } from 'ofetch'
 import { getRequestHeader, useRuntimeConfig } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 import { clientIdentityHeaders } from './clientIdentity'
@@ -90,6 +95,51 @@ export interface BackendCall {
   headers?: Record<string, string>
 }
 
+const GATEWAY_TIMEOUT = 504
+
+/** The signals of `limitTime`: ofetch hands the first try's to its retry, which then has only the time left. */
+const timeLimits = new WeakSet<AbortSignal>()
+
+/** The signal that ends a call to Django when its time is up. */
+function limitTime(limit: number, signal: FetchOptions['signal']): AbortSignal {
+  if (signal && timeLimits.has(signal)) return signal
+  const ends = AbortSignal.timeout(limit)
+  const limited = signal ? AbortSignal.any([signal, ends]) : ends
+  timeLimits.add(limited)
+  return limited
+}
+
+/**
+ * `fetch`, answering 504 for a call to Django whose time was up, whether its
+ * headers never came or its body stopped half way (which is why the body is
+ * read here: ofetch would throw that one as it is, past every hook). The log
+ * names the call that was slow, by its path: a query can hold an order's key.
+ */
+function timedFetch(tenantHost: string): typeof fetch {
+  return async (input, init) => {
+    const signal = init?.signal
+    if (!signal || !timeLimits.has(signal)) return fetch(input, init)
+    const path = new URL(input instanceof Request ? input.url : input).pathname
+    if (isRead(init.method, path) && renderTimeIsUp()) return new Response(null, { status: GATEWAY_TIMEOUT, statusText: PAGE_OUT_OF_TIME })
+    const startedAt = Date.now()
+    try {
+      const response = await fetch(input, init)
+      return new Response(response.body && await response.arrayBuffer(), response)
+    }
+    catch (error) {
+      if (!signal.aborted || signal.reason?.name !== 'TimeoutError') throw error
+      log.warn({
+        action: 'django:timeout',
+        method: init.method ?? 'GET',
+        path,
+        waitedMs: Date.now() - startedAt,
+        store: tenantHost,
+      })
+      return new Response(null, { status: GATEWAY_TIMEOUT, statusText: 'Gateway Timeout' })
+    }
+  }
+}
+
 /**
  * A fetcher for Django calls made on behalf of `call`'s store: what a
  * cached function uses, since it has no request, only the store and
@@ -115,8 +165,16 @@ export function backendFetchFor({ tenantHost, locale, headers = {} }: BackendCal
       // Django answers none of these calls with a redirect, and one followed
       // would take the headers above to wherever it points.
       options.redirect = 'error'
+      const reads = isRead(options.method, url)
+      const limit = options.timeout ?? (reads ? READ_LIMIT_MS : WRITE_LIMIT_MS)
+      options.dispatcher = reads && limit <= READ_LIMIT_MS ? pageReadAgent : djangoAgent
+      options.signal = limitTime(limit, options.signal)
     },
-  })
+    onResponseError({ response, options }) {
+      // A retry helps after a dropped connection, not with a Django that just let the time run out.
+      if (response.status === GATEWAY_TIMEOUT) options.retry = false
+    },
+  }, { fetch: timedFetch(tenantHost) })
 }
 
 /**

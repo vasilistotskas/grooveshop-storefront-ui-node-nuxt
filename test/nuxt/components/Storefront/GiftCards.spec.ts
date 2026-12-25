@@ -462,6 +462,18 @@ describe('Storefront/GiftCards', () => {
       expect(text(wrapper)).toContain('Το ποσό δεν είναι έγκυρο')
     })
 
+    it('tells the buyer that the payment page is slow when the answer did not come in time', async () => {
+      routes({ '/api/giftcard/purchase': () => {
+        throw Object.assign(new Error('Gateway Timeout'), { status: 504, options: { method: 'POST' } })
+      } })
+      const wrapper = await mount()
+      await toPayment(wrapper)
+
+      await press(wrapper, 'Πληρωμή 50,00 €')
+
+      expect(text(wrapper)).toContain('Η σελίδα πληρωμής αργεί να ανοίξει.')
+    })
+
     it('asks for the card in place when the provider answers with a client secret', async () => {
       const wrapper = await mount()
       await toPayment(wrapper)

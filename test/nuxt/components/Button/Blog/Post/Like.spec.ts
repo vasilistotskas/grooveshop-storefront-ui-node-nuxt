@@ -287,13 +287,12 @@ describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Butto
     expect(api.callsTo(LIKES)).toHaveLength(0)
   })
 
-  it.each([false, true])('names the like button with only a visible count (liked = %s)', async (liked) => {
+  it.each([false, true])('names the like button with only a visible count without parentheses (liked = %s)', async (liked) => {
     useUserStore().blogLikedPosts = liked ? [3] : []
     const texts = tree === 'default' ? componentTexts(likeSource, 'Like.vue') : componentTexts(websideLikeSource, 'Like.vue')
     const text = texts.t(liked ? 'liked' : 'like')
-    const withCount = (count: number) => texts.t('with_count', { text, count })
     const wrapper = await mount()
-    for (const [likesCount, label, name] of [[4, '4', withCount(4)], [1, '1', withCount(1)], [0, '', text]] as const) {
+    for (const [likesCount, label, name] of [[4, '4', `${text}: 4`], [1, '1', `${text}: 1`], [0, '', text]] as const) {
       await wrapper.setProps({ likesCount })
       const button = wrapper.get('button')
       expect(button.text()).toBe(label)

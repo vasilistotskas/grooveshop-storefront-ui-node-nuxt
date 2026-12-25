@@ -7,7 +7,7 @@ const productReviewsEnabled = useStoreFeature('productReviews')
 // The one account route with no `title` string of its own: the order
 // number IS the title here, and without this the tab read the store
 // name twice like every other account page.
-const { orderId, order, refresh: refreshOrder, stale } = await useOrderDetail()
+const { orderId, order, refresh: refreshOrder, stale, stillChecking } = await useOrderDetail()
 useHead({ title: () => `${t('order')} #${orderId}` })
 
 const { cancelOrder } = useOrder()
@@ -1223,6 +1223,10 @@ async function handleReorder() {
       </template>
     </UCard>
   </WebsideAccountAreaPageWrapper>
+  <CheckoutStillChecking
+    v-else-if="stillChecking"
+    :again="localePath({ name: 'account-orders-id', params: { id: String(orderId) } })"
+  />
 </template>
 
 <i18n lang="yaml">

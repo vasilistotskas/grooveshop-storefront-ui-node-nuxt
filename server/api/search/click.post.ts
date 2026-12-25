@@ -11,6 +11,7 @@ export default defineEventHandler(async (event) => {
       method: 'POST',
       body,
       headers: createHeaders(event, null, null),
+      timeout: COUNT_LIMIT_MS,
     })
     setResponseStatus(event, 202)
     return null

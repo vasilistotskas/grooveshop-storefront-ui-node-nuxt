@@ -71535,7 +71535,7 @@
             },
             "CartQuote": {
                 "type": "object",
-                "description": "The body of ``POST /cart/quote``: the quote, and what each\ndelivery and pay way on offer would cost this cart.",
+                "description": "The body of ``POST /cart/quote``: the quote, and what each\ndelivery and pay way on offer would cost this cart, and the product\nthe checkout offers to add.",
                 "properties": {
                     "lines": {
                         "type": "array",
@@ -71726,6 +71726,16 @@
                         },
                         "readOnly": true,
                         "description": "Κάθε μέθοδος πληρωμής που προσφέρεται για την επιλεγμένη παράδοση (όλες, όσο δεν έχει επιλεγεί καμία), με την επιβάρυνση που θα χρεωνόταν μια παραγγελία."
+                    },
+                    "checkoutOffer": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/QuoteCheckoutOffer"
+                            }
+                        ],
+                        "nullable": true,
+                        "readOnly": true,
+                        "description": "Ένα προϊόν που ο αγοραστής μπορεί να προσθέσει σε καλύτερη τιμή, χάρη σε όσα έχει το καλάθι. Null όταν το κατάστημα δεν δείχνει κανένα στο ταμείο του ή δεν ισχύει κανένα."
                     }
                 },
                 "required": [
@@ -71734,6 +71744,7 @@
                     "appliedPromotions",
                     "blockingCoupon",
                     "cartDigest",
+                    "checkoutOffer",
                     "currency",
                     "discountTotal",
                     "expectedTotal",
@@ -87370,6 +87381,48 @@
                 "required": [
                     "code",
                     "reason"
+                ]
+            },
+            "QuoteCheckoutOffer": {
+                "type": "object",
+                "description": "The product the checkout offers to add (``CheckoutOffer``). It is\nnot in the cart: a client shows it and adds one unit only when the\nshopper asks for it.",
+                "properties": {
+                    "promotionId": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "Το όνομα της προσφοράς στη γλώσσα του αιτήματος."
+                    },
+                    "product": {
+                        "$ref": "#/components/schemas/PromotionProductRef"
+                    },
+                    "price": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000000,
+                        "minimum": -1000000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true,
+                        "description": "Τι θα πλήρωνε σήμερα αυτός ο αγοραστής για μία μονάδα μόνη της στο καλάθι, αφού αφαιρεθούν οι αυτόματες προσφορές, με ΦΠΑ."
+                    },
+                    "offerPrice": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000000,
+                        "minimum": -1000000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true,
+                        "description": "Πόσο περισσότερο κοστίζουν τα προϊόντα αυτού του καλαθιού μόλις προστεθεί μία μονάδα, με ΦΠΑ: το itemsSubtotal μείον το discountTotal του επόμενου υπολογισμού αυξάνεται ακριβώς τόσο. Τα μεταφορικά και η χρέωση του τρόπου πληρωμής δεν περιλαμβάνονται."
+                    }
+                },
+                "required": [
+                    "name",
+                    "offerPrice",
+                    "price",
+                    "product",
+                    "promotionId"
                 ]
             },
             "QuoteLine": {

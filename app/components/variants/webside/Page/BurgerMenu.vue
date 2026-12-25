@@ -12,6 +12,7 @@ import type { NavigationMenuItem } from '@nuxt/ui'
  * Its content is mounted, hidden, once the page is idle, so a tap only
  * shows it; any navigation closes it.
  */
+const config = useRuntimeConfig()
 const { t } = useStoreI18n('components/variants/webside/Page/BurgerMenu')
 const localePath = useLocalePath()
 const route = useRoute()
@@ -22,6 +23,7 @@ const { menus: accountMenus } = useAccountMenus()
 const { signOut } = useSignOut()
 const { isModalActive: isCookieModalActive } = useCookieControl()
 const tenantStore = useTenantStore()
+const appTitle = computed(() => tenantStore.storeName || (config.public.appTitle as string))
 
 // Gift-card purchase page discoverability, matching the desktop navbar.
 const giftCardsServing = useGatedRoute('/gift-cards')
@@ -155,14 +157,14 @@ const onClickCookieSettings = () => {
     <template #title>
       <NuxtLink
         :to="localePath('index')"
-        :aria-label="t('menu')"
+        :aria-label="appTitle"
         class="flex min-h-11 items-center"
       >
         <TenantLogo
           :width="125"
           :height="36"
         />
-        <span class="sr-only">{{ t('menu') }}</span>
+        <span class="sr-only">{{ appTitle }}</span>
       </NuxtLink>
     </template>
     <UButton
