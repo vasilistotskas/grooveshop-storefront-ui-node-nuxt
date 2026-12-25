@@ -32,7 +32,6 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 204)
     return null
   }
-  if (seenKey) void useStorage('cache').setItem(seenKey, true, { ttl: SEEN_FOR_S }).catch(() => {})
 
   try {
     // useBackendFetch relays the visitor's identity: Django throttles
@@ -45,6 +44,8 @@ export default defineEventHandler(async (event) => {
         timeout: COUNT_LIMIT_MS,
       },
     )
+    // Only a view Django counted: one it refused may be tried again.
+    if (seenKey) await useStorage('cache').setItem(seenKey, true, { ttl: SEEN_FOR_S }).catch(() => {})
     setResponseStatus(event, 204)
     return null
   }

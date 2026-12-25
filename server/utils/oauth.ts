@@ -51,7 +51,7 @@ export async function storeOAuthTokensAndRedirect(
 ) {
   // Beside whatever the session holds: an already signed-in shopper running
   // ``process=connect`` to add a social provider keeps their tokens.
-  await writeUserSession(event, session => ({
+  const stored = await writeUserSession(event, session => ({
     ...session,
     secure: {
       ...session.secure,
@@ -63,7 +63,9 @@ export async function storeOAuthTokensAndRedirect(
         process: oauthProcess,
       },
     },
-  }))
+  }), { starts: true })
+  // The shopper has signed in or out elsewhere since: this sign-in is off.
+  if (!stored) return redirectOAuthError(event, provider)
 
   const redirectUrl = withQuery('/account/provider/callback', {
     provider,

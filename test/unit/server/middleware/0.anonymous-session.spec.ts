@@ -4,7 +4,7 @@
  * session is created for them. A visitor with one goes on to the module. The
  * app's `clear()` ends the session here, as every sign-out does.
  */
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import middleware from '~~/server/middleware/0.anonymous-session'
 import { writeUserSession } from '~~/server/utils/userSession'
 import { callHandler, createRequestEvent, createTestEvent, testSession } from '~~/test/helpers/nitro'
@@ -12,6 +12,10 @@ import { callHandler, createRequestEvent, createTestEvent, testSession } from '~
 const run = (url: string, method = 'GET') => callHandler(middleware, createTestEvent({ url, method }))
 
 describe('server/middleware/0.anonymous-session', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('answers a visitor without a session with the empty session, creating none', async () => {
     expect(await run('/api/_auth/session')).toEqual({})
     expect(testSession.minted).toBe(0)
@@ -40,10 +44,11 @@ describe('server/middleware/0.anonymous-session', () => {
   })
 
   it('notes when the request began', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-25T10:00:00Z') })
     const event = createTestEvent({ url: '/api/cart' })
     await callHandler(middleware, event)
 
-    expect(event.context.beganAt).toBeTypeOf('number')
+    expect(event.context.beganAt).toBe(Date.parse('2026-12-25T10:00:00Z'))
   })
 
   it.each([

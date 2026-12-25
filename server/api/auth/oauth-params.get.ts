@@ -8,11 +8,12 @@ export default defineEventHandler(async (event) => {
     throw createError({ status: 404, statusText: 'No OAuth params found' })
   }
 
-  // Read once: they go with this answer.
-  await writeUserSession(event, ({ secure, ...rest }) => {
+  // Read once: they go with this answer, or not at all.
+  const taken = await writeUserSession(event, ({ secure, ...rest }) => {
     const { oauthParams: _read, ...kept } = secure ?? {}
     return { ...rest, secure: kept }
-  })
+  }, { starts: true })
+  if (!taken) throw createError({ status: 404, statusText: 'No OAuth params found' })
 
   return oauthParams
 })

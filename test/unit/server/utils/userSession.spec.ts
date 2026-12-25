@@ -2,6 +2,7 @@ import type { RequestEvent } from 'nuxt/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { processAllAuthSession } from '~~/server/utils/auth'
 import { endUserSession, requestBeganAt, writeUserSession } from '~~/server/utils/userSession'
+import { makeSessionResponse } from '~~/test/fixtures/allauth'
 import { makeUserDetails } from '~~/test/fixtures/user'
 import { backend, createRequestEvent, testSession, useStorage } from '~~/test/helpers/nitro'
 
@@ -34,11 +35,13 @@ async function lateAnswer<T>({ event, bringing }: ReturnType<typeof sent>, answe
   return result
 }
 
+const signedInAs = (id: number, tokens: { session_token: string, access_token?: string }) => {
+  const answer = makeSessionResponse({ user: { id } })
+  return { ...answer, meta: { ...answer.meta, ...tokens } }
+}
 const signIn = async (token = 'fresh') => {
   backend.reply(makeUserDetails({ id: 8 }))
-  await processAllAuthSession(sent('POST').event, {
-    status: 200, data: { user: { id: 8 }, methods: [] }, meta: { is_authenticated: true, session_token: token, access_token: `knox-${token}` },
-  } as unknown as AllAuthResponse)
+  await processAllAuthSession(sent('POST').event, signedInAs(8, { session_token: token, access_token: `knox-${token}` }))
 }
 const signOut = () => endUserSession(sent('DELETE').event, 'moved')
 const keepUser = (event: RequestEvent) => writeUserSession(event, session => ({ ...session, user: { ...session.user!, username: 'late' } }))
@@ -129,13 +132,24 @@ describe('new tokens', () => {
     })
     backend.reply(signedOut)
 
-    await processAllAuthSession(late.event, {
-      status: 200, data: { user: { id: 7 }, methods: [] }, meta: { is_authenticated: true, session_token: 'rotated' },
-    } as unknown as AllAuthResponse)
+    await processAllAuthSession(late.event, signedInAs(7, { session_token: 'rotated' }))
 
     expect(signedOut).toHaveBeenCalledOnce()
     expect(sessionCookies(late.event)).toEqual([])
   })
+})
+
+it('a write is taken back when the session ends while its cookie is being sealed', async () => {
+  testSession.set(ANNA)
+  const { event } = sent()
+
+  const written = writeUserSession(event, (session) => {
+    void useStorage('cache').setItem('session-ending:g-anna', { at: Date.now(), by: 'moved' })
+    return session
+  })
+
+  expect(await written).toBe(false)
+  expect(sessionCookies(event)).toEqual([])
 })
 
 describe('a session that expired', () => {
@@ -154,12 +168,24 @@ describe('a session that expired', () => {
     expect(testSession.data).toEqual({})
   })
 
-  it('is cleared at once by the page\'s own clear()', async () => {
+  it('is cleared at once when the shopper leaves with it', async () => {
     await expire(sent().event)
     testSession.set(ANNA)
 
-    expect(await endUserSession(sent('DELETE').event, 'moved', { atOnce: true })).toBe(true)
+    expect(await signOut()).toBe(true)
     expect(testSession.data).toEqual({})
+  })
+
+  it('is not cleared by a sign-out from before: the browser may hold a sign-in made without it', async () => {
+    const late = sent('DELETE')
+    pass(50)
+    await expire(sent().event)
+    testSession.set({})
+    await signIn()
+    const now = structuredClone(testSession.data)
+
+    expect(await lateAnswer(late, event => endUserSession(event, 'moved'))).toBe(false)
+    expect(testSession.data).toEqual(now)
   })
 
   it('does not stand in the way of a sign-in that still brings it', async () => {
@@ -207,7 +233,9 @@ describe('when the storage is down', () => {
   })
 
   it('an answer that starts nothing leaves the session as it is: it may be a late one', async () => {
-    expect(await keepUser(sent().event)).toBe(false)
-    expect(testSession.data).toEqual(ANNA)
+    const { event } = sent()
+
+    expect(await keepUser(event)).toBe(false)
+    expect(sessionCookies(event)).toEqual([])
   })
 })

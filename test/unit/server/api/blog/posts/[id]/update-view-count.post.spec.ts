@@ -97,6 +97,16 @@ describe('POST /api/blog/posts/[id]/update-view-count', () => {
     expect(await useStorage('cache').getKeys('rate')).toEqual([])
   })
 
+  it('counts a view Django refused the next time', async () => {
+    const cart = 'cart-id=11111111-1111-4111-8111-111111111111'
+    backend.replyOnce(jsonResponse({ detail: 'Request was throttled.' }, 429))
+    backend.reply(counted())
+
+    expect((await view('3', undefined, cart)).status).toBe(429)
+    expect((await view('3', undefined, cart)).status).toBe(204)
+    expect(backend.requests).toHaveLength(2)
+  })
+
   it('rejects a non-numeric post id', async () => {
     const response = await view('abc')
 

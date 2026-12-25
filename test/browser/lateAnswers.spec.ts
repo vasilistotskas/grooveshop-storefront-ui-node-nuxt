@@ -159,7 +159,7 @@ describe.each(DESIGNS)('%s', (design: Design) => {
       const page = await visitor.newPage()
       await page.goto(storefront.url(design, '/contact', under))
       await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
-      await page.waitForTimeout(300)
+      await page.waitForLoadState('networkidle')
       await before(page)
 
       let release = () => {}

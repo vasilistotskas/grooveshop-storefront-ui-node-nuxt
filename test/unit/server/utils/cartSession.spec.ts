@@ -1,5 +1,5 @@
 import type { RequestEvent } from 'nuxt/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   clearCartSession,
   getCartHeaders,
@@ -38,6 +38,10 @@ async function visitorWithCart(cartId: string, req: TestRequest = {}): Promise<R
 }
 
 describe('cart session', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('has no cart for a new visitor', async () => {
     await expect(getCartSession(createRequestEvent())).resolves.not.toHaveProperty('cartId')
   })
@@ -76,10 +80,11 @@ describe('cart session', () => {
   })
 
   it('leaves the cart of now alone when the shopper it was asked for has left', async () => {
+    // In the very same millisecond, even.
+    vi.useFakeTimers({ toFake: ['Date'] })
     testSession.set({ user: { id: 7 }, secure: { sessionToken: 'st' } })
     const late = await visitorWithCart(CART_A)
     requestBeganAt(late)
-    await new Promise(resolve => setTimeout(resolve, 5))
     await endUserSession(createRequestEvent(), 'moved')
     testSession.set({ user: { id: 7 }, secure: { sessionToken: 'st' } })
 
