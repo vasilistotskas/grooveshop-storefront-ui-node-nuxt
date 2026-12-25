@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 /**
  * One review on the product page: its stars, who wrote it and when,
- * and what they said.
+ * what they said, and the store's answer when it gave one.
  *
  * The reviewer is named by first name and initial, never in full: a
  * product page is public and the shopper wrote for the store, not for a
@@ -15,16 +15,10 @@ const props = defineProps<{
 const { t, locale } = useStoreI18n('components/Product/Reviews/Item')
 const tenantStore = useTenantStore()
 
-/** A longer comment is cut to a few lines with a "Read more". */
-const PREVIEW_CHARS = 280
-
 const author = computed(() => reviewerName(props.review.user) ?? t('anonymous'))
 const comment = computed(() =>
   resolveTranslated(props.review, 'comment', locale.value, [tenantStore.defaultLocale]),
 )
-const expanded = ref(false)
-const collapsible = computed(() => (comment.value?.value.length ?? 0) > PREVIEW_CHARS)
-const commentId = useId()
 </script>
 
 <template>
@@ -51,29 +45,15 @@ const commentId = useId()
         class="text-[0.8125rem] text-toned"
       />
     </div>
-    <template v-if="comment">
-      <!-- `wrap-anywhere` breaks only a token wider than the card (a
-           URL); `break-all` split every Greek word at the edge. -->
-      <p
-        :id="commentId"
-        class="wrap-anywhere text-toned"
-        :class="collapsible && !expanded ? 'line-clamp-4' : undefined"
-        :lang="comment.locale === locale ? undefined : comment.locale"
-      >
-        {{ comment.value }}
-      </p>
-      <UButton
-        v-if="collapsible"
-        :label="expanded ? t('less') : t('more')"
-        :aria-expanded="expanded"
-        :aria-controls="commentId"
-        color="neutral"
-        variant="link"
-        size="sm"
-        class="min-h-11 self-start px-0"
-        @click="() => { expanded = !expanded }"
-      />
-    </template>
+    <ProductReviewsText
+      v-if="comment"
+      :text="comment.value"
+      :language="comment.locale"
+    />
+    <ProductReviewsAnswer
+      v-if="review.answer"
+      :answer="review.answer"
+    />
   </article>
 </template>
 
@@ -81,11 +61,7 @@ const commentId = useId()
 el:
   anonymous: Ανώνυμος πελάτης
   verified: Επαληθευμένη αγορά
-  more: Διάβασε περισσότερα
-  less: Διάβασε λιγότερα
 en:
   anonymous: Anonymous shopper
   verified: Verified purchase
-  more: Read more
-  less: Read less
 </i18n>

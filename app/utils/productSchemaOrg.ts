@@ -79,6 +79,18 @@ function productGroup(group: ProductGroupSchema, brand: string) {
   }
 }
 
+/** The store's answer to a review, as schema.org has a comment on any creative work. */
+function storeAnswer(answer: ReviewAnswer) {
+  return {
+    '@type': 'Comment' as const,
+    'text': answer.text,
+    'author': { '@type': 'Organization' as const, 'name': answer.storeName },
+    'datePublished': answer.createdAt,
+    'dateModified': answer.editedAt ?? undefined,
+    'inLanguage': answer.language,
+  }
+}
+
 function availability(stock: number): string {
   if (stock === 0) return 'https://schema.org/OutOfStock'
   if (stock <= LIMITED_STOCK) return 'https://schema.org/LimitedAvailability'
@@ -184,6 +196,7 @@ export function productSchemaOrg(input: ProductSchemaInput) {
           },
           'datePublished': review.publishedAt || review.createdAt,
           'reviewBody': input.reviewComment(review) || undefined,
+          'comment': review.answer ? storeAnswer(review.answer) : undefined,
         }))
       : undefined,
   }

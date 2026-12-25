@@ -6,6 +6,7 @@ import type { ProductReviewDetail } from '~~/shared/openapi/types.gen'
 import Review from '~/components/Product/Review.vue'
 import { FIXTURE_TIMESTAMP, fixtureUuid, makeProduct } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
+import { checkboxLabelled } from '~~/test/helpers/checkbox'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
@@ -119,7 +120,7 @@ describe('Product/Review', () => {
       url: '/api/products/reviews',
       options: expect.objectContaining({
         method: 'POST',
-        body: { product: 1, translations: { el: { comment: COMMENT } }, rate: 7 },
+        body: { product: 1, translations: { el: { comment: COMMENT } }, rate: 7, notifyOnAnswer: false },
       }),
     }])
     expect(wrapper.emitted('add-existing-review')).toEqual([[{ ...REVIEW, rate: 7 }]])
@@ -257,7 +258,7 @@ describe('Product/Review', () => {
         url: '/api/products/reviews/9',
         options: expect.objectContaining({
           method: 'PUT',
-          body: { product: 1, translations: { el: { comment: 'Καλή γλάστρα, γερή.' } }, rate: 7 },
+          body: { product: 1, translations: { el: { comment: 'Καλή γλάστρα, γερή.' } }, rate: 7, notifyOnAnswer: false },
         }),
       }])
       expect(wrapper.emitted('update-existing-review')).toEqual([[UPDATED]])
@@ -346,5 +347,90 @@ describe('Product/Review', () => {
     const wrapper = await mountSheet()
 
     expect(footerButton(wrapper, 'Διαγραφή κριτικής')).toBeUndefined()
+  })
+
+  describe('the box that asks to be told of the store\'s answer', () => {
+    const LABEL = 'Θέλω να μάθω αν απαντήσει το κατάστημα (ένα email και μια ειδοποίηση στον λογαριασμό μου)'
+    const box = (wrapper: Wrapper) => checkboxLabelled(wrapper, LABEL)!
+    const ticked = (wrapper: Wrapper) => box(wrapper).attributes('aria-checked')
+    const sent = (url: string) => api.callsTo(url).map(call => (call.options?.body as { notifyOnAnswer: unknown }).notifyOnAnswer)
+    const MINE: ProductReviewDetail = { ...REVIEW, notifyOnAnswer: true }
+
+    it('is never ticked beforehand, and is sent as the shopper ticked it', async () => {
+      api.routes({ '/api/products/reviews': REVIEW })
+      const wrapper = await mountSheet()
+      expect(ticked(wrapper)).toBe('false')
+
+      await box(wrapper).trigger('click')
+      expect(ticked(wrapper)).toBe('true')
+      await rate(wrapper, 4)
+      await wrapper.get('textarea').setValue(COMMENT)
+      await submit(wrapper, 'Υποβολή κριτικής')
+
+      expect(sent('/api/products/reviews')).toEqual([true])
+    })
+
+    it.each([
+      ['ticked', true, 'true'],
+      ['not ticked', false, 'false'],
+      ['not ticked when Django does not send the choice', undefined, 'false'],
+    ])('shows an edit as the review has it: %s', async (_what, notifyOnAnswer, state) => {
+      const wrapper = await mountSheet({ userHadReviewed: true, userProductReview: { ...REVIEW, notifyOnAnswer } })
+
+      expect(ticked(wrapper)).toBe(state)
+    })
+
+    it('saves an edit of the box alone', async () => {
+      api.routes({ '/api/products/reviews/9': REVIEW })
+      const wrapper = await mountSheet({ userHadReviewed: true, userProductReview: MINE })
+
+      await box(wrapper).trigger('click')
+      await submit(wrapper, 'Ενημέρωση κριτικής')
+
+      expect(api.callsTo('/api/products/reviews/9')).toEqual([{
+        url: '/api/products/reviews/9',
+        options: expect.objectContaining({
+          method: 'PUT',
+          body: { product: 1, translations: { el: { comment: 'Καλή γλάστρα, γερή.' } }, rate: 6, notifyOnAnswer: false },
+        }),
+      }])
+    })
+
+    // Else the save of a comment begun early would take the consent back unseen.
+    it('takes the choice of a review that arrives after the shopper began to write', async () => {
+      api.routes({ '/api/products/reviews/9': MINE })
+      const wrapper = await mountSheet()
+      await rate(wrapper, 4)
+      await wrapper.get('textarea').setValue(COMMENT)
+
+      await wrapper.setProps({ userHadReviewed: true, userProductReview: MINE })
+      expect(ticked(wrapper)).toBe('true')
+      await submit(wrapper, 'Ενημέρωση κριτικής')
+
+      expect(sent('/api/products/reviews/9')).toEqual([true])
+    })
+
+    it('keeps what the shopper chose before their review arrived', async () => {
+      const wrapper = await mountSheet()
+      await box(wrapper).trigger('click')
+
+      await wrapper.setProps({ userHadReviewed: true, userProductReview: { ...REVIEW, notifyOnAnswer: false } })
+
+      expect(ticked(wrapper)).toBe('true')
+      expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe('Καλή γλάστρα, γερή.')
+    })
+
+    it('starts over once the review is deleted', async () => {
+      api.routes({ '/api/products/reviews/9': () => undefined })
+      const wrapper = await mountSheet({ userHadReviewed: true, userProductReview: { ...REVIEW, notifyOnAnswer: false } })
+      await box(wrapper).trigger('click')
+
+      await footerButton(wrapper, 'Διαγραφή κριτικής')!.trigger('click')
+      await footerButton(wrapper, 'Ναι, διαγραφή')!.trigger('click')
+      await flushPromises()
+      await wrapper.setProps({ open: true, userHadReviewed: false, userProductReview: undefined })
+
+      expect(ticked(wrapper)).toBe('false')
+    })
   })
 })

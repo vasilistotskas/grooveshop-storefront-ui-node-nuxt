@@ -19,6 +19,10 @@ import type { FormSubmitEvent } from '#ui/types'
  * approval. The sheet says so before the shopper sends, and the toast
  * after says where the review stands (the status Django answers with).
  * Delete is a quiet link that asks once more.
+ *
+ * One box asks to be told when the store answers. It is the consent the
+ * email rests on, so it is never ticked beforehand, its text is locked
+ * (`shared/constants/lockedTexts.ts`), and an edit shows what was chosen.
  */
 const props = defineProps({
   userProductReview: {
@@ -93,6 +97,13 @@ watch(() => props.userProductReview, (review) => {
   if (review && !state.comment && !state.rate) Object.assign(state, fieldsOf(review))
 })
 
+/** What the shopper chose in this sheet; until they do, the box shows what their review has. */
+const chosenNotice = ref<boolean>()
+const notifyOnAnswer = computed({
+  get: () => chosenNotice.value ?? props.userProductReview?.notifyOnAnswer ?? false,
+  set: (value: boolean) => { chosenNotice.value = value },
+})
+
 /** Stars as the shopper sets them; the model stores twice that. */
 const stars = computed({
   get: () => (state.rate ?? 0) / 2,
@@ -145,6 +156,7 @@ const reviewBody = (event: Schema) => ({
     },
   },
   rate: event.rate,
+  notifyOnAnswer: notifyOnAnswer.value,
 })
 
 const createReview = async (event: Schema) => {
@@ -194,6 +206,7 @@ const deleteReview = async () => {
     await $api(`/api/products/reviews/${review.id}`, { method: 'DELETE' })
     state.rate = 0
     state.comment = ''
+    chosenNotice.value = undefined
     emit('delete-existing-review', review)
     toast.add({ title: t('delete.success'), color: 'success' })
     open.value = false
@@ -312,6 +325,12 @@ const heading = computed(() => props.userHadReviewed ? t('update_review') : t('w
           />
         </UFormField>
 
+        <UCheckbox
+          v-model="notifyOnAnswer"
+          name="notifyOnAnswer"
+          :label="t('notify_on_answer')"
+        />
+
         <UAlert
           icon="i-lucide-shield-check"
           color="neutral"
@@ -391,6 +410,7 @@ el:
   description: Η κριτική σου για το {product}
   submit: Υποβολή κριτικής
   cancel: Άκυρο
+  notify_on_answer: Θέλω να μάθω αν απαντήσει το κατάστημα (ένα email και μια ειδοποίηση στον λογαριασμό μου)
   moderated: Οι κριτικές ελέγχονται πριν δημοσιευτούν. Η δική σου θα εμφανιστεί μόλις εγκριθεί.
   moderated_edit: Αν την αλλάξεις, η κριτική θα ελεγχθεί ξανά πριν εμφανιστεί.
   add:
@@ -424,6 +444,7 @@ en:
   description: Your review of {product}
   submit: Submit review
   cancel: Cancel
+  notify_on_answer: Tell me if the store answers (one email and one notification in my account)
   moderated: Reviews are checked before they are published. Yours will appear once it is approved.
   moderated_edit: If you change it, the review is checked again before it appears.
   add:

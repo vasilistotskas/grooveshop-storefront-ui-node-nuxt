@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 /**
  * The shopper's reviews, as the boards draw them: one row per review
- * with the product, the stars, where moderation stands and the comment,
- * and a way to edit it. No "write a review" prompts: Django has no list
+ * with the product, the stars, where moderation stands, the comment and
+ * the store's answer, and a way to edit it. No "write a review" prompts: Django has no list
  * of products waiting for one (PLAN B46).
  *
  * Editing opens the product page's own review sheet, with the review as
@@ -121,7 +121,7 @@ async function onChanged() {
         v-for="review in reviews.results"
         :key="review.id"
         class="
-          flex gap-3 rounded-md bg-default p-4 ring ring-default
+          flex flex-wrap gap-3 rounded-md bg-default p-4 ring ring-default
           sm:gap-4 sm:p-5
         "
       >
@@ -164,6 +164,18 @@ async function onChanged() {
           class="size-11 shrink-0 self-start"
           @click="() => edit(review)"
         />
+        <!-- A line of its own: beside the picture and the button a phone
+             leaves it half the card. From `sm` up it starts where the
+             comment does. -->
+        <div
+          v-if="review.answer"
+          class="
+            w-full
+            sm:ps-18
+          "
+        >
+          <ProductReviewsAnswer :answer="review.answer" />
+        </div>
       </li>
     </ul>
 
@@ -198,8 +210,11 @@ async function onChanged() {
       class="self-center"
     />
 
+    <!-- A sheet per review: one kept for the next would open on what was
+         typed and ticked for the last. -->
     <LazyProductReview
       v-if="editing"
+      :key="editing.id"
       v-model:open="editOpen"
       :user-product-review="editing"
       :user-had-reviewed="true"
