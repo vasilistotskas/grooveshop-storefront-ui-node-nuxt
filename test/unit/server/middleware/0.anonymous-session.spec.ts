@@ -40,7 +40,7 @@ describe('server/middleware/0.anonymous-session', () => {
   })
 
   it('notes when the request began', async () => {
-    const event = createRequestEvent({ url: '/api/cart' })
+    const event = createTestEvent({ url: '/api/cart' })
     await callHandler(middleware, event)
 
     expect(event.context.beganAt).toBeTypeOf('number')
