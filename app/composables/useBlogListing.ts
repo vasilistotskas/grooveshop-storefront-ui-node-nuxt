@@ -5,8 +5,8 @@
  * pills that go with them.
  *
  * Shared by every drawing of the index (`Blog/Posts/List.vue` and the
- * tenants' own), so the request, its key and the filter links are
- * decided once. The filter is the URL, like every other, so a filtered
+ * tenants' own), so the request and the filter links are decided once.
+ * The filter is the URL, like every other, so a filtered
  * page can be shared and the back button undoes it.
  */
 export async function useBlogListing(options: {
@@ -52,7 +52,6 @@ export async function useBlogListing(options: {
   const postsRequest = useApi(
     '/api/blog/posts',
     {
-      key: `blogPosts${paginationType.value}`,
       method: 'GET',
       headers: useRequestHeaders(),
       query: {

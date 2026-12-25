@@ -63,7 +63,6 @@ export async function useAccountNotifications(options: {
   const { data: notifications, status, error, refresh } = await useApi(
     `/api/user/account/${user.value?.id}/notifications`,
     {
-      key: `userNotifications${user.value?.id}`,
       method: 'GET',
       headers: useRequestHeaders(),
       query,

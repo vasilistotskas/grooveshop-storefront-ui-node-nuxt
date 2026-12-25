@@ -1,15 +1,16 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/Storefront/Contact')
 
+// The contact page's anchor (`usePageAnchor`): the form and the ways to reach the store.
+// Asked before the head is written: drawn on another page it fails here, and leaves that page its title.
+const { sections, position, heading } = usePageAnchor()
+
 useSeoMeta({
   title: t('title'),
 })
 useHead({
   title: t('title'),
 })
-
-// The contact page's anchor (`usePageAnchor`): the form and the ways to reach the store.
-const { sections, position, heading } = usePageAnchor()
 
 /**
  * A BAND like every section beside it, so it paints the surface opposite the

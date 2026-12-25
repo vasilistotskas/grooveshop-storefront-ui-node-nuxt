@@ -6,7 +6,7 @@
  * differs per design is the frame and the anchor's own drawing
  * (`<anchor>@<schema>`, `componentRegistry.ts`).
  */
-const props = defineProps<{ pageType: AnchoredRoutePageType }>()
+const props = defineProps<{ pageType: TemplatePageType }>()
 
 const tenantStore = useTenantStore()
 const frame = computed(() => resolveChrome('page_frame', tenantStore.schemaName))

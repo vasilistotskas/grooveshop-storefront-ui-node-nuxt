@@ -10,5 +10,7 @@
   { "name": "another page's anchor is not this page's", "anchor": "contact_form", "sections": [["text", "feedback_form@1"]], "drawn": ["text", "contact_form"], "refused": "block_not_allowed_here" },
   { "name": "a page whose own section took the anchor's id", "anchor": "contact_form", "sections": [["contact_form", "rich_text@1"], ["map", "location_map@2"]], "drawn": ["contact_form", "map", "contact_form_2"], "stored": ["contact_form", "map", "contact_form_2"] },
   { "name": "a product page saved without its anchor has it first", "anchor": "product_main", "sections": [["text", "rich_text@1"], ["reviews", "product_reviews@1"]], "drawn": ["product_main", "text", "reviews"], "stored": ["product_main", "text", "reviews"] },
-  { "name": "a product page keeps its anchor where the store placed it", "anchor": "product_main", "sections": [["text", "rich_text@1"], ["main", "product_main@1"], ["again", "product_main@1"]], "drawn": ["text", "main"], "refused": "anchor_repeated" }
+  { "name": "a product page keeps its anchor where the store placed it", "anchor": "product_main", "sections": [["text", "rich_text@1"], ["main", "product_main@1"], ["again", "product_main@1"]], "drawn": ["text", "main"], "refused": "anchor_repeated" },
+  { "name": "a list of products saved without its anchor has it under the store's sections", "anchor": "product_listing", "sections": [["text", "rich_text@1"]], "drawn": ["text", "product_listing"], "stored": ["text", "product_listing"] },
+  { "name": "the search page's anchor", "anchor": "search_results", "sections": [["text", "rich_text@1"]], "drawn": ["text", "search_results"], "stored": ["text", "search_results"] }
 ]

@@ -17,8 +17,9 @@ import * as z from 'zod'
  * A refusal is Django's `{ detail, reason }`; the reason is the ACP
  * discount vocabulary, which the picker's verdicts read too through
  * `usePromotionOffer`, so a refusal says the same thing wherever the
- * shopper meets it. `successIcon` is the success toast's, for the drawing
- * that dresses its toasts.
+ * shopper meets it. `refusalMessage` says why a code on the cart does
+ * nothing now, on a wholesale cart too. `successIcon` is the success
+ * toast's, for the drawing that dresses its toasts.
  */
 export function useCouponInput(options: {
   t: ReturnType<typeof useI18n>['t']
@@ -48,6 +49,13 @@ export function useCouponInput(options: {
   )
 
   type CouponRow = Cart['appliedCoupons'][number]
+
+  // Django refuses every code on such a cart, for the reason it gives a code
+  // that an equal or better offer beats.
+  const refusalMessage = (reason: CouponRow['rejection']) =>
+    b2bSuppressesCoupons.value && reason === 'discount_code_combination_disallowed'
+      ? $i18n.t('promotion.rejection.wholesale')
+      : rejectionMessage(reason)
 
   // Django accepts a code only when it changes the outcome, so a code it
   // just accepted always carries one of the three benefits.
@@ -122,6 +130,7 @@ export function useCouponInput(options: {
     promotionsEnabled,
     couponRows,
     allRefused,
+    refusalMessage,
     couponSchema,
     formState,
     submitting,

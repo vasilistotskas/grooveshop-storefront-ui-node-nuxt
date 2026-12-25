@@ -10,6 +10,8 @@ const { documentLabel } = useBuilderLabels()
 const { copy, copied } = useCopy({ copiedFor: 2000 })
 
 const open = ref(false)
+/** The search page is shared searching for a word of the newest product, as the canvas shows it. */
+const { record: newestProduct, status: newestProductStatus } = useBuilderPreviewRecord(() => open.value && builderDocumentAnswersSearch(documentKey.value ?? '') ? 'product' : undefined)
 const note = ref('')
 const busy = ref(false)
 /** The link just made: its address is shown once, because Django keeps only the token's hash. */
@@ -35,7 +37,10 @@ async function create(): Promise<void> {
       open.value = false
       return
     }
-    const path = localePath(pathLocation(builderSharePath(result.token, parseBuilderDocumentKey(documentKey.value).name!)))
+    // A link made while that product is still being found would open on no search. One that cannot be read, or that the store has not, makes the link without.
+    await until(newestProductStatus).not.toBe('pending')
+    const word = newestProduct.value ? builderPreviewWord(newestProduct.value.name) : undefined
+    const path = localePath(pathLocation(builderSharePath(result.token, parseBuilderDocumentKey(documentKey.value).name!, word)))
     created.value = new URL(path, window.location.origin).href
     note.value = ''
   }

@@ -88,6 +88,7 @@ describe.each(trees(ProductsCategory, WebsideProductsCategory))('$tree Storefron
 
   function serve(category: unknown = CATEGORY, hits = HITS) {
     api.routes({
+      '/api/builder/pages/products-category': { page: null },
       '/api/products/categories/5': category,
       '/api/products/categories/all': [],
       '/api/products/search': makeProductSearchResponse({ results: hits }),
@@ -104,7 +105,7 @@ describe.each(trees(ProductsCategory, WebsideProductsCategory))('$tree Storefron
     [own('PageTitle')]: true,
   }
   const mount = async () => {
-    const wrapper = await mountSuspended(C, { route: false, global: { stubs } })
+    const wrapper = await mountSuspended(C, { props: { categoryId: route.params.id }, route: false, global: { stubs } })
     await flushPromises()
     return wrapper
   }
@@ -124,7 +125,7 @@ describe.each(trees(ProductsCategory, WebsideProductsCategory))('$tree Storefron
     expect(wrapper.find('a.embed-facade').exists()).toBe(false)
   })
 
-  it('asks for the category in the route, in the page language', async () => {
+  it('asks for the category it is given, in the page language', async () => {
     await mount()
 
     expect(api.callsTo('/api/products/categories/5').map(call => call.options.query)).toEqual([{ languageCode: 'el' }])
@@ -208,7 +209,7 @@ describe.each(trees(ProductsCategory, WebsideProductsCategory))('$tree Storefron
     [500, 503],
     [502, 503],
   ])('is a %i for a category Django answers %i for', async (status, expected) => {
-    api.routes({ '/api/products/categories/5': failWith(status) })
+    serve(failWith(status))
     let captured: unknown
     const Parent = defineComponent({
       setup() {
@@ -216,7 +217,7 @@ describe.each(trees(ProductsCategory, WebsideProductsCategory))('$tree Storefron
           captured ??= error
           return false
         })
-        return () => h(C, null, {})
+        return () => h(C, { categoryId: '5' })
       },
     })
 

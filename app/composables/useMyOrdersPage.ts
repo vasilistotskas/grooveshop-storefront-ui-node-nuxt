@@ -15,7 +15,6 @@ export async function useMyOrdersPage(options: {
   const page = computed(() => pageOfQuery(route.query))
 
   const { data: orders, status, error, refresh } = await useApi<ListMyOrdersResponse>('/api/orders/my-orders', {
-    key: 'account-orders',
     method: 'GET',
     query: { page, pageSize: options.pageSize, ordering: computed(() => toValue(options.ordering)) },
   })

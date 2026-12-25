@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { describe, expect, it } from 'vitest'
 import { Window } from 'happy-dom'
-import { PAGE_ANCHORS, isStaticLayoutPageType, staticLayoutPath } from '../../shared/utils/staticLayoutRoutes'
+import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
 import { storeWithFeatures } from '../fixtures/tenantConfig'
 import { BROWSER_ACCEPT, requestWithHost, sendJson } from '../helpers/e2e'
 import { markupWithoutScriptsAndStyles } from '../helpers/html'
@@ -18,8 +18,8 @@ import { markupWithoutScriptsAndStyles } from '../helpers/html'
 const SCHEMAS = { default: 'test', webside: 'webside', fyteia: 'ekfyseosfyteias' } as const
 type Design = keyof typeof SCHEMAS
 const DESIGNS = Object.keys(SCHEMAS) as Design[]
-// The pages of a route; the product's is drawn for a product (`test/browser/productPage.spec.ts`).
-const PAGES = Object.entries(PAGE_ANCHORS).filter(([page]) => isStaticLayoutPageType(page) && staticLayoutPath(page) !== undefined)
+// The pages whose working part is a form; those that show products are drawn in `test/browser/productPage.spec.ts` and `listingPages.spec.ts`.
+const PAGES = Object.entries(PAGE_ANCHORS).filter(([, anchor]) => anchor.endsWith('_form'))
 
 const STORE_TEXT = 'Ενότητα του καταστήματος'
 const text = { type: 'rich_text@1', settings: { content: `<p>${STORE_TEXT}</p>` } }
@@ -34,6 +34,11 @@ const SAVED = new Map(PAGES.map(([page, anchor]) => {
     ['newer', { own: text, form: { type: `${anchor}@99`, settings: {} } }],
     ['first', { form, own: text }],
     ['twice', { form, own: text, again: form }],
+    ['strangers', {
+      own: text,
+      form,
+      ...Object.fromEntries(Object.values(PAGE_ANCHORS).filter(other => other !== anchor).map(other => [other, { type: `${other}@1`, settings: {} }])),
+    }],
   ])]
 }))
 
@@ -67,6 +72,9 @@ export function pageAnchorsUpstream(req: IncomingMessage, res: ServerResponse, u
   return true
 }
 
+/** The page's title as the server sends it, which a form writes into the head, without the store's name after it. */
+const titleOf = (html: string) => html.match(/<title>([^<|]*) \| [^<|]*<\/title>/)?.[1]
+
 /** What the page's own content holds, in order: the store's section and the form. */
 function drawn(html: string): string[] {
   const { document } = new Window()
@@ -84,12 +92,21 @@ export function describePageAnchors(): void {
       ['holds a version this server does not know', 'newer', ['text', 'form']],
       ['has it above the store\'s sections', 'first', ['form', 'text']],
       ['holds it twice', 'twice', ['form', 'text']],
+      ['holds the working parts of other pages', 'strangers', ['text', 'form']],
     ])('is there once when the page %s', async (_what, saved, expected) => {
       for (const [pageType] of PAGES) {
         const { statusCode, body } = await requestWithHost(`/${pageType}`, hostOf(saved, design), BROWSER_ACCEPT)
         expect(statusCode, `${pageType} ${body.slice(0, 600)}`).toBe(200)
         expect(drawn(body), pageType).toEqual(expected)
       }
+    }, 120000)
+
+    it('keeps its title when the page holds the working parts of other pages', async () => {
+      const titles = (saved: string) => Promise.all(PAGES.map(async ([pageType]) => titleOf((await requestWithHost(`/${pageType}`, hostOf(saved, design), BROWSER_ACCEPT)).body)))
+      const own = await titles('never')
+
+      expect(new Set(own).size).toBe(PAGES.length)
+      expect(await titles('strangers')).toEqual(own)
     }, 120000)
   })
 }

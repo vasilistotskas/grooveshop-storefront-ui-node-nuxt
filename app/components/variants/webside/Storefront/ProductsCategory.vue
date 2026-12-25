@@ -1,49 +1,36 @@
 <script lang="ts" setup>
+const props = defineProps<{
+  /** The category listed: the one the route names, or the one a builder preview draws the page on. */
+  categoryId: string
+}>()
+
 const { t } = useStoreI18n('components/variants/webside/Storefront/ProductsCategory')
 
-const categoryId = useProductCategoryRouteId()
-const { isMobileOrTablet } = useDevice()
+// The filters and the tree on this page are about this category.
+provideListingScope({ categoryId: Number(props.categoryId) })
 
-// The filters, chips and tree on this page are about this category.
-provideListingScope({ categoryId: categoryId ? Number(categoryId) : undefined })
-
-// Ref to control the sidebar drawer
-const sidebarRef = ref<{ toggleDrawer: () => void } | null>(null)
-
-const { categoryName, categoryIntro, categoryFooter } = await useProductCategoryPage(categoryId, t)
+// The store's sections are read beside the category, never with its id: one
+// answer serves every category.
+const [{ categoryName, categoryIntro, categoryFooter }, { page, sections }] = await Promise.all([
+  useProductCategoryPage(props.categoryId, t),
+  useBuilderSections('products-category'),
+])
+provideListingPage({ title: computed(() => categoryName.value || t('title')), intro: categoryIntro, footer: categoryFooter })
 </script>
 
 <template>
-  <WebsidePageWrapper class="flex flex-col">
-    <WebsidePageTitle
-      :text="categoryName || t('title')"
-      class="mb-4 capitalize"
-    />
-    <div
-      v-if="categoryIntro"
-      class="article mb-6 max-w-none"
-      v-html="categoryIntro"
-    />
-    <div
-      class="flex gap-6"
-      :class="{
-        'flex-col': isMobileOrTablet,
-        'flex-row': !isMobileOrTablet,
-      }"
-    >
-      <WebsideProductsSidebar id="filters" ref="sidebarRef" />
-      <WebsideProductsList
-        v-if="categoryId"
-        :category-id="Number(categoryId)"
-        @toggle-filters="sidebarRef?.toggleDrawer()"
-      />
-    </div>
-    <div
-      v-if="categoryFooter"
-      class="article mt-10 max-w-none"
-      v-html="categoryFooter"
-    />
-  </WebsidePageWrapper>
+  <StorefrontAnchoredPage
+    page-type="products-category"
+    :page="page"
+    :sections="sections"
+    contained
+    class="
+      mt-2 mb-6
+      md:mt-4 md:mb-12
+    "
+  >
+    <WebsideStorefrontProductListing />
+  </StorefrontAnchoredPage>
 </template>
 
 <i18n lang="yaml">

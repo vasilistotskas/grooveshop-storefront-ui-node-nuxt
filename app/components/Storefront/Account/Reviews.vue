@@ -31,7 +31,6 @@ const orderingModel = computed({
 })
 
 const { data: reviews, status, refresh } = await useApi(`/api/user/account/${user.value?.id}/product-reviews`, {
-  key: `account-reviews-${user.value?.id}`,
   method: 'GET',
   query: { page, pageSize: PAGE_SIZE, ordering },
 })
@@ -161,7 +160,7 @@ async function onChanged() {
           color="neutral"
           variant="outline"
           square
-          class="size-11 shrink-0 self-start"
+          class="size-11 shrink-0 justify-center self-start"
           @click="() => edit(review)"
         />
       </li>
@@ -198,8 +197,11 @@ async function onChanged() {
       class="self-center"
     />
 
+    <!-- A sheet per review: one kept for the next would open on the stars
+         and the words of the last. -->
     <LazyProductReview
       v-if="editing"
+      :key="editing.id"
       v-model:open="editOpen"
       :user-product-review="editing"
       :user-had-reviewed="true"

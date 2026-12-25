@@ -215,6 +215,9 @@
     "product_categories": {
       "label": "Product categories"
     },
+    "product_listing": {
+      "label": "Product list"
+    },
     "product_main": {
       "label": "Product"
     },
@@ -254,6 +257,9 @@
     },
     "search_bar": {
       "label": "Search"
+    },
+    "search_results": {
+      "label": "Search results"
     },
     "separator": {
       "label": "Separator"
@@ -329,6 +335,8 @@
     "home": "Home page",
     "products": "Products",
     "product": "Product page",
+    "products-category": "Category page",
+    "search": "Search",
     "blog": "Blog",
     "blog-post": "Blog post",
     "blog-post-middle": "Inside a blog post",

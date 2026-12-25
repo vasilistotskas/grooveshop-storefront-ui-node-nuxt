@@ -14,6 +14,7 @@ const props = defineProps<{
 const { t } = useI18n()
 
 const { page, sections, error } = await useBuilderPage(props.pageType)
+provideHeadingSections(() => sections.value)
 
 // A page that is not published must fail LOUDLY. Rendering an
 // empty <main> with HTTP 200 is a soft-404: Google keeps it indexed, and
