@@ -68,6 +68,12 @@ async function checkout(design: Design, { path = '/checkout', width = 1440 } = {
   const uuid = fixtureUuid(9, carts.size + 1)
   carts.set(uuid, cart)
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce', viewport: { width, height: 900 } })
+  visitor.on('response', (response) => {
+    // The one failure a test asks for: the add of a product that is sold out.
+    const refusedAdd = cart.soldOut && response.status() === 400
+      && response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/cart/items'
+    if (response.status() >= 400 && !refusedAdd) faults.add(`browser: ${response.status()} ${response.url()}`)
+  })
   visitor.on('weberror', error => faults.add(`browser: ${error.error()}`))
   // Saves data, so no page fetches the pages it links to.
   await visitor.addInitScript(() => {
