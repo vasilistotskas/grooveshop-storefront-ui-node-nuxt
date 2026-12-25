@@ -16,10 +16,11 @@ import type { AsyncDataOptions } from '#app'
  * homepage's scroll, measured 2026-09-22). The payload is right there in
  * the HTML both times.
  *
- * This is the pending upstream fix (nuxt/nuxt#32443, PR #32447): on the
- * initial read, prefer the payload whatever the hydration state; keep
- * the default's other rules unchanged. Delete this file and every
- * `getCachedData: payloadCachedData` the day Nuxt ships it.
+ * So on the initial read, prefer the payload whatever the hydration state;
+ * keep the default's other rules unchanged. Upstream fixed it for lazily
+ * hydrated components (nuxt/nuxt#32443, PR #37440, merged 2026-12-10,
+ * after 4.7.1). Delete this file and every
+ * `getCachedData: payloadCachedData` with the first Nuxt release that has it.
  *
  * Generic over the fetch's data type, so the same function satisfies
  * every call site's `getCachedData` signature; every reader of one key
