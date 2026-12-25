@@ -169,11 +169,12 @@ export const VOLT_UI = {
 
   // A code is six boxes the board draws 48×56 with a 12px radius, the
   // digits in the mono face at 22px — the sign-in, verification and
-  // two-step pages all use the `xl` size.
+  // two-step pages all use the `xl` size. Where six do not fit, as
+  // on a 320px phone, they narrow to the space there is.
   pinInput: {
     slots: {
-      root: 'gap-2',
-      base: 'rounded-[0.75rem] font-mono font-semibold',
+      root: 'max-w-full gap-2',
+      base: 'min-w-0 rounded-[0.75rem] font-mono font-semibold',
     },
     variants: {
       size: {

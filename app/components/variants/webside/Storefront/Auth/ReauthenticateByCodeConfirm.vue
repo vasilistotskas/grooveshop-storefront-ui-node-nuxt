@@ -4,7 +4,7 @@ useHead({ title: () => t('title') })
 
 await useAuthEventGuard(AuthChangeEvent.REAUTHENTICATION_REQUIRED)
 
-const { maskedAddress, confirm, resend } = useEmailCodeReauthentication()
+const { maskedAddress, limit, confirm, resend } = useEmailCodeReauthentication()
 
 const code = ref<string[]>([])
 useKeepTypedBeforeHydration(reactive({ code }))
@@ -47,14 +47,22 @@ const { submitting, hasError, submit: onSubmit } = useCodeEntry({
           <h2 class="text-2xl font-bold tracking-tight">
             {{ t('title') }}
           </h2>
-          <p class="text-sm text-muted">
+          <p
+            v-if="!limit"
+            class="text-sm text-muted"
+          >
             {{ t('description', { address: maskedAddress }) }}
           </p>
         </div>
       </template>
 
       <WebsideAccount2FaReauthenticateFlow :flow="Flows.REAUTHENTICATE_BY_CODE">
+        <AuthDailyLimit
+          :reached="limit"
+          other-way="reauthenticate"
+        />
         <form
+          v-if="!limit"
           class="space-y-6"
           @submit.prevent="onSubmit"
         >
@@ -108,6 +116,7 @@ const { submitting, hasError, submit: onSubmit } = useCodeEntry({
           <AuthResendCode
             :send="resend"
             start-over="account-reauthenticate-code"
+            @limited="limit = $event"
           />
         </form>
       </WebsideAccount2FaReauthenticateFlow>
