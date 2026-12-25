@@ -19,6 +19,7 @@ import type { Storefront } from './storefront'
  */
 const USER = 7
 const COMMENTS = { 1: 'Γερή και ελαφριά, όπως τη θέλαμε.', 2: 'Χάλασε μέσα σε έναν μήνα.' } as const
+const CHANGED = 'Χάλασε, αλλά το κατάστημα το άλλαξε.'
 const review = (id: 1 | 2) => {
   const product = id === 1 ? PRODUCTS.offered : PRODUCTS.soldOut
   return makeProductReview({
@@ -55,7 +56,7 @@ const upstream: FakeDjangoHandler = (req, res, url) => {
   }
   const answer = answers[`${req.method} ${path}`]
   if (answer) return sendJson(res, answer())
-  if (req.method === 'PUT' && path.startsWith('/product/review/')) {
+  if (req.method === 'PATCH' && path.startsWith('/product/review/')) {
     return void bodyOf(req).then((body) => {
       saved.set(host, [...saved.get(host) ?? [], { path, body }])
       sendJson(res, detail(path.endsWith('/1') ? 1 : 2))
@@ -103,13 +104,16 @@ describe.concurrent.each(DESIGNS)('%s: the customer\'s own reviews', (design) =>
       await sheet.getByRole('textbox').waitFor()
       expect(await sheet.getByRole('textbox').inputValue()).toBe(COMMENTS[id])
       expect(await sheet.getByRole('radio', { checked: true }).getAttribute('value')).toBe(id === 1 ? '5' : '2')
-      if (id === 2) await sheet.getByRole('button', { name: 'Ενημέρωση κριτικής' }).click()
+      if (id === 2) {
+        await sheet.getByRole('textbox').fill(CHANGED)
+        await sheet.getByRole('button', { name: 'Ενημέρωση κριτικής' }).click()
+      }
       else await sheet.getByRole('button', { name: 'Άκυρο' }).click()
       await sheet.waitFor({ state: 'detached' })
     }
 
     expect(saved.get(hostOf(design))).toEqual([
-      { path: '/product/review/2', body: { product: PRODUCTS.soldOut.id, translations: { el: { comment: COMMENTS[2] } }, rate: 4 } },
+      { path: '/product/review/2', body: { translations: { el: { comment: CHANGED } } } },
     ])
     await page.context().close()
   })
