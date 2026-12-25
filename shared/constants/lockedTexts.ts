@@ -163,6 +163,15 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Delivery limits and pay ways (EU law)',
   },
   {
+    // The checkout's offer to add a product: a price tied to the order, beside
+    // what the product costs alone. Reworded as a price reduction ("-50%",
+    // "was") it would owe the lowest price of 30 days (Directive 98/6/EC
+    // art. 6a; Commission notice 2021/C 526/02).
+    namespace: component('Checkout/Offer'),
+    key: /^prices$/,
+    reason: 'Tied offer price wording (EU law)',
+  },
+  {
     namespace: component('Account/Provider/List'),
     key: /^terms\./,
     reason: 'Consent wording',

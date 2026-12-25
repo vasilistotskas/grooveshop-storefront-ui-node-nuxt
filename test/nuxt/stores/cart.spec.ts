@@ -684,6 +684,25 @@ describe('Cart Store', () => {
       expect(pixels.googleAds.trackAddToCart).toHaveBeenCalledWith({ currency: 'EUR', value: 62 })
     })
 
+    it('values an offered product at its offer price, and Meta\'s copy at the product\'s own, as the server\'s', async () => {
+      api.routes({ '/api/cart/items': twoLineCart() })
+
+      await store.createCartItem({ product: 1, quantity: 1 }, { offerPrice: 25 })
+
+      expect(pixels.ga4.trackAddToCart).toHaveBeenCalledWith({
+        currency: 'EUR',
+        value: 25,
+        items: [{ item_id: '1', item_name: 'Προϊόν 1', quantity: 1, price: 25 }],
+      })
+      expect(pixels.tiktok.trackAddToCart).toHaveBeenCalledWith(expect.objectContaining({ value: 25, contents: [{ contentId: '1', quantity: 1, price: 25 }] }))
+      expect(pixels.openai.trackItemsAdded).toHaveBeenCalledWith(expect.objectContaining({ amount: 25 }))
+      expect(pixels.googleAds.trackAddToCart).toHaveBeenCalledWith({ currency: 'EUR', value: 25 })
+      expect(pixels.meta.trackAddToCart).toHaveBeenCalledWith(
+        expect.objectContaining({ value: 50, contents: [{ id: '1', quantity: 1, itemPrice: 50 }] }),
+        { eventID: undefined },
+      )
+    })
+
     it('counts the refreshed line\'s quantity when the add named none', async () => {
       api.routes({ '/api/cart/items': twoLineCart({ quantity1: 3 }) })
 
@@ -814,7 +833,7 @@ describe('Cart Store', () => {
     it('tracks a server-side change (reorder) through trackCartQuantityChange', () => {
       store.cart = twoLineCart()
 
-      store.trackCartQuantityChange(1, 3, 50, undefined, undefined)
+      store.trackCartQuantityChange(1, 3, 50, undefined, undefined, undefined)
 
       expect(pixels.meta.trackAddToCart).toHaveBeenCalledWith({
         currency: 'EUR',
@@ -826,7 +845,7 @@ describe('Cart Store', () => {
     })
 
     it('ignores a zero change', () => {
-      store.trackCartQuantityChange(1, 0, 50, undefined, undefined)
+      store.trackCartQuantityChange(1, 0, 50, undefined, undefined, undefined)
 
       for (const track of allTrackers()) expect(track).not.toHaveBeenCalled()
     })
@@ -838,7 +857,7 @@ describe('Cart Store', () => {
       setTenant({ defaultCurrency: 'CHF' })
       store.cart = cartCurrency ? twoLineCart({ currency: cartCurrency }) : null
 
-      store.trackCartQuantityChange(1, 1, 50, undefined, undefined)
+      store.trackCartQuantityChange(1, 1, 50, undefined, undefined, undefined)
 
       expect(pixels.googleAds.trackAddToCart).toHaveBeenCalledWith({ currency: expected, value: 50 })
     })
@@ -851,7 +870,7 @@ describe('Cart Store', () => {
 
       await expect(store.createCartItem({ product: 1, quantity: 1 })).resolves.toBeUndefined()
       expect(store.error).toBeNull()
-      expect(() => store.trackCartQuantityChange(1, 1, 50, undefined, undefined)).not.toThrow()
+      expect(() => store.trackCartQuantityChange(1, 1, 50, undefined, undefined, undefined)).not.toThrow()
     })
   })
 })

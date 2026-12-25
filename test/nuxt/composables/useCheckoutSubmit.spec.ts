@@ -21,7 +21,7 @@ import { setActivePinia, createPinia, getActivePinia, piniaSymbol } from 'pinia'
 import { computed, defineComponent, nextTick, reactive } from 'vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
-import { CART_DIGEST, makeCartQuote, makeCheckoutQuote, unpricedQuote } from '~~/test/fixtures/checkoutQuote'
+import { CART_DIGEST, makeCartQuote, makeCheckoutOffer, makeCheckoutQuote, unpricedQuote } from '~~/test/fixtures/checkoutQuote'
 import { makeCountry } from '~~/test/fixtures/country'
 import { makeOrder } from '~~/test/fixtures/order'
 import { makePayWay } from '~~/test/fixtures/payWay'
@@ -45,15 +45,18 @@ const m = await vi.hoisted(async () => {
     meta: {
       newEventId: vi.fn(() => 'purchase-id'),
       trackInitiateCheckout: vi.fn(() => 'initiate-id'),
+      serverEventId: vi.fn(() => undefined),
+      trackAddToCart: vi.fn(),
       trackAddPaymentInfo: vi.fn(() => 'payment-info-id'),
     },
     // Clarity's `checkout_step` tag (`useClarity` has its own spec).
     clarity: { canTrack: ref(true), setCheckoutStep: vi.fn() },
-    tiktok: { trackInitiateCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
-    openai: { trackCheckoutStarted: vi.fn() },
-    googleAds: { trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
+    tiktok: { trackAddToCart: vi.fn(), trackInitiateCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
+    openai: { trackItemsAdded: vi.fn(), trackCheckoutStarted: vi.fn() },
+    googleAds: { trackAddToCart: vi.fn(), trackBeginCheckout: vi.fn(), trackAddPaymentInfo: vi.fn() },
     ga4: {
       getClientContext: vi.fn<() => Promise<Ga4ContextRequest | undefined>>(() => Promise.resolve(undefined)),
+      trackAddToCart: vi.fn(),
       trackBeginCheckout: vi.fn(),
       trackAddShippingInfo: vi.fn(),
       trackAddPaymentInfo: vi.fn(),
@@ -1826,6 +1829,182 @@ describe('useCheckoutSubmit', () => {
       await submit.onSubmit()
 
       expect(api.callsTo('/api/orders')).toHaveLength(1)
+    })
+  })
+
+  describe('the product the checkout offers to add', () => {
+    const OFFER = makeCheckoutOffer()
+    const OFFERED = makeCartQuote({ checkoutOffer: OFFER })
+    const WITH_CLIP = makeCartQuote({ itemsSubtotal: 65, amountDue: 68, expectedTotal: { amount: 6800, currency: 'EUR' }, cartDigest: 'digest-with-the-clip' })
+    const cartWithClip = () => makeCart({ items: [{ id: 1 }, { id: 2, product: { id: OFFER.product.id } }] })
+    const UNANSWERED = () => {
+      throw new TypeError('fetch failed')
+    }
+
+    beforeEach(() => {
+      q.shown = OFFERED
+      q.priced = OFFERED
+    })
+
+    it('is the quote\'s, and one press adds one unit', async () => {
+      api.routes({ '/api/cart/items': cartWithClip() })
+      const { offer, offerBusy, addOffer } = setup(COD)
+      expect(offer.value).toEqual(OFFER)
+      expect(offerBusy.value).toBe(false)
+      const add = vi.spyOn(cart, 'createCartItem')
+
+      await addOffer()
+
+      expect(add.mock.calls).toEqual([[{ product: 132, quantity: 1 }, { offerPrice: 5 }]])
+      expect(cart.getCartProductIds).toEqual([1, 132])
+    })
+
+    it('adds one unit however often it is pressed, and holds every order until its quote is back', async () => {
+      let answer!: (cart: unknown) => void
+      api.routes({
+        '/api/cart/items': () => new Promise((resolve) => {
+          answer = resolve
+        }),
+        '/api/orders': orderCreated(),
+      })
+      const { addOffer, offerBusy, quotePending, onSubmit } = setup(COD)
+
+      const adding = addOffer()
+      expect(offerBusy.value).toBe(true)
+      expect(quotePending.value).toBe(true)
+      await addOffer()
+      // Enter in the payment form, past the waiting button.
+      await onSubmit()
+      expect(m.reserveStock).not.toHaveBeenCalled()
+
+      await vi.waitFor(() => expect(answer).toBeDefined())
+      answer(cartWithClip())
+      await adding
+      expect(offerBusy.value).toBe(false)
+      expect(api.callsTo('/api/cart/items')).toHaveLength(1)
+      expect(api.callsTo('/api/orders')).toHaveLength(0)
+    })
+
+    it('cannot be added while an order is on its way', async () => {
+      let resolveReserve!: (ids: number[]) => void
+      m.reserveStock.mockImplementationOnce(() => new Promise((resolve) => {
+        resolveReserve = resolve
+      }))
+      api.routes({ '/api/orders': orderRejected(400, { detail: 'No.' }) })
+      const { addOffer, offer, offerBusy, onSubmit } = setup(COD)
+
+      const ordering = onSubmit()
+      await vi.waitFor(() => expect(m.reserveStock).toHaveBeenCalledOnce())
+      expect(offer.value).toEqual(OFFER)
+      expect(offerBusy.value).toBe(true)
+      await addOffer()
+      expect(api.callsTo('/api/cart/items')).toHaveLength(0)
+
+      resolveReserve([42])
+      await ordering
+      expect(offerBusy.value).toBe(false)
+    })
+
+    // The stock of an order is held for the cart as it is at its own submit,
+    // whatever the pay way, and what a refused submit held is let go first.
+    it.each([
+      ['cash on delivery', COD],
+      ['Viva Wallet', VIVA],
+      ['Stripe', STRIPE],
+    ])('holds the stock again for the cart with it after a refused order, by %s', async (_name, payWay) => {
+      const log: string[] = []
+      m.reserveStock.mockImplementation(() => {
+        log.push(`hold ${cart.getCartProductIds.join('+')}`)
+        return Promise.resolve([log.length])
+      })
+      m.releaseReservations.mockImplementation((...[ids]: unknown[]) => {
+        log.push(`release ${ids}`)
+        return Promise.resolve()
+      })
+      const answers = [orderRejected(400, { detail: 'No.' }), orderCreated(makeOrder({ uuid: 'order-2', paymentStatus: 'PENDING' }))]
+      api.routes({
+        '/api/cart/items': cartWithClip(),
+        '/api/orders': () => {
+          log.push('order')
+          return answers.shift()!()
+        },
+        '/api/cart/clear-session': null,
+      })
+      const { addOffer, onSubmit } = setup(payWay)
+
+      await onSubmit()
+      await addOffer()
+      q.shown = WITH_CLIP
+      q.priced = WITH_CLIP
+      await onSubmit()
+
+      expect(log).toEqual(['hold 1', 'order', 'release 1', 'hold 1+132', 'order'])
+      expect(orderBodies().map(body => [body.expectedTotal.amount, body.expectedCartDigest]))
+        .toEqual([[6300, CART_DIGEST], [6800, 'digest-with-the-clip']])
+    })
+
+    it('holds the stock again after the payment page, though the release got no answer', async () => {
+      api.routes({ '/api/cart/items': cartWithClip(), '/api/cart': null, '/api/orders': orderCreated() })
+      const { addOffer, backToForm, onSubmit } = setup(VIVA)
+      await onSubmit()
+      m.releaseReservations.mockImplementationOnce(UNANSWERED)
+      await backToForm()
+
+      await addOffer()
+      await onSubmit()
+
+      expect(m.reserveStock).toHaveBeenCalledTimes(2)
+    })
+
+    it('is gone once an order waits for its payment, and back with the form', async () => {
+      api.routes({ '/api/orders': orderCreated(), '/api/cart': null })
+      const { offer, addOffer, backToForm, onSubmit } = setup(VIVA)
+
+      await onSubmit()
+      expect(offer.value).toBeNull()
+      await addOffer()
+      expect(api.callsTo('/api/cart/items')).toHaveLength(0)
+
+      await backToForm()
+      expect(offer.value).toEqual(OFFER)
+    })
+
+    // Django may hold the order whose answer was lost: a changed cart would
+    // send the retry under a new key, as a second order.
+    it.each([
+      ['no answer', UNANSWERED],
+      ['a 503', orderRejected(503, undefined)],
+    ])('is gone while an order\'s outcome is unknown (%s), and back once Django refused it', async (_name, unknown) => {
+      const answers = [unknown, orderRejected(400, { detail: 'No.' })]
+      api.routes({ '/api/orders': () => answers.shift()!() })
+      const { offer, onSubmit } = setup(COD)
+
+      await onSubmit()
+      expect(offer.value).toBeNull()
+
+      await onSubmit()
+      expect(offer.value).toEqual(OFFER)
+    })
+
+    it('rejects with Django\'s refusal, once the cart and the quote were asked again', async () => {
+      const refusal = { nonFieldErrors: ['Δεν υπάρχει απόθεμα.'], code: 'insufficient_stock' }
+      api.routes({ '/api/cart/items': orderRejected(400, refusal), '/api/cart': makeCart() })
+      const { addOffer, offerBusy } = setup(COD)
+
+      await expect(addOffer()).rejects.toMatchObject({ data: refusal })
+
+      expect(api.callsTo('/api/cart')).toHaveLength(1)
+      expect(q.refresh).toHaveBeenCalledOnce()
+      expect(offerBusy.value).toBe(false)
+    })
+
+    it('counts as added when only the answer was lost', async () => {
+      api.routes({ '/api/cart/items': UNANSWERED, '/api/cart': cartWithClip() })
+      const { addOffer } = setup(COD)
+
+      await expect(addOffer()).resolves.toBeUndefined()
+
+      expect(cart.getCartProductIds).toEqual([1, 132])
     })
   })
 

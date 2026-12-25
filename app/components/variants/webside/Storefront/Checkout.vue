@@ -74,6 +74,9 @@ const {
   quotePending,
   quoteRefusal,
   retryQuote,
+  offer,
+  offerBusy,
+  addOffer,
   createdOrder,
   isSubmitting,
   giftCards,
@@ -385,6 +388,15 @@ useSeoMeta({
           >
             <template #items>
               <WebsideCheckoutItems />
+            </template>
+
+            <template #offer>
+              <CheckoutOffer
+                :offer="offer"
+                :currency="quote?.currency"
+                :busy="offerBusy"
+                :add="addOffer"
+              />
             </template>
 
             <template #coupon>

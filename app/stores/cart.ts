@@ -123,6 +123,11 @@ export const useCartStore = defineStore('cart', () => {
    * `metaEventId` is the id the request that changed the cart sent for
    * Meta's server copy of the AddToCart (`serverEventId`), so the pixel's
    * event carries the same one.
+   *
+   * `offerPrice` is what the added unit costs with the offer it was added
+   * for (`checkoutOffer` of the quote). Every event says it but Meta's: its
+   * server copy says the product's own price (Django's `meta_capi`), and two
+   * copies of one event say the same value.
    */
   function trackCartQuantityChange(
     productId: number,
@@ -130,22 +135,24 @@ export const useCartStore = defineStore('cart', () => {
     unitPrice: number,
     product: Product | null | undefined,
     metaEventId: string | undefined,
+    offerPrice: number | undefined,
   ) {
     if (!delta) return
     try {
       const quantity = Math.abs(delta)
       const currency = cart.value?.currency ?? useTenantStore().defaultCurrency
-      const value = Number((unitPrice * quantity).toFixed(2))
+      const paidPrice = offerPrice ?? unitPrice
+      const value = Number((paidPrice * quantity).toFixed(2))
       const ga4Item = ga4ItemFromProduct(
         product ?? getCartItemByProductId(productId)?.product ?? { id: productId },
         $i18n.locale.value,
-        { quantity, price: unitPrice },
+        { quantity, price: paidPrice },
       )
 
       if (delta > 0) {
         metaPixel.trackAddToCart({
           currency,
-          value,
+          value: Number((unitPrice * quantity).toFixed(2)),
           contentIds: [String(productId)],
           contents: [
             {
@@ -177,7 +184,7 @@ export const useCartStore = defineStore('cart', () => {
             {
               contentId: String(productId),
               quantity,
-              price: unitPrice,
+              price: paidPrice,
             },
           ],
         })
@@ -229,7 +236,9 @@ export const useCartStore = defineStore('cart', () => {
     return run.finally(() => inFlight.delete(opId))
   }
 
-  const createCartItem = (body: CartItemCreateRequestWritable) => serialized(() => addLine(body))
+  /** `offerPrice`: what the unit costs with the offer it is added for, for the events. */
+  const createCartItem = (body: CartItemCreateRequestWritable, { offerPrice }: { offerPrice?: number } = {}) =>
+    serialized(() => addLine(body, offerPrice))
   const updateCartItem = (id: number, body: CartItemUpdateRequest) => serialized(() => changeLine(id, body))
   const deleteCartItem = (id: number) => serialized(() => removeLine(id))
   const clearCart = () => serialized(() => emptyCart())
@@ -244,7 +253,7 @@ export const useCartStore = defineStore('cart', () => {
     })
   }
 
-  async function addLine(body: CartItemCreateRequestWritable) {
+  async function addLine(body: CartItemCreateRequestWritable, offerPrice: number | undefined) {
     if (!cartOn()) return
     try {
       // The one choke point every add-to-cart goes through (product
@@ -287,6 +296,7 @@ export const useCartStore = defineStore('cart', () => {
           unitPrice,
           addedItem.product,
           metaEventId,
+          offerPrice,
         )
       }
       else {
@@ -340,6 +350,7 @@ export const useCartStore = defineStore('cart', () => {
           unitPrice,
           updatedItem.product,
           metaEventId,
+          undefined,
         )
       }
     }
@@ -374,6 +385,7 @@ export const useCartStore = defineStore('cart', () => {
           unitPrice,
           removedItem.product,
           undefined,
+          undefined,
         )
       }
     }
@@ -406,6 +418,7 @@ export const useCartStore = defineStore('cart', () => {
           -Number(item.quantity ?? 1),
           Number(item.product.finalPrice ?? item.product.price ?? 0),
           item.product,
+          undefined,
           undefined,
         )
       }
