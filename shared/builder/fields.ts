@@ -1,7 +1,7 @@
 import * as z from 'zod'
 
-import { DATA_LIMITS, DATA_RECORD_KINDS, DATA_SCHEMA_MARKER, LINK_ROUTES, LINK_SCHEMA_MARKER, SECTION_COLOR_SCHEMES } from '../constants/builder'
-import type { DataDeclaration, DataMissing, DataRecordKind, DataSource } from '../types/builder'
+import { ACTION_SCHEMA_MARKER, BUILDER_ACTION_TARGETS, DATA_LIMITS, DATA_RECORD_KINDS, DATA_SCHEMA_MARKER, LINK_ROUTES, LINK_SCHEMA_MARKER, SECTION_COLOR_SCHEMES } from '../constants/builder'
+import type { BuilderActionKind, DataDeclaration, DataMissing, DataRecordKind, DataSource } from '../types/builder'
 import { isDataRecordKind } from './data'
 import { DATA_DESCRIPTORS } from './dataSources'
 import { BUILDER_ICONS } from './icons'
@@ -85,6 +85,42 @@ function query(source: DataSource, { onEmpty, maxLimit = DATA_LIMITS.maxQueryLim
 }
 
 /**
+ * What a button does instead of following a link: a `kind` of a closed set and
+ * the one record it acts on (`BUILDER_ACTION_TARGETS`). A closed object, not a
+ * union, so the walkers that list a block's data settings find
+ * `/action/product` and Django checks and indexes the record. The rule that
+ * each kind has its own target and no other is stated twice, for the parse and
+ * in the catalogue, so Django refuses a save that breaks it: a target another
+ * kind left behind would hold a reference nobody sees.
+ *
+ * A record that is gone draws no button and leaves the section alone, so its
+ * reference is `empty`, never `hide`.
+ */
+function action() {
+  const kinds = Object.keys(BUILDER_ACTION_TARGETS) as [BuilderActionKind, ...BuilderActionKind[]]
+  const targets = [...new Set(Object.values(BUILDER_ACTION_TARGETS))]
+  return z.strictObject({
+    kind: z.enum(kinds),
+    product: ref('product', { onMissing: 'empty' }).optional(),
+    promotion: ref('promotion', { onMissing: 'empty' }).optional(),
+  })
+    .refine(
+      value => targets.every(target => (value[target] !== undefined) === (target === BUILDER_ACTION_TARGETS[value.kind])),
+      { message: 'needs its own target and no other' },
+    )
+    .meta({
+      [ACTION_SCHEMA_MARKER]: true,
+      oneOf: kinds.map(kind => ({
+        properties: {
+          kind: { const: kind },
+          ...Object.fromEntries(targets.filter(target => target !== BUILDER_ACTION_TARGETS[kind]).map(target => [target, false])),
+        },
+        required: [BUILDER_ACTION_TARGETS[kind]],
+      })),
+    })
+}
+
+/**
  * The settings a rail of products shares, the three bands of `products_*` over.
  * What it lists is its `products` (a rule or a hand-picked list), and the rule's
  * order is what makes two rails on one page different.
@@ -125,6 +161,7 @@ function surface() {
 export const builderField = {
   ref,
   query,
+  action,
   productRail,
   blogRail,
   text,

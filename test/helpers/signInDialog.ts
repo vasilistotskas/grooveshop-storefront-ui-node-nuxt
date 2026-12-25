@@ -12,6 +12,8 @@ import { computed, defineComponent, h } from 'vue'
  */
 export function signInDialog(marker: string) {
   return {
+    // As a compiled module: Vue takes an async component's `default` only from one.
+    __esModule: true,
     default: defineComponent({
       props: { modelValue: { type: Boolean, default: false } },
       emits: ['update:modelValue'],

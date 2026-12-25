@@ -25,7 +25,7 @@ export async function useTotpActivation(options: {
   const { activateTotp, totpAuthenticatorStatus } = useAllAuthAccount()
   const toast = useToast()
   const localePath = useLocalePath()
-  const { copy, isSupported } = useClipboard()
+  const { copy, isSupported } = useCopy()
 
   const code = ref<number[]>([])
   const inPageScope = useSetupScope()
@@ -81,10 +81,8 @@ export async function useTotpActivation(options: {
 
   const isCodeComplete = computed(() => code.value.join('').length === 6)
 
-  function copySecret() {
-    if (!isSupported.value) return
-    copy(totpSecret.value)
-    toast.add({ title: options.messages.copied(), color: 'success' })
+  async function copySecret() {
+    if (await copy(totpSecret.value)) toast.add({ title: options.messages.copied(), color: 'success' })
   }
 
   return { status, isSupported, totpSecret, totpSvg, code, loading, isCodeComplete, copySecret, activate }

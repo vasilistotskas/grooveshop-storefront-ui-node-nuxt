@@ -23,12 +23,12 @@ const { totpAuthenticatorStatus, activateTotp, navigateToMock, toastAdd, copy } 
   activateTotp: vi.fn((_body: unknown) => Promise.resolve({ status: 200 })),
   navigateToMock: vi.fn(),
   toastAdd: vi.fn(),
-  copy: vi.fn((_text: string) => Promise.resolve()),
+  copy: vi.fn((_text: string) => Promise.resolve(true)),
 }))
 mockNuxtImport('useAllAuthAccount', () => () => ({ totpAuthenticatorStatus, activateTotp }))
 mockNuxtImport('navigateTo', () => navigateToMock)
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
-mockNuxtImport('useClipboard', () => () => ({ copy, isSupported: ref(true), copied: ref(false) }))
+mockNuxtImport('useCopy', () => () => ({ copy, isSupported: ref(true), copied: ref(false) }))
 
 const SECRET = 'JBSWY3DPEHPK3PXP'
 const setup = (totpSvg: string) => ({ status: 404, meta: { secret: SECRET, totp_svg: totpSvg } })
@@ -84,8 +84,21 @@ describe.each(trees(ActivateForm, WebsideActivateForm))('$tree Account/2Fa/Totp/
 
     await wrapper.find(tree === 'default' ? 'button[aria-label="Αντιγραφή κλειδιού"]' : 'input[readonly]').trigger('click')
 
+    await flushPromises()
+
     expect(copy).toHaveBeenCalledWith(SECRET)
     expect(toastAdd).toHaveBeenCalledWith({ title: 'Αντιγράφηκε στο πρόχειρο', color: 'success' })
+  })
+
+  it('confirms no copy the browser refused', async () => {
+    copy.mockResolvedValueOnce(false)
+    toastAdd.mockClear()
+    const wrapper = await mountForm()
+
+    await wrapper.find(tree === 'default' ? 'button[aria-label="Αντιγραφή κλειδιού"]' : 'input[readonly]').trigger('click')
+    await flushPromises()
+
+    expect(toastAdd).not.toHaveBeenCalled()
   })
 
   it('activates TOTP with the code from the app, then returns to the Security page', async () => {

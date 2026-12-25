@@ -90,6 +90,11 @@ export const DRESSED: Record<string, { type: string, settings: Record<string, un
   story_timeline_ink: { type: 'story_timeline', settings: { surface: 'ink' } },
   story_timeline_magazine: { type: 'story_timeline', settings: { look: 'magazine', surface: 'ink' } },
   image_gallery_magazine: { type: 'image_gallery', settings: { look: 'magazine', surface: 'soft' } },
+  // A button that acts on the page instead of leading somewhere: product 2 is in stock, product 1 is sold out.
+  cta_banner_cart: { type: 'cta_banner', settings: {}, parts: { button: { to: undefined, action: { kind: 'addToCart', product: 2 } } } },
+  cta_banner_sold_out: { type: 'cta_banner', settings: {}, parts: { button: { to: undefined, action: { kind: 'addToCart', product: 1 } } } },
+  cta_banner_favourites: { type: 'cta_banner', settings: {}, parts: { button: { to: undefined, action: { kind: 'addToFavourites', product: 2 } } } },
+  cta_banner_code: { type: 'cta_banner', settings: {}, parts: { button: { to: undefined, action: { kind: 'copyCode', promotion: 1 } } } },
   cta_banner_magazine: { type: 'cta_banner', settings: { look: 'magazine', surface: 'muted' } },
   hero_banner_ring: { type: 'hero_banner', settings: { layout: 'ring', decor: 'orbs', backdropLetter: 'φ' } },
   hero_banner_card: { type: 'hero_banner', settings: { layout: 'card' } },

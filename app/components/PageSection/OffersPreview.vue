@@ -27,7 +27,7 @@ const props = withDefaults(defineProps<{
 const { t } = useStoreI18n('components/PageSection/OffersPreview')
 const localePath = useLocalePath()
 const buttonElement = useButtonElement()
-const { copy, isSupported: clipboardSupported } = useClipboard()
+const { copy, isSupported: clipboardSupported } = useCopy()
 const toast = useToast()
 
 /** The band's ground: the ink band unless a layout asked for a lighter one. */
@@ -41,8 +41,8 @@ const seeAll = computed(() => buttonElement(props.seeAllButton, bandButtonLook(b
 
 // Same affordance as the /offers page: a code is copied in one tap
 // rather than selected by hand on a phone.
-function onCopy(code: string) {
-  copy(code)
+async function onCopy(code: string) {
+  if (!await copy(code, { reveal: true })) return
   toast.add({ title: t('copied', { code }), color: 'success' })
 }
 </script>

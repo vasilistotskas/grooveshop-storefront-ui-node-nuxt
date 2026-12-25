@@ -81,6 +81,7 @@ describe('RFC 6901 builder pointers', () => {
         blogPost: new Map(),
         blogCategory: new Map(),
         media: new Map(),
+        promotion: new Map(),
       },
       queries: new Map(),
     }
