@@ -215,6 +215,12 @@ const { page, sections } = props.error?.status === 404
       v-if="mobileBottomNavEnabled && !bare"
       :include-cart="true"
     />
+    <!-- `app.vue`'s frame does not render here: without it what a section says
+         (a product that was not added to the cart) is never shown. -->
+    <LazyUToaster
+      v-if="page && !bare"
+      v-bind="APP_TOASTER"
+    />
   </div>
 </template>
 

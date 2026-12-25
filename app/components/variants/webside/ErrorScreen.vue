@@ -266,6 +266,12 @@ const { page, sections } = props.error?.status === 404
         </template>
       </StorefrontAnchoredPage>
     </component>
+    <!-- `app.vue`'s frame does not render here: without it what a section says
+         (a product that was not added to the cart) is never shown. -->
+    <LazyUToaster
+      v-if="page && !bare"
+      v-bind="APP_TOASTER"
+    />
   </div>
 </template>
 

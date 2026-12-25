@@ -194,7 +194,8 @@ and no purge, and have no search-engine copy.
 - `not-found`: each design's `ErrorScreen.vue`, for a 404 alone. Any other error reads
   nothing of the store. The browser does not wait for the sections (`useBuilderSections`'
   `hold: false`), the server does, within the limit of any read; the status stays 404.
-  `error.vue` has the app's frame (`UApp`), so what a section says there is shown.
+  With sections it brings the app's `UToaster`, which `error.vue` renders outside of, so
+  what a section says is shown.
 
 `InfoTemplates.spec.ts` and `test/browser/infoPages.spec.ts` hold them all.
 
