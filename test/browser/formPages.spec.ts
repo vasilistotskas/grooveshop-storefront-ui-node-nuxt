@@ -77,15 +77,20 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
     it('keeps its form when a section above it fails on an update', async () => {
       const page = await storefront.browser.newPage()
       const reports: string[] = []
+      let loads = 0
+      page.on('domcontentloaded', () => loads++)
       page.on('request', request => request.url().endsWith('/api/_evlog/ingest') && reports.push(request.postData()!))
-      // In place of the hero's script: drawn once, and failing the next time.
+      // In place of the hero's script: drawn once, and failing on the update right after, while the page still wakes up.
       await page.route(`**${chunkOf('components/PageSection/HeroBanner.vue')}`, route => route.fulfill({
         contentType: 'text/javascript',
-        body: 'export default { setup() { let drawn = 0; return (self) => { if (drawn++) throw new Error("a fault on an update"); setTimeout(() => self.$forceUpdate()); return "Πριν" } } }',
+        body: 'export default { setup() { let drawn = 0; return (self) => { if (drawn++) throw new Error("a fault on an update"); Promise.resolve().then(() => self.$forceUpdate()); return "Πριν" } } }',
       }))
       await page.goto(storefront.url(design, `/${pageType}`, 'below'))
-      await live(page)
       await vi.waitFor(() => expect(reports.join()).toContain('a fault on an update'), { timeout: 10_000 })
+      // A fault that reaches the page loads it anew, then replaces it with the error page.
+      await page.waitForLoadState('networkidle')
+      expect(loads).toBe(1)
+      await live(page)
       const main = page.locator('#main-content')
       expect(await main.getByText('Πριν', { exact: true }).count()).toBe(0)
       expect(await main.getByText(STORE_TEXT).count()).toBe(1)
