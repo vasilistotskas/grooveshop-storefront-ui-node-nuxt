@@ -1,3 +1,9 @@
+# [3.421.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.420.0...v3.421.0) (2026-12-25)
+
+### Features
+
+* **builder:** the offers, gift cards, loyalty, texts, messages and 404 pages as templates ([#875](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/875)) ([a462268](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a46226812c6f5669af3d961fd04c89f042a74e6c)), references [#853](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/853)
+
 # [3.420.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.419.0...v3.420.0) (2026-12-25)
 
 ### Features
