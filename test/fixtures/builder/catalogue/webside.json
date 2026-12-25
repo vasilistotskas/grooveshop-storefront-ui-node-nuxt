@@ -1,5 +1,5 @@
 {
-  "hash": "80b59be312c48e8e",
+  "hash": "1e33aea5f288a777",
   "blocks": [
     {
       "type": "about_content",
@@ -1759,6 +1759,43 @@
       ]
     },
     {
+      "type": "content_text",
+      "version": 1,
+      "purpose": "The working part of the page of every text of the store, the terms of use, the privacy policy, the returns and the cookies among them: the title, the text and the date it last changed. It has no settings: the text is edited in the admin, under content pages. The page always draws it once; other sections go above or below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "content-page"
+      ],
+      "anchorOf": [
+        "content-page"
+      ],
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
       "type": "cta_banner",
       "version": 5,
       "purpose": "One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour, inside a dashed box in the magazine look. Use it near the end of a page to ask for a single action. Its extras slot takes a few more elements under the text, such as a badge, a notice or another button.",
@@ -2784,6 +2821,43 @@
       ]
     },
     {
+      "type": "gift_card_purchase",
+      "version": 1,
+      "purpose": "The working part of the gift cards page: the amount, the recipient, the message, the terms and the right of withdrawal, the total and the button that pays, always together. The page always draws it once; other sections go above or below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "gift-cards"
+      ],
+      "anchorOf": [
+        "gift-cards"
+      ],
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
       "type": "header_menu",
       "version": 1,
       "purpose": "The header menu, a flat row of links across the top of the store's pages, except checkout and sign-in, which have their own header. It belongs to the header group.",
@@ -3537,6 +3611,43 @@
       ]
     },
     {
+      "type": "loyalty_programme",
+      "version": 1,
+      "purpose": "The working part of the loyalty page: how points are earned and spent, the tiers and the questions, from the store's loyalty settings. The page always draws it once; other sections go above or below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "loyalty-program"
+      ],
+      "anchorOf": [
+        "loyalty-program"
+      ],
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
       "type": "media_text",
       "version": 5,
       "purpose": "A picture beside a text with an eyebrow, a heading, a body, bullet points and a button, or a few, the picture on either side or under the text, cropped or whole, and comparison cards under the text. Use it to explain a product, a service or a story with a picture, or with a diagram shown whole.",
@@ -3631,6 +3742,43 @@
       },
       "kinds": [
         "section"
+      ],
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "message_result",
+      "version": 1,
+      "purpose": "The working part of the pages a mail or a payment leads to (confirm the newsletter, confirm an alert, stop the mail, the result of a gift card payment): what happened, and the button to press. The page always draws it once and first; other sections go below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "message"
+      ],
+      "anchorOf": [
+        "message"
       ],
       "presets": [
         {
@@ -4019,6 +4167,80 @@
         "section"
       ],
       "feature": "newsletter",
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "not_found",
+      "version": 1,
+      "purpose": "The working part of the page of an address nobody serves: the message, the search and the way out. The page always draws it once and answers 404; other sections go above or below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "not-found"
+      ],
+      "anchorOf": [
+        "not-found"
+      ],
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "offers_listing",
+      "version": 1,
+      "purpose": "The working part of the offers page: the heading, the filter and the offers that run now, each with its code. The page always draws it once; other sections go above or below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "offers"
+      ],
+      "anchorOf": [
+        "offers"
+      ],
       "presets": [
         {
           "id": "default"
@@ -7662,8 +7884,14 @@
     "blog-post",
     "blog-post-middle",
     "contact",
+    "content-page",
     "feedback",
+    "gift-cards",
     "home",
+    "loyalty-program",
+    "message",
+    "not-found",
+    "offers",
     "product",
     "products",
     "products-category",
@@ -7678,6 +7906,9 @@
     "blog-category",
     "blog-post",
     "blog-post-middle",
+    "content-page",
+    "message",
+    "not-found",
     "product",
     "products-category"
   ],
@@ -7748,6 +7979,17 @@
         "contact_form"
       ]
     },
+    "content-page": {
+      "sections": {
+        "content_text": {
+          "type": "content_text@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "content_text"
+      ]
+    },
     "feedback": {
       "sections": {
         "feedback_form": {
@@ -7757,6 +7999,61 @@
       },
       "order": [
         "feedback_form"
+      ]
+    },
+    "gift-cards": {
+      "sections": {
+        "gift_card_purchase": {
+          "type": "gift_card_purchase@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "gift_card_purchase"
+      ]
+    },
+    "loyalty-program": {
+      "sections": {
+        "loyalty_programme": {
+          "type": "loyalty_programme@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "loyalty_programme"
+      ]
+    },
+    "message": {
+      "sections": {
+        "message_result": {
+          "type": "message_result@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "message_result"
+      ]
+    },
+    "not-found": {
+      "sections": {
+        "not_found": {
+          "type": "not_found@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "not_found"
+      ]
+    },
+    "offers": {
+      "sections": {
+        "offers_listing": {
+          "type": "offers_listing@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "offers_listing"
       ]
     },
     "product": {
@@ -7836,8 +8133,23 @@
   },
   "templatesAnchorFirst": [
     "blog-post",
+    "content-page",
+    "message",
+    "not-found",
     "product"
   ],
+  "templateAccepts": {
+    "message": [
+      "cta_banner",
+      "divider",
+      "faq",
+      "media_text",
+      "rich_text",
+      "spacer",
+      "store_assurances",
+      "trust_badges"
+    ]
+  },
   "reservedSegments": [
     "about",
     "account",
@@ -7855,6 +8167,7 @@
     "chat",
     "checkout",
     "contact",
+    "content-page",
     "cookies-policy",
     "el",
     "email",
@@ -7868,7 +8181,9 @@
     "loyalty-program",
     "maps",
     "mcp",
+    "message",
     "newsletter",
+    "not-found",
     "offers",
     "openapi",
     "platform-favicon",

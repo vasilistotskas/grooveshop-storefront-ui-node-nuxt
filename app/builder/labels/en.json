@@ -88,6 +88,9 @@
     "contact_panel": {
       "label": "Contact"
     },
+    "content_text": {
+      "label": "Text of the page"
+    },
     "cta_banner": {
       "label": "Call to action",
       "settings": {
@@ -148,6 +151,9 @@
     "gallery_image": {
       "label": "Image"
     },
+    "gift_card_purchase": {
+      "label": "Gift card purchase"
+    },
     "header_menu": {
       "label": "Header menu"
     },
@@ -190,6 +196,9 @@
     "loyalty_hero": {
       "label": "Loyalty programme"
     },
+    "loyalty_programme": {
+      "label": "Loyalty programme"
+    },
     "media_text": {
       "label": "Image with text",
       "settings": {
@@ -200,6 +209,9 @@
           "help": "Magazine: a large display heading, the note as the picture's caption, and the bullet points as rows between dashed rules (text before a colon stands beside the rest); Decoration does not apply. Empty: the look it always had."
         }
       }
+    },
+    "message_result": {
+      "label": "Message"
     },
     "mobile_menu": {
       "label": "Mobile menu"
@@ -214,6 +226,12 @@
           "help": "Bold: larger, heavier headings, an eyebrow in the accent and links as text. Empty: the look it always had."
         }
       }
+    },
+    "not_found": {
+      "label": "Page not found"
+    },
+    "offers_listing": {
+      "label": "Offers list"
     },
     "offers_preview": {
       "label": "Offers"
@@ -355,6 +373,12 @@
     "blog-author": "Author page",
     "blog-post": "Blog post",
     "blog-post-middle": "Inside a blog post",
+    "offers": "Offers",
+    "gift-cards": "Gift cards",
+    "loyalty-program": "Loyalty programme",
+    "content-page": "Text page",
+    "message": "Message page",
+    "not-found": "Page not found",
     "contact": "Contact",
     "feedback": "Feedback",
     "withdrawal": "Withdrawal",

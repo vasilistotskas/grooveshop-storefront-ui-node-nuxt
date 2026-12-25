@@ -98,6 +98,12 @@ export const componentRegistry: Record<string, Component> = {
   'blog_listing': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'blog_category_list': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'blog_author': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  'offers_listing': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  'gift_card_purchase': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  'loyalty_programme': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  'content_text': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  'message_result': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  'not_found': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'product_main': eagerSection(() => import('~/components/Storefront/Product/Main.vue')),
   'product_main@webside': eagerSection(() => import('~/components/variants/webside/Storefront/ProductDetail.vue')),
 

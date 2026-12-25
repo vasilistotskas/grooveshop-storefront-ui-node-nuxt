@@ -60,9 +60,22 @@ describe('the real blocks', () => {
     }
   })
 
-  it('tell Django which pages open with their anchor: the post and the product', () => {
-    expect(buildDesignCatalogue(definitions, 'default').templatesAnchorFirst).toEqual(['blog-post', 'product'])
-    expect(buildDesignCatalogue(definitions, 'webside').templatesAnchorFirst).toEqual(['blog-post', 'product'])
+  it('tell Django which pages open with their anchor: what a visitor came to read, before what a store adds', () => {
+    expect(buildDesignCatalogue(definitions, 'default').templatesAnchorFirst).toEqual(['blog-post', 'content-page', 'message', 'not-found', 'product'])
+    expect(buildDesignCatalogue(definitions, 'webside').templatesAnchorFirst).toEqual(['blog-post', 'content-page', 'message', 'not-found', 'product'])
+  })
+
+  it('tell Django the only sections a message takes: none that shows products, asks for an address or loads another site', () => {
+    const accepts = { message: ['cta_banner', 'divider', 'faq', 'media_text', 'rich_text', 'spacer', 'store_assurances', 'trust_badges'] }
+    expect(buildDesignCatalogue(definitions, 'default').templateAccepts).toEqual(accepts)
+    expect(buildDesignCatalogue(definitions, 'webside').templateAccepts).toEqual(accepts)
+  })
+
+  it('give the pages that sell, that state the law and that act on a mail an anchor with no setting and no feature, so no edit can hide a part of it', () => {
+    for (const type of ['gift_card_purchase', 'content_text', 'message_result', 'not_found', 'offers_listing', 'loyalty_programme']) {
+      const block = definitions.find(definition => definition.type === type)!
+      expect([type, Object.keys(block.schema.shape), Object.keys(block.static), block.children.allowed, block.feature]).toEqual([type, [], [], [], undefined])
+    }
   })
 
   it('carry each block purpose into the catalogue', () => {

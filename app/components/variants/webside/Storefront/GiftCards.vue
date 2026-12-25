@@ -115,301 +115,332 @@ const purchaseSchema = computed(() => z.object({
   senderName: z.string().max(255).optional(),
   message: z.string().max(2000, { error: t('validation.message_max') }).optional(),
 }))
+
+const { page, sections } = await useBuilderPage('gift-cards')
 </script>
 
 <template>
-  <WebsidePageWrapper class="flex flex-col gap-6">
-    <WebsidePageTitle :text="t('title')" />
-
-    <!--
-      Desktop gets a two-column composition: the value-prop aside on
-      the left, the form on the right. Below ``lg`` it collapses to a
-      single centred column with the FORM FIRST (order-1) so mobile
-      shoppers are not made to scroll past marketing copy to buy —
-      the aside becomes supporting content underneath.
-    -->
-    <div
-      class="
-        mx-auto grid w-full max-w-xl gap-8
-        lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-start
-      "
-    >
-      <aside
-        v-if="step === 'form'"
-        class="
-          order-2 space-y-6
-          lg:sticky lg:top-24 lg:order-1
-        "
+  <StorefrontAnchoredPage
+    page-type="gift-cards"
+    :page="page"
+    :sections="sections"
+    contained
+    class="
+      mt-2 mb-6
+      md:mt-4 md:mb-12
+    "
+  >
+    <template #default="{ heading, above, below }">
+      <!-- Room between it and a section of the store above or below it. -->
+      <UContainer
+        class="flex flex-col gap-6"
+        :class="[
+          above && `
+            pt-4
+            md:pt-8
+          `,
+          below && `
+            pb-4
+            md:pb-8
+          `,
+        ]"
       >
+        <WebsidePageTitle v-if="heading" :level="heading" :text="t('title')" />
+
+        <!--
+          Desktop gets a two-column composition: the value-prop aside on
+          the left, the form on the right. Below ``lg`` it collapses to a
+          single centred column with the FORM FIRST (order-1) so mobile
+          shoppers are not made to scroll past marketing copy to buy —
+          the aside becomes supporting content underneath.
+        -->
         <div
           class="
-            relative overflow-hidden rounded-2xl border border-primary-200 p-6
-            dark:border-primary-800
+            mx-auto grid w-full max-w-xl gap-8
+            lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]
+            lg:items-start
           "
         >
-          <div
+          <aside
+            v-if="step === 'form'"
             class="
-              absolute inset-0 bg-linear-to-br from-secondary/15 via-transparent
-              to-success/15
+              order-2 space-y-6
+              lg:sticky lg:top-24 lg:order-1
             "
-            aria-hidden="true"
-          />
-          <div class="relative flex items-start gap-4">
+          >
             <div
               class="
-                flex size-14 shrink-0 items-center justify-center rounded-xl
-                bg-secondary/15
+                relative overflow-hidden rounded-2xl border border-primary-200
+                p-6
+                dark:border-primary-800
               "
             >
-              <UIcon
-                name="i-heroicons-gift"
-                class="size-8 text-(--ui-secondary)"
-              />
-            </div>
-            <div class="min-w-0 space-y-1">
-              <h2
-                class="
-                  text-xl font-bold text-primary-950
-                  dark:text-primary-50
-                "
-              >
-                {{ t('hero.title') }}
-              </h2>
-              <p class="text-sm text-muted">
-                {{ t('hero.subtitle') }}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <ul class="grid gap-3">
-          <li
-            v-for="benefit in benefits"
-            :key="benefit.title"
-            class="
-              flex items-start gap-3 rounded-xl border border-primary-200 p-4
-              dark:border-primary-800
-            "
-          >
-            <UIcon
-              :name="benefit.icon"
-              class="mt-0.5 size-5 shrink-0 text-success"
-            />
-            <div class="min-w-0">
-              <p
-                class="
-                  text-sm font-semibold text-primary-950
-                  dark:text-primary-50
-                "
-              >
-                {{ benefit.title }}
-              </p>
-              <p class="text-sm text-muted">
-                {{ benefit.description }}
-              </p>
-            </div>
-          </li>
-        </ul>
-      </aside>
-
-      <!-- Step 1: details -->
-      <UCard
-        v-if="step === 'form'"
-        class="
-          order-1
-          lg:order-2
-        "
-      >
-        <template #header>
-          <div class="space-y-1">
-            <h2 class="text-lg font-semibold">
-              {{ t('form_title') }}
-            </h2>
-            <p class="text-sm text-muted">
-              {{ t('description') }}
-            </p>
-          </div>
-        </template>
-
-        <UForm
-          :state="formState"
-          :schema="purchaseSchema"
-          class="space-y-4"
-          @error="scrollToFirstFormError"
-          @submit="startPurchase"
-        >
-          <UFormField :label="t('fields.amount')" name="amount" required>
-            <div class="space-y-2">
               <div
-                class="grid grid-cols-3 gap-2"
-              >
-                <UButton
-                  v-for="amount in suggestedAmounts"
-                  :key="amount"
-                  :variant="formState.amount === amount ? 'solid' : 'outline'"
-                  color="secondary"
-                  size="lg"
-                  block
-                  :aria-pressed="formState.amount === amount"
-                  @click="formState.amount = amount"
-                >
-                  {{ $i18n.n(amount, 'currency') }}
-                </UButton>
-              </div>
-              <UInputNumber
-                v-model="formState.amount"
-                :min="minAmount ?? undefined"
-                :max="maxAmount ?? undefined"
-                :step="5"
-                :aria-label="t('fields.amount')"
+                class="
+                  absolute inset-0 bg-linear-to-br from-secondary/15
+                  via-transparent to-success/15
+                "
+                aria-hidden="true"
               />
-              <p
-                v-if="minAmount !== null && maxAmount !== null"
-                class="text-xs text-muted"
+              <div class="relative flex items-start gap-4">
+                <div
+                  class="
+                    flex size-14 shrink-0 items-center justify-center rounded-xl
+                    bg-secondary/15
+                  "
+                >
+                  <UIcon
+                    name="i-heroicons-gift"
+                    class="size-8 text-(--ui-secondary)"
+                  />
+                </div>
+                <div class="min-w-0 space-y-1">
+                  <h2
+                    class="
+                      text-xl font-bold text-primary-950
+                      dark:text-primary-50
+                    "
+                  >
+                    {{ t('hero.title') }}
+                  </h2>
+                  <p class="text-sm text-muted">
+                    {{ t('hero.subtitle') }}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <ul class="grid gap-3">
+              <li
+                v-for="benefit in benefits"
+                :key="benefit.title"
+                class="
+                  flex items-start gap-3 rounded-xl border border-primary-200
+                  p-4
+                  dark:border-primary-800
+                "
               >
-                {{ t('fields.amount_hint', { min: $i18n.n(minAmount, 'currency'), max: $i18n.n(maxAmount, 'currency') }) }}
+                <UIcon
+                  :name="benefit.icon"
+                  class="mt-0.5 size-5 shrink-0 text-success"
+                />
+                <div class="min-w-0">
+                  <p
+                    class="
+                      text-sm font-semibold text-primary-950
+                      dark:text-primary-50
+                    "
+                  >
+                    {{ benefit.title }}
+                  </p>
+                  <p class="text-sm text-muted">
+                    {{ benefit.description }}
+                  </p>
+                </div>
+              </li>
+            </ul>
+          </aside>
+
+          <!-- Step 1: details -->
+          <UCard
+            v-if="step === 'form'"
+            class="
+              order-1
+              lg:order-2
+            "
+          >
+            <template #header>
+              <div class="space-y-1">
+                <h2 class="text-lg font-semibold">
+                  {{ t('form_title') }}
+                </h2>
+                <p class="text-sm text-muted">
+                  {{ t('description') }}
+                </p>
+              </div>
+            </template>
+
+            <UForm
+              :state="formState"
+              :schema="purchaseSchema"
+              class="space-y-4"
+              @error="scrollToFirstFormError"
+              @submit="startPurchase"
+            >
+              <UFormField :label="t('fields.amount')" name="amount" required>
+                <div class="space-y-2">
+                  <div
+                    class="grid grid-cols-3 gap-2"
+                  >
+                    <UButton
+                      v-for="amount in suggestedAmounts"
+                      :key="amount"
+                      :variant="formState.amount === amount ? 'solid' : 'outline'"
+                      color="secondary"
+                      size="lg"
+                      block
+                      :aria-pressed="formState.amount === amount"
+                      @click="formState.amount = amount"
+                    >
+                      {{ $i18n.n(amount, 'currency') }}
+                    </UButton>
+                  </div>
+                  <UInputNumber
+                    v-model="formState.amount"
+                    :min="minAmount ?? undefined"
+                    :max="maxAmount ?? undefined"
+                    :step="5"
+                    :aria-label="t('fields.amount')"
+                  />
+                  <p
+                    v-if="minAmount !== null && maxAmount !== null"
+                    class="text-xs text-muted"
+                  >
+                    {{ t('fields.amount_hint', { min: $i18n.n(minAmount, 'currency'), max: $i18n.n(maxAmount, 'currency') }) }}
+                  </p>
+                </div>
+              </UFormField>
+
+              <UFormField :label="t('fields.buyer_email')" name="buyerEmail" required>
+                <UInput
+                  v-model="formState.buyerEmail"
+                  icon="i-heroicons-envelope"
+                  type="email"
+                  autocomplete="email"
+                />
+              </UFormField>
+
+              <UFormField :label="t('fields.recipient_email')" name="recipientEmail" required>
+                <UInput
+                  v-model="formState.recipientEmail"
+                  icon="i-heroicons-envelope"
+                  type="email"
+                />
+              </UFormField>
+
+              <UFormField :label="t('fields.recipient_name')" name="recipientName">
+                <UInput v-model="formState.recipientName" icon="i-heroicons-user" />
+              </UFormField>
+
+              <UFormField :label="t('fields.sender_name')" name="senderName">
+                <UInput v-model="formState.senderName" icon="i-heroicons-user" />
+              </UFormField>
+
+              <UFormField :label="t('fields.message')" name="message">
+                <UTextarea
+                  v-model="formState.message"
+                  :rows="3"
+                  :placeholder="t('fields.message_placeholder')"
+                />
+              </UFormField>
+
+              <UFormField
+                v-if="providerOptions.length > 1"
+                :label="t('fields.payment_method')"
+                name="paymentProvider"
+              >
+                <URadioGroup
+                  v-model="selectedProvider"
+                  :items="providerOptions"
+                  variant="card"
+                  indicator="end"
+                  color="secondary"
+                />
+              </UFormField>
+
+              <WebsideGiftCardPaymentSummary
+                :amount="formState.amount ?? 0"
+                :recipient-email="formState.recipientEmail"
+                :changed="legalTextsChanged"
+              />
+
+              <p
+                v-if="purchaseError"
+                role="alert"
+                class="
+                  text-sm text-error-600
+                  dark:text-error-400
+                "
+              >
+                {{ purchaseError }}
+              </p>
+
+              <UButton
+                type="submit"
+                size="lg"
+                color="success"
+                block
+                :loading="submitting"
+              >
+                {{ t('pay_now', { amount: $i18n.n(formState.amount ?? 0, 'currency') }) }}
+              </UButton>
+            </UForm>
+          </UCard>
+
+          <!-- Step 2: card payment -->
+          <UCard v-else-if="step === 'payment'">
+            <template #header>
+              <h2 class="text-lg font-semibold">
+                {{ t('payment_title', { amount: $i18n.n(purchasedAmount, 'currency') }) }}
+              </h2>
+            </template>
+
+            <div class="space-y-4">
+              <div
+                ref="cardElementRef"
+                class="
+                  rounded-lg border border-primary-200 p-4
+                  dark:border-primary-800
+                "
+              />
+
+              <p
+                v-if="cardError"
+                class="
+                  text-sm text-error-600
+                  dark:text-error-400
+                "
+              >
+                {{ cardError }}
+              </p>
+
+              <WebsideGiftCardPaymentSummary
+                :amount="purchasedAmount"
+                :recipient-email="recipientEmailDisplay"
+              />
+
+              <UButton
+                size="lg"
+                color="success"
+                block
+                :loading="paying"
+                :disabled="!isCardComplete"
+                @click="confirmPayment"
+              >
+                {{ t('pay_now', { amount: $i18n.n(purchasedAmount, 'currency') }) }}
+              </UButton>
+            </div>
+          </UCard>
+
+          <!-- Step 3: success -->
+          <UCard v-else>
+            <div class="space-y-4 py-6 text-center">
+              <UIcon
+                name="i-heroicons-check-circle"
+                class="mx-auto size-12 text-success"
+              />
+              <h2 class="text-xl font-semibold">
+                {{ t('success.title') }}
+              </h2>
+              <p class="text-muted">
+                {{ t('success.description', { email: recipientEmailDisplay }) }}
               </p>
             </div>
-          </UFormField>
-
-          <UFormField :label="t('fields.buyer_email')" name="buyerEmail" required>
-            <UInput
-              v-model="formState.buyerEmail"
-              icon="i-heroicons-envelope"
-              type="email"
-              autocomplete="email"
-            />
-          </UFormField>
-
-          <UFormField :label="t('fields.recipient_email')" name="recipientEmail" required>
-            <UInput
-              v-model="formState.recipientEmail"
-              icon="i-heroicons-envelope"
-              type="email"
-            />
-          </UFormField>
-
-          <UFormField :label="t('fields.recipient_name')" name="recipientName">
-            <UInput v-model="formState.recipientName" icon="i-heroicons-user" />
-          </UFormField>
-
-          <UFormField :label="t('fields.sender_name')" name="senderName">
-            <UInput v-model="formState.senderName" icon="i-heroicons-user" />
-          </UFormField>
-
-          <UFormField :label="t('fields.message')" name="message">
-            <UTextarea
-              v-model="formState.message"
-              :rows="3"
-              :placeholder="t('fields.message_placeholder')"
-            />
-          </UFormField>
-
-          <UFormField
-            v-if="providerOptions.length > 1"
-            :label="t('fields.payment_method')"
-            name="paymentProvider"
-          >
-            <URadioGroup
-              v-model="selectedProvider"
-              :items="providerOptions"
-              variant="card"
-              indicator="end"
-              color="secondary"
-            />
-          </UFormField>
-
-          <WebsideGiftCardPaymentSummary
-            :amount="formState.amount ?? 0"
-            :recipient-email="formState.recipientEmail"
-            :changed="legalTextsChanged"
-          />
-
-          <p
-            v-if="purchaseError"
-            role="alert"
-            class="
-              text-sm text-error-600
-              dark:text-error-400
-            "
-          >
-            {{ purchaseError }}
-          </p>
-
-          <UButton
-            type="submit"
-            size="lg"
-            color="success"
-            block
-            :loading="submitting"
-          >
-            {{ t('pay_now', { amount: $i18n.n(formState.amount ?? 0, 'currency') }) }}
-          </UButton>
-        </UForm>
-      </UCard>
-
-      <!-- Step 2: card payment -->
-      <UCard v-else-if="step === 'payment'">
-        <template #header>
-          <h2 class="text-lg font-semibold">
-            {{ t('payment_title', { amount: $i18n.n(purchasedAmount, 'currency') }) }}
-          </h2>
-        </template>
-
-        <div class="space-y-4">
-          <div
-            ref="cardElementRef"
-            class="
-              rounded-lg border border-primary-200 p-4
-              dark:border-primary-800
-            "
-          />
-
-          <p
-            v-if="cardError"
-            class="
-              text-sm text-error-600
-              dark:text-error-400
-            "
-          >
-            {{ cardError }}
-          </p>
-
-          <WebsideGiftCardPaymentSummary
-            :amount="purchasedAmount"
-            :recipient-email="recipientEmailDisplay"
-          />
-
-          <UButton
-            size="lg"
-            color="success"
-            block
-            :loading="paying"
-            :disabled="!isCardComplete"
-            @click="confirmPayment"
-          >
-            {{ t('pay_now', { amount: $i18n.n(purchasedAmount, 'currency') }) }}
-          </UButton>
+          </UCard>
         </div>
-      </UCard>
-
-      <!-- Step 3: success -->
-      <UCard v-else>
-        <div class="space-y-4 py-6 text-center">
-          <UIcon
-            name="i-heroicons-check-circle"
-            class="mx-auto size-12 text-success"
-          />
-          <h2 class="text-xl font-semibold">
-            {{ t('success.title') }}
-          </h2>
-          <p class="text-muted">
-            {{ t('success.description', { email: recipientEmailDisplay }) }}
-          </p>
-        </div>
-      </UCard>
-    </div>
-  </WebsidePageWrapper>
+      </UContainer>
+    </template>
+  </StorefrontAnchoredPage>
 </template>
 
 <i18n lang="yaml">
