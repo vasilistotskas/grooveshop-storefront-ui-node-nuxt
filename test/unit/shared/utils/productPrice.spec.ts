@@ -100,7 +100,15 @@ describe('shopperPricing', () => {
     expect(shopperPricing(announced, { finalPrice: 55 }, false)).toEqual({ price: 55, wasPrice: undefined, announcement: undefined })
   })
 
-  it('keeps the announcement where the wholesale price is the retail one', () => {
-    expect(shopperPricing(announced, { finalPrice: 50 }, false).announcement).toEqual({ priorPrice: 62, percent: 19 })
+  it('strikes and announces nothing beside a wholesale price equal to the retail one', () => {
+    expect(shopperPricing(announced, { finalPrice: 50 }, false)).toEqual({ price: 50, wasPrice: undefined, announcement: undefined })
+  })
+
+  it('announces the reduction at an equal wholesale price where promotions combine with it', () => {
+    expect(shopperPricing(announced, { finalPrice: 50 }, true)).toEqual({
+      price: 50,
+      wasPrice: 62,
+      announcement: { priorPrice: 62, percent: 19 },
+    })
   })
 })

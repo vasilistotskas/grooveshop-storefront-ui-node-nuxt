@@ -74,7 +74,10 @@ export function shopperPricing<F extends number | null | undefined>(
 ): ShopperPricing<F> {
   const retail = productCurrentPrice(product)
   const price = shopperFinalPrice(retail, wholesale, promotionsCombine)
-  if (price === retail) {
+  // Which price applies, not which number: a wholesale price that equals the
+  // retail one is still wholesale. Where promotions combine, it is the lower.
+  const paysWholesale = wholesale !== undefined && (!promotionsCombine || price !== retail)
+  if (!paysWholesale) {
     const announcement = productAnnouncement(product)
     return { price, wasPrice: announcement?.priorPrice, announcement }
   }
