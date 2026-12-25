@@ -50,6 +50,10 @@ source of truth; each helper documents itself in its own JSDoc.
   read without an answer, an error of the server's log, a 4xx or 5xx in the
   browser, a script error): put it right in `ANSWERS`. The browser reaches this machine only. Never use
   `page.route` where a real answer will do: it turns the browser's cache off.
+- **`page.evaluate`, `newPage` and `close` wait without a limit in Playwright**, unlike `goto` and `waitForFunction`: a
+  test that walks many pages gives each one its own (`inTime` in `farAndNarrow.spec.ts`), so a page that stands still is
+  named. `startStorefront()` starts Chrome with `--disable-best-effort-tasks`: without it Chrome now and then stops a
+  page for good while it scrolls (#887)
 - **Where a spec goes** — the path mirrors the source:
   `app/utils/str.ts` → `test/unit/app/utils/str.spec.ts`,
   `shared/utils/csp.ts` → `test/unit/shared/utils/csp.spec.ts`,

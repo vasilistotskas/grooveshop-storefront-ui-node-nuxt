@@ -92,8 +92,17 @@ export async function startStorefront({ preload, upstream = browserStoreUpstream
   }
 
   try {
-    // Only this machine: a store's page also names hosts of others (social sign-in, fonts).
-    browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE *.localhost'] })
+    browser = await chromium.launch({
+      args: [
+        // Only this machine: a store's page also names hosts of others (social sign-in, fonts).
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE *.localhost',
+        // Without a graphics card Chrome draws a page's tiles on its workers. A tile drawn in the background, whose
+        // worker is then wanted for something else (the collector of garbage), is finished without a word to whatever
+        // shows the frame: it is never shown, and the page's next scroll waits for it for ever, script and all (#887,
+        // Chrome's own `CategorizedWorkerPoolJob::Run`). This keeps the tiles out of the background.
+        '--disable-best-effort-tasks',
+      ],
+    })
   }
   catch (error) {
     await stop()
