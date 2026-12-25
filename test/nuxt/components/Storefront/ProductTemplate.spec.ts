@@ -47,6 +47,21 @@ const band = makeBuilderSection({ id: 'band', componentType: 'hero_showcase', pr
 
 const SUGGESTION = { product: makeProduct({ id: 9 }), reason: { strategy: 'category', relationType: null, score: 1 } }
 
+/** Markup without Vue's own marks, the ids it generates and the wrappers that say nothing. */
+function plainMarkup(html: string): string {
+  const { body } = new DOMParser().parseFromString(html, 'text/html')
+  const comments = document.createTreeWalker(body, NodeFilter.SHOW_COMMENT)
+  const marks: Node[] = []
+  while (comments.nextNode()) marks.push(comments.currentNode)
+  for (const mark of marks) mark.parentNode!.removeChild(mark)
+  for (const element of body.querySelectorAll('*')) {
+    for (const { name, value } of [...element.attributes]) if (/^(id|for|aria-[a-z]+)$/.test(name) && value.includes('v-')) element.setAttribute(name, '')
+    const silent = element.tagName === 'DIV' && [...element.attributes].every(({ name, value }) => name === 'class' && value === 'grid grid-cols-1')
+    if (silent) element.replaceWith(...element.childNodes)
+  }
+  return body.innerHTML.replace(/\s+/g, ' ')
+}
+
 function serve(sections: BuilderSection[] | null | 'failed') {
   const empty = { count: 0, next: null, previous: null, results: [] }
   api.routes({
@@ -114,13 +129,12 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the product page in the d
   })
 
   it('draws a page saved as it was the same as one never saved', async () => {
-    /** The page's markup without Vue's own marks, the ids it generates and the wrappers that say nothing. */
     const markup = async (sections: Parameters<typeof serve>[0]) => {
       const { wrapper, parts } = await draw(sections)
       await vi.waitFor(() => expect(parts()).toEqual(STANDARD))
-      const html = wrapper.html()
+      const html = plainMarkup(wrapper.html())
       wrapper.unmount()
-      return html.replace(/<!--.*?-->/gs, '').replace(/(id|for|aria-[a-z]+)="[^"]*v-[^"]*"/g, '$1').replace(/<\/?div>|<div class="grid grid-cols-1">|\s+/g, ' ').replace(/ +/g, ' ')
+      return html
     }
     const byType = { main: main(), reviews, suggestions }
 

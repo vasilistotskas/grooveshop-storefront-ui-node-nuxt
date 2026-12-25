@@ -34,11 +34,8 @@ if (onCanvas) provideBuilderMark()
 const anchor = computed(() => isPageAnchor(props.section.componentType))
 
 // Any other section that fails takes only itself away (`PageSectionBoundary`).
-// The editor's preview keeps one that failed in its place, to be clicked and
-// put right, and draws it again on the next change of it.
-const onSectionFailed = useSectionFailure(() => props.section)
-const boundary = useTemplateRef<{ clearBoundaryError: () => void }>('boundary')
-watch(() => props.section, () => boundary.value?.clearBoundaryError())
+// The editor's preview keeps one that failed in its place, the anchor too, to
+// be clicked and put right.
 
 // section.props is already validated and unknown keys STRIPPED by the
 // builder page route (`server/api/builder/pages/[pageKey].get.ts`, through
@@ -62,24 +59,14 @@ watch(() => props.section, () => boundary.value?.clearBoundaryError())
     v-bind="canvasMark"
     class="contents"
   >
-    <NuxtErrorBoundary
-      ref="boundary"
-      @error="onSectionFailed"
+    <PageSectionBoundary
+      :component="component"
+      :section="section"
     >
-      <PageSectionBody
-        :component="component"
-        :section="section"
-      />
       <template #error>
-        <UAlert
-          color="warning"
-          variant="subtle"
-          icon="i-lucide-triangle-alert"
-          :title="$t('builder_canvas.section_failed.title')"
-          :description="$t('builder_canvas.section_failed.description')"
-        />
+        <PageSectionFailedNote />
       </template>
-    </NuxtErrorBoundary>
+    </PageSectionBoundary>
   </div>
   <PageSectionBody
     v-else-if="component && anchor"

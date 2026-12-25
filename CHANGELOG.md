@@ -1,3 +1,9 @@
+## [3.412.6](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.5...v3.412.6) (2026-12-25)
+
+### Bug Fixes
+
+* **builder:** a hero on a blog post leaves the page its one h1 ([#849](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/849)) ([bab0c12](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/bab0c121cdf13063554a514b9623abcda4cfdfa1))
+
 ## [3.412.5](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.4...v3.412.5) (2026-12-25)
 
 ### Bug Fixes

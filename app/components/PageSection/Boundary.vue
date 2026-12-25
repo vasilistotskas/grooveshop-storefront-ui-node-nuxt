@@ -8,6 +8,11 @@ import type { Component } from 'vue'
  */
 const props = defineProps<{ component: Component, section: BuilderSection }>()
 
+defineSlots<{
+  /** What stands in its place once it failed; nothing for a visitor. */
+  error?: (props: object) => unknown
+}>()
+
 const onFailed = useSectionFailure(() => props.section)
 const boundary = useTemplateRef<{ clearBoundaryError: () => void }>('boundary')
 watch(() => props.section, () => boundary.value?.clearBoundaryError())
@@ -22,6 +27,8 @@ watch(() => props.section, () => boundary.value?.clearBoundaryError())
       :component="component"
       :section="section"
     />
-    <template #error />
+    <template #error>
+      <slot name="error" />
+    </template>
   </NuxtErrorBoundary>
 </template>

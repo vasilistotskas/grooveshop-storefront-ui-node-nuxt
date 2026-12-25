@@ -39,21 +39,23 @@ const sections = TYPES.map((type) => {
   return { id: type, componentType: type, props: sectionProps(node, type, builderEditorBlocks), embeddedVideos: [] }
 })
 
+const empty = { count: 0, next: null, previous: null, results: [] }
+const routes = {
+  '/api/builder/pages/product': { page: { sections } },
+  '/api/products/123': { ...makeProduct({ id: 123, reviewAverage: 8, reviewCount: 1 }), ratingDistribution: [{ rate: 8, count: 1 }], productSafety: null },
+  '/api/products/123/images': [],
+  '/api/products/categories/all': [],
+  '/api/products/123/reviews': { ...empty, count: 1, results: [makeProductReview()] },
+  '/api/products/123/recommendations': { surface: 'pdp', items: [{ product: makeProduct({ id: 9 }), reason: { strategy: 'category', relationType: null, score: 1 } }] },
+  '/api/shipping/policy': [],
+  '/api/*': empty,
+}
+
 describe.each(['test', 'webside', 'ekfyseosfyteias'])('the canvas marks every node of the product page, in the design of %s', (schemaName) => {
   beforeEach(() => {
     clearNuxtData()
     setTenant()
-    const empty = { count: 0, next: null, previous: null, results: [] }
-    api.routes({
-      '/api/builder/pages/product': { page: { sections } },
-      '/api/products/123': { ...makeProduct({ id: 123, reviewAverage: 8, reviewCount: 1 }), ratingDistribution: [{ rate: 8, count: 1 }], productSafety: null },
-      '/api/products/123/images': [],
-      '/api/products/categories/all': [],
-      '/api/products/123/reviews': { ...empty, count: 1, results: [makeProductReview()] },
-      '/api/products/123/recommendations': { surface: 'pdp', items: [{ product: makeProduct({ id: 9 }), reason: { strategy: 'category', relationType: null, score: 1 } }] },
-      '/api/shipping/policy': [],
-      '/api/*': empty,
-    })
+    api.routes(routes)
   })
 
   it('its sections, its open slot and the elements in it', async () => {
@@ -63,5 +65,19 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the canvas marks every no
 
     expect(expected.toSorted()).toEqual([...TYPES, 'product_main-extras', ...Object.keys(LABEL)].toSorted())
     await vi.waitFor(() => expect(expected.filter(id => !marked().includes(id))).toEqual([]), { timeout: 4000 })
+  })
+
+  it('says in its place that the open slot failed, where it can still be picked, and keeps the product', async () => {
+    // No list at all, which reading the slot cannot survive.
+    const [main, ...rest] = sections
+    const failing = { ...main!, props: { extras: { nodeId: 'product_main-extras', elements: {} } } }
+    api.routes({ ...routes, '/api/builder/pages/product': { page: { sections: [failing, ...rest] } } })
+    const wrapper = await mountSuspended(productPageIn(schemaName), { route: false })
+
+    const slot = `[${BUILDER_CANVAS_NODE_ATTRIBUTE}="product_main-extras"]`
+    await vi.waitFor(() => expect(wrapper.find(slot).exists()).toBe(true), { timeout: 4000 })
+    expect(wrapper.get(slot).text()).toContain(useNuxtApp().$i18n.t('builder_canvas.section_failed.title'))
+    expect(wrapper.findAll('h1').map(h1 => h1.text())).toEqual(['Προϊόν 123'])
+    expect(wrapper.find('#quantity').exists()).toBe(true)
   })
 })
