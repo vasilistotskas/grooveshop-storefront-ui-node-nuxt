@@ -88,11 +88,11 @@ export default function () {
       body,
       async onResponse({ response }) {
         await onAllAuthResponse(response)
-        // The registration events, once, when the account is created. With
+        // The registration events, once, when the sign-up is accepted. With
         // mandatory email verification (Django ``ACCOUNT_EMAIL_VERIFICATION``)
-        // that answer is a 401 whose pending flow is ``verify_email``;
-        // a 2xx is the same moment where verification is off. Any other
-        // 401 (MFA, for one) is not an account.
+        // that answer is a 401 whose pending flow is ``verify_email``, and
+        // Django makes the account when the code is entered; a 2xx where
+        // verification is off. Any other 401 (MFA, for one) is neither.
         //
         // Meta Pixel: CompleteRegistration browser-leg. Django's
         // ``user_signed_up`` receiver fires the server-leg with rich

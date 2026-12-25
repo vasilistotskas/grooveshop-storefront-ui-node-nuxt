@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { handleAllAuthClientError } from '~/utils/error'
+import { makeDailyLimitError } from '~~/test/fixtures/allauth'
 
 /**
  * What a shopper is told when an allauth request fails.
@@ -28,6 +29,15 @@ describe('handleAllAuthClientError', () => {
     handleAllAuthClientError({ data: { statusCode: 429, data: { status: 400, errors: [{ code: 'invalid_login', message: 'm' }] } } })
 
     expect(toasts()).toEqual([{ title: useNuxtApp().$i18n.t('error.rate_limited'), color: 'warning' }])
+  })
+
+  // The sign-up form, the change of address and every other form without a
+  // message of its own for it.
+  it.each(['code_attempts_used_up', 'sign_up_mails_used_up'] as const)('says that a daily limit is over tomorrow, not in a moment (%s)', (limit) => {
+    handleAllAuthClientError(makeDailyLimitError(limit))
+
+    expect(toasts()).toEqual([{ title: useNuxtApp().$i18n.t(`validation.api.${limit}`), color: 'warning' }])
+    expect(toasts()[0].title).toContain('αύριο')
   })
 
   it('tells the shopper when allauth gave no answer at all', () => {
