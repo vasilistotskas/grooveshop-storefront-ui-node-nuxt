@@ -55,6 +55,9 @@ const text = makeBuilderSection({ id: 'text', componentType: 'rich_text', props:
 const hero = makeBuilderSection({ id: 'hero', componentType: 'hero_banner', props: { heading: 'Τίτλος του καταστήματος' } })
 const anchorOf = (page: PageName, id = 'anchor') => makeBuilderSection({ id, componentType: PAGES[page].anchor })
 
+/** What no page but its own has a use for: a product's box fails without a product, and another list of the blog would draw this page again. */
+const FOREIGN = ['product_main', 'blog_listing', 'blog_author', 'contact_form'].map(type => makeBuilderSection({ id: type, componentType: type }))
+
 type Saved = BuilderSection[] | null | 'failed'
 function serve(page: PageName, sections: Saved, middle: Saved = null) {
   const list = (results: unknown[]) => ({ count: results.length, totalPages: 1, pageSize: 15, page: 1, pageTotalResults: results.length, links: { next: null, previous: null }, results })
@@ -117,6 +120,7 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('in the design of %s', (sc
       ['with a section above its working part', [text, anchorOf(page)], ['text', 'main']],
       ['with a section below its working part', [anchorOf(page), text], ['main', 'text']],
       ['with its working part twice', [anchorOf(page), text, anchorOf(page, 'again')], ['main', 'text']],
+      ['with the working parts of other pages', [...FOREIGN.filter(({ componentType }) => componentType !== PAGES[page].anchor), anchorOf(page), text], ['main', 'text']],
     ] as const)('draws a page %s', async (_what, saved, expected) => {
       const { wrapper, parts } = await draw(page, saved as Saved)
 

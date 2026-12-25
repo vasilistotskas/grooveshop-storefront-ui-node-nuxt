@@ -98,6 +98,7 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('in the design of %s', (sc
       ['saved without its working part', [text], ['text', 'products']],
       ['with a section below its working part', [anchorOf(page), text], ['products', 'text']],
       ['with its working part twice', [anchorOf(page), text, anchorOf(page, 'again')], ['products', 'text']],
+      ['with the working part of a product', [makeBuilderSection({ id: 'product', componentType: 'product_main' }), anchorOf(page), text], ['products', 'text']],
     ] as const)('draws a page %s', async (_what, saved, expected) => {
       const { wrapper, parts } = await draw(page, saved as Parameters<typeof serve>[1])
 

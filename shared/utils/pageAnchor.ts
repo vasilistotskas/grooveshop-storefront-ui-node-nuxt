@@ -15,7 +15,9 @@ export function freeNodeId(id: string, taken: ReadonlySet<string>): string {
 }
 
 /**
- * The sections of a page with its anchor (its working part) among them exactly
+ * The sections of a page without the working part of any other page, which has
+ * nothing to work on here (a product's box on a list) and is no part of this one,
+ * and with its anchor (its working part) among them exactly
  * once, whatever the page was given: the first one the store placed, in its
  * place, and never a second; when there is none, one where the page has it
  * (`anchorOpensPage`: a product first, a form last).
@@ -27,7 +29,8 @@ export function freeNodeId(id: string, taken: ReadonlySet<string>): string {
  * so that it covers every one of them. `template-cases.json` holds the cases,
  * which Django runs over its own copy of the rule.
  */
-export function withPageAnchor(sections: readonly BuilderSection[], anchor: string): BuilderSection[] {
+export function withPageAnchor(all: readonly BuilderSection[], anchor: string): BuilderSection[] {
+  const sections = all.filter(({ componentType }) => componentType === anchor || !isPageAnchor(componentType))
   const placed = sections.findIndex(({ componentType }) => componentType === anchor)
   if (placed !== -1) return sections.filter(({ componentType }, index) => componentType !== anchor || index === placed)
   const added = { id: freeNodeId(anchor, new Set(sections.map(({ id }) => id))), componentType: anchor, props: {}, embeddedVideos: [] }
