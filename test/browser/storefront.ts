@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import type { Browser } from 'playwright-core'
 import { startFakeDjango } from '../helpers/e2e'
+import type { FakeDjangoHandler } from '../helpers/e2e'
 import { browserStoreUpstream, faults, hostOf } from './store'
 import type { Design } from './store'
 
@@ -32,11 +33,15 @@ export interface Storefront {
   stop: () => Promise<void>
 }
 
-/** `preload` is a module the server loads before it starts, to change what it runs without changing the build. */
-export async function startStorefront({ preload }: { preload?: URL } = {}): Promise<Storefront> {
+/**
+ * `preload` is a module the server loads before it starts, to change what it
+ * runs without changing the build; `upstream` answers for Django in place of
+ * the store's own.
+ */
+export async function startStorefront({ preload, upstream = browserStoreUpstream }: { preload?: URL, upstream?: FakeDjangoHandler } = {}): Promise<Storefront> {
   if (!existsSync(SERVER)) throw new Error(`No production build at ${SERVER}: run \`pnpm build\` first`)
 
-  const django = await startFakeDjango(browserStoreUpstream)
+  const django = await startFakeDjango(upstream)
   const djangoUrl = `http://127.0.0.1:${django.port}`
   const pictures = `http://assets.localhost:${django.port}`
   const port = await freePort()

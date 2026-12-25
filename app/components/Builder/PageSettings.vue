@@ -77,6 +77,28 @@ async function remove(): Promise<void> {
   }
 }
 
+/** The page as a store that never built it has it, for a page with a working part of its own (`builderStandardPage`). */
+const standard = computed(() => documentKey.value && store.canEdit ? builderStandardPage(documentKey.value, builderEditorBlocks) : undefined)
+const isStandard = computed(() => Boolean(standard.value && document.value && sameWorkingCopy(standard.value, document.value.copy)))
+const startingAgain = ref(false)
+
+/** Puts the standard page in the draft: a change like any other, so undo brings back what was there. */
+function startAgain(): void {
+  if (documentKey.value && standard.value) store.change(documentKey.value, standard.value)
+  startedAgain = true
+  startingAgain.value = false
+}
+
+/** Whether the dialog closes because the page was started again: its button is then off and cannot take the focus back, so the line under it, which says where the page stands, does. */
+const startAgainState = useTemplateRef<HTMLElement>('startAgainState')
+let startedAgain = false
+function onStartAgainClosed(event: Event): void {
+  if (!startedAgain) return
+  startedAgain = false
+  event.preventDefault()
+  startAgainState.value?.focus()
+}
+
 function update(key: string, value: string): void {
   const current = document.value
   if (!current || !documentKey.value) return
@@ -136,6 +158,45 @@ function update(key: string, value: string): void {
     {{ t('none') }}
   </p>
   <div
+    v-if="standard"
+    class="mt-6 flex flex-col gap-2 border-t border-default pt-4"
+  >
+    <UModal
+      v-model:open="startingAgain"
+      :title="t('startAgain.title')"
+      :description="t('startAgain.description')"
+      :content="{ onCloseAutoFocus: onStartAgainClosed }"
+    >
+      <UButton
+        icon="i-lucide-rotate-ccw"
+        :label="t('startAgain.action')"
+        color="neutral"
+        variant="outline"
+        class="self-start"
+        :disabled="isStandard"
+      />
+      <template #footer="{ close }">
+        <UButton
+          :label="t('startAgain.cancel')"
+          color="neutral"
+          variant="ghost"
+          @click="close"
+        />
+        <UButton
+          :label="t('startAgain.confirm')"
+          @click="startAgain"
+        />
+      </template>
+    </UModal>
+    <p
+      ref="startAgainState"
+      tabindex="-1"
+      class="text-xs text-muted"
+    >
+      {{ isStandard ? t('startAgain.already') : t('startAgain.help') }}
+    </p>
+  </div>
+  <div
     v-if="deletable"
     class="mt-6 flex flex-col gap-2 border-t border-default pt-4"
   >
@@ -173,6 +234,14 @@ function update(key: string, value: string): void {
 el:
   tooLong: Είναι πολύ μεγάλο.
   none: Αυτό το έγγραφο δεν έχει δικές του ρυθμίσεις σελίδας.
+  startAgain:
+    action: Ξεκινήστε από την αρχική μορφή
+    title: Να ξεκινήσετε ξανά από την αρχική μορφή της σελίδας;
+    description: Φεύγουν από το πρόχειρο οι ενότητες που βάλατε, οι μεταφράσεις τους και τα κείμενα για την αναζήτηση. Οι πελάτες δεν βλέπουν αλλαγή μέχρι να δημοσιεύσετε, και η αναίρεση τα επαναφέρει.
+    help: Επαναφέρει τη σελίδα όπως τη δίνει το σχέδιο του καταστήματος.
+    already: Η σελίδα είναι ήδη στην αρχική της μορφή.
+    cancel: Ακύρωση
+    confirm: Ξεκινήστε ξανά
   delete:
     action: Διαγραφή σελίδας
     title: Διαγραφή αυτής της σελίδας;
@@ -184,6 +253,14 @@ el:
 en:
   tooLong: It's too long.
   none: This document has no page settings of its own.
+  startAgain:
+    action: Start again from the standard page
+    title: Start again from the store's standard page?
+    description: The sections you added, their translations and the texts for search engines leave the draft. Shoppers see no change until you publish, and undo brings everything back.
+    help: Puts the page back as the store's design has it.
+    already: The page is the standard one already.
+    cancel: Cancel
+    confirm: Start again
   delete:
     action: Delete page
     title: Delete this page?

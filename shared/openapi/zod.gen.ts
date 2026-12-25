@@ -575,6 +575,21 @@ export const zBlogPostWriteRequest = z.object({
 })
 
 /**
+ * * `already_completed` - already_completed
+ * * `loyalty_off` - loyalty_off
+ * * `no_points` - no_points
+ * * `unverified_email` - unverified_email
+ * * `daily_limit` - daily_limit
+ */
+export const zBlogQuizReasonEnum = z.enum([
+  'already_completed',
+  'loyalty_off',
+  'no_points',
+  'unverified_email',
+  'daily_limit',
+])
+
+/**
  * Serializer that saves :class:`TranslatedFieldsField` automatically.
  */
 export const zBlogTag = z.object({
@@ -1222,6 +1237,46 @@ export const zContentPageWriteRequest = z.object({
   }),
   slug: z.string().min(1).max(255).regex(/^[-a-zA-Z0-9_]+$/),
   isPublished: z.boolean().optional(),
+})
+
+/**
+ * * `1` - 1
+ * * `2` - 2
+ * * `3` - 3
+ * * `4` - 4
+ */
+export const zCorrectOptionEnum = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+  z.literal(4),
+])
+
+/**
+ * One question, its right answer included: everyone may answer, and
+ * the reward is for finishing. An option left empty is not one.
+ */
+export const zBlogQuizQuestion = z.object({
+  id: z.int().readonly(),
+  correctOption: zCorrectOptionEnum,
+  translations: z.object({
+    el: z.object({
+      question: z.string().optional(),
+      option1: z.string().optional(),
+      option2: z.string().optional(),
+      option3: z.string().optional(),
+      option4: z.string().optional(),
+      explanation: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      question: z.string().optional(),
+      option1: z.string().optional(),
+      option2: z.string().optional(),
+      option3: z.string().optional(),
+      option4: z.string().optional(),
+      explanation: z.string().optional(),
+    }).optional(),
+  }),
 })
 
 /**
@@ -2171,6 +2226,17 @@ export const zBlogPost = z.object({
   mainImageHeight: z.int().readonly().nullable(),
   readingTime: z.int().readonly(),
   contentPreview: z.string().readonly(),
+})
+
+/**
+ * What finishing the quiz paid: ``reason`` says why it paid nothing.
+ */
+export const zBlogQuizReward = z.object({
+  points: z.int(),
+  reason: z.union([
+    zBlogQuizReasonEnum,
+    zNullEnum,
+  ]).nullable(),
 })
 
 /**
@@ -4304,6 +4370,8 @@ export const zPublicValues = z.object({
   loyaltyNewCustomerBonusPoints: z.int(),
   loyaltyPointsExpirationDays: z.int(),
   loyaltyPointsFactor: z.number(),
+  loyaltyQuizDailyLimit: z.int(),
+  loyaltyQuizPoints: z.int(),
   loyaltyRedemptionRatioEur: z.number(),
   loyaltyReferralFriendPoints: z.int(),
   loyaltyReferralMaxFriends: z.int(),
@@ -7438,6 +7506,7 @@ export const zBlogPostDetail = z.object({
   contentPreview: z.string().readonly(),
   userHasLiked: z.boolean().readonly(),
   series: zBlogPostSeries.nullable(),
+  quiz: z.array(zBlogQuizQuestion).readonly(),
   embeddedVideos: z.array(zEmbeddedVideo).readonly(),
   videos: z.array(zBlogPostVideo).readonly(),
 })
@@ -8284,6 +8353,31 @@ export const zBlogPostFeedWritable = z.object({
       title: z.string().optional(),
       subtitle: z.string().optional(),
       body: z.string().optional(),
+    }).optional(),
+  }),
+})
+
+/**
+ * One question, its right answer included: everyone may answer, and
+ * the reward is for finishing. An option left empty is not one.
+ */
+export const zBlogQuizQuestionWritable = z.object({
+  translations: z.object({
+    el: z.object({
+      question: z.string().optional(),
+      option1: z.string().optional(),
+      option2: z.string().optional(),
+      option3: z.string().optional(),
+      option4: z.string().optional(),
+      explanation: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      question: z.string().optional(),
+      option1: z.string().optional(),
+      option2: z.string().optional(),
+      option3: z.string().optional(),
+      option4: z.string().optional(),
+      explanation: z.string().optional(),
     }).optional(),
   }),
 })
@@ -12187,6 +12281,15 @@ export const zLikeBlogPostPath = z.object({
 })
 
 export const zLikeBlogPostResponse = zBlogLikeResponse
+
+export const zCompleteBlogPostQuizPath = z.object({
+  id: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]),
+})
+
+export const zCompleteBlogPostQuizResponse = zBlogQuizReward
 
 export const zListBlogPostRelatedPath = z.object({
   id: z.union([

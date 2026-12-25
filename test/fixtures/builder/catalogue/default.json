@@ -1,5 +1,5 @@
 {
-  "hash": "5b826c77707b05db",
+  "hash": "2022ee8484de2e61",
   "blocks": [
     {
       "type": "alert",
@@ -598,7 +598,7 @@
     {
       "type": "blog_posts_grid",
       "version": 5,
-      "purpose": "The latest blog posts as a grid of cards with a see-all button; the default and webside designs also take an eyebrow, an icon and a choice of how many show on a phone, which ekfyseosfyteias (season cards) does not. Use it to feature the blog on a home or landing page.",
+      "purpose": "The latest blog posts as a grid of cards with a see-all button, an eyebrow and a choice of how many show on a phone; the magazine look draws season cards, each with the season and month of its post. Use it to feature the blog on a home or landing page.",
       "accepts": [
         5
       ],
@@ -764,7 +764,8 @@
           "look": {
             "type": "string",
             "enum": [
-              "bold"
+              "bold",
+              "magazine"
             ]
           }
         },
@@ -915,6 +916,12 @@
           },
           "loadMore": {
             "type": "boolean"
+          },
+          "look": {
+            "type": "string",
+            "enum": [
+              "magazine"
+            ]
           }
         },
         "required": [
@@ -963,7 +970,7 @@
     {
       "type": "bullet",
       "version": 1,
-      "purpose": "One bullet point, a short line of text, inside a media-and-text section: with a check mark in the default and webside designs, as a plain row between dashed rules in ekfyseosfyteias. Add one per point the section should list.",
+      "purpose": "One bullet point, a short line of text, inside a media-and-text section: with a check mark, or as a row between dashed rules in the magazine look. Add one per point the section should list.",
       "accepts": [
         1
       ],
@@ -1432,7 +1439,7 @@
     {
       "type": "cta_banner",
       "version": 5,
-      "purpose": "One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour; ekfyseosfyteias draws them in a dashed box on its fixed paper ground instead. Use it near the end of a page to ask for a single action. Its extras slot takes a few more elements under the text, such as a badge, a notice or another button.",
+      "purpose": "One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour, inside a dashed box in the magazine look. Use it near the end of a page to ask for a single action. Its extras slot takes a few more elements under the text, such as a badge, a notice or another button.",
       "accepts": [
         5
       ],
@@ -1456,6 +1463,12 @@
             "type": "string",
             "enum": [
               "muted"
+            ]
+          },
+          "look": {
+            "type": "string",
+            "enum": [
+              "magazine"
             ]
           }
         },
@@ -1678,7 +1691,7 @@
     {
       "type": "feature_item",
       "version": 2,
-      "purpose": "One cell of a features grid: a title and a short line of text, with an icon in the default and webside designs (ekfyseosfyteias draws a numbered or lettered seal instead). Add one per thing the store offers.",
+      "purpose": "One cell of a features grid: a title and a short line of text, with an icon, unless the grid draws seals. Add one per thing the store offers.",
       "accepts": [
         2
       ],
@@ -1929,7 +1942,7 @@
     {
       "type": "features_grid",
       "version": 3,
-      "purpose": "A grid of cells that say what the store offers (an icon in each, a seal in ekfyseosfyteias), with an optional heading and text, a link to the full list and an optional closing card with its own button for the shopper who did not find theirs. Use it to list services or benefits on a home or landing page.",
+      "purpose": "A grid of cells that say what the store offers (an icon in each, or a seal holding the first letter of its title or its number), with an optional heading and text, a link to the full list and an optional closing card with its own button for the shopper who did not find theirs. Use it to list services or benefits on a home or landing page.",
       "accepts": [
         3
       ],
@@ -1940,7 +1953,8 @@
           "surface": {
             "type": "string",
             "enum": [
-              "muted"
+              "muted",
+              "primary"
             ]
           },
           "heading": {
@@ -1961,6 +1975,25 @@
             "enum": [
               "gradient_tiles",
               "framed"
+            ]
+          },
+          "marker": {
+            "type": "string",
+            "enum": [
+              "letter",
+              "number"
+            ]
+          },
+          "phoneLayout": {
+            "type": "string",
+            "enum": [
+              "row"
+            ]
+          },
+          "look": {
+            "type": "string",
+            "enum": [
+              "magazine"
             ]
           },
           "prompt": {
@@ -2264,7 +2297,7 @@
     {
       "type": "hero_banner",
       "version": 5,
-      "purpose": "The top of a page: a large picture with an eyebrow, a heading, a subheading, up to two buttons and an optional proof row of figures, left or centre aligned on a light or dark theme (in ekfyseosfyteias the dark theme lays the text on a card over the picture's lower edge, and the proof row shows only in its standard layout). Use it as the first section of a home or landing page.",
+      "purpose": "The top of a page: a large picture with an eyebrow, a heading, a subheading, up to two buttons and an optional proof row of figures, left or centre aligned on a light or dark theme; or the picture in a dashed ring beside the copy, the copy on a card over the picture's lower edge, or large type alone. Use it as the first section of a home or landing page.",
       "accepts": [
         5
       ],
@@ -2308,6 +2341,18 @@
               "light",
               "dark"
             ]
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "ring",
+              "card",
+              "type"
+            ]
+          },
+          "backdropLetter": {
+            "type": "string",
+            "maxLength": 2
           }
         },
         "additionalProperties": false
@@ -3009,7 +3054,7 @@
     {
       "type": "image_gallery",
       "version": 2,
-      "purpose": "A gallery of pictures in two to four columns with an optional title (in ekfyseosfyteias the setting is a tile width, so the number of columns follows the screen). Use it to show a store, a project or a product range in photographs.",
+      "purpose": "A gallery of pictures in two to four columns with an optional title. Use it to show a store, a project or a product range in photographs.",
       "accepts": [
         2
       ],
@@ -3024,13 +3069,20 @@
           "surface": {
             "type": "string",
             "enum": [
-              "muted"
+              "muted",
+              "soft"
             ]
           },
           "columns": {
             "type": "integer",
             "minimum": 2,
             "maximum": 4
+          },
+          "look": {
+            "type": "string",
+            "enum": [
+              "magazine"
+            ]
           }
         },
         "additionalProperties": false
@@ -3177,7 +3229,8 @@
           "surface": {
             "type": "string",
             "enum": [
-              "muted"
+              "muted",
+              "soft"
             ]
           },
           "heading": {
@@ -3211,6 +3264,12 @@
             "enum": [
               "orbs",
               "gradient"
+            ]
+          },
+          "look": {
+            "type": "string",
+            "enum": [
+              "magazine"
             ]
           }
         },
@@ -5199,7 +5258,14 @@
           "surface": {
             "type": "string",
             "enum": [
-              "muted"
+              "muted",
+              "ink"
+            ]
+          },
+          "look": {
+            "type": "string",
+            "enum": [
+              "magazine"
             ]
           }
         },
@@ -5369,7 +5435,7 @@
     {
       "type": "timeline_entry",
       "version": 2,
-      "purpose": "One moment of a story timeline: a date, a title and what happened, with an icon in the default and webside designs (ekfyseosfyteias draws none). Add one per moment.",
+      "purpose": "One moment of a story timeline: a date, a title and what happened, with an optional icon. Add one per moment.",
       "accepts": [
         2
       ],

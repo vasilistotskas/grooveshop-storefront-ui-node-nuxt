@@ -24,6 +24,12 @@ export interface LoyaltySettings {
   /** Bonus points awarded to new customers on first order */
   newCustomerBonusPoints: number
 
+  /** Points for finishing the quiz of a blog post, once per post (0 = none) */
+  quizPoints: number
+
+  /** How many quizzes a customer is rewarded for in one day (0 = none) */
+  quizDailyLimit: number
+
   /** XP needed per level (e.g., 1000 XP = 1 level) */
   xpPerLevel: number
 }

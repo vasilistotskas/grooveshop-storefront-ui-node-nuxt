@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { zBlogAuthorDetail, zBlogCategory, zBlogCategoryDetail, zBlogComment, zBlogCommentDetail, zBlogPost, zBlogPostDetail, zBlogPostVideo, zBlogTag } from '~~/shared/openapi/zod.gen'
-import { makeBlogAuthor, makeBlogCategory, makeBlogCategoryDetail, makeBlogComment, makeBlogCommentDetail, makeBlogPost, makeBlogPostDetail, makeBlogTag, makeBlogVideo } from '~~/test/fixtures/blog'
+import { zBlogAuthorDetail, zBlogCategory, zBlogCategoryDetail, zBlogComment, zBlogCommentDetail, zBlogPost, zBlogPostDetail, zBlogPostVideo, zBlogQuizQuestion, zBlogTag } from '~~/shared/openapi/zod.gen'
+import { makeBlogAuthor, makeBlogCategory, makeBlogCategoryDetail, makeBlogComment, makeBlogCommentDetail, makeBlogPost, makeBlogPostDetail, makeBlogQuizQuestion, makeBlogTag, makeBlogVideo } from '~~/test/fixtures/blog'
 import { problems } from '~~/test/unit/fixtures/strictSchema'
 
 /**
@@ -94,6 +94,13 @@ describe('makeBlogPostDetail', () => {
 
     expect(problems(zBlogPostDetail, post)).toEqual([])
     expect(post).toMatchObject({ slug: 'post-7', translations: { el: { title: 'Άρθρο 7', body: '<p>Κείμενο 7</p>' } } })
+  })
+})
+
+describe('makeBlogQuizQuestion', () => {
+  it('builds a default question that parses through zBlogQuizQuestion, its texts following the id', () => {
+    expect(problems(zBlogQuizQuestion, makeBlogQuizQuestion())).toEqual([])
+    expect(makeBlogQuizQuestion({ id: 4 }).translations.el?.question).toBe('Ερώτηση 4;')
   })
 })
 

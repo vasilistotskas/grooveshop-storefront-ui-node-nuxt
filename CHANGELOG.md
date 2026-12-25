@@ -1,3 +1,16 @@
+## [3.412.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.0...v3.412.1) (2026-12-25)
+
+### Bug Fixes
+
+* **webside:** the two microlearning pages do not scroll sideways on a phone ([#842](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/842)) ([ec203d2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ec203d2de36758a729982592d29c026ffd908c8b))
+
+# [3.412.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.411.0...v3.412.0) (2026-12-25)
+
+### Features
+
+* **blog:** a quiz at the end of a post, with points for customers who finish it ([#839](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/839)) ([fd6af8f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/fd6af8fd7de00abdc2a3767494df33d9c7cf3a45))
+* **builder:** edit a page whose working part is a section ([#835](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/835)) ([98e87e3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/98e87e39d7abfc66ca9b8939815ac06e6fff7573))
+
 # [3.411.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.410.0...v3.411.0) (2026-12-24)
 
 ### Features

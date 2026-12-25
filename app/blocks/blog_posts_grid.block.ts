@@ -6,7 +6,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'blog_posts_grid',
-  purpose: 'The latest blog posts as a grid of cards with a see-all button; the default and webside designs also take an eyebrow, an icon and a choice of how many show on a phone, which ekfyseosfyteias (season cards) does not. Use it to feature the blog on a home or landing page.',
+  purpose: 'The latest blog posts as a grid of cards with a see-all button, an eyebrow and a choice of how many show on a phone; the magazine look draws season cards, each with the season and month of its post. Use it to feature the blog on a home or landing page.',
   version: 5,
   kinds: ['section'],
   feature: 'blog',
@@ -26,8 +26,12 @@ export default defineBlock({
     layout: z.enum(['feature']).optional(),
     /** The icon on the feature card's tile. */
     icon: builderField.icon().optional(),
-    /** `bold`: the heavier look of the home board (bigger, bolder headings, an accent eyebrow, text links). Left out, the look it always had. */
-    look: z.enum(['bold']).optional(),
+    /**
+     * `bold`: the heavier look of the home board (bigger, bolder headings, an
+     * accent eyebrow, text links); `magazine`: large display headings and season
+     * cards. Left out, the look it always had.
+     */
+    look: z.enum(['bold', 'magazine']).optional(),
   }),
   translatable: ['/eyebrow', '/heading', '/subheading'],
   static: { seeAllButton: 'button' },
@@ -35,8 +39,5 @@ export default defineBlock({
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { posts: { mode: 'filter', ordering: 'newest', limit: 3 } } }],
   editor: {
     category: 'blog',
-    designSettings: {
-      ekfyseosfyteias: ['heading', 'subheading', 'posts', 'seeAllButton'],
-    },
   },
 })

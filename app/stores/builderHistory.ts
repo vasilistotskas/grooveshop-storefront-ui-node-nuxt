@@ -51,6 +51,11 @@ export const useBuilderHistoryStore = defineStore('builderHistory', () => {
       unreadable.value = new Set()
       loadingMore.value = false
     }
+    // A page nobody has saved has no history to ask Django for.
+    if (useBuilderEditorStore().opened[key]?.meta.draftRevision === BUILDER_NEW_DOCUMENT_REVISION) {
+      status.value = 'ready'
+      return
+    }
     status.value = versions.value.length ? status.value : 'loading'
     try {
       const first = await $api<PaginatedVersionListList>(versionsUrl(key))
@@ -104,8 +109,9 @@ export const useBuilderHistoryStore = defineStore('builderHistory', () => {
     return undefined
   }
 
-  /** A named save: the current draft kept as a version, with a note. Rejects when Django refuses. */
+  /** A named save: what the editor shows is saved, then kept as a version, with a note. Rejects when it could not be saved, or Django refuses. */
   async function save(key: string, note: string): Promise<void> {
+    if (!await useBuilderAutosaveStore().settle([key])) throw new Error(`builder: ${key} is not saved, so no version of it was kept`)
     await $api(`/api/builder/documents/${encodeURIComponent(key)}/checkpoint`, { method: 'POST', body: { note } })
     await load(key)
   }

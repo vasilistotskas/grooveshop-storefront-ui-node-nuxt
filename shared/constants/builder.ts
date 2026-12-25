@@ -84,6 +84,9 @@ export const LINK_ROUTES = ['/', '/products', '/blog', '/contact', '/offers', '/
  */
 export const SECTION_COLOR_SCHEMES = ['light', 'dark'] as const
 
+/** What stands in a feature's seal in place of its icon (`PageSection/Seal`): the first letter of its title, or its number. */
+export const FEATURE_MARKERS = ['letter', 'number'] as const
+
 /** The record kinds a link names by id, whose address needs the record's current slug (`GET builder/link-targets`). */
 export const LINK_SLUG_KINDS = ['product', 'category', 'blogPost', 'blogCategory'] as const
 

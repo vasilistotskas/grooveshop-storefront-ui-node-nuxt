@@ -9,7 +9,7 @@ import type { StorefrontDesign } from '~~/shared/theme/design'
 import type { ThemeSettings } from '~~/shared/theme/settings'
 import published from '~~/test/fixtures/builder/theme-published.json'
 import rootTokens from '~~/test/fixtures/builder/theme-root-tokens.json'
-import { REPO } from '~~/test/helpers/sourceText'
+import { APP, REPO, readSource } from '~~/test/helpers/sourceText'
 import { computedTokens, htmlElement, pageRules, schemeTokenNames } from '~~/test/helpers/themeCascade'
 import type { CascadeElement, StoreSheets } from '~~/test/helpers/themeCascade'
 
@@ -151,6 +151,45 @@ describe('a store with an accent of its own', () => {
   })
 })
 
+const BANDS_IN_HIGH_CONTRAST = {
+  '--ds-band-ground': '#000000', '--ds-band-primary': '#000000', '--ds-band-ink': '#000000', '--ds-band-card': '#000000', '--ds-band-accent': '#ffff00', '--ds-on-band-accent': '#000000',
+}
+
+/**
+ * What a design's stylesheet gives the bands of its sections (`bandGround.ts`):
+ * the grounds follow the scheme of the part they are drawn in, the ink the
+ * page's, and high contrast wins over all of them.
+ */
+describe('the bands of a design with grounds of its own', () => {
+  const [, settings] = STORES[0]!
+  const rules = pageRules(`${themeCss(settings, 'volt')} ${readSource(join(APP, 'assets/css/tenants/ekfyseosfyteias.css'))}`)
+  const bands = (...path: CascadeElement[]) => only(computedTokens(rules, path), new Set(Object.keys(BANDS_IN_HIGH_CONTRAST)))
+  const accent = { '--ds-band-accent': '#d09870', '--ds-on-band-accent': '#1c1a17' }
+  const paper = { ...accent, '--ds-band-ground': '#f2f3ec', '--ds-band-primary': settings.colors.light.primary.scale['400'], '--ds-band-card': '#ffffff' }
+  const green = { ...accent, '--ds-band-ground': '#1d201a', '--ds-band-primary': '#2f3826', '--ds-band-card': '#2c3027' }
+
+  it('are paper on a light page and green on a dark one', () => {
+    expect(bands(htmlElement('light', true))).toEqual({ ...paper, '--ds-band-ink': '#1c1a17' })
+    expect(bands(htmlElement('dark', true))).toEqual({ ...green, '--ds-band-ink': '#11120f' })
+  })
+
+  it('follow a part forced into a scheme, all but the ink', () => {
+    expect(bands(htmlElement('light', true), section('dark'))).toEqual({ ...green, '--ds-band-ink': '#1c1a17' })
+    expect(bands(htmlElement('dark', true), section('light'))).toEqual({ ...paper, '--ds-band-ink': '#11120f' })
+  })
+
+  it('give way to high contrast, in a forced part too', () => {
+    expect(bands(htmlElement('dark', true, 'a11y-contrast'))).toEqual(BANDS_IN_HIGH_CONTRAST)
+    expect(bands(htmlElement('light', true, 'a11y-contrast'), section('dark'))).toEqual(BANDS_IN_HIGH_CONTRAST)
+  })
+
+  it('leave no token of a band out of high contrast', () => {
+    const named = new Set(readSource(join(APP, 'utils/bandGround.ts')).match(/--ds-(?:on-)?band-[a-z]+/g))
+
+    expect([...named].sort()).toEqual(['--ds-band-tint', ...Object.keys(BANDS_IN_HIGH_CONTRAST)].sort())
+  })
+})
+
 /**
  * The accessibility toolbar's preferences that set tokens (high contrast, the
  * readable font) are the shopper's choice and must reach a part the store
@@ -162,7 +201,7 @@ describe('the accessibility preferences', () => {
   it.each(DESIGNS)('keep high contrast inside a part forced light or dark, %s', (_, design) => {
     const rules = pageRules(themeCss(settings, design))
     const volt = design === 'volt'
-    const contrast = { '--ui-bg': '#000000', '--ui-text': '#ffffff', '--ui-secondary': '#ffff00', '--ui-on-secondary': '#000000', '--ds-band-tint': '#000000' }
+    const contrast = { '--ui-bg': '#000000', '--ui-text': '#ffffff', '--ui-secondary': '#ffff00', '--ui-on-secondary': '#000000', '--ds-band-tint': '#000000', ...BANDS_IN_HIGH_CONTRAST }
 
     expect(computedTokens(rules, [htmlElement('light', volt, 'a11y-contrast')])).toMatchObject(contrast)
     expect(computedTokens(rules, [htmlElement('light', volt, 'a11y-contrast'), section('dark')])).toMatchObject(contrast)

@@ -72,7 +72,8 @@ const labelColour = computed(() => props.surface === 'primary' ? '' : 'text-(--u
           <span
             v-if="index < items.length - 1"
             aria-hidden="true"
-            class="block size-2 shrink-0 rounded-full bg-secondary"
+            class="block size-2 shrink-0 rounded-full"
+            :class="BAND_ACCENT"
           />
         </li>
       </ul>

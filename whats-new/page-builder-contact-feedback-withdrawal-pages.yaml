@@ -1,0 +1,12 @@
+kind: new
+area: content
+audience: admin
+feature: null
+requires:
+  - grooveshop-django-api#1330
+el:
+  title: Βάλτε ενότητες πάνω ή κάτω από τη φόρμα επικοινωνίας
+  body: Στις σελίδες Επικοινωνία, Feedback και Υπαναχώρηση η φόρμα είναι πλέον ενότητα της σελίδας. Τη μετακινείτε όπου θέλετε, αλλά δεν αφαιρείται. Από τις ρυθμίσεις της σελίδας ξεκινάτε ξανά από την αρχική της μορφή.
+en:
+  title: Put sections above or below the contact form
+  body: On the Contact, Feedback and Withdrawal pages the form is now a section of the page. You can move it where you like, but not remove it. The page settings let you start again from the standard page.

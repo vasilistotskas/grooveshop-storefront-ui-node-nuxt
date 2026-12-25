@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { builderDocumentOfNode, builderNodeRef, builderOutline, builderOutlineDrag, builderOutlineDropIndex, builderProblemNodeId, findBuilderNode, parseBuilderNodeRef } from '~/utils/builderOutline'
+import { builderDocumentOfNode, builderNodeProblem, builderNodeRef, builderOutline, builderOutlineDrag, builderOutlineDropIndex, builderProblemNodeId, findBuilderNode, parseBuilderNodeRef } from '~/utils/builderOutline'
 import { promoBanner, promoItem } from '~~/test/fixtures/builder/blocks'
 import type { BlockDefinition } from '~~/shared/types/builder'
 import type { BuilderOutlineNode } from '~/utils/builderOutline'
@@ -58,6 +58,18 @@ describe('builderOutline', () => {
   })
 })
 
+describe('a page\'s working part in the outline', () => {
+  const document = { sections: { form: { type: 'contact_form@1', settings: {} }, text: { type: 'rich_text@1', settings: {} } }, order: ['form', 'text'] }
+
+  it('is marked on its own page only, and every row can be dragged beside the others', () => {
+    const outline = builderOutline('template:contact', document, blocks)
+
+    expect(outline.map(node => node.anchor)).toEqual([true, undefined])
+    expect(builderOutlineDrag(outline, 'template:contact/form')!.siblings).toEqual(['template:contact/form', 'template:contact/text'])
+    expect(builderOutline('template:home', document, blocks).map(node => node.anchor)).toEqual([undefined, undefined])
+  })
+})
+
 describe('node references', () => {
   it('round-trip a document key and a node id', () => {
     expect(parseBuilderNodeRef(builderNodeRef('group:header', 'menu_1'))).toEqual({ documentKey: 'group:header', nodeId: 'menu_1' })
@@ -109,6 +121,21 @@ describe('builderProblemNodeId', () => {
     ['', undefined],
   ])('names the node of %j', (path, nodeId) => {
     expect(builderProblemNodeId(path)).toBe(nodeId)
+  })
+})
+
+describe('builderNodeProblem', () => {
+  it.each([
+    ['/sections/form', true],
+    ['/sections/form/disabled', true],
+    ['/sections/form/type', true],
+    ['/sections/form/settings/title', false],
+    ['/i18n/en/form/~1title', false],
+    ['/sections/form/blocks/part/type', false],
+    ['/sections/other', false],
+    ['/sections', false],
+  ])('%j is about the section itself: %j', (path, own) => {
+    expect(builderNodeProblem(path, 'form')).toBe(own)
   })
 })
 

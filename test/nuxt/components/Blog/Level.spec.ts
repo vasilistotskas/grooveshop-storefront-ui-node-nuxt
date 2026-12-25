@@ -5,8 +5,8 @@ import Level from '~/components/Blog/Level.vue'
 import FeaturedPost from '~/components/Blog/FeaturedPost.vue'
 import Card from '~/components/Blog/Post/Card.vue'
 import Rail from '~/components/Blog/Rail.vue'
+import RailMagazine from '~/components/Blog/RailMagazine.vue'
 import Feature from '~/components/PageSection/BlogPostsFeature.vue'
-import FyteiaBlogPosts from '~/components/PageSection/variants/ekfyseosfyteias/BlogPosts.vue'
 import WebsideCardDesktop from '~/components/variants/webside/Blog/Post/Card/Desktop.vue'
 import WebsideCardMobile from '~/components/variants/webside/Blog/Post/Card/Mobile.vue'
 import WebsideFavourites from '~/components/variants/webside/Blog/Post/Favourites/List.vue'
@@ -42,15 +42,13 @@ describe('Blog/Level', () => {
   })
 })
 
-const list = (post: BlogPost) => ({ status: 'ok', items: [post], total: 1, descriptor: { mode: 'filter', ordering: 'newest', limit: 4 } })
-
 describe.each<[string, Component, (post: BlogPost) => Record<string, unknown>]>([
   ['the default card', Card, post => ({ post })],
   ['the featured post', FeaturedPost, post => ({ post })],
   ['the rail', Rail, post => ({ posts: [post] })],
   ['the bold rail', Rail, post => ({ posts: [post], look: 'bold' })],
+  ['the magazine rail', RailMagazine, post => ({ posts: [post] })],
   ['the feature band', Feature, post => ({ heading: 'Οδηγοί', posts: [post] })],
-  ['the season cards of ekfyseosfyteias', FyteiaBlogPosts, post => ({ posts: list(post), seeAllButton: {} })],
   ['webside\'s desktop card', WebsideCardDesktop, post => ({ post })],
   ['webside\'s phone card', WebsideCardMobile, post => ({ post })],
   ['webside\'s saved posts', WebsideFavourites, post => ({ favourites: [post], favouritesCount: 1 })],

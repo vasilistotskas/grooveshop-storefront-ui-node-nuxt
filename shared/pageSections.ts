@@ -68,9 +68,11 @@ function propsHeading(props: unknown): string {
   return [trimmedText(heading), trimmedText(headingAccent)].filter(Boolean).join(' ')
 }
 
-const ownsHeading = (section: SectionLike): boolean => {
+const ownsHeading = (section: SectionLike, index: number): boolean => {
   if (section.componentType === 'hero_carousel') return heroCarouselHeading(section.props) !== ''
   if (!HEADING_SECTION_TYPES.has(section.componentType)) return false
+  // A hero laid out as a card is a band in the middle of a page unless it leads it: its heading is an h2 there (`PageSection/HeroBannerLayout`).
+  if (index > 0 && section.componentType === 'hero_banner' && (section.props as { layout?: unknown } | undefined)?.layout === 'card') return false
   return !HEADING_FROM_PROPS.has(section.componentType) || propsHeading(section.props) !== ''
 }
 
@@ -130,7 +132,8 @@ export function sectionsProvideHours(
 
 /**
  * Whether a section draws its own full-width band in a look that lays it edge
- * to edge, its own container inside: the bold look (`look: 'bold'`) of the
+ * to edge, its own container inside: the magazine look (`look: 'magazine'`)
+ * of any section, the bold look (`look: 'bold'`) of the
  * hero, the product grid, the posts, the tiles and the newsletter, the
  * promises as a card (`layout: 'card'`) and the posts as a feature card
  * (`layout: 'feature'`). A design whose shell holds its sections in a
@@ -140,7 +143,10 @@ export function sectionsProvideHours(
  */
 export function sectionDrawsBand(section: SectionLike): boolean {
   const props = (section.props ?? {}) as { look?: unknown, layout?: unknown }
+  if (props.look === 'magazine') return true
   switch (section.componentType) {
+    case 'hero_banner':
+      return props.layout !== undefined
     case 'hero_showcase':
     case 'products_grid':
     case 'newsletter_signup':

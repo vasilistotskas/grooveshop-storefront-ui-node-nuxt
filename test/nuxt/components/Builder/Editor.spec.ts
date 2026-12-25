@@ -223,7 +223,8 @@ describe('the page editor', () => {
     await flushPromises()
     const options = [...document.querySelectorAll('[role="option"]')].map(option => option.textContent?.trim())
 
-    expect(options).toEqual(['Αρχική σελίδα', '/summer-sale'])
+    // The three pages with a working part are there though the store has saved none of them.
+    expect(options).toEqual(['Επικοινωνία', 'Feedback', 'Αρχική σελίδα', 'Υπαναχώρηση', '/summer-sale'])
   })
 
   describe('for STAFF, who may look but not change', () => {
@@ -2370,6 +2371,22 @@ describe('the assistant', () => {
     expect(useBuilderAssistantStore().open).toBe(true)
     expect(wrapper.find(prompt).exists()).toBe(true)
     expect(tab(wrapper).attributes('aria-selected')).toBe('true')
+  })
+
+  it.each([
+    ['beside the preview, with no dialog that hides the editor from a screen reader', false, 0],
+    ['in a drawer where the panes do not fit', true, 1],
+  ])('opens %s', async (_case, narrow, dialogs) => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(query => Object.assign(new EventTarget(), {
+      matches: narrow && query === '(width < 64rem)', media: query, onchange: null, addListener: () => undefined, removeListener: () => undefined,
+    }) as MediaQueryList)
+    const wrapper = await openAssistant()
+
+    await button(wrapper, 'Βοηθός').trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find(`textarea[placeholder="${assistantTexts.t('placeholder')}"]`).exists()).toBe(true))
+    await vi.waitFor(() => expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(dialogs))
+    wrapper.unmount()
   })
 
   it('opens from the section\'s own toolbar, and lists the asks its block offers', async () => {

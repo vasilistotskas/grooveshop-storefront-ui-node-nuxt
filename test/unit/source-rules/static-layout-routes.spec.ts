@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isCustomPageSlug } from '~~/shared/utils/customPageSlug'
-import { STATIC_LAYOUT_ROUTES, isBlogPostLayoutTemplate, staticLayoutPath } from '~~/shared/utils/staticLayoutRoutes'
+import { STATIC_LAYOUT_ROUTES, layoutRecordKind, staticLayoutPath } from '~~/shared/utils/staticLayoutRoutes'
 import { BLOG_POST_ROUTE } from '~~/shared/utils/entityPaths'
 import type { StaticLayoutPageType } from '~~/shared/utils/staticLayoutRoutes'
 import {
@@ -137,7 +137,7 @@ describe('static routes and the custom pages beside them', () => {
   // An article template has no address of its own: every post draws it, so
   // the editor and a share link preview it on a post, under the post route.
   it('draws exactly the article templates on the post page, and gives them no address', () => {
-    expect(pageTypes.filter(isBlogPostLayoutTemplate)).toEqual(['blog-post', 'blog-post-middle'])
+    expect(pageTypes.filter(pageType => layoutRecordKind(pageType) === 'blogPost')).toEqual(['blog-post', 'blog-post-middle'])
     expect(pageTypes.filter(pageType => staticLayoutPath(pageType) === undefined)).toEqual(['blog-post', 'blog-post-middle'])
     expect(existsSync(resolve(PAGES, BLOG_POST_ROUTE.slice(1), '[id]', '[slug].vue'))).toBe(true)
   })

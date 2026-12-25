@@ -38,8 +38,8 @@ it.each([
   ['default', 'hero_showcase', 'bold'],
   ['webside', 'hero_showcase', 'bold'],
   ['default', 'cta_banner', undefined],
-  ['ekfyseosfyteias', 'hero_banner', undefined],
-  ['ekfyseosfyteias', 'cta_banner', undefined],
+  ['default', 'cta_banner', 'magazine'],
+  ['webside', 'cta_banner', 'magazine'],
 ])('tracks %s %s %s at its page position and counts only its link', async (schemaName, componentType, look) => {
   setTenant({ schemaName })
   const wrapper = await mountSuspended(schemaName === 'webside' ? WebsideSectionsShell : SectionsShell, {

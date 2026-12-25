@@ -396,7 +396,8 @@ export interface BuilderLibraryOffer {
  * this document (`builderPlacementAllowed`); a block of a type its parent
  * takes, while nesting is allowed that deep. Only a block with a preset to
  * insert is offered, and a deprecated one never is, nor one that exists for
- * other designs only (`designs`; `design` is the store's).
+ * other designs only (`designs`; `design` is the store's), nor a page's
+ * working part (`anchorOf`): its page holds it always, and no other takes it.
  *
  * Shown but refused: a block whose store feature is off (`featureOn`), one
  * the document already holds as many of as its `maxPerTemplate`, every
@@ -415,7 +416,7 @@ export function builderLibraryOffers(
 ): BuilderLibraryOffer[] {
   const parent = at.parentId === undefined ? undefined : ancestryOf(copy.draft, at.parentId, blocks)
   if (at.parentId !== undefined && !parent) return []
-  const candidates = [...blocks.values()].filter(definition => !definition.deprecated && definition.presets?.length && (definition.designs === undefined || definition.designs.includes(design)) && (parent
+  const candidates = [...blocks.values()].filter(definition => !definition.deprecated && definition.anchorOf === undefined && definition.presets?.length && (definition.designs === undefined || definition.designs.includes(design)) && (parent
     ? definition.kinds.includes('block') && parent.definition.children.allowed.includes(definition.type) && parent.childLevel <= parent.depthLimit
     : definition.kinds.includes('section') && builderPlacementAllowed(definition, documentKey)))
   const present = allNodes(copy.draft).map(({ node }) => builderBlockType(node))
