@@ -1,3 +1,9 @@
+# [3.414.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.413.0...v3.414.0) (2026-12-25)
+
+### Features
+
+* **builder:** the product page as a template ([#850](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/850)) ([d7ec025](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d7ec0259a2d15c24a5d35c6e804fe4f6d3ac4c71))
+
 # [3.413.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.6...v3.413.0) (2026-12-25)
 
 ### Features
