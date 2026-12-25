@@ -60,7 +60,9 @@ export function isStyleModuleId(id: string): boolean {
 
 /**
  * The route shells, the named middleware, `i18n.config` and the two layouts
- * nearly every page uses. Each is a lazy import of a few hundred bytes, and
+ * nearly every page uses, and what reads a page's sections and keeps one that
+ * fails from taking the page (the home, brand, blog, product and form pages:
+ * three files of a few hundred bytes otherwise). Each is a lazy import of a few hundred bytes, and
  * a first render awaits them one after another: three round trips for under
  * 1 KB, with the connection idle, before the page body could even start.
  *
@@ -68,7 +70,7 @@ export function isStyleModuleId(id: string): boolean {
  * stays cheap: `_builder*` are not shells (the editor, and a preview that
  * renders its own UI) and `auth-split` statically reaches 230 KB.
  */
-const ROUTE_BOOT_SOURCE = /[\\/]app[\\/](?:pages[\\/](?!_builder)|middleware[\\/]|layouts[\\/](?:default|checkout)\.vue)|[\\/]i18n[\\/]i18n\.config\./
+const ROUTE_BOOT_SOURCE = /[\\/]app[\\/](?:pages[\\/](?!_builder)|middleware[\\/]|layouts[\\/](?:default|checkout)\.vue|composables[\\/]useBuilderSections\.ts|components[\\/]PageSection[\\/]Boundary\.vue)|[\\/]i18n[\\/]i18n\.config\./
 
 /**
  * Whether `id` belongs in the route-boot chunk. `node_modules` is excluded

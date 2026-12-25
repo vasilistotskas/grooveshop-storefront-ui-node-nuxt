@@ -51,6 +51,7 @@ export default defineEventHandler(async (event) => {
       `${config.apiBaseUrl}/blog/post/${params.id}/update_view_count`,
       {
         method: 'POST',
+        timeout: COUNT_LIMIT_MS,
       },
     )
     setResponseStatus(event, 204)

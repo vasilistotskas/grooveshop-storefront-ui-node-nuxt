@@ -42,6 +42,7 @@ export default defineCachedRoute(async (event) => {
       {
         method: 'GET',
         headers: createHeaders(event, null, null),
+        timeout: COURIER_READ_LIMIT_MS,
       },
     )
     const answer = await parseDataAs(response, zGetProductShippingResponse)

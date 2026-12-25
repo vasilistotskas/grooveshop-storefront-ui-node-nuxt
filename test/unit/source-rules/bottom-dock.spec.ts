@@ -58,7 +58,7 @@ describe('fixed bottom elements stack through the bottom dock', () => {
       'Chrome/AccessibilityToolbar.vue',
       'Chrome/Assistant.vue',
       'MobileBottomNav.vue',
-      'Storefront/ProductDetail.vue',
+      'Storefront/Product/Main.vue',
       'variants/webside/MobileBottomNav.vue',
       'variants/webside/Storefront/ProductDetail.vue',
       'Chat/Widget.vue',

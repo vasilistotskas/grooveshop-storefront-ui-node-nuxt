@@ -21,12 +21,13 @@ import {
  * that draws its own stars, or a review component of its own.
  */
 const SHARED_SITES: Array<{ file: string, mounts: string[] }> = [
-  { file: 'Storefront/ProductDetail.vue', mounts: ['ProductRating', 'ProductReviewsSection'] },
+  { file: 'Storefront/ProductDetail.vue', mounts: ['ProductRating', 'ProductReviewsOrigin'] },
+  { file: 'PageSection/ProductReviews.vue', mounts: ['ProductReviewsSection'] },
   { file: 'Product/Card.vue', mounts: ['ProductRating'] },
   { file: 'Product/Suggestions.vue', mounts: ['ProductRating'] },
   { file: 'AccountArea/Product/Card.vue', mounts: ['ProductRating'] },
   { file: 'Storefront/Account/OrderDetail.vue', mounts: ['ProductRating'] },
-  // The one webside file about reviews: its page frame around the shared body.
+  // The other webside file about reviews: its page frame around the shared body.
   { file: 'AccountArea/Page/Reviews.vue', mounts: ['StorefrontAccountReviews'] },
 ]
 
@@ -50,7 +51,8 @@ describe('the reviews UI in the webside tree', () => {
       .map(file => relativeLabel(WEBSIDE_DESIGN, file))
       .filter(label => /Review|Rating/.test(label))
 
-    expect(own).toEqual(['AccountArea/Page/Reviews.vue'])
+    // Frames around the shared components, which `SHARED_SITES` holds them to.
+    expect(own).toEqual(['AccountArea/Page/Reviews.vue', 'PageSection/ProductReviews.vue'])
   })
 
   it('draws no stars of its own', () => {

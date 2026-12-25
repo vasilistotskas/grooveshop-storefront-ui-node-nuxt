@@ -12,6 +12,9 @@
  * signed out: Django answers 403 `order_access_denied`, and the page asks
  * the shopper to sign in (`signInRequired`) instead of a 404.
  *
+ * An order that could not be read (no answer in time, a 5xx) is not a missing
+ * one, and the shopper may have just paid: `stillChecking`, never a 404.
+ *
  * Shared by every drawing of the page (`Storefront/CheckoutSuccess.vue`
  * and the webside copy), so a fix to what the page does lands
  * once. Call it from a body's `<script setup>`, before the first `await`.
@@ -499,11 +502,13 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
   // account; a signed-in shopper is offered nothing new.
   const offersAccount = computed(() => !loggedIn.value && customerAccounts.value && Boolean(order.value))
 
+  const stillChecking = !order.value && Boolean(error.value) && !wasRefused(error.value)
+
   // Fatal: this runs in the browser, where a non-fatal error leaves the page
   // empty instead of showing the error page. A guest's link past its time
   // (`GUEST_ORDER_ACCESS_DAYS`, 403 `guest_order_requires_uuid`) ends here
   // too.
-  if (!signInRequired && (!order.value || error.value)) {
+  if (!signInRequired && !stillChecking && (!order.value || error.value)) {
     throw createError({
       status: 404,
       message: t('error.page.not.found'),
@@ -529,6 +534,7 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
     reloadOrder,
     recommendedPostsList,
     signInRequired,
+    stillChecking,
     offersAccount,
     confirmationNote,
   }

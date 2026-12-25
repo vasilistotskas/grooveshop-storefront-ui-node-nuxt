@@ -5,6 +5,8 @@
 /** The post drawn (`useBlogPostPage`'s `postId`). */
 const props = defineProps<{ postId: number }>()
 
+provideRecordHeading()
+
 const { t, locale } = useStoreI18n('components/variants/webside/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogAuthorUrl, blogCategoryUrl } = useUrls()
@@ -40,8 +42,8 @@ await useLikedBlogPost(blogPostId)
 // The store's own bands under the post (a promo banner, a signup, a CTA):
 // the published 'blog-post' builder page. Fallback is EMPTY, so a store
 // without a layout renders the post as it always did.
-const { sections: bandSections } = await useBuilderPage('blog-post', { placement: 'below-content' })
-const { sections: middleSections } = await useBuilderPage('blog-post-middle', { placement: 'below-content' })
+const { sections: bandSections } = await useBuilderSections('blog-post')
+const { sections: middleSections } = await useBuilderSections('blog-post-middle')
 const split = computed(() => middleSections.value.length ? splitBlogArticle(blogPostBody.value) : null)
 
 // An "updated" line only earns its place when the post really changed

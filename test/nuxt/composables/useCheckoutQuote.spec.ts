@@ -56,6 +56,27 @@ describe('useCheckoutQuote', () => {
     expect(quote.value).toEqual(QUOTE)
   })
 
+  it('asks in the browser when the server ran out of time to', async () => {
+    const nuxtApp = useNuxtApp()
+    // As a page drawn without its quote hands it over: the error in the payload, still hydrating.
+    nuxtApp.payload._errors['checkout-quote'] = createError({ status: 504 })
+    nuxtApp.isHydrating = true
+    nuxtApp.payload.serverRendered = true
+    try {
+      const { quote } = setup({ countryId: 'GR' })
+      expect(quoteCalls()).toHaveLength(0)
+      nuxtApp.isHydrating = false
+      await nuxtApp.callHook('app:suspense:resolve')
+
+      await vi.waitFor(() => expect(quote.value).toEqual(QUOTE))
+      expect(quoteCalls()).toHaveLength(1)
+    }
+    finally {
+      nuxtApp.isHydrating = false
+      nuxtApp.payload.serverRendered = false
+    }
+  })
+
   it('asks again when what it prices changes, never for the same request rebuilt', async () => {
     const { request } = setup({ countryId: 'GR' })
     await flushPromises()

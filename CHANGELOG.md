@@ -1,3 +1,45 @@
+# [3.413.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.6...v3.413.0) (2026-12-25)
+
+### Features
+
+* **checkout:** one product the order summary offers to add, at its offer price ([#843](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/843)) ([62aa70b](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/62aa70bff515cf8a7fcf43f1285479500dcbaf8e))
+
+## [3.412.6](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.5...v3.412.6) (2026-12-25)
+
+### Bug Fixes
+
+* **builder:** a hero on a blog post leaves the page its one h1 ([#849](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/849)) ([bab0c12](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/bab0c121cdf13063554a514b9623abcda4cfdfa1))
+
+## [3.412.5](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.4...v3.412.5) (2026-12-25)
+
+### Bug Fixes
+
+* **gift-cards:** the purchase of a gift card shows terms and withdrawal beside the pay button ([#838](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/838)) ([5e0349e](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/5e0349e614272205e38c50da194daf4db85c4484))
+
+## [3.412.4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.3...v3.412.4) (2026-12-25)
+
+### Bug Fixes
+
+* **a11y:** the known findings of the accessibility check ([#841](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/841)) ([bc6dd04](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/bc6dd04f6a95ae3f665bde1f9fbbb396ef0a1d55))
+
+## [3.412.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.2...v3.412.3) (2026-12-25)
+
+### Bug Fixes
+
+* **cart:** an added product stays when an older cart read answers after it ([#845](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/845)) ([7094a25](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/7094a25f5c62b230ef40e83dd7aa9249c42f5603))
+
+## [3.412.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.1...v3.412.2) (2026-12-25)
+
+### Bug Fixes
+
+* **ssr:** a page waits at most 8 seconds for a Django that never answers ([#840](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/840)) ([e10a184](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/e10a18419fa6d4432ee1293cf31abf415da29a6c)), closes [#834](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/834)
+
+## [3.412.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.0...v3.412.1) (2026-12-25)
+
+### Bug Fixes
+
+* **webside:** the two microlearning pages do not scroll sideways on a phone ([#842](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/842)) ([ec203d2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ec203d2de36758a729982592d29c026ffd908c8b))
+
 # [3.412.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.411.0...v3.412.0) (2026-12-25)
 
 ### Features

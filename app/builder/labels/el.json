@@ -193,6 +193,15 @@
     "product_categories": {
       "label": "Κατηγορίες προϊόντων"
     },
+    "product_main": {
+      "label": "Προϊόν"
+    },
+    "product_reviews": {
+      "label": "Κριτικές του προϊόντος"
+    },
+    "product_suggestions": {
+      "label": "Σχετικά προϊόντα"
+    },
     "products_grid": {
       "label": "Πλέγμα προϊόντων",
       "settings": {
@@ -297,6 +306,7 @@
   "templates": {
     "home": "Αρχική σελίδα",
     "products": "Προϊόντα",
+    "product": "Σελίδα προϊόντος",
     "blog": "Blog",
     "blog-post": "Άρθρο Blog",
     "blog-post-middle": "Μέσα στο άρθρο Blog",

@@ -27,7 +27,9 @@ export default defineEventHandler(async (event) => {
       },
     )
 
-    return await parseDataAs(response, zPurchaseGiftCardResponse)
+    const purchase = await parseDataAs(response, zPurchaseGiftCardResponse)
+    rememberPaymentLanguage(event, purchase.provider)
+    return purchase
   }
   catch (error) {
     return handleError(event, error)

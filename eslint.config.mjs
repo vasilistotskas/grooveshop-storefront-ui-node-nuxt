@@ -26,15 +26,16 @@ const APP_FETCHER_SELECTORS = [
 ]
 
 /**
- * `useBuilderPage()` must be awaited. Nuxt registers useFetch's promise
+ * `useBuilderPage()` and `useBuilderSections()` must be awaited, by themselves or in an awaited
+ * `Promise.all([...])` (a page that reads its record beside it). Nuxt registers useFetch's promise
  * with `onServerPrefetch` and lets setup continue, so an un-awaited call
  * leaves `data`/`error` null for the rest of setup on the server — which
  * made every builder-driven page (/about, /vision, custom [slug] pages)
  * throw its own 404 on every cold server render.
  */
 const BUILDER_PAGE_AWAITED = {
-  selector: ':not(AwaitExpression) > CallExpression[callee.name="useBuilderPage"]',
-  message: 'Await useBuilderPage() — un-awaited, its data is still null for the rest of setup on the server, and the page 404s.',
+  selector: ':not(AwaitExpression, AwaitExpression > CallExpression[callee.object.name="Promise"][callee.property.name="all"] > ArrayExpression) > CallExpression[callee.name=/^useBuilder(Page|Sections)$/]',
+  message: 'Await useBuilderPage() and useBuilderSections() — un-awaited, its data is still null for the rest of setup on the server, and the page 404s.',
 }
 
 /**

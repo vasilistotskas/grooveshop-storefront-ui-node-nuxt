@@ -6,7 +6,7 @@
  * differs per design is the frame and the anchor's own drawing
  * (`<anchor>@<schema>`, `componentRegistry.ts`).
  */
-const props = defineProps<{ pageType: AnchoredPageType }>()
+const props = defineProps<{ pageType: AnchoredRoutePageType }>()
 
 const tenantStore = useTenantStore()
 const frame = computed(() => resolveChrome('page_frame', tenantStore.schemaName))
@@ -19,7 +19,7 @@ if (import.meta.client) {
 }
 
 const { sections: published } = await useBuilderPage(props.pageType)
-const sections = providePageAnchor(() => published.value, PAGE_ANCHORS[props.pageType])
+const sections = providePageAnchor(() => published.value, props.pageType)
 </script>
 
 <template>

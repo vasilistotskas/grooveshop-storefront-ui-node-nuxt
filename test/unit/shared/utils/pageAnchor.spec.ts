@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { freeNodeId, withPageAnchor } from '~~/shared/utils/pageAnchor'
+import { standardNode } from '~~/shared/utils/standardPage'
 import cases from '~~/test/fixtures/builder/template-cases.json'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 
@@ -23,6 +24,23 @@ describe('withPageAnchor', () => {
       text,
       { id: 'contact_form', componentType: 'contact_form', props: {}, embeddedVideos: [] },
     ])
+  })
+})
+
+describe('standardNode', () => {
+  const blocks = new Map([
+    ['card', { type: 'card', version: 3, static: { more: 'row' } }],
+    ['row', { type: 'row', version: 2 }],
+  ])
+
+  it('is a node with no settings, and its parts under the ids its own gives them', () => {
+    expect(standardNode('card', 'card_2', blocks)).toEqual({
+      type: 'card@3', settings: {}, blocks: { 'card_2-more': { type: 'row@2', settings: {} } }, blockOrder: ['card_2-more'],
+    })
+  })
+
+  it('refuses a block nobody defined', () => {
+    expect(() => standardNode('lost', 'lost', blocks)).toThrow('"lost", which is not a defined block')
   })
 })
 

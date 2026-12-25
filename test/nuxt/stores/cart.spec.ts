@@ -405,6 +405,155 @@ describe('Cart Store', () => {
     })
   })
 
+  // storefront #844: the read made at page load is not in the changes' queue.
+  describe('a read on its way while the cart changes', () => {
+    const lines = (...products: number[]) => makeCart({ items: products.map(id => ({ id, product: { id } })) })
+
+    /** Answers the n-th cart read with the n-th of `reads`. */
+    function serve(reads: Array<Promise<unknown>>, rest: Record<string, unknown> = {}) {
+      let sent = 0
+      api.routes({ '/api/cart': () => reads[sent++]!, ...rest })
+    }
+    const cartReads = () => api.callsTo('/api/cart').filter(({ options }) => options.method === 'GET')
+
+    it('keeps the added line when the older read answers last, and reads the cart again', async () => {
+      const [old, again] = [deferred<unknown>(), deferred<unknown>()]
+      serve([old.promise, again.promise], { '/api/cart/items': lines(1, 2) })
+
+      const setup = store.setupCart()
+      await store.createCartItem({ product: 2, quantity: 1 })
+      old.resolve(lines(1))
+      await flushPromises()
+
+      expect(store.getCartProductIds).toEqual([1, 2])
+      expect(cartReads()).toHaveLength(2)
+
+      again.resolve(lines(1, 2, 3))
+      await setup
+      expect(store.getCartProductIds).toEqual([1, 2, 3])
+      expect(cartReads()).toHaveLength(2)
+    })
+
+    // The checkout reads the cart again as the shopper comes back from the
+    // payment page, where the summary may offer a product to add.
+    it('keeps the line added while the cart was being read again', async () => {
+      const [old, again] = [deferred<unknown>(), deferred<unknown>()]
+      serve([old.promise, again.promise], { '/api/cart/items': lines(1, 2) })
+
+      const refresh = store.refreshCart()
+      await store.createCartItem({ product: 2, quantity: 1 })
+      old.resolve(lines(1))
+      await flushPromises()
+      expect(store.getCartProductIds).toEqual([1, 2])
+
+      again.resolve(lines(1, 2))
+      await expect(refresh).resolves.toBe(true)
+      expect(store.getCartProductIds).toEqual([1, 2])
+    })
+
+    it('takes both answers when the read answers first, and reads nothing again', async () => {
+      const [read, add] = [deferred<unknown>(), deferred<unknown>()]
+      serve([read.promise], { '/api/cart/items': () => add.promise })
+
+      const setup = store.setupCart()
+      const adding = store.createCartItem({ product: 2, quantity: 1 })
+      read.resolve(lines(1))
+      await setup
+      expect(store.getCartProductIds).toEqual([1])
+
+      add.resolve(lines(1, 2))
+      await adding
+      expect(store.getCartProductIds).toEqual([1, 2])
+      expect(cartReads()).toHaveLength(1)
+    })
+
+    it.each<[string, () => Promise<unknown>, Record<string, unknown>, number[]]>([
+      ['a quantity was changed', () => store.updateCartItem(1, { quantity: 2 }), { '/api/cart/items/1': lines(1, 2) }, [1, 2]],
+      ['a coupon was applied', () => store.changeCart(() => Promise.resolve(lines(1, 2))), {}, [1, 2]],
+      ['the assistant\'s cart was taken', () => store.claimCart('a-uuid'), { '/api/cart/claim': lines(1, 2) }, [1, 2]],
+      ['the session let its cart go', () => store.cleanCartState(), {}, []],
+    ])('drops the older answer after %s', async (_name, change, routes, held) => {
+      const old = deferred<unknown>()
+      serve([old.promise, new Promise(() => {})], routes)
+
+      void store.setupCart()
+      await change()
+      old.resolve(lines(9))
+      await flushPromises()
+
+      expect(store.getCartProductIds).toEqual(held)
+      expect(cartReads()).toHaveLength(2)
+    })
+
+    it('drops the older answer after the cart was emptied', async () => {
+      const old = deferred<unknown>()
+      let reads = 0
+      api.routes({ '/api/cart': (_url: string, { method }: { method: string }) =>
+        method === 'DELETE' ? null : reads++ ? new Promise(() => {}) : old.promise })
+
+      void store.setupCart()
+      await store.clearCart()
+      old.resolve(lines(9))
+      await flushPromises()
+
+      expect(store.cart).toBeNull()
+      expect(reads).toBe(2)
+    })
+
+    it('drops the older answer after a line was removed, though the read that follows failed', async () => {
+      const old = deferred<unknown>()
+      serve([old.promise, Promise.reject(new Error('502')), Promise.resolve(lines(2))], { '/api/cart/items/1': null })
+
+      const setup = store.setupCart()
+      await store.deleteCartItem(1)
+      old.resolve(lines(1, 2))
+      await setup
+
+      expect(store.getCartProductIds).toEqual([2])
+    })
+
+    it('drops the answers a later read overtook, and asks nothing again: the store holds the newer one', async () => {
+      const old = Array.from({ length: 4 }, () => deferred<unknown>())
+      serve([...old.map(({ promise }) => promise), Promise.resolve(lines(1, 2))])
+
+      const setup = store.setupCart()
+      const refreshes = [store.refreshCart(), store.refreshCart(), store.refreshCart()]
+      await expect(store.refreshCart()).resolves.toBe(true)
+      for (const { resolve } of old) resolve(lines(1))
+      await setup
+
+      await expect(Promise.all(refreshes)).resolves.toEqual([true, true, true])
+      expect(store.getCartProductIds).toEqual([1, 2])
+      expect(cartReads()).toHaveLength(5)
+    })
+
+    it('says that no cart was read when the later read found none', async () => {
+      const old = deferred<unknown>()
+      serve([old.promise, Promise.resolve(null)])
+
+      const overtaken = store.refreshCart()
+      await expect(store.refreshCart()).resolves.toBe(false)
+      old.resolve(lines(1))
+
+      await expect(overtaken).resolves.toBe(false)
+      expect(cartReads()).toHaveLength(2)
+    })
+
+    it('reads again when a change overtook the read after a later read did', async () => {
+      const old = deferred<unknown>()
+      serve([old.promise, Promise.resolve(lines(1)), Promise.resolve(lines(1, 2))], { '/api/cart/items': lines(1, 2) })
+
+      const setup = store.setupCart()
+      await store.refreshCart()
+      await store.createCartItem({ product: 2, quantity: 1 })
+      old.resolve(lines(9))
+      await setup
+
+      expect(store.getCartProductIds).toEqual([1, 2])
+      expect(cartReads()).toHaveLength(3)
+    })
+  })
+
   // Each cart-changing call answers with the whole cart. Two in flight can be
   // answered out of order, and the older snapshot would replace the newer one.
   describe('overlapping changes', () => {
@@ -684,6 +833,25 @@ describe('Cart Store', () => {
       expect(pixels.googleAds.trackAddToCart).toHaveBeenCalledWith({ currency: 'EUR', value: 62 })
     })
 
+    it('values an offered product at its offer price, and Meta\'s copy at the product\'s own, as the server\'s', async () => {
+      api.routes({ '/api/cart/items': twoLineCart() })
+
+      await store.createCartItem({ product: 1, quantity: 1 }, { offerPrice: 25 })
+
+      expect(pixels.ga4.trackAddToCart).toHaveBeenCalledWith({
+        currency: 'EUR',
+        value: 25,
+        items: [{ item_id: '1', item_name: 'Προϊόν 1', quantity: 1, price: 25 }],
+      })
+      expect(pixels.tiktok.trackAddToCart).toHaveBeenCalledWith(expect.objectContaining({ value: 25, contents: [{ contentId: '1', quantity: 1, price: 25 }] }))
+      expect(pixels.openai.trackItemsAdded).toHaveBeenCalledWith(expect.objectContaining({ amount: 25 }))
+      expect(pixels.googleAds.trackAddToCart).toHaveBeenCalledWith({ currency: 'EUR', value: 25 })
+      expect(pixels.meta.trackAddToCart).toHaveBeenCalledWith(
+        expect.objectContaining({ value: 50, contents: [{ id: '1', quantity: 1, itemPrice: 50 }] }),
+        { eventID: undefined },
+      )
+    })
+
     it('counts the refreshed line\'s quantity when the add named none', async () => {
       api.routes({ '/api/cart/items': twoLineCart({ quantity1: 3 }) })
 
@@ -814,7 +982,7 @@ describe('Cart Store', () => {
     it('tracks a server-side change (reorder) through trackCartQuantityChange', () => {
       store.cart = twoLineCart()
 
-      store.trackCartQuantityChange(1, 3, 50, undefined, undefined)
+      store.trackCartQuantityChange(1, 3, 50, undefined, undefined, undefined)
 
       expect(pixels.meta.trackAddToCart).toHaveBeenCalledWith({
         currency: 'EUR',
@@ -826,7 +994,7 @@ describe('Cart Store', () => {
     })
 
     it('ignores a zero change', () => {
-      store.trackCartQuantityChange(1, 0, 50, undefined, undefined)
+      store.trackCartQuantityChange(1, 0, 50, undefined, undefined, undefined)
 
       for (const track of allTrackers()) expect(track).not.toHaveBeenCalled()
     })
@@ -838,7 +1006,7 @@ describe('Cart Store', () => {
       setTenant({ defaultCurrency: 'CHF' })
       store.cart = cartCurrency ? twoLineCart({ currency: cartCurrency }) : null
 
-      store.trackCartQuantityChange(1, 1, 50, undefined, undefined)
+      store.trackCartQuantityChange(1, 1, 50, undefined, undefined, undefined)
 
       expect(pixels.googleAds.trackAddToCart).toHaveBeenCalledWith({ currency: expected, value: 50 })
     })
@@ -851,7 +1019,7 @@ describe('Cart Store', () => {
 
       await expect(store.createCartItem({ product: 1, quantity: 1 })).resolves.toBeUndefined()
       expect(store.error).toBeNull()
-      expect(() => store.trackCartQuantityChange(1, 1, 50, undefined, undefined)).not.toThrow()
+      expect(() => store.trackCartQuantityChange(1, 1, 50, undefined, undefined, undefined)).not.toThrow()
     })
   })
 })

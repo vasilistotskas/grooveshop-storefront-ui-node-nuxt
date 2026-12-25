@@ -70,7 +70,7 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     // Whether and how reviews come from buyers, material information a
     // shopper must get (Directive 2005/29/EC art. 7(6)); reworded to "all
     // our reviews are from buyers" it would break Annex I point 23b.
-    namespace: component('Product/Reviews/Section'),
+    namespace: component('Product/Reviews/Origin'),
     key: /^origin$/,
     reason: 'Review origin statement (EU law)',
   },
@@ -104,20 +104,26 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Order button wording (EU law)',
   },
   {
+    // The gift card page's own final button: the same rule.
+    namespace: component('Storefront/GiftCards'),
+    key: /^pay_now$/,
+    reason: 'Order button wording (EU law)',
+  },
+  {
     // The withdrawal function's words (`withdrawal.*`): the entry and the
     // confirm button's labels are the law's (Directive 2011/83 art. 11a),
-    // and the sentences beside the order button are the pre-contract
-    // information on the period, who pays the return and where the function
-    // is (art. 6(1)(h) and (i)).
+    // and the sentences beside the pay button of an order or a gift card are
+    // the pre-contract information on the period, who pays the return, what
+    // a card's buyer gets back and where the function is (art. 6(1)(h) and (i)).
     namespace: GLOBAL,
-    key: /^withdrawal\.(?:entry|confirm|period|return_fees_(?:customer|free)|notice(?:_no_accounts)?)$/,
+    key: /^withdrawal\.(?:entry|confirm|period|return_fees_(?:customer|free)|notice(?:_no_accounts)?|gift_card_(?:period|refund|notice))$/,
     reason: 'Withdrawal function wording (EU law)',
   },
   {
-    // The withdrawal confirmation's sentence naming the address the
+    // The withdrawal confirmation's sentences naming the address the
     // acknowledgement of receipt goes to (ν. 2251/1994 art. 3ζα(2)(γ)).
     namespace: component('Withdrawal/Confirm'),
-    key: /^acknowledgement$/,
+    key: /^acknowledgement(?:_purchase_email)?$/,
     reason: 'Withdrawal function wording (EU law)',
   },
   {
@@ -127,7 +133,8 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Legal page titles',
   },
   {
-    // The sentence a shopper accepts by placing an order (checkout),
+    // The sentence a shopper accepts by placing an order or buying a gift
+    // card (one notice, above either button),
     // ticking a consent box (sign-up, contact form) or continuing with a
     // provider. It is the record of what was agreed, so a store may not
     // reword any part of it: the words, the link's name, or the
@@ -161,6 +168,15 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     namespace: component('Checkout/DeliveryAndPayment'),
     key: ANY_KEY,
     reason: 'Delivery limits and pay ways (EU law)',
+  },
+  {
+    // The checkout's offer to add a product: a price tied to the order, beside
+    // what the product costs alone, and the line right above them. Reworded as a price reduction ("-50%",
+    // "was") it would owe the lowest price of 30 days (Directive 98/6/EC
+    // art. 6a; Commission notice 2021/C 526/02).
+    namespace: component('Checkout/Offer'),
+    key: /^(?:heading|prices)$/,
+    reason: 'Tied offer price wording (EU law)',
   },
   {
     namespace: component('Account/Provider/List'),

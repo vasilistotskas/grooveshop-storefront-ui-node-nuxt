@@ -29,6 +29,7 @@ defineSlots<{
       :key="section.id"
       :section="section"
       :position="position"
+      :placement="sectionPlacement(sections, position)"
     />
   </div>
 </template>

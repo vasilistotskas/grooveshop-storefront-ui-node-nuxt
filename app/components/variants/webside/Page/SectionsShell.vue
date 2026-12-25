@@ -52,6 +52,7 @@ const opensWithBand = computed(() => runs.value[0]?.bands === true)
           :key="section.id"
           :section="section"
           :position="position"
+          :placement="sectionPlacement(sections, position)"
         />
       </div>
     </section>
@@ -97,6 +98,7 @@ const opensWithBand = computed(() => runs.value[0]?.bands === true)
               v-for="section in run.sections"
               :key="section.id"
               :position="sections.indexOf(section)"
+              :placement="sectionPlacement(sections, sections.indexOf(section))"
               :section="section"
             />
           </div>

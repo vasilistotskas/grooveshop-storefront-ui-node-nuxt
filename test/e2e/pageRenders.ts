@@ -315,16 +315,17 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
     return
   }
 
+  // Before the lists: a page is named by its type, and `product` is one.
+  if (reqUrl.pathname.includes('/builder/published/')) {
+    sendJson(res, { detail: 'Not found.', code: 'page_not_published' }, 404)
+    return
+  }
+
   // Filtered by `id_In` (the hero's chips), the cards of those ids.
   if (reqUrl.pathname.endsWith('/product')) {
     const ids = reqUrl.searchParams.get('id_In')?.split(',').map(Number)
     const results = ids ? ids.map(id => makeProductCard({ id })) : [makeProductCard()]
     sendJson(res, { count: results.length, links: {}, results })
-    return
-  }
-
-  if (reqUrl.pathname.includes('/builder/published/')) {
-    sendJson(res, { detail: 'Not found.', code: 'page_not_published' }, 404)
     return
   }
 
@@ -387,6 +388,7 @@ export function pageRenderUpstream(req: IncomingMessage, res: ServerResponse, re
       contactAttachmentsTypes: [],
       values: makePublicValues(),
       withdrawalPeriodDays: 14,
+      withdrawalTakesGiftCards: false,
     })
     return
   }

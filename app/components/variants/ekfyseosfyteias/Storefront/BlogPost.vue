@@ -15,6 +15,8 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
 /** The post drawn (`useBlogPostPage`'s `postId`). */
 const props = defineProps<{ postId: number }>()
 
+provideRecordHeading()
+
 const { t, locale } = useStoreI18n('components/variants/ekfyseosfyteias/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
@@ -41,8 +43,8 @@ const {
   relatedPosts,
 } = await useBlogPostPage({ postId: props.postId, articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
 
-const { sections: bandSections } = await useBuilderPage('blog-post', { placement: 'below-content' })
-const { sections: middleSections } = await useBuilderPage('blog-post-middle', { placement: 'below-content' })
+const { sections: bandSections } = await useBuilderSections('blog-post')
+const { sections: middleSections } = await useBuilderSections('blog-post-middle')
 const split = computed(() => middleSections.value.length ? splitBlogArticle(blogPostBody.value) : null)
 
 onReactivated(async () => {

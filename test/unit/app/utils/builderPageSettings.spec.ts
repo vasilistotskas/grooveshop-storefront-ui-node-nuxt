@@ -25,11 +25,12 @@ describe('builderPageSettingFields', () => {
   })
 
   it('leaves the heading out of a page whose body draws its own title', () => {
-    expect(builderPageSettingFields('template:product').map(field => field.key)).toEqual(['seoTitle', 'seoDescription', 'seoKeywords'])
+    expect(builderPageSettingFields('template:contact').map(field => field.key)).toEqual(['seoTitle', 'seoDescription', 'seoKeywords'])
     expect(builderPageSettingFields('page:summer-sale').map(field => field.key)).toEqual(['seoTitle', 'seoDescription', 'seoKeywords'])
   })
 
-  it('leaves the search-engine copy to the post on the templates every blog post draws', () => {
+  it('leaves the search-engine copy to the record on the templates its every page draws', () => {
+    expect(builderPageSettingFields('template:product')).toEqual([])
     expect(builderPageSettingFields('template:blog-post')).toEqual([])
     expect(builderPageSettingFields('template:blog-post-middle')).toEqual([])
     expect(builderPageSettingFields('template:blog').map(field => field.key)).toEqual(['seoTitle', 'seoDescription', 'seoKeywords'])

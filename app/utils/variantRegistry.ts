@@ -1,4 +1,4 @@
-import type { Component } from 'vue'
+import type { AsyncComponentLoader, Component } from 'vue'
 
 /**
  * Per-tenant CHROME and PAGE-BODY registry.
@@ -105,9 +105,7 @@ export type PageKey
     | '2fa-reauthenticate-webauthn'
     | '2fa-reauthenticate-recovery-codes'
 
-type Loader = () => Promise<{ default: Component }>
-
-const lazy = (loader: Loader) => lazyComponent(loader)
+const lazy = (loader: AsyncComponentLoader) => lazyComponent(loader)
 
 const chromeDefaults: Record<ChromeKey, Component> = {
   navbar: lazy(() => import('~/components/Chrome/Navbar.vue')),
@@ -130,7 +128,8 @@ const pageDefaults: Record<PageKey, Component> = {
   'home': lazy(() => import('~/components/Storefront/Home.vue')),
   'products': lazy(() => import('~/components/Storefront/ProductsIndex.vue')),
   'products-category': lazy(() => import('~/components/Storefront/ProductsCategory.vue')),
-  'product': lazy(() => import('~/components/Storefront/ProductDetail.vue')),
+  // One page body for every design, in the file of each design's anchor (it says why).
+  'product': lazy(() => import('~/components/Storefront/Product/Main.vue').then(file => file.ProductPage)),
   'search': lazy(() => import('~/components/Storefront/Search.vue')),
   'blog': lazy(() => import('~/components/Storefront/BlogIndex.vue')),
   'blog-post': lazy(() => import('~/components/Storefront/BlogPost.vue')),
@@ -236,8 +235,8 @@ const variants: Record<string, Component> = {
   'chrome:page_frame@webside': lazy(() => import('~/components/variants/webside/Page/Frame.vue')),
   'page:home@webside': lazy(() => import('~/components/variants/webside/Storefront/Home.vue')),
   'page:products@webside': lazy(() => import('~/components/variants/webside/Storefront/ProductsIndex.vue')),
+  'page:product@webside': lazy(() => import('~/components/variants/webside/Storefront/ProductDetail.vue').then(file => file.ProductPage)),
   'page:products-category@webside': lazy(() => import('~/components/variants/webside/Storefront/ProductsCategory.vue')),
-  'page:product@webside': lazy(() => import('~/components/variants/webside/Storefront/ProductDetail.vue')),
   'page:search@webside': lazy(() => import('~/components/variants/webside/Storefront/Search.vue')),
   'page:blog@webside': lazy(() => import('~/components/variants/webside/Storefront/BlogIndex.vue')),
   'page:blog-post@webside': lazy(() => import('~/components/variants/webside/Storefront/BlogPost.vue')),

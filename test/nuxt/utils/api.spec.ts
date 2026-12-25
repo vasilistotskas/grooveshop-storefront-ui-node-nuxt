@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
-import { getRequestHeaders } from 'h3'
+import { getRequestHeaders, setResponseStatus } from 'h3'
 import type { SupportedLocale } from '~~/i18n/locales'
 
 /**
@@ -75,6 +75,44 @@ describe('bypassBrowserCache', () => {
 
   it('is one of the hooks every app fetcher runs', () => {
     expect(apiRequestHooks(useNuxtApp())).toContain(bypassBrowserCache)
+  })
+})
+
+describe('onFailedCall', () => {
+  let asked = 0
+  let status = 504
+  registerEndpoint('/api/_test/failing', (event) => {
+    asked++
+    setResponseStatus(event, status)
+    return {}
+  })
+  /** The app while a server renders `event`. */
+  const rendering = (event: object) => ({ ssrContext: { event }, $i18n: useNuxtApp().$i18n }) as any
+  const call = (nuxtApp: any, own?: () => void) =>
+    $fetch('/api/_test/failing', { onRequest: apiRequestHooks(nuxtApp), onResponseError: own }).catch(() => undefined)
+
+  beforeEach(() => {
+    asked = 0
+  })
+
+  it.each([[504, 1], [503, 2]])('asks once more after a %i: %i in all', async (failure, times) => {
+    status = failure
+    await useNuxtApp().$api('/api/_test/failing').catch(() => undefined)
+    expect(asked).toBe(times)
+  })
+
+  it.each([[504, true], [500, true], [404, undefined]])('keeps a page the server renders out of every cache after a %i: %s', async (failure, degraded) => {
+    status = failure
+    const event = { context: {} as { degradedRender?: boolean } }
+    await call(rendering(event))
+    expect(event.context.degradedRender).toBe(degraded)
+  })
+
+  it('still runs the hook of the call itself', async () => {
+    status = 504
+    const own = vi.fn()
+    await call(useNuxtApp(), own)
+    expect(own).toHaveBeenCalledTimes(1)
   })
 })
 

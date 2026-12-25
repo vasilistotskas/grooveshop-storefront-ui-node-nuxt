@@ -9,11 +9,8 @@
  * `id="reviews"` is what the rating beside the product's title links to.
  *
  * Under the heading, once there is a review to read, the page says whether
- * and how reviews come from people who bought the product (Directive
- * 2005/29/EC art. 7(6); ν. 2251/1994 art. 9ε(6)): every published review was
- * approved by the store, and only the badged ones are from a buyer
- * (`isVerifiedPurchase`). Both sentences are locked
- * (`shared/constants/lockedTexts.ts`).
+ * and how reviews come from people who bought the product
+ * (`Product/Reviews/Origin`).
  *
  * `#write-review` is the link the delivery e-mails carry: it scrolls to the
  * summary and the way to write, opens the review sheet for a signed-in
@@ -122,13 +119,7 @@ onMounted(() => {
         >
           {{ t('title') }}
         </h2>
-        <p
-          v-if="product.reviewCount > 0"
-          class="text-sm text-toned"
-          data-testid="review-origin"
-        >
-          {{ t('origin') }}
-        </p>
+        <ProductReviewsOrigin v-if="product.reviewCount > 0" />
         <ProductReviewsOverview
           :average="product.reviewAverage"
           :count="product.reviewCount"
@@ -177,13 +168,11 @@ onMounted(() => {
 <i18n lang="yaml">
 el:
   title: Αξιολογήσεις
-  origin: "Κάθε κριτική ελέγχεται από το κατάστημα πριν δημοσιευτεί. Όποια έχει την ένδειξη «Επαληθευμένη αγορά» είναι από πελάτη που αγόρασε και παρέλαβε το προϊόν από εμάς· για τις υπόλοιπες δεν το έχουμε επιβεβαιώσει."
   write_review: Γράψε κριτική
   update_review: Ενημέρωση κριτικής
   sign_in_to_write: Συνδέσου για να γράψεις κριτική
 en:
   title: Reviews
-  origin: 'The store checks every review before publishing it. A review marked "Verified purchase" is from a customer who bought and received the product from us; for the others we have not confirmed this.'
   write_review: Write a review
   update_review: Update your review
   sign_in_to_write: Sign in to write a review

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { apiErrorBodyOf, apiFieldErrorsOf, describeApiErrorWith } from '~/utils/apiError'
+import { apiErrorBodyOf, apiFieldErrorsOf, describeApiErrorWith, wasRefused } from '~/utils/apiError'
 
 const MESSAGES: Record<string, string> = {
   'error.default': 'Σφάλμα',
   'error.server': 'Κάτι πήγε στραβά από τη δική μας πλευρά.',
   'error.rejected': 'Το αίτημα δεν έγινε δεκτό.',
   'error.rate_limited': 'Πολλές αιτήσεις.',
+  'error.unanswered.title': 'Το ελέγχουμε ακόμα',
+  'error.unanswered.description': 'Μπορεί να ολοκληρώθηκε.',
+  'error.unanswered.payment_page': 'Η σελίδα πληρωμής αργεί.',
+  'error.unanswered.read': 'Δεν έγινε καμία παραγγελία.',
   'errors.codes.must_have_purchased': 'Μόνο για προϊόντα που αγόρασες.',
 }
 const i18n = { t: (key: string) => MESSAGES[key] ?? key, te: (key: string) => key in MESSAGES }
@@ -44,6 +48,55 @@ describe('apiErrorBodyOf', () => {
     ['null', null],
   ])('finds no body in %s', (_label, error) => {
     expect(apiErrorBodyOf(error)).toBeUndefined()
+  })
+})
+
+describe('a call that ended in 504', () => {
+  /** As ofetch rejects: the error names the request's method. */
+  const timedOut = (method?: string) => ({ status: 504, data: { status: 504 }, options: { method } })
+
+  it.each(['POST', 'delete'])('tells a %s as still being checked, over the caller\'s own headline', (method) => {
+    const described = describeApiErrorWith(timedOut(method), i18n, { title: 'Η πληρωμή απέτυχε', reason: 'x', fallback: 'x' })
+
+    expect(described).toEqual({ title: 'Το ελέγχουμε ακόμα', description: 'Μπορεί να ολοκληρώθηκε.', fieldErrors: [], status: 504, serverFault: true, unanswered: true })
+  })
+
+  it.each([
+    '/api/cart/quote',
+    '/api/giftcard/check',
+    '/api/orders/withdrawal/lookup?x=1',
+    '/api/shipping/acs/address-validation',
+    '/api/products/favourites/favourites-by-products',
+    '/api/builder/publish/check',
+  ])('says of %s, which only asks, that nothing was done, under the caller\'s headline', (request) => {
+    const asked = { ...timedOut('POST'), request }
+    const told = { title: 'Τίτλος', description: 'Δεν έγινε καμία παραγγελία.', fieldErrors: [], status: 504, serverFault: true }
+
+    expect(describeApiErrorWith(asked, i18n, { title: 'Τίτλος', fallback: 'x' })).toEqual(told)
+    // As `useApi` hands it on: an error of its own, with the call's as its cause.
+    expect(describeApiErrorWith({ status: 504, cause: asked }, i18n, { title: 'Τίτλος' })).toEqual(told)
+  })
+
+  it.each(['/api/orders', '/api/orders/withdrawal', '/api/cart/items', '/api/builder/publish'])('still says of %s that it may have gone through', (request) => {
+    expect(describeApiErrorWith({ ...timedOut('POST'), request }, i18n)).toMatchObject({ unanswered: true, description: 'Μπορεί να ολοκληρώθηκε.' })
+  })
+
+  it('says of one that opens a payment page only that it is slow', () => {
+    expect(describeApiErrorWith(timedOut('POST'), i18n, { opensPayment: true }).description).toBe('Η σελίδα πληρωμής αργεί.')
+  })
+
+  it.each([
+    ['a read', timedOut('GET')],
+    ['a read that names no method', timedOut()],
+    ['a write that failed otherwise', { ...timedOut('POST'), status: 502 }],
+  ])('leaves %s to its caller', (_name, error) => {
+    expect(describeApiErrorWith(error, i18n, { title: 'Τίτλος', fallback: 'Κείμενο' })).toEqual({ title: 'Τίτλος', description: 'Κείμενο', fieldErrors: [], status: error.status, serverFault: true })
+  })
+})
+
+describe('wasRefused', () => {
+  it.each([[400, true], [403, true], [404, true], [422, false], [429, false], [500, false], [504, false], [undefined, false]])('of %s is %s', (status, refused) => {
+    expect(wasRefused({ status })).toBe(refused)
   })
 })
 

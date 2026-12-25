@@ -4,8 +4,6 @@ import type { ProductAttribute, PublicValues, ProductRetrieve } from '~~/shared/
 import { mountSuspended, mockComponent, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { el as uiLocale } from '@nuxt/ui/locale'
-import ProductDetail from '~/components/Storefront/ProductDetail.vue'
-import WebsideProductDetail from '~/components/variants/webside/Storefront/ProductDetail.vue'
 import websideProductDetailSource from '~/components/variants/webside/Storefront/ProductDetail.vue?raw'
 import PriorPrice from '~/components/Product/PriorPrice.vue'
 import { makeProduct, makeProductReview, makeProductSafety } from '~~/test/fixtures/product'
@@ -15,9 +13,13 @@ import { makePayWay } from '~~/test/fixtures/payWay'
 import { makeCategory } from '~~/test/fixtures/productFilters'
 import { setTenant, setTenantFeatures, setTenantPreferences } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
+import { productPageIn } from '~~/test/helpers/productPage'
 import { inlineCopy, inlineT } from '~~/test/helpers/inlineCopy'
-import productSource from '~/components/Storefront/ProductDetail.vue?raw'
+import productSource from '~/components/Storefront/Product/Main.vue?raw'
 import { componentTexts } from '~~/test/helpers/componentTexts'
+
+const ProductDetail = productPageIn('test')
+const WebsideProductDetail = productPageIn('webside')
 
 const sharing = vi.hoisted(() => ({ supported: false, share: vi.fn() }))
 mockNuxtImport('useShare', () => () => ({ isSupported: sharing.supported, share: sharing.share }))
@@ -944,7 +946,7 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail w
 // Low stock is the product's own threshold on every store (lowStockLeft);
 // each drawing words it in its own copy.
 describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail stock', ({ tree, C }) => {
-  const pageT = inlineT(tree === 'default' ? 'app/components/Storefront/ProductDetail.vue' : 'app/components/variants/webside/Storefront/ProductDetail.vue')
+  const pageT = inlineT(tree === 'default' ? 'app/components/Storefront/Product/Main.vue' : 'app/components/variants/webside/Storefront/ProductDetail.vue')
   const lowStockOf = (count: number) => pageT('low_stock', { count }, count)
   const SOLD_OUT = pageT('out_of_stock')
 
@@ -1172,7 +1174,7 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail b
   const money = (value: number) => useNuxtApp().$i18n.n(value, 'currency')
   const empty = { count: 0, next: null, previous: null, results: [] }
   // The page names its buy button in its own words (`<i18n>` block).
-  const buyLabel = inlineCopy(tree === 'default' ? 'app/components/Storefront/ProductDetail.vue' : 'app/components/variants/webside/Storefront/ProductDetail.vue').add_to_cart
+  const buyLabel = inlineCopy(tree === 'default' ? 'app/components/Storefront/Product/Main.vue' : 'app/components/variants/webside/Storefront/ProductDetail.vue').add_to_cart
 
   async function mountPage(features: { cart: boolean }) {
     clearNuxtData()

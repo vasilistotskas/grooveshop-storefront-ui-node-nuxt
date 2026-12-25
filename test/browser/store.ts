@@ -3,6 +3,7 @@ import el from '../../app/builder/labels/el.json'
 import { definitionsForDesign } from '../../server/utils/builderCatalogue'
 import { parseDocument } from '../../shared/builder/document'
 import { parsePointer } from '../../shared/builder/pointers'
+import { layoutRecordKind } from '../../shared/utils/staticLayoutRoutes'
 import type { BlockDefinition, BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { makeAllAuthConfig } from '../fixtures/allauth'
 import { makeBlogCategory, makeBlogPost } from '../fixtures/blog'
@@ -37,17 +38,18 @@ const SCHEMA: Record<Design, string> = { default: 'test', webside: 'webside', ek
 
 /** Chromium takes every `*.localhost` name to the loopback address (RFC 6761). */
 export const hostOf = (design: Design) => `${design}.localhost`
-const designOf = (host: string) => DESIGNS.find(design => host.split(':')[0] === hostOf(design))
+/** The design of the store at `host`, its own or one under it (`saved.default.localhost`, another store of that design). */
+export const designOf = (host: string) => DESIGNS.find(design => `.${host.split(':')[0]}`.endsWith(`.${hostOf(design)}`))
 
 const blocks: ReadonlyMap<string, BlockDefinition> = new Map(realBlocks.map(block => [block.type, block]))
 
 const presetText = (type: string, preset: string) =>
   (el.presets as Record<string, Record<string, Record<string, string>> | undefined>)[type]?.[preset]
 
-/** The sections a page of this design can hold; the menus (`groups`) are the chrome's. */
+/** The sections a page of this design can hold; the menus (`groups`) are the chrome's, and what only the page of a record has needs the record (`productStore.ts`). */
 export const pageSections = (design: Design): BlockDefinition[] =>
   definitionsForDesign(realBlocks, SCHEMA[design])
-    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated)
+    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated && !block.templates?.some(layoutRecordKind))
 
 const LINK = { route: '/products' }
 const PICTURE_ID = 1
@@ -205,6 +207,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
     contactAttachmentsTypes: [],
     values: makePublicValues({ returnWindowDays: 30, storeGeoLat: 40.52, storeGeoLng: 22.2, contactEmail: 'store@example.com' }),
     withdrawalPeriodDays: 14,
+    withdrawalTakesGiftCards: false,
   }),
   '/shipping/free-shipping-info': () => ({ providers: [], minThreshold: 50, maxThreshold: 50, currency: 'EUR', countryCode: 'GR' }),
   '/shipping/policy': () => [makeShippingPolicyRow({ freeShippingThreshold: 50, deliveryDaysMin: 1, deliveryDaysMax: 3 })],
@@ -254,11 +257,12 @@ function answerAs(req: IncomingMessage, res: ServerResponse, url: URL): void {
   }
 
   const path = url.pathname.replace('/api/v1', '')
-  const design = designOf(url.searchParams.get('domain') ?? String(req.headers['x-forwarded-host']))
+  const host = url.searchParams.get('domain') ?? String(req.headers['x-forwarded-host'])
+  const design = designOf(host)
   if (path === '/tenant/resolve') {
     return design
       ? sendJson(res, {
-          ...storeWithFeatures([], hostOf(design)),
+          ...storeWithFeatures([], host),
           schemaName: SCHEMA[design],
           storeName: 'Κατάστημα',
           availableLocales: ['el', 'en'],

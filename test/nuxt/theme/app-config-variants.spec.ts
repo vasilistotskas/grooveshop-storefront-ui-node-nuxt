@@ -42,6 +42,15 @@ describe('a solid button', () => {
   })
 })
 
+describe('a solid primary button', () => {
+  it('is hovered and pressed in its own token, not Nuxt UI\'s fade', async () => {
+    const wrapper = await mountSuspended(UButton, { props: { label: 'Συνέχεια' } })
+
+    expect(wrapper.get('button').classes().filter(name => /^(?:hover|active):bg-/.test(name)))
+      .toEqual(['hover:bg-(--ui-primary-hover)', 'active:bg-(--ui-primary-hover)'])
+  })
+})
+
 describe('a solid badge', () => {
   it.each([
     ['secondary', 'text-(--ui-on-secondary)'],

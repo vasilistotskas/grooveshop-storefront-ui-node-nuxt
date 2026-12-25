@@ -4,7 +4,8 @@
  * the route's order id, and the order as Django holds it, in the page's
  * language. `refresh` reads it again after a change (a cancellation, a
  * payment refused); a read that fails leaves the order as it was, and
- * `stale` says so.
+ * `stale` says so. One that never got an answer in the first place is
+ * `stillChecking`, not a missing order.
  * Call it where `await` is allowed: the order is read before it returns.
  */
 export async function useOrderDetail() {
@@ -34,5 +35,7 @@ export async function useOrderDetail() {
   /** The last read failed: the page shows the order as it was before it. */
   const stale = computed(() => Boolean(error.value && order.value))
 
-  return { orderId, order, refresh, stale }
+  const stillChecking = computed(() => Boolean(error.value && !order.value) && !wasRefused(error.value))
+
+  return { orderId, order, refresh, stale, stillChecking }
 }

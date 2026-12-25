@@ -27,7 +27,7 @@ useHead({
       :title="t('microlearning.what')"
       orientation="horizontal"
       :links="heroLinks"
-      :ui="{ container: `
+      :ui="{ title: 'text-[clamp(1.875rem,10vw,3rem)]/none', container: `
         py-8
         sm:py-12
         lg:py-16

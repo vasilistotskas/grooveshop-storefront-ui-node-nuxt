@@ -11,7 +11,8 @@
 const { t, n, locale } = useStoreI18n('components/Storefront/Account/OrderDetail')
 const toast = useToast()
 const { notify } = useApiError()
-const { orderId, order, refresh: refreshOrder, stale } = await useOrderDetail()
+const { orderId, order, refresh: refreshOrder, stale, stillChecking } = await useOrderDetail()
+const localePath = useLocalePath()
 
 useHead({ title: () => t('title', { id: orderId }) })
 
@@ -644,6 +645,10 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
       </template>
     </UModal>
   </div>
+  <CheckoutStillChecking
+    v-else-if="stillChecking"
+    :again="localePath({ name: 'account-orders-id', params: { id: String(orderId) } })"
+  />
 </template>
 
 <i18n lang="yaml">

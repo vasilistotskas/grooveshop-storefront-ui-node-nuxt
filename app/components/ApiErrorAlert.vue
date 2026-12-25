@@ -35,6 +35,7 @@ const details = computed(() => [
           color="neutral"
           variant="link"
           size="sm"
+          class="text-toned"
           :label="t('error.details')"
           :trailing-icon="open ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
         />

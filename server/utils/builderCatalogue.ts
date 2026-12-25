@@ -82,11 +82,12 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
  * `page:<pageType>`, and a block's `templates` names these.
  * `templatesWithoutAddress` names those of them no route renders by itself
  * (`staticLayoutPath`), so no link can lead to one, and `templateDefaults`
- * holds the document of each that has an anchor. `reservedSegments`
+ * holds the document of each that has an anchor, as the store's design
+ * (`design`) has it (`standardPageTypes`). `reservedSegments`
  * are the first path segments no custom page can take (`RESERVED_SEGMENTS`)
  * and `pageSlugPattern` the shape of one that can (`CUSTOM_PAGE_SLUG_PATTERN`):
- * Django refuses a `page:<slug>` that is neither a template nor a custom
- * page's address (`isCustomPageSlug`). `icons` is the
+ * Django refuses a new `page:<slug>` that is not a custom page's address
+ * (`isCustomPageSlug`), a template's name included. `icons` is the
  * one list of icons the builder offers (`BUILDER_ICONS`), each with the
  * editor's label in every language, for the Django fields that hold one of
  * them outside a block, such as a blog category's icon. All seven are part
@@ -112,6 +113,7 @@ export function buildBlockCatalogue(
   icons: readonly string[] = BUILDER_ICONS,
   reservedSegments: readonly string[] = RESERVED_SEGMENTS,
   pageSlugPattern: string = CUSTOM_PAGE_SLUG_PATTERN.source,
+  design?: string,
 ): BlockCatalogue {
   const byType = new Map<string, BlockDefinition>()
   for (const definition of definitions) {
@@ -164,10 +166,11 @@ export function buildBlockCatalogue(
   )
   const names = templates.toSorted()
   const templatesWithoutAddress = names.filter(name => isStaticLayoutPageType(name) && staticLayoutPath(name) === undefined)
-  const templateDefaults = Object.fromEntries(names.flatMap((name) => {
-    const anchor = blocks.find(({ anchorOf }) => anchorOf?.includes(name))
-    return anchor ? [[name, standardPageDocument(anchor)]] : []
-  }))
+  const byName = new Map(blocks.map(block => [block.type, block]))
+  const templateDefaults = Object.fromEntries((Object.keys(PAGE_ANCHORS) as AnchoredPageType[])
+    .filter(name => names.includes(name) && blocks.some(({ anchorOf }) => anchorOf?.includes(name)))
+    .toSorted()
+    .map(name => [name, standardPageDocument(standardPageTypes(name, design), byName)]))
   const dataLimits = { ...DATA_LIMITS }
   const iconList = catalogueIcons(icons)
   const reserved = reservedSegments.toSorted()
@@ -201,7 +204,7 @@ export const builderBlocks: ReadonlyMap<string, BlockDefinition> = new Map(block
  * committed snapshots' (`builderSeeds.spec.ts`), which pass the real blocks.
  */
 export function buildDesignCatalogue(definitions: readonly BlockDefinition[], design?: string): BlockCatalogue {
-  return buildBlockCatalogue(definitionsForDesign(definitions, design), builderDocumentRootsFor(design), staticLayoutPageTypesFor(design))
+  return buildBlockCatalogue(definitionsForDesign(definitions, design), builderDocumentRootsFor(design), staticLayoutPageTypesFor(design), undefined, undefined, undefined, design)
 }
 
 function catalogueDocument(design?: string): BuilderCatalogueDocument {

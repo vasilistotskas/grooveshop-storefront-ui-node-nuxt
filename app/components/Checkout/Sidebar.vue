@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 /**
  * The checkout's order summary, as the boards draw it: "Your order" with
- * "Edit" back to the cart, the lines, the coupon / gift-card / points
+ * "Edit" back to the cart, the lines, the product the checkout offers to
+ * add, the coupon / gift-card / points
  * fields the page puts in, then the charges — subtotal, each offer by
  * name, free gifts, points and gift cards, the delivery (the cheapest
  * estimate from `useCartShippingFrom` — or "Calculated next" when none is
@@ -41,6 +42,7 @@ const emit = defineEmits<{
 
 defineSlots<{
   'items'(props: object): any
+  'offer'(props: object): any
   'coupon'(props: object): any
   'gift-card'(props: object): any
   'loyalty'(props: object): any
@@ -92,6 +94,8 @@ const minus = (amount: number) => `−${n(amount, 'currency')}`
     </div>
 
     <slot name="items" />
+
+    <slot name="offer" />
 
     <div class="flex flex-col gap-3 border-t border-default pt-5">
       <slot name="coupon" />

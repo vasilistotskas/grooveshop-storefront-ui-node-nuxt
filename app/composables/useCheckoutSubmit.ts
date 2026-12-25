@@ -291,7 +291,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         contentType: response.headers?.get('content-type'),
       })
     }
-    const errorInfo = classifyOrderError(errorData, t, n)
+    const errorInfo = response.status === 504 ? orderStillPlaced(t) : classifyOrderError(errorData, t, n)
     // The only retryable error is an expired hold: drop the dead
     // reservation ids so the retry re-reserves stock.
     if (errorInfo.shouldRetry) reservationIds.value = []
@@ -587,6 +587,65 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     if (currentStep.value > CHECKOUT_STEP.delivery) currentStep.value = CHECKOUT_STEP.delivery
   })
 
+  // The offered product is being added, until its quote is back.
+  const addingOffer = ref(false)
+
+  // The page's order button waits while the quote is being asked for, the
+  // cart and the quote are asked again after a change (`reloadCartAndQuote`)
+  // or an offered product is being added.
+  const quotePending = computed(() =>
+    checkoutQuote.pending.value || cartReload.value !== null || addingOffer.value)
+
+  /**
+   * The product the summary offers to add (the quote's `checkoutOffer`).
+   * Django prices a cart and does not know the step, so what the order's
+   * state rules out is decided here. None once the order exists: it would
+   * go to the cart, not the order. None while an attempt's outcome is
+   * unknown (no answer, a 5xx): Django may hold that order, and a changed
+   * cart gets a new idempotency key, so the retry would place a second
+   * order instead of answering with the first.
+   */
+  const offer = computed(() =>
+    createdOrder.value || (orderAttempt.value && !isSubmitting.value)
+      ? null
+      : checkoutQuote.quote.value?.checkoutOffer ?? null)
+
+  /** The offer cannot be added now: what the page shows, or orders, is about to change. */
+  const offerBusy = computed(() => quotePending.value || isSubmitting.value)
+
+  /**
+   * Adds one unit of the offered product, on the shopper's press only
+   * (Directive 2011/83/EU art. 22), and resolves once its quote is back.
+   *
+   * No stock is held at this point: holds are taken inside a submit, for the
+   * whole cart as Django has it then, and end with it unless it placed the
+   * order. An add and a submit never overlap (`offerBusy`; `onSubmit` waits
+   * for `addingOffer`), so an order never goes out for a line its holds were
+   * not taken for.
+   *
+   * Rejects when the product did not get into the cart. The cart is read
+   * again first, as an answer that was lost may have added it.
+   */
+  const addOffer = async () => {
+    const offered = offer.value
+    if (!offered || offerBusy.value) return
+    addingOffer.value = true
+    try {
+      await cartStore.createCartItem(
+        { product: offered.product.id, quantity: 1 },
+        { offerPrice: offered.offerPrice },
+      )
+      await checkoutQuote.current()
+    }
+    catch (error: unknown) {
+      await reloadCartAndQuote()
+      if (!cartStore.getCartItemByProductId(offered.product.id)) throw error
+    }
+    finally {
+      addingOffer.value = false
+    }
+  }
+
   /**
    * Posts the order, in the language its legal texts were read in (Django
    * judges each version in the order's `X-Language`), and answers it, or
@@ -747,7 +806,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // page does not show yet what an order would be made of, so there is
     // nothing to accept (the order button waits on `quotePending`; this
     // also stops a submit by keyboard). What the shopper was told stays.
-    if (cartReload.value) return
+    // An offered product on its way into the cart is such a change.
+    if (cartReload.value || addingOffer.value) return
     // The cart could not be read after the change: say so and ask again;
     // the click after the cart is back may order.
     if (cartUnread.value) {
@@ -979,21 +1039,30 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     }
   }
 
-  const onPaymentError = async (error: string) => {
+  const onPaymentError = async (failure: DescribedApiError) => {
     failCheckout({
-      title: t('payment_failed'),
-      description: error,
+      ...failure,
+      title: failure.unanswered ? failure.title : t('payment_failed'),
     })
 
     // Release reservations on payment failure
-    if (reservationIds.value.length > 0) {
-      try {
-        await releaseReservations(reservationIds.value)
-        reservationIds.value = []
-      }
-      catch (err) {
-        log.error({ action: 'checkout:releaseReservations', error: err })
-      }
+    await dropReservations()
+  }
+
+  /**
+   * Releases the held stock. The ids go whether or not the release is
+   * answered: a submit that finds ids holds nothing itself, and these are of
+   * the cart as it was. Django replaces a cart's holds with the next ones.
+   */
+  const dropReservations = async () => {
+    const held = reservationIds.value
+    if (!held.length) return
+    reservationIds.value = []
+    try {
+      await releaseReservations(held)
+    }
+    catch (err) {
+      log.error({ action: 'checkout:releaseReservations', error: err })
     }
   }
 
@@ -1010,15 +1079,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // abandoned attempt left behind. The abandoned PENDING order is
     // reaped by auto_cancel_stuck_pending_orders.
     orderAttempt.value = null
-    if (reservationIds.value.length > 0) {
-      try {
-        await releaseReservations(reservationIds.value)
-        reservationIds.value = []
-      }
-      catch (err) {
-        log.error({ action: 'checkout:releaseReservations', error: err })
-      }
-    }
+    await dropReservations()
     try {
       await cartStore.refreshCart()
     }
@@ -1227,11 +1288,12 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     quotedFor: checkoutQuote.quotedFor,
     // Asks for the quote again with the same choices, after a refusal.
     retryQuote: checkoutQuote.refresh,
-    // The page's order button waits while the quote is being asked for,
-    // or the cart and the quote again after a change (`reloadCartAndQuote`),
-    // and the summary says why when Django refuses one.
-    quotePending: computed(() => checkoutQuote.pending.value || cartReload.value !== null),
+    quotePending,
+    // The summary says why when Django refuses a quote.
     quoteRefusal: checkoutQuote.refusal,
+    offer,
+    offerBusy,
+    addOffer,
     // The legal texts that changed since the shopper was shown them: the
     // terms notice links them until the next submit.
     legalTextsChanged: legalTexts.changed,

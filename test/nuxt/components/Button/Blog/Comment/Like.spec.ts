@@ -235,11 +235,12 @@ describe.each(trees(ButtonBlogCommentLike, WebsideButtonBlogCommentLike))('$tree
     })
   })
 
-  it('names the button with the count it shows (WCAG 2.5.3 Label in Name)', async () => {
+  it('names the button with the count it shows without parentheses (WCAG 2.5.3 Label in Name)', async () => {
     const wrapper = await mount()
     const button = wrapper.find('button')
 
-    expect(button.text()).toContain('2')
-    expect(button.attributes('aria-label')).toContain('2')
+    expect(button.text()).toBe('2')
+    expect(button.attributes('aria-label')).toMatch(/:\s*2$/)
+    expect(button.attributes('aria-label')).not.toContain('(')
   })
 })

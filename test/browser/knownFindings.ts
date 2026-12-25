@@ -21,17 +21,18 @@ export interface KnownFinding {
   issue: number
 }
 
-const EVERY_STATE = ['desktop light', 'desktop dark', 'phone light', 'phone dark'] as const
+const LIGHT = ['desktop light', 'phone light']
+const EVERY = ['desktop light', 'desktop dark', 'phone light', 'phone dark']
+const contrast = { rule: 'color-contrast', times: 1, issue: 847 }
 
 export const KNOWN_FINDINGS: readonly KnownFinding[] = [
-  // A like button shows its count, which its name holds in parentheses.
-  { designs: ['default', 'webside', 'ekfyseosfyteias'], section: 'blog_posts_carousel', rule: 'label-content-name-mismatch', element: 'button "Μου αρέσει (3)"', times: 3, states: ['desktop light', 'desktop dark'], issue: 799 },
-  { designs: ['default', 'webside', 'ekfyseosfyteias'], section: 'blog_posts_carousel', rule: 'label-content-name-mismatch', element: 'button "Μου αρέσει (3)"', times: 2, states: ['phone light', 'phone dark'], issue: 799 },
-  { designs: ['webside'], section: 'blog_posts_list', rule: 'label-content-name-mismatch', element: 'button "Like (3)"', times: 4, states: EVERY_STATE, issue: 799 },
-  // The row scrolls and nothing in it takes the focus.
-  { designs: ['default', 'webside', 'ekfyseosfyteias'], section: 'trust_badges', rule: 'scrollable-region-focusable', element: 'ul.-mx-4', times: 1, states: ['phone light', 'phone dark'], issue: 799 },
-  // The language switch shows «EN» and is named «English».
-  { designs: ['ekfyseosfyteias'], section: MENUS, rule: 'label-content-name-mismatch', element: 'a "English"', times: 1, states: ['desktop light', 'desktop dark', 'phone menu light', 'phone menu dark'], issue: 799 },
-  // The store's name at the top of the phone menu, a link named «Μενού».
-  { designs: ['webside'], section: MENUS, rule: 'label-content-name-mismatch', element: 'a "Μενού"', times: 1, states: ['phone menu light', 'phone menu dark'], issue: 799 },
+  // The name and price of a sold-out variant, faded.
+  ...['the product page', 'the product page without reviews'].flatMap(section => ['span.text-sm', 'span.font-mono']
+    .map(element => ({ ...contrast, designs: ['default', 'ekfyseosfyteias'] as const, section, element, states: EVERY }))),
+  // webside: the soft badges of the reduction and the stock, and the offers' end date and kind.
+  ...['the product page', 'the product page without reviews', 'the product page, sold out'].flatMap(section => ['span.font-medium', 'span.flex', 'span.inline-flex']
+    .map(element => ({ ...contrast, designs: ['webside'] as const, section, element, states: LIGHT }))),
+  // webside: the price of the variant chosen.
+  ...['the product page', 'the product page without reviews']
+    .map(section => ({ ...contrast, designs: ['webside'] as const, section, element: 'span.text-xs', states: LIGHT })),
 ]

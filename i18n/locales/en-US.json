@@ -28,6 +28,12 @@
       }
     },
     "server": "Something went wrong on our side. Please try again shortly.",
+    "unanswered": {
+      "title": "We are still checking",
+      "description": "The answer is taking longer than usual. It may have gone through, so check before you try again.",
+      "payment_page": "The payment page is taking longer than usual to open. Try again in a moment.",
+      "read": "The answer is taking longer than usual. Nothing was ordered or changed. Try again in a moment."
+    },
     "rejected": "The request was not accepted.",
     "details": "Details",
     "code_label": "Code",
@@ -530,7 +536,7 @@
       "withdrawal_line_duplicate": "Each item can be named only once.",
       "withdrawal_line_unavailable": "One of the items can no longer be withdrawn from. Check your choice again.",
       "withdrawal_lines_required": "Choose at least one item.",
-      "withdrawal_not_available": "No order with these details can be withdrawn from.",
+      "withdrawal_not_available": "No purchase with these details can be withdrawn from.",
       "withdrawal_quantity_exceeded": "Fewer units are left than you chose. Check the quantities again."
     }
   },
@@ -571,7 +577,10 @@
     "return_fees_customer": "You pay the cost of returning the goods.",
     "return_fees_free": "We pay the cost of returning the goods.",
     "notice": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages and, for an account's order, from the order's page.",
-    "notice_no_accounts": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages."
+    "notice_no_accounts": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages.",
+    "gift_card_period": "You may withdraw within {days} days of the purchase, without giving a reason.",
+    "gift_card_refund": "The gift card is blocked as soon as you withdraw, and we refund the value not used on orders.",
+    "gift_card_notice": "You can withdraw from the contract with the “Withdraw from contract here” link at the foot of the store's pages, with the purchase number you will receive by email."
   },
   "video_embed": {
     "opens_on_youtube": "Opens on YouTube, in a new tab",

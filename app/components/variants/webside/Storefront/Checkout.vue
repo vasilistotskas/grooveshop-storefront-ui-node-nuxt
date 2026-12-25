@@ -74,6 +74,9 @@ const {
   quotePending,
   quoteRefusal,
   retryQuote,
+  offer,
+  offerBusy,
+  addOffer,
   createdOrder,
   isSubmitting,
   giftCards,
@@ -387,6 +390,15 @@ useSeoMeta({
               <WebsideCheckoutItems />
             </template>
 
+            <template #offer>
+              <CheckoutOffer
+                :offer="offer"
+                :currency="quote?.currency"
+                :busy="offerBusy"
+                :add="addOffer"
+              />
+            </template>
+
             <template #coupon>
               <WebsideCheckoutCouponInput />
             </template>
@@ -427,6 +439,7 @@ useSeoMeta({
               <LegalGuaranteeReminder v-if="showSidebarCta && currentStep === 2" />
               <WebsideCheckoutTermsNotice
                 v-if="showSidebarCta && currentStep === 2"
+                purchase="order"
                 :changed="legalTextsChanged"
               />
               <UButton

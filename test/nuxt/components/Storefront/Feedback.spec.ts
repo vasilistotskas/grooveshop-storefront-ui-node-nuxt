@@ -13,7 +13,7 @@ const layout = vi.hoisted(() => ({ sections: [] as BuilderSection[] }))
 /** The anchor on a page of `layout.sections`, after them: its place is the page's own (`providePageAnchor`). */
 const FeedbackPage = defineComponent({
   setup() {
-    providePageAnchor(() => layout.sections, 'feedback_form')
+    providePageAnchor(() => layout.sections, 'feedback')
     return () => h(Feedback)
   },
 })

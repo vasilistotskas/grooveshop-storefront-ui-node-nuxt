@@ -87,7 +87,7 @@ The per-tenant media-origin hint is rendered at runtime by `setupPageHeader`, wi
 ### Server Route Performance
 
 - [ ] **No N+1 queries** — routes that fetch a list then individually fetch related data for each item
-- [ ] **Django calls (`useBackendFetch(event)`) use connection pooling** — the `http-agent.ts` plugin sets a global Undici Agent (100 connections, no pipelining (`pipelining: 1`), 30s keep-alive)
+- [ ] **Django calls (`useBackendFetch(event)`) use connection pooling** — its `pageReadAgent` and `djangoAgent` (`server/utils/djangoAgent.ts`) are Undici Agents (100 connections each, no pipelining (`pipelining: 1`), 30s keep-alive)
 - [ ] **Response validation is not redundant** — `parseDataAs` runs Zod parse on every response; for high-traffic cached routes, consider if validation is needed on cache hit
 - [ ] **Auth header forwarding is efficient** — `createHeaders()` in `server/utils/auth.ts` reads session once per request
 

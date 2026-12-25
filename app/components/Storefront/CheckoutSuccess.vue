@@ -36,6 +36,7 @@ const {
   reloadOrder,
   recommendedPostsList,
   signInRequired,
+  stillChecking,
   offersAccount,
   confirmationNote,
 } = await useCheckoutSuccess({ guideCount: 3 })
@@ -446,6 +447,16 @@ async function openInvoice() {
     "
   >
     <CheckoutSuccessSignIn />
+  </UContainer>
+  <UContainer
+    v-else-if="stillChecking"
+    data-clarity-mask="true"
+    class="
+      py-8
+      lg:py-12
+    "
+  >
+    <CheckoutStillChecking :again="localePath({ name: 'checkout-success' })" />
   </UContainer>
 </template>
 
