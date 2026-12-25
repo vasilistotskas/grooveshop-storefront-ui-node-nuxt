@@ -109,6 +109,12 @@ it('numbers the cards of uneven columns as a list, in the magazine look', async 
   expect(wrapper.getComponent({ name: 'UPageColumns' }).element.tagName).toBe('OL')
 })
 
+it('keeps the cards apart, and divides one frame with a line', async () => {
+  const gaps = async (decor?: string) => (await mountGrid({}, { decor })).getComponent({ name: 'UPageCard' }).element.parentElement!.className.match(/\bgap-\S+/g)
+
+  expect([await gaps(), await gaps('gradient_tiles'), await gaps('framed')]).toEqual([['gap-5'], ['gap-5'], ['gap-px']])
+})
+
 it('draws cards of uneven height apart, not as cells of one frame', async () => {
   const wrapper = await mountGrid({}, { layout: 'uneven', decor: 'framed' })
 
