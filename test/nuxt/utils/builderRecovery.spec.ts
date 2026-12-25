@@ -48,6 +48,12 @@ describe('the recovery copy', () => {
     expect(readBuilderRecovery('shop.test', 'page:about')).toBeUndefined()
   })
 
+  it('gives a contact page kept before its form was a section that section, or its first save would be refused', () => {
+    keepBuilderRecovery('shop.test', 'template:contact', { ...recovery, copy: { draft: { sections: {}, order: [] }, i18n: {} } })
+
+    expect(readBuilderRecovery('shop.test', 'template:contact')?.copy.draft).toEqual({ sections: { contact_form: { type: 'contact_form@1', settings: {} } }, order: ['contact_form'] })
+  })
+
   it('brings a copy an older build kept up to this build\'s blocks, its translations with them', () => {
     keepBuilderRecovery('shop.test', 'template:home', {
       ...recovery,

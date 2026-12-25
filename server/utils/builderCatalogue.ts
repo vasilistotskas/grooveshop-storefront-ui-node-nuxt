@@ -69,11 +69,6 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
   }
 }
 
-/** What a store that saved no such template has: its anchor alone (`withPageAnchor` draws the same). */
-function templateDefault({ type, version }: CatalogueBlock): BuilderDocument {
-  return { sections: { [type]: { type: `${type}@${version}`, settings: {} } }, order: [type] }
-}
-
 /**
  * The catalogue of `definitions`, sorted by type, with a hash of its
  * content that changes exactly when a block does. Deterministic: the same
@@ -171,7 +166,7 @@ export function buildBlockCatalogue(
   const templatesWithoutAddress = names.filter(name => isStaticLayoutPageType(name) && staticLayoutPath(name) === undefined)
   const templateDefaults = Object.fromEntries(names.flatMap((name) => {
     const anchor = blocks.find(({ anchorOf }) => anchorOf?.includes(name))
-    return anchor ? [[name, templateDefault(anchor)]] : []
+    return anchor ? [[name, standardPageDocument(anchor)]] : []
   }))
   const dataLimits = { ...DATA_LIMITS }
   const iconList = catalogueIcons(icons)

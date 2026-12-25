@@ -18,7 +18,7 @@
 /** A store with every feature on except the ones named. */
 export function storeWithFeatures(off: readonly StoreFeatureName[] = [], domain = 'shop.test') {
   const config = validTenantConfig(domain)
-  const features = Object.fromEntries(Object.keys(config.features).map(name => [name, !off.includes(name as StoreFeatureName)]))
+  const features = Object.fromEntries(Object.keys(config.features).map(name => [name, !off.includes(name as StoreFeatureName)])) as typeof config.features
   return { ...config, features }
 }
 

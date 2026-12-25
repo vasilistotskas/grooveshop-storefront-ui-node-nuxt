@@ -100,6 +100,21 @@ not know still has its form. Each design draws the anchor as its page always was
 place from `usePageAnchor()` (a hero owns the h1, a band the opening hours), draws
 with no settings, hydrates with the page, and is the one section whose failure is the
 page's own. Its block says `anchorOf` (`app/blocks/contact_form.block.ts`).
+In the editor (`app/utils/builderAnchor.ts`) it is a section with a lock: moved like any
+other, never hidden, copied or removed, and not in the library. A document saved before
+its page had one is opened with it (`withBuilderAnchor`), and a page nobody has saved is in
+the switcher and opens as the standard page (`builderUnsavedPages`; Django lists only what
+is stored, and creates it with the first save, `If-Match: 0`). Nobody has to publish either;
+both are saved before a publish, a schedule, a share link or a named version asks Django to
+judge the draft (`completed`, `settle`). "Start again" in the page settings is
+`builderStandardPage`, the catalogue's `templateDefaults` of that page.
+`template-cases.json` holds the cases of both rules, shared with Django.
+
+**A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
+blog post's) has no address: the editor and a share link draw it on the store's newest
+record (`useBuilderPreviewRecord(kind)`), a link to another record keeps the template
+open on that one, and its page settings leave out the search-engine copy, which is the
+record's.
 
 **An entity page's `[slug]` is decorative, and a stale one is redirected.** The
 id names the record, so `/products/2/any-slug` would render. A page that

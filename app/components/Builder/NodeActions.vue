@@ -91,7 +91,7 @@ async function confirmRemove(): Promise<void> {
         />
       </UTooltip>
       <UTooltip
-        v-if="!selection.part"
+        v-if="!selection.part && !selection.anchor"
         :text="selection.canDuplicate ? t('duplicate') : t('duplicateLimit')"
       >
         <UButton
@@ -103,7 +103,10 @@ async function confirmRemove(): Promise<void> {
           @click="duplicate"
         />
       </UTooltip>
-      <UTooltip :text="selection.hidden ? t('show') : t('hide')">
+      <UTooltip
+        v-if="selection.canHide"
+        :text="selection.hidden ? t('show') : t('hide')"
+      >
         <UButton
           :icon="selection.hidden ? 'i-lucide-eye' : 'i-lucide-eye-off'"
           color="neutral"
@@ -137,15 +140,31 @@ async function confirmRemove(): Promise<void> {
           @click="addInside"
         />
       </UTooltip>
+      <UPopover v-if="selection.anchor">
+        <UTooltip :text="t('locked.label')">
+          <UButton
+            icon="i-lucide-lock"
+            color="neutral"
+            variant="ghost"
+            class="ms-auto"
+            :aria-label="t('locked.label')"
+          />
+        </UTooltip>
+        <template #content>
+          <p class="max-w-72 p-3 text-sm">
+            {{ t('locked.why') }}
+          </p>
+        </template>
+      </UPopover>
       <UTooltip
-        v-if="!selection.part"
+        v-if="selection.canRemove"
         :text="t('remove')"
       >
         <UButton
           icon="i-lucide-trash-2"
           color="error"
           variant="ghost"
-          class="ms-auto"
+          :class="!selection.anchor && 'ms-auto'"
           :aria-label="t('remove')"
           @click="() => { confirmingRemove = true }"
         />
@@ -189,6 +208,9 @@ el:
   addInside: Προσθήκη μέσα
   askAssistant: Ρωτήστε τον βοηθό
   remove: Αφαίρεση
+  locked:
+    label: Γιατί δεν αφαιρείται
+    why: Αυτή η ενότητα είναι ο σκοπός της σελίδας, γι' αυτό είναι πάντα εκεί, μία φορά. Μπορείτε να τη μετακινήσετε και να βάλετε άλλες ενότητες πάνω ή κάτω από αυτήν. Δεν κρύβεται, δεν αντιγράφεται και δεν αφαιρείται.
   confirm:
     title: "Αφαίρεση: {name};"
     description: Αφαιρείται μαζί με ό,τι περιέχει. Μπορείτε να το επαναφέρετε με την αναίρεση.
@@ -206,6 +228,9 @@ en:
   addInside: Add inside
   askAssistant: Ask the assistant
   remove: Remove
+  locked:
+    label: Why it can't be removed
+    why: This section is what the page is for, so it is always there, once. You can move it, and add other sections above or below it. It can't be hidden, copied or removed.
   confirm:
     title: "Remove {name}?"
     description: It goes with everything inside it. Undo brings it back.

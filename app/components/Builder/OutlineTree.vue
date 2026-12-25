@@ -25,6 +25,8 @@ interface OutlineItem {
   blockName?: string
   /** A static part of its section: it has no drag handle. */
   part: boolean
+  /** The page's working part: it can only be moved. */
+  anchor: boolean
   hidden: boolean
   /** Django refused the last save because of this node. */
   problem: boolean
@@ -59,6 +61,7 @@ function toItem(node: BuilderOutlineNode, problems: ReadonlySet<string>, depth =
     icon: node.slot !== undefined ? PART_ICON : depth === 0 ? SECTION_ICON : BLOCK_ICON,
     ...(node.slot === undefined && node.title !== undefined && { blockName: blockLabel(node.blockType) }),
     part: node.slot !== undefined,
+    anchor: node.anchor === true,
     hidden: node.hidden,
     problem: problems.has(node.nodeId),
     assistant: node.nodeId === assistantNode.value,
@@ -218,6 +221,13 @@ watch(reducedMotion, () => option('animation', animation()))
           v-if="item.blockName"
           class="sr-only"
         >, {{ item.blockName }}</span>
+        <template v-if="item.anchor">
+          <UIcon
+            name="i-lucide-lock"
+            class="ms-1 size-3.5 shrink-0 align-middle text-dimmed"
+          />
+          <span class="sr-only">, {{ t('locked') }}</span>
+        </template>
         <template v-if="item.problem">
           <UIcon
             name="i-lucide-circle-alert"
@@ -257,11 +267,13 @@ watch(reducedMotion, () => option('animation', animation()))
 <i18n lang="yaml">
 el:
   hidden: Κρυφό
+  locked: "κλειδωμένη: η σελίδα τη χρειάζεται, γι' αυτό μόνο μετακινείται"
   problem: δεν αποθηκεύτηκε
   assistant: Βοηθός
   empty: Δεν έχει ενότητες ακόμη.
 en:
   hidden: Hidden
+  locked: "locked: the page needs it, so it can only be moved"
   problem: not saved
   assistant: Assistant
   empty: No sections yet.
