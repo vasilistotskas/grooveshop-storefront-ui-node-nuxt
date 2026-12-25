@@ -54,7 +54,7 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
   const { loggedIn } = useUserSession()
   const arrival = readCheckoutArrival()
   if (!arrival) {
-    throw createError({ status: 404, statusText: 'Missing order UUID', fatal: true })
+    throw missingPageError(t)
   }
   const orderUUID: string = arrival.orderUuid
 
@@ -504,16 +504,10 @@ export async function useCheckoutSuccess({ guideCount }: CheckoutSuccessOptions)
 
   const stillChecking = !order.value && Boolean(error.value) && !wasRefused(error.value)
 
-  // Fatal: this runs in the browser, where a non-fatal error leaves the page
-  // empty instead of showing the error page. A guest's link past its time
-  // (`GUEST_ORDER_ACCESS_DAYS`, 403 `guest_order_requires_uuid`) ends here
-  // too.
+  // A guest's link past its time (`GUEST_ORDER_ACCESS_DAYS`, 403
+  // `guest_order_requires_uuid`) ends here too.
   if (!signInRequired && !stillChecking && (!order.value || error.value)) {
-    throw createError({
-      status: 404,
-      message: t('error.page.not.found'),
-      fatal: true,
-    })
+    throw missingPageError(t)
   }
 
   return {

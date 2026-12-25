@@ -213,6 +213,20 @@ function followsConnection(source: ClientErrorSource, startupError: SerializedCl
   return source === 'app-error' && startupError !== undefined && isConnectionError(startupError)
 }
 
+/**
+ * Whether a page turned the visitor away and nothing of ours failed: what a link
+ * led to is gone, or the page could not be read for want of a connection. Only
+ * `pageError` makes a fatal error.
+ */
+function isPageRefusal(error: unknown, { status }: SerializedClientError): boolean {
+  if (!isRecord(error) || error.fatal !== true) return false
+  if (status !== undefined && status < 500) return true
+  // The read's own error wraps the browser's: NuxtError, FetchError, TypeError.
+  const causes: Record<string, unknown>[] = []
+  for (let cause = error.cause; isRecord(cause) && !causes.includes(cause); cause = cause.cause) causes.push(cause)
+  return causes.some(cause => isConnectionError(serializeClientError(cause)))
+}
+
 /** Whether the error is the visitor's connection failing. */
 function isConnectionError(error: SerializedClientError): boolean {
   return isChunkLoadError(error) || isNoResponseError(error)
@@ -273,6 +287,9 @@ function pageOf(page: (() => ClientErrorPage) | undefined): ClientErrorPage {
  * middleware then reported "i18n context is not initialized" as an error of
  * ours (storefront#680). An error from anywhere else may have a cause of its
  * own, so it keeps its level.
+ *
+ * A page that turned the visitor away (`isPageRefusal`) goes out at `warn` too:
+ * a link to a product that is gone is no fault that pages the team.
  */
 export function createClientErrorReporter(
   send: (level: ClientErrorLevel, report: ClientErrorReport) => void,
@@ -296,6 +313,6 @@ export function createClientErrorReporter(
       ...pageOf(options.page),
     }
     if (options.unsupportedBrowser) send('warn', { ...report, unsupportedBrowser: true })
-    else send(followsConnection(source, startupError) ? 'warn' : levelOf(source, serialized), report)
+    else send(followsConnection(source, startupError) || isPageRefusal(error, serialized) ? 'warn' : levelOf(source, serialized), report)
   }
 }
