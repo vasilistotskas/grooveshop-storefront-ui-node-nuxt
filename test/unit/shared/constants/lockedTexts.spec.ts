@@ -59,7 +59,7 @@ describe('isLockedText', () => {
     ['the word that marks a checkout box optional', 'components/Checkout/ConsentOptIn', 'optional'],
     ['the reminder of the legal guarantee', 'components/LegalGuarantee/Reminder', 'line'],
     ['the text of the legal guarantee notice', 'components/LegalGuarantee/Dialog', 'claim'],
-    ['the sentence on where reviews come from', 'components/Product/Reviews/Section', 'origin'],
+    ['the sentence on where reviews come from', 'components/Product/Reviews/Origin', 'origin'],
     ['the verified-purchase badge that sentence names', 'components/Product/Reviews/Item', 'verified'],
   ])('locks %s', (_label, namespace, key) => {
     expect(isLockedText(namespace, key)).toBe(true)

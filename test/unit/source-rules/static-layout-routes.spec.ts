@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isCustomPageSlug } from '~~/shared/utils/customPageSlug'
 import { STATIC_LAYOUT_ROUTES, layoutRecordKind, staticLayoutPath } from '~~/shared/utils/staticLayoutRoutes'
-import { BLOG_POST_ROUTE } from '~~/shared/utils/entityPaths'
+import { RECORD_ROUTES } from '~~/shared/utils/entityPaths'
 import type { StaticLayoutPageType } from '~~/shared/utils/staticLayoutRoutes'
 import {
   APP,
@@ -69,9 +69,9 @@ function renderedPageTypes(): RenderedPageType[] {
   const out: RenderedPageType[] = []
   // Only the components that mention the call are parsed: a script AST of
   // every component took the whole five-second budget under coverage.
-  const callers = vueFiles(COMPONENTS).filter(file => readSource(file).includes('useBuilderPage'))
+  const callers = vueFiles(COMPONENTS).filter(file => /useBuilder(Page|Sections)/.test(readSource(file)))
   for (const file of callers) {
-    for (const { call } of callsIn(file, /^useBuilderPage$/)) {
+    for (const { call } of callsIn(file, /^useBuilder(Page|Sections)$/)) {
       const pageType = staticText(call.arguments[0])
       if (pageType !== undefined) out.push({ pageType, file, brandPage: false })
     }
@@ -134,12 +134,15 @@ describe('static routes and the custom pages beside them', () => {
     ).toBe(true)
   })
 
-  // An article template has no address of its own: every post draws it, so
-  // the editor and a share link preview it on a post, under the post route.
-  it('draws exactly the article templates on the post page, and gives them no address', () => {
-    expect(pageTypes.filter(pageType => layoutRecordKind(pageType) === 'blogPost')).toEqual(['blog-post', 'blog-post-middle'])
-    expect(pageTypes.filter(pageType => staticLayoutPath(pageType) === undefined)).toEqual(['blog-post', 'blog-post-middle'])
-    expect(existsSync(resolve(PAGES, BLOG_POST_ROUTE.slice(1), '[id]', '[slug].vue'))).toBe(true)
+  // The template of a record's page has no address of its own: the page of
+  // every record draws it, so the editor and a share link preview it on one,
+  // under the route those are served at.
+  it('gives the templates of a record no address, and a page that draws them', () => {
+    const byRecord = Object.groupBy(pageTypes.filter(pageType => staticLayoutPath(pageType) === undefined), pageType => layoutRecordKind(pageType)!)
+    expect(byRecord).toEqual({ product: ['product'], blogPost: ['blog-post', 'blog-post-middle'] })
+    for (const kind of ['product', 'blogPost'] as const) {
+      expect(existsSync(resolve(PAGES, RECORD_ROUTES[kind].slice(1), '[id]', '[slug].vue')), kind).toBe(true)
+    }
   })
 
   // The brand pages hand their page type to one shared body, so the page

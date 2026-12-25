@@ -5,8 +5,7 @@ import { flushPromises } from '@vue/test-utils'
 import { injectHead } from '#imports'
 import BlogPost from '~/components/Storefront/BlogPost.vue'
 import WebsideBlogPost from '~/components/variants/webside/Storefront/BlogPost.vue'
-import ProductDetail from '~/components/Storefront/ProductDetail.vue'
-import WebsideProductDetail from '~/components/variants/webside/Storefront/ProductDetail.vue'
+import { productPageIn } from '~~/test/helpers/productPage'
 import { FIXTURE_TIMESTAMP, fixtureUuid, makeProduct } from '~~/test/fixtures/product'
 import { makeBlogAuthor } from '~~/test/fixtures/blog'
 import { makeBuilderPage } from '~~/test/fixtures/builderPage'
@@ -385,7 +384,7 @@ describe.each(trees(BlogPost, WebsideBlogPost))('head of an English blog post ($
   })
 })
 
-describe.each(trees(ProductDetail, WebsideProductDetail))('head of an English product page ($tree tree)', ({ C: Component }) => {
+describe.each(trees(productPageIn('test'), productPageIn('webside')))('head of an English product page ($tree tree)', ({ C: Component }) => {
   beforeEach(async () => {
     clearNuxtData()
     navigateToMock.mockClear()

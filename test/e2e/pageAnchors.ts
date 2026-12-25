@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { describe, expect, it } from 'vitest'
 import { Window } from 'happy-dom'
-import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
+import { PAGE_ANCHORS, isStaticLayoutPageType, staticLayoutPath } from '../../shared/utils/staticLayoutRoutes'
 import { storeWithFeatures } from '../fixtures/tenantConfig'
 import { BROWSER_ACCEPT, requestWithHost, sendJson } from '../helpers/e2e'
 import { markupWithoutScriptsAndStyles } from '../helpers/html'
@@ -18,7 +18,8 @@ import { markupWithoutScriptsAndStyles } from '../helpers/html'
 const SCHEMAS = { default: 'test', webside: 'webside', fyteia: 'ekfyseosfyteias' } as const
 type Design = keyof typeof SCHEMAS
 const DESIGNS = Object.keys(SCHEMAS) as Design[]
-const PAGES = Object.entries(PAGE_ANCHORS)
+// The pages of a route; the product's is drawn for a product (`test/browser/productPage.spec.ts`).
+const PAGES = Object.entries(PAGE_ANCHORS).filter(([page]) => isStaticLayoutPageType(page) && staticLayoutPath(page) !== undefined)
 
 const STORE_TEXT = 'Ενότητα του καταστήματος'
 const text = { type: 'rich_text@1', settings: { content: `<p>${STORE_TEXT}</p>` } }

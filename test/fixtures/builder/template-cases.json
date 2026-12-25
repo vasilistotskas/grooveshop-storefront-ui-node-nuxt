@@ -8,5 +8,7 @@
   { "name": "the feedback page's anchor", "anchor": "feedback_form", "sections": [["text", "rich_text@1"]], "drawn": ["text", "feedback_form"], "stored": ["text", "feedback_form"] },
   { "name": "the withdrawal page's anchor", "anchor": "withdrawal_form", "sections": [["text", "rich_text@1"]], "drawn": ["text", "withdrawal_form"], "stored": ["text", "withdrawal_form"] },
   { "name": "another page's anchor is not this page's", "anchor": "contact_form", "sections": [["text", "feedback_form@1"]], "drawn": ["text", "contact_form"], "refused": "block_not_allowed_here" },
-  { "name": "a page whose own section took the anchor's id", "anchor": "contact_form", "sections": [["contact_form", "rich_text@1"], ["map", "location_map@2"]], "drawn": ["contact_form", "map", "contact_form_2"], "stored": ["contact_form", "map", "contact_form_2"] }
+  { "name": "a page whose own section took the anchor's id", "anchor": "contact_form", "sections": [["contact_form", "rich_text@1"], ["map", "location_map@2"]], "drawn": ["contact_form", "map", "contact_form_2"], "stored": ["contact_form", "map", "contact_form_2"] },
+  { "name": "a product page saved without its anchor has it first", "anchor": "product_main", "sections": [["text", "rich_text@1"], ["reviews", "product_reviews@1"]], "drawn": ["product_main", "text", "reviews"], "stored": ["product_main", "text", "reviews"] },
+  { "name": "a product page keeps its anchor where the store placed it", "anchor": "product_main", "sections": [["text", "rich_text@1"], ["main", "product_main@1"], ["again", "product_main@1"]], "drawn": ["text", "main"], "refused": "anchor_repeated" }
 ]

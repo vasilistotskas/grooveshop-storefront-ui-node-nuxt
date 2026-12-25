@@ -77,9 +77,10 @@ export function builderRecordDataMatchers(documents: readonly string[]): PurgeMa
  * `theme`); the storefront knows its own routes, so it alone turns a
  * document into keys (`builderDocumentPath`, every locale's prefix).
  *
- * A template every blog post draws (`builderDocumentRecord`) purges
- * every post page: each key whose segment starts with the post route's
- * (`BLOG_POST_ROUTE`), in every locale.
+ * A template the page of every record draws (`builderDocumentRecord`) purges
+ * them all: each key whose segment starts with that of the route the records
+ * are served under (`RECORD_ROUTES`), in every locale. The products' route is
+ * the start of their lists' too, so those go with them.
  *
  * Takes more, never less: a document that no page draws alone (a section
  * group, the theme, a template of no route) is drawn by every page, so it
@@ -88,9 +89,8 @@ export function builderRecordDataMatchers(documents: readonly string[]): PurgeMa
  * caller (`host`), so none of this reaches another store.
  */
 export function builderDocumentMatchers(documents: readonly string[]): PurgeMatcher[] {
-  const drawnOnPosts = (key: string) => builderDocumentRecord(key) === 'blogPost'
-  const onPosts = documents.some(drawnOnPosts)
-  const paths = documents.filter(key => !drawnOnPosts(key)).map(builderDocumentPath)
+  const records = documents.flatMap(key => builderDocumentRecord(key) ?? [])
+  const paths = documents.filter(key => builderDocumentRecord(key) === undefined).map(builderDocumentPath)
   const matchers: PurgeMatcher[] = []
   if (documents.some(key => parseBuilderDocumentKey(key).kind === 'group')) {
     matchers.push({ prefix: 'nitro:handlers:builderChrome' })
@@ -99,13 +99,13 @@ export function builderDocumentMatchers(documents: readonly string[]): PurgeMatc
     return [...matchers, { prefix: PAGE_KEY_PREFIX }]
   }
   const segments = new Set(paths.flatMap(path => withLocalePrefixes(path!)).map(pageSegment))
-  const postPrefixes = onPosts ? withLocalePrefixes(BLOG_POST_ROUTE).map(pageSegment) : []
-  if (segments.size > 0 || postPrefixes.length > 0) {
+  const recordPrefixes = records.flatMap(kind => withLocalePrefixes(RECORD_ROUTES[kind])).map(pageSegment)
+  if (segments.size > 0 || recordPrefixes.length > 0) {
     matchers.push({
       prefix: PAGE_KEY_PREFIX,
       accepts: (key) => {
         const segment = segmentOfKey(key) ?? ''
-        return segments.has(segment) || postPrefixes.some(prefix => segment.startsWith(prefix))
+        return segments.has(segment) || recordPrefixes.some(prefix => segment.startsWith(prefix))
       },
     })
   }

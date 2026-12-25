@@ -20,7 +20,7 @@ const CATEGORY_ROUTE = '/products/category'
 export const categoryPath = (id: number, slug: string): string => `${CATEGORY_ROUTE}/${id}/${slug}`
 
 /** The route every blog post is served under, before its id and slug. */
-export const BLOG_POST_ROUTE = '/blog/post'
+const BLOG_POST_ROUTE = '/blog/post'
 
 export const blogPostPath = (id: number, slug: string): string => `${BLOG_POST_ROUTE}/${id}/${slug}`
 
@@ -29,8 +29,8 @@ const BLOG_AUTHOR_ROUTE = '/blog/author'
 
 export const blogAuthorPath = (id: number): string => `${BLOG_AUTHOR_ROUTE}/${id}`
 
-/** The route each kind of record a template is drawn for is served under. */
-const RECORD_ROUTES: Readonly<Record<LayoutRecordKind, string>> = {
+/** The route each kind of record a template is drawn for is served under, before its id. */
+export const RECORD_ROUTES: Readonly<Record<LayoutRecordKind, string>> = {
   product: PRODUCT_ROUTE,
   category: CATEGORY_ROUTE,
   blogPost: BLOG_POST_ROUTE,
@@ -48,8 +48,8 @@ export const blogCategoryPath = (id: number, slug: string): string => `/blog/cat
 /**
  * A page of the store by its page type. A page type a static route renders is
  * served at that route (`home` at `/`, not `/home`, which only redirects), a
- * template every blog post draws leads to the blog (`staticLayoutAddress`);
- * any other is a custom page at `/<pageType>`.
+ * template the page of every record draws leads to the list of them
+ * (`staticLayoutAddress`); any other is a custom page at `/<pageType>`.
  */
 export const pagePath = (pageType: string): string =>
   isStaticLayoutPageType(pageType) ? staticLayoutAddress(pageType) : `/${pageType}`

@@ -151,7 +151,7 @@ describe('a client-only capability', () => {
     expect(sites).toEqual(expect.arrayContaining([
       expect.stringMatching(/^components\/Offers\/Card\.vue:/),
       expect.stringMatching(/^components\/Product\/OfferRow\.vue:/),
-      expect.stringMatching(/^components\/Storefront\/ProductDetail\.vue:/),
+      expect.stringMatching(/^components\/Storefront\/Product\/Main\.vue:/),
       // Reached through `<WebsideOffersCard :clipboard-supported>` inside
       // the webside design, which only resolves under the Webside prefix.
       expect.stringMatching(/^components\/variants\/webside\/Offers\/Card\.vue:/),

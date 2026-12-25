@@ -70,7 +70,7 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     // Whether and how reviews come from buyers, material information a
     // shopper must get (Directive 2005/29/EC art. 7(6)); reworded to "all
     // our reviews are from buyers" it would break Annex I point 23b.
-    namespace: component('Product/Reviews/Section'),
+    namespace: component('Product/Reviews/Origin'),
     key: /^origin$/,
     reason: 'Review origin statement (EU law)',
   },

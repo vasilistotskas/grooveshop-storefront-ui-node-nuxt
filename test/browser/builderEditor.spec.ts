@@ -2,6 +2,7 @@ import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { OLD_TEXT, editedPage, editorStoreUpstream } from './editorStore'
 import { DESIGNS, faults } from './store'
+import { PRODUCTS } from './productStore'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -27,21 +28,52 @@ const FORM = 'Φόρμα επικοινωνίας'
 const drawn = (page: Pick<Page, 'locator'>) => page.locator('#main-content').evaluate((main, text) =>
   [...main.querySelectorAll('form, p')].flatMap(node => node.tagName === 'FORM' ? ['form'] : node.textContent === text ? ['text'] : []), OLD_TEXT)
 
-async function openEditor(design: Design, name = 'contact', drawnFirst = ['text', 'form']) {
+/** Opens the editor on a page, once its preview shows `drawnFirst` of a form's page. */
+async function openEditor(design: Design, name: string, drawnFirst: string[] | undefined) {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   const page = await visitor.newPage()
   page.setDefaultTimeout(15000)
   await page.goto(storefront.url(design, `/_builder?ticket=once&doc=template:${name}`))
   const preview = page.frameLocator('iframe')
   const inPreview = (expected: string[]) => vi.waitFor(async () => expect(await drawn(preview)).toEqual(expected), { timeout: 20000, interval: 200 })
-  await inPreview(drawnFirst)
+  if (drawnFirst) await inPreview(drawnFirst)
   return { visitor, page, inPreview }
 }
+
+describe.concurrent.each(DESIGNS)('the product page in the editor, in the design %s', (design) => {
+  it('opens on the newest product, keeps the product locked, and is created whole by the first change', async () => {
+    const saved = editedPage(design, 'product')
+    const { visitor, page } = await openEditor(design, 'product', undefined)
+    const preview = page.frameLocator('iframe').locator('#main-content')
+    await preview.getByRole('heading', { level: 1, name: PRODUCTS.offered.translations.el!.name }).waitFor()
+
+    // The three sections of the page, in the design's order; the product says why it is locked.
+    const rows = page.getByRole('treeitem', { name: /^(Προϊόν|Κριτικές του προϊόντος|Σχετικά προϊόντα)/ })
+    await vi.waitFor(async () => expect((await rows.allInnerTexts()).map(text => text.split('\n')[0])).toEqual(
+      design === 'webside' ? ['Προϊόν', 'Σχετικά προϊόντα', 'Κριτικές του προϊόντος'] : ['Προϊόν', 'Κριτικές του προϊόντος', 'Σχετικά προϊόντα']), { timeout: 15000 })
+    expect(await rows.first().textContent()).toContain('κλειδωμένη: η σελίδα τη χρειάζεται')
+    expect(saved.revision).toBe(0)
+
+    // Without the reviews the page has none, and the draft Django gets holds the product with its open slot.
+    await page.getByRole('treeitem', { name: 'Κριτικές του προϊόντος' }).focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('toolbar', { name: 'Ενέργειες για: Κριτικές του προϊόντος' }).first().getByRole('button', { name: 'Αφαίρεση', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Αφαίρεση', exact: true }).click()
+    await preview.locator('#reviews').waitFor({ state: 'detached' })
+    await vi.waitFor(() => expect(saved.saves).toEqual([['product_main', 'product_suggestions']]), { timeout: 15000 })
+    expect(saved.draft!.sections.product_main).toEqual({
+      type: 'product_main@1', settings: {}, blocks: { 'product_main-extras': { type: 'element_group@1', settings: {} } }, blockOrder: ['product_main-extras'],
+    })
+    await preview.locator('#quantity').waitFor()
+
+    await visitor.close()
+  })
+})
 
 describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design %s', (design) => {
   it('opens an old page with its form, which moves, is published, and comes back from a new start by undo', async () => {
     const saved = editedPage(design, 'contact')
-    const { visitor, page, inPreview } = await openEditor(design)
+    const { visitor, page, inPreview } = await openEditor(design, 'contact', ['text', 'form'])
 
     // Opening wrote nothing. The form is a row of the outline that says why it is locked.
     expect(saved.saves).toEqual([])

@@ -16,9 +16,9 @@ import WebsideContact from '~/components/variants/webside/Storefront/Contact.vue
  */
 const layout = vi.hoisted(() => ({ sections: [] as BuilderSection[] }))
 /** The anchor on a page of `layout.sections`, after them: its place is the page's own (`providePageAnchor`). */
-const onPage = (anchor: Component, type: string) => defineComponent({
+const onPage = (anchor: Component, pageType: AnchoredPageType) => defineComponent({
   setup() {
-    providePageAnchor(() => layout.sections, type)
+    providePageAnchor(() => layout.sections, pageType)
     return () => h(anchor)
   },
 })
@@ -44,7 +44,7 @@ beforeEach(() => {
 })
 
 async function mount() {
-  const wrapper = await mountSuspended(onPage(Contact, 'contact_form'), { route: false, global: { stubs: STUBS } })
+  const wrapper = await mountSuspended(onPage(Contact, 'contact'), { route: false, global: { stubs: STUBS } })
   await flushPromises()
   return wrapper
 }
@@ -96,7 +96,7 @@ const WEBSIDE_STUBS = {
 }
 
 async function mountWebside() {
-  const wrapper = await mountSuspended(onPage(WebsideContact, 'contact_form'), { route: false, global: { stubs: WEBSIDE_STUBS } })
+  const wrapper = await mountSuspended(onPage(WebsideContact, 'contact'), { route: false, global: { stubs: WEBSIDE_STUBS } })
   await flushPromises()
   return wrapper
 }

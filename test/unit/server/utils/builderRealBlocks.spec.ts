@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildBlockCatalogue, definitionsForDesign } from '~~/server/utils/builderCatalogue'
+import { buildBlockCatalogue, buildDesignCatalogue, definitionsForDesign } from '~~/server/utils/builderCatalogue'
 import { parseDocument } from '~~/shared/builder/document'
 import { BUILDER_DOCUMENT_ROOTS } from '~~/shared/builder/documentRoots'
 import { linkPointers } from '~~/shared/builder/linkPointers'
@@ -36,13 +36,23 @@ describe('the real blocks', () => {
     expect(byBlock).toHaveLength(Object.keys(PAGE_ANCHORS).length)
   })
 
-  it('give each template with an anchor a document of the anchor alone', () => {
-    const { templateDefaults } = buildBlockCatalogue(definitions)
+  it('give each template with an anchor a document that holds it, and the product page its reviews and suggestions in the design\'s order', () => {
+    const { templateDefaults } = buildDesignCatalogue(definitions, 'default')
+    const { product, ...forms } = templateDefaults
 
-    expect(templateDefaults).toEqual(Object.fromEntries(Object.entries(PAGE_ANCHORS).map(([template, type]) => [template, {
+    expect(forms).toEqual(Object.fromEntries(Object.entries(PAGE_ANCHORS).filter(([template]) => template !== 'product').map(([template, type]) => [template, {
       sections: { [type]: { type: `${type}@${registry.get(type)!.version}`, settings: {} } },
       order: [type],
     }])))
+    expect(product).toEqual({
+      sections: {
+        product_main: { type: 'product_main@1', settings: {}, blocks: { 'product_main-extras': { type: 'element_group@1', settings: {} } }, blockOrder: ['product_main-extras'] },
+        product_reviews: { type: 'product_reviews@1', settings: {} },
+        product_suggestions: { type: 'product_suggestions@1', settings: {} },
+      },
+      order: ['product_main', 'product_reviews', 'product_suggestions'],
+    })
+    expect(buildDesignCatalogue(definitions, 'webside').templateDefaults.product!.order).toEqual(['product_main', 'product_suggestions', 'product_reviews'])
     for (const document of Object.values(templateDefaults)) {
       const skipped: unknown[] = []
       expect(parseDocument(document, 'template', registry, { featureOn: () => false, onSkip: skip => skipped.push(skip) }).order).toEqual(document.order)
