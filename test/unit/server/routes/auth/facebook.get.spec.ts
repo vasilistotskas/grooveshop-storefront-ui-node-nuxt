@@ -10,15 +10,17 @@ import { makeAllAuthConfig } from '~~/test/fixtures/allauth'
 import { backend, callRoute, setRuntimeConfig } from '~~/test/helpers/nitro'
 
 const STATE = 'the-state'
+/** Django, as the harness's runtime config names it. */
+const DJANGO = 'http://backend.test'
 
 async function facebook(query = '', headers: Record<string, string> = {}) {
   const { default: handler } = await import('~~/server/routes/auth/facebook.get')
   return callRoute(handler, { route: '/auth/facebook', url: `/auth/facebook${query}`, host: 'demo.test', headers })
 }
 
-/** The addresses asked at Meta, without their query. */
-const askedOfMeta = () => backend.requests
-  .filter(({ url }) => url.hostname.endsWith('facebook.com'))
+/** The addresses asked outside the platform, without their query. */
+const askedOutside = () => backend.requests
+  .filter(({ url }) => url.origin !== DJANGO)
   .map(({ path }) => path)
 
 beforeEach(() => {
@@ -28,7 +30,7 @@ beforeEach(() => {
   setRuntimeConfig({ auth: { trustForwardedHost: false } })
   vi.stubGlobal('defineOAuthFacebookEventHandler', defineOAuthFacebookEventHandler)
   backend.reply(({ url }) => {
-    if (!url.hostname.endsWith('facebook.com')) {
+    if (url.origin === DJANGO) {
       return makeAllAuthConfig({ socialaccount: { providers: [{ id: 'facebook', name: 'Facebook', client_id: 'app-id', flows: ['provider_token'] }] } })
     }
     return url.pathname.endsWith('/access_token') ? { access_token: 'token' } : { id: '1', name: 'Shopper' }
@@ -50,7 +52,7 @@ describe('sign-in with Facebook', () => {
     const response = await facebook(`?code=the-code&state=${STATE}`, { cookie: `nuxt-auth-state=${STATE}` })
 
     expect(response.status).toBe(302)
-    expect(askedOfMeta()).toEqual([
+    expect(askedOutside()).toEqual([
       'https://graph.facebook.com/v27.0/oauth/access_token',
       'https://graph.facebook.com/v27.0/me',
     ])
