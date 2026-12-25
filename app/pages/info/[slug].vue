@@ -7,7 +7,7 @@ definePageMeta({
     // sitemap lists, so this address moves there for good, before anything of
     // this page is read or drawn.
     function (to) {
-      const legalRoute = legalRouteNameOf(String(to.params.slug))
+      const legalRoute = 'slug' in to.params && legalRouteNameOf(String(to.params.slug))
       if (legalRoute) return navigateTo(useLocalePath()(legalRoute), { redirectCode: 301, replace: true })
     },
   ],
