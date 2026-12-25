@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { productSchemaOrg } from '~/utils/productSchemaOrg'
-import { makeProduct, makeProductReview } from '~~/test/fixtures/product'
+import { makeProduct, makeProductReview, makeReviewAnswer } from '~~/test/fixtures/product'
 
 const base = {
   name: 'Powerbank',
@@ -74,6 +74,30 @@ describe('productSchemaOrg', () => {
     expect(node.review).toHaveLength(5)
     expect(node.review?.[0]?.author.name).toBe('Ανώνυμος')
     expect(node.review?.[0]?.reviewBody).toBe('Πολύ καλό')
+  })
+
+  it('states the store\'s answer as a comment on the review, and none where there is none', () => {
+    const answer = { text: 'Ευχαριστούμε.', storeName: 'Volt', createdAt: '2026-12-25T10:00:00+02:00' }
+    const reviews = [
+      makeProductReview({ id: 1, answer: makeReviewAnswer(answer) }),
+      makeProductReview({ id: 2, answer: makeReviewAnswer({ ...answer, language: 'en', editedAt: '2026-12-26T09:00:00+02:00' }) }),
+      makeProductReview({ id: 3, answer: null }),
+      makeProductReview({ id: 4 }),
+    ]
+    const node = productSchemaOrg({ ...base, reviews, product: makeProduct({ reviewCount: 4, reviewAverage: 8 }) })
+    const comment = {
+      '@type': 'Comment',
+      'text': 'Ευχαριστούμε.',
+      'author': { '@type': 'Organization', 'name': 'Volt' },
+      'datePublished': '2026-12-25T10:00:00+02:00',
+    }
+
+    expect(node.review?.map(review => review.comment)).toEqual([
+      { ...comment, inLanguage: 'el' },
+      { ...comment, inLanguage: 'en', dateModified: '2026-12-26T09:00:00+02:00' },
+      undefined,
+      undefined,
+    ])
   })
 
   it('omits an empty category and image list', () => {

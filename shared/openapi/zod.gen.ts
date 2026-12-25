@@ -4132,6 +4132,7 @@ export const zPatchedProductReviewWriteRequest = z.object({
       comment: z.string().max(1000).optional(),
     }).optional(),
   }).optional(),
+  notifyOnAnswer: z.boolean().optional(),
 })
 
 /**
@@ -4148,6 +4149,7 @@ export const zProductReviewWriteRequest = z.object({
       comment: z.string().max(1000).optional(),
     }).optional(),
   }),
+  notifyOnAnswer: z.boolean().optional(),
 })
 
 export const zRatingDistribution = z.object({
@@ -4452,6 +4454,18 @@ export const zPublicValues = z.object({
   returnWindowDays: z.int(),
   storeGeoLat: z.number().nullable(),
   storeGeoLng: z.number().nullable(),
+})
+
+/**
+ * The store's answer as everybody reads it: signed with the store's
+ * name, never with the staff member's.
+ */
+export const zReviewAnswer = z.object({
+  text: z.string().readonly(),
+  language: z.string().readonly(),
+  storeName: z.string().readonly(),
+  createdAt: z.iso.datetime({ offset: true }).readonly(),
+  editedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
 })
 
 /**
@@ -6212,6 +6226,8 @@ export const zStaffReview = z.object({
   published: z.boolean(),
   createdAt: z.iso.datetime({ offset: true }),
   comment: z.string(),
+  answer: z.string().optional(),
+  answeredAt: z.iso.datetime({ offset: true }).nullish(),
 })
 
 export const zStaffSalesRow = z.object({
@@ -7614,6 +7630,7 @@ export const zProductReview = z.object({
       comment: z.string().optional(),
     }).optional(),
   }),
+  answer: zReviewAnswer.nullish(),
 })
 
 export const zPaginatedProductReviewList = z.object({
@@ -7652,6 +7669,8 @@ export const zProductReviewDetail = z.object({
       comment: z.string().optional(),
     }).optional(),
   }),
+  answer: zReviewAnswer.nullish(),
+  notifyOnAnswer: z.boolean().nullish(),
 })
 
 export const zUserSubscription = z.object({
@@ -9727,6 +9746,7 @@ export const zProductReviewWritable = z.object({
       comment: z.string().optional(),
     }).optional(),
   }),
+  answer: z.unknown().optional(),
 })
 
 export const zPaginatedProductReviewListWritable = z.object({
@@ -9757,6 +9777,8 @@ export const zProductReviewDetailWritable = z.object({
       comment: z.string().optional(),
     }).optional(),
   }),
+  answer: z.unknown().optional(),
+  notifyOnAnswer: z.boolean().nullish(),
 })
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { zPaginatedProductAlertList, zProduct, zProductAlert, zProductCard, zProductCategory, zProductReview } from '~~/shared/openapi/zod.gen'
-import { makeProduct, makeProductAlert, makeProductAlertPage, makeProductCard, makeProductCategory, makeProductReview } from '~~/test/fixtures/product'
+import { zPaginatedProductAlertList, zProduct, zProductAlert, zProductCard, zProductCategory, zProductReview, zReviewAnswer } from '~~/shared/openapi/zod.gen'
+import { FIXTURE_TIMESTAMP, makeProduct, makeProductAlert, makeProductAlertPage, makeProductCard, makeProductCategory, makeProductReview, makeReviewAnswer } from '~~/test/fixtures/product'
 import { problems } from '~~/test/unit/fixtures/strictSchema'
 
 /**
@@ -76,6 +76,13 @@ describe('makeProductReview', () => {
 
   it('keys uuid off the id so two reviews never collide', () => {
     expect(makeProductReview({ id: 2 }).uuid).not.toBe(makeProductReview().uuid)
+  })
+})
+
+describe('makeReviewAnswer', () => {
+  it('builds an answer that parses through zReviewAnswer, alone and on its review', () => {
+    expect(problems(zReviewAnswer, makeReviewAnswer())).toEqual([])
+    expect(problems(zProductReview, makeProductReview({ answer: makeReviewAnswer({ editedAt: FIXTURE_TIMESTAMP }) }))).toEqual([])
   })
 })
 

@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 /**
  * The shopper's reviews, as the boards draw them: one row per review
- * with the product, the stars, where moderation stands and the comment,
- * and a way to edit it. No "write a review" prompts: Django has no list
+ * with the product, the stars, where moderation stands, the comment and
+ * the store's answer, and a way to edit it. No "write a review" prompts: Django has no list
  * of products waiting for one (PLAN B46).
  *
  * Editing opens the product page's own review sheet, with the review as
@@ -44,6 +44,7 @@ const editOpen = ref(false)
 const loadingEdit = ref<number | null>(null)
 
 async function edit(review: ProductReview) {
+  if (loadingEdit.value !== null) return
   loadingEdit.value = review.id
   try {
     editing.value = await $api<ProductReviewDetail>(`/api/products/reviews/${review.product.id}/user-product-review`, {
@@ -120,7 +121,7 @@ async function onChanged() {
         v-for="review in reviews.results"
         :key="review.id"
         class="
-          flex gap-3 rounded-md bg-default p-4 ring ring-default
+          flex flex-wrap gap-3 rounded-md bg-default p-4 ring ring-default
           sm:gap-4 sm:p-5
         "
       >
@@ -153,16 +154,31 @@ async function onChanged() {
             {{ extractTranslated(review, 'comment', locale) }}
           </p>
         </div>
+        <!-- Busy, never disabled: a disabled button loses the focus, and the
+             sheet gives it back to what had it as it opened. -->
         <UButton
           :aria-label="t('edit_named', { name: productName(review) })"
-          :loading="loadingEdit === review.id"
-          icon="i-lucide-pencil"
+          :aria-busy="loadingEdit === review.id"
+          :icon="loadingEdit === review.id ? 'i-lucide-loader-circle' : 'i-lucide-pencil'"
+          :ui="{ leadingIcon: loadingEdit === review.id ? 'animate-spin' : '' }"
           color="neutral"
           variant="outline"
           square
           class="size-11 shrink-0 justify-center self-start"
           @click="() => edit(review)"
         />
+        <!-- A line of its own: beside the picture and the button a phone
+             leaves it half the card. From `sm` up it starts where the
+             comment does. -->
+        <div
+          v-if="review.answer"
+          class="
+            w-full
+            sm:ps-18
+          "
+        >
+          <ProductReviewsAnswer :answer="review.answer" />
+        </div>
       </li>
     </ul>
 
