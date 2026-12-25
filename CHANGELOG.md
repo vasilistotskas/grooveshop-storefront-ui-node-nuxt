@@ -1,3 +1,10 @@
+## [3.415.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.415.1...v3.415.2) (2026-12-25)
+
+### Bug Fixes
+
+* **promotion:** an offer says it cannot be combined on the same product, and free shipping and gifts do not say it ([#859](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/859)) ([fd95dd9](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/fd95dd95122809e2ab5d4ab95dd962a9b92f6c4c))
+* **reviews:** each review opens for editing with its own stars and words ([#865](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/865)) ([0f09bf1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/0f09bf19a143fa7ba4e144f8c9aeeb913901982b))
+
 ## [3.415.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.415.0...v3.415.1) (2026-12-25)
 
 ### Bug Fixes
