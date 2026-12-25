@@ -119,6 +119,9 @@ What the page settings hold is `builderPageSettingsHold`'s to say, for the panel
 outline's button to it, so a page with no search-engine copy (the product, a category, the
 search) still has its button, whose label names what is behind it.
 `template-cases.json` holds the cases of both rules, shared with Django.
+Every page body is on one list with the templates it draws, or as one that still waits for its
+template (`test/unit/source-rules/page-bodies-and-templates.spec.ts`): a new body does not
+compile without its line, and the number that waits only goes down.
 
 **The product page is a template** (`product`; its anchor `product_main`). One page body
 for every design, `Storefront/ProductDetail.vue`, loads the product, answers the 404, the
