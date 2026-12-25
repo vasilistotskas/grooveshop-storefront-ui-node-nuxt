@@ -11,6 +11,7 @@ import {
   sectionsText,
   sectionsTitle,
 } from '~~/shared/pageSections'
+import { htmlToPlainText } from '~~/shared/utils/html'
 
 /**
  * Which section owns a page's h1, which carries the opening hours, and
@@ -53,7 +54,7 @@ describe('pageSections', () => {
       { componentType: 'rich_text', props: { title: 'Ποιοι', content: '<p>Ποιοι <b>είμαστε</b>.</p>' } },
       { componentType: 'newsletter_signup', props: { description: ' Κάθε Δευτέρα <3 ', buttonText: 'Γράψου' } },
       { componentType: 'media_text', props: { body: 'Το κατάστημα.', note: 5 } },
-    ], html => html.replace(/<[^>]+>/g, ''))).toEqual(['Κάτω από τον τίτλο.', 'Ποιοι είμαστε.', 'Κάθε Δευτέρα <3', 'Το κατάστημα.'])
+    ], htmlToPlainText)).toEqual(['Κάτω από τον τίτλο.', 'Ποιοι είμαστε.', 'Κάθε Δευτέρα <3', 'Το κατάστημα.'])
   })
 
   it('reports a heading only when one of those is present', () => {
