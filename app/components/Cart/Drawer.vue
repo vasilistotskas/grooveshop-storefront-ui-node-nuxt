@@ -55,11 +55,11 @@ const suggestions = computed(() => (suggested.value?.items ?? []).map(item => it
 
 // Wholesale price hydration, as on every strip: the answer is cached and
 // anonymous, so a wholesale price is swapped in on the client.
-const { register: registerB2BPrice, priceFor: b2bPriceFor } = useB2BPricing()
+const { register: registerB2BPrice, pricingOf } = useB2BPricing()
 watch(suggestions, (products) => {
   registerB2BPrice(products.map(product => product.id))
 }, { immediate: true })
-const priceOf = (product: Product) => shopperFinalPrice(product.finalPrice, b2bPriceFor(product.id))
+const priceOf = (product: Product) => pricingOf(product.id, product).price
 
 const nameOf = (product: Product) => extractTranslated(product, 'name', locale.value) ?? ''
 

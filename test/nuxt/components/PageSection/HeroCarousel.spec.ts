@@ -6,6 +6,11 @@ import HeroCarousel from '~/components/PageSection/HeroCarousel.vue'
 import { makeProductCard } from '~~/test/fixtures/product'
 import { setTenant } from '~~/test/helpers/tenant'
 import { makeResolvedImage } from '~~/test/fixtures/media'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
+
+const b2bPrice = vi.hoisted(() => vi.fn((_id: number): { finalPrice: string } | undefined => undefined))
+const registerB2BPrice = vi.hoisted(() => vi.fn())
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(b2bPrice, { register: registerB2BPrice }))
 
 /** The browser's media-query answers, per query; a missing one is `false`. */
 const media = vi.hoisted(() => ({ matches: {} as Record<string, boolean> }))
@@ -91,6 +96,23 @@ describe('PageSectionHeroCarousel', () => {
       expect(chip.text()).toContain(n(44, 'currency'))
       expect(chip.get('s').text()).toBe(n(60, 'currency'))
       expect(chip.text()).toContain('Χαμηλότερη τιμή 30 ημερών πριν την έκπτωση')
+    })
+
+    it.each([
+      ['under a promotion that takes retail lower', { effectivePrice: 11.16, priorPrice: 12.4, announcedDiscountPercent: 10 }, 11.78, []],
+      ['with the higher retail price struck', { effectivePrice: 12.4 }, 11.78, [12.4]],
+    ])('shows a wholesale buyer their own price, %s', async (_case, retail, price, struck) => {
+      b2bPrice.mockImplementation(id => (id === 7 ? { finalPrice: '11.78' } : undefined))
+
+      const wrapper = await mountHero({ slides: withChip(makeProductCard({ id: 7, slug: 'power-bank', finalPrice: 12.4, ...retail })) })
+      b2bPrice.mockReset()
+
+      const { n } = useNuxtApp().$i18n
+      const chip = wrapper.get('a[href="/products/7/power-bank"]')
+      expect(registerB2BPrice).toHaveBeenLastCalledWith([7])
+      expect(chip.get('.text-base').text()).toBe(n(price, 'currency'))
+      expect(chip.findAll('s').map(node => node.text())).toEqual(struck.map(value => n(value, 'currency')))
+      expect(chip.text()).not.toContain('Χαμηλότερη τιμή 30 ημερών')
     })
 
     it('strikes nothing on a markdown that has no prior price', async () => {

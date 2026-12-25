@@ -10,6 +10,9 @@
  * Each variant is a full product with its own URL, so selecting a value is a
  * navigation, not an in-place mutation — see `Product/VariantSelector.vue`.
  *
+ * A card's price is the one this shopper pays for that sibling, promotions and
+ * their wholesale price counted (`useB2BPricing`), as on the sibling's own page.
+ *
  * Async on purpose: awaiting the fetch lets the selector render during SSR
  * (present in the HTML, no layout shift when it appears).
  *
@@ -26,7 +29,7 @@ export const useProductVariants = async (
 ) => {
   const id = computed(() => toValue(productId))
 
-  const { data, status, error, execute } = await useApi<ProductVariantsResponse>(
+  const request = useApi<ProductVariantsResponse>(
     () => `/api/products/${id.value}/variants`,
     {
       key: () => `product-variants-${id.value}`,
@@ -34,9 +37,18 @@ export const useProductVariants = async (
       enabled: () => toValue(variantGroup) != null,
     },
   )
+  const { data, status, error, execute } = request
 
   const axes = computed(() => data.value?.axes ?? [])
   const variants = computed(() => data.value?.variants ?? [])
+
+  // Registered before the await, while the component's scope is current.
+  const { register: registerB2BPrice, pricingOf } = useB2BPricing()
+  watch(variants, (siblings) => {
+    registerB2BPrice(siblings.map(sibling => sibling.id))
+  }, { immediate: true })
+
+  await request
 
   // A selector is only meaningful when there is more than one sibling to choose
   // between and at least one axis to choose on.
@@ -112,26 +124,23 @@ export const useProductVariants = async (
   ): ProductVariant | undefined =>
     resolveTarget(axisId, valueId) ?? variantsWithValue(axisId, valueId)[0]
 
-  // Lowest final price across the siblings carrying a value — the "από" price
+  const pricesForValue = (axisId: number, valueId: number): number[] =>
+    variantsWithValue(axisId, valueId).map(v => pricingOf(v.id, v).price)
+
+  // Lowest price across the siblings carrying a value — the "από" price
   // on a card when the value spans several combinations (e.g. a colour that
   // exists in several memory sizes).
   const minPriceForValue = (
     axisId: number,
     valueId: number,
   ): number | undefined => {
-    const prices = variantsWithValue(axisId, valueId)
-      .map(v => v.finalPrice)
-      .filter((p): p is number => typeof p === 'number')
+    const prices = pricesForValue(axisId, valueId)
     return prices.length ? Math.min(...prices) : undefined
   }
 
   // Whether a value maps to more than one price → show the "από" (from) prefix.
-  const valueHasPriceRange = (axisId: number, valueId: number): boolean => {
-    const prices = new Set(
-      variantsWithValue(axisId, valueId).map(v => v.finalPrice),
-    )
-    return prices.size > 1
-  }
+  const valueHasPriceRange = (axisId: number, valueId: number): boolean =>
+    new Set(pricesForValue(axisId, valueId)).size > 1
 
   // Whether an axis's values map to visually distinct images (Colour) versus
   // sharing one image (Memory). Drives image-card vs text-card rendering with

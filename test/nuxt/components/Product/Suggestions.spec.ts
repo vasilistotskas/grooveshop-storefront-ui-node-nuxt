@@ -6,6 +6,7 @@ import WebsideSuggestions from '~/components/variants/webside/Product/Suggestion
 import type { SurfaceEnum } from '~~/shared/openapi/types.gen'
 import { makeProduct } from '~~/test/fixtures/product'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
 
 // What Django answers the impression with: the id it minted for the showing
 // (the suggestions body names none).
@@ -51,7 +52,7 @@ mockNuxtImport('$fetch', () => api)
 const { b2bPrice } = vi.hoisted(() => ({
   b2bPrice: vi.fn((_id: number): { finalPrice: string } | undefined => undefined),
 }))
-mockNuxtImport('useB2BPricing', () => () => ({ register: vi.fn(), priceFor: b2bPrice }))
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(b2bPrice))
 mockNuxtImport('useUserStore', () => () => ({ getFavouriteIdByProductId: () => null }))
 
 // The favourite and add-to-cart buttons are the store's own components,
@@ -151,6 +152,18 @@ describe('webside Product/Suggestions', () => {
     const pot = wrapper.findAll('article')[0]!
     expect(pot.find('.font-bold').text()).toBe(money(20))
     expect(pot.find('.line-through').text()).toBe(money(POT.finalPrice))
+  })
+
+  it('shows the wholesale price, and no reduction, where a promotion takes retail below it', async () => {
+    // The soil is announced at 62, from its prior price.
+    b2bPrice.mockImplementation(id => (id === 3 ? { finalPrice: '64' } : undefined))
+
+    const wrapper = await mountStrip()
+
+    const soil = wrapper.findAll('article')[1]!
+    expect(soil.find('.font-bold').text()).toBe(money(64))
+    expect(soil.find('.line-through').exists()).toBe(false)
+    expect(soil.find('s').exists()).toBe(false)
   })
 
   // The phone's 44px rule: the 36px icon-only buy button and the 28px

@@ -56,7 +56,8 @@ export function productQuery(descriptor: unknown): DjangoQuery {
     ...(parsed.stock === 'inStockOnly' && { inStock: true }),
     // Django's `category` filter takes ids joined by `_` and includes every descendant.
     ...(parsed.categories && { category: [...new Set(parsed.categories)].sort((a, b) => a - b).join('_') }),
-    ...(parsed.ordering === 'discounted' && { minAnnouncedDiscountPercent: 1 }),
+    // On offer by a markdown or a promotion of its own: a percentage off the whole order lowers every product's price.
+    ...(parsed.ordering === 'discounted' && { minAnnouncedDiscountPercent: 1, onOffer: true }),
   }
 }
 

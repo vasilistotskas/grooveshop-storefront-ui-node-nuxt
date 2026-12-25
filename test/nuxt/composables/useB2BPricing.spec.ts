@@ -4,6 +4,7 @@ import { effectScope, nextTick } from 'vue'
 import type { EffectScope } from 'vue'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { failWith } from '~~/test/helpers/api'
+import { makeCart } from '~~/test/fixtures/cart'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 
@@ -103,7 +104,7 @@ describe('useB2BPricing', () => {
     setLoggedIn(true)
     setTenantFeatures({ wholesale: true })
 
-    const { register, priceFor } = b2bPricing()
+    const { register, finalPriceOf } = b2bPricing()
     register(1)
     register([1, 2]) // 1 deduped, 2 appended before the flush
     await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS - 1)
@@ -114,8 +115,8 @@ describe('useB2BPricing', () => {
     expect(priceRequests()).toEqual([
       { url: '/api/b2b/prices', options: { query: { ids: '1,2' } } },
     ])
-    expect(priceFor(1)?.finalPrice).toBe(111.6)
-    expect(priceFor(2)).toBeUndefined() // not in the response — retail
+    expect(finalPriceOf(1, 124)).toBe(111.6)
+    expect(finalPriceOf(2, 124)).toBe(124) // not in the response — retail
   })
 
   it('never re-requests an id it already fetched', async () => {
@@ -136,7 +137,7 @@ describe('useB2BPricing', () => {
     // onMounted BEFORE the async session restore flips loggedIn.
     setTenantFeatures({ wholesale: true })
 
-    const { register, priceFor, active } = b2bPricing()
+    const { register, finalPriceOf, active } = b2bPricing()
     expect(active.value).toBe(false)
     register([1]) // logged out — buffered, no fetch
     await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
@@ -146,21 +147,21 @@ describe('useB2BPricing', () => {
     await nextTick()
     await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
 
-    expect(priceFor(1)?.finalPrice).toBe(111.6)
+    expect(finalPriceOf(1, 124)).toBe(111.6)
   })
 
   it('hides a fetched price as soon as the visitor logs out', async () => {
     setLoggedIn(true)
     setTenantFeatures({ wholesale: true })
 
-    const { register, priceFor } = b2bPricing()
+    const { register, finalPriceOf } = b2bPricing()
     register(1)
     await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
-    expect(priceFor(1)?.finalPrice).toBe(111.6)
+    expect(finalPriceOf(1, 124)).toBe(111.6)
 
     setLoggedIn(false)
 
-    expect(priceFor(1)).toBeUndefined()
+    expect(finalPriceOf(1, 124)).toBe(124)
   })
 
   it.each([
@@ -189,7 +190,7 @@ describe('useB2BPricing', () => {
     setTenantFeatures({ wholesale: true })
     api.routes({ '/api/b2b/prices': failure })
 
-    const { register, active, priceFor } = b2bPricing()
+    const { register, active, finalPriceOf } = b2bPricing()
     register(1)
     await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
     expect(active.value).toBe(true)
@@ -199,25 +200,59 @@ describe('useB2BPricing', () => {
     await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
 
     expect(priceRequests().at(-1)?.options.query.ids).toBe('1,2')
-    expect(priceFor(1)?.finalPrice).toBe(111.6)
+    expect(finalPriceOf(1, 124)).toBe(111.6)
   })
 
   it('resetB2BPricing clears prices but keeps the wanted set for the next identity', async () => {
     setLoggedIn(true)
     setTenantFeatures({ wholesale: true })
 
-    const { register, priceFor } = b2bPricing()
+    const { register, finalPriceOf } = b2bPricing()
     register(1)
     await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
-    expect(priceFor(1)?.finalPrice).toBe(111.6)
+    expect(finalPriceOf(1, 124)).toBe(111.6)
 
     resetB2BPricing()
-    expect(priceFor(1)).toBeUndefined()
+    expect(finalPriceOf(1, 124)).toBe(124)
 
     register(2)
     await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
 
     expect(priceRequests().at(-1)?.options.query.ids).toBe('1,2')
-    expect(priceFor(1)?.finalPrice).toBe(111.6)
+    expect(finalPriceOf(1, 124)).toBe(111.6)
+  })
+
+  describe('a product a promotion takes below its wholesale price', () => {
+    // Retail 124, 105.40 with the promotion; the wholesale row says 111.60.
+    const product = { finalPrice: 124, effectivePrice: 105.4, priorPrice: 124, announcedDiscountPercent: 15 }
+    const priced = async () => {
+      setLoggedIn(true)
+      setTenantFeatures({ wholesale: true })
+      const pricing = b2bPricing()
+      pricing.register(1)
+      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
+      return pricing
+    }
+
+    it.each([
+      ['no cart', null],
+      ['a cart that takes no promotion', makeCart({ b2bPricing: { applied: true, allowPromotions: false } })],
+    ])('costs the wholesale price with %s', async (_label, cart) => {
+      const { pricingOf } = await priced()
+      useCartStore().cart = cart
+
+      expect(pricingOf(1, product)).toEqual({ price: 111.6, wasPrice: undefined, announcement: undefined })
+    })
+
+    it('costs the promoted price where the cart takes promotions', async () => {
+      const { pricingOf } = await priced()
+      useCartStore().cart = makeCart({ b2bPricing: { applied: true, allowPromotions: true } })
+
+      expect(pricingOf(1, product)).toEqual({
+        price: 105.4,
+        wasPrice: 124,
+        announcement: { priorPrice: 124, percent: 15 },
+      })
+    })
   })
 })

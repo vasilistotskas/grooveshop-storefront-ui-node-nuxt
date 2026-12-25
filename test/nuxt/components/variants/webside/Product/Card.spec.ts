@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import type { Component } from 'vue'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import WebsideAccountCard from '~/components/variants/webside/AccountArea/Product/Card.vue'
 import WebsideProductCard from '~/components/variants/webside/Product/Card.vue'
 import { makeProduct } from '~~/test/fixtures/product'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
+
+const b2bPrice = vi.hoisted(() => vi.fn((_id: number): { finalPrice: string } | undefined => undefined))
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(b2bPrice))
 
 /**
  * The webside card names a product through `extractTranslated`, so
@@ -206,5 +212,42 @@ describe('webside Product/Card in a narrow container', () => {
     })
 
     expect(favourite.classes()).toEqual(expect.arrayContaining(['size-9', 'rounded-full', '@max-3xs/card:size-8', 'after:absolute', 'after:-inset-1.5']))
+  })
+})
+
+// One type for both: vue-tsc cannot expand the union of the two components' props.
+const cards: [string, Component][] = [
+  ['webside Product/Card', WebsideProductCard],
+  ['webside AccountArea/Product/Card', WebsideAccountCard],
+]
+
+describe.each(cards)('%s for a wholesale customer', (_name, Card) => {
+  const money = (value: number) => useNuxtApp().$i18n.n(value, 'currency')
+  // Net 50 at 24 % VAT is 62 retail, 55.80 with a promotion that announces 10 %.
+  const promoted = () => makeProduct({ id: 1, price: 50, vatPercent: 24, effectivePrice: 55.8, priorPrice: 62, announcedDiscountPercent: 10 })
+  const mountCard = () => mountSuspended(Card, {
+    props: { product: promoted() },
+    global: { stubs: { ImgWithFallback: true, ButtonProductAddToCart: true } },
+    route: false,
+  })
+
+  it('shows the wholesale price, and no reduction, where a promotion takes retail below it', async () => {
+    b2bPrice.mockImplementation(() => ({ finalPrice: '58' }))
+
+    const text = (await mountCard()).text()
+
+    expect(text).toContain(money(58))
+    expect(text).not.toContain(money(55.8))
+    expect(text).not.toContain(money(62))
+    expect(text).not.toContain('-10%')
+  })
+
+  it('strikes the retail price above a lower wholesale one', async () => {
+    b2bPrice.mockImplementation(() => ({ finalPrice: '40' }))
+
+    const wrapper = await mountCard()
+
+    expect(wrapper.text()).toContain(money(40))
+    expect(wrapper.get('.line-through').text()).toBe(money(55.8))
   })
 })

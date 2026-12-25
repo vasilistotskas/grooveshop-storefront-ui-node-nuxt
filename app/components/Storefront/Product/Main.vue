@@ -119,7 +119,7 @@ const saving = computed(() =>
 const priceDropOffered = computed(() =>
   productAlertsEnabled.value
   && !!product.value?.priceDropAlertsEnabled
-  && (product.value ? productCurrentPrice(product.value) : 0) > 0,
+  && (displayFinalPrice.value ?? 0) > 0,
 )
 
 /**
