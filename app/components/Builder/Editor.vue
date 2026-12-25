@@ -20,9 +20,11 @@ const { nodeLabel } = useBuilderLabels()
 /**
  * A pane as a drawer, below the width that fits it beside the preview. From
  * that width up the drawer is hidden by its styles alone: one open there is a
- * dialog nobody sees, which hides the whole editor from a screen reader.
+ * dialog nobody sees, which hides the whole editor from a screen reader. The
+ * query is Tailwind's `lg` turned round, in rem as it is there: in pixels the
+ * two part for staff with a larger browser font, whose buttons open nothing.
  */
-const { isMobileOrTablet: drawers } = useDevice()
+const drawers = useMediaQuery('(width < 64rem)')
 function drawer() {
   const opened = ref(false)
   return computed({
