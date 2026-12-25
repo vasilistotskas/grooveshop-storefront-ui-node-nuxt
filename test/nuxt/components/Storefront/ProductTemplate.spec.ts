@@ -42,6 +42,9 @@ const reviews = makeBuilderSection({ id: 'reviews', componentType: 'product_revi
 const suggestions = makeBuilderSection({ id: 'suggestions', componentType: 'product_suggestions' })
 const hero = makeBuilderSection({ id: 'hero', componentType: 'hero_banner', props: { heading: 'Τίτλος του καταστήματος' } })
 
+/** One that webside, too, lays edge to edge (`sectionDrawsBand`), beside the product. */
+const band = makeBuilderSection({ id: 'band', componentType: 'hero_showcase', props: { heading: 'Ζώνη', look: 'bold' } })
+
 const SUGGESTION = { product: makeProduct({ id: 9 }), reason: { strategy: 'category', relationType: null, score: 1 } }
 
 function serve(sections: BuilderSection[] | null | 'failed') {
@@ -101,6 +104,7 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the product page in the d
     ['saved without its working part', [text], ['main', 'text']],
     ['with a section above its working part', [text, main()], ['text', 'main']],
     ['with its working part twice', [main(), text, main()], ['main', 'text']],
+    ['with its reviews twice', [main(), reviews, text, { ...reviews, id: 'again' }], ['main', 'reviews', 'text']],
     ['with the suggestions first', [suggestions, main(), reviews], ['suggestions', 'main', 'reviews']],
   ] as const)('draws a page %s', async (_what, saved, expected) => {
     const { wrapper, parts } = await draw(saved as Parameters<typeof serve>[0])
@@ -162,6 +166,21 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the product page in the d
     expect(wrapper.find('[role="img"][aria-label^="Βαθμολογία"]').exists()).toBe(false)
     expect(wrapper.find(origin).exists()).toBe(false)
     expect(schema.product!.value.aggregateRating).toBeUndefined()
+  })
+
+  it('keeps the product when its open slot fails', async () => {
+    // No list at all, which reading the slot cannot survive.
+    const { wrapper, parts } = await draw([main({ extras: { nodeId: 'main-extras', elements: {} } }), text])
+
+    await vi.waitFor(() => expect(parts()).toEqual(['main', 'text']))
+    expect(wrapper.findAll('h1').map(h1 => h1.text())).toEqual(['Προϊόν 123'])
+  })
+
+  it('lets a section above the product lead the page, and none under it', async () => {
+    const { wrapper } = await draw([hero, main(), band, text, { ...hero, id: 'under' }])
+
+    const placed = () => wrapper.findAllComponents({ name: 'PageSectionRenderer' }).map(section => [section.props('section').id, section.props('placement')])
+    await vi.waitFor(() => expect(placed()).toEqual([['hero', 'top'], ['main', 'top'], ['band', 'below-content'], ['text', 'below-content'], ['under', 'below-content']]))
   })
 
   it('draws what the merchant put in the open slot under the buy button, and before the description', async () => {

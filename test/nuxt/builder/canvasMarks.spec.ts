@@ -5,7 +5,7 @@ import Renderer from '~/components/PageSection/Renderer.vue'
 import { sectionProps } from '~~/shared/builder/props'
 import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
 import { makeResolvedAsset } from '~~/test/fixtures/media'
-import { filledSection, nodeType } from '~~/test/helpers/filledNode'
+import { filledSection, nodeIds, nodeType } from '~~/test/helpers/filledNode'
 import { setTenant } from '~~/test/helpers/tenant'
 
 const { surface } = vi.hoisted(() => ({ surface: vi.fn<() => BuilderSurface | null>(() => 'canvas') }))
@@ -54,13 +54,6 @@ function idsOf(node: BuilderNode, id: string, types: readonly string[]): string[
   return types.includes(nodeType(node)) ? all(node, id) : (node.blockOrder ?? []).flatMap(childId => idsOf(node.blocks![childId]!, childId, types))
 }
 
-/** Every node id `sectionProps` handed down in `props`, at any depth. */
-function nodeIds(props: unknown): string[] {
-  if (Array.isArray(props)) return props.flatMap(nodeIds)
-  if (typeof props !== 'object' || props === null) return []
-  return Object.entries(props).flatMap(([key, value]) => key === 'nodeId' && typeof value === 'string' ? [value] : nodeIds(value))
-}
-
 /**
  * The sections the store's records fill (a query of products, posts, offers or
  * categories, or the loyalty programme's tiers) are drawn from what the page route resolves them to, which this
@@ -74,7 +67,9 @@ const LOOKS: readonly (readonly [string, { look?: string, layout?: string }])[] 
   ...['ring', 'card', 'type'].map(layout => ['hero_banner', { layout }] as const),
 ]
 
-const sections = [...builderEditorBlocks.values()].filter(block => block.kinds.includes('section') && !block.deprecated && !fedByQueries(block))
+const sections = [...builderEditorBlocks.values()].filter(block => block.kinds.includes('section') && !block.deprecated && !fedByQueries(block)
+  // Those only the page of a record has need the record: `productCanvasMarks.spec.ts`.
+  && !block.templates?.some(layoutRecordKind))
 
 describe('the canvas marks every node a section draws', () => {
   describe.each(DESIGNS)('%s', (design) => {

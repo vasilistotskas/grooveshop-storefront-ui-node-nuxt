@@ -57,7 +57,9 @@ export const HERO_HEADING = 'Τίτλος του καταστήματος'
 const heroBanner = realBlocks.find(({ type }) => type === 'hero_banner')!
 const section = (type: string, settings: Record<string, unknown> = {}): BuilderNode => ({ type, settings })
 const text = section('rich_text@1', { content: `<p>${STORE_TEXT}</p>` })
-const main = (version = 1): BuilderNode => ({ ...section(`product_main@${version}`), blocks: { 'main-extras': section('element_group@1') }, blockOrder: ['main-extras'] })
+const main = (version = 1, extras: Partial<BuilderNode> = {}): BuilderNode =>
+  ({ ...section(`product_main@${version}`), blocks: { 'main-extras': { ...section('element_group@1'), ...extras } }, blockOrder: ['main-extras'] })
+const badge = section(`badge@${realBlocks.find(({ type }) => type === 'badge')!.version}`, { label: 'Νέο' })
 const hero = (heading: string) => section(`hero_banner@${heroBanner.version}`, { heading })
 
 /** The page as a store saved it, by the first word of its host: its sections, or the status of a read without them. */
@@ -71,6 +73,7 @@ export const SAVED = {
   twice: { main: main(), text, again: main() },
   below: { hero: hero(HERO_HEADING), main: main(), reviews: section('product_reviews@1'), text },
   bare: { main: main(), text },
+  'fails-slot': { main: main(1, { blocks: { badge }, blockOrder: ['badge'] }), text },
   ...Object.fromEntries(['setup', 'await', 'render'].map(failure => [`fails-${failure}`, { failing: hero(failure), main: main(), reviews: section('product_reviews@1'), text }])),
 } as const satisfies Record<string, Record<string, BuilderNode> | number>
 

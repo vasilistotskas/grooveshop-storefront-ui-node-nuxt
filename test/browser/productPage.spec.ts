@@ -1,7 +1,7 @@
 import type { Locator, Page } from 'playwright-core'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { HERO_HEADING, SAVED, STORE_TEXT, productAddress, productStoreUpstream } from './productStore'
-import { DESIGNS, faults } from './store'
+import { DESIGNS, faults, hostOf } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
@@ -42,7 +42,7 @@ const WHOLE = { names: ['Προϊόν 1'], price: true, stock: 1, quantity: 1, g
 const buy = (page: Page) => page.locator('#main-content').getByRole('button', { name: 'Στο καλάθι' }).first()
 
 /** The pages no cache may keep: a read or a section failed while the server drew them. */
-const NOT_KEPT = ['unreadable', 'fails-setup', 'fails-await', 'fails-render']
+const NOT_KEPT = ['unreadable', 'fails-slot', 'fails-setup', 'fails-await', 'fails-render']
 
 /** The reads of the page that this Django answered in a shape the storefront refuses: a page drawn on them is not the one a store has. */
 const refused = () => [...faults].filter(fault => fault.includes('validation:response'))
@@ -79,6 +79,15 @@ describe.concurrent.each(DESIGNS)('the product page in the design %s', (design) 
     const tops = await Promise.all(places.map(top))
     expect(tops).toEqual(tops.toSorted((a, b) => a - b))
     await page.close()
+  })
+
+  it('draws the element a merchant put in the open slot, and reports a slot that failed', async () => {
+    const page = await healthy.browser.newPage()
+    await page.goto(healthy.url(design, productAddress('offered'), 'fails-slot'))
+    expect(await page.locator('#main-content').getByText('Νέο', { exact: true }).count()).toBe(1)
+    await page.goto(storefront.url(design, productAddress('offered'), 'fails-slot'))
+    await page.close()
+    await vi.waitFor(() => expect([...faults].filter(line => ['builder:section_failed', 'a fault in a slot', `fails-slot.${hostOf(design)}`].every(part => line.includes(part)))).not.toEqual([]))
   })
 
   it.each([

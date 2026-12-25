@@ -10,7 +10,11 @@ defineSlots<{
 const tenantStore = useTenantStore()
 const frame = computed(() => resolveChrome('page_frame', tenantStore.schemaName))
 provideRecordHeading()
-const drawn = providePageAnchor(() => props.sections, 'product')
+/** The page's own sections, each once: a second one would repeat its ids (`#reviews`). */
+const own = new Set(standardPageTypes('product', tenantStore.schemaName))
+const once = computed(() => props.sections.filter(({ componentType }, index, all) =>
+  !own.has(componentType) || all.findIndex(section => section.componentType === componentType) === index))
+const drawn = providePageAnchor(() => once.value, 'product')
 </script>
 
 <template>

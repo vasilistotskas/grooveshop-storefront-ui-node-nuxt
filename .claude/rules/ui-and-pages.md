@@ -121,7 +121,10 @@ product. Its sections load nothing: they take the product from `useProductPage()
 `variants/webside/Storefront/ProductDetail.vue`): name, pictures, price with prior price
 and VAT, stock, variants, quantity and buy, description, specifications, safety and the
 legal guarantee are neither settings nor parts, so no document can lose them. Its one open
-slot, `extras`, is under the promises. `product_reviews` and `product_suggestions` are
+slot, `extras`, is under the promises, in a boundary of its own (`PageSection/OpenSlot.vue`):
+the anchor has none, so a fault in a badge would take the product with it. A section under an
+anchor is `below-content` (`sectionPlacement`): a hero there does not fetch its picture ahead
+of the product's. `product_reviews` and `product_suggestions` are
 optional, on this page only, and name no store feature: a store that turns one on later
 finds it on the page it saved. A page never saved, or unreadable, is the design's own
 (its `Storefront/Product/StandardPage.vue`), drawn
