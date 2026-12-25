@@ -5,7 +5,7 @@
  * Pixel; a shared id would mix ad accounts across merchants), mirroring
  * useMetaPixel/setupMetaPixelConsent.
  */
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { setTenant } from '~~/test/helpers/tenant'
 
@@ -47,6 +47,22 @@ describe('useTikTokPixel — tenant-only pixel id resolution', () => {
 })
 
 describe('setupTikTokPixelConsent — tenant-only pixel id resolution', () => {
+  // As the registry leaves it: the queue, with no options for the pixel.
+  beforeEach(() => {
+    window.ttq = Object.assign([], { _o: { TENANT_TT_ID: {}, OTHER: { kept: true } } }) as unknown as typeof window.ttq
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'ttq')
+  })
+
+  it('turns TikTok\'s automatic events off for the tenant\'s pixel', () => {
+    setTenant({ tiktokPixelId: 'TENANT_TT_ID' })
+
+    setupTikTokPixelConsent()
+
+    expect(window.ttq._o).toEqual({ TENANT_TT_ID: { autoConfig: false }, OTHER: { kept: true } })
+  })
+
   it('registers the tenant pixel id behind the consent trigger', () => {
     setTenant({ tiktokPixelId: 'TENANT_TT_ID' })
 

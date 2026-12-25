@@ -52,6 +52,7 @@ export async function useBlogPostPage(options: {
   const { blogPostUrl } = useUrls()
   const localePath = useLocalePath()
   const inPageScope = useSetupScope()
+  const { holdWhile } = useRecordingHold()
 
   const blogPostId = computed(() => (Number.isInteger(options.postId) && options.postId > 0 ? options.postId : null))
 
@@ -233,6 +234,14 @@ export async function useBlogPostPage(options: {
     }
   })
 
+  // An answer cached by the release before this one has no `quiz`; it lives
+  // for minutes after a deploy (`BlogPostDetailViewSet`).
+  const blogPostQuiz = computed(() =>
+    blogQuizItems(blogPost.value?.quiz ?? [], locale.value, useTenantStore().defaultLocale),
+  )
+  // The quiz tells the reader that the answers are not sent to the store.
+  inPageScope(() => holdWhile(() => blogPostQuiz.value.length > 0))
+
   const blogAuthorFullName = computed(() => {
     const author = blogPostAuthor.value
     if (!author?.user) return ''
@@ -375,6 +384,7 @@ export async function useBlogPostPage(options: {
     blogPostBody,
     blogPostLanguage,
     blogPostSeries,
+    blogPostQuiz,
     relatedPosts,
     relatedPostsStatus,
   }
