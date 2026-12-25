@@ -1058,48 +1058,24 @@ exports[`webside design render > product card 1`] = `
 `;
 
 exports[`webside design render > product card skeleton 1`] = `
-"<li data-v-X="" data-slot="root" class="rounded-lg overflow-hidden bg-default ring ring-default divide-y divide-default relative size-full max-w-full">
-  <!--v-if-->
-  <div data-slot="body" class="p-0 sm:p-0">
-    <div data-v-X="" class="relative overflow-hidden bg-neutral-100 dark:bg-neutral-800">
-      <div data-v-X="" class="absolute top-4 left-4 z-10 flex flex-col gap-2">
-        <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) h-6 w-16 rounded-md"></div>
+"<li class="relative w-full max-w-full max-sm:@container/card">
+  <div class="flex size-full flex-col gap-3 rounded-lg border border-neutral-200 bg-white px-2.5 pt-2.5 pb-3.5 @max-3xs/card:gap-2 @max-3xs/card:rounded-none @max-3xs/card:border-0 @max-3xs/card:bg-transparent @max-3xs/card:p-0 dark:border-neutral-800 dark:bg-neutral-900 @max-3xs/card:dark:bg-transparent">
+    <div aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) aspect-square rounded-md @max-3xs/card:rounded-lg"></div>
+    <div class="flex-1 px-1 text-base/[1.35] @max-3xs/card:px-0 @max-3xs/card:text-sm/[1.3]">
+      <div class="flex h-lh items-center">
+        <div aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse rounded-md bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) h-3.5 w-full"></div>
       </div>
-      <div data-v-X="" class="absolute top-4 right-4 z-10 flex gap-2">
-        <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) size-8 rounded-md"></div>
-        <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) size-8 rounded-md"></div>
-      </div>
-      <div data-v-X="" class="aspect-4/3 max-w-full">
-        <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse rounded-md bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) size-full"></div>
+      <div class="flex h-lh items-center">
+        <div aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse rounded-md bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) h-3.5 w-3/4"></div>
       </div>
     </div>
-    <div data-v-X="" class="flex flex-col gap-4 p-6">
-      <div data-v-X="" class="flex flex-col gap-2">
-        <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse rounded-md bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) h-5 w-full"></div>
-        <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse rounded-md bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) h-5 w-3/4"></div>
+    <div class="flex items-center justify-between gap-x-2.5 px-1 text-xl @max-3xs/card:px-0 @max-3xs/card:text-[1.0625rem] min-h-11">
+      <div class="flex h-lh items-center">
+        <div aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse rounded-md bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) h-5 w-20"></div>
       </div>
-      <div data-v-X="" class="flex items-center gap-2">
-        <div data-v-X="" class="flex items-center gap-1">
-          <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) size-4 rounded-sm"></div>
-          <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) size-4 rounded-sm"></div>
-          <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) size-4 rounded-sm"></div>
-          <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) size-4 rounded-sm"></div>
-          <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) size-4 rounded-sm"></div>
-        </div>
-        <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse rounded-md bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) h-4 w-16"></div>
-      </div>
-      <div data-v-X="" class="flex flex-col gap-2">
-        <div data-v-X="" class="flex items-baseline justify-between">
-          <div data-v-X="" class="flex flex-col gap-1">
-            <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse rounded-md bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) h-3 w-20"></div>
-            <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse rounded-md bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) h-8 w-24"></div>
-          </div>
-        </div>
-      </div>
-      <div data-v-X="" aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) h-10 w-full rounded-md"></div>
+      <div aria-busy="true" aria-label="φόρτωση" aria-live="polite" role="alert" class="animate-pulse bg-(--ui-color-primary-300) dark:bg-(--ui-color-primary-700) size-11 rounded-md"></div>
     </div>
   </div>
-  <!--v-if-->
 </li>"
 `;
 
