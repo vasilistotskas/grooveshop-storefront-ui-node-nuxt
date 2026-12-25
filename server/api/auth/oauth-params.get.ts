@@ -8,12 +8,12 @@ export default defineEventHandler(async (event) => {
     throw createError({ status: 404, statusText: 'No OAuth params found' })
   }
 
-  // Use replaceUserSession to atomically read and clear (defu in setUserSession won't clear undefined)
-  const { oauthParams: _oauthParams, ...restSecure } = session.secure ?? {}
-  await replaceUserSession(event, {
-    ...session,
-    secure: restSecure,
-  })
+  // Read once: they go with this answer, or not at all.
+  const taken = await writeUserSession(event, ({ secure, ...rest }) => {
+    const { oauthParams: _read, ...kept } = secure ?? {}
+    return { ...rest, secure: kept }
+  }, { starts: true })
+  if (!taken) throw createError({ status: 404, statusText: 'No OAuth params found' })
 
   return oauthParams
 })

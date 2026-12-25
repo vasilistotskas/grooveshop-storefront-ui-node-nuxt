@@ -77,7 +77,7 @@ the workspace root. Symptom triage that stays on the Nuxt side works either way.
 
 **"Session expires / 410 errors"**
 - Knox token TTL: 7 days. After expiry Django returns 410.
-- `handleAllAuthError` in `server/utils/error.ts` handles 410 by calling `clearUserSession`.
+- `handleAllAuthError` in `server/utils/error.ts` handles 410 by calling `endUserSession`.
 - The auth plugin fires `LOGGED_OUT` → `handleLoggedOut()` → redirect to home.
 - Check: is `NUXT_APP_SECRET` the same across server restarts and pods? Changing it invalidates all sessions (the session keys are derived from it).
 
@@ -153,7 +153,7 @@ grep -oE "^(NUXT_APP_SECRET|NUXT_OAUTH_[A-Z_]+)=" .env
 2. Nuxt: login.post.ts → getAllAuthHeaders() → useBackendFetch(event) to Django
 3. Django: allauth creates session, Knox creates token
 4. Django response: { meta: { session_token: "...", access_token: "..." } }
-5. Nuxt: processAllAuthSession() → replaceUserSession() → encrypted cookie
+5. Nuxt: processAllAuthSession() → writeUserSession() → encrypted cookie
    (the answer to the browser carries no token: defineAllAuthHandler strips them)
 6. Client: onAllAuthResponse() → callAuthChangeHook() → auth:change event
 7. Plugin: determineAuthChangeEvent() → LOGGED_IN (a signed-in answer for a shopper the

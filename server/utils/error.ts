@@ -300,19 +300,12 @@ async function syncAllAuthSessionFromError(event: RequestEvent, error: unknown) 
 
   if (error.data.status === 410) {
     log.info('auth', 'Session expired (410), clearing user session')
-    await clearUserSession(event)
+    await endUserSession(event, 'expired')
   }
   else if (isNotAuthenticatedResponseError(error) || isInvalidSessionResponseError(error)) {
-    const hasTokens = error.data.meta?.session_token || error.data.meta?.access_token
-    if (hasTokens) {
-      const existingSession = await getUserSession(event)
-      await replaceUserSession(event, {
-        ...existingSession,
-        secure: {
-          sessionToken: error.data.meta?.session_token ?? existingSession.secure?.sessionToken,
-          accessToken: error.data.meta?.access_token ?? existingSession.secure?.accessToken,
-        },
-      })
+    const { session_token: sessionToken, access_token: accessToken } = error.data.meta ?? {}
+    if (sessionToken || accessToken) {
+      await storeAllAuthTokens(event, { sessionToken, accessToken })
     }
     // No tokens in meta means KEEP the stored token, never clear: allauth's
     // expose_session_token only emits meta.session_token when the Django

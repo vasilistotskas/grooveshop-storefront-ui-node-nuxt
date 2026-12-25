@@ -168,7 +168,7 @@ describe('useAllAuthAuthentication', () => {
       await useAllAuthAuthentication().login({ email: 'shopper@example.com', password: 'secret' })
 
       expect(ga4.trackLogin).not.toHaveBeenCalled()
-      expect(hooks.onResponseError).toHaveBeenCalledWith(MFA_PENDING)
+      expect(hooks.onResponseError).toHaveBeenCalledWith(MFA_PENDING, {})
     })
   })
 

@@ -1,15 +1,11 @@
 export default function () {
+  const authChange = useAuthChange()
   const API_BASE_URL = ALLAUTH_AUTH_URL
   async function getSessions() {
     return $api(`${API_BASE_URL}/sessions`, {
       method: 'GET',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -17,12 +13,7 @@ export default function () {
     return $api(`${API_BASE_URL}/sessions`, {
       method: 'DELETE',
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 

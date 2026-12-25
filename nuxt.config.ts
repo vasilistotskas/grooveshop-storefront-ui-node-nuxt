@@ -181,6 +181,10 @@ export default defineNuxtConfig({
     // the store's own `Host`. The dev proxy for `/chat` reads the same variable.
     agentGatewayUrl: process.env.NUXT_AGENT_GATEWAY_URL,
     cachePurgeToken: process.env.NUXT_CACHE_PURGE_TOKEN,
+    // A shopper stays signed in for a month from their last visit; without
+    // a max-age the browser drops the cookie as it closes. The rest of
+    // nuxt-auth-utils' session settings are its defaults.
+    session: { cookie: { maxAge: 60 * 60 * 24 * 30 } },
     // Upper bound on ONE contact-attachment upload streamed through
     // `server/api/contact/attachment.post.ts`. It bounds the SSR hop,
     // not merchant policy: Django caps every store's own

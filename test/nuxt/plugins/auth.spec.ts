@@ -415,6 +415,18 @@ describe('auth plugin', () => {
       expect(useUserStore().favouriteProductIds).toEqual({})
     })
 
+    it('lets no answer asked for the shopper before be taken for the new one\'s', async () => {
+      sessionUser.value = { id: 7 }
+      await install()
+      const before = useSameShopper()()
+
+      sessionUser.value = null
+      sessionUser.value = { id: 7 }
+
+      expect(before()).toBe(false)
+      expect(useSameShopper()()()).toBe(true)
+    })
+
     it('forgets the address the previous shopper was adding', async () => {
       sessionUser.value = { id: 7 }
       await install()

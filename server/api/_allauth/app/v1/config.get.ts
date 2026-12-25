@@ -27,7 +27,7 @@ export default defineAllAuthHandler(async (event) => {
     // the stale session and retry without auth — the config must always load.
     if (isAllAuthError(error) && error.data?.status === 410) {
       log.info('auth', 'Config: expired session (410), clearing and retrying without auth')
-      await clearUserSession(event)
+      await endUserSession(event, 'expired')
       const headers = createHeaders(event)
       try {
         const response = await useBackendFetch(event)(`${config.djangoUrl}/_allauth/app/v1/config`, {

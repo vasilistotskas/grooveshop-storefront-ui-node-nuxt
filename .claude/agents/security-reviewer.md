@@ -16,7 +16,7 @@ Review code changes for security vulnerabilities specific to this Nuxt 4 SSR e-c
 
 ### Authentication & Session Management
 - **Token handling**: `X-Session-Token` and `Authorization: Bearer` headers must be forwarded correctly via `createHeaders()` in `server/utils/auth.ts`
-- **Session clearing**: Use `replaceUserSession()` to fully clear session keys (NOT `setUserSession()` which uses defu merge and silently ignores undefined values)
+- **Session writes**: only through `writeUserSession()` / `endUserSession()` (`server/utils/userSession.ts`), which write nothing once a sign-in or sign-out has ended the session the request began with
 - **OAuth tokens**: Must be stored in encrypted `session.secure`, never in URL params or client-accessible storage
 - **One-time-use endpoints**: OAuth params at `server/api/auth/oauth-params.get.ts` must read-then-clear atomically
 - **Access token guards**: Protected routes must use `requireAllAuthAccessToken()` which throws 401 if missing
@@ -32,7 +32,7 @@ Review code changes for security vulnerabilities specific to this Nuxt 4 SSR e-c
 - **Zod schema completeness**: Check that response validation via `parseDataAs()` covers all route responses
 
 ### Cart Session Security
-- **httpOnly cookies**: The sealed `nuxt-auth-session` cart cookie must be httpOnly, secure (in production), sameSite lax. The plain `cart-id` spare cookie is deliberately not httpOnly, but must stay secure in production and sameSite lax. Its UUID reaches a guest cart through `X-Cart-Id`, so flag anything that logs it or sends it to a third party
+- **httpOnly cookies**: The sealed session cookie (`nuxt-auth-session`) and the cart's (`cart-id`, a plain UUID) must be httpOnly, secure (in production), sameSite lax. Neither holds the other's value (`server/utils/cartSession.ts`, `userSession.ts`). The cart's UUID reaches a guest cart through `X-Cart-Id`, so flag anything that logs it or sends it to a third party
 - **Cart ID in headers**: `X-Cart-Id` header sent to Django — verify it comes from session, not from client input
 - **Session isolation**: Cart data in session must be separate from auth tokens
 

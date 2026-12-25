@@ -47,8 +47,8 @@ describe('useAllAuthSessions', () => {
       { url: '/api/_allauth/app/v1/auth/sessions', options: expect.objectContaining({ method, ...extra }) },
     ])
     expect(result).toEqual(body)
-    expect(onResponse).toHaveBeenCalledWith(OK)
-    expect(onResponseError).toHaveBeenCalledWith(GONE)
+    expect(onResponse).toHaveBeenCalledWith(OK, {})
+    expect(onResponseError).toHaveBeenCalledWith(GONE, {})
   })
 
   it('rejects with the request error after the error hook has seen it', async () => {
@@ -59,6 +59,6 @@ describe('useAllAuthSessions', () => {
     })
 
     await expect(useAllAuthSessions().deleteSession({ sessions: [999] })).rejects.toBe(failure)
-    expect(onResponseError).toHaveBeenCalledWith(GONE)
+    expect(onResponseError).toHaveBeenCalledWith(GONE, {})
   })
 })

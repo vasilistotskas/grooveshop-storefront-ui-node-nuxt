@@ -280,6 +280,13 @@ address (`startup-guard.client.ts`, `chunk-reload.client.ts`,
 `useChunkFailureBoundary`). It finds the scripts through the build's manifest
 (`chunkOf`), never by a file name.
 
+## The late-answer check
+
+`test/browser/lateAnswers.spec.ts` holds the answer to a request back while the
+shopper signs in, signs out or changes account, in every design, then lets it
+come: the browser stays with whoever the shopper chose last. A new route that
+writes the session gets its call in `CHANGES`, and its Django path in `HELD`.
+
 ## The failing-section check
 
 `test/browser/failingSection.spec.ts` makes a section throw, on the server in
