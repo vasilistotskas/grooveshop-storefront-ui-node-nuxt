@@ -54,12 +54,13 @@ describe('GiftCard/BalanceCheck', () => {
     expect(text(wrapper)).toContain('GC-AAAA-BBBB')
   })
 
-  it('shows the expiry when the card has one', async () => {
-    api.routes({ '/api/giftcard/check': { ...CARD, expiresAt: '2099-03-01T12:00:00Z' } })
+  it('shows the last day of the card when it has one', async () => {
+    // 00:00 of 1 March in the shop: the card stops paying as the day begins.
+    api.routes({ '/api/giftcard/check': { ...CARD, expiresAt: '2099-02-28T22:00:00Z' } })
 
     const wrapper = await check('GC-AAAA-BBBB')
 
-    expect(wrapper.find('[role="status"]').text()).toContain('2099')
+    expect(wrapper.find('[role="status"]').text()).toContain('28 Φεβρουαρίου 2099')
   })
 
   it('says a card that cannot be used cannot be used', async () => {

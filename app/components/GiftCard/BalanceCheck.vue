@@ -130,7 +130,7 @@ async function checkBalance() {
         <span v-if="result.expiresAt">
           {{ t('expires') }}
           <ShopTime
-            :datetime="result.expiresAt"
+            :datetime="lastMoment(result.expiresAt)"
             :locale="locale"
             date-style="long"
           />
