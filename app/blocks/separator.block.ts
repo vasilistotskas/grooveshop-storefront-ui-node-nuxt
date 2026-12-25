@@ -1,10 +1,9 @@
 import * as z from 'zod'
 
 /**
- * The `USeparator` element, drafted from Nuxt UI's `SeparatorProps` by
- * `scripts/builder/draft-element.ts separator` and reviewed: its settings are the
- * same wherever a section holds it. A setting left out draws what the section
- * around it draws.
+ * The `USeparator` element, with settings of Nuxt UI's `SeparatorProps`, held to what
+ * `scripts/builder/nuxt-ui` says of each: they are the same wherever a section
+ * holds it. A setting left out draws what the section around it draws.
  */
 export default defineBlock({
   type: 'separator',
