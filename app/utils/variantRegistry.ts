@@ -130,7 +130,7 @@ const pageDefaults: Record<PageKey, Component> = {
   'products-category': lazy(() => import('~/components/Storefront/ProductsCategory.vue')),
   // One page body for every design, in the file of each design's anchor (it says why).
   'product': lazy(() => import('~/components/Storefront/Product/Main.vue').then(file => file.ProductPage)),
-  'search': lazy(() => import('~/components/Storefront/Search.vue')),
+  'search': lazy(() => import('~/components/Storefront/SearchPage.vue')),
   'blog': lazy(() => import('~/components/Storefront/BlogIndex.vue')),
   'blog-post': lazy(() => import('~/components/Storefront/BlogPost.vue')),
   'blog-category': lazy(() => import('~/components/Storefront/BlogCategory.vue')),
@@ -237,7 +237,7 @@ const variants: Record<string, Component> = {
   'page:products@webside': lazy(() => import('~/components/variants/webside/Storefront/ProductsIndex.vue')),
   'page:product@webside': lazy(() => import('~/components/variants/webside/Storefront/ProductDetail.vue').then(file => file.ProductPage)),
   'page:products-category@webside': lazy(() => import('~/components/variants/webside/Storefront/ProductsCategory.vue')),
-  'page:search@webside': lazy(() => import('~/components/variants/webside/Storefront/Search.vue')),
+  'page:search@webside': lazy(() => import('~/components/variants/webside/Storefront/SearchPage.vue')),
   'page:blog@webside': lazy(() => import('~/components/variants/webside/Storefront/BlogIndex.vue')),
   'page:blog-post@webside': lazy(() => import('~/components/variants/webside/Storefront/BlogPost.vue')),
   'page:blog-category@webside': lazy(() => import('~/components/variants/webside/Storefront/BlogCategory.vue')),

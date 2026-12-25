@@ -28,6 +28,7 @@ const page = typeof route.query[BUILDER_SHARE_PAGE_QUERY] === 'string' ? route.q
 // record it draws.
 const RECORD_PROPS: Readonly<Partial<Record<LayoutRecordKind, (id: number) => Record<string, string | number>>>> = {
   product: id => ({ productId: String(id) }),
+  category: id => ({ categoryId: String(id) }),
   blogPost: id => ({ postId: id }),
 }
 const recordKind = layoutRecordKind(page)
@@ -146,6 +147,14 @@ el:
       failed:
         title: Το προϊόν για την προεπισκόπηση δεν φορτώθηκε
         description: Αυτή η σελίδα εμφανίζεται σε κάθε προϊόν, και τα προϊόντα του καταστήματος δεν φορτώθηκαν.
+    category:
+      none:
+        title: Δεν υπάρχει κατηγορία για προεπισκόπηση
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κατηγορία προϊόντων, και καμία κατηγορία του καταστήματος δεν έχει ακόμη προϊόντα.
+      finding: Φορτώνεται η κατηγορία της προεπισκόπησης…
+      failed:
+        title: Η κατηγορία για την προεπισκόπηση δεν φορτώθηκε
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κατηγορία προϊόντων, και οι κατηγορίες του καταστήματος δεν φορτώθηκαν.
     blogPost:
       none:
         title: Δεν υπάρχει άρθρο για προεπισκόπηση
@@ -174,6 +183,14 @@ en:
       failed:
         title: The product to preview on didn't load
         description: This page is shown on every product, and the store's products couldn't be loaded.
+    category:
+      none:
+        title: No category to preview on
+        description: This page is shown on every product category, and none of the store's categories has products yet.
+      finding: Loading the category to preview on…
+      failed:
+        title: The category to preview on didn't load
+        description: This page is shown on every product category, and the store's categories couldn't be loaded.
     blogPost:
       none:
         title: No post to preview on

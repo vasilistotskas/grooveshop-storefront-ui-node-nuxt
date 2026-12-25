@@ -139,8 +139,8 @@ describe('static routes and the custom pages beside them', () => {
   // under the route those are served at.
   it('gives the templates of a record no address, and a page that draws them', () => {
     const byRecord = Object.groupBy(pageTypes.filter(pageType => staticLayoutPath(pageType) === undefined), pageType => layoutRecordKind(pageType)!)
-    expect(byRecord).toEqual({ product: ['product'], blogPost: ['blog-post', 'blog-post-middle'] })
-    for (const kind of ['product', 'blogPost'] as const) {
+    expect(byRecord).toEqual({ category: ['products-category'], product: ['product'], blogPost: ['blog-post', 'blog-post-middle'] })
+    for (const kind of ['category', 'product', 'blogPost'] as const) {
       expect(existsSync(resolve(PAGES, RECORD_ROUTES[kind].slice(1), '[id]', '[slug].vue')), kind).toBe(true)
     }
   })

@@ -106,6 +106,8 @@ describe('builderDocumentRecord', () => {
   it.each([
     ['template:blog-post', 'blogPost'],
     ['template:blog-post-middle', 'blogPost'],
+    ['template:products-category', 'category'],
+    ['template:products', undefined],
     ['template:blog', undefined],
     ['page:blog-post', undefined],
     ['template:unknown-type', undefined],
@@ -120,6 +122,9 @@ describe('builderDocumentAnchor', () => {
     ['template:contact', 'contact_form'],
     ['template:feedback', 'feedback_form'],
     ['template:withdrawal', 'withdrawal_form'],
+    ['template:products', 'product_listing'],
+    ['template:products-category', 'product_listing'],
+    ['template:search', 'search_results'],
     // Drawn on the contact page too, and held to the same rule by Django.
     ['page:contact', 'contact_form'],
     ['template:home', undefined],

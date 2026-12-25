@@ -25,6 +25,17 @@ beforeEach(() => {
   clearNuxtData()
 })
 
+describe('builderPreviewWord', () => {
+  it.each([
+    ['Φορτιστής USB-C 65W', 'Φορτιστής'],
+    ['Το μεγάλο βιβλίο', 'μεγάλο'],
+    ['  A4 ', 'A4'],
+    ['', ''],
+  ])('of %j is %j', (name, word) => {
+    expect(builderPreviewWord(name)).toBe(word)
+  })
+})
+
 describe('useBuilderPreviewRecord', () => {
   it.each([
     ['product', '/api/products', { ordering: '-createdAt' }, '/products/12/phone'],
@@ -32,12 +43,12 @@ describe('useBuilderPreviewRecord', () => {
     ['blogPost', '/api/blog/posts', { ordering: '-publishedAt' }, '/blog/post/12/phone'],
     ['blogAuthor', '/api/blog/authors', { ordering: '-createdAt', hasPosts: true }, '/blog/author/12'],
   ] as const)('finds the newest %s', async (kind, list, query, path) => {
-    api.routes({ [list]: { count: 1, results: [{ id: 12, slug: 'phone' }] } })
+    api.routes({ [list]: { count: 1, results: [{ id: 12, slug: 'phone', translations: { el: { name: 'Τηλέφωνο' }, en: { name: 'Phone' } } }] } })
 
     const { record, status } = await use(kind)
 
     expect(api.callsTo(list)[0]!.options.query).toEqual({ paginationType: 'pageNumber', pageSize: 1, ...query })
-    expect(record.value).toEqual({ id: 12, path })
+    expect(record.value).toEqual({ id: 12, path, name: 'Τηλέφωνο' })
     expect(status.value).toBe('success')
   })
 
@@ -53,7 +64,7 @@ describe('useBuilderPreviewRecord', () => {
 
     api.routes({ '/api/products': { count: 1, results: [{ id: 3, slug: 'lamp' }] } })
     await failed.refresh()
-    expect(failed.record.value).toEqual({ id: 3, path: '/products/3/lamp' })
+    expect(failed.record.value).toEqual({ id: 3, path: '/products/3/lamp', name: '' })
   })
 
   it('asks nothing for a page of its own', async () => {

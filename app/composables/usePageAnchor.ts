@@ -3,7 +3,8 @@ import type { ComputedRef, InjectionKey } from 'vue'
 /**
  * What a page tells its anchor (the section that is its working part): the
  * page's sections, the anchor among them, where it stands, and the heading it
- * draws (`anchorHeading`; none under a hero, which has the page's). The anchor
+ * draws (`anchorHeading`; none under a hero, which has the page's; always the
+ * h1 on a record's page, whose name it is). The anchor
  * gives way to a band with the opening hours too.
  */
 interface PageAnchorPlace {
@@ -17,12 +18,14 @@ const PAGE_ANCHOR: InjectionKey<PageAnchorPlace> = Symbol('page-anchor')
 /** The sections of the page `pageType` with its anchor among them (`withPageAnchor`), handed to the anchor. */
 export function providePageAnchor(sections: () => readonly BuilderSection[], pageType: AnchoredPageType): ComputedRef<BuilderSection[]> {
   const anchor = PAGE_ANCHORS[pageType]
+  const record = layoutRecordKind(pageType) !== undefined
+  if (record) provideRecordHeading()
   const drawn = computed(() => withPageAnchor(sections(), anchor))
   const position = computed(() => drawn.value.findIndex(({ componentType }) => componentType === anchor))
   provide(PAGE_ANCHOR, {
     sections: drawn,
     position,
-    heading: computed(() => anchorHeading(drawn.value, position.value)),
+    heading: computed(() => record ? 'h1' : anchorHeading(drawn.value, position.value)),
   })
   return drawn
 }

@@ -5,15 +5,18 @@
  * The title is optional because a store's own page layout can carry the
  * page heading instead (the products page's branded sections).
  */
-defineProps<{
+withDefaults(defineProps<{
   title?: string
   description?: string
-}>()
+  /** `h2` where another part of the page has its h1 (`anchorHeading`). */
+  level?: 'h1' | 'h2'
+}>(), { level: 'h1' })
 </script>
 
 <template>
   <div class="flex flex-col gap-2">
-    <h1
+    <component
+      :is="level"
       v-if="title"
       class="
         font-display text-[2rem]/[1.05] font-bold tracking-tight
@@ -22,7 +25,7 @@ defineProps<{
       "
     >
       {{ title }}
-    </h1>
+    </component>
     <p
       v-if="description"
       class="

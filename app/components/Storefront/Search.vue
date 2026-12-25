@@ -1,14 +1,12 @@
 <script lang="ts" setup>
 /**
- * The search page: one big field, what others search for under it, then
+ * The search page's anchor (`PAGE_ANCHORS`): one big field, what others search for under it, then
  * the products found — with the guides that match beside them — or the
- * guides alone on their own tab. The searches and the URL state are
- * `useStorefrontSearch`'s.
+ * guides alone on their own tab. The searches and the URL state are the
+ * page's (`useSearchPage`).
  */
 const { t, locale } = useStoreI18n('components/Storefront/Search')
-
-/** How many guides sit beside the products. */
-const ASIDE_GUIDES = 3
+const { heading } = usePageAnchor()
 
 const {
   blogEnabled,
@@ -38,7 +36,7 @@ const {
   onProductClick,
   onGuideClick,
   productsOffset,
-} = await useStorefrontSearch({ asideGuides: ASIDE_GUIDES })
+} = useSearchPage()
 
 const trending = useLazyApi<TrendingSearchResponse>('/api/search/trending', {
   query: { languageCode: locale, contentType: 'product', limit: 4 },
@@ -62,14 +60,17 @@ useItemListTracking(() => 'search_results', () => 'Search results', () => produc
 <template>
   <UContainer
     class="
-      flex flex-col pt-5 pb-12
-      lg:pt-10 lg:pb-22
+      flex flex-col pb-12
+      lg:pb-22
     "
   >
-    <PageBreadcrumb :items="[{ label: t('title') }]" />
-    <h1 class="sr-only">
+    <component
+      :is="heading"
+      v-if="heading"
+      class="sr-only"
+    >
       {{ query ? t('title_query', { query }) : t('title') }}
-    </h1>
+    </component>
 
     <div
       class="

@@ -33,7 +33,11 @@ const state = ref<'loading' | 'drawn' | 'failed'>('loading')
  * where a visitor sees it, or on the one a link of the preview led to.
  */
 const recordKind = computed(() => builderDocumentRecord(props.documentKey))
-const { record: newestRecord, status: recordStatus, refresh: refreshRecord } = useBuilderPreviewRecord(recordKind)
+/** The search page has results to show only for a search: it searches for a word of the newest product. */
+const searches = computed(() => builderDocumentAnswersSearch(props.documentKey))
+const { record: newestRecord, status: recordStatus, refresh: refreshRecord } = useBuilderPreviewRecord(() => searches.value ? 'product' : recordKind.value)
+/** That product is still being found: the page waits, to be loaded once. */
+const findingWord = computed(() => searches.value && (recordStatus.value === 'pending' || recordStatus.value === 'idle'))
 const followedRecord = ref<string>()
 watch(recordKind, () => {
   followedRecord.value = undefined
@@ -48,7 +52,9 @@ const src = computed(() => {
   const path = recordKind.value
     ? followedRecord.value ?? newestRecord.value?.path
     : builderDocumentPath(props.documentKey)
-  return path ? `${localePath(pathLocation(path), locale.value)}?${BUILDER_CANVAS_QUERY}` : undefined
+  if (!path || findingWord.value) return undefined
+  const search = searches.value && newestRecord.value?.name ? `${new URLSearchParams({ query: builderPreviewWord(newestRecord.value.name) })}&` : ''
+  return `${localePath(pathLocation(path), locale.value)}?${search}${BUILDER_CANVAS_QUERY}`
 })
 
 /**
@@ -57,6 +63,7 @@ const src = computed(() => {
  * the document draws on no page.
  */
 const missing = computed<'finding' | 'failed' | 'empty' | 'none'>(() => {
+  if (findingWord.value) return 'finding'
   if (!recordKind.value) return 'none'
   if (recordStatus.value === 'error') return 'failed'
   return recordStatus.value === 'success' ? 'empty' : 'finding'

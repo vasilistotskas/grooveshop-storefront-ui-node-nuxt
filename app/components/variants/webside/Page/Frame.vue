@@ -3,19 +3,13 @@
 defineProps<{ sections: BuilderSection[] }>()
 
 defineSlots<{
-  /** The breadcrumb of a record's page (a product's), in place of the route's. */
+  /** The page's own breadcrumb (a product's), in place of the route's. */
   trail?: (props: object) => unknown
 }>()
 </script>
 
 <template>
-  <WebsidePageSectionsShell
-    :sections="sections"
-    :class="$slots.trail && `
-      mb-6
-      md:mb-36 md:pb-6
-    `"
-  >
+  <WebsidePageSectionsShell :sections="sections">
     <template #title>
       <slot name="trail">
         <WebsidePageBreadcrumb />

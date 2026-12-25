@@ -15,7 +15,7 @@ import ProductSuggestionsBand from '~/components/variants/webside/PageSection/Pr
 export { ProductReviewsBand, ProductSuggestionsBand }
 
 /** The page body every design shares, with this design's standard page and breadcrumb. */
-export const ProductPage = (props: { productId: string }) => h(ProductDetail, { ...props, standardPage: StandardPage, recordTrail: RecordTrail })
+export const ProductPage = (props: { productId: string }) => h(ProductDetail, { ...props, standardPage: StandardPage, recordTrail: RecordTrail, frameAttrs: { class: 'mb-6 md:mb-36 md:pb-6' } })
 ProductPage.props = ['productId']
 </script>
 

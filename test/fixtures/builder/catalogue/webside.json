@@ -1,5 +1,5 @@
 {
-  "hash": "73c64dea9dc725d2",
+  "hash": "540af178dd1496a2",
   "blocks": [
     {
       "type": "about_content",
@@ -4222,6 +4222,45 @@
       ]
     },
     {
+      "type": "product_listing",
+      "version": 1,
+      "purpose": "The working part of the page that lists the store's products and of every category page: the heading, the links to the categories, the filters, the sorting, the products and the links to the other pages of the list. On a category it is headed by the category's name and shows the category's texts. The page always draws it once; other sections go above or below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "products",
+        "products-category"
+      ],
+      "anchorOf": [
+        "products",
+        "products-category"
+      ],
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
       "type": "product_main",
       "version": 1,
       "purpose": "The working part of the product page: the photographs, the name, the price, the stock, the variants, the quantity and the buy button, the store's promises, the description with the specifications, and the manufacturer and safety information of the product the visitor opened. The page always draws it once; other sections go above or below it. Its extras slot takes a few small elements under the promises, such as a badge or a notice.",
@@ -4948,6 +4987,43 @@
         "section"
       ],
       "feature": "catalogue",
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "search_results",
+      "version": 1,
+      "purpose": "The working part of the search page: the search field, the products and the blog posts found, the links to the other pages of the results, and what the page says when nothing is found. The page always draws it once; other sections go above or below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "search"
+      ],
+      "anchorOf": [
+        "search"
+      ],
       "presets": [
         {
           "id": "default"
@@ -7288,6 +7364,8 @@
     "home",
     "product",
     "products",
+    "products-category",
+    "search",
     "vision",
     "what-is-microlearning",
     "why-microlearning",
@@ -7296,7 +7374,8 @@
   "templatesWithoutAddress": [
     "blog-post",
     "blog-post-middle",
-    "product"
+    "product",
+    "products-category"
   ],
   "templateDefaults": {
     "contact": {
@@ -7351,6 +7430,39 @@
         "product_reviews"
       ]
     },
+    "products": {
+      "sections": {
+        "product_listing": {
+          "type": "product_listing@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "product_listing"
+      ]
+    },
+    "products-category": {
+      "sections": {
+        "product_listing": {
+          "type": "product_listing@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "product_listing"
+      ]
+    },
+    "search": {
+      "sections": {
+        "search_results": {
+          "type": "search_results@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "search_results"
+      ]
+    },
     "withdrawal": {
       "sections": {
         "withdrawal_form": {
@@ -7397,6 +7509,7 @@
     "privacy-policy",
     "product",
     "products",
+    "products-category",
     "return-policy",
     "screenshots",
     "search",

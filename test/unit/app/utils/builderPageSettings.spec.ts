@@ -31,9 +31,15 @@ describe('builderPageSettingFields', () => {
 
   it('leaves the search-engine copy to the record on the templates its every page draws', () => {
     expect(builderPageSettingFields('template:product')).toEqual([])
+    expect(builderPageSettingFields('template:products-category')).toEqual([])
     expect(builderPageSettingFields('template:blog-post')).toEqual([])
     expect(builderPageSettingFields('template:blog-post-middle')).toEqual([])
     expect(builderPageSettingFields('template:blog').map(field => field.key)).toEqual(['seoTitle', 'seoDescription', 'seoKeywords'])
+  })
+
+  it('leaves it out of the search page, which no search engine lists', () => {
+    expect(builderPageSettingFields('template:search')).toEqual([])
+    expect(builderPageSettingFields('template:products').map(field => field.key)).toEqual(['seoTitle', 'seoDescription', 'seoKeywords'])
   })
 
   it('has nothing for a document with no page root', () => {

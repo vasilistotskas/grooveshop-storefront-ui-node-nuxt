@@ -19,9 +19,9 @@ export interface BuilderPageSettingField {
  * The texts a document's panel edits, in the root schema's order: every
  * translatable text setting of its kind, without `heading` where its body
  * draws no fallback h1 (`BUILDER_HEADING_DOCUMENTS`), and without the
- * search-engine copy on a template the page of every record draws
- * (`builderDocumentRecord`): the record's own is the page's, and the
- * template's is never read. Empty for a document kind with no such root (the
+ * search-engine copy where the page never reads the template's: on a template
+ * the page of every record draws (`builderDocumentRecord`), which has the
+ * record's own, and on the search page (`builderDocumentAnswersSearch`). Empty for a document kind with no such root (the
  * theme, a section group).
  */
 export function builderPageSettingFields(documentKey: string): BuilderPageSettingField[] {
@@ -29,10 +29,11 @@ export function builderPageSettingFields(documentKey: string): BuilderPageSettin
   if (!root) return []
   const properties = (blockSettingsJsonSchema(root.schema).properties ?? {}) as Record<string, { type?: string, maxLength?: number }>
   const translatable = new Set(root.translatable)
+  const hasSearchCopy = builderDocumentRecord(documentKey) === undefined && !builderDocumentAnswersSearch(documentKey)
   return Object.entries(properties)
     .filter(([key, property]) => property.type === 'string' && translatable.has(formatPointer([key])))
     .filter(([key]) => key !== 'heading' || BUILDER_HEADING_DOCUMENTS.has(documentKey))
-    .filter(([key]) => !SEARCH_SETTINGS.has(key) || builderDocumentRecord(documentKey) === undefined)
+    .filter(([key]) => !SEARCH_SETTINGS.has(key) || hasSearchCopy)
     .map(([key, property]) => ({ key, maxLength: property.maxLength }))
 }
 

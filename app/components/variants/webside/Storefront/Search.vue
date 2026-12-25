@@ -1,7 +1,9 @@
 <script lang="ts" setup>
-// Webside's drawing of the search page; the searches and the URL state
-// are `useStorefrontSearch`'s, the same as the default page's.
+// Webside's drawing of the search page's anchor (`PAGE_ANCHORS`), its
+// breadcrumb in the band of the field; the searches and the URL state are the
+// page's (`useSearchPage`), the same as the default page's.
 const { t } = useStoreI18n('components/variants/webside/Storefront/Search')
+const { heading } = usePageAnchor()
 
 const {
   blogEnabled,
@@ -31,7 +33,7 @@ const {
   onProductClick,
   onGuideClick,
   productsOffset,
-} = await useStorefrontSearch({ asideGuides: 0 })
+} = useSearchPage()
 
 const totalPages = computed(() => Math.ceil(openCount.value / limit.value))
 
@@ -134,14 +136,16 @@ const selectItem = useItemListTracking(
         />
 
         <div class="mb-6">
-          <h1
+          <component
+            :is="heading"
+            v-if="heading"
             class="
               mb-4 text-4xl font-bold text-gray-900
               dark:text-gray-100
             "
           >
             {{ t('page.title') }}
-          </h1>
+          </component>
 
           <div class="relative">
             <UInput

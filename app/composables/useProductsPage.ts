@@ -63,21 +63,11 @@ export async function useProductsIndexPage(t: ReturnType<typeof useI18n>['t']) {
   })
 }
 
-/** The category an `/products/category/[id]/[slug]` route names. */
-export function useProductCategoryRouteId() {
-  const { locale } = useI18n({ useScope: 'global' })
-  const route = useRoute(`products-category-id-slug___${locale.value}`)
-
-  return 'id' in route.params
-    ? route.params.id
-    : undefined
-}
-
 /**
  * A category page's category, its head and its structured data, worded
  * by the drawing's own `t`.
  */
-export async function useProductCategoryPage(categoryId: string | undefined, t: ReturnType<typeof useI18n>['t']) {
+export async function useProductCategoryPage(categoryId: string, t: ReturnType<typeof useI18n>['t']) {
   const { locale } = useI18n({ useScope: 'global' })
   const ogImageOf = useOgImage()
   const { ogImageUrl } = useTenantBranding()
@@ -91,7 +81,7 @@ export async function useProductCategoryPage(categoryId: string | undefined, t: 
   // Started before the category is awaited: it needs only the id, and a
   // request a composable starts after an await has no component instance,
   // so it would outlive the page (see useBlogCategoryPage).
-  const { request: listingRequest, offset } = useProductListingSearch(categoryId ? Number(categoryId) : undefined)
+  const { request: listingRequest, offset } = useProductListingSearch(Number(categoryId))
 
   const { data: category, error: categoryError } = await useApi<ProductCategoryDetail>(
     `/api/products/categories/${categoryId}`,
