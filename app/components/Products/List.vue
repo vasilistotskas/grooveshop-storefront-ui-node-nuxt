@@ -21,6 +21,7 @@ const {
   page,
   totalResults,
   showPagination,
+  loadingGridStyle,
   pageLink,
   handlePageChange,
   handleSortChange,
@@ -77,12 +78,13 @@ useItemListTracking(
       @toggle-filters="emit('toggle-filters')"
     />
 
-    <!-- Shaped like the grid it replaces, so the page does not jump
+    <!-- As tall as the grid it replaces, so the page does not jump
          when the products land. -->
     <ol
       v-if="status === 'pending'"
       aria-hidden="true"
       :class="GRID_CLASS"
+      :style="loadingGridStyle"
     >
       <ProductCardSkeleton
         v-for="i in limit"

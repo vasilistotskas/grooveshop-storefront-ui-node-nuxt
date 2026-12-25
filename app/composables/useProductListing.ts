@@ -125,6 +125,17 @@ export async function useProductListing(options: {
 
   const { data: lastAnswer, status } = request
 
+  // While a page loads, the grid keeps the height of the products it takes the
+  // place of, whatever rows their cards had, so the page links under it stay
+  // where they are. Read before the products leave the screen; the first load
+  // has none, and there the skeletons are as tall as they are.
+  const gridHeight = ref<number>()
+  watch(status, (now) => {
+    if (now === 'pending') gridHeight.value = productGridRef.value?.querySelector<HTMLElement>(':scope > ol')?.offsetHeight
+  })
+  const loadingGridStyle = computed(() =>
+    gridHeight.value ? { height: `${gridHeight.value}px`, overflow: 'hidden' } : undefined)
+
   const totalResults = computed(() => lastAnswer.value?.estimatedTotalHits || 0)
   const totalPages = computed(() => Math.ceil(totalResults.value / limit.value))
   // The page links stay while a page loads: the one just pressed holds the focus.
@@ -239,6 +250,7 @@ export async function useProductListing(options: {
     totalResults,
     totalPages,
     showPagination,
+    loadingGridStyle,
     pageLink,
     handlePageChange,
     handleSortChange,

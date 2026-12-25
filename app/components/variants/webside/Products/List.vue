@@ -23,6 +23,7 @@ const {
   totalResults,
   totalPages,
   showPagination,
+  loadingGridStyle,
   pageLink,
   handlePageChange,
   handleSortChange,
@@ -74,6 +75,7 @@ useItemListTracking(
         sm:gap-4
         lg:grid-cols-3 lg:gap-6
       "
+      :style="loadingGridStyle"
     >
       <WebsideProductCardSkeleton
         v-for="i in limit"
