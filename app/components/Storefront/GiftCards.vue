@@ -121,17 +121,32 @@ const amountItems = computed(() => [
 // "Send on a date" is the purchase's `deliverAt`; "Now" leaves it out
 // and Django delivers right after payment.
 const sendMode = ref<'now' | 'date'>('now')
-const sendItems = computed(() => [
-  { label: t('fields.send_now'), value: 'now', icon: 'i-lucide-send' },
-  { label: t('fields.send_date'), value: 'date', icon: 'i-lucide-calendar' },
-])
 const pad = (value: number) => String(value).padStart(2, '0')
+/** The day of `date` as a date field writes it, in the buyer's time zone. */
+const fieldDate = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 // A scheduled card goes out from tomorrow; "Now" covers today.
 const minDeliverDate = computed(() => {
   const tomorrow = new Date()
   tomorrow.setDate(tomorrow.getDate() + 1)
-  return `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`
+  return fieldDate(tomorrow)
 })
+// A card's validity runs from its purchase, and Django refuses a delivery
+// later than one day before it ends (`gift_card_delivery_after_expiry`),
+// counted in days of 24 hours. No bound for a card that never expires, nor
+// when the setting could not be read: Django checks the date anyway.
+const DAY_MS = 24 * 60 * 60 * 1000
+const maxDeliverDate = computed(() =>
+  validityDays.value === null ? undefined : fieldDate(new Date(Date.now() + (validityDays.value - 1) * DAY_MS)))
+const sendItems = computed(() => [
+  { label: t('fields.send_now'), value: 'now', icon: 'i-lucide-send' },
+  {
+    label: t('fields.send_date'),
+    value: 'date',
+    icon: 'i-lucide-calendar',
+    // A card valid for a single day has no later day to go out on.
+    disabled: maxDeliverDate.value !== undefined && maxDeliverDate.value < minDeliverDate.value,
+  },
+])
 
 const amountSchema = computed(() => {
   let schema = z.number({ error: t('validation.amount_required') })
@@ -163,6 +178,12 @@ const purchaseSchema = computed(() => z.object({
 }).refine(
   state => sendMode.value !== 'date' || (state.deliverDate !== undefined && state.deliverDate >= minDeliverDate.value),
   { error: t('validation.date_required'), path: ['deliverDate'] },
+).refine(
+  state => sendMode.value !== 'date' || !state.deliverDate || maxDeliverDate.value === undefined || state.deliverDate <= maxDeliverDate.value,
+  {
+    error: () => t('validation.date_max', { date: $i18n.d(new Date(`${maxDeliverDate.value}T00:00:00`), { dateStyle: 'long' }) }),
+    path: ['deliverDate'],
+  },
 ))
 
 // The amount cards write the amount; "Other" leaves the typed one.
@@ -472,6 +493,7 @@ async function goTo(target: WizardStep) {
                     v-model="formState.deliverDate"
                     type="date"
                     :min="minDeliverDate"
+                    :max="maxDeliverDate"
                     :aria-label="t('fields.send_date')"
                     class="w-full"
                   />
@@ -679,6 +701,7 @@ el:
     amount_max: Μέγιστο ποσό {max} €
     message_max: Το μήνυμα είναι πολύ μεγάλο
     date_required: Διάλεξε ημερομηνία από αύριο και μετά
+    date_max: Η δωροκάρτα θα έληγε πριν παραδοθεί. Διάλεξε ημερομηνία έως {date}.
 en:
   title: Gift cards
   description: The easy present for anyone with a phone. Spend online on anything in the shop.
@@ -743,4 +766,5 @@ en:
     amount_max: The maximum amount is {max} €
     message_max: That message is too long
     date_required: Pick a date from tomorrow on
+    date_max: The gift card would expire before it is delivered. Pick a date up to {date}.
 </i18n>

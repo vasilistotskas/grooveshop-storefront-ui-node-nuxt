@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
@@ -243,6 +243,60 @@ describe('Storefront/GiftCards', () => {
 
       expect(text(wrapper)).toContain('Διάλεξε ημερομηνία από αύριο και μετά')
       expect(button(wrapper, 'Πληρωμή 50,00 €')).toBeUndefined()
+    })
+
+    describe('on a store whose cards expire', () => {
+      // Only the date: the page's own timers go on.
+      beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 25, 10) }))
+      afterEach(() => vi.useRealTimers())
+
+      async function onADate(days: number) {
+        settings.values = makePublicValues({ giftCardValidityDays: days })
+        const wrapper = await mount()
+        await toRecipient(wrapper)
+        await fillRecipient(wrapper)
+        await radio(wrapper, 'Σε συγκεκριμένη ημερομηνία').trigger('click')
+        return wrapper
+      }
+
+      async function pick(wrapper: VueWrapper, date: string) {
+        await wrapper.find('input[type="date"]').setValue(date)
+        await press(wrapper, 'Συνέχεια στην πληρωμή · 50,00 €')
+      }
+
+      it('takes a delivery up to one day before the card expires', async () => {
+        const wrapper = await onADate(30)
+        await pick(wrapper, '2027-01-23')
+
+        expect(button(wrapper, 'Πληρωμή 50,00 €')).toBeDefined()
+      })
+
+      it('refuses a later one, naming the last day', async () => {
+        const wrapper = await onADate(30)
+        await pick(wrapper, '2027-01-24')
+
+        const field = wrapper.get('input[type="date"]')
+        expect([field.attributes('min'), field.attributes('max')]).toEqual(['2026-12-26', '2027-01-23'])
+        expect(text(wrapper)).toContain('Η δωροκάρτα θα έληγε πριν παραδοθεί. Διάλεξε ημερομηνία έως 23 Ιανουαρίου 2027.')
+        expect(button(wrapper, 'Πληρωμή 50,00 €')).toBeUndefined()
+      })
+
+      it('sets no last day for cards that never expire', async () => {
+        const wrapper = await onADate(0)
+        expect(wrapper.get('input[type="date"]').attributes('max')).toBeUndefined()
+        await pick(wrapper, '2099-01-15')
+
+        expect(button(wrapper, 'Πληρωμή 50,00 €')).toBeDefined()
+      })
+
+      it.each([
+        { days: 1, offered: false },
+        { days: 2, offered: true },
+      ])('offers a date only when a later day is left (validity in days: $days)', async ({ days, offered }) => {
+        const wrapper = await onADate(days)
+
+        expect(wrapper.find('input[type="date"]').exists()).toBe(offered)
+      })
     })
   })
 
