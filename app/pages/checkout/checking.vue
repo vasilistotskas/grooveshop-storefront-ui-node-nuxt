@@ -16,7 +16,7 @@ const again = computed(() => {
     const value = route.query[key]
     if (typeof value === 'string') payment.set(key, value)
   }
-  return `/checkout/viva-return?${payment}`
+  return payment.size ? `/checkout/viva-return?${payment}` : undefined
 })
 </script>
 

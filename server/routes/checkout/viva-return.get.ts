@@ -36,6 +36,9 @@ import { defineEventHandler, getValidatedQuery, sendRedirect, useRuntimeConfig }
 // asked) says nothing about the payment, so `/checkout/checking` says that it
 // is still being checked and leads back here.
 //
+// The address is one for every language, so each redirect goes to the language
+// the shopper left the store in (`inPaymentLanguage`).
+//
 // Django answers one of two things, an order or a gift-card purchase,
 // published as a oneOf discriminated on `kind`
 // (`zVivaReturnLookupResponse`). An answer that fits neither is no
@@ -57,7 +60,7 @@ export default defineEventHandler(async (event) => {
 
   if (!transactionId && !orderCode) {
     log.warn('vivaReturn', 'redirect landed without t or s params')
-    return sendRedirect(event, '/cart?paymentError=lookup')
+    return sendRedirect(event, inPaymentLanguage(event, '/cart?paymentError=lookup'))
   }
 
   const payment = new URLSearchParams()
@@ -85,7 +88,7 @@ export default defineEventHandler(async (event) => {
       })
       return sendRedirect(
         event,
-        `/gift-cards/success?purchase=${parsed.purchaseUuid}`,
+        inPaymentLanguage(event, `/gift-cards/success?purchase=${parsed.purchaseUuid}`),
       )
     }
 
@@ -99,7 +102,7 @@ export default defineEventHandler(async (event) => {
 
     return sendRedirect(
       event,
-      `/checkout/success/${parsed.uuid}?${payment}`,
+      inPaymentLanguage(event, `/checkout/success/${parsed.uuid}?${payment}`),
     )
   }
   catch (error: unknown) {
@@ -110,6 +113,6 @@ export default defineEventHandler(async (event) => {
       orderCode,
     })
     const refused = error instanceof FetchError && NO_SUCH_PAYMENT.includes(error.status ?? 0)
-    return sendRedirect(event, refused ? '/cart?paymentError=lookup' : `/checkout/checking?${payment}`)
+    return sendRedirect(event, inPaymentLanguage(event, refused ? '/cart?paymentError=lookup' : `/checkout/checking?${payment}`))
   }
 })

@@ -31,7 +31,8 @@
     "unanswered": {
       "title": "We are still checking",
       "description": "The answer is taking longer than usual. It may have gone through, so check before you try again.",
-      "payment_page": "The payment page is taking longer than usual to open. Try again in a moment."
+      "payment_page": "The payment page is taking longer than usual to open. Try again in a moment.",
+      "read": "The answer is taking longer than usual. Nothing was ordered or changed. Try again in a moment."
     },
     "rejected": "The request was not accepted.",
     "details": "Details",

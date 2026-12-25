@@ -26,5 +26,15 @@ describe('the page of a payment still being checked', () => {
     expect(wrapper.get('p').text()).toBe(texts.t('lead'))
     const link = wrapper.get('a')
     expect([link.text(), link.attributes('href')]).toEqual([texts.t('again'), again])
+    await vi.waitFor(() => expect(document.title).toContain(texts.t('title')))
+  })
+
+  it('has no button when its address names no payment', async () => {
+    route.query = {}
+
+    const wrapper = await mountSuspended(Checking, { route: false })
+
+    expect(wrapper.get('h1').text()).toBe(texts.t('title'))
+    expect(wrapper.find('a').exists()).toBe(false)
   })
 })
