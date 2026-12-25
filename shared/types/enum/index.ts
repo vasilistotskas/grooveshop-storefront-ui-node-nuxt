@@ -1,7 +1,6 @@
 export enum PaginationTypeEnum {
   PAGE_NUMBER = 'pageNumber',
   CURSOR = 'cursor',
-  LIMIT_OFFSET = 'limitOffset',
 }
 
 export enum PaginationCursorStateEnum {

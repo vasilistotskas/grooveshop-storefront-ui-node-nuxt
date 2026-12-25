@@ -124,6 +124,11 @@
      store's theme writes it for its own accent (`accentPair`,
      `shared/theme/compile.ts`). */
   --ui-secondary-hover: color-mix(in srgb, var(--ui-secondary) 85%, black);
+  /* A radio's dot and a switch's thumb on those two: Nuxt UI's page ground,
+     unless a store's theme finds it does not show there (`knobOn`,
+     `shared/theme/compile.ts`). */
+  --ui-knob-on-primary: var(--ui-bg);
+  --ui-knob-on-secondary: var(--ui-bg);
   /* The accent used AS TEXT, which is the opposite requirement from
      --ui-on-secondary and cannot be the same value. --ui-secondary is
      calibrated as a FILL: in light mode it reads at 6.47:1 on --ui-bg
@@ -145,10 +150,6 @@
      measured on webside's loyalty CTA, a solid success button. Green
      stays green in both schemes, so its foreground is fixed too. */
   --ui-on-success: #1f1f23;
-  /* Chat widget gradient endpoint. Defaults to Tailwind violet-600 so
-     the platform look is unchanged; tenant themes may override it via
-     the injected <style id="tenant-theme"> block. */
-  --ui-chat-gradient-to: var(--color-violet-600);
   /* Tenant-selectable base font (shared/theme/constants.ts allowlist).
      Default = the system stack the platform always used; the injected
      tenant style overrides it per request. */
@@ -338,6 +339,8 @@
 
   /* Semantic colors - lighter shades for dark mode */
   --ui-primary: var(--ui-color-primary-100);
+  --ui-knob-on-primary: var(--ui-bg);
+  --ui-knob-on-secondary: var(--ui-bg);
   --ui-on-primary: var(--ui-text-inverted);
   --ui-on-primary-500: #ffffff;
   /* Nuxt UI's own fade: a near-white fill under a dark label keeps 9:1. */

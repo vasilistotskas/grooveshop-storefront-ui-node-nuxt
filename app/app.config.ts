@@ -322,6 +322,20 @@ export default defineAppConfig({
         // neutral-50 / neutral-950 backgrounds.
         base: 'cursor-pointer data-[state=unchecked]:bg-(--ui-secondary)/50 data-[state=unchecked]:dark:bg-gray-300/50',
       },
+      variants: {
+        color: {
+          primary: { thumb: 'data-[state=checked]:bg-(--ui-knob-on-primary)' },
+          secondary: { thumb: 'data-[state=checked]:bg-(--ui-knob-on-secondary)' },
+        },
+      },
+    },
+    radioGroup: {
+      variants: {
+        color: {
+          primary: { indicator: 'after:bg-(--ui-knob-on-primary)' },
+          secondary: { indicator: 'after:bg-(--ui-knob-on-secondary)' },
+        },
+      },
     },
     avatar: {
       variants: {

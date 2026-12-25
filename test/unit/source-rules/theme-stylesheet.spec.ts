@@ -54,6 +54,8 @@ describe('the theme tokens app.config.ts relies on', () => {
     '--ui-on-primary-500',
     '--ui-on-secondary',
     '--ui-secondary-hover',
+    '--ui-knob-on-primary',
+    '--ui-knob-on-secondary',
     '--ui-on-success',
     '--ui-on-warning',
     '--ui-secondary-text',

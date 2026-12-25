@@ -153,11 +153,28 @@ export function accentPair(accent: string, scheme: Scheme, design: StorefrontDes
   return { label, hover: hoverOf(accent, label, ACCENT_HOVER[design ?? 'own'][scheme]), picked }
 }
 
+/** WCAG 2.x minimum contrast of a graphic with what is beside it (SC 1.4.11). */
+const WCAG_GRAPHIC_CONTRAST = 3
+
+/**
+ * The page's surface (`--ui-bg`), which Nuxt UI draws a radio's dot and a
+ * switch's thumb in: neutral 50 / 950 for a store with its own design, Groove
+ * Volt's own colours for it. `compile.spec.ts` holds it to the stylesheets.
+ */
+export function surfaceOf(settings: ThemeSettings, design: StorefrontDesign | null, scheme: Scheme): string {
+  if (design === 'volt') return scheme === 'light' ? '#ffffff' : '#17171a'
+  return ownDesignTextGrounds(settings)[scheme][0]!
+}
+
+/** A dot or a thumb on a solid `fill`: the page's surface where it shows at 3:1 or more, else the fill's `label`. */
+const knobOn = (fill: string, surface: string, label: string) => contrastRatio(surface, fill) >= WCAG_GRAPHIC_CONTRAST ? surface : label
+
 /** The custom properties a colour scheme sets. */
 function schemeTokens(settings: ThemeSettings, scheme: Scheme, design: StorefrontDesign | null): string[] {
   const colours: ThemeColorScheme = settings.colors[scheme]
   const { label, hover } = actionPair(colours.action, invertedTextOf(settings, design, scheme), scheme, design)
   const accent = accentPair(colours.accent, scheme, design)
+  const surface = surfaceOf(settings, design, scheme)
   const tokens = [
     `--ui-primary: ${colours.action}`,
     `--ui-on-primary: ${label}`,
@@ -166,6 +183,8 @@ function schemeTokens(settings: ThemeSettings, scheme: Scheme, design: Storefron
     `--ui-on-primary-500: ${readableTextOn(colours.primary.scale['500'])}`,
     `--ui-secondary: ${colours.accent}`,
     `--ui-secondary-hover: ${accent.hover}`,
+    `--ui-knob-on-primary: ${knobOn(colours.action, surface, label)}`,
+    `--ui-knob-on-secondary: ${knobOn(colours.accent, surface, accent.label)}`,
     `--ui-success: ${colours.success}`,
     `--ui-warning: ${colours.warning}`,
     `--ui-error: ${colours.error}`,

@@ -14,7 +14,9 @@ import { APP } from '../../helpers/sourceText'
  * there the file that draws the fill is searched.
  */
 const FILL = /(?:^|\s)bg-(?:primary|secondary|\(--ui-(?:primary|secondary)\))(?:\s|$)/
-const SCALE_FILL = /(?:^|\s)bg-primary-500(?:\s|$)/
+/** Any place the store's colour is painted: a solid, an end of a gradient, or the primary scale's 500. */
+const PAINTED = /(?:^|\s)(?:bg|from|via|to)-(?:(?:primary|secondary)(?:-500)?|\(--ui-(?:primary|secondary)\))(?:\s|$)/
+const WHITE_TEXT = /(?:^|[\s:])text-white(?:\/\d+)?(?:\s|$)/
 const FIXED_TEXT = /(?:^|\s)text-(?:white|inverted)(?:\s|$)/
 
 const files = globSync('**/*.{vue,ts}', { cwd: APP }).map(file => `${APP}/${file}`)
@@ -30,10 +32,11 @@ describe('text on the action colour and the accent', () => {
     expect(offenders).toEqual([])
   })
 
-  it('is never white or the inverted text on the primary scale\'s 500 either', () => {
-    const filling = files.filter(file => classLists(file).some(list => SCALE_FILL.test(list)))
+  // The text on a gradient or a painted box is often a child's own class, so the file is searched.
+  it('is never white, whole or faded, in a file that paints either, a gradient and the primary scale\'s 500 included', () => {
+    const painting = files.filter(file => classLists(file).some(list => PAINTED.test(list)))
 
-    expect(filling.length).toBeGreaterThan(0)
-    expect(filling.filter(file => classLists(file).some(list => FIXED_TEXT.test(list))).map(file => relative(APP, file))).toEqual([])
+    expect(painting.length).toBeGreaterThan(20)
+    expect(painting.filter(file => classLists(file).some(list => WHITE_TEXT.test(list))).map(file => relative(APP, file))).toEqual([])
   })
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { contrastSideColor, evaluateContrastRules } from '~~/shared/builder/contrastRules'
 import { themeContrastRulesFor } from '~~/shared/builder/documentRoots'
-import { VISIBLE_HOVER_CONTRAST, accentPair, actionPair, invertedTextOf, ownAccentTextOf, ownDesignTextGrounds, themeCss } from '~~/shared/theme/compile'
+import { VISIBLE_HOVER_CONTRAST, accentPair, actionPair, invertedTextOf, ownAccentTextOf, ownDesignTextGrounds, surfaceOf, themeCss } from '~~/shared/theme/compile'
 import { CONTAINER_MAP, fontStackValue } from '~~/shared/theme/constants'
 import { themeDefaultsFor } from '~~/shared/theme/defaults'
 import { resolveDesign } from '~~/shared/theme/design'
@@ -288,5 +288,40 @@ describe('the accent under the pointer', () => {
 
   it('is, without a theme, what the stylesheet writes', () => {
     expect([declarations(MAIN_CSS, ':root')['--ui-secondary-hover'], declarations(MAIN_CSS, '.dark')['--ui-secondary-hover']]).toEqual([DARKER, DARKER])
+  })
+})
+
+/** A radio's dot and a switch's thumb: the page's surface, as Nuxt UI draws them, wherever it shows on the fill at 3:1. */
+describe('a dot or a thumb on a solid colour', () => {
+  const SELECTORS = { light: 'html:root', dark: 'html.dark' } as const
+  const DESIGNS = [['webside', null], ['Groove Volt', 'volt']] as const
+  const knobs = (css: string, scheme: 'light' | 'dark') => {
+    const tokens = declarations(css, SELECTORS[scheme])
+    return [tokens['--ui-knob-on-primary'], tokens['--ui-knob-on-secondary']]
+  }
+
+  it.each(Object.entries(published))('stays the surface in the production store %s', (schema, document) => {
+    const settings = zThemeSettings.parse(document)
+    const design = resolveDesign(schema)
+    for (const scheme of ['light', 'dark'] as const) {
+      const surface = surfaceOf(settings, design, scheme)
+      expect(knobs(themeCss(settings, design), scheme)).toEqual([surface, surface])
+    }
+  })
+
+  it.each(DESIGNS)('is dark on yellow and white on near-black where the surface does not show, in %s', (_name, design) => {
+    const settings = themeDefaultsFor(design)
+    const withColours = (scheme: 'light' | 'dark', colour: string) =>
+      knobs(themeCss({ ...settings, colors: { ...settings.colors, [scheme]: { ...settings.colors[scheme], action: colour, accent: colour } } }, design), scheme)
+
+    expect(withColours('light', '#facc15')).toEqual(['#171717', '#171717'])
+    expect(withColours('dark', '#101010')).toEqual(['#ffffff', '#ffffff'])
+  })
+
+  it.each(DESIGNS)('takes %s’s surface from its stylesheet', (_name, design) => {
+    const settings = themeDefaultsFor(design)
+    for (const scheme of ['light', 'dark'] as const) {
+      expect(computedTokens(pageRules(themeCss(settings, design)), [htmlElement(scheme, design === 'volt')])['--ui-bg']).toBe(surfaceOf(settings, design, scheme))
+    }
   })
 })

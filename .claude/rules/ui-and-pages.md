@@ -236,7 +236,7 @@ Components in `app/components/` organized by domain:
 - **Search** — Input, Modal, GuideCard
 - **User** — Avatar, NotificationsBell
 - **Page** — Breadcrumb, SectionsShell, Title, Wrapper
-- **UI/Layout** — Pagination (PageNumber, LimitOffset, Cursor), Ordering, Quantity Selector, ReadMore, Empty state, LoadingIndicator, DesktopOnly, MobileOrTabletOnly, Socials, Anchor, ImgWithFallback, Error
+- **UI/Layout** — Pagination (PageNumber, Cursor), Ordering, Quantity Selector, ReadMore, Empty state, LoadingIndicator, DesktopOnly, MobileOrTabletOnly, Socials, Anchor, ImgWithFallback, Error
 - **Integrations** — StripeCheckout, VivaWalletCheckout (at the components root), `WebAuthn/`, `Language/Switcher`, Logout Button
 
 ## UI & Styling

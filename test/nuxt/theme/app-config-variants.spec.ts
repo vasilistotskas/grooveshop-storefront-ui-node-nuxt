@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { UAlert, UBadge, UBanner, UButton, UCalendar, UCheckbox, UChip, UStepper, UTabs, UTimeline } from '#components'
+import { UAlert, UBadge, UBanner, UButton, UCalendar, UCheckbox, UChip, URadioGroup, UStepper, USwitch, UTabs, UTimeline } from '#components'
 
 /**
  * The Nuxt UI theme overrides in `app/app.config.ts`, as rendered —
@@ -97,6 +97,16 @@ describe.each(['primary', 'secondary'] as const)('what sits on a solid %s', (col
     const wrapper = await mount()
 
     expect(textColours(wrapper.get(slot).classes())).toEqual([`text-(--ui-on-${color})`])
+  })
+})
+
+describe.each(['primary', 'secondary'] as const)('the dot of a radio and the thumb of a switch on %s', (color) => {
+  it('are in their own token', async () => {
+    const radio = await mountSuspended(URadioGroup, { props: { items: ['Ένα', 'Δύο'], modelValue: 'Ένα', color } })
+    const toggle = await mountSuspended(USwitch, { props: { modelValue: true, color } })
+
+    expect(radio.get('[data-slot=indicator]').classes().filter(name => name.startsWith('after:bg-'))).toEqual([`after:bg-(--ui-knob-on-${color})`])
+    expect(toggle.get('[data-slot=thumb]').classes().filter(name => name.startsWith('data-[state=checked]:bg-'))).toEqual([`data-[state=checked]:bg-(--ui-knob-on-${color})`])
   })
 })
 
