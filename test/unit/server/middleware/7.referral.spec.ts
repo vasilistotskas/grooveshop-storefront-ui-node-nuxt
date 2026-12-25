@@ -22,6 +22,7 @@ const settings = (values = {}) => ({
   values: makePublicValues({ loyaltyReferralReferrerPoints: 100, loyaltyReferralFriendPoints: 50, ...values }),
   contactAttachmentsTypes: [],
   withdrawalPeriodDays: 14,
+  withdrawalTakesGiftCards: false,
 })
 
 async function visit(req: TestRequest, { loyalty = true } = {}) {

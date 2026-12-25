@@ -152,6 +152,30 @@ const CART_CHANGED = 'cart_changed'
  */
 const LEGAL_DOCUMENT_CHANGED = 'legal_document_changed'
 
+/** The legal texts Django refused a purchase for, by slug as it named them. */
+export interface LegalTextRefusal {
+  /** Another version is in force, or the store has no text in the purchase's language. */
+  outcome: 'changed' | 'unavailable'
+  /** Empty when the answer named none that can be read. */
+  documents: string[]
+}
+
+/**
+ * The refusal of an order or a gift card purchase for its legal texts (the
+ * 409 of Django's `legal_document_refusal`), `null` for any other answer.
+ */
+export function legalTextRefusalOf(errorData: any): LegalTextRefusal | null {
+  if (errorData?.code === LEGAL_DOCUMENT_CHANGED) {
+    const documents: unknown = errorData.error?.documents
+    return { outcome: 'changed', documents: Array.isArray(documents) ? documents.filter(slug => typeof slug === 'string') : [] }
+  }
+  if ((errorData?.error?.type as OrderCreateErrorType | undefined) === 'legal_document_unavailable') {
+    const document: unknown = errorData.error.document
+    return { outcome: 'unavailable', documents: typeof document === 'string' ? [document] : [] }
+  }
+  return null
+}
+
 /**
  * The `code` of the 409 Django answers when an earlier unpaid order of the
  * same cart was paid, may still be, or could not be closed: a second order
@@ -352,7 +376,7 @@ export function orderStillPlaced(t: Translate): OrderErrorInfo {
  * First an order still being placed under the same idempotency key, then
  * a total or a cart that changed (`TOTAL_CHANGED`, `CART_CHANGED`, the
  * amount due now from the quote Django sent), then a legal text that
- * changed (`LEGAL_DOCUMENT_CHANGED`), then an earlier order that may be
+ * changed or has none (`legalTextRefusalOf`), then an earlier order that may be
  * paid (`PAYMENT_IN_PROGRESS`). Then branches on Django's stable `error.type` (`OrderCreateErrorType` in
  * the OpenAPI contract), never on `detail` / `cart` TEXT: Django answers
  * in the page's language, so a message match works in one language at
@@ -403,15 +427,17 @@ export function classifyOrderError(errorData: any, t: Translate, n: FormatNumber
       pickupPointRefused: false,
     }
   }
-  if (errorData?.code === LEGAL_DOCUMENT_CHANGED) {
-    const documents: unknown = errorData?.error?.documents
+  const legalRefusal = legalTextRefusalOf(errorData)
+  if (legalRefusal) {
     return {
-      ...describeLegalTextsChanged(t),
+      ...(legalRefusal.outcome === 'changed' ? describeLegalTextsChanged(t) : describeLegalTextUnavailable(t)),
       shouldRetry: false,
       stepErrors,
       quoteChanged: false,
       pickupPointRefused: false,
-      legalDocumentsChanged: Array.isArray(documents) ? documents.filter(slug => typeof slug === 'string') : [],
+      ...(legalRefusal.outcome === 'changed'
+        ? { legalDocumentsChanged: legalRefusal.documents }
+        : { legalDocumentsUnavailable: legalRefusal.documents }),
     }
   }
   if (errorData?.code === PAYMENT_IN_PROGRESS) {
@@ -423,17 +449,6 @@ export function classifyOrderError(errorData: any, t: Translate, n: FormatNumber
       quoteChanged: false,
       pickupPointRefused: false,
       paymentInProgress: true,
-    }
-  }
-  if (errorType === 'legal_document_unavailable') {
-    const document: unknown = errorData?.error?.document
-    return {
-      ...describeLegalTextUnavailable(t),
-      shouldRetry: false,
-      stepErrors,
-      quoteChanged: false,
-      pickupPointRefused: false,
-      legalDocumentsUnavailable: typeof document === 'string' ? [document] : [],
     }
   }
   if (errorType === 'reservation_unavailable') {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { zOrderWithdrawal, zOrderWithdrawalEligibility } from '~~/shared/openapi/zod.gen'
-import { makeWithdrawal, makeWithdrawalEligibility } from '~~/test/fixtures/withdrawal'
+import { zGiftCardWithdrawal, zGiftCardWithdrawalOffer, zOrderWithdrawal, zOrderWithdrawalEligibility } from '~~/shared/openapi/zod.gen'
+import { makeGiftCardWithdrawal, makeGiftCardWithdrawalOffer, makeWithdrawal, makeWithdrawalEligibility } from '~~/test/fixtures/withdrawal'
 import { problems } from '~~/test/unit/fixtures/strictSchema'
 
 describe('the withdrawal fixtures', () => {
@@ -11,5 +11,13 @@ describe('the withdrawal fixtures', () => {
 
   it('builds a statement that parses through zOrderWithdrawal', () => {
     expect(problems(zOrderWithdrawal, makeWithdrawal())).toEqual([])
+  })
+
+  it('builds what is open on a gift card purchase that parses through zGiftCardWithdrawalOffer', () => {
+    expect(problems(zGiftCardWithdrawalOffer, makeGiftCardWithdrawalOffer())).toEqual([])
+  })
+
+  it('builds a gift card statement that parses through zGiftCardWithdrawal', () => {
+    expect(problems(zGiftCardWithdrawal, makeGiftCardWithdrawal())).toEqual([])
   })
 })

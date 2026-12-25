@@ -38,6 +38,7 @@ export function referralUpstream(req: IncomingMessage, res: ServerResponse, url:
     contactAttachmentsTypes: [],
     values: makePublicValues({ loyaltyReferralReferrerPoints: 100, loyaltyReferralFriendPoints: 50 }),
     withdrawalPeriodDays: 14,
+    withdrawalTakesGiftCards: false,
   })
   return true
 }

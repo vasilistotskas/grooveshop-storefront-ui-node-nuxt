@@ -1,6 +1,8 @@
 /**
  * What the order says about the legal texts the shopper was shown
- * (`legalDocuments`, django #1140).
+ * (`legalDocuments`, django #1140). A gift card purchase says the same
+ * (`useGiftCardPurchase`): what follows of the checkout and its order holds
+ * for the gift card page and its purchase.
  *
  * The checkout's terms notice, beside the order button, links the terms of
  * use and the privacy policy: Django's `CHECKOUT_CONSENT_SLUGS`, the

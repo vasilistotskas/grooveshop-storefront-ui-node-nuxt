@@ -1,3 +1,9 @@
+## [3.412.5](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.4...v3.412.5) (2026-12-25)
+
+### Bug Fixes
+
+* **gift-cards:** the purchase of a gift card shows terms and withdrawal beside the pay button ([#838](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/838)) ([5e0349e](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/5e0349e614272205e38c50da194daf4db85c4484))
+
 ## [3.412.4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.3...v3.412.4) (2026-12-25)
 
 ### Bug Fixes
