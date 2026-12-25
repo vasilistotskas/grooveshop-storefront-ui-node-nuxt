@@ -1,3 +1,11 @@
+## [3.422.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.422.0...v3.422.1) (2026-12-25)
+
+### Bug Fixes
+
+* **a11y:** make the account, offers and store texts readable and every picker say its value ([#900](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/900)) ([5789d57](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/5789d57628a36e7bfe17c1d73c61548798626fb9))
+* **seo:** every video and every page has a description of its own ([#908](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/908)) ([d3bb44a](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d3bb44a26a4244cee6a3670bc4547778c621cfca))
+* **session:** keep a late answer from undoing a sign-in or a sign-out ([#877](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/877)) ([7758c82](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/7758c82dc36ab7dcb1fdc8b58eab6d573b840b6d))
+
 # [3.422.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.421.1...v3.422.0) (2026-12-25)
 
 ### Features
