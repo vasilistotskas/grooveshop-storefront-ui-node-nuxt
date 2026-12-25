@@ -61,7 +61,7 @@ describe('story_timeline in its magazine look', () => {
     })
 
     expect(wrapper.findAll('ol > li').map(li => li.text().replace(/\s+/g, ' '))).toEqual(['2024Ίδρυση Έντεκα γυναίκες.'.replace(' ', ''), 'Γιορτή'])
-    expect(wrapper.get('section').classes()).toEqual(expect.arrayContaining(['dark', 'bg-(--ds-band-ink,var(--ui-bg))']))
+    expect(wrapper.get('section').classes()).toEqual(expect.arrayContaining(['dark', 'bg-(--ds-theme-ink,var(--ds-band-ink,var(--ui-bg)))']))
   })
 })
 

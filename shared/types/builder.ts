@@ -340,6 +340,8 @@ export interface BlockCatalogue {
    * holds none gets it before its sections. On every other it goes after them.
    */
   templatesAnchorFirst: string[]
+  /** The only sections a template takes besides its anchor, by block type; one it does not name takes every section allowed there. */
+  templateAccepts: Record<string, string[]>
   /**
    * The first path segments no custom page can take (`RESERVED_SEGMENTS`): the
    * storefront's routes, its locales, the gateway's paths and every page type
@@ -369,8 +371,20 @@ export interface CatalogueIcon {
   labels: Record<SupportedLocale, string>
 }
 
-/** A colour a contrast rule names: a pointer into the document's root settings, or a literal `#RRGGBB`. */
-export type ContrastColour = SettingsPointer | `#${string}`
+/** A pointer into the document's root settings, or a literal `#RRGGBB`. */
+export type ContrastLiteral = SettingsPointer | `#${string}`
+
+/**
+ * A colour the document may leave unset: the one at `pointer`, or, where it
+ * holds none, `fallback`, what the store's design paints then.
+ */
+export interface ContrastOptional {
+  pointer: SettingsPointer
+  fallback: ContrastLiteral
+}
+
+/** A colour a contrast rule names: one that is always there, or one the document may leave unset. */
+export type ContrastColour = ContrastLiteral | ContrastOptional
 
 /**
  * A colour as a stylesheet draws it mixed: `color-mix(in oklab, <mix>,

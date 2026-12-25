@@ -27,6 +27,7 @@ import { componentTexts } from '~~/test/helpers/componentTexts'
 import assistantSource from '~/components/Builder/Assistant.vue?raw'
 import newPageSource from '~/components/Builder/NewPage.vue?raw'
 import pageSettingsSource from '~/components/Builder/PageSettings.vue?raw'
+import themePanelSource from '~/components/Builder/ThemePanel.vue?raw'
 import { useBuilderAssistantStore } from '~/stores/builderAssistant'
 import type { PublishProblem } from '~~/shared/openapi/types.gen'
 import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
@@ -247,7 +248,7 @@ describe('the page editor', () => {
     const options = [...document.querySelectorAll('[role="option"]')].map(option => option.textContent?.trim())
 
     // The pages with a working part are there though the store has saved none of them.
-    expect(options).toEqual(['Επικοινωνία', 'Feedback', 'Αρχική σελίδα', 'Σελίδα προϊόντος', 'Προϊόντα', 'Σελίδα κατηγορίας', 'Αναζήτηση', 'Υπαναχώρηση', '/summer-sale'])
+    expect(options).toEqual(['Επικοινωνία', 'Σελίδα κειμένου', 'Feedback', 'Αρχική σελίδα', 'Σελίδα μηνύματος', 'Η σελίδα δεν βρέθηκε', 'Σελίδα προϊόντος', 'Προϊόντα', 'Σελίδα κατηγορίας', 'Αναζήτηση', 'Υπαναχώρηση', '/summer-sale'])
   })
 
   describe('for STAFF, who may look but not change', () => {
@@ -1116,6 +1117,8 @@ describe('editing the structure of a page', () => {
       await vi.waitFor(() => expect(document.body.textContent).toContain(publishTexts.t('notes.title', { count: 2 }, 2)))
       const rows = [...document.querySelectorAll('[role="dialog"] li')].filter(item => item.textContent!.includes(publishTexts.t('show')))
       expect(rows.map(item => item.querySelector('span')!.textContent)).toEqual(['Από πού ξεκινήσαμε', 'Απόσπασμα (English)'])
+      // Each button says what it shows: read out in a list, "Show" twice says nothing.
+      expect(rows.map(item => item.querySelector('button')!.getAttribute('aria-label'))).toEqual(['Εμφάνιση: Από πού ξεκινήσαμε', 'Εμφάνιση: Απόσπασμα (English)'])
       await vi.waitFor(() => expect(dialogButton('Δημοσίευση τώρα').disabled).toBe(false))
 
       rows[1]!.querySelector('button')!.click()
@@ -1699,6 +1702,34 @@ describe('editing the structure of a page', () => {
 
       expect(wrapper.text()).not.toContain('Εμποδίζει τη δημοσίευση')
       expect(evaluateContrastRules(savedTheme(), themeContrastRulesFor(null)).filter(({ rule, pass }) => rule.severity === 'error' && !pass)).toEqual([])
+    })
+
+    it('leaves the grounds of the bands to the design until the store takes one over, names a pair it breaks, and gives it back', async () => {
+      setTenant({ schemaName: 'demo' })
+      routes(themeDefaultsFor('volt'))
+      const wrapper = await open('/_builder?panel=theme')
+      const panel = componentTexts(themePanelSource, 'ThemePanel.vue')
+      const name = panel.t('colour.ground')
+      const own = () => wrapper.get(`[role="switch"][aria-label="${name}: ${panel.t('designOwn')}"]`)
+      const rule = () => wrapper.get('#theme-rule-ground-text-light')
+
+      // The design's own is shown, and is no choice yet.
+      expect([own().attributes('aria-checked'), colourInput(wrapper, name).element.value, colourInput(wrapper, name).element.disabled]).toEqual(['true', '#f7f7f5', true])
+
+      await own().trigger('click')
+      await colourInput(wrapper, name).setValue('#6b5f4a')
+      await saveNow()
+      expect(savedTheme().colors.light).toEqual({ ...themeDefaultsFor('volt').colors.light, ground: '#6b5f4a' })
+      expect(savedTheme().colors.dark).toEqual(themeDefaultsFor('volt').colors.dark)
+      expect(rule().text()).toContain(panel.t('contrast.blocks'))
+
+      await rule().get('button').trigger('click')
+      expect(rule().text()).toContain(panel.t('contrast.pass'))
+
+      await own().trigger('click')
+      await saveNow()
+      expect(savedTheme()).toEqual(themeDefaultsFor('volt'))
+      expect(own().attributes('aria-checked')).toBe('true')
     })
 
     // The names and what each Fix does come from the catalogue

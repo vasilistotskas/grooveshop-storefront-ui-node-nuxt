@@ -44,7 +44,7 @@ function settingOf(where: string, decision: PropDecision, values: readonly strin
     case 'choice':
       if (!values?.length) throw new Error(`${where} is a choice of nothing`)
       return ['choice', ...inOrder(values)]
-    case 'icon': case 'boolean': case 'link': case 'media': case 'date': case 'newTab': return [decision.as]
+    case 'icon': case 'boolean': case 'link': case 'media': case 'date': case 'newTab': case 'paidLink': return [decision.as]
     default: return undefined
   }
 }

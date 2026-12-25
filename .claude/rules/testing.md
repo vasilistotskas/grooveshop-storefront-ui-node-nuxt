@@ -50,6 +50,10 @@ source of truth; each helper documents itself in its own JSDoc.
   read without an answer, an error of the server's log, a 4xx or 5xx in the
   browser, a script error): put it right in `ANSWERS`. The browser reaches this machine only. Never use
   `page.route` where a real answer will do: it turns the browser's cache off.
+- **`page.evaluate`, `newPage` and `close` wait without a limit in Playwright**, unlike `goto` and `waitForFunction`: a
+  test that walks many pages gives each one its own (`inTime` in `farAndNarrow.spec.ts`), so a page that stands still is
+  named. `startStorefront()` starts Chrome with `--disable-best-effort-tasks`: without it Chrome now and then stops a
+  page for good while it scrolls (#887)
 - **Where a spec goes** — the path mirrors the source:
   `app/utils/str.ts` → `test/unit/app/utils/str.spec.ts`,
   `shared/utils/csp.ts` → `test/unit/shared/utils/csp.spec.ts`,
@@ -245,16 +249,17 @@ change.
 
 ## The accessibility check
 
-`test/browser/accessibility.spec.ts` runs axe (WCAG 2.2 A and AA) over every
+`test/browser/accessibility.ts` runs axe (WCAG 2.2 A and AA), in a spec file per
+design (`accessibility.<design>.spec.ts`: CI spreads files over its runners), over every
 section of each design's catalogue, filled from its preset
 (`test/helpers/filledNode.ts`), and over the header, the phone menu and the
 footer, light and dark, desktop and phone.
 
 - A new block is covered without a change here. It fails when it draws nothing:
   give it what it needs to show in `FILL` (`store.ts`), as a merchant would.
-- The product filters are checked open, on a desktop and in a phone's own browser, and the cart, the checkout, the
-  blog and the account's lists as a signed-in shopper has them (`signIn`, `accountStore.ts`): those for names and
-  targets alone.
+- The product filters are checked open, on a wide and on a narrow screen, and the pages no section draws
+  (`SHOPPER_PAGES`: the cart, the checkout, the account) as a
+  signed-in shopper has them (`signIn`, `accountStore.ts`), and the sign-in as a guest: all held to every rule.
 - `test/unit/source-rules/controls-are-named.spec.ts` holds the names on every page: an icon alone has an
   `aria-label`, and a name of its own keeps the words the control shows. A control beside another needs a 24px
   target: the slider's handle has it in the theme (`app.config.ts`), drawn as before.
@@ -278,6 +283,13 @@ section's, twice, in every design: the page the server drew stays, at its
 address (`startup-guard.client.ts`, `chunk-reload.client.ts`,
 `useChunkFailureBoundary`). It finds the scripts through the build's manifest
 (`chunkOf`), never by a file name.
+
+## The late-answer check
+
+`test/browser/lateAnswers.spec.ts` holds the answer to a request back while the
+shopper signs in, signs out or changes account, in every design, then lets it
+come: the browser stays with whoever the shopper chose last. A new route that
+writes the session gets its call in `CHANGES`, and its Django path in `HELD`.
 
 ## The failing-section check
 

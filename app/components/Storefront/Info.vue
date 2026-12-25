@@ -1,8 +1,19 @@
 <script lang="ts" setup>
+const props = defineProps<{
+  /** The page's slug: its route's, or a preview's. */
+  slug: string
+}>()
+
 const { t } = useStoreI18n('components/Storefront/Info')
 const localePath = useLocalePath()
 
-const { contentPage, pageTitle, pageBody, documentLocale, isFallback, fallbackLanguageName } = await useInfoPage()
+const [
+  { contentPage, pageTitle, pageBody, documentLocale, isFallback, fallbackLanguageName },
+  { page, sections },
+] = await Promise.all([
+  useInfoPage(() => props.slug),
+  useBuilderSections('content-page'),
+])
 
 const items = computed(() => [
   {
@@ -22,50 +33,73 @@ const items = computed(() => [
 </script>
 
 <template>
-  <PageWrapper class="flex flex-col">
-    <UBreadcrumb
-      :items="items"
-      :ui="{
-        item: `
-          text-primary-950
-          dark:text-primary-50
-        `,
-        root: `
-          text-xs
-          md:text-base
-        `,
-      }"
-      class="relative mb-5 min-w-0"
-    />
+  <StorefrontAnchoredPage
+    page-type="content-page"
+    :page="page"
+    :sections="sections"
+  >
+    <template #trail>
+      <UContainer
+        class="
+          pt-2
+          md:pt-4
+        "
+      >
+        <UBreadcrumb
+          :items="items"
+          :ui="{
+            item: `
+              text-primary-950
+              dark:text-primary-50
+            `,
+            root: `
+              text-xs
+              md:text-base
+            `,
+          }"
+          class="relative mb-5 min-w-0"
+        />
+      </UContainer>
+    </template>
 
-    <PageTitle
-      :text="pageTitle"
-      class="mb-4"
-    />
+    <template #default="{ above }">
+      <UContainer
+        class="flex flex-col pb-16"
+        :class="above && `
+          pt-6
+          lg:pt-8
+        `"
+      >
+        <PageTitle
+          :text="pageTitle"
+          class="mb-4"
+        />
 
-    <UAlert
-      v-if="isFallback"
-      color="neutral"
-      variant="subtle"
-      icon="i-heroicons-language"
-      :title="t('document.fallbackNotice', { language: fallbackLanguageName })"
-      class="mb-4"
-    />
+        <UAlert
+          v-if="isFallback"
+          color="neutral"
+          variant="subtle"
+          icon="i-heroicons-language"
+          :title="t('document.fallbackNotice', { language: fallbackLanguageName })"
+          class="mb-4"
+        />
 
-    <article
-      :lang="documentLocale"
-      class="
-        article text-primary-950
-        dark:text-primary-50
-      "
-    >
-      <LazyBlogContent
-        hydrate-never
-        :html="pageBody"
-        :embedded-videos="contentPage?.embeddedVideos ?? []"
-      />
-    </article>
-  </PageWrapper>
+        <article
+          :lang="documentLocale"
+          class="
+            article text-primary-950
+            dark:text-primary-50
+          "
+        >
+          <LazyBlogContent
+            hydrate-never
+            :html="pageBody"
+            :embedded-videos="contentPage?.embeddedVideos ?? []"
+          />
+        </article>
+      </UContainer>
+    </template>
+  </StorefrontAnchoredPage>
 </template>
 
 <i18n lang="yaml">

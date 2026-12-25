@@ -37,6 +37,10 @@ export default defineNuxtPlugin({
     // gone.
     const ACCOUNT_DATA_KEYS = ['account-quick-menu-summary', 'loyalty-summary', 'loyalty-transactions', 'loyalty-referral']
 
+    // At once, so an answer in the same tick is already told (`useSameShopper`).
+    const shopperTurn = useState(SHOPPER_TURN_STATE, () => 0)
+    if (import.meta.client) watch(() => user.value?.id, () => shopperTurn.value++, { flush: 'sync' })
+
     // The account state (favourites, likes, the account) belongs to the user
     // it was built for. A sign-out resets it (`handleLoggedOut`), here or,
     // through the logout broadcast (`websocket.client.ts`), in another tab.
@@ -100,9 +104,9 @@ export default defineNuxtPlugin({
 
       // Django says `signed_up` once, on the first signed-in answer of the
       // session that made the account (an e-mail sign-up's verification, a
-      // provider sign-in), never on the sign-up answer itself, which
-      // enumeration protection keeps identical for a taken address. Mark the
-      // answer even without consent so replaying it cannot backfill a hit.
+      // provider sign-in). A sign-up's own answer comes before there is an
+      // account. Mark the answer even without consent so replaying it cannot
+      // backfill a hit.
       const signedUp = newAuthState.status === 200
         && 'signed_up' in newAuthState.meta && newAuthState.meta.signed_up === true
       if (import.meta.client && (signedUp ? !reportedSignups.has(newAuthState) : newEvent === AuthChangeEvent.LOGGED_IN)) {

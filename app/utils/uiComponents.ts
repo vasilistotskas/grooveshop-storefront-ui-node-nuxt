@@ -54,7 +54,7 @@ export const UI_BINDINGS: Readonly<Record<string, UiBinding>> = {
   badge: { needs: ['label', 'icon', 'leadingIcon', 'trailingIcon', 'avatar'] },
   button: { needs: ['label', 'icon', 'avatar', 'leadingIcon', 'trailingIcon'] },
   card: { needs: ['title', 'description'], main: 'default', slots: { header: 'header', footer: 'footer' }, wide: true, heading: true },
-  chat_message: { needs: ['text'], main: 'actions', wide: true },
+  chat_message: { needs: ['parts'], main: 'actions', wide: true },
   chat_shimmer: { needs: ['text'] },
   chip: { needs: [], main: 'default', holds: 'cells' },
   container: { needs: [], main: 'default', wide: true },

@@ -21,7 +21,8 @@ export interface BuilderEditorDocument {
   saved: BuilderWorkingCopy
   /**
    * `copy` was completed as it was opened, so Django does not hold it: its
-   * draft lacks the page's anchor (`withBuilderAnchor`), or there is none, for
+   * draft lacks the page's anchor (`withBuilderAnchor`) or has it out of its
+   * place (`withLeadingAnchor`), or there is none, for
    * a page nobody has saved (`builderStandardPage`). Nobody changed anything,
    * so nothing is offered to publish for it; but Django would refuse what it
    * holds, so `copy` is saved before Django is asked to judge it (`settle`).
@@ -114,7 +115,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
   function documentOf(meta: DocumentDetail): BuilderEditorDocument | undefined {
     const stored = readBuilderWorkingCopy(meta.key, meta.draft, meta.i18n)
     if (!stored) return undefined
-    const copy = withBuilderAnchor(meta.key, stored, builderEditorBlocks)
+    const copy = withLeadingAnchor(meta.key, withBuilderAnchor(meta.key, stored, builderEditorBlocks))
     return { meta, copy, saved: copy, ...(copy !== stored && { completed: true as const }) }
   }
 
@@ -208,8 +209,9 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
    * within `BUILDER_HISTORY_COALESCE_MS` of each other are one step, so undo
    * takes back a word typed, not a letter.
    */
-  function change(key: string, next: BuilderWorkingCopy, { coalesce }: { coalesce?: string } = {}): void {
+  function change(key: string, made: BuilderWorkingCopy, { coalesce }: { coalesce?: string } = {}): void {
     const document = opened.value[key]
+    const next = withLeadingAnchor(key, made)
     if (!canEdit.value || !document || sameWorkingCopy(document.copy, next)) return
     const now = Date.now()
     const last = undoStack.value.at(-1)
@@ -228,12 +230,13 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
   /**
    * Moves a node to place `to` among its siblings (0 is the first), as a
    * change, however it was asked for: the toolbar, a shortcut or a drag.
-   * Nothing happens where it cannot go (`canMoveNode`).
+   * Nothing happens where it cannot go (`canMoveNode`, `withLeadingAnchor`).
    */
   function move(key: string, nodeId: string, to: number): void {
     const copy = opened.value[key]?.copy
     if (!canEdit.value || !copy || !canMoveNode(copy, nodeId, to)) return
-    const next = moveNode(copy, nodeId, to)
+    const next = withLeadingAnchor(key, moveNode(copy, nodeId, to))
+    if (sameWorkingCopy(copy, next)) return
     change(key, next)
     moved.value = { documentKey: key, nodeId, index: to, count: builderNodeSiblings(next, nodeId)!.length }
   }

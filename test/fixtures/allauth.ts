@@ -172,3 +172,11 @@ export interface ProxiedAllAuthError<T extends { status?: number }> {
 export function asProxiedError<T extends { status?: number }>(body: T): ProxiedAllAuthError<T> {
   return { status: body.status, data: { statusCode: body.status, data: body } }
 }
+
+/**
+ * Django's 429 once a daily limit of an address is reached, as the app's
+ * `$fetch` throws it: allauth's own 429 says `status` alone.
+ */
+export function makeDailyLimitError(code: 'code_attempts_used_up' | 'sign_up_mails_used_up' = 'code_attempts_used_up') {
+  return asProxiedError({ status: 429 as const, errors: [{ code, message: 'Too many for today.' }] })
+}

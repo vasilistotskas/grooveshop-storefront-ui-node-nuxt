@@ -84,7 +84,7 @@ export function useBuilderLabels() {
       const { kind, name = key } = parseBuilderDocumentKey(key)
       if (kind === 'theme') return read('documents.theme')
       if (kind === 'group' && isBuilderEditorGroup(name)) return read(`groups.${name}`)
-      return kind === 'template' && isStaticLayoutPageType(name) ? read(`templates.${name}`) : pagePath(name)
+      return kind === 'template' && isStaticLayoutPageType(name) ? read(`templates.${name}`) : pagePath(name) ?? name
     },
     /** What a setting is called in the form of a block of `type`: the block's own name for it, else the one every block shares (`builderSettingTextKey`). */
     settingLabel: (type: string, path: string) => read(builderSettingTextKey(type, path, 'label') ?? `settings.${path}.label`),

@@ -8,6 +8,7 @@ function settingText(page: BuilderPage | null, key: string): string {
  * A page of the store as its published release has it, for the page that LEADS
  * its route and speaks for it: its sections (`useBuilderSections`, which says
  * why it is awaited), and its own SEO copy as the route's title and description.
+ * A page whose store wrote no description is described by its sections' text.
  */
 export async function useBuilderPage(pageKey: string) {
   const inPageScope = useSetupScope()
@@ -41,11 +42,20 @@ export async function useBuilderPage(pageKey: string) {
           : []),
       ],
     }), { tagPriority: 'high' })
+
+    // What the page itself says, when nobody described it: without this a page
+    // of sections sent the store's general description, the same on every one
+    // (Google: that is for the home page, a page's own text for the others).
+    // `low`, as the store's general one, which it follows and so replaces: a
+    // description the page's body or a section writes wins whenever it registers.
+    useSeoMeta({
+      description: () => composeMetaDescription(sectionsText(sections.value, htmlToPlainText)),
+    }, { tagPriority: 'low' })
   })
 
   // The page's h1 text where its body would otherwise draw the store's name
   // (`BUILDER_HEADING_DOCUMENTS`); empty when the page sets none.
   const heading = computed(() => settingText(page.value, 'heading'))
 
-  return { page, sections, seoTitle, seoDescription, heading, status, error }
+  return { page, sections, seoTitle, heading, status, error }
 }

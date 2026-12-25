@@ -3,15 +3,13 @@ declare module '#auth-utils' {
 
   interface UserSession {
     user?: User | null
-    /** Post IDs for which this session has already incremented the view counter. */
-    viewedPosts?: string[]
-    /** The cart's UUID, sent to Django as `X-Cart-Id`: `server/utils/cartSession.ts`. */
-    cartId?: string
   }
 
   interface SecureSessionData {
     sessionToken?: string | null
     accessToken?: string | null
+    /** Which sign-in this is: `server/utils/userSession.ts`. */
+    generation?: string
     oauthParams?: {
       provider: string
       access_token?: string

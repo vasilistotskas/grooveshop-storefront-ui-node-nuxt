@@ -2,7 +2,7 @@
 export type UiSettingData
   = | ['text' | 'texts', max: number]
     | ['number', min: number, max: number]
-    | ['icon' | 'boolean' | 'link' | 'media' | 'date' | 'newTab']
+    | ['icon' | 'boolean' | 'link' | 'media' | 'date' | 'newTab' | 'paidLink']
     | ['choice', ...values: string[]]
     | ['group', of: string]
 

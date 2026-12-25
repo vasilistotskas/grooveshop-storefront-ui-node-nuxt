@@ -13,7 +13,7 @@ const props = defineProps<{
 
 const { t, te } = useStoreI18n('components/Storefront/BrandPage')
 
-const { page, sections, seoTitle, seoDescription, error } = await useBuilderPage(props.pageType)
+const { page, sections, seoTitle, error } = await useBuilderPage(props.pageType)
 provideHeadingSections(() => sections.value)
 
 /**
@@ -39,7 +39,6 @@ const showTitle = computed(
 
 useSeoMeta({
   title: () => pageTitle.value || undefined,
-  description: () => seoDescription.value || undefined,
 })
 
 // A page that is not published must fail LOUDLY. Rendering an
@@ -48,12 +47,7 @@ useSeoMeta({
 // Same normalization as the custom [slug] page — a backend outage is
 // 503, a genuinely absent page is 404.
 if (error.value || !page.value) {
-  const upstreamStatus = error.value?.status ?? 404
-  throw createError(
-    upstreamStatus >= 500
-      ? { status: 503, message: t('error.service.unavailable') }
-      : { status: 404, message: t('error.page.not.found') },
-  )
+  throw missingPageError(t, error.value)
 }
 </script>
 

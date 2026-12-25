@@ -1,6 +1,7 @@
-import { readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import ts from 'typescript'
+import { parse } from 'vue/compiler-sfc'
 
 /** What a prop's type is, once `undefined` and `null` are left out. */
 export type NuxtUiShape
@@ -12,6 +13,12 @@ export type NuxtUiSource = 'nuxt-ui' | 'reka-ui' | 'link' | 'html' | 'other'
 
 export interface NuxtUiPropFacts {
   shape: NuxtUiShape
+  /**
+   * What its type is made of, as the table writes it: `string`, `boolean or
+   * ButtonProps`, `list of TabsItem`. In a fixed order: a union's own follows
+   * how the compiler met its members.
+   */
+  is: string
   required: boolean
   source: NuxtUiSource
   /** The type as TypeScript writes it, shortened. */
@@ -20,6 +27,7 @@ export interface NuxtUiPropFacts {
   values?: (string | number)[]
   /** For `object` and `list`: the Nuxt UI type it holds (`ButtonProps`, `TabsItem`), when it has a name. */
   of?: string
+  /** What it is when left out: what the component declares, else what its docs say. */
   default?: string
   deprecated?: boolean
 }
@@ -31,7 +39,7 @@ export interface NuxtUiComponentFacts {
   props: Record<string, NuxtUiPropFacts>
   slots: string[]
   emits: string[]
-  /** The parts of its theme (`ui`): the places a look can be set on. */
+  /** The parts of its theme (`ui`): the places a style can be set on. */
   themeSlots: string[]
   /** The item types its lists hold (`TabsItem`), each with its own props. */
   items: Record<string, Record<string, NuxtUiPropFacts>>
@@ -74,7 +82,8 @@ export function readNuxtUi(root: string): NuxtUiComponentFacts[] {
       const statement = source.statements[at * 2] as ts.ImportDeclaration
       const symbol = checker.getSymbolAtLocation(statement.moduleSpecifier)
       if (!symbol) throw new Error(`cannot read ${file.folder}/${file.name}.vue`)
-      return readComponent(checker, symbol, file)
+      const component = readComponent(checker, symbol, file)
+      return { ...component, props: withDeclared(component.props, declaredProps(join(runtime, 'components', file.folder, `${file.name}.vue`))) }
     })
   }
   finally {
@@ -121,6 +130,67 @@ function readComponent(checker: ts.TypeChecker, module: ts.Symbol, file: { name:
   }
 }
 
+/** A property as the shipped component declares it to Vue (`defineProps({ ... })`). */
+interface DeclaredProp {
+  types: string[]
+  required: boolean
+  default?: string
+}
+
+/** The properties a shipped `.vue` file declares, by name; none for one that declares them otherwise. */
+function declaredProps(path: string): Map<string, DeclaredProp> {
+  const declared = new Map<string, DeclaredProp>()
+  const { descriptor, errors } = parse(readFileSync(path, 'utf8'), { filename: path })
+  if (errors.length > 0) throw new Error(`cannot parse ${path}: ${errors[0]!.message}`)
+  if (descriptor.scriptSetup) {
+    const source = ts.createSourceFile('component.js', descriptor.scriptSetup.content, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
+    const visit = (node: ts.Node): void => {
+      if (ts.isCallExpression(node) && node.expression.getText(source) === 'defineProps' && node.arguments[0] && ts.isObjectLiteralExpression(node.arguments[0])) {
+        for (const property of node.arguments[0].properties) {
+          if (!ts.isPropertyAssignment(property) || !ts.isObjectLiteralExpression(property.initializer)) throw new Error(`${path}: a property declared in a shape this does not read: ${property.getText(source)}`)
+          const says = new Map(property.initializer.properties.filter(ts.isPropertyAssignment).map(entry => [entry.name.getText(source), entry.initializer]))
+          const type = says.get('type')
+          const types = !type ? [] : ts.isArrayLiteralExpression(type) ? type.elements.map(element => element.getText(source)) : [type.getText(source)]
+          const fallback = says.get('default')?.getText(source).replaceAll(/\s+/g, ' ')
+          declared.set(ts.isStringLiteral(property.name) ? property.name.text : property.name.getText(source), {
+            types: types.filter(name => name !== 'null'),
+            required: says.get('required')?.getText(source) === 'true',
+            ...(fallback !== undefined && fallback !== 'void 0' && { default: fallback.replaceAll(/^["']|["']$/g, '') }),
+          })
+        }
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(source)
+  }
+  return declared
+}
+
+const DECLARED_SHAPES: Readonly<Record<string, NuxtUiShape>> = { String: 'string', Number: 'number', Boolean: 'boolean', Array: 'list', Object: 'object', Function: 'function' }
+
+/**
+ * The properties of a component's type, with what its file declares beside
+ * them. The compiler drops, without a word, what comes from a package that is
+ * not installed (`ai`, whose `UIMessage` holds the words of a `ChatMessage`):
+ * such a property is still declared, so it is here, and needs a decision as
+ * any other.
+ */
+function withDeclared(typed: Record<string, NuxtUiPropFacts>, declared: ReadonlyMap<string, DeclaredProp>): Record<string, NuxtUiPropFacts> {
+  const props = { ...typed }
+  for (const [name, { types, required, default: fallback }] of declared) {
+    const shapes = types.map(type => DECLARED_SHAPES[type] ?? 'object')
+    const known = typed[name] ?? {
+      shape: shapes.length === 0 ? 'any' : shapes.length === 1 ? shapes[0]! : 'mixed',
+      is: shapes.toSorted().join(' or ') || 'any',
+      required,
+      source: 'nuxt-ui',
+      type: types.join(' | ') || 'any',
+    }
+    props[name] = { ...known, ...(fallback !== undefined && { default: fallback }) }
+  }
+  return props
+}
+
 /** An emits type is an object of events (`{ 'update:open': [...] }`) or a set of call signatures (`(e: 'update:open', ...)`). */
 function readEmits(checker: ts.TypeChecker, type: ts.Type): string[] {
   const names = checker.getPropertiesOfType(type).map(symbol => symbol.name)
@@ -153,11 +223,12 @@ function readProp(checker: ts.TypeChecker, symbol: ts.Symbol): NuxtUiPropFacts {
   const fallback = tags.get('defaultValue') ?? tags.get('default')
   return {
     ...shapeOf(checker, type),
+    is: madeOf(checker, type),
     ...(tags.has('IconifyIcon') && { shape: 'icon' as const }),
     required: (symbol.flags & ts.SymbolFlags.Optional) === 0,
     source: sourceOf(symbol),
     type: text.length > 90 ? `${text.slice(0, 87)}...` : text,
-    ...(fallback && { default: fallback.replaceAll(/^['`]|['`]$/g, '') }),
+    ...(fallback && { default: fallback.replaceAll(/\s+/g, ' ').replaceAll(/^['`]+|['`]+$/g, '') }),
     ...(tags.has('deprecated') && { deprecated: true }),
   }
 }
@@ -165,6 +236,32 @@ function readProp(checker: ts.TypeChecker, symbol: ts.Symbol): NuxtUiPropFacts {
 const nameOf = (type: ts.Type): string | undefined => {
   const name = (type.aliasSymbol ?? type.getSymbol())?.name
   return name && !name.startsWith('__') ? name : undefined
+}
+
+/** The members of a type in words, each once and in a fixed order. */
+function madeOf(checker: ts.TypeChecker, type: ts.Type): string {
+  const is = (member: ts.Type, flag: ts.TypeFlags) => (member.flags & flag) !== 0
+  const words = (member: ts.Type, inside: boolean): string[] => {
+    const bare = member.isTypeParameter() ? checker.getBaseConstraintOfType(member) ?? member : member
+    if (is(bare, ts.TypeFlags.Any | ts.TypeFlags.Unknown)) return ['any']
+    if (is(bare, ts.TypeFlags.Undefined | ts.TypeFlags.Null)) return []
+    if (is(bare, ts.TypeFlags.BooleanLike)) return ['boolean']
+    // A list of texts the type names: the line lists them where a merchant chooses one.
+    if (bare.isStringLiteral() || bare.isNumberLiteral()) return ['choice']
+    if (is(bare, ts.TypeFlags.StringLike)) return ['string']
+    if (is(bare, ts.TypeFlags.NumberLike)) return ['number']
+    if (bare.isUnion()) return bare.types.flatMap(part => words(part, inside))
+    // `string & {}`: any text, beside the ones the type suggests.
+    if (bare.isIntersection() && bare.types.some(part => is(part, ts.TypeFlags.String))) return ['string']
+    if (checker.isArrayType(bare) || checker.isTupleType(bare)) {
+      if (inside) return ['list']
+      const held = [...new Set(checker.getTypeArguments(bare as ts.TypeReference).flatMap(part => words(part, true)))].toSorted()
+      return [`list of ${held.join('/') || 'any'}`]
+    }
+    if (bare.getCallSignatures().length > 0) return ['function']
+    return [nameOf(bare) ?? 'object']
+  }
+  return [...new Set(words(type, false))].toSorted().join(' or ') || 'any'
 }
 
 function shapeOf(checker: ts.TypeChecker, type: ts.Type): Pick<NuxtUiPropFacts, 'shape' | 'values' | 'of'> {

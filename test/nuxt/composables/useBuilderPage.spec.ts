@@ -240,7 +240,7 @@ describe('useBuilderPage', () => {
      * paint.
      */
     async function resolvedHead(
-      defaults: { title: string, description: string },
+      defaults: { title: string, description?: string },
       read: (pageKey: string) => Promise<unknown> = useBuilderPage,
     ) {
       let head!: ReturnType<typeof injectHead>
@@ -251,7 +251,7 @@ describe('useBuilderPage', () => {
             head = injectHead()
             before = new Set(head.entries.keys())
             await read('about')
-            useSeoMeta({ title: defaults.title, description: defaults.description })
+            useSeoMeta(defaults)
             return () => null
           },
         }),
@@ -301,6 +301,38 @@ describe('useBuilderPage', () => {
       expect(head.description).toBe('Ποιοι είμαστε, τι κάνουμε και γιατί το κάνουμε.')
     })
 
+    describe('of a page whose store described nothing', () => {
+      const bands = answer({ sections: [
+        { id: 'a', componentType: 'newsletter_signup', props: { heading: 'Στο email σου', description: 'Οι νέοι οδηγοί, μία φορά την εβδομάδα.' }, embeddedVideos: [] },
+        { id: 'b', componentType: 'rich_text', props: { content: '<p>Διαγράφεσαι <b>όποτε</b> θέλεις.</p>' }, embeddedVideos: [] },
+      ] })
+
+      it('is what its sections say, over the store\'s general description', async () => {
+        mockUseFetchFn.mockReturnValue(bands)
+
+        // As nuxt-seo-utils registers the store's: before the page, at low priority.
+        const head = await resolvedHead({ title: 'Code default' }, async (pageKey) => {
+          const inPageScope = useSetupScope()
+          inPageScope(() => useSeoMeta({ description: 'Η γενική περιγραφή' }, { tagPriority: 'low' }))
+          await useBuilderPage(pageKey)
+        })
+
+        expect(head.description).toBe('Οι νέοι οδηγοί, μία φορά την εβδομάδα. Διαγράφεσαι όποτε θέλεις.')
+      })
+
+      it('is the page\'s own words where its body has some', async () => {
+        mockUseFetchFn.mockReturnValue(bands)
+
+        expect((await resolvedHead({ title: 'Code default', description: 'Τα λόγια της σελίδας' })).description).toBe('Τα λόγια της σελίδας')
+      })
+
+      it('gives way to the description the store wrote', async () => {
+        mockUseFetchFn.mockReturnValue(answer({ settings: { seoDescription: 'Του καταστήματος' }, sections: bands.data.value.page!.sections }))
+
+        expect((await resolvedHead({ title: 'Code default' })).description).toBe('Του καταστήματος')
+      })
+    })
+
     it('does not speak for a page it is only bands under', async () => {
       // The blog-post page is drawn under each article: its SEO fields must
       // not replace the article's own title and description.
@@ -348,13 +380,10 @@ describe('useBuilderPage', () => {
       expect(head.description).toBe('Code default description')
     })
 
-    it('gives a page its own title and description for its callers to use', async () => {
-      mockUseFetchFn.mockReturnValue(pageWith({ seoTitle: 'About us', seoDescription: 'Who we are.' }))
+    it('gives a page its own title for its callers to use', async () => {
+      mockUseFetchFn.mockReturnValue(pageWith({ seoTitle: 'About us' }))
 
-      const { seoTitle, seoDescription } = await callUseBuilderPage('about')
-
-      expect(seoTitle.value).toBe('About us')
-      expect(seoDescription.value).toBe('Who we are.')
+      expect((await callUseBuilderPage('about')).seoTitle.value).toBe('About us')
     })
   })
 })

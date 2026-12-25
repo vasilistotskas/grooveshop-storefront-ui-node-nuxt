@@ -125,9 +125,9 @@ describe('Form/PhoneInput', () => {
 
       const trigger = picker(wrapper).find('button')
       expect(trigger.attributes('aria-label')).toBe('Κωδικός χώρας τηλεφώνου: Κύπρος (+357)')
-      expect(trigger.text()).toContain('CY')
-      expect(trigger.text()).not.toContain('+357')
-      expect(trigger.text()).not.toContain('Κύπρος')
+      expect(trigger.get('[data-code]').attributes('data-code')).toBe('CY')
+      // The code under the flag is no text: it would be shown and not in the name (WCAG 2.5.3).
+      expect(trigger.text()).toBe('')
     })
   })
 

@@ -7,7 +7,8 @@ import * as z from 'zod'
  * two-step verification does not finish the login: allauth consumes it and
  * answers 401 with `mfa_authenticate` pending, which is not an invalid
  * code, so the shopper moves on to the second-factor challenge. allauth's
- * 409 means nothing is pending: `ended` then says so (`AuthStepEnded`).
+ * 409 means nothing is pending: `ended` then says so (`AuthStepEnded`). A
+ * daily limit of the address is `limit` (`AuthDailyLimit`), and no code is asked.
  * `onConfirmed` runs once the shopper is signed in.
  */
 export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConfirmed: () => void }) {
@@ -21,6 +22,7 @@ export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConf
   const formPath = router.currentRoute.value.path
 
   const ended = ref(false)
+  const limit = ref<DailyLimit>()
   const code = ref<string[]>([])
   const codeString = computed(() => code.value.join(''))
 
@@ -50,6 +52,8 @@ export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConf
         ended.value = true
         return false
       }
+      limit.value = dailyLimitOf(error)
+      if (limit.value) return false
       // The page's alert is about the code: a request turned away unread
       // (throttled, too many tries, no answer) is the toast's alone. allauth
       // asking for this same step again says nothing in a toast, so the alert
@@ -69,5 +73,5 @@ export function useLoginCodeConfirm(options: { welcome: () => ToastInput, onConf
     mailed: true,
   })
 
-  return { code, codeString, hasError, ended, schema, onSubmit }
+  return { code, codeString, hasError, ended, limit, schema, onSubmit }
 }

@@ -49,7 +49,7 @@ const FLOWING_COLUMNS: Readonly<Record<number, string>> = {
 const COLUMNS: Readonly<Record<string, Readonly<Record<number, string>>>> = { page_grid: GRID_COLUMNS, page_columns: FLOWING_COLUMNS }
 
 /** What the parts of a part hold, and what no component takes as a prop. */
-const NOT_PROPS = new Set(['nodeId', 'style', 'elements', 'columns', 'target'])
+const NOT_PROPS = new Set(['nodeId', 'style', 'elements', 'columns', 'target', 'rel'])
 
 interface UiPropsContext {
   linkTo: (link: string) => string
@@ -88,6 +88,8 @@ export function uiElementProps(type: string, part: UiPart, context: UiPropsConte
     else props[name] = value
   }
   if (part.target) props.target = '_blank'
+  // Said to search engines; the two others are what a link that leaves the store has anyway.
+  if (part.rel) props.rel = 'sponsored noopener noreferrer'
   const columns = COLUMNS[type]?.[part.columns as number]
   const ui = styleClasses(part.style)
   if (ui || columns) props.ui = { ...ui, ...(columns && { base: [columns, ui?.base] }) }
@@ -97,7 +99,7 @@ export function uiElementProps(type: string, part: UiPart, context: UiPropsConte
 /** The few components that take what a merchant sets in a shape of their own. */
 const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: UiPart, avatar: (picture: UiPart) => Record<string, unknown>) => Record<string, unknown>>> = {
   avatar: (_, { src, alt }, avatar) => avatar({ src, alt } as UiPart),
-  chat_message: ({ text }, { nodeId }) => ({ id: nodeId ?? '', role: 'user', parts: [{ type: 'text', text }], text: undefined }),
+  chat_message: (_, { nodeId, parts }) => ({ id: nodeId ?? '', role: 'user', parts: [{ type: 'text', text: parts }] }),
   color_mode_image: (_, { light, dark }) => {
     const picture = readyImage(light as ResolvedImage | undefined) ?? readyImage(dark as ResolvedImage | undefined)
     return { alt: picture?.alt ?? '', width: picture?.width, height: picture?.height, loading: 'lazy', class: 'h-auto max-w-full rounded-lg' }

@@ -16,7 +16,7 @@ import { setTenant } from '~~/test/helpers/tenant'
  * The harness renders in `el`, the platform default; the tenant below
  * serves `el` and `en`.
  */
-type Translations = Record<string, { title?: string, body?: string }>
+type Translations = Record<string, { title?: string, body?: string, seoDescription?: string }>
 
 let page: { slug: string, translations: Translations, updatedAt: string, embeddedVideos?: EmbeddedVideo[] } | null = null
 
@@ -97,6 +97,27 @@ describe('useLegalPage', () => {
     expect(legal.fallbackLanguageName.value).toBe(new Intl.DisplayNames(['el'], { type: 'language' }).of('en'))
     expect(legal.title.value).toBe('Όροι χρήσης')
     expect(legal.body.value).toBe('<p>Text</p>')
+  })
+
+  it('describes the document as the store wrote, in the language it is shown in', async () => {
+    page = withTranslations({
+      el: { title: 'Όροι', body: '<p>Κείμενο</p>', seoDescription: 'Οι όροι μας.' },
+      en: { title: 'Terms', body: '<p>Text</p>', seoDescription: 'Our terms.' },
+    })
+    expect((await legalPage()).seoDescription.value).toBe('Οι όροι μας.')
+
+    clearNuxtData('legal-page-terms')
+    page = withTranslations({ el: { body: '' }, en: { body: '<p>Text</p>', seoDescription: 'Our terms.' } })
+    expect((await legalPage()).seoDescription.value).toBe('Our terms.')
+  })
+
+  it('leaves a description nobody wrote to the page, unless the document is in another language', async () => {
+    page = withTranslations({ el: { body: '<p>Κείμενο</p>', seoDescription: '' } })
+    expect((await legalPage()).seoDescription.value).toBeUndefined()
+
+    clearNuxtData('legal-page-terms')
+    page = withTranslations({ en: { body: '<h2>Sale</h2><p>You buy from us.</p>' } })
+    expect((await legalPage()).seoDescription.value).toBe('Sale You buy from us.')
   })
 
   it('names the language by its code when the runtime cannot', async () => {

@@ -29,8 +29,9 @@ const siteHost = computed(() => {
 
 // The document is the tenant's own ContentPage — see useLegalPage for
 // why this page no longer carries the platform's text as a fallback.
-const {
+const [{
   title,
+  seoDescription,
   body,
   tocLinks,
   updatedAt,
@@ -39,20 +40,17 @@ const {
   documentLocale,
   isFallback,
   fallbackLanguageName,
-}
-  = await useLegalPage(props.route)
+}, { page, sections }] = await Promise.all([
+  useLegalPage(props.route),
+  useBuilderSections('content-page'),
+])
 
 // Same normalization as the section pages: a backend outage is a 503,
 // a genuinely absent document is a 404. Rendering an empty <main> with
 // HTTP 200 would be a soft-404 that Google keeps indexed, on a page the
 // footer links from every other page of the store.
 if (error.value || !hasDocument.value) {
-  const upstreamStatus = error.value?.status ?? 404
-  throw createError(
-    upstreamStatus >= 500
-      ? { status: 503, message: t('error.service.unavailable') }
-      : { status: 404, message: t('error.page.not.found') },
-  )
+  throw missingPageError(t, error.value)
 }
 
 const lastUpdated = computed(() =>
@@ -81,6 +79,7 @@ const description = computed(() =>
 
 useSeoMeta({
   title: () => title.value,
+  description: () => seoDescription.value || description.value,
 })
 useHead({
   title: () => title.value,
@@ -88,73 +87,102 @@ useHead({
 </script>
 
 <template>
-  <WebsidePageWrapper class="flex flex-col">
-    <UBreadcrumb
-      :items="items"
-      :ui="{
-        item: `
-          text-primary-950
-          dark:text-primary-50
-        `,
-        root: `
-          px-4 text-xs
-          sm:px-6
-          md:text-base
-          lg:px-8
-        `,
-      }"
-      class="relative mb-3 min-w-0"
-    />
-    <UPageHeader
-      :title="title"
-      :description="description"
-    >
-      <template
-        v-if="lastUpdated"
-        #headline
+  <StorefrontAnchoredPage
+    page-type="content-page"
+    :page="page"
+    :sections="sections"
+    contained
+    class="
+      mt-2 mb-6
+      md:mt-4 md:mb-12
+    "
+  >
+    <template #trail>
+      <UBreadcrumb
+        :items="items"
+        :ui="{
+          item: `
+            text-primary-950
+            dark:text-primary-50
+          `,
+          root: `
+            px-4 text-xs
+            sm:px-6
+            md:text-base
+            lg:px-8
+          `,
+        }"
+        class="relative mb-3 min-w-0"
+      />
+    </template>
+
+    <template #default="{ above, below }">
+      <!-- Room between it and a section of the store above or below it. -->
+      <UContainer
+        class="flex flex-col"
+        :class="[
+          above && `
+            pt-4
+            md:pt-8
+          `,
+          below && `
+            pb-4
+            md:pb-8
+          `,
+        ]"
       >
-        <UBadge
+        <UPageHeader
+          :title="title"
+          :description="description"
+        >
+          <template
+            v-if="lastUpdated"
+            #headline
+          >
+            <UBadge
+              color="neutral"
+              variant="subtle"
+              icon="i-heroicons-clock"
+            >
+              {{ t('legal.lastUpdated', { date: lastUpdated }) }}
+            </UBadge>
+          </template>
+        </UPageHeader>
+
+        <UAlert
+          v-if="isFallback"
           color="neutral"
           variant="subtle"
-          icon="i-heroicons-clock"
+          icon="i-heroicons-language"
+          :title="t('legal.fallbackNotice', { language: fallbackLanguageName })"
+          class="mt-4"
+        />
+
+        <div
+          class="
+            mt-6 flex flex-col gap-6
+            lg:grid lg:grid-cols-[1fr_15rem] lg:items-start lg:gap-10
+          "
         >
-          {{ t('legal.lastUpdated', { date: lastUpdated }) }}
-        </UBadge>
-      </template>
-    </UPageHeader>
+          <article
+            :lang="documentLocale"
+            class="
+              article min-w-0 text-primary-950
+              dark:text-primary-50
+            "
+          >
+            <!-- eslint-disable-next-line vue/no-v-html -->
+            <div v-html="body" />
+          </article>
 
-    <UAlert
-      v-if="isFallback"
-      color="neutral"
-      variant="subtle"
-      icon="i-heroicons-language"
-      :title="t('legal.fallbackNotice', { language: fallbackLanguageName })"
-      class="mt-4"
-    />
-
-    <div
-      class="
-        mt-6 flex flex-col gap-6
-        lg:grid lg:grid-cols-[1fr_15rem] lg:items-start lg:gap-10
-      "
-    >
-      <article
-        :lang="documentLocale"
-        class="
-          article min-w-0 text-primary-950
-          dark:text-primary-50
-        "
-      >
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <div v-html="body" />
-      </article>
-
-      <WebsideLegalToc
-        :title="t('legal.toc.title')"
-        :links="tocLinks"
-      />
-    </div>
-  </WebsidePageWrapper>
+          <WebsideLegalToc
+            :title="t('legal.toc.title')"
+            :links="tocLinks"
+          />
+        </div>
+      </UContainer>
+    </template>
+  </StorefrontAnchoredPage>
 </template>
 
 <i18n lang="yaml">

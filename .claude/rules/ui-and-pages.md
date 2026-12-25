@@ -89,13 +89,14 @@ ESLint enforces both across bodies and pages (`eslint.config.mjs`: page macros a
 
 **A page's working part is a section: its anchor** (`STATIC_LAYOUT_ROUTES`' `anchor`,
 `PAGE_ANCHORS`; contact, feedback, withdrawal, the product list, a category, the search,
-the product page and the blog's pages). The first three share one body, `Storefront/TemplatePage.vue`
+the product page, the blog's pages, the offers, the gift cards, the loyalty programme, the
+store's texts, the messages and the 404). The first three share one body, `Storefront/TemplatePage.vue`
 (`page-type`), in every design: the published page's
 sections, the anchor among them, in the design's frame (`resolveChrome('page_frame')`:
 the breadcrumb and the design's sections shell). `withPageAnchor` keeps the anchor
 exactly once: the first one the store placed, else one at the end (at the start of a
-page marked `anchorFirst`, the product and the blog post: `anchorOpensPage`, which the
-catalogue tells Django as `templatesAnchorFirst`), so the page never
+page marked `anchorFirst`, the product, the blog post, a text, a message and the 404:
+`anchorOpensPage`, which the catalogue tells Django as `templatesAnchorFirst`), so the page never
 built, saved before it had an anchor, unreadable, or holding a version this server does
 not know still has its form. Each design draws the anchor as its page always was
 (`<anchor>@<schema>`, `componentRegistry.ts`: `Storefront/Contact.vue` and
@@ -118,6 +119,9 @@ What the page settings hold is `builderPageSettingsHold`'s to say, for the panel
 outline's button to it, so a page with no search-engine copy (the product, a category, the
 search) still has its button, whose label names what is behind it.
 `template-cases.json` holds the cases of both rules, shared with Django.
+Every page body is on one list with the templates it draws, or as one that still waits for its
+template (`test/unit/source-rules/page-bodies-and-templates.spec.ts`): a new body does not
+compile without its line, and the number that waits only goes down.
 
 **The product page is a template** (`product`; its anchor `product_main`). One page body
 for every design, `Storefront/ProductDetail.vue`, loads the product, answers the 404, the
@@ -172,14 +176,50 @@ same frame its bands always had; `PageSection/AnchorMark.vue` marks it on the ca
 `blog-post-middle` stays a template of its own, inside the article's text.
 `BlogTemplates.spec.ts` and `test/browser/blogPages.spec.ts` hold them.
 
+**The offers, the gift cards, the loyalty programme and the store's texts are templates
+in the same way** (`offers`, `gift-cards`, `loyalty-program`; `content-page`, which both
+`Storefront/Legal.vue` and `Storefront/Info.vue` draw). What the law or a payment needs
+together is one anchor without a setting, so no edit can part or hide it: the amount, the
+terms, the right of withdrawal and the button that pays (`gift_card_purchase`); the title,
+the text and the date it changed (`content_text`). Never give either a setting that hides
+something.
+
+**Two templates have no address a link can name** (`STATIC_LAYOUT_ROUTES`' `preview`,
+where the editor shows them; `builderDocumentOutlet`): they are in no sitemap, no cache
+and no purge, and have no search-engine copy.
+- `message`: the pages a mail or a payment opens (`Storefront/MessagePage.vue`, which each
+  of their page files renders with its `message`). The body is a page of its own and knows
+  nothing of the sections. It leads its page wherever the document has it (`anchorLeads`,
+  in the editor `withLeadingAnchor`), so to confirm or to unsubscribe is never further
+  down, and the page takes only the sections `accepts` lists (`layoutAccepts`; the
+  catalogue's `templateAccepts`), because its address holds a key: none that loads
+  another site, asks for something or sells. A video there stays a link.
+- `not-found`: each design's `ErrorScreen.vue`, for a 404 alone. Any other error reads
+  nothing of the store. The browser does not wait for the sections (`useBuilderSections`'
+  `hold: false`), the server does, within the limit of any read; the status stays 404.
+  With sections it brings the app's `UToaster`, which `error.vue` renders outside of, so
+  what a section says is shown.
+
+`InfoTemplates.spec.ts` and `test/browser/infoPages.spec.ts` hold them all.
+
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
-product's, the category's, the blog post's, the blog category's and the author's) has one h1, the record's: the page says so
+product's, the category's, the blog post's, the blog category's, the author's and the store's texts') has one h1, the record's, as a message and the 404 have their own: the page says so
 (`provideRecordHeading`; a page with an anchor through `providePageAnchor`) and a hero there draws its heading as an h2 (`useHeroHeading`).
 On any other page the first hero with a heading has the h1 and the ones after it an h2 (`headingSection`; the sections shells and the brand pages hand their sections over with `provideHeadingSections`).
 It has no address: the editor and a share link draw it on the store's newest
 record (`useBuilderPreviewRecord(kind)`), a link to another record keeps the template
 open on that one, and its page settings leave out the search-engine copy, which is the
 record's.
+
+**A page without a record has one h1 and a description of its own.** Its description is, in
+this order: what the store wrote (`seoDescription` in the page's settings; the content page's
+own on the four legal routes), the page's own words (`useSeoMeta` in the body, the anchor or
+the section), then the running text of its sections (`sectionsText`, which `useBuilderPage`
+registers at `low`). The store's general description is for the home page: any other page that
+sends it repeats it. A custom page whose sections draw no h1 has a hidden one: its title, its
+first heading or the store's name. A section type that draws an h1 belongs in
+`HEADING_SECTION_TYPES` (`shared/pageSections.ts`). `test/browser/pageDescriptions.spec.ts`
+reads both from the production build's HTML in every design.
 
 **An entity page's `[slug]` is decorative, and a stale one is redirected.** The
 id names the record, so `/products/2/any-slug` would render. A page that
@@ -305,6 +345,7 @@ Components in `app/components/` organized by domain:
 - **Cart** — Cart button (with item count), item cards
 - **Checkout** — Items list
 - **Cookie** — The consent preferences (`Preferences.vue`: a bottom sheet on a phone, a modal from `sm`); the banner itself is `Chrome/CookieConsent.vue`, one for every design
+- **Form** — the shared fields: `PhoneInput`, `StreetInput`, and `Picker` (`FormPicker`), a `USelectMenu` for one value of a short list. A `USelectMenu` is a button, so its label is its whole name: use `FormPicker`, whose name holds the field and the value (WCAG 2.5.3)
 - **DynamicForm** — Multi-step form system
 - **Loyalty** — PointsBadge, RewardsCard (the account overview's), Summary, TierSystem, ProgressHero, Transactions, Redemption
 - **Order** — Progress (the five-step strip), StatusBadge, Thumbs — the account's order rows and order page (`app/utils/orderStatus.ts` holds the flow and the status tints)
@@ -320,8 +361,8 @@ Components in `app/components/` organized by domain:
 
 - **Tailwind CSS 4** with `@nuxt/ui` v4 theme system. Primary color: neutral, neutral: zinc. Custom CSS variables: `--ui-secondary: #003DFF`, `--ui-bg`, `--ui-liked: #FF00BD`, semantic colors (success, info, warning, error) with dark mode variants
 - `app/assets/css/main.css` — Imports `tailwindcss` with static theme + `@nuxt/ui`. Custom theme containers (`--container-main: 74.625rem`, `--container-8xl: 90rem`). `.article` typography class for blog/CMS content. A table in any rich text sits in a `.rich-table` box that `sanitizeRichHtml` adds and scrolls there, words whole, so no renderer makes a table itself a block or breaks its words. Reduced-motion support.
-- **A part of the page in the other colour scheme.** Nuxt UI's own `.light` / `.dark` class on an element switches every token inside it, and every colour-scheme block is written for such a part as well as for `<html>`: `.light, :root` and `.dark` in `main.css`, `[data-design="volt"] :where(.light)` / `:where(.dark)` beside the Volt blocks, the store's theme as `html:root, html .light` / `html.dark, html .dark` (`themeCss`), and the accessibility toolbar's token preferences (high contrast, the readable font) as `:root.a11y-<name> :where(.light, .dark)` (`accessibility.css`): a forced part redeclares the faces and colours on itself, so a preference that sets one on `<html>` only would stop at it. A scheme token reads the per-element scales (`var(--ui-color-primary-100)`), never Nuxt UI's `--color-*` aliases, which `<html>` resolves once in the page's scheme. So a forced part takes the STORE's colours in either scheme, Volt's surfaces included, and the innermost class wins. `test/unit/shared/theme/schemes.spec.ts` computes the cascade from the real stylesheets (`test/helpers/themeCascade.ts`, each custom property resolved on the element that declares it) and pins what `<html>` computes (`test/fixtures/builder/theme-root-tokens.json`), so a page with no forced part paints exactly as before; `THEME_BASELINE_REF=origin/main pnpm vitest run --project=unit test/unit/shared/theme/schemes.spec.ts -t baseline` recomputes the pin from another revision's stylesheets. Content inside paints with tokens only: a named colour does not follow the scheme, and Tailwind's `dark:` variant follows the nearest `.dark` ANCESTOR, the page's included.
-- **Bands that draw their own frame** (`pull_quote`, `partner_strip`, `contact_panel`) take their ground from `bandGroundClass` (`app/utils/bandGround.ts`): `default`, `muted`, `ink` (the store theme's dark scheme on either page mode), `primary` (a tint of its primary colour, on which muted text does not read) or `soft` (a wash of it, on which it does). Each has one of them when the section chooses none, and its `surface` choice offers the others; `PageSection/Band.vue` paints them too, for the sections that offer one. A design gives its bands grounds and an accent of its own through optional tokens in its stylesheet (`--ds-band-ground`, `--ds-band-primary`, `--ds-band-ink`, `--ds-band-card`, `--ds-band-accent`, `--ds-on-band-accent`, `--ds-band-accent-hover`: the header of `bandGround.ts`), as `tenants/ekfyseosfyteias.css` does; without them its page's tokens paint. Never colour a section for one design in the section. A new one goes into `accessibility.css` too, or high contrast loses to it (`schemes.spec.ts`).
+- **A part of the page in the other colour scheme.** Nuxt UI's own `.light` / `.dark` class on an element switches every token inside it, and every colour-scheme block is written for such a part as well as for `<html>`: `.light, :root` and `.dark` in `main.css`, `[data-design="volt"] :where(.light)` / `:where(.dark)` beside the Volt blocks, the store's theme as `html:root, html .light` / `html.dark, html .dark` (`themeCss`), and the accessibility toolbar's token preferences (high contrast, the readable font) as `:root.a11y-<name> :where(.light, .dark)` (`accessibility.css`): a forced part redeclares the faces and colours on itself, so a preference that sets one on `<html>` only would stop at it. A scheme token reads the per-element scales (`var(--ui-color-primary-100)`), never Nuxt UI's `--color-*` aliases, which `<html>` resolves once in the page's scheme. So a forced part takes the STORE's colours in either scheme, Volt's surfaces included, and the innermost class wins. `test/unit/shared/theme/schemes.spec.ts` computes the cascade from the real stylesheets (`test/helpers/themeCascade.ts`, each custom property resolved on the element that declares it) and pins what `<html>` computes (`test/fixtures/builder/theme-root-tokens.json`), so a page with no forced part paints exactly as before; `THEME_BASELINE_REF=origin/main pnpm vitest run --project=unit test/unit/shared/theme/schemes.spec.ts -t baseline` recomputes the pin from another revision's stylesheets. Content inside paints with tokens only: a named colour does not follow the scheme, and Tailwind's `dark:` variant follows the nearest `.dark` ANCESTOR, the page's included. High contrast is white on black in either scheme, so the variant (`main.css`) applies under `.a11y-contrast` too: a fixed light shade needs its `dark:` side to be readable there.
+- **Bands that draw their own frame** (`pull_quote`, `partner_strip`, `contact_panel`) take their ground from `bandGroundClass` (`app/utils/bandGround.ts`): `default`, `muted`, `ink` (the store theme's dark scheme on either page mode), `primary` (a tint of its primary colour, on which muted text does not read) or `soft` (a wash of it, on which it does). Each has one of them when the section chooses none, and its `surface` choice offers the others; `PageSection/Band.vue` paints them too, for the sections that offer one. A design gives its bands grounds and an accent of its own through optional tokens in its stylesheet (`--ds-band-ground`, `--ds-band-primary`, `--ds-band-ink`, `--ds-band-card`, `--ds-band-accent`, `--ds-on-band-accent`, `--ds-band-accent-hover`: the header of `bandGround.ts`), as `tenants/ekfyseosfyteias.css` does; without them its page's tokens paint. A store may set two of its own in its theme (`ground` and `ink` of each scheme, the only optional keys of `shared/theme/settings.ts`): `themeCss` writes them as `--ds-theme-ground` and `--ds-theme-ink`, which stand over a design's whatever the order of the stylesheets, and writes nothing for a store that sets none. A plain muted band (`PageSection/Band`, `BandBold`, a hero with no picture) takes the store's ground through `BAND_MUTED`, never a bare `bg-muted`. Never colour a section for one design in the section. A new one goes into `accessibility.css` too, or high contrast loses to it (`schemes.spec.ts`).
 - **The magazine look** (`look: 'magazine'`: `features_grid`, `media_text`, `story_timeline`, `image_gallery`, `cta_banner`, `blog_posts_grid`, `blog_posts_list`) is one frame, `PageSection/BandMagazine.vue`: a wide measure, large display headings (`PageSection/Headline`), dashed rules, no hairlines. It and `hero_banner`'s `layout` (`ring`, `card`, `type`: `PageSection/HeroBannerLayout.vue`) are choices every store has; ekfyseosfyteias's pages are drawn with them and it has no section component of its own. `features_grid`'s `marker` (`PageSection/Seal`) and `phoneLayout: 'row'` (`PageSection/PhoneRow`) work in either look. So do its `layout: 'uneven'` (`UPageColumns`, `unevenColumnsClass`) and what a card (`feature_item`) may hold: a picture (`CardPicture`), a link and elements of its own. A linked card is one link, in its title and laid over the card (`CardTitle`), its focus line inside the card, where no frame or swipe row clips it; what can be pressed in the card stands beside that link (`CardElements`), never inside it. On the tinted cards of the magazine look the elements take `TINTED_CARD_LOOKS`: the accent as text, or washed over the tint, falls under 4.5:1 there. `media_text`'s `imageBelow` (a setting of its own, since a storefront that does not know a value of a choice leaves the whole section out, and one that does not know a setting ignores it), `imageFit: 'whole'` (`pictureBox`) and extra `button` children work in either look too. These two blocks are the platform's page section and grid of cards (#599, #761): extend them, never add a `page_section` or a `page_card`. A look, layout or ground that a preset does not show is drawn for axe by name in `DRESSED` (`test/browser/store.ts`): add a new one there.
 - **A band's `colorScheme`** (`light` | `dark`, empty to follow the page: `SECTION_COLOR_SCHEMES`, `builderField.colorScheme()`) is a setting of `hero_showcase` and of every product and article rail (`productRail`, `blogRail`); `colorSchemeClass` turns it into the class above plus `text-default` (`body` paints its text in the page's scheme), on the hero's section and on `PageSection/Band.vue` (its `colorScheme` prop), so no scheme is no class. A design that registers a section component of its own (`<type>@<schema>`) may draw fewer settings: the block's `editor.designSettings` lists the settings (and the static parts, by slot) each design's own component draws, and `test/unit/source-rules/block-design-settings.spec.ts` fails when a list and its component disagree. `test/unit/source-rules/band-content-follows-the-color-scheme.spec.ts` keeps the shared sections and the cards they hold on tokens; webside's own product card paints with named colours and `dark:` variants, so in a light band on a dark page it stays a dark card.
 - `app/app.config.ts` — Component customization: extended avatar sizes (4xl-7xl), button 3xl size, chip 3xl size, secondary solid button variant, cursor-pointer defaults (button, switch, tabs, accordion), form field sizing, skeleton/breadcrumb theming, pagination/selectMenu/input/textarea full-width defaults. Icon mode: CSS with base layer.

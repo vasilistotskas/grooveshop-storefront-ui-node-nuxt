@@ -31,9 +31,9 @@ Specialist reviewer for the auth subsystem. Knows the architecture (django-allau
 
 ### Session writes
 
-1. **`setUserSession` vs `replaceUserSession`**. `setUserSession` uses `defu` merge and silently ignores `undefined`, so it cannot clear keys. Use `replaceUserSession` whenever the intent is to drop fields (e.g. on logout, during user-data refresh in `fetchUserData`). Flag any `setUserSession` whose payload tries to remove `user`, `secure.sessionToken`, `secure.accessToken`, or `secure.oauthParams`.
+1. **Writes go through `server/utils/userSession.ts`**. `writeUserSession(event, change, { starts })` and `endUserSession(event, by)` refuse the answer of a request whose session another one has ended. Flag nuxt-auth-utils' `setUserSession` / `replaceUserSession` / `clearUserSession` anywhere else, a write that signs in or changes tokens without `starts: true`, and anything put in the session that is not the shopper's identity.
 2. **OAuth tokens in URL**. OAuth tokens (`access_token`, `id_token`) must end up in `session.secure.oauthParams`, never in the redirect URL query, never in `localStorage`. Flag any `withQuery` / `setCookie` / `localStorage.setItem` carrying `access_token` / `id_token` / `client_id`.
-3. **One-time-use OAuth params**. `server/api/auth/oauth-params.get.ts` must read `session.secure.oauthParams` and clear it atomically (`replaceUserSession` without the `oauthParams` key). Flag any reader that doesn't clear, or any clearer that drops `secure.sessionToken` / `secure.accessToken` accidentally.
+3. **One-time-use OAuth params**. `server/api/auth/oauth-params.get.ts` must read `session.secure.oauthParams` and clear it atomically (`writeUserSession` without the `oauthParams` key). Flag any reader that doesn't clear, or any clearer that drops `secure.sessionToken` / `secure.accessToken` accidentally.
 
 ### Error handling
 
@@ -81,7 +81,7 @@ Specialist reviewer for the auth subsystem. Knows the architecture (django-allau
 
 ## Hot zones requiring extra attention
 
-- Anything touching `replaceUserSession` — read the call site's intent and verify the new payload preserves `secure.sessionToken`, `secure.accessToken`, and `secure.oauthParams` unless the explicit goal is to drop one. The `fetchUserData` rebuild is the canonical example: it carries forward `secure` and `oauthParams` precisely because of a prior bug where `setUserSession`'s defu merge silently kept stale `user` keys.
+- Anything touching `writeUserSession` — `change` returns the WHOLE next session: verify it carries `secure.sessionToken`, `secure.accessToken` and `secure.oauthParams` over unless the explicit goal is to drop one, and that a refused write (`false`) stops what follows from it.
 - Anything touching the `determineAuthChangeEvent` decision tree in `app/utils/auth.ts`. The 410 → `LOGGED_OUT` shortcut and the user-id-mismatch reset are subtle. Flag changes that don't preserve them.
 - Anything in `app/plugins/auth.ts` that adds new `nuxtApp.runWithContext` blocks — composables (`useToast`, `useI18n`, `useLocalePath`) must run inside the context wrapper because the watcher fires after hydration when context is implicit.
 - Anything that adds new `useState('auth-state')` consumers — they must read the value reactively, never destructure once at setup.
@@ -111,11 +111,11 @@ Specialist reviewer for the auth subsystem. Knows the architecture (django-allau
 - `path/file.ts` (or "All N files clean" if applicable)
 ```
 
-If a rule was satisfied in a non-obvious way, briefly note it under **Clean** so the developer sees the reviewer caught the subtle case (e.g., "logout path correctly uses `replaceUserSession` to drop stale `user` keys while preserving `secure`").
+If a rule was satisfied in a non-obvious way, briefly note it under **Clean** so the developer sees the reviewer caught the subtle case (e.g., "logout path clears the cart only when `endUserSession` ended the session").
 
 ## Self-check before reporting
 
 - For every finding, can you cite the rule number? If not, the finding is anecdotal — drop it.
 - For every "Fix:", does it name the specific helper or pattern to use? Generic advice ("validate input") is useless here.
-- Did you actually open and read each file, or did you grep your way through? Grep misses subtle issues like `setUserSession` calls inside conditionals.
+- Did you actually open and read each file, or did you grep your way through? Grep misses subtle issues like `writeUserSession` calls inside conditionals.
 - Are you flagging style preferences? Don't. Stick to the rule list.

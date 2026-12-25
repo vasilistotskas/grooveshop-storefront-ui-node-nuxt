@@ -47,7 +47,7 @@ describe('a route that asks allauth', () => {
 
     expect(response.status).toBe(200)
     expect(response.body).toHaveProperty('meta', { is_authenticated: true })
-    expect(testSession.data.secure).toEqual({ sessionToken: 'sess-new', accessToken: 'knox-new' })
+    expect(testSession.data.secure).toEqual({ sessionToken: 'sess-new', accessToken: 'knox-new', generation: expect.any(String) })
   })
 
   it('keeps the tokens of a pending step and forwards its 401 without them', async () => {
@@ -61,7 +61,7 @@ describe('a route that asks allauth', () => {
 
     expect(response.status).toBe(401)
     expect(response.body).toHaveProperty('data.meta', { is_authenticated: false })
-    expect(testSession.data.secure).toEqual({ sessionToken: 'sess-new', accessToken: 'knox-new' })
+    expect(testSession.data.secure).toEqual({ sessionToken: 'sess-new', accessToken: 'knox-new', generation: expect.any(String) })
   })
 
   it('keeps the tokens of a thrown 401 and answers without them', async () => {

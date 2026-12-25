@@ -43,7 +43,7 @@ jobs:
     name: Already tested in its PR
     # A push to main whose tree is exactly the one a green pull_request run
     # tested (GitHub's test merge of the PR into main) skips quality, tests,
-    # e2e, build and schema freshness, and goes straight to release. The rule
+    # e2e, build, browser tests and schema freshness, and goes straight to release. The rule
     # and its proof: .github/scripts/tested_in_pr.sh. Any other push, a PR or
     # a dispatch runs everything. The Trivy scan always
     # runs: its database moves daily, not with the code. Build also runs
@@ -119,7 +119,6 @@ jobs:
           output: trivy-results.sarif
           skip-dirs: node_modules,dist,.output,.nuxt
           limit-severities-for-sarif: true
-          trivyignores: .trivyignore
 
       - name: Upload Trivy scan results to GitHub Security tab
         uses: github/codeql-action/upload-sarif@v4
@@ -437,7 +436,9 @@ jobs:
       needs.tested-in-pr.outputs.tested != 'true'
       || needs.tested-in-pr.outputs.fonts-cached != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    outputs:
+      browser-build: ${{ steps.pack.outputs.file }}
     services:
       redis:
         image: redis:8-alpine
@@ -498,9 +499,8 @@ jobs:
             echo "NUXT_APP_SECRET=build-only-placeholder-overridden-at-runtime-00"
           } > .env
 
-      # The built ``.output`` is deliberately NOT uploaded anywhere: the
-      # deployable is the Docker image built by docker.yml, which builds
-      # from source. This job proves the build works, in a browser too.
+      # What the image is: docker.yml builds it from source. This build proves
+      # the build works and is what the browser tests draw (`browser-shard`).
       - name: Build application
         run: pnpm run build
         env:
@@ -518,17 +518,105 @@ jobs:
       - name: Check build output
         run: pnpm run check:build
 
-      # The accessibility of every builder section in every design, and what
-      # the checkout does under real keys, drawn by the build above in a real
-      # browser (`browser` project, test/browser).
+      # One file, packed here: 6,700 small ones take the action many times as
+      # long. Anyone signed in to GitHub can download it (the repository is
+      # public), as they could read the site: no secret is in it, see the
+      # ``.env`` step.
+      # Its name holds the attempt, and the shards are given that name. Build
+      # run again alone leaves the artifact of the attempt before beside its
+      # own ("Re-run all jobs" drops it), and of two under one name
+      # download-artifact takes the one with the higher id, which is not always
+      # the newer: the shards then passed on the older build (2026-12-25).
+      # ``overwrite`` would not do: for a file that is not archived it deletes
+      # by another name (actions/upload-artifact#769), and a failed delete is
+      # not reported.
+      - name: Pack the build for the browser tests
+        id: pack
+        if: needs.tested-in-pr.outputs.tested != 'true'
+        run: |
+          file="browser-build-$GITHUB_RUN_ATTEMPT.tar.zst"
+          tar --zstd -cf "$file" .output
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      - name: Upload it
+        if: needs.tested-in-pr.outputs.tested != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.pack.outputs.file }}
+          archive: false
+          if-no-files-found: error
+          # A failed shard run again, alone, draws the same build.
+          retention-days: 7
+
+  # The accessibility of every builder section in every design, what the
+  # checkout does under real keys, and all else only a real browser shows
+  # (`browser` project, test/browser), of the build above. Dealt out by the time
+  # each file takes (test/helpers/browserShards.ts).
+  browser-shard:
+    name: Browser shard ${{ matrix.shard }}/${{ strategy.job-total }}
+    needs: [tested-in-pr, build]
+    if: needs.tested-in-pr.outputs.tested != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26.x'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
       # The headless shell alone: Playwright's own advice for CI, and its
       # system libraries are on the runner image already, with its Chrome.
       # Not cached: restoring one takes as long as the download.
       - name: Install Chromium
         run: pnpm exec playwright-core install --only-shell chromium
 
-      - name: Browser tests
-        run: pnpm run test:browser
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.browser-build }}
+          skip-decompress: true
+
+      - name: Unpack it
+        env:
+          BUILD: ${{ needs.build.outputs.browser-build }}
+        run: tar --zstd -xf "$BUILD"
+
+      - name: Run a shard of the browser tests
+        run: pnpm run test:browser --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  browser:
+    name: Browser tests
+    needs: [tested-in-pr, browser-shard]
+    # `always()`: skipped because a shard failed, was cancelled or had no
+    # build to draw, this job would read as passed to whatever waits for its name.
+    if: always() && needs.tested-in-pr.outputs.tested != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        env:
+          SHARDS: ${{ needs.browser-shard.result }}
+        run: |
+          if [ "$SHARDS" != success ]; then
+            echo "::error::a browser shard did not pass ($SHARDS)"
+            exit 1
+          fi
 
   schema-freshness:
     name: OpenAPI Schema Freshness
@@ -590,7 +678,7 @@ jobs:
 
   release:
     name: Release
-    needs: [tested-in-pr, security-scan, quality, test, e2e, build, schema-freshness]
+    needs: [tested-in-pr, security-scan, quality, test, e2e, build, browser, schema-freshness]
     # ``!cancelled()`` replaces the implicit ``success()``, which would
     # treat the skipped gates of an already-tested push as a reason not to
     # run. A gate may be skipped only when tested-in-pr itself succeeded

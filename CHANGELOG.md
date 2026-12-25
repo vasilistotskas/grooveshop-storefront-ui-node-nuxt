@@ -1,3 +1,42 @@
+## [3.423.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.423.0...v3.423.1) (2026-12-25)
+
+### Bug Fixes
+
+* **deps:** Vue, the maps and the logs on their latest versions, and Facebook sign-in on a version Meta still serves ([#913](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/913)) ([091d3c8](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/091d3c80bfaac15294cb4f72621b972cbc2f15b7))
+
+# [3.423.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.422.1...v3.423.0) (2026-12-25)
+
+### Features
+
+* **builder:** a store's own grounds for its muted and ink bands ([#909](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/909)) ([f67bb82](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f67bb8242c770b6101d2016da6995c5127993a48)), closes [#601](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/601)
+* **builder:** pages nest eight levels, and the catalogue writes what repeats once ([#903](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/903)) ([d8c0091](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d8c009180cdb66fe1ae4175bd55fb53366886605))
+
+## [3.422.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.422.0...v3.422.1) (2026-12-25)
+
+### Bug Fixes
+
+* **a11y:** make the account, offers and store texts readable and every picker say its value ([#900](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/900)) ([5789d57](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/5789d57628a36e7bfe17c1d73c61548798626fb9))
+* **seo:** every video and every page has a description of its own ([#908](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/908)) ([d3bb44a](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d3bb44a26a4244cee6a3670bc4547778c621cfca))
+* **session:** keep a late answer from undoing a sign-in or a sign-out ([#877](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/877)) ([7758c82](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/7758c82dc36ab7dcb1fdc8b58eab6d573b840b6d))
+
+# [3.422.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.421.1...v3.422.0) (2026-12-25)
+
+### Features
+
+* **auth:** the sign-in page says what to do next ([#876](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/876)) ([d11b4f4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d11b4f4eee7617c9a657ed7c185bea0dccd7c032))
+
+## [3.421.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.421.0...v3.421.1) (2026-12-25)
+
+### Bug Fixes
+
+* a link inside the store to a page that is gone shows the store's 404 ([#879](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/879)) ([7adef3a](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/7adef3a4d79f6b9452145a930877954341174b97))
+
+# [3.421.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.420.0...v3.421.0) (2026-12-25)
+
+### Features
+
+* **builder:** the offers, gift cards, loyalty, texts, messages and 404 pages as templates ([#875](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/875)) ([a462268](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a46226812c6f5669af3d961fd04c89f042a74e6c)), references [#853](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/853)
+
 # [3.420.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.419.0...v3.420.0) (2026-12-25)
 
 ### Features

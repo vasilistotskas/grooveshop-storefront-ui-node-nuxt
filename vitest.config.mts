@@ -15,6 +15,7 @@ import { DEFAULT_LOCALE } from './i18n/locales.ts'
 import * as h3 from 'h3'
 import { NITRO_SHIM_IMPORTS } from './test/helpers/nitro/imports.ts'
 import { autoImports } from './test/helpers/autoImports.ts'
+import { BrowserShardSequencer } from './test/helpers/browserShards.ts'
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url))
 
@@ -157,6 +158,8 @@ function withSetupFileAfterNuxt(file: string) {
 
 export default defineConfig({
   test: {
+    // CI deals the browser specs out by their time, every other by vitest's own rule.
+    sequence: { sequencer: BrowserShardSequencer },
     coverage: {
       enabled: false,
       // V8, with what CI needs to split the run into shards.
@@ -214,7 +217,7 @@ export default defineConfig({
           include: ['test/unit/**/*.spec.ts'],
           environment: 'node',
           setupFiles: ['./test/fixtures/setup/nitro.ts'],
-          server: { deps: { inline: ['@nuxt/nitro-server', /[\\/]nuxt[\\/]dist[\\/](?:runtime[\\/])?server[\\/]/] } },
+          server: { deps: { inline: ['@nuxt/nitro-server', 'nuxt-auth-utils', /[\\/]nuxt[\\/]dist[\\/](?:runtime[\\/])?server[\\/]/] } },
           ...isolation,
         },
       },

@@ -13,17 +13,13 @@ import { failWith } from '~~/test/helpers/api'
 /**
  * `/info/[slug]` renders a CMS content page. Its status is the
  * contract: an absent page (`{ page: null }`, or a 404) is a 404, an
- * upstream failure is a 503 (temporary for crawlers), and a slug that
- * has its own legal route 301s there so one document has one URL.
+ * upstream failure is a 503 (temporary for crawlers).
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 
-const { route, navigateToMock } = vi.hoisted(() => ({
-  route: { params: { slug: 'shipping' } as Record<string, string> },
-  navigateToMock: vi.fn(),
-}))
+const { route } = vi.hoisted(() => ({ route: { params: { slug: 'shipping' } as Record<string, string> } }))
 mockNuxtImport('useRoute', () => () => ({
   params: route.params,
   query: {},
@@ -34,7 +30,6 @@ mockNuxtImport('useRoute', () => () => ({
   matched: [],
   meta: {},
 }))
-mockNuxtImport('navigateTo', () => navigateToMock)
 const { declare } = vi.hoisted(() => ({ declare: vi.fn() }))
 mockNuxtImport('useDocumentLocales', () => () => ({ declare }))
 
@@ -56,7 +51,7 @@ describe.each([
           error ??= thrown
           return false
         })
-        return () => h(Component)
+        return () => h(Component, { slug: route.params.slug! })
       },
     })
     const wrapper = await mountSuspended(Parent, { route: false })
@@ -74,7 +69,7 @@ describe.each([
   async function description(): Promise<string | null> {
     const head = injectHead()
     const before = new Set(head.entries.keys())
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { slug: route.params.slug! } })
     await flushPromises()
     vi.useFakeTimers({ toFake: ['setTimeout'] })
     try {
@@ -107,7 +102,7 @@ describe.each([
       }) },
     })
 
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { slug: route.params.slug! } })
 
     await vi.waitFor(() => expect(wrapper.find('button.embed-facade').exists()).toBe(true))
     wrapper.unmount()
@@ -172,14 +167,5 @@ describe.each([
     clearNuxtData()
     api.routes({ '/api/content-pages/shipping': { page: page('shipping', content) } })
     expect(await description()).toContain('Στέλνουμε σε όλη την Ελλάδα')
-  })
-
-  it('301s a legal slug to its dedicated route', async () => {
-    route.params = { slug: 'privacy' }
-    api.routes({ '/api/content-pages/privacy': { page: page('privacy', { el: { title: 'Απόρρητο', body: '<p>x</p>' } }) } })
-
-    await render()
-
-    expect(navigateToMock).toHaveBeenCalledWith('/privacy-policy', { redirectCode: 301, replace: true })
   })
 })

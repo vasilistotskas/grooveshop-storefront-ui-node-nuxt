@@ -46,18 +46,7 @@ const isCustomerAccountPath = (pathname: string) =>
  * browser loads (`isPageRequest`): the page's own response is the one the
  * browser keeps a cookie from, while the session the SSR render asks for
  * travels through an internal fetch whose `Set-Cookie` never leaves the
- * server. The drop (`dropSignedInIdentity`) takes the identity and the
- * session's cart id and keeps the rest. A page response seals the session as
- * it read it when the render began, so a cart write from another tab can
- * land before it. Writing the older cart id back would take that cart away,
- * so the drop leaves the cart to the `cart-id` cookie every cart write sets.
- * Every other session write on such a store leaves the identity out too:
- * the cart writes, and the blog's view count, which also leaves the cart
- * id (`server/utils/cartSession.ts`). The remaining writers (sign-in, OAuth,
- * the account) sit on the paths this middleware answers 404. Whichever
- * response lands last, the
- * browser holds no identity and its newest cart, so a guest cart built
- * since the switch-off survives.
+ * server. The cart is none of it: it has a cookie of its own.
  *
  * After `0.tenant.ts`, which resolves the store for every path here (none
  * is in its bypass list); a request without a store is not decided here.
@@ -70,8 +59,7 @@ export default defineEventHandler(async (event) => {
   if (pathname === SESSION_ROUTE && event.req.method === 'GET') return {}
 
   if (isPageRequest(event)) {
-    const session = await readUserSession(event)
-    if (session.user || session.secure) await dropSignedInIdentity(event)
+    await endUserSession(event, 'expired')
   }
 
   if (isCustomerAccountPath(pathname)) {

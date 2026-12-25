@@ -57,10 +57,7 @@ export async function useBlogPostPage(options: {
   const blogPostId = computed(() => (Number.isInteger(options.postId) && options.postId > 0 ? options.postId : null))
 
   if (!blogPostId.value) {
-    throw createError({
-      status: 404,
-      message: t('error.page.not.found'),
-    })
+    throw missingPageError(t)
   }
 
   // Registered before the first await: a lifecycle hook set after one has
@@ -109,15 +106,7 @@ export async function useBlogPostPage(options: {
   if (blogPostError.value || !blogPost.value) {
     // Normalize upstream 5xx to 503 (see products/[id]/[slug].vue):
     // temporary for crawlers + retryable by error.vue's one-shot reload.
-    const upstreamStatus = blogPostError.value?.status ?? 404
-    throw createError(
-      upstreamStatus >= 500
-        ? { status: 503, message: t('error.service.unavailable') }
-        : {
-            status: upstreamStatus,
-            message: blogPostError.value?.message || t('error.page.not.found'),
-          },
-    )
+    throw missingPageError(t, blogPostError.value)
   }
 
   // Critical data (needed for initial render): the category. The author
@@ -320,8 +309,7 @@ export async function useBlogPostPage(options: {
   // The videos the article shows, as Django knows them from YouTube, each
   // listed once: only one that plays in the body drawn here is declared, so a
   // video that opens on YouTube (Made For Kids, or not known) is not.
-  // A raw node, not `defineVideo`: that one writes "No description" for an
-  // empty description and copies the page's cover in as the video's image
+  // A raw node, not `defineVideo`: that one copies the page's cover in as the video's image
   // (nuxt-schema-org's `videoResolver`). The facade stays the only player on
   // the page, so nobody is contacted before the visitor presses it.
   // The body is parsed only for a post Django lists a video of.
@@ -334,7 +322,7 @@ export async function useBlogPostPage(options: {
       '@type': 'VideoObject',
       '@id': `${canonicalUrl.value}#/schema/video/${video.videoId}`,
       'name': video.name,
-      'description': video.description,
+      'description': videoDescription(video, blogPostDescription.value),
       'thumbnailUrl': video.thumbnailUrl,
       'uploadDate': video.uploadDate,
       'duration': video.duration,

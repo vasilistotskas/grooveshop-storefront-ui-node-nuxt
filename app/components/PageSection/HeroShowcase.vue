@@ -79,10 +79,8 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
     v-else-if="hasContent"
     v-bind="promotion()"
     :class="[
-      `
-        relative isolate w-full bg-muted bg-(image:--ds-lattice)
-        bg-size-[1.5rem_1.5rem]
-      `,
+      `relative isolate w-full bg-(image:--ds-lattice) bg-size-[1.5rem_1.5rem]`,
+      BAND_MUTED,
       colorSchemeClass(colorScheme),
     ]"
   >

@@ -35,10 +35,11 @@ describe.concurrent.each(DESIGNS)('a new page in the design %s', (design) => {
     const starts = dialog.getByRole('radiogroup', { name: 'Ξεκινήστε από' })
     await starts.getByRole('radio', { name: /^Κενή σελίδα/ }).focus()
     // The last design is before the first: the arrows go round.
-    // Held as a finger holds it: the group picks what an arrow reaches while the key is down.
-    await page.keyboard.press('ArrowUp', { delay: 100 })
+    // Held until it is picked: the group picks what an arrow reaches only while the key is down.
+    await page.keyboard.down('ArrowUp')
     const visit = starts.getByRole('radio', { name: /^Επίσκεψη στο κατάστημα/ })
     await vi.waitFor(async () => expect(await visit.isChecked()).toBe(true), { timeout: 5000 })
+    await page.keyboard.up('ArrowUp')
     expect(await visit.evaluate(element => element === document.activeElement)).toBe(true)
 
     await page.evaluate(AXE)

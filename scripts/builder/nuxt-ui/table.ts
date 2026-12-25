@@ -6,7 +6,7 @@
  * change of the store's theme, is the diff of that file. It stops, naming them
  * all, on a part no decision covers and on a decision about a part that is gone.
  */
-import { CHOICES, decideComponent, decideEvent, decideProp, decideSlot, OWN_ITEMS, staleDecisions } from './classify.ts'
+import { CHOICES, decideComponent, decideEvent, decideProp, decideSlot, OWN_ITEMS, OWN_SETTINGS, staleDecisions } from './classify.ts'
 import type { ComponentDecision, EventDecision, PropDecision, SlotDecision } from './classify.ts'
 import type { NuxtUiComponentFacts, NuxtUiPropFacts } from './read.ts'
 
@@ -92,22 +92,37 @@ function becomes({ decision, values }: ClassifiedProp): string {
     // In a fixed order: the type's own follows how the compiler met its members.
     case 'choice': return `choice of ${values!.toSorted().join(', ')}`
     case 'group': return `group of settings (${decision.of})`
+    case 'newTab': return 'yes or no: opens in a new tab'
+    case 'paidLink': return 'yes or no: a paid or affiliate link (the platform\'s own, comes with #892)'
     default: return decision.as
   }
+}
+
+/** What the package says of a property, for a change of it to show: its type, whether it must be given, what it is when left out. */
+function facts({ facts: { shape, is, required, default: fallback } }: ClassifiedProp): string {
+  // An icon is any name to the compiler: the package marks it.
+  const type = shape === 'icon' ? `icon, ${is}` : is
+  return `${type}${required ? ', required' : ''}${fallback === undefined ? '' : `, default ${fallback}`}`
 }
 
 const isPassedThrough = ({ facts, decision }: ClassifiedProp) => facts.source === 'html' && decision.as === 'out'
 
 export function tableOf(classified: readonly ClassifiedComponent[]): string {
   const lines = ['Every Nuxt UI component, property, slot and event, and what it is to the page builder.', 'Written by scripts/builder/nuxt-ui/generate.ts; the decisions are in classify.ts.', '']
-  for (const { facts, decision, props, slots, events } of classified) {
-    const name = facts.folder ? `${facts.folder}/${facts.name}` : facts.name
+  for (const { facts: component, decision, props, slots, events } of classified) {
+    const componentName = component.name
+    const name = component.folder ? `${component.folder}/${component.name}` : component.name
     lines.push(`${name}: ${decision.class}${decision.note ? ` (${decision.note})` : ''}`)
-    // One that is not for a page is one line: its properties follow it.
-    if (decision.class === 'out') continue
-    for (const prop of props.filter(prop => !isPassedThrough(prop))) lines.push(`  ${prop.item ? `${prop.item}.` : ''}${prop.name}: ${becomes(prop)}`)
+    // One that is not for a page: what it has, by name, since a change of it could be a reason to look again.
+    if (decision.class === 'out') {
+      if (props.length > 0) lines.push(`  has ${props.map(({ name }) => name).toSorted().join(', ')}`)
+      continue
+    }
+    for (const prop of props.filter(prop => !isPassedThrough(prop))) lines.push(`  ${prop.item ? `${prop.item}.` : ''}${prop.name} (${facts(prop)}): ${becomes(prop)}`)
+    for (const [own, { values, comesWith }] of Object.entries(OWN_SETTINGS[componentName] ?? {})) lines.push(`  + ${own}: choice of ${values.join(', ')} (the platform's own, comes with ${comesWith})`)
     const passed = props.filter(isPassedThrough).map(({ name }) => name)
     if (passed.length > 0) lines.push(`  HTML attributes, passed through and out: ${[...new Set(passed)].toSorted().join(', ')}`)
+    if (component.themeSlots.length > 0) lines.push(`  parts a style can be set on: ${component.themeSlots.toSorted().join(', ')}`)
     for (const { name, decision } of slots) lines.push(`  #${name}: ${decision.as === 'out' ? `out: ${decision.why}` : decision.as}`)
     for (const { name, decision } of events) lines.push(`  @${name}: ${decision.as === 'out' ? `out: ${decision.why}` : decision.as}`)
   }

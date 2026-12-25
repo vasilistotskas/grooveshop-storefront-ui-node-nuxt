@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
     // Clear our own session — once the backend acknowledges the queued
     // deletion, any further API call would fail anyway, and we want the
     // redirect-to-home transition to be atomic with the logout.
-    await clearUserSession(event)
+    await endUserSession(event, 'moved')
     return data
   }
   catch (error) {

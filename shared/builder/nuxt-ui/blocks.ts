@@ -28,7 +28,7 @@ export const ELEMENT_TYPES: readonly string[] = [...Object.keys(ELEMENTS), 'imag
 const MAX_CHILDREN = 50
 
 /** What a form shows first, in this order; every other setting is behind "More settings", in the component's own. */
-const FIRST = ['label', 'title', 'name', 'value', 'text', 'description', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'columns', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide']
+const FIRST = ['label', 'title', 'name', 'value', 'text', 'parts', 'description', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'columns', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide']
 
 function schemaOf(setting: UiSettingData): ZodType {
   switch (setting[0]) {
@@ -40,7 +40,7 @@ function schemaOf(setting: UiSettingData): ZodType {
     case 'link': return builderField.link()
     case 'media': return builderField.ref('media', { onMissing: 'empty' })
     case 'date': return z.iso.date()
-    case 'boolean': case 'newTab': return builderField.boolean()
+    case 'boolean': case 'newTab': case 'paidLink': return builderField.boolean()
     case 'group': return z.strictObject(shapeOf(GROUPS[setting[1]]!))
   }
 }
@@ -62,7 +62,7 @@ function textsOf(settings: Readonly<Record<string, UiSettingData>>, under = ''):
 }
 
 const editorOf = (settings: Readonly<Record<string, UiSettingData>>, others: readonly string[] = []): BlockConfig['editor'] => ({
-  title: ['label', 'title', 'name', 'text', 'value', 'alt'].filter(name => settings[name]?.[0] === 'text').slice(0, 1),
+  title: ['label', 'title', 'name', 'text', 'parts', 'value', 'alt'].filter(name => settings[name]?.[0] === 'text').slice(0, 1),
   more: [...Object.keys(settings).filter(name => !FIRST.includes(name)), ...others],
 })
 

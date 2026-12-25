@@ -377,6 +377,9 @@
         "to": [
           "link"
         ],
+        "rel": [
+          "paidLink"
+        ],
         "target": [
           "newTab"
         ]
@@ -448,10 +451,6 @@
       "component": "ChatMessage",
       "purpose": "One message of a conversation, on the left or the right, with an icon or a picture of who wrote it. Use a few in order to show a question a customer asked and the answer.",
       "settings": {
-        "text": [
-          "text",
-          2000
-        ],
         "icon": [
           "icon"
         ],
@@ -484,6 +483,10 @@
         ],
         "compact": [
           "boolean"
+        ],
+        "parts": [
+          "text",
+          2000
         ]
       },
       "parts": [
@@ -497,7 +500,7 @@
         "actions"
       ],
       "needs": [
-        "text"
+        "parts"
       ],
       "main": "actions",
       "wide": true
@@ -771,6 +774,9 @@
         ],
         "target": [
           "newTab"
+        ],
+        "rel": [
+          "paidLink"
         ]
       },
       "parts": [],

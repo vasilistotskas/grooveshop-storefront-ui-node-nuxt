@@ -1,0 +1,12 @@
+kind: new
+area: content
+audience: admin
+feature: null
+requires:
+  - grooveshop-django-api#1330
+el:
+  title: Βάλτε δικές σας ενότητες στα κείμενα, στις προσφορές και στα μηνύματα
+  body: Ανοίγουν στον επεξεργαστή σελίδων οι Προσφορές, οι Δωροκάρτες, το Loyalty, τα κείμενα (και οι όροι), τα μηνύματα των email και η σελίδα «δεν βρέθηκε». Τα κείμενα, η ημερομηνία τους και η πληρωμή μένουν πάντα. Στα μηνύματα προσθέτετε μόνο από κάτω.
+en:
+  title: Put your own sections on the texts, the offers and the messages
+  body: Offers, Gift cards, the Loyalty programme, your texts (the terms too), the pages an email opens and the "not found" page open in the page editor. The texts, their date and the payment always stay. On the pages an email opens, sections go below the message.

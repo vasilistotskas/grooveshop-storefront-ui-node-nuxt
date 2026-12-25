@@ -6,7 +6,7 @@ import LoginCodeConfirmForm from '~/components/Account/Login/Code/ConfirmForm.vu
 import WebsideLoginCodeConfirmForm from '~/components/variants/webside/Account/Login/Code/ConfirmForm.vue'
 import { trees } from '~~/test/helpers/trees'
 import { setTenant } from '~~/test/helpers/tenant'
-import { asProxiedError, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
+import { asProxiedError, makeBadResponse, makeDailyLimitError, makePendingFlowResponse } from '~~/test/fixtures/allauth'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
 import { boxedCode, codeBoxes, typeInBoxes } from '~~/test/helpers/codeBoxes'
 
@@ -303,6 +303,52 @@ describe.each(trees(LoginCodeConfirmForm, WebsideLoginCodeConfirmForm))('$tree A
     await flushPromises()
 
     expect(confirmLoginCode.mock.calls).toEqual([[{ code: '482913' }], [{ code: '482913' }]])
+  })
+
+  describe('past the daily limit of the address', () => {
+    const LIMIT = {
+      el: { title: 'Πολλοί λάθος κωδικοί για σήμερα', password: 'Με κωδικό πρόσβασης', reset: 'Ξέχασα τον κωδικό μου' },
+      en: { title: 'Too many wrong codes for today', password: 'Sign in with your password', reset: 'I forgot my password' },
+    }
+
+    it.each(['el', 'en'] as const)('says so with the other ways to sign in, and asks no more codes (%s)', async (language) => {
+      const { setLocale } = useNuxtApp().$i18n
+      await setLocale(language)
+      try {
+        confirmLoginCode.mockRejectedValue(makeDailyLimitError())
+        const wrapper = await mountForm(`${CONFIRM_PAGE()}?next=/cart`)
+        const region = () => wrapper.findAll('[role="status"]').map(each => each.text()).join(' ')
+        expect(region()).not.toContain(LIMIT[language].title)
+
+        await typeInBoxes(wrapper, '482913')
+
+        expect(region()).toContain(LIMIT[language].title)
+        const prefix = language === 'en' ? '/en' : ''
+        const href = (text: string) => wrapper.findAll('a').find(a => a.text() === text)!.attributes('href')
+        expect(href(LIMIT[language].password)).toBe(`${prefix}/account/login?next=/cart`)
+        expect(href(LIMIT[language].reset)).toBe(`${prefix}/account/password/reset?next=/cart`)
+        expect(codeBoxes(wrapper)).toHaveLength(0)
+        expect(submitButton(wrapper).exists()).toBe(false)
+        expect(wrapper.text()).not.toContain(COPY.errorTitle)
+        expect(toastAdd).not.toHaveBeenCalled()
+      }
+      finally {
+        await setLocale('el')
+      }
+    })
+
+    // Webside's page has a link to ask for a code in place of the button.
+    it.runIf(tree === 'default')('says so when the code cannot be sent again', async () => {
+      resendLoginCode.mockRejectedValue(makeDailyLimitError())
+      const wrapper = await mountForm()
+
+      await wrapper.findAll('button').find(button => button.text() === 'Στείλε τον ξανά')!.trigger('click')
+      await flushPromises()
+
+      expect(wrapper.text()).toContain(LIMIT.el.title)
+      expect(codeBoxes(wrapper)).toHaveLength(0)
+      expect(toastAdd).not.toHaveBeenCalled()
+    })
   })
 
   it('takes a pasted code in one go, spaces and all', async () => {

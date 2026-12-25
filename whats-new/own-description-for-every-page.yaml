@@ -1,0 +1,11 @@
+kind: improved
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Κάθε σελίδα έχει δική της περιγραφή στην αναζήτηση
+  body: Οι σελίδες δεν δείχνουν πια όλες τη γενική περιγραφή του καταστήματος. Γράψτε τη δική σας στις «Ρυθμίσεις σελίδας». Όροι, απόρρητο, cookies και επιστροφές δείχνουν πλέον την «Περιγραφή SEO» τους. Αν την έχετε συμπληρώσει, ελέγξτε ότι ισχύει ακόμη.
+en:
+  title: Every page has a search description of its own
+  body: Pages no longer all show the store's general description. Write your own in "Page settings". Your terms, privacy, cookies and returns pages now show their "Seo Description". If you filled it in, check that it still holds.

@@ -21,9 +21,7 @@ export default defineEventHandler(async (event) => {
     )
 
     const userResponse = await parseDataAs(response, zPartialUpdateUserAccountResponse)
-    await setUserSession(event, {
-      user: userResponse,
-    })
+    await writeUserSession(event, session => ({ ...session, user: userResponse }))
 
     return userResponse
   }

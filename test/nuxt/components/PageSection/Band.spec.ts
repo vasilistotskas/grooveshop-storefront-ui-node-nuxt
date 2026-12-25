@@ -52,7 +52,7 @@ describe('PageSection/Band', () => {
   // page separates two bands without a rule (app/assets/css/main.css).
   it.each([
     [undefined, 'bg-default'],
-    ['muted', 'bg-muted'],
+    ['muted', 'bg-(--ds-theme-ground,var(--ui-bg-muted))'],
   ])('paints surface %s with %s', async (surface, token) => {
     const wrapper = await mountBand(surface ? { surface } : {})
 

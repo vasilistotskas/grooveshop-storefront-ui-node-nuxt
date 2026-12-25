@@ -116,12 +116,15 @@ const RETURN_AWAITED_IN_TRY = ['', 'TSAsExpression > ', 'TSNonNullExpression > '
  * `useSession` under it) mints a session and sets `nuxt-auth-session` for a
  * request that has none, which gave every visitor a session cookie before
  * they signed in or added to a cart (2026-10-15). Reads go through
- * `readUserSession`; the writers that create a session on purpose are the
- * files `SESSION_WRITERS` lists.
+ * `readUserSession`.
+ *
+ * Writing one sends all of it back as the request read it, so an answer that
+ * comes after a sign-in or a sign-out undid it (#874): writes go through
+ * `server/utils/userSession.ts`, which writes nothing then.
  */
-const SESSION_READ = {
-  selector: 'CallExpression[callee.name=/^(getUserSession|useSession)$/]',
-  message: 'This mints a session for a visitor without one. Read with readUserSession (server/utils/auth.ts); only a file that writes a session on purpose (SESSION_WRITERS in eslint.config.mjs) calls it.',
+const SESSION_ACCESS = {
+  selector: 'CallExpression[callee.name=/^(getUserSession|setUserSession|replaceUserSession|clearUserSession|useSession)$/]',
+  message: 'Read the session with readUserSession (server/utils/auth.ts), write it with writeUserSession and end it with endUserSession (server/utils/userSession.ts): an answer that comes after a sign-in or sign-out must not write the session back.',
 }
 /**
  * The better-tailwindcss default selectors minus the one that reads
@@ -135,12 +138,10 @@ if (TAILWIND_DEFAULT_SELECTORS.length !== getDefaultSelectors().length - 1) {
   throw new Error('better-tailwindcss no longer has the `^styles?$` variable selector this config leaves out: update TAILWIND_DEFAULT_SELECTORS.')
 }
 
-/** Sign-in, the cart's first write, the OAuth hand-off and the auth error path: they write a session. */
-const SESSION_WRITERS = [
+/** `readUserSession` and the one module that writes. */
+const SESSION_OWNERS = [
   'server/utils/auth.ts',
-  'server/utils/cartSession.ts',
-  'server/utils/error.ts',
-  'server/utils/oauth.ts',
+  'server/utils/userSession.ts',
 ]
 
 export default withNuxt(
@@ -262,11 +263,11 @@ export default withNuxt(
     // only places allowed to touch them.
     files: ['server/**/*.ts'],
     rules: {
-      'no-restricted-syntax': ['error', ...RETURN_AWAITED_IN_TRY, SESSION_READ],
+      'no-restricted-syntax': ['error', ...RETURN_AWAITED_IN_TRY, SESSION_ACCESS],
     },
   },
   {
-    files: SESSION_WRITERS,
+    files: SESSION_OWNERS,
     rules: {
       'no-restricted-syntax': ['error', ...RETURN_AWAITED_IN_TRY],
     },

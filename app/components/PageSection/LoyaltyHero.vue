@@ -110,7 +110,7 @@ const tierTerms = (tier: LoyaltyTier) =>
         lg:py-10
       "
       :class="[
-        surface === 'muted' && 'bg-muted',
+        surface === 'muted' && BAND_MUTED,
         surface === 'default' && 'border-y border-default bg-default',
       ]"
     >

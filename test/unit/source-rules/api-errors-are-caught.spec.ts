@@ -23,12 +23,18 @@ import { APP, appLabel, callsIn, composableFiles, vueFiles } from '../../helpers
  */
 const HOOK = /^on(?:Request|Response)(?:Error)?$/
 
+/** `...authChange()` (`useAuthChange`) spreads both response hooks into the options. */
+const isAuthChange = (p: AstNode) =>
+  p.type === 'SpreadElement' && p.argument.type === 'CallExpression' && p.argument.callee.name === 'authChange'
+
 const hookNames = (options: AstNode | undefined): string[] =>
   options?.type === 'ObjectExpression'
-    ? options.properties
-        .filter((p: AstNode) => (p.type === 'ObjectProperty' || p.type === 'ObjectMethod') && !p.computed)
-        .map((p: AstNode) => p.key.type === 'Identifier' ? p.key.name : p.key.value)
-        .filter((name: unknown): name is string => typeof name === 'string' && HOOK.test(name))
+    ? options.properties.some(isAuthChange)
+      ? ['onResponse', 'onResponseError']
+      : options.properties
+          .filter((p: AstNode) => (p.type === 'ObjectProperty' || p.type === 'ObjectMethod') && !p.computed)
+          .map((p: AstNode) => p.key.type === 'Identifier' ? p.key.name : p.key.value)
+          .filter((name: unknown): name is string => typeof name === 'string' && HOOK.test(name))
     : []
 
 /** The call is what its function returns: `return $api(…)` or `() => $api(…)`. */

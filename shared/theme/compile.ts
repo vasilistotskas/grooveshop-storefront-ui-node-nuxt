@@ -1,7 +1,7 @@
 import { CONTAINER_MAP, THEME_SHADES, fontStackValue } from './constants.ts'
 import { themeDefaultsFor } from './defaults.ts'
 import type { StorefrontDesign } from './design.ts'
-import type { ThemeColorScheme, ThemeSettings } from './settings.ts'
+import type { ThemeBandColour, ThemeColorScheme, ThemeSettings } from './settings.ts'
 import { WCAG_AA_TEXT_CONTRAST, contrastRatio, readableTextOn, relativeLuminance } from '../utils/contrast.ts'
 
 /**
@@ -200,6 +200,19 @@ function schemeTokens(settings: ThemeSettings, scheme: Scheme, design: Storefron
 }
 
 /**
+ * The grounds a store gives its bands (`bandGroundClass`), for the schemes that
+ * set one. A scheme that sets none says so (`initial`), or it would take the
+ * other's from the element around it; a theme that sets none writes nothing.
+ * They are tokens of their own, over a design's (`--ds-band-ground`,
+ * `--ds-band-ink`), so they win whatever the order of the stylesheets.
+ */
+function bandToken(settings: ThemeSettings, colour: ThemeBandColour, scheme: Scheme): string[] {
+  const { light, dark } = settings.colors
+  if (!light[colour] && !dark[colour]) return []
+  return [`--ds-theme-${colour}: ${settings.colors[scheme][colour] ?? 'initial'}`]
+}
+
+/**
  * The stylesheet a store's theme document draws its pages with: every token
  * the theme holds, for the light scheme on `html:root` and the dark one on
  * `html.dark`, written whole (the document is complete). Each scheme is also
@@ -236,9 +249,11 @@ export function themeCss(settings: ThemeSettings, design: StorefrontDesign | nul
   const heading = (scheme: Scheme) => design === null
     ? [`--ds-accent-heading: ${accentHeadingOn(settings.colors[scheme].accent, grounds[scheme], scheme === 'light' ? '#000000' : '#ffffff')}`]
     : []
-  const light = [...shared, ...schemeTokens(settings, 'light', design), ...heading('light')]
-  const dark = [...shared, ...schemeTokens(settings, 'dark', design), ...heading('dark')]
-  return `html:root, html .light { ${light.join('; ')} } html.dark, html .dark { ${dark.join('; ')} }`
+  const light = [...shared, ...schemeTokens(settings, 'light', design), ...heading('light'), ...bandToken(settings, 'ground', 'light')]
+  const dark = [...shared, ...schemeTokens(settings, 'dark', design), ...heading('dark'), ...bandToken(settings, 'ground', 'dark')]
+  // A band on ink is a part forced dark, and its ground is the page's: never written for such a part.
+  const ink = (selector: string, scheme: Scheme) => bandToken(settings, 'ink', scheme).map(token => ` ${selector} { ${token} }`).join('')
+  return `html:root, html .light { ${light.join('; ')} } html.dark, html .dark { ${dark.join('; ')} }${ink('html:root', 'light')}${ink('html.dark', 'dark')}`
 }
 
 /**

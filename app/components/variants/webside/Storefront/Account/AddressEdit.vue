@@ -186,7 +186,7 @@ const {
         >
           <RegionPicker
             v-model="state.region"
-            :aria-label="t('form.region')"
+            :label="t('form.region')"
             icon="i-heroicons-map"
             :items="regionOptions"
             :retry="retryRegions"
@@ -198,26 +198,24 @@ const {
 
         <!-- Floor -->
         <UFormField :label="t('form.floor')" name="floor">
-          <USelectMenu
+          <FormPicker
             v-model="state.floor"
-            :aria-label="t('form.floor')"
+            :label="t('form.floor')"
             icon="i-heroicons-building-office"
             :items="floorOptions"
             :placeholder="t('form.select_placeholder')"
-            value-key="value"
             clear
           />
         </UFormField>
 
         <!-- Location Type -->
         <UFormField :label="t('form.location_type')" name="locationType">
-          <USelectMenu
+          <FormPicker
             v-model="state.locationType"
-            :aria-label="t('form.location_type')"
+            :label="t('form.location_type')"
             icon="i-heroicons-home"
             :items="locationTypeOptions"
             :placeholder="t('form.select_placeholder')"
-            value-key="value"
             clear
           />
         </UFormField>

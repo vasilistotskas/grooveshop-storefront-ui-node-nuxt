@@ -3,7 +3,7 @@ import cases from '~~/test/fixtures/builder/page-address-cases.json'
 import { buildDesignCatalogue } from '~~/server/utils/builderCatalogue'
 import { OWN_DESIGN_SCHEMAS } from '~~/shared/theme/design'
 import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
-import type { RecordLayoutTemplate, StaticLayoutRoute } from '~~/shared/utils/staticLayoutRoutes'
+import type { LayoutTemplate } from '~~/shared/utils/staticLayoutRoutes'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
@@ -25,7 +25,7 @@ const DESIGNS = [...new Set([
   'default',
   ...realBlocks.flatMap(definition => definition.designs ?? []),
   ...OWN_DESIGN_SCHEMAS,
-  ...Object.values(STATIC_LAYOUT_ROUTES).flatMap((route: StaticLayoutRoute | RecordLayoutTemplate) => route.designs ?? []),
+  ...Object.values(STATIC_LAYOUT_ROUTES).flatMap((route: LayoutTemplate) => route.designs ?? []),
 ])].sort()
 
 function catalogueServes(design: string, slug: string): boolean {

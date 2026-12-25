@@ -31,14 +31,15 @@ export interface StaticLayoutRoute {
   readonly answersSearch?: true
 }
 
-/** The kinds of record a template can be drawn for: one page per product, product category, blog post, blog category or author. */
-export type LayoutRecordKind = 'product' | 'category' | 'blogPost' | 'blogCategory' | 'blogAuthor'
+/** The kinds of record a template can be drawn for: one page per product, product category, blog post, blog category, author or content page (`/info/<slug>` and the four legal pages). */
+export type LayoutRecordKind = 'product' | 'category' | 'blogPost' | 'blogCategory' | 'blogAuthor' | 'contentPage'
 
 /**
  * A template the page of every record of a kind draws (every product and every
  * category, whose working part is the anchor: `Storefront/ProductDetail.vue`, each
  * design's `Storefront/ProductsCategory.vue`; every blog post, blog category and
- * author: each design's `Storefront/BlogPost.vue` and so on): it has no
+ * author: each design's `Storefront/BlogPost.vue` and so on; every text of the
+ * store: `Storefront/Info.vue` and `Storefront/Legal.vue`): it has no
  * address of its own. The
  * editor and a share link preview it on a record of the store
  * (`useBuilderPreviewRecord`), a change to it reaches every such page, and
@@ -65,8 +66,34 @@ export interface RecordLayoutTemplate {
   readonly standardIn?: Readonly<Record<string, readonly string[]>>
 }
 
-/** Where a link to a template with no address of its own leads: the page its records are listed on. */
-const RECORD_LISTS: Readonly<Record<LayoutRecordKind, `/${string}`>> = {
+/**
+ * A template drawn at addresses no link of the store can name: the messages a
+ * mail's or a payment's own address opens (`Storefront/MessagePage.vue`), and
+ * the page of an address nobody serves (`ErrorScreen.vue`). Such a page is in no
+ * cache, no sitemap and no search engine, and has no search-engine copy.
+ */
+export interface OutletLayoutTemplate {
+  /** An address that draws it for the editor's preview: a message's with a key no mail ever held, or one the catch-all refuses. */
+  readonly preview: `/${string}`
+  readonly requiresLayout: false
+  readonly designs?: undefined
+  readonly anchor: string
+  readonly anchorFirst: true
+  /**
+   * The anchor stays above every section of the store, whatever the document's
+   * order (`withPageAnchor`): to confirm, or to stop the mail, is never further
+   * down than it was.
+   */
+  readonly anchorLeads?: true
+  /** The only sections it takes besides its anchor, by block type, as the catalogue tells Django (`templateAccepts`). */
+  readonly accepts?: readonly string[]
+}
+
+/** Any template of the storefront's own routes. */
+export type LayoutTemplate = StaticLayoutRoute | RecordLayoutTemplate | OutletLayoutTemplate
+
+/** Where a link to a template with no address of its own leads: the page its records are listed on. The store's texts are listed on none. */
+const RECORD_LISTS: Readonly<Record<Exclude<LayoutRecordKind, 'contentPage'>, `/${string}`>> = {
   product: '/products',
   category: '/products',
   blogPost: '/blog',
@@ -76,8 +103,8 @@ const RECORD_LISTS: Readonly<Record<LayoutRecordKind, `/${string}`>> = {
 
 /**
  * The builder pages the storefront's own routes render (the templates), by
- * page type: a STATIC route and the route that renders it, or the pages of
- * every record of a kind (`record`).
+ * page type: a STATIC route and the route that renders it, the pages of
+ * every record of a kind (`record`), or addresses no link can name (`preview`).
  *
  * Every other published layout is a custom page: the catch-all
  * `app/pages/[slug].vue` serves it at `/<pageType>` (`isCustomPageSlug`),
@@ -91,7 +118,7 @@ const RECORD_LISTS: Readonly<Record<LayoutRecordKind, `/${string}`>> = {
  * `test/unit/source-rules/static-layout-routes.spec.ts` pins the map to
  * the pages: every page type a static page renders is here, under the
  * route that renders it, every one a record's page draws has that
- * record, `requiresLayout` exactly for the pages whose body answers
+ * record or preview, `requiresLayout` exactly for the pages whose body answers
  * 404 without one, and nothing else is.
  */
 export const STATIC_LAYOUT_ROUTES = {
@@ -114,6 +141,21 @@ export const STATIC_LAYOUT_ROUTES = {
   'blog-post': { record: 'blogPost', requiresLayout: false, anchor: 'article', anchorFirst: true },
   // Inside an article's text, where a section cannot be a neighbour of the anchor.
   'blog-post-middle': { record: 'blogPost', requiresLayout: false },
+  'offers': { path: '/offers', requiresLayout: false, anchor: 'offers_listing' },
+  'gift-cards': { path: '/gift-cards', requiresLayout: false, anchor: 'gift_card_purchase' },
+  'loyalty-program': { path: '/loyalty-program', requiresLayout: false, anchor: 'loyalty_programme' },
+  'content-page': { record: 'contentPage', requiresLayout: false, anchor: 'content_text', anchorFirst: true },
+  'message': {
+    preview: '/newsletter/confirm/preview',
+    requiresLayout: false,
+    anchor: 'message_result',
+    anchorFirst: true,
+    anchorLeads: true,
+    // Its address holds a key: only sections that show the store's own words and
+    // promises, none that loads another site, reads who is there or asks for more.
+    accepts: ['rich_text', 'media_text', 'faq', 'trust_badges', 'store_assurances', 'cta_banner', 'spacer', 'divider'],
+  },
+  'not-found': { preview: '/not-found', requiresLayout: false, anchor: 'not_found', anchorFirst: true },
   'contact': { path: '/contact', requiresLayout: false, anchor: 'contact_form' },
   'feedback': { path: '/feedback', requiresLayout: false, anchor: 'feedback_form' },
   'withdrawal': { path: '/withdrawal', requiresLayout: false, anchor: 'withdrawal_form' },
@@ -121,7 +163,7 @@ export const STATIC_LAYOUT_ROUTES = {
   'vision': { path: '/vision', requiresLayout: true },
   'what-is-microlearning': { path: '/what-is-microlearning', requiresLayout: true, designs: ['webside'] },
   'why-microlearning': { path: '/why-microlearning', requiresLayout: true, designs: ['webside'] },
-} as const satisfies Readonly<Record<string, StaticLayoutRoute | RecordLayoutTemplate>>
+} as const satisfies Readonly<Record<string, LayoutTemplate>>
 
 export type StaticLayoutPageType = keyof typeof STATIC_LAYOUT_ROUTES
 
@@ -129,7 +171,7 @@ export type StaticLayoutPageType = keyof typeof STATIC_LAYOUT_ROUTES
 export type AnchoredPageType = { [P in StaticLayoutPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { anchor: string } ? P : never }[StaticLayoutPageType]
 
 /** Those one body draws from their sections alone (`Storefront/TemplatePage.vue`); the body of any other loads what its anchor shows. */
-export type TemplatePageType = Exclude<{ [P in AnchoredPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { path: string } ? P : never }[AnchoredPageType], 'products' | 'search' | 'blog' | 'blog-categories'>
+export type TemplatePageType = Exclude<{ [P in AnchoredPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { path: string } ? P : never }[AnchoredPageType], 'products' | 'search' | 'blog' | 'blog-categories' | 'offers' | 'gift-cards' | 'loyalty-program'>
 
 /** The anchor of each page type that has one, by page type. */
 export const PAGE_ANCHORS = Object.fromEntries(Object.entries(STATIC_LAYOUT_ROUTES).flatMap(([pageType, route]) =>
@@ -142,18 +184,33 @@ const ANCHOR_TYPES: ReadonlySet<string> = new Set(Object.values(PAGE_ANCHORS))
  * block type and in order, as `design` (a tenant schema) has them.
  */
 export function standardPageTypes(pageType: AnchoredPageType, design?: string | null): readonly string[] {
-  const route: StaticLayoutRoute | RecordLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+  const route: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
   const named = 'record' in route ? (design && route.standardIn?.[design]) || route.standard : undefined
   return named ?? [PAGE_ANCHORS[pageType]]
 }
 
-/** The page types that open with their anchor (`RecordLayoutTemplate.anchorFirst`), which the catalogue tells Django. */
+/** The page types that open with their anchor (`anchorFirst`), which the catalogue tells Django. */
 export const ANCHOR_FIRST_PAGES: readonly AnchoredPageType[] = (Object.keys(PAGE_ANCHORS) as AnchoredPageType[])
   .filter(pageType => 'anchorFirst' in STATIC_LAYOUT_ROUTES[pageType])
 
 /** Where a page draws its anchor when the store's sections hold none: before them (`ANCHOR_FIRST_PAGES`), else after them. */
 export function anchorOpensPage(anchor: string): boolean {
   return ANCHOR_FIRST_PAGES.some(pageType => PAGE_ANCHORS[pageType] === anchor)
+}
+
+const LEADING_ANCHORS: ReadonlySet<string> = new Set((Object.keys(PAGE_ANCHORS) as AnchoredPageType[])
+  .filter(pageType => 'anchorLeads' in STATIC_LAYOUT_ROUTES[pageType]).map(pageType => PAGE_ANCHORS[pageType]))
+
+/** Whether an anchor stays above every section of the store (`OutletLayoutTemplate.anchorLeads`). */
+export function anchorLeadsPage(anchor: string): boolean {
+  return LEADING_ANCHORS.has(anchor)
+}
+
+/** The only sections a page type takes besides its anchor (`OutletLayoutTemplate.accepts`), or `undefined` for one that takes any. */
+export function layoutAccepts(pageType: string): readonly string[] | undefined {
+  if (!isStaticLayoutPageType(pageType)) return undefined
+  const route: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+  return 'accepts' in route ? route.accepts : undefined
 }
 
 /** Whether a section is a page's working part, by its block type. */
@@ -167,7 +224,7 @@ export function isPageAnchor(componentType: string): boolean {
  */
 export function staticLayoutPageTypesFor(design?: string): StaticLayoutPageType[] {
   return (Object.keys(STATIC_LAYOUT_ROUTES) as StaticLayoutPageType[]).filter((pageType) => {
-    const { designs }: StaticLayoutRoute | RecordLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+    const { designs }: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
     return design === undefined || designs === undefined || designs.includes(design)
   })
 }
@@ -179,27 +236,37 @@ export function isStaticLayoutPageType(pageType: string): pageType is StaticLayo
 /** The kind of record whose every page draws a page type's layout (`RecordLayoutTemplate`), if it is such a template. */
 export function layoutRecordKind(pageType: string): LayoutRecordKind | undefined {
   if (!isStaticLayoutPageType(pageType)) return undefined
-  const route: StaticLayoutRoute | RecordLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+  const route: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
   return 'record' in route ? route.record : undefined
+}
+
+/** The address the editor previews a page type at that has none a link can name (`OutletLayoutTemplate.preview`), or `undefined` for any other. */
+export function layoutOutletPreview(pageType: string): `/${string}` | undefined {
+  if (!isStaticLayoutPageType(pageType)) return undefined
+  const route: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+  return 'preview' in route ? route.preview : undefined
 }
 
 /**
  * The route that renders a page type's layout by itself, or `undefined` for
- * a template the page of every record draws, which has none.
+ * a template the page of every record draws and for one no link can name,
+ * which have none.
  */
 export function staticLayoutPath(pageType: StaticLayoutPageType): `/${string}` | undefined {
-  const route: StaticLayoutRoute | RecordLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+  const route: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
   return 'path' in route ? route.path : undefined
 }
 
 /**
  * Where a link to a page type leads (a builder link, `/<pageType>` asked
  * for by name): the route that renders it, and for a template the page of
- * every record draws, the page that lists them.
+ * every record draws, the page that lists them. `undefined` where there is no
+ * such page: a text of the store, a message, an address nobody serves.
  */
-export function staticLayoutAddress(pageType: StaticLayoutPageType): `/${string}` {
-  const route: StaticLayoutRoute | RecordLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
-  return 'record' in route ? RECORD_LISTS[route.record] : route.path
+export function staticLayoutAddress(pageType: StaticLayoutPageType): `/${string}` | undefined {
+  const route: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+  if ('path' in route) return route.path
+  return 'record' in route && route.record !== 'contentPage' ? RECORD_LISTS[route.record] : undefined
 }
 
 /** Whether a page answers a search (`StaticLayoutRoute.answersSearch`). */

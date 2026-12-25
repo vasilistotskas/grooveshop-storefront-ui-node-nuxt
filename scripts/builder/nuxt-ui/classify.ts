@@ -92,11 +92,37 @@ export const COMPONENTS: Readonly<Record<string, ComponentDecision>> = {
     .map(name => [`Editor${name}`, { class: 'out', note: WRITING } as const])),
 }
 
-/** The tags of rich text: one `rich_text` element draws them all, from sanitised HTML. */
-const PROSE: ComponentDecision = { class: 'out', note: 'draws a tag inside rich text: the `rich_text` element holds them' }
+const TAG = 'a tag of written text: rich text draws its own'
+const DOCUMENTATION = 'for the code of a documentation page: a store\'s page shows none'
+/** The Markdown twin of a component that is in: what a merchant adds is that one. */
+const twin = (type: string) => `the Markdown form of ${type}, which is in`
+
+/** The components of `prose/`, which draw a page written in Markdown. */
+const PROSE: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(['A', 'Blockquote', 'Em', 'H1', 'H2', 'H3', 'H4', 'Hr', 'Img', 'Li', 'Ol', 'P', 'Strong', 'Table', 'Tbody', 'Td', 'Th', 'Thead', 'Tr', 'Ul'].map(name => [name, TAG])),
+  ...Object.fromEntries(['Code', 'CodeCollapse', 'CodeGroup', 'CodeIcon', 'CodePreview', 'CodeTree', 'Field', 'FieldGroup', 'Pre', 'Prompt', 'Script'].map(name => [name, DOCUMENTATION])),
+  Accordion: twin('Accordion'),
+  AccordionItem: twin('an item of Accordion'),
+  Badge: twin('Badge'),
+  Callout: twin('Alert'),
+  Caution: twin('Alert'),
+  Note: twin('Alert'),
+  Tip: twin('Alert'),
+  Warning: twin('Alert'),
+  Card: twin('Card'),
+  CardGroup: twin('PageGrid'),
+  Collapsible: twin('Collapsible'),
+  Icon: twin('Icon'),
+  Kbd: twin('Kbd'),
+  Steps: twin('Stepper'),
+  Tabs: twin('Tabs'),
+  TabsItem: twin('an item of Tabs'),
+}
 
 export function decideComponent(component: Pick<NuxtUiComponentFacts, 'name' | 'folder'>): ComponentDecision | undefined {
-  return component.folder.startsWith('prose') ? PROSE : COMPONENTS[component.name]
+  if (!component.folder.startsWith('prose')) return COMPONENTS[component.name]
+  const note = PROSE[component.name]
+  return note === undefined ? undefined : { class: 'out', note }
 }
 
 // ---------------------------------------------------------------------------
@@ -106,6 +132,7 @@ export function decideComponent(component: Pick<NuxtUiComponentFacts, 'name' | '
 export type PropDecision
   = | { as: 'text' | 'texts', max: number } // per language
     | { as: 'icon' | 'boolean' | 'link' | 'media' | 'date' | 'newTab' }
+    | { as: 'paidLink' } // a paid or affiliate link, which only the merchant knows: `rel` says so to search engines
     | { as: 'choice' }
     | { as: 'number', min: number, max: number }
     | { as: 'group', of: 'avatar' | 'badge' | 'button' } // a small object: its own settings, together
@@ -136,7 +163,9 @@ const WHY = {
   virtual: 'for thousands of rows: a page holds at most 50 items',
   loading: 'shown by itself while its action runs',
   format: 'the language of the page decides it',
-  panel: 'a program\'s options for what an overlay opens: the platform gives the side and the alignment as settings of their own',
+  panel: 'a program\'s options for the panel that opens',
+  placed: 'a program\'s options for the panel that opens: the merchant sets `side` and `align`, the platform\'s own',
+  under: 'a program\'s options for the list that opens: always under its field, or over it where there is no room',
   same: 'the same on every page of every store',
   part: 'a button inside the component: its icon and switch are settings, its look follows the component',
   deprecated: 'deprecated by Nuxt UI',
@@ -153,7 +182,7 @@ const BY_NAME: Readonly<Record<string, PropDecision>> = {
   help: text(SHORT_TEXT), hint: text(SHORT_TEXT), tagline: text(SHORT_TEXT), terms: text(SHORT_TEXT), price: text(50), discount: text(50), billingCycle: text(50), billingPeriod: text(50), suffix: text(SHORT_TEXT), empty: text(SHORT_TEXT), xLabel: text(SHORT_TEXT), yLabel: text(SHORT_TEXT),
   ariaLabel: text(SHORT_TEXT), ariaDescription: text(LONG_TEXT),
   // Links
-  to: { as: 'link' }, target: { as: 'newTab' }, href: out(WHY.replaced), rel: out('set by itself on a link that leaves the store'),
+  to: { as: 'link' }, target: { as: 'newTab' }, href: out(WHY.replaced), rel: { as: 'paidLink' },
   // Pictures
   src: { as: 'media' }, image: { as: 'media' }, light: { as: 'media' }, dark: { as: 'media' },
   // Small objects
@@ -201,7 +230,7 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   Carousel: { active: { as: 'boolean' }, align: { as: 'choice' }, slidesToScroll: number(1, 6), startIndex: number(0, 49), duration: number(10, 60) },
   ChangelogVersions: { indicator: { as: 'boolean' }, indicatorMotion: { as: 'boolean' } },
   Chart: { index: out('the first column of the data names each point'), categories: { as: 'items' }, colors: out('each series has its own colour setting'), aspectRatio: number(1, 4), height: number(100, 800), width: out('as wide as its place'), initialWidth: out(WHY.dom), thickness: number(1, 80), definition: out(WHY.code), format: out(WHY.format), legend: { as: 'boolean' } },
-  ChatMessage: { content: text(LONG_TEXT), actions: out(WHY.code) },
+  ChatMessage: { content: text(LONG_TEXT), actions: out(WHY.code), parts: text(LONG_TEXT), role: out('who wrote it changes nothing that is drawn: `side` places it'), metadata: out('a program\'s own notes on the message') },
   ChatShimmer: { duration: number(1, 10), spread: number(1, 10) },
   Chip: { text: text(10) },
   ColorModeAvatar: { alt: text(100), text: text(10) },
@@ -209,7 +238,7 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   ContentNavigation: { level: number(0, 3), defaultOpen: { as: 'boolean' } },
   ContentToc: { links: { as: 'data' }, title: text(SHORT_TEXT) },
   CheckboxGroup: { max: number(1, 50) },
-  DropdownMenu: { items: { as: 'items' } },
+  DropdownMenu: { items: { as: 'items' }, content: out(WHY.placed) },
   Drawer: { snapPoints: out('it opens at the height of what it holds') },
   Error: { redirect: { as: 'link' } },
   FileUpload: { accept: { as: 'choice' }, label: text(SHORT_TEXT) },
@@ -226,6 +255,7 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   InputTags: { max: number(1, 50), maxLength: number(1, SHORT_TEXT), convertValue: out(WHY.code), displayValue: out(WHY.code) },
   Kbd: { value: text(20) },
   Link: { type: out(WHY.attribute), disabled: { as: 'boolean' } },
+  Popover: { content: out(WHY.placed) },
   Marquee: { repeat: number(2, 10) },
   NavigationMenu: { items: { as: 'data' }, delayDuration: out(WHY.same), skipDelayDuration: out(WHY.same) },
   PageAnchors: { links: { as: 'data' } },
@@ -238,6 +268,11 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   Progress: { max: { as: 'texts', max: 100 }, color: { as: 'choice' }, modelValue: number(0, 100), getValueLabel: out(WHY.code), getValueText: out(WHY.code) },
   ProgressGroup: { max: number(1, 1_000_000), color: { as: 'choice' } },
   ScrollArea: { items: { as: 'slot' }, shadow: { as: 'boolean' } },
+  SelectMenu: { content: out(WHY.under) },
+  ColorModeSelect: { content: out(WHY.under) },
+  LocaleSelect: { content: out(WHY.under) },
+  Select: { content: out(WHY.under) },
+  InputMenu: { content: out(WHY.under) },
   Slider: { min: number(-1_000_000, 1_000_000), max: number(-1_000_000, 1_000_000), step: number(0, 1_000_000), minStepsBetweenThumbs: number(0, 100), defaultValue: number(-1_000_000, 1_000_000) },
   Splitter: { items: { as: 'items' }, storage: out(WHY.state), keyboardResizeBy: number(1, 50) },
   Stepper: { defaultValue: number(1, 50) },
@@ -247,7 +282,7 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   Textarea: { rows: number(1, 20), maxrows: number(1, 40) },
   Timeline: { defaultValue: number(1, 50) },
   Toggle: { defaultValue: out('a field starts empty, so the visitor\'s answer is their own') },
-  Tooltip: { delayDuration: number(0, 2000) },
+  Tooltip: { content: out(WHY.placed), delayDuration: number(0, 2000) },
   Tree: { onToggle: out(WHY.code), defaultExpanded: out('each item has its own switch'), defaultValue: out(WHY.state), nested: { as: 'boolean' } },
   // A person's, not a field's.
   User: { name: text(SHORT_TEXT) },
@@ -368,6 +403,18 @@ export const CHOICES: Readonly<Record<string, readonly string[]>> = {
   'ProgressGroupItem.color': ['primary', 'secondary', 'success', 'info', 'warning', 'error', 'neutral'],
 }
 
+/**
+ * Settings the platform gives a component for what Nuxt UI takes only as a
+ * program's object, each with the stage of the epic (storefront #886) that
+ * brings it: the table names them, so none is lost on the way.
+ */
+export const OWN_SETTINGS: Readonly<Record<string, Readonly<Record<string, { values: readonly string[], comesWith: string }>>>> = Object.fromEntries(
+  ['Popover', 'Tooltip', 'DropdownMenu'].map(name => [name, {
+    side: { values: ['top', 'right', 'bottom', 'left'], comesWith: '#894' },
+    align: { values: ['start', 'center', 'end'], comesWith: '#894' },
+  }]),
+)
+
 /** Items a component takes only as a program's objects (a table's column definitions), with the settings the builder gives them. */
 export const OWN_ITEMS: Readonly<Record<string, readonly { prop: string, type: string, settings: Readonly<Record<string, PropDecision>> }[]>> = {
   Table: [
@@ -396,6 +443,8 @@ export function staleDecisions(components: readonly NuxtUiComponentFacts[]): str
     for (const name of names) if (!known(name)) stale.push(`${where}${name}: a decision about something Nuxt UI does not have`)
   }
   report('', Object.keys(COMPONENTS), name => byName.has(name))
+  report('prose/', Object.keys(PROSE), name => components.some(component => component.folder.startsWith('prose') && component.name === name))
+  report('', Object.keys(OWN_SETTINGS), name => byName.has(name))
   report('', Object.keys(BY_COMPONENT), name => byName.has(name))
   for (const [component, props] of Object.entries(BY_COMPONENT)) report(`${component}.`, Object.keys(props), name => byName.get(component)?.props[name] !== undefined)
   report('', Object.keys(BY_ITEM_TYPE), name => items.has(name))

@@ -73,12 +73,9 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
   ChatMessage: {
     purpose: 'One message of a conversation, on the left or the right, with an icon or a picture of who wrote it. Use a few in order to show a question a customer asked and the answer.',
     main: 'actions',
-    needs: ['text'],
+    needs: ['parts'],
     undrawn: ['header', 'files', 'content'],
     wide: true,
-    own: {
-      text: { decision: { as: 'text', max: 2000 } },
-    },
   },
   ChatShimmer: {
     purpose: 'A short line of text with a light that passes over it. Use it once on a page, for a word that something is happening now.',

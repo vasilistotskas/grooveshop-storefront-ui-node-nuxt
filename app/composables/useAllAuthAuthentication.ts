@@ -1,6 +1,7 @@
 import { resolveURL, withQuery } from 'ufo'
 
 export default function () {
+  const authChange = useAuthChange()
   const API_BASE_URL = ALLAUTH_AUTH_URL
   const metaPixel = useMetaPixel()
   const tiktokPixel = useTikTokPixel()
@@ -11,12 +12,7 @@ export default function () {
     return $api(`${API_BASE_URL}/session`, {
       method: 'GET',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -48,12 +44,7 @@ export default function () {
     return $api(`${API_BASE_URL}/session`, {
       method: 'DELETE',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response, { explicit })
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response, { explicit })
-      },
+      ...authChange({ explicit }),
     })
   }
 
@@ -62,12 +53,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     }))
   }
 
@@ -76,50 +62,52 @@ export default function () {
     // call so the browser event and Django's server event share it and Meta
     // counts them once.
     const metaEventId = metaPixel.newEventId()
-    return asFreshSignIn(() => $api(`${API_BASE_URL}/signup`, {
-      method: 'POST',
-      // Sent only with ad consent: the Nitro proxy passes it on to
-      // Django, whose receiver sends the server leg only for a visitor
-      // who allowed advertising (``adConsentHeaders``).
-      headers: {
-        ...useRequestHeaders(),
-        ...(adConsent.value ? { [META_EVENT_ID_HEADER]: metaEventId } : {}),
-      },
-      body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-        // The registration events, once, when the account is created. With
-        // mandatory email verification (Django ``ACCOUNT_EMAIL_VERIFICATION``)
-        // that answer is a 401 whose pending flow is ``verify_email``;
-        // a 2xx is the same moment where verification is off. Any other
-        // 401 (MFA, for one) is not an account.
-        //
-        // Meta Pixel: CompleteRegistration browser-leg. Django's
-        // ``user_signed_up`` receiver fires the server-leg with rich
-        // user_data (email/UA/fbp/fbc) for a visitor who allowed
-        // advertising, under the same ``metaEventId`` the browser sent
-        // as ``X-Meta-Event-Id``, so Meta deduplicates the two legs.
-        // Wrapped to never break the signup UX.
-        if (isAccountCreated(response)) {
-          try {
-            metaPixel.trackCompleteRegistration(
-              { status: 'completed' },
-              { eventID: metaEventId },
-            )
-            tiktokPixel.trackCompleteRegistration()
+    return asFreshSignIn(() => {
+      const answered = authChange()
+      return $api(`${API_BASE_URL}/signup`, {
+        method: 'POST',
+        // Sent only with ad consent: the Nitro proxy passes it on to
+        // Django, whose receiver sends the server leg only for a visitor
+        // who allowed advertising (``adConsentHeaders``).
+        headers: {
+          ...useRequestHeaders(),
+          ...(adConsent.value ? { [META_EVENT_ID_HEADER]: metaEventId } : {}),
+        },
+        body,
+        async onResponse(context) {
+          await answered.onResponse(context)
+          const { response } = context
+          // The registration events, once, when the sign-up is accepted. With
+          // mandatory email verification (Django ``ACCOUNT_EMAIL_VERIFICATION``)
+          // that answer is a 401 whose pending flow is ``verify_email``, and
+          // Django makes the account when the code is entered; a 2xx where
+          // verification is off. Any other 401 (MFA, for one) is neither.
+          //
+          // Meta Pixel: CompleteRegistration browser-leg. Django's
+          // ``user_signed_up`` receiver fires the server-leg with rich
+          // user_data (email/UA/fbp/fbc) for a visitor who allowed
+          // advertising, under the same ``metaEventId`` the browser sent
+          // as ``X-Meta-Event-Id``, so Meta deduplicates the two legs.
+          // Wrapped to never break the signup UX.
+          if (isAccountCreated(response)) {
+            try {
+              metaPixel.trackCompleteRegistration(
+                { status: 'completed' },
+                { eventID: metaEventId },
+              )
+              tiktokPixel.trackCompleteRegistration()
+            }
+            catch (pixelErr) {
+              log.warn(
+                'auth:pixelCompleteRegistration',
+                String((pixelErr as Error)?.message ?? pixelErr),
+              )
+            }
           }
-          catch (pixelErr) {
-            log.warn(
-              'auth:pixelCompleteRegistration',
-              String((pixelErr as Error)?.message ?? pixelErr),
-            )
-          }
-        }
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
-    }))
+        },
+        onResponseError: answered.onResponseError,
+      })
+    })
   }
 
   async function getEmailVerify(key: string) {
@@ -129,12 +117,7 @@ export default function () {
         ...useRequestHeaders(),
         'X-Email-Verification-Key': key,
       },
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -143,12 +126,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -157,12 +135,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -171,12 +144,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -187,12 +155,7 @@ export default function () {
         ...useRequestHeaders(),
         'X-Password-Reset-Key': key,
       },
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -201,12 +164,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -229,12 +187,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -243,12 +196,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -257,12 +205,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -271,12 +214,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -289,9 +227,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      onResponseError: authChange().onResponseError,
     })
   }
 
@@ -300,12 +236,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -313,9 +244,7 @@ export default function () {
     return $api(`${API_BASE_URL}/reauthenticate/code/resend`, {
       method: 'POST',
       headers: useRequestHeaders(),
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      onResponseError: authChange().onResponseError,
     })
   }
 
@@ -324,12 +253,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -338,12 +262,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -354,9 +273,7 @@ export default function () {
     return $api(`${API_BASE_URL}/code/resend`, {
       method: 'POST',
       headers: useRequestHeaders(),
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      onResponseError: authChange().onResponseError,
     })
   }
 
@@ -367,9 +284,7 @@ export default function () {
     return $api(`${API_BASE_URL}/email/verify/resend`, {
       method: 'POST',
       headers: useRequestHeaders(),
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      onResponseError: authChange().onResponseError,
     })
   }
 
@@ -377,12 +292,7 @@ export default function () {
     return $api(`${API_BASE_URL}/webauthn/reauthenticate`, {
       method: 'GET',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -391,12 +301,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -405,12 +310,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -419,12 +319,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -432,12 +327,7 @@ export default function () {
     return $api(`${API_BASE_URL}/webauthn/login`, {
       method: 'GET',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -445,12 +335,7 @@ export default function () {
     return $api(`${API_BASE_URL}/webauthn/authenticate`, {
       method: 'GET',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -459,12 +344,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -472,12 +352,7 @@ export default function () {
     return $api(`${API_BASE_URL}/webauthn/signup`, {
       method: 'GET',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -486,12 +361,7 @@ export default function () {
       method: 'PUT',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 

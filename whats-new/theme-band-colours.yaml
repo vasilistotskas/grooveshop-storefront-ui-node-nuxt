@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Δικά σας φόντα για τις ενότητες της σελίδας
+  body: Στο θέμα του Page Builder διαλέγετε το απαλό και το σκούρο φόντο των ενοτήτων, για την ανοιχτή και τη σκούρα εμφάνιση. Όσο δεν τα αλλάζετε, μένουν του σχεδίου. Αν το κείμενο δεν διαβάζεται πάνω τους, η δημοσίευση σταματά και σας λέει ποιο ζεύγος φταίει.
+en:
+  title: Your own grounds for the sections of a page
+  body: In the theme of the Page Builder you pick the muted and the dark ground of sections, for the light and the dark scheme. Until you change them, they stay the design's own. If the text on them does not read, the publish stops and says which pair is at fault.

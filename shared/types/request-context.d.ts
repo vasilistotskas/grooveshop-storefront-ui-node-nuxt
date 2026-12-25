@@ -24,6 +24,10 @@ declare module '@nuxt/schema' {
     tenant?: TenantConfig
     /** The one lookup of this request's store, shared by every caller: `requestTenantResult`. */
     tenantResult?: Promise<TenantResult>
+    /** When the request began, in epoch milliseconds: `requestBeganAt`. */
+    beganAt?: number
+    /** The session generation this request itself started: `writeUserSession`. */
+    startedGeneration?: string
     /** The request's URL as it was sent, kept for the store's redirects (`server/plugins/store-redirects.ts`). */
     askedUrl?: string
     /** The store's builder epoch as this request started, read once: `builderEpochOf`. */

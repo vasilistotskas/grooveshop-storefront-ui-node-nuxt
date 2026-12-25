@@ -28,7 +28,9 @@ const HOSTILE = makeBlogVideo({
   name: '"Quoted" </script><script>alert(1)</script> <!-- name',
   description: 'Line one\nΓραμμή δύο \\ </SCRIPT >',
 })
-const SECOND = makeBlogVideo({ videoId: 'BBBBBBBBBBB', description: '' })
+/** Two without a text on YouTube, in one article: each says what it is itself. */
+const SECOND = makeBlogVideo({ videoId: 'BBBBBBBBBBB', name: 'Δεύτερο βίντεο', description: '' })
+const THIRD = makeBlogVideo({ videoId: 'FFFFFFFFFFF', name: 'Τρίτο βίντεο', description: '' })
 const IN_MARKER = makeBlogVideo({ videoId: 'CCCCCCCCCCC' })
 const NOT_IN_BODY = makeBlogVideo({ videoId: 'DDDDDDDDDDD' })
 /** Made For Kids: the page links it to YouTube and declares no video for it. */
@@ -45,11 +47,12 @@ const POSTS = {
     body: [
       frame(HOSTILE.videoId),
       frame(SECOND.videoId),
+      frame(THIRD.videoId),
       frame(HOSTILE.videoId),
       `<div data-builder-slot="blog-post-middle">${frame(IN_MARKER.videoId)}</div>`,
       frame(KIDS.videoId),
     ].join('<p>x</p>'),
-    videos: [HOSTILE, SECOND, IN_MARKER, NOT_IN_BODY, KIDS],
+    videos: [HOSTILE, SECOND, THIRD, IN_MARKER, NOT_IN_BODY, KIDS],
   },
   43: { body: '<p>Κείμενο</p>', videos: [] },
 }
@@ -104,11 +107,11 @@ async function render(host: string, id: keyof typeof POSTS) {
   }
 }
 
-/** The node the page declares for `video`, an empty description left out. */
-const node = (id: (videoId: string) => string, { videoId, description, ...video }: ReturnType<typeof makeBlogVideo>) => ({
+/** The node the page declares for `video`; one without a text on YouTube is described by its title and the article's own description. */
+const node = ({ id, article }: Awaited<ReturnType<typeof render>>, { videoId, description, ...video }: ReturnType<typeof makeBlogVideo>) => ({
   '@id': id(videoId),
   '@type': 'VideoObject',
-  ...(description ? { description } : {}),
+  'description': description || `${video.name}. ${article.description}`,
   'name': video.name,
   'thumbnailUrl': video.thumbnailUrl,
   'uploadDate': video.uploadDate,
@@ -121,21 +124,22 @@ export function describeBlogVideos(): void {
     it('are in the JSON-LD, their text unable to end the script, the Article naming them', async () => {
       const page = await render(host, 41)
 
-      expect(page.videos).toEqual([node(page.id, HOSTILE)])
+      expect(page.videos).toEqual([node(page, HOSTILE)])
       expect(page.article.video).toEqual({ '@id': page.id(HOSTILE.videoId) })
       expect(page.html).not.toContain('<script>alert(1)')
       // The player stays behind its button: nothing on the page loads it.
       expect(markupWithoutScriptsAndStyles(page.html)).not.toContain('<iframe')
     }, 120000)
 
-    it('are declared once each, only for a video the page plays, an empty description left out', async () => {
+    it('are declared once each, only for a video the page plays, each with a description of its own', async () => {
       const page = await render(host, 42)
 
       // The Made For Kids one is drawn as a link to YouTube, and not declared.
       expect(page.html).toContain(`href="https://www.youtube.com/watch?v=${KIDS.videoId}"`)
 
-      expect(page.videos).toEqual([node(page.id, HOSTILE), node(page.id, SECOND)])
-      expect(page.article.video).toEqual([{ '@id': page.id(HOSTILE.videoId) }, { '@id': page.id(SECOND.videoId) }])
+      expect(page.article.description).toBeTruthy()
+      expect(page.videos).toEqual([node(page, HOSTILE), node(page, SECOND), node(page, THIRD)])
+      expect(page.article.video).toEqual([{ '@id': page.id(HOSTILE.videoId) }, { '@id': page.id(SECOND.videoId) }, { '@id': page.id(THIRD.videoId) }])
     }, 120000)
 
     it('are not spoken of when it has none', async () => {

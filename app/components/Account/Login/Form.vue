@@ -16,7 +16,7 @@ const authStore = useAuthStore()
 const { config, status } = storeToRefs(authStore)
 const { hasProviders } = useSocialProviders()
 
-const { schema, state, isSubmitting, performLogin, onSubmit } = useLogin()
+const { schema, state, isSubmitting, refused, performLogin, onSubmit } = useLogin()
 
 defineExpose({ performLogin, isSubmitting })
 </script>
@@ -74,6 +74,8 @@ defineExpose({ performLogin, isSubmitting })
         />
       </UFormField>
 
+      <AuthSignInRefused :refused="refused" />
+
       <UButton
         :label="t('submit')"
         :loading="isSubmitting"
@@ -88,6 +90,7 @@ defineExpose({ performLogin, isSubmitting })
         color="neutral"
         variant="ghost"
         block
+        :ui="{ label: 'whitespace-normal' }"
       />
     </UForm>
 

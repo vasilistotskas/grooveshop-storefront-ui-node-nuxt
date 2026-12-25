@@ -5,7 +5,8 @@ import { themeActionShadesFor, themeDefaultsFor } from '../theme/defaults'
 import { zThemeSettings } from '../theme/settings'
 import { resolveDesign } from '../theme/design'
 import type { StorefrontDesign } from '../theme/design'
-import type { BuilderDocumentKind, ContrastMix, ContrastRule, ContrastSide, DocumentRoot, LocaleText } from '../types/builder'
+import type { ThemeBandColour } from '../theme/settings'
+import type { BuilderDocumentKind, ContrastMix, ContrastOptional, ContrastRule, ContrastSide, DocumentRoot, LocaleText } from '../types/builder'
 
 /**
  * A page's own copy, written per language: its search-engine title,
@@ -40,7 +41,7 @@ type ThemeDesign = StorefrontDesign | null
  *   (SC 1.4.3); muted text warns.
  * - **Groove Volt** paints its surfaces and text with its own fixed colours
  *   (`[data-design="volt"]` in `main.css`): design tokens, not the store's,
- *   so no rule guards them, and they are the literal backgrounds below.
+ *   so no rule guards the page, and they are the literals below.
  * - **Both**: `action` (`--ui-primary`) and `accent` (`--ui-secondary`),
  *   which fill buttons, links and focus rings, warn against 3:1 on the
  *   background (SC 1.4.11). The text ON them is `--ui-on-*`, picked per
@@ -66,6 +67,14 @@ type ThemeDesign = StorefrontDesign | null
  *   (`ACCENT_TEXT_DARK`), on webside the store's own neutral 950 and 900,
  *   which a picked neutral moves. The raw accent there would warn on both
  *   designs' default dark accents, whose text reads at 6:1 and more.
+ * - **Both**: the grounds a store may give its bands, the muted one
+ *   (`ground`) and the ink one (`ink`), each with the text the design writes
+ *   on it: 4.5:1 or the publish stops for the text, a warning for the
+ *   secondary text. A rule names what the design paints where the store sets
+ *   none (`themeBandSides`), and names the ground first, so it is the ground
+ *   that a refusal leads to and that a Fix moves; the secondary text moves only
+ *   where the ground has no room (`fixContrast`). Text on ink is the dark scheme's on either page. The accent's rules
+ *   on the muted ground read the store's ground too.
  * - **No rule** for the bold look's accent heading (`--ds-accent-heading`)
  *   on a store with its own design: the theme computes it per scheme at
  *   4.5:1 or more on the page and the muted ground, the grounds below
@@ -93,7 +102,18 @@ export function themeContrastRulesFor(design: ThemeDesign): readonly ContrastRul
     rule('accent-text-muted', 'light', '/colors/light/accent', muted.light, 4.5, 'warning'),
     rule('accent-text-muted', 'dark', ACCENT_TEXT_DARK, muted.dark, 4.5, 'warning'),
   ]
-  if (design === 'volt') return brand(VOLT_BACKGROUND.light, VOLT_BACKGROUND.dark, VOLT_MUTED_BACKGROUND)
+  const { ground, ink } = themeBandSides(design)
+  const bands = (text: Record<RuleScheme, ContrastSide>, muted: Record<RuleScheme, ContrastSide>): ContrastRule[] => [
+    ...(['light', 'dark'] as const).flatMap(scheme => [
+      rule('ground-text', scheme, ground[scheme], text[scheme], 4.5, 'error'),
+      rule('ground-muted-text', scheme, ground[scheme], muted[scheme], 4.5, 'warning'),
+    ]),
+    ...(['light', 'dark'] as const).flatMap(scheme => [
+      rule('ink-text', scheme, ink[scheme], text.dark, 4.5, 'error'),
+      rule('ink-muted-text', scheme, ink[scheme], muted.dark, 4.5, 'warning'),
+    ]),
+  ]
+  if (design === 'volt') return [...brand(VOLT_BACKGROUND.light, VOLT_BACKGROUND.dark, ground), ...bands(VOLT_TEXT, VOLT_MUTED_TEXT)]
   const light = '/colors/light/neutral/scale/50'
   const dark = '/colors/dark/neutral/scale/950'
   return [
@@ -101,8 +121,26 @@ export function themeContrastRulesFor(design: ThemeDesign): readonly ContrastRul
     rule('body-text', 'dark', '/colors/dark/neutral/scale/200', dark, 4.5, 'error'),
     rule('muted-text', 'light', '/colors/light/neutral/scale/500', light, 4.5, 'warning'),
     rule('muted-text', 'dark', '/colors/dark/neutral/scale/400', dark, 4.5, 'warning'),
-    ...brand(light, dark, MUTED_BACKGROUND),
+    ...brand(light, dark, ground),
+    ...bands(
+      { light: '/colors/light/neutral/scale/700', dark: '/colors/dark/neutral/scale/200' },
+      { light: '/colors/light/neutral/scale/500', dark: '/colors/dark/neutral/scale/400' },
+    ),
   ]
+}
+
+/**
+ * The grounds a store may give its bands, per scheme: its own, or what its
+ * design paints without one. The muted one is the design's muted ground; ink is
+ * the page of its dark scheme, on a light page and on a dark one.
+ */
+export function themeBandSides(design: ThemeDesign): Record<ThemeBandColour, Record<RuleScheme, ContrastOptional>> {
+  const muted = design === 'volt' ? VOLT_MUTED_BACKGROUND : MUTED_BACKGROUND
+  const dark = design === 'volt' ? VOLT_BACKGROUND.dark : '/colors/dark/neutral/scale/950'
+  return {
+    ground: { light: { pointer: '/colors/light/ground', fallback: muted.light }, dark: { pointer: '/colors/dark/ground', fallback: muted.dark } },
+    ink: { light: { pointer: '/colors/light/ink', fallback: dark }, dark: { pointer: '/colors/dark/ink', fallback: dark } },
+  }
 }
 
 /** The scheme a rule judges, as its id ends and its name says it. */
@@ -137,6 +175,22 @@ const RULE_TEXTS = {
   'accent-text-muted': {
     label: { el: 'Έμφαση σε μικρό κείμενο, σε απαλό φόντο', en: 'Accent as small text on the muted ground' },
     fix: { el: 'Αλλάζει το χρώμα έμφασης όσο χρειάζεται για να διαβάζεται και σε μικρό κείμενο στο απαλό φόντο.', en: 'Changes the accent colour just enough for small text in it to read on the muted ground.' },
+  },
+  'ground-text': {
+    label: { el: 'Κείμενο στο απαλό φόντο', en: 'Text on the muted ground' },
+    fix: { el: 'Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το κείμενο πάνω του.', en: 'Changes the muted ground just enough for the text on it to read.' },
+  },
+  'ground-muted-text': {
+    label: { el: 'Δευτερεύον κείμενο στο απαλό φόντο', en: 'Secondary text on the muted ground' },
+    fix: { el: 'Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του. Αν το φόντο δεν έχει περιθώριο, αλλάζει το δευτερεύον κείμενο.', en: 'Changes the muted ground just enough for the secondary text on it to read. If the ground has no room, it changes the secondary text.' },
+  },
+  'ink-text': {
+    label: { el: 'Κείμενο στο σκούρο φόντο', en: 'Text on the dark ground' },
+    fix: { el: 'Αλλάζει το σκούρο φόντο όσο χρειάζεται για να διαβάζεται το κείμενο πάνω του.', en: 'Changes the dark ground just enough for the text on it to read.' },
+  },
+  'ink-muted-text': {
+    label: { el: 'Δευτερεύον κείμενο στο σκούρο φόντο', en: 'Secondary text on the dark ground' },
+    fix: { el: 'Αλλάζει το σκούρο φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του. Αν το φόντο δεν έχει περιθώριο, αλλάζει το δευτερεύον κείμενο.', en: 'Changes the dark ground just enough for the secondary text on it to read. If the ground has no room, it changes the secondary text.' },
   },
 } as const satisfies Record<string, Pick<ContrastRule, 'label' | 'fix'>>
 
@@ -173,6 +227,10 @@ export const VOLT_BACKGROUND = { light: '#ffffff', dark: '#17171a' } as const
 
 /** Groove Volt's muted ground, light and dark: `--ui-bg-muted` of `[data-design="volt"]`, a design token too. */
 export const VOLT_MUTED_BACKGROUND = { light: '#f7f7f5', dark: '#0e0e10' } as const
+
+/** Groove Volt's text and secondary text, light and dark: `--ui-text` and `--ui-text-muted` of `[data-design="volt"]`, design tokens too. */
+export const VOLT_TEXT = { light: '#17171a', dark: '#f4f4f5' } as const
+export const VOLT_MUTED_TEXT = { light: '#5b5b63', dark: '#a1a1aa' } as const
 
 /**
  * The muted ground of a store with its own templates: `main.css` paints it

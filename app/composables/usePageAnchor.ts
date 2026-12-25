@@ -4,7 +4,8 @@ import type { ComputedRef, InjectionKey } from 'vue'
  * What a page tells its anchor (the section that is its working part): the
  * page's sections, the anchor among them, where it stands, and the heading it
  * draws (`anchorHeading`; none under a hero, which has the page's; always the
- * h1 on a record's page, whose name it is). The anchor
+ * h1 on a page with no address of its own: a record's, whose name it is, a
+ * message's, whose news it is). The anchor
  * gives way to a band with the opening hours too.
  */
 interface PageAnchorPlace {
@@ -15,17 +16,18 @@ interface PageAnchorPlace {
 
 const PAGE_ANCHOR: InjectionKey<PageAnchorPlace> = Symbol('page-anchor')
 
-/** The sections of the page `pageType` with its anchor among them (`withPageAnchor`), handed to the anchor. */
+/** The sections of the page `pageType` that it takes (`layoutAccepts`) with its anchor among them (`withPageAnchor`), handed to the anchor. */
 export function providePageAnchor(sections: () => readonly BuilderSection[], pageType: AnchoredPageType): ComputedRef<BuilderSection[]> {
   const anchor = PAGE_ANCHORS[pageType]
-  const record = layoutRecordKind(pageType) !== undefined
-  if (record) provideRecordHeading()
-  const drawn = computed(() => withPageAnchor(sections(), anchor))
+  const ownsHeading = staticLayoutPath(pageType) === undefined
+  if (ownsHeading) provideRecordHeading()
+  const accepts = layoutAccepts(pageType)
+  const drawn = computed(() => withPageAnchor(sections().filter(({ componentType }) => componentType === anchor || accepts?.includes(componentType) !== false), anchor))
   const position = computed(() => drawn.value.findIndex(({ componentType }) => componentType === anchor))
   provide(PAGE_ANCHOR, {
     sections: drawn,
     position,
-    heading: computed(() => record ? 'h1' : anchorHeading(drawn.value, position.value)),
+    heading: computed(() => ownsHeading ? 'h1' : anchorHeading(drawn.value, position.value)),
   })
   return drawn
 }

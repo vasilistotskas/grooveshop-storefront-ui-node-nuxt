@@ -131,6 +131,7 @@ const customerInitials = computed(() => {
 <template>
   <UCard
     v-if="order"
+    as="li"
     class="
       transition-all duration-200
       hover:shadow-md
@@ -170,6 +171,10 @@ const customerInitials = computed(() => {
             icon="i-heroicons-clock"
             :label="t('cancelable')"
             size="sm"
+            class="
+              text-warning-700
+              dark:text-warning-300
+            "
           />
         </UFieldGroup>
       </div>
@@ -313,7 +318,9 @@ const customerInitials = computed(() => {
             :avatar="{
               text: customerInitials,
               size: 'md',
+              ui: { fallback: 'text-toned' },
             }"
+            :ui="{ description: 'text-toned' }"
             size="md"
           />
         </div>
@@ -323,10 +330,7 @@ const customerInitials = computed(() => {
           class="flex size-full flex-col"
         >
           <div
-            class="
-              mb-2 flex items-center gap-2 text-sm text-gray-500
-              dark:text-gray-200
-            "
+            class="mb-2 flex items-center gap-2 text-sm text-toned"
           >
             <UIcon name="i-heroicons-credit-card" class="size-4" />
             {{ t('payment_method') }}
@@ -350,10 +354,7 @@ const customerInitials = computed(() => {
       >
         <div class="flex-1">
           <div
-            class="
-              mb-2 flex items-center gap-2 text-sm text-gray-500
-              dark:text-gray-200
-            "
+            class="mb-2 flex items-center gap-2 text-sm text-toned"
           >
             <UIcon name="i-heroicons-map-pin" class="size-4" />
             {{ t('address') }}
@@ -372,10 +373,7 @@ const customerInitials = computed(() => {
       <div class="flex justify-between gap-8">
         <div>
           <div
-            class="
-              mb-2 flex items-center gap-2 text-sm text-gray-500
-              dark:text-gray-200
-            "
+            class="mb-2 flex items-center gap-2 text-sm text-toned"
           >
             <UIcon name="i-heroicons-calendar" class="size-4" />
             {{ t('order_date') }}
@@ -394,10 +392,7 @@ const customerInitials = computed(() => {
 
         <div v-if="order.shippingPrice > 0">
           <div
-            class="
-              mb-2 flex items-center gap-2 text-sm text-gray-500
-              dark:text-gray-200
-            "
+            class="mb-2 flex items-center gap-2 text-sm text-toned"
           >
             <UIcon name="i-heroicons-truck" class="size-4" />
             {{ t('shipping') }}
@@ -417,10 +412,7 @@ const customerInitials = computed(() => {
 
       <div class="flex flex-col items-end">
         <div
-          class="
-            mb-2 flex items-center gap-2 text-sm text-gray-500
-            dark:text-gray-200
-          "
+          class="mb-2 flex items-center gap-2 text-sm text-toned"
         >
           <UIcon name="i-heroicons-currency-euro" class="size-4" />
           {{ t('total_price') }}
@@ -443,10 +435,7 @@ const customerInitials = computed(() => {
         "
       >
         <div
-          class="
-            flex items-center gap-2 text-sm text-gray-500
-            dark:text-gray-200
-          "
+          class="flex items-center gap-2 text-sm text-toned"
         >
           <UIcon name="i-heroicons-clock" class="size-4" />
           <span>{{ t('created_at') }}:</span>
@@ -458,6 +447,10 @@ const customerInitials = computed(() => {
             v-if="order.canBeCanceled"
             color="error"
             variant="outline"
+            class="
+              text-error-700
+              dark:text-error-400
+            "
             size="md"
             trailing-icon="i-heroicons-x-circle"
             :loading="isCanceling"

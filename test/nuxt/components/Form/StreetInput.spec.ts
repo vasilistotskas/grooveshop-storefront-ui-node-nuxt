@@ -184,10 +184,11 @@ describe('Form/StreetInput', () => {
       const { after, leaveFor, ownNumber } = await mountBetween()
 
       await leaveFor(after)
-      await vi.waitFor(() => expect(ownNumber().exists()).toBe(true))
-      await flushPromises()
-
-      expect(document.activeElement).toBe(ownNumber().element)
+      // The question may be drawn first, and the focus moved by a timer after it, which `flushPromises` does not wait for.
+      await vi.waitFor(() => {
+        expect(ownNumber().exists()).toBe(true)
+        expect(document.activeElement).toBe(ownNumber().element)
+      })
     })
 
     // A busy page handles the input waiting for it before any timer: the press
@@ -199,10 +200,11 @@ describe('Form/StreetInput', () => {
       line.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
       line.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
       await leaveFor(after)
-      await vi.waitFor(() => expect(ownNumber().exists()).toBe(true))
-      await flushPromises()
-
-      expect(document.activeElement).toBe(ownNumber().element)
+      // The question may be drawn first, and the focus moved by a timer after it, which `flushPromises` does not wait for.
+      await vi.waitFor(() => {
+        expect(ownNumber().exists()).toBe(true)
+        expect(document.activeElement).toBe(ownNumber().element)
+      })
     })
 
     it.each([
