@@ -43,6 +43,8 @@ describe('isLockedText', () => {
     ['the refusal of marketing email', 'components/MarketingOptOut', 'refuse'],
     ['where the store delivers, before an order', 'components/Checkout/DeliveryAndPayment', 'countries'],
     ['a delivery limit, before an order', 'components/Checkout/DeliveryAndPayment', 'pickup_only'],
+    ['the prices of the product the checkout offers', 'components/Checkout/Offer', 'prices'],
+    ['the line above those prices', 'components/Checkout/Offer', 'heading'],
     ['the sign-up terms consent', 'components/Account/Signup/Form', 'terms.privacy'],
     ['the social sign-in terms consent', 'components/Account/Provider/List', 'terms.before'],
     ['the webside social sign-in privacy link', 'components/variants/webside/Account/Provider/List', 'terms.privacy'],
@@ -57,7 +59,7 @@ describe('isLockedText', () => {
     ['the word that marks a checkout box optional', 'components/Checkout/ConsentOptIn', 'optional'],
     ['the reminder of the legal guarantee', 'components/LegalGuarantee/Reminder', 'line'],
     ['the text of the legal guarantee notice', 'components/LegalGuarantee/Dialog', 'claim'],
-    ['the sentence on where reviews come from', 'components/Product/Reviews/Section', 'origin'],
+    ['the sentence on where reviews come from', 'components/Product/Reviews/Origin', 'origin'],
     ['the verified-purchase badge that sentence names', 'components/Product/Reviews/Item', 'verified'],
   ])('locks %s', (_label, namespace, key) => {
     expect(isLockedText(namespace, key)).toBe(true)
@@ -74,6 +76,7 @@ describe('isLockedText', () => {
     ['a withdrawal confirmation text that is not the acknowledgement', 'components/Withdrawal/Confirm', 'reason'],
     ['a key that only ends like the order button', 'global', 'checkout.place_order_hint'],
     ['a component key shaped like a locked global key', 'components/Demo/Greeting', 'validation.required'],
+    ['the button of the product the checkout offers', 'components/Checkout/Offer', 'add'],
     ['the contact form tick-the-box prompt', 'components/ContactForm', 'consent_required'],
     ['a gift card page text that is not its pay button', 'components/Storefront/GiftCards', 'continue_to_payment'],
     ['a sign-up text that is not its terms', 'components/Account/Signup/Form', 'email'],

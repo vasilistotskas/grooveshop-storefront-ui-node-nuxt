@@ -46,9 +46,6 @@ export const VOLT_UI = {
       { size: 'md', square: true, class: 'w-11 px-0 justify-center' },
       { size: 'lg', square: true, class: 'w-13 px-0 justify-center' },
       { size: 'xl', square: true, class: 'w-14 px-0 justify-center' },
-      // Ink lightens a step on hover; the accent darkens one.
-      { color: 'primary', variant: 'solid', class: 'hover:bg-primary/90 active:bg-primary/90' },
-      { color: 'secondary', variant: 'solid', class: 'hover:bg-(--ui-secondary-hover) active:bg-(--ui-secondary-hover)' },
       // The outline button keeps its white face and darkens its line.
       { color: 'neutral', variant: 'outline', class: 'ring-default hover:ring-accented hover:bg-default active:bg-default' },
     ],
@@ -74,6 +71,11 @@ export const VOLT_UI = {
       { color: 'error', variant: 'soft', class: 'bg-(--ui-error-soft) text-error' },
       { color: 'info', variant: 'soft', class: 'bg-(--ui-info-soft) text-info' },
       { color: 'secondary', variant: 'soft', class: 'bg-(--ui-secondary-soft) text-accent' },
+      { color: 'error', variant: 'subtle', class: 'text-error' },
+      { color: 'info', variant: 'subtle', class: 'text-info' },
+      // The ink on its tint: the text's own, which reads whatever action colour a store picks.
+      { color: 'primary', variant: 'soft', class: 'text-highlighted' },
+      { color: 'primary', variant: 'subtle', class: 'text-highlighted' },
       { color: 'neutral', variant: 'soft', class: 'bg-elevated text-toned' },
       { color: 'neutral', variant: 'outline', class: 'ring-default bg-default text-toned' },
     ],

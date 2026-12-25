@@ -1,13 +1,18 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { AxeResults, RunOptions } from 'axe-core'
-import type { BrowserContext, Page } from 'playwright-core'
+import type { BrowserContext, Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
-import { CHROME_PATH, DESIGNS, DRESSED, faults, pageSections, sectionPath } from './store'
+import { productAddress, productStoreUpstream } from './productStore'
+import { BADGE_LINK, CHROME_PATH, DESIGNS, DRESSED, SCHEMA, faults, pageSections, sectionPath } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
+import { themeCss } from '../../shared/theme/compile'
+import { themeDefaultsFor } from '../../shared/theme/defaults'
+import { resolveDesign } from '../../shared/theme/design'
+import { WCAG_AA_TEXT_CONTRAST, contrastRatio } from '../../shared/utils/contrast'
 import type { Storefront } from './storefront'
 
 /**
@@ -31,6 +36,9 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const DEVICES = [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]] as const
 const SCHEMES = ['light', 'dark'] as const
 
+/** The designs whose page has the accessibility toolbar, so a visitor can ask for high contrast. */
+const WITH_HIGH_CONTRAST: readonly Design[] = ['ekfyseosfyteias']
+
 /** What the store's phone menu lists, besides the shop's own entries: a `nav_link` as its preset names it. */
 const MENU_LINK = el.presets.nav_link.default.label
 
@@ -40,12 +48,24 @@ const PHONE_MENU: Record<Design, string> = { default: '[role=dialog]', webside: 
 /** What the sections that draw neither words nor a picture draw. */
 const WORDLESS: Record<string, string> = { divider: 'hr, [data-slot=border]', spacer: '[aria-hidden=true]' }
 
+/**
+ * The product page, whose sections need a product: as a store that never saved
+ * it has it, for one on offer and one sold out, and saved without the reviews,
+ * whose stars then carry a sentence of their own. By name: its address, and
+ * the store it is saved at (`productStore.ts`).
+ */
+const PRODUCT_PAGES: Record<string, [address: string, saved?: string]> = {
+  'the product page': [productAddress('offered')],
+  'the product page, sold out': [productAddress('soldOut')],
+  'the product page without reviews': [productAddress('offered'), 'bare'],
+}
+
 let storefront: Storefront
 /** One visitor per design, whose pages share a cache as a browser's do. */
 const visitors = new Map<Design, BrowserContext>()
 
 beforeAll(async () => {
-  storefront = await startStorefront()
+  storefront = await startStorefront({ upstream: productStoreUpstream })
   await Promise.all(DESIGNS.map(async design => visitors.set(design, await returningVisitor(design))))
 })
 
@@ -99,6 +119,19 @@ async function show(page: Page, viewport: { width: number, height: number }, col
   await page.emulateMedia({ colorScheme })
   await page.waitForFunction(scheme => document.documentElement.classList.contains(scheme), colorScheme)
   await standStill(page)
+}
+
+/** What axe finds in high contrast (`accessibility.css`), in the designs that offer it, light and dark. */
+async function checkHighContrast(page: Page, design: Design, scope: Scope): Promise<Checked[]> {
+  if (!WITH_HIGH_CONTRAST.includes(design)) return []
+  await page.evaluate(() => document.documentElement.classList.add('a11y-contrast'))
+  const checked: Checked[] = []
+  for (const scheme of SCHEMES) {
+    await show(page, DEVICES[0][1], scheme)
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ui-bg')), 'high contrast is on').toBe('#000')
+    checked.push(await check(page, `high contrast ${scheme}`, scope))
+  }
+  return checked
 }
 
 /** Two frames for Vue to answer a change, then every transition it started at its end: axe would read a colour halfway. */
@@ -172,8 +205,9 @@ function expectOnlyKnown(design: Design, section: string, checked: Checked[]) {
 const undecidedContrast = (checked: Checked[]) => checked.map(({ state, undecided }) => `${state} ${undecided}`).join(', ')
 
 describe.concurrent.each(DESIGNS)('%s', (design) => {
-  it.for([...pageSections(design).map(({ type }) => type), ...Object.keys(DRESSED)])('%s', async (type, { expect: expectHere }) => {
-    const page = await open(visitors.get(design)!, storefront.url(design, sectionPath(type)))
+  it.for([...pageSections(design).map(({ type }) => type), ...Object.keys(DRESSED), ...Object.keys(PRODUCT_PAGES)])('%s', async (type, { expect: expectHere }) => {
+    const [address, saved] = PRODUCT_PAGES[type] ?? [sectionPath(type)]
+    const page = await open(visitors.get(design)!, storefront.url(design, address, saved))
     await page.evaluate(AXE)
     const checked: Checked[] = []
     for (const [device, viewport] of DEVICES) {
@@ -185,10 +219,11 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
     const drawn = await page.locator('#main-content').evaluate((main, wordless) => wordless
       ? [...main.querySelectorAll(wordless)].some(element => element.getBoundingClientRect().height > 0)
       : (main as HTMLElement).innerText.trim() !== '' || main.querySelector('img') !== null, WORDLESS[type])
+    const highContrast = await checkHighContrast(page, design, '#main-content')
     await page.close()
 
     expect(drawn, 'the section draws something').toBe(true)
-    expectOnlyKnown(design, type, checked)
+    expectOnlyKnown(design, type, [...checked, ...highContrast])
     expectHere(undecidedContrast(checked)).toMatchSnapshot('undecided contrast')
   })
 
@@ -209,21 +244,47 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
       checked.push(await check(page, `phone menu ${scheme}`, { exclude: ['#main-content'] }))
     }
     await page.close()
+    const plain = await open(visitors.get(design)!, storefront.url(design, CHROME_PATH))
+    await plain.evaluate(AXE)
+    const highContrast = await checkHighContrast(plain, design, { exclude: ['#main-content'] })
+    await plain.close()
 
-    expectOnlyKnown(design, MENUS, checked)
+    expectOnlyKnown(design, MENUS, [...checked, ...highContrast])
     expectHere(undecidedContrast(checked)).toMatchSnapshot('undecided contrast')
   })
 })
 
+/** The theme a store of this design publishes with `colours` changed, in both schemes. */
+function themeWith(design: Design, colours: { action?: string, accent?: string }): string {
+  const own = resolveDesign(SCHEMA[design])
+  const settings = themeDefaultsFor(own)
+  return themeCss({ ...settings, colors: { light: { ...settings.colors.light, ...colours }, dark: { ...settings.colors.dark, ...colours } } }, own)
+}
+
+/** A colour of an element as `#RRGGBB`: painted, for whatever notation the stylesheet computes to. */
+const painted = (locator: Locator, property: 'color' | 'backgroundColor') => locator.evaluate((element, property) => {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')!
+  canvas.fillStyle = getComputedStyle(element)[property]
+  canvas.fillRect(0, 0, 1, 1)
+  return `#${[...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)].map(channel => channel.toString(16).padStart(2, '0')).join('')}`
+}, property)
+
 /** axe reads a page at rest, so a button's label under the pointer is read here: every solid primary button takes its fill from the one theme. */
 describe.each(DESIGNS)('a solid primary button of %s under the pointer', (design) => {
-  it.each(SCHEMES)('keeps its label readable, %s', async (scheme) => {
+  it.each(SCHEMES.flatMap(scheme => ([
+    ['the design’s own colour', undefined],
+    ['yellow', '#facc15'],
+    ['near-black', '#171717'],
+    ['a dark blue', '#1d4ed8'],
+  ] as const).map(([name, action]) => [scheme, name, action] as const)))('keeps its label readable, %s, in %s', async (scheme, _name, action) => {
     const page = await open(visitors.get(design)!, storefront.url(design, sectionPath('withdrawal_form')))
     await page.evaluate(AXE)
+    if (action) await page.addStyleTag({ content: themeWith(design, { action }) })
     await show(page, DEVICES[0][1], scheme)
     const button = page.locator('#main-content button[type=submit]')
     const fill = () => button.evaluate(element => getComputedStyle(element).backgroundColor)
     const atRest = await fill()
+    const resting = await check(page, scheme, '#main-content button[type=submit]')
     await button.hover()
     await standStill(page)
     const hovered = await fill()
@@ -231,8 +292,125 @@ describe.each(DESIGNS)('a solid primary button of %s under the pointer', (design
     await page.close()
 
     expect(hovered, 'the pointer changes the fill').not.toBe(atRest)
-    expect(findings).toEqual([])
-    expect(undecided).toBe(0)
+    expect([...resting.findings, ...findings]).toEqual([])
+    expect([resting.undecided, undecided]).toEqual([0, 0])
+  })
+})
+
+/** The same for the accent, as a button's colour and as a band's own button, in the accents that failed and those with no room left. */
+describe.each(DESIGNS)('a solid accent button of %s under the pointer', (design) => {
+  it.each(['cta_banner', 'cta_banner_magazine'].flatMap(section => SCHEMES.map(scheme => [section, scheme] as const)))('keeps its label readable, %s, %s', async (section, scheme) => {
+    const page = await open(visitors.get(design)!, storefront.url(design, sectionPath(section)))
+    await page.evaluate(AXE)
+    await show(page, DEVICES[0][1], scheme)
+    // The banner's own button comes after the elements a merchant added to it.
+    const button = page.locator('#main-content a[href$="/products"]').last()
+    await button.evaluate(element => element.setAttribute('data-under-test', ''))
+    const fill = () => button.evaluate(element => getComputedStyle(element).backgroundColor)
+    const unreadable: string[] = []
+    const unchanged: string[] = []
+    for (const accent of ['its own', '#b3694b', '#facc15', '#101010']) {
+      if (accent !== 'its own') await page.addStyleTag({ content: themeWith(design, { accent }) })
+      await page.mouse.move(0, 0)
+      await standStill(page)
+      const atRest = await fill()
+      await button.hover()
+      await standStill(page)
+      if (await fill() === atRest) unchanged.push(accent)
+      const { findings, undecided } = await check(page, scheme, '[data-under-test]')
+      unreadable.push(...findings.map(({ detail }) => `${accent}: ${detail}`), ...(undecided ? [`${accent}: undecided`] : []))
+    }
+    await page.close()
+
+    expect(unchanged).toEqual([])
+    expect(unreadable).toEqual([])
+  })
+})
+
+/** axe reads words, not icons: an icon on a solid accent is read here, in a store's bright accent and in the design's own. */
+describe.each(DESIGNS)('an icon on the accent of %s', (design) => {
+  it.each([
+    ['features_grid_tiles', '[data-slot=leading]', '[data-slot=leadingIcon]'],
+    ['story_timeline', '[data-slot=indicator]', '[data-slot=indicator] > *'],
+  ])('reads in every scheme, %s', async (section, ground, icon) => {
+    const page = await open(visitors.get(design)!, storefront.url(design, sectionPath(section)))
+    const colour = (selector: string, property: 'color' | 'backgroundColor') => painted(page.locator(`#main-content ${selector}`).first(), property)
+    const unreadable: string[] = []
+    const fills: string[] = []
+    for (const accent of [undefined, '#facc15', '#101010']) {
+      if (accent) await page.addStyleTag({ content: themeWith(design, { accent }) })
+      for (const scheme of SCHEMES) {
+        await show(page, DEVICES[0][1], scheme)
+        const [on, fill] = [await colour(icon, 'color'), await colour(ground, 'backgroundColor')]
+        fills.push(fill)
+        if (contrastRatio(on, fill) < WCAG_AA_TEXT_CONTRAST) unreadable.push(`${scheme}: ${on} on ${fill}`)
+      }
+    }
+    await page.close()
+
+    expect(fills.slice(2)).toEqual(['#facc15', '#facc15', '#101010', '#101010'])
+    expect(unreadable).toEqual([])
+  })
+})
+
+/** The assistant's button is an icon alone, on the store's accent or its ink: read at rest, in high contrast too. */
+describe.each(DESIGNS)('the assistant’s button of %s', (design) => {
+  it('shows its icon in every scheme', async () => {
+    const page = await open(visitors.get(design)!, storefront.url(design, CHROME_PATH))
+    const button = page.getByRole('button', { name: 'Άνοιγμα βοηθού αγορών' })
+    const faint: string[] = []
+    const read = async (state: string) => {
+      const [on, fill] = [await painted(button, 'color'), await painted(button, 'backgroundColor')]
+      if (contrastRatio(on, fill) < WCAG_AA_TEXT_CONTRAST) faint.push(`${state}: ${on} on ${fill}`)
+    }
+    for (const accent of [undefined, '#facc15']) {
+      if (accent) await page.addStyleTag({ content: themeWith(design, { accent }) })
+      for (const scheme of SCHEMES) {
+        await show(page, DEVICES[0][1], scheme)
+        await read(`${scheme} ${accent ?? 'its own'}`)
+      }
+    }
+    if (WITH_HIGH_CONTRAST.includes(design)) {
+      await page.evaluate(() => document.documentElement.classList.add('a11y-contrast'))
+      for (const scheme of SCHEMES) {
+        await show(page, DEVICES[0][1], scheme)
+        await read(`high contrast ${scheme}`)
+      }
+    }
+    await page.close()
+
+    expect(faint).toEqual([])
+  })
+})
+
+/** The moving badges repeat to fill the row: a copy is for the pointer alone. */
+describe.each(DESIGNS)('the moving trust badges of %s', (design) => {
+  it('open from a copy, which the keyboard and a screen reader do not meet', async () => {
+    const page = await open(visitors.get(design)!, storefront.url(design, sectionPath('trust_badges_moving')))
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize(DEVICES[0][1])
+    const row = page.locator('#main-content [aria-hidden=true]:has(> a)')
+    const links = page.locator('#main-content a')
+    const copies = row.locator('> a')
+    // The row stopped where its first copy has left and the second fills it.
+    await page.evaluate(() => {
+      for (const animation of document.getAnimations()) {
+        if ((animation as CSSAnimation).animationName !== 'marquee') continue
+        animation.pause()
+        animation.currentTime = 19_000
+      }
+    })
+    const [all, repeated, reachable] = [await links.count(), await copies.count(), await page.getByRole('main').getByRole('link').count()]
+    const stops = await links.evaluateAll(found => found.filter(link => (link as HTMLElement).tabIndex >= 0).length)
+    await page.route(BADGE_LINK, route => route.fulfill({ contentType: 'text/html', body: '<p>carrier</p>' }))
+    // A real pointer, on what is drawn at that place.
+    const box = (await copies.first().boundingBox())!
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await page.waitForURL(BADGE_LINK)
+    await page.close()
+
+    expect(repeated).toBe(all / 4 * 3)
+    expect([reachable, stops]).toEqual([all / 4, all / 4])
   })
 })
 
@@ -251,7 +429,7 @@ describe('a page of webside on the narrowest phone', () => {
 describe('the check itself', () => {
   it('knows findings only of sections it draws', () => {
     const unknown = KNOWN_FINDINGS.flatMap(({ designs, section }) => designs
-      .filter(design => section !== MENUS && !Object.hasOwn(DRESSED, section) && !pageSections(design).some(({ type }) => type === section))
+      .filter(design => section !== MENUS && !Object.hasOwn(DRESSED, section) && !Object.hasOwn(PRODUCT_PAGES, section) && !pageSections(design).some(({ type }) => type === section))
       .map(design => `${design} ${section}`))
     expect(unknown).toEqual([])
   })

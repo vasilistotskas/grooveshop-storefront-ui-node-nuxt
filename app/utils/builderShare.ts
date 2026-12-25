@@ -8,6 +8,7 @@
 const SHARE_BODIES = {
   'home': 'home',
   'products': 'products',
+  'product': 'product',
   'blog': 'blog',
   'blog-post': 'blog-post',
   'blog-post-middle': 'blog-post',

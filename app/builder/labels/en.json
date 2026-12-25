@@ -193,6 +193,15 @@
     "product_categories": {
       "label": "Product categories"
     },
+    "product_main": {
+      "label": "Product"
+    },
+    "product_reviews": {
+      "label": "The product's reviews"
+    },
+    "product_suggestions": {
+      "label": "Related products"
+    },
     "products_grid": {
       "label": "Product grid",
       "settings": {
@@ -297,6 +306,7 @@
   "templates": {
     "home": "Home page",
     "products": "Products",
+    "product": "Product page",
     "blog": "Blog",
     "blog-post": "Blog post",
     "blog-post-middle": "Inside a blog post",

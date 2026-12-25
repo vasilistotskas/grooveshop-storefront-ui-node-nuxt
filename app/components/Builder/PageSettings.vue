@@ -13,6 +13,7 @@ import { DEFAULT_LOCALE } from '~~/i18n/locales'
 const { t } = useStoreI18n('components/Builder/PageSettings')
 const { documentLabel, documentSettingLabel, documentSettingHelp } = useBuilderLabels()
 const store = useBuilderEditorStore()
+const tenantStore = useTenantStore()
 const autosave = useBuilderAutosaveStore()
 const { documentKey, locale, openDocument } = useBuilderEditorView()
 const { notify } = useApiError()
@@ -78,7 +79,7 @@ async function remove(): Promise<void> {
 }
 
 /** The page as a store that never built it has it, for a page with a working part of its own (`builderStandardPage`). */
-const standard = computed(() => documentKey.value && store.canEdit ? builderStandardPage(documentKey.value, builderEditorBlocks) : undefined)
+const standard = computed(() => documentKey.value && store.canEdit ? builderStandardPage(documentKey.value, builderEditorBlocks, tenantStore.schemaName) : undefined)
 const isStandard = computed(() => Boolean(standard.value && document.value && sameWorkingCopy(standard.value, document.value.copy)))
 const startingAgain = ref(false)
 

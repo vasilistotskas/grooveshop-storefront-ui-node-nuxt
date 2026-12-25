@@ -42,7 +42,7 @@ export function useReorder(options: {
         const unitPrice = Number(cartItem?.product?.finalPrice ?? cartItem?.product?.price ?? 0)
         // A reorder writes the cart without an add request, so the server
         // reports no AddToCart and the pixel mints its own id.
-        cartStore.trackCartQuantityChange(item.productId, added, unitPrice, cartItem?.product, undefined)
+        cartStore.trackCartQuantityChange(item.productId, added, unitPrice, cartItem?.product, undefined, undefined)
       }
 
       const added = result.addedItems?.length ?? 0

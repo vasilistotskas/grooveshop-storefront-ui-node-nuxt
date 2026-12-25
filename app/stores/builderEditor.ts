@@ -105,7 +105,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
 
   /** A page nobody has saved, opened as the store draws it: Django creates it with the first save, made against no revision. */
   function unsavedDocument(key: string): BuilderEditorDocument | undefined {
-    const copy = builderStandardPage(key, builderEditorBlocks)
+    const copy = builderStandardPage(key, builderEditorBlocks, tenant.schemaName)
     const meta = { draftRevision: BUILDER_NEW_DOCUMENT_REVISION, publishedVersion: null, hasUnpublishedChanges: false }
     return copy && { meta, copy, saved: copy, completed: true }
   }

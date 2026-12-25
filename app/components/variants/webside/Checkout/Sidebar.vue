@@ -91,6 +91,7 @@ const payWayName = computed(() => {
 defineSlots<{
   'pay-ways'(props: object): any
   'items'(props: object): any
+  'offer'(props: object): any
   'coupon'(props: object): any
   'gift-card'(props: object): any
   'loyalty'(props: object): any
@@ -142,6 +143,9 @@ defineSlots<{
         >
           <slot name="items" />
         </div>
+
+        <!-- The product the checkout offers to add -->
+        <slot name="offer" />
 
         <!-- Selected shipping method recap. Renders on the payment
              step so the shopper can verify their pick from step 2

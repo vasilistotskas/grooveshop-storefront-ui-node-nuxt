@@ -12,15 +12,11 @@ export function freeNodeId(id: string, taken: ReadonlySet<string>): string {
   return free
 }
 
-/** The document of a page with this anchor, as a store that saved none has it: the anchor alone (`withPageAnchor` draws the same). */
-export function standardPageDocument({ type, version }: Pick<CatalogueBlock, 'type' | 'version'>): BuilderDocument {
-  return { sections: { [type]: { type: `${type}@${version}`, settings: {} } }, order: [type] }
-}
-
 /**
  * The sections of a page with its anchor (its working part) among them exactly
  * once, whatever the page was given: the first one the store placed, in its
- * place, and never a second; at the end when there is none.
+ * place, and never a second; when there is none, one where the page has it
+ * (`anchorOpensPage`: a product first, a form last).
  *
  * There is none when the store never built the page, saved it before the page
  * had an anchor, hid it, or when the sections could not be read; and when this
@@ -31,7 +27,7 @@ export function standardPageDocument({ type, version }: Pick<CatalogueBlock, 'ty
  */
 export function withPageAnchor(sections: readonly BuilderSection[], anchor: string): BuilderSection[] {
   const placed = sections.findIndex(({ componentType }) => componentType === anchor)
-  return placed === -1
-    ? [...sections, { id: freeNodeId(anchor, new Set(sections.map(({ id }) => id))), componentType: anchor, props: {}, embeddedVideos: [] }]
-    : sections.filter(({ componentType }, index) => componentType !== anchor || index === placed)
+  if (placed !== -1) return sections.filter(({ componentType }, index) => componentType !== anchor || index === placed)
+  const added = { id: freeNodeId(anchor, new Set(sections.map(({ id }) => id))), componentType: anchor, props: {}, embeddedVideos: [] }
+  return anchorOpensPage(anchor) ? [added, ...sections] : [...sections, added]
 }

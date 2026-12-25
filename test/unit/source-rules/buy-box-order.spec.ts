@@ -15,7 +15,7 @@ import { COMPONENTS, sfcTemplate, walkElements } from '../../helpers/sourceText'
  * Only the DEFAULT tree is checked. `variants/webside` has its own design and
  * renders the order that store has today.
  */
-const BODY = resolve(COMPONENTS, 'Storefront/ProductDetail.vue')
+const BODY = resolve(COMPONENTS, 'Storefront/Product/Main.vue')
 
 /** Anything that is supporting information, not a control. */
 const BELOW_THE_BUTTON = [

@@ -20,6 +20,7 @@ provideBandFlow('open')
       <PageSectionRenderer
         :section="section"
         :position="pageSections.indexOf(section)"
+        :placement="sectionPlacement(pageSections, pageSections.indexOf(section))"
       />
     </WebsidePageBandRunItem>
   </div>

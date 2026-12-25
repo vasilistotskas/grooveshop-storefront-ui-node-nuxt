@@ -290,7 +290,7 @@ describe('the components no store renders', () => {
   })
 
   it('does catch a component that is referenced: the search finds the product gallery by its tag', () => {
-    expect(referencesTo(resolve(APP, 'components/Product/Images.vue'))).toContain('components/Storefront/ProductDetail.vue')
+    expect(referencesTo(resolve(APP, 'components/Product/Images.vue'))).toContain('components/Storefront/Product/Main.vue')
   })
 })
 
@@ -301,6 +301,7 @@ describe('what every default store certainly renders', () => {
   // default page or chrome that the default registry entry mounts.
   it.each([
     ['the product page', 'components/Storefront/ProductDetail.vue'],
+    ['the product page\'s working part', 'components/Storefront/Product/Main.vue'],
     ['the product gallery', 'components/Product/Images.vue'],
     ['the product gallery\'s zoom', 'components/Product/ImageModal.vue'],
     ['the cart page', 'components/Storefront/Cart.vue'],

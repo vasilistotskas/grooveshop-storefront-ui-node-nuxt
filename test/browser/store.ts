@@ -3,6 +3,7 @@ import el from '../../app/builder/labels/el.json'
 import { definitionsForDesign } from '../../server/utils/builderCatalogue'
 import { parseDocument } from '../../shared/builder/document'
 import { parsePointer } from '../../shared/builder/pointers'
+import { layoutRecordKind } from '../../shared/utils/staticLayoutRoutes'
 import type { BlockDefinition, BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { makeAllAuthConfig } from '../fixtures/allauth'
 import { makeBlogCategory, makeBlogPost } from '../fixtures/blog'
@@ -33,23 +34,26 @@ export const DESIGNS = ['default', 'webside', 'ekfyseosfyteias'] as const
 export type Design = (typeof DESIGNS)[number]
 
 /** Any schema without a design of its own is drawn by the default one. */
-const SCHEMA: Record<Design, string> = { default: 'test', webside: 'webside', ekfyseosfyteias: 'ekfyseosfyteias' }
+export const SCHEMA: Record<Design, string> = { default: 'test', webside: 'webside', ekfyseosfyteias: 'ekfyseosfyteias' }
 
 /** Chromium takes every `*.localhost` name to the loopback address (RFC 6761). */
 export const hostOf = (design: Design) => `${design}.localhost`
-const designOf = (host: string) => DESIGNS.find(design => host.split(':')[0] === hostOf(design))
+/** The design of the store at `host`, its own or one under it (`saved.default.localhost`, another store of that design). */
+export const designOf = (host: string) => DESIGNS.find(design => `.${host.split(':')[0]}`.endsWith(`.${hostOf(design)}`))
 
 const blocks: ReadonlyMap<string, BlockDefinition> = new Map(realBlocks.map(block => [block.type, block]))
 
 const presetText = (type: string, preset: string) =>
   (el.presets as Record<string, Record<string, Record<string, string>> | undefined>)[type]?.[preset]
 
-/** The sections a page of this design can hold; the menus (`groups`) are the chrome's. */
+/** The sections a page of this design can hold; the menus (`groups`) are the chrome's, and what only the page of a record has needs the record (`productStore.ts`). */
 export const pageSections = (design: Design): BlockDefinition[] =>
   definitionsForDesign(realBlocks, SCHEMA[design])
-    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated)
+    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated && !block.templates?.some(layoutRecordKind))
 
 const LINK = { route: '/products' }
+/** Where the moving trust badges lead: someone else's page, which the store has nothing to answer for. */
+export const BADGE_LINK = 'https://carrier.example/tracking'
 const PICTURE_ID = 1
 
 /** What a merchant adds to a block besides its texts (`filledTexts`), for it to show all it can. */
@@ -70,14 +74,17 @@ const FILL: Record<string, Record<string, unknown>> = {
 
 /**
  * Sections in a look or a layout of their own, which the section's page as the
- * library adds it does not show: a page each, by name.
+ * library adds it does not show: a page each, by name. `parts` is what its
+ * blocks have on that page alone.
  */
-export const DRESSED: Record<string, { type: string, settings: Record<string, unknown> }> = {
+export const DRESSED: Record<string, { type: string, settings: Record<string, unknown>, parts?: Record<string, Record<string, unknown>> }> = {
+  features_grid_tiles: { type: 'features_grid', settings: { decor: 'gradient_tiles' }, parts: { feature_item: { icon: 'i-lucide-shield-check' } } },
   features_grid_marked: { type: 'features_grid', settings: { marker: 'letter', phoneLayout: 'row', surface: 'primary' } },
   features_grid_magazine: { type: 'features_grid', settings: { look: 'magazine', marker: 'letter', phoneLayout: 'row', surface: 'muted' } },
   features_grid_magazine_primary: { type: 'features_grid', settings: { look: 'magazine', marker: 'number', surface: 'primary' } },
   media_text_magazine: { type: 'media_text', settings: { look: 'magazine', surface: 'soft' } },
   media_text_soft: { type: 'media_text', settings: { surface: 'soft' } },
+  trust_badges_moving: { type: 'trust_badges', settings: { marquee: true }, parts: { trust_badge: { href: { href: BADGE_LINK } } } },
   story_timeline_ink: { type: 'story_timeline', settings: { surface: 'ink' } },
   story_timeline_magazine: { type: 'story_timeline', settings: { look: 'magazine', surface: 'ink' } },
   image_gallery_magazine: { type: 'image_gallery', settings: { look: 'magazine', surface: 'soft' } },
@@ -107,14 +114,14 @@ function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () =
  * a node the server would leave out fails here, naming why, instead of
  * leaving a page without what the test means to draw.
  */
-function documentOf(type: string, kind: 'page' | 'group', chosen: Record<string, unknown> = {}): BuilderDocument {
+function documentOf(type: string, kind: 'page' | 'group', chosen: Record<string, unknown> = {}, parts: Record<string, Record<string, unknown>> = {}): BuilderDocument {
   // Numbered, as a store's words differ: a list keyed by its labels must not get one twice.
   let texts = 0
   const words = () => `Κείμενο ${++texts}`
   const section = filledSection(blocks.get(type)!, 'section', {
     blocks,
     presetText,
-    settings: (definition, node) => ({ ...filledTexts(definition, node, words), ...FILL[definition.type], ...(definition.type === type && chosen) }),
+    settings: (definition, node) => ({ ...filledTexts(definition, node, words), ...FILL[definition.type], ...parts[definition.type], ...(definition.type === type && chosen) }),
   })
   const document = { sections: { section }, order: ['section'] }
   parseDocument(document, kind, blocks, {
@@ -251,11 +258,12 @@ function answerAs(req: IncomingMessage, res: ServerResponse, url: URL): void {
   }
 
   const path = url.pathname.replace('/api/v1', '')
-  const design = designOf(url.searchParams.get('domain') ?? String(req.headers['x-forwarded-host']))
+  const host = url.searchParams.get('domain') ?? String(req.headers['x-forwarded-host'])
+  const design = designOf(host)
   if (path === '/tenant/resolve') {
     return design
       ? sendJson(res, {
-          ...storeWithFeatures([], hostOf(design)),
+          ...storeWithFeatures([], host),
           schemaName: SCHEMA[design],
           storeName: 'Κατάστημα',
           availableLocales: ['el', 'en'],
@@ -277,7 +285,7 @@ function answerAs(req: IncomingMessage, res: ServerResponse, url: URL): void {
     const name = [...blocks.keys(), ...Object.keys(DRESSED)].find(name => sectionPath(name) === `/${slug}`)
     const failure = slug.match(/^failing-(\w+)$/)?.[1]
     if (!name && !failure && `/${slug}` !== CHROME_PATH) return sendJson(res, { detail: 'Not found.', code: 'page_not_published' }, 404)
-    const document = name ? documentOf(DRESSED[name]?.type ?? name, 'page', DRESSED[name]?.settings) : failure ? failureDocument(failure) : { sections: {}, order: [] }
+    const document = name ? documentOf(DRESSED[name]?.type ?? name, 'page', DRESSED[name]?.settings, DRESSED[name]?.parts) : failure ? failureDocument(failure) : { sections: {}, order: [] }
     return sendJson(res, { ...RELEASE, groups: {}, page: { key: `page:${slug}`, version: 1, settings: {}, ...document } })
   }
 

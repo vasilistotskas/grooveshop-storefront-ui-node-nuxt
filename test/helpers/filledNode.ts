@@ -56,3 +56,10 @@ export function filledSection(definition: BlockDefinition, id: string, fill: Nod
 
 /** A node's block type, without its version. */
 export const nodeType = (node: BuilderNode) => node.type.split('@')[0]!
+
+/** Every node id `sectionProps` handed down in `props`, at any depth. */
+export function nodeIds(props: unknown): string[] {
+  if (Array.isArray(props)) return props.flatMap(nodeIds)
+  if (typeof props !== 'object' || props === null) return []
+  return Object.entries(props).flatMap(([key, value]) => key === 'nodeId' && typeof value === 'string' ? [value] : nodeIds(value))
+}

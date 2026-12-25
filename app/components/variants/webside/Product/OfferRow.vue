@@ -38,9 +38,9 @@ const { headline, conditions, icon, color, expiry } = usePromotionOffer()
         <span>{{ t(`promotion.relation.${offer.relation}`) }}</span>
         <span
           v-if="expiry(offer.endsAt)"
-          class="flex items-center gap-1 text-warning"
+          class="flex items-center gap-1 text-toned"
         >
-          <UIcon name="i-heroicons-clock" class="size-3.5" />
+          <UIcon name="i-heroicons-clock" class="size-3.5 text-warning" />
           {{ expiry(offer.endsAt) }}
         </span>
       </p>

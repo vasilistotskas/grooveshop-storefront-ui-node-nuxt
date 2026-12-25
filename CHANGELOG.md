@@ -1,3 +1,21 @@
+## [3.414.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.414.0...v3.414.1) (2026-12-25)
+
+### Bug Fixes
+
+* **theme:** readable text on any button colour, one tab stop per linked badge ([#848](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/848)) ([81ff2de](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/81ff2deef3494d2b6e6bb4da27b10cda69036332))
+
+# [3.414.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.413.0...v3.414.0) (2026-12-25)
+
+### Features
+
+* **builder:** the product page as a template ([#850](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/850)) ([d7ec025](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d7ec0259a2d15c24a5d35c6e804fe4f6d3ac4c71))
+
+# [3.413.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.6...v3.413.0) (2026-12-25)
+
+### Features
+
+* **checkout:** one product the order summary offers to add, at its offer price ([#843](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/843)) ([62aa70b](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/62aa70bff515cf8a7fcf43f1285479500dcbaf8e))
+
 ## [3.412.6](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.5...v3.412.6) (2026-12-25)
 
 ### Bug Fixes

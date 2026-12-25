@@ -207,7 +207,7 @@ const isValueDisabled = (valueId: string) => {
                     <UIcon
                       v-if="selectedAttributeValues.includes(value.id.toString())"
                       name="i-heroicons-check"
-                      class="size-3 text-white"
+                      class="size-3 text-(--ui-on-primary-500)"
                     />
                   </span>
                   <span class="truncate">{{ value.label }}</span>

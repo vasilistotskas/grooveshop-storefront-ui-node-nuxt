@@ -7,6 +7,7 @@
 // which gives the storefront its palette back.
 const appConfig = useAppConfig()
 updateAppConfig({ ui: { colors: { ...appConfig.builder.colors } } })
+useHead({ htmlAttrs: { 'data-builder-editor': '' } })
 </script>
 
 <template>

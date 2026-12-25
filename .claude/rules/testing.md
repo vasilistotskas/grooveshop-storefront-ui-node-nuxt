@@ -183,6 +183,14 @@ of hand-building a payload in a second spec.
   `vi.waitFor` (default 1 s) on a navigation no longer fails whenever the machine
   is busy (`Account/Login/Form.spec.ts`, 2026-11-03). A spec that tests the
   layout calls `vi.unmock('~/layouts/default.vue')` (`design-render.spec.ts`).
+- **`vi.waitFor` counts the clock, not the work.** Past its second it fails
+  with the last answer it had, without looking again, so one long pause of the
+  worker fails a test whose page did all it should. A spec that mounts a whole
+  screen for each of its many tests fills the heap, and its full garbage
+  collection takes about that long (`Builder/Editor.spec.ts`, 2026-12-25: the
+  address was right 6 ms after the wait gave up). Wait for the event where
+  there is one: the address after a click through the router's `afterEach`
+  (`navigated` in that spec).
 - **Answer `$api` the way ofetch does**: resolve with the body, or reject
   through `failWith(status, data)`. Never call `options.onResponse*` from a
   route handler — components, pages and composables take no response hooks
@@ -281,7 +289,7 @@ for the test.
 (a class pairing, a banned wrapper, component wiring), built on
 `test/helpers/sourceText.ts`. Prefer an ESLint rule when the invariant is a
 syntax pattern (`eslint.config.mjs` already bans `LazyUDropdownMenu`, an
-un-awaited `useBuilderPage`, and page macros in components). A rule that
+un-awaited `useBuilderPage` or `useBuilderSections`, and page macros in components). A rule that
 inspects a finite set of sites needs a canary asserting it still matches at
 least N of them, so it cannot go blind silently.
 

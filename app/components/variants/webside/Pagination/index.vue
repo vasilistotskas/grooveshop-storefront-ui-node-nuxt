@@ -17,7 +17,6 @@ const props = defineProps({
 const PaginationComponents = {
   [PaginationTypeEnum.PAGE_NUMBER]: resolveComponent('WebsidePaginationPageNumber'),
   [PaginationTypeEnum.CURSOR]: resolveComponent('WebsidePaginationCursor'),
-  [PaginationTypeEnum.LIMIT_OFFSET]: resolveComponent('WebsidePaginationLimitOffset'),
 }
 
 const CurrentPaginationComponent = computed(() => {
