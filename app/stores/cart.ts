@@ -219,10 +219,13 @@ export const useCartStore = defineStore('cart', () => {
    */
   let clock = 0
   let heldAsOf = 0
+  let changedAt = 0
+  /** What the newest read answered. */
+  let lastRead: RetrieveCartResponse | null = null
 
   /** The cart is another one now: no answer to a read sent before this is taken. */
   function cartChanged() {
-    heldAsOf = ++clock
+    heldAsOf = changedAt = ++clock
   }
 
   /** Take the cart a change answered with. */
@@ -233,8 +236,9 @@ export const useCartStore = defineStore('cart', () => {
 
   /**
    * Read the cart from Django and hand it to `take`, in the same step as it is
-   * found to be the newest. An answer that a change, or a later read, overtook is
-   * dropped and the cart read again.
+   * found to be the newest. An answer that a change overtook is dropped and the
+   * cart read again. One that only a later read overtook is dropped for that
+   * read's answer, which the store holds already.
    */
   async function readCart(take: (read: RetrieveCartResponse | null) => void): Promise<RetrieveCartResponse | null> {
     const headers = useRequestHeaders()
@@ -243,9 +247,11 @@ export const useCartStore = defineStore('cart', () => {
       const read = await $api<RetrieveCartResponse | null>('/api/cart', { method: 'GET', headers }) ?? null
       if (askedAt > heldAsOf) {
         heldAsOf = askedAt
+        lastRead = read
         take(read)
         return read
       }
+      if (askedAt > changedAt) return lastRead
     }
   }
 

@@ -1,12 +1,8 @@
 import { getCookie, setCookie } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
+import { PAYMENT_LANGUAGE_COOKIE, PAYMENT_LANGUAGE_COOKIE_MAX_AGE } from '~~/shared/constants/paymentLanguage'
 import { localizedPath } from '~~/shared/i18n/localeFromPath'
 import { servedLocale } from '~~/shared/i18n/tenantLocales'
-
-export const PAYMENT_LANGUAGE_COOKIE = 'payment_language'
-
-/** Viva takes a payment on a link for at most 65534 s (Django's `MAX_PAYMENT_TIMEOUT`), so nobody comes back later than this. */
-const PAYMENT_LANGUAGE_MAX_AGE = 60 * 60 * 24
 
 /**
  * Keeps the language of the page a shopper leaves for Viva's, which sends
@@ -15,9 +11,8 @@ const PAYMENT_LANGUAGE_MAX_AGE = 60 * 60 * 24
  * names a `lang`, but that is Viva's page's own. Stripe needs none of this: its
  * return address is the order's, in the page's language.
  *
- * Strictly necessary: it serves the payment the shopper asked for, holds a
- * language and nothing about them, and goes to that one address only. The
- * page's "Check again" returns there, so it is not dropped once read.
+ * The page's "Check again" returns to that address, so the cookie is not
+ * dropped once read.
  */
 export function rememberPaymentLanguage(event: RequestEvent, provider: string): void {
   if (provider !== zPaymentProviderEnum.enum.viva_wallet) return
@@ -25,7 +20,7 @@ export function rememberPaymentLanguage(event: RequestEvent, provider: string): 
     httpOnly: true,
     secure: !import.meta.dev,
     sameSite: 'lax',
-    maxAge: PAYMENT_LANGUAGE_MAX_AGE,
+    maxAge: PAYMENT_LANGUAGE_COOKIE_MAX_AGE,
     path: '/checkout/viva-return',
   })
 }

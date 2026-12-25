@@ -495,16 +495,45 @@ describe('Cart Store', () => {
       expect(store.getCartProductIds).toEqual([2])
     })
 
-    it('drops the answer a later read overtook', async () => {
-      const old = deferred<unknown>()
-      serve([old.promise, Promise.resolve(lines(1, 2)), Promise.resolve(lines(1, 2))])
+    it('drops the answers a later read overtook, and asks nothing again: the store holds the newer one', async () => {
+      const old = Array.from({ length: 4 }, () => deferred<unknown>())
+      serve([...old.map(({ promise }) => promise), Promise.resolve(lines(1, 2))])
 
       const setup = store.setupCart()
+      const refreshes = [store.refreshCart(), store.refreshCart(), store.refreshCart()]
       await expect(store.refreshCart()).resolves.toBe(true)
+      for (const { resolve } of old) resolve(lines(1))
+      await setup
+
+      await expect(Promise.all(refreshes)).resolves.toEqual([true, true, true])
+      expect(store.getCartProductIds).toEqual([1, 2])
+      expect(cartReads()).toHaveLength(5)
+    })
+
+    it('says that no cart was read when the later read found none', async () => {
+      const old = deferred<unknown>()
+      serve([old.promise, Promise.resolve(null)])
+
+      const overtaken = store.refreshCart()
+      await expect(store.refreshCart()).resolves.toBe(false)
       old.resolve(lines(1))
+
+      await expect(overtaken).resolves.toBe(false)
+      expect(cartReads()).toHaveLength(2)
+    })
+
+    it('reads again when a change overtook the read after a later read did', async () => {
+      const old = deferred<unknown>()
+      serve([old.promise, Promise.resolve(lines(1)), Promise.resolve(lines(1, 2))], { '/api/cart/items': lines(1, 2) })
+
+      const setup = store.setupCart()
+      await store.refreshCart()
+      await store.createCartItem({ product: 2, quantity: 1 })
+      old.resolve(lines(9))
       await setup
 
       expect(store.getCartProductIds).toEqual([1, 2])
+      expect(cartReads()).toHaveLength(3)
     })
   })
 
