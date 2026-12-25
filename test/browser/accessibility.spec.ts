@@ -6,6 +6,7 @@ import type { BrowserContext, Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
 import { accountStoreUpstream, signIn } from './accountStore'
+import { BLOG_PAGES } from './blogStore'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
 import { LISTINGS } from './listingStore'
 import { productAddress } from './productStore'
@@ -55,12 +56,12 @@ const PHONE_MENU: Record<Design, string> = { default: '[role=dialog]', webside: 
 const WORDLESS: Record<string, string> = { divider: 'hr, [data-slot=border]', spacer: '[aria-hidden=true]' }
 
 /**
- * The pages whose sections need a product, a category or a search. The product
+ * The pages whose sections need a product, a category, a search or the blog. The product
  * list, a category and the search, as a store that never saved them has them,
  * and the list between a store's sections. The product page: as a store that never saved
  * it has it, for one on offer and one sold out, and saved without the reviews,
  * whose stars then carry a sentence of their own. By name: its address, and
- * the store it is saved at (`productStore.ts`, `listingStore.ts`).
+ * the store it is saved at (`productStore.ts`, `listingStore.ts`, `blogStore.ts`).
  */
 const RECORD_PAGES: Record<string, [address: string, saved?: string]> = {
   'the product page': [productAddress('offered')],
@@ -70,6 +71,12 @@ const RECORD_PAGES: Record<string, [address: string, saved?: string]> = {
   'the product list under a hero': [LISTINGS.products.address, 'below'],
   'a category': [LISTINGS['products-category'].address],
   'the search': [LISTINGS.search.address],
+  'the blog': [BLOG_PAGES.blog.address, 'never'],
+  'the blog under a hero': [BLOG_PAGES.blog.address, 'below'],
+  'a blog category': [BLOG_PAGES['blog-category'].address, 'never'],
+  'the blog\'s categories': [BLOG_PAGES['blog-categories'].address, 'never'],
+  'a blog author': [BLOG_PAGES['blog-author'].address, 'never'],
+  'a blog post': [BLOG_PAGES['blog-post'].address, 'was-both'],
 }
 
 let storefront: Storefront

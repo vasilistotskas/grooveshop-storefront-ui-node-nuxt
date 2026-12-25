@@ -71,12 +71,12 @@ describe('builderStandardPage', () => {
 
 describe('builderUnsavedPages', () => {
   it('names the pages with a working part nobody has saved, under either key', () => {
-    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:products', 'template:products-category', 'template:product', 'template:search', 'template:contact', 'template:feedback', 'template:withdrawal'])
-    expect(builderUnsavedPages(['template:contact', 'page:withdrawal', 'template:products', 'template:search'], storeWithFeatures())).toEqual(['template:products-category', 'template:product', 'template:feedback'])
+    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:products', 'template:products-category', 'template:product', 'template:search', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:blog-post', 'template:contact', 'template:feedback', 'template:withdrawal'])
+    expect(builderUnsavedPages(['template:contact', 'page:withdrawal', 'template:products', 'template:search', 'template:blog-post'], storeWithFeatures())).toEqual(['template:products-category', 'template:product', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:feedback'])
   })
 
   it('leaves out a page the store does not serve', () => {
-    expect(builderUnsavedPages([], storeWithFeatures(['feedback', 'catalogue']))).toEqual(['template:contact', 'template:withdrawal'])
+    expect(builderUnsavedPages([], storeWithFeatures(['feedback', 'catalogue', 'blog']))).toEqual(['template:contact', 'template:withdrawal'])
   })
 })
 

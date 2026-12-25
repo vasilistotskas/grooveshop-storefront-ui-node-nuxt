@@ -144,7 +144,7 @@ export function sectionsProvideHours(
  * to edge and with no gap, so a band is not framed twice; every other section,
  * and these in the look they always had, stays framed as before. The parts of
  * the product page carry the page's own measure (webside's `Product/Band`),
- * the list of products its container, and the search page opens with a band of
+ * the lists of products and of posts and the author their container, and the search page opens with a band of
  * its own, the field in it.
  */
 export function sectionDrawsBand(section: SectionLike): boolean {
@@ -164,6 +164,9 @@ export function sectionDrawsBand(section: SectionLike): boolean {
     case 'store_assurances':
       return props.layout === 'card'
     case 'product_listing':
+    case 'blog_listing':
+    case 'blog_category_list':
+    case 'blog_author':
     case 'search_results':
     case 'product_main':
     case 'product_reviews':

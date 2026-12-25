@@ -9,15 +9,14 @@ import { fillBeforeHydration } from '~~/test/helpers/hydration'
 
 /**
  * The blog index: breadcrumb, heading and lead, a search that lives in
- * the URL, an optional branded band from the store's blog page, and
- * the post list. The list has its own spec and is a stand-in here.
+ * the URL, and the post list. The list has its own spec and is a stand-in
+ * here; the store's own sections around it are `BlogTemplates.spec.ts`'s.
  */
-const state = vi.hoisted(() => ({ query: {} as Record<string, string>, sections: [] as BuilderSection[] }))
+const state = vi.hoisted(() => ({ query: {} as Record<string, string> }))
 mockNuxtImport('useRoute', () => () => ({ name: 'blog___el', params: {}, query: state.query, path: '/blog', fullPath: '/blog', hash: '', meta: {}, matched: [] }))
-mockNuxtImport('useBuilderPage', () => () => Promise.resolve({ sections: ref(state.sections) }))
+mockNuxtImport('useBuilderPage', () => () => Promise.resolve({ page: ref(null), sections: ref([]) }))
 
 mockComponent('BlogPostsList', { template: '<div data-stub="list" />' })
-mockComponent('PageSectionRenderer', { props: ['section'], template: '<div data-stub="section" :data-id="section.id" />' })
 
 const messages = YAML.parse(
   parseSfc(resolve(REPO, 'app/components/Storefront/BlogIndex.vue')).customBlocks.find(block => block.type === 'i18n')!.content,
@@ -25,7 +24,6 @@ const messages = YAML.parse(
 
 beforeEach(() => {
   state.query = {}
-  state.sections = []
 })
 
 const mountPage = async () => {
@@ -52,24 +50,6 @@ describe('Storefront/BlogIndex', () => {
     expect(wrapper.get('h1').text()).toBe(messages.title)
     expect(wrapper.text()).toContain(messages.lead)
     expect(wrapper.find('[data-stub="list"]').exists()).toBe(true)
-  })
-
-  it('shows the store\'s branded band above the heading, and drops its own h1 when the band owns one', async () => {
-    state.sections = [{ id: 'band-1', componentType: 'hero_banner', props: { heading: 'Το blog μας' }, embeddedVideos: [] }]
-
-    const wrapper = await mountPage()
-
-    expect(wrapper.get('[data-stub="section"]').attributes('data-id')).toBe('band-1')
-    expect(wrapper.find('h1').exists()).toBe(false)
-  })
-
-  it('keeps its own h1 under a band that has none', async () => {
-    state.sections = [{ id: 'band-2', componentType: 'rich_text', props: {}, embeddedVideos: [] }]
-
-    const wrapper = await mountPage()
-
-    expect(wrapper.find('[data-stub="section"]').exists()).toBe(true)
-    expect(wrapper.get('h1').text()).toBe(messages.title)
   })
 
   describe('the search', () => {

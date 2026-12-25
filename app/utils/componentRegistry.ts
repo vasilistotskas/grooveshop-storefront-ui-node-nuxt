@@ -92,6 +92,12 @@ export const componentRegistry: Record<string, Component> = {
   'product_listing@webside': eagerSection(() => import('~/components/variants/webside/Storefront/ProductListing.vue')),
   'search_results': eagerSection(() => import('~/components/Storefront/Search.vue')),
   'search_results@webside': eagerSection(() => import('~/components/variants/webside/Storefront/Search.vue')),
+  // Drawn by the page that holds them, in every design (`providePageDrawing`).
+  // An article is drawn among its page's own markup (`useSectionsAroundAnchor`), never through here.
+  'article': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  'blog_listing': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  'blog_category_list': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  'blog_author': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'product_main': eagerSection(() => import('~/components/Storefront/Product/Main.vue')),
   'product_main@webside': eagerSection(() => import('~/components/variants/webside/Storefront/ProductDetail.vue')),
 

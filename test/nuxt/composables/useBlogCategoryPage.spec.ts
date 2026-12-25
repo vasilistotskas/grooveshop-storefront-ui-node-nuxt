@@ -80,7 +80,7 @@ async function mountPage(): Promise<Page> {
   let page: Page | undefined
   const Harness = defineComponent({
     async setup() {
-      page = await useBlogCategoryPage({ documentTitle: name => `${name}: articles` })
+      page = await useBlogCategoryPage({ categoryId: '4', documentTitle: name => `${name}: articles` })
       return () => h('div')
     },
   })
@@ -189,7 +189,7 @@ describe('useBlogCategoryPage', () => {
     let thrown: unknown
     const Harness = defineComponent({
       async setup() {
-        thrown = await useBlogCategoryPage({ documentTitle: name => name }).catch((error: unknown) => error)
+        thrown = await useBlogCategoryPage({ categoryId: '4', documentTitle: name => name }).catch((error: unknown) => error)
         return () => h('div')
       },
     })

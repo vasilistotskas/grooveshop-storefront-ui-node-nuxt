@@ -6,11 +6,14 @@ definePageMeta({
   middleware: ['blog-enabled'],
 })
 const tenantStore = useTenantStore()
+const { locale } = useI18n()
+const route = useRoute(`blog-category-id-slug___${locale.value}`)
 const body = computed(() => resolvePage('blog-category', tenantStore.schemaName))
 </script>
 
 <template>
   <component
     :is="body"
+    :category-id="String(route.params.id)"
   />
 </template>

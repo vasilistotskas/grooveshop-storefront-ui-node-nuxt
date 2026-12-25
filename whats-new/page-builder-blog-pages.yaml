@@ -1,0 +1,12 @@
+kind: new
+area: content
+audience: admin
+feature: blog
+requires:
+  - grooveshop-django-api#1330
+el:
+  title: Βάλτε δικές σας ενότητες στις σελίδες του Blog
+  body: Το Blog, οι κατηγορίες του, η Σελίδα συντάκτη και το Άρθρο Blog ανοίγουν στον επεξεργαστή σελίδων. Βάζετε ενότητες πάνω ή κάτω από τα άρθρα. Μια αλλαγή στο Άρθρο Blog ισχύει σε όλα τα άρθρα. Τα άρθρα και τα κείμενά τους μένουν πάντα.
+en:
+  title: Put your own sections on the blog's pages
+  body: The Blog, its categories, the Author page and the Blog post open in the page editor. Put sections above or below the posts. A change to the Blog post applies to every post. The posts and their texts always stay.

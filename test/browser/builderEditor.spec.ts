@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { OLD_TEXT, editedPage, editorStoreUpstream } from './editorStore'
 import { DESIGNS, faults } from './store'
 import { PRODUCTS } from './productStore'
+import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -114,6 +115,35 @@ describe.concurrent.each(DESIGNS)('the pages that list products in the editor, i
 
     await startAgain(page, name === 'products' ? 'Ρυθμίσεις σελίδας: τίτλος στην αναζήτηση, αρχική μορφή' : 'Ρυθμίσεις σελίδας: επιστροφή στην αρχική μορφή')
     await vi.waitFor(() => expect(saved.saves.at(-1)).toEqual([main]), { timeout: 15000 })
+
+    await visitor.close()
+  })
+})
+
+describe.concurrent.each(DESIGNS)('the blog\'s pages in the editor, in the design %s', (design) => {
+  it.each([
+    ['blog', design === 'ekfyseosfyteias' ? 'Δράσεις' : 'Blog', 'Λίστα του Blog', '/blog?builder-canvas'],
+    ['blog-category', /^Οδηγοί/, 'Λίστα του Blog', '/blog/category/1/category-1?builder-canvas'],
+    ['blog-categories', 'Κατηγορίες', 'Λίστα κατηγοριών Blog', '/blog/categories?builder-canvas'],
+    ['blog-author', 'Άννα Βέρα', 'Συντάκτης και άρθρα του', '/blog/author/1?builder-canvas'],
+    ['blog-post', 'Άρθρο 1', 'Άρθρο', '/blog/post/1/post-1?builder-canvas'],
+  ] as const)('opens %s on a real one with its working part locked and marked, and creates the page with the first change', async (name, heading, anchor, address) => {
+    const saved = editedPage(design, name)
+    const { visitor, page } = await openEditor(design, name, undefined)
+    const preview = page.frameLocator('iframe').locator('main#main-content')
+    const title = preview.getByRole('heading', { level: 1, name: heading })
+    await title.waitFor({ state: 'attached' })
+    expect(await page.locator('iframe').getAttribute('src')).toBe(address)
+
+    const row = page.getByRole('treeitem', { name: anchor, exact: false }).first()
+    expect(await row.textContent()).toContain('κλειδωμένη: η σελίδα τη χρειάζεται')
+    expect(await preview.locator(`[data-builder-node="${PAGE_ANCHORS[name]}"]`).count()).toBe(1)
+    expect(saved.revision).toBe(0)
+
+    await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /^Κείμενο/ }).click()
+    await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => order.length)]).toEqual([1, [2]]), { timeout: 15000 })
+    expect(saved.saves[0]![0]).toBe(PAGE_ANCHORS[name])
 
     await visitor.close()
   })
