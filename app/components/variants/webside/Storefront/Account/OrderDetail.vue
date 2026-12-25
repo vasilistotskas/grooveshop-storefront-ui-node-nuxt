@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 const { $i18n } = useNuxtApp()
 const { t, locale } = useStoreI18n('components/variants/webside/Storefront/Account/OrderDetail')
+const { formatDate } = useShopDate()
 // Off, reviews are gone everywhere — the stars on a card with them.
 const productReviewsEnabled = useStoreFeature('productReviews')
 
@@ -55,7 +56,7 @@ const orderTimeline = computed(() => {
         ? TIMELINE_TITLE_KEYS[item.changeType]
         : undefined
       return {
-        // Raw ISO timestamp — formatted via <NuxtTime> in the
+        // Raw ISO timestamp — formatted via <ShopTime> in the
         // UTimeline `#date` slot for SSR-safe localised output.
         // The upstream `.filter` guarantees `timestamp` is defined.
         date: item.timestamp!,
@@ -423,7 +424,7 @@ async function handleReorder() {
             "
           >
             {{ t('placed_on') }}:
-            <NuxtTime
+            <ShopTime
               :datetime="order.createdAt"
               :locale="locale"
               class="
@@ -1059,7 +1060,7 @@ async function handleReorder() {
                     </label>
                     <p
                       class="
-                        mt-1 font-mono text-xs text-gray-600
+                        mt-1 font-mono text-xs wrap-anywhere text-gray-600
                         dark:text-gray-200
                       "
                     >
@@ -1157,7 +1158,7 @@ async function handleReorder() {
             v-if="order.trackingDetails.estimatedDelivery"
             color="info"
             variant="soft"
-            :label="`ETA: ${$d(new Date(order.trackingDetails.estimatedDelivery), 'short')}`"
+            :label="`ETA: ${formatDate(order.trackingDetails.estimatedDelivery, { dateStyle: 'short' })}`"
             class="ml-2"
           />
         </div>
@@ -1188,7 +1189,7 @@ async function handleReorder() {
                     dark:text-gray-200
                   "
                 >
-                  <NuxtTime
+                  <ShopTime
                     :datetime="item.date"
                     :locale="locale"
                     date-style="medium"

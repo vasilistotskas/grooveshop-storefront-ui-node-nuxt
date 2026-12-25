@@ -2,8 +2,6 @@
 /** The post drawn (`useBlogPostPage`'s `postId`). */
 const props = defineProps<{ postId: number }>()
 
-provideRecordHeading()
-
 const { t, locale } = useStoreI18n('components/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogAuthorUrl, blogCategoryUrl } = useUrls()
@@ -38,10 +36,10 @@ const {
 
 await useLikedBlogPost(blogPostId)
 
-// The store's own bands under the post (a promo banner, a signup, a CTA):
-// the published 'blog-post' builder page. Fallback is EMPTY, so a store
-// without a layout renders the post as it always did.
-const { sections: bandSections } = await useBuilderSections('blog-post')
+// The store's own sections above and below the post (a promo banner, a
+// signup, a CTA): the published 'blog-post' page, whose anchor is the article.
+const { sections } = await useBuilderSections('blog-post')
+const { above, anchor, below } = useSectionsAroundAnchor(() => sections.value, 'blog-post')
 const { sections: middleSections } = await useBuilderSections('blog-post-middle')
 
 // An "updated" line only earns its place when the post really changed
@@ -213,363 +211,352 @@ onReactivated(async () => {
   >
     <PageBreadcrumb :items="breadcrumb" />
 
-    <header class="flex flex-col gap-5">
-      <h1
-        ref="articleTitle"
-        :tabindex="readingAids ? -1 : undefined"
-        class="
-          max-w-4xl font-display text-[2rem]/[1.08] font-bold tracking-[-0.02em]
-          text-balance wrap-anywhere text-highlighted
-          lg:text-[3rem]/[1.05]
-        "
-      >
-        {{ blogPostTitle }}
-      </h1>
+    <PageSectionStack
+      v-if="above.length"
+      :sections="above"
+      placement="top"
+    />
 
-      <!-- On its own line: the level belongs to the post, whether or not
-           it shows an author or a publication date. -->
-      <UBadge
-        v-if="blogPost.level"
-        color="neutral"
-        variant="soft"
-        size="sm"
-        class="self-start"
-      >
-        <BlogLevel :level="blogPost.level" />
-      </UBadge>
-
-      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-        <div
-          v-if="blogAuthorFullName"
-          class="flex items-center gap-3"
+    <PageSectionAnchorMark :section="anchor">
+      <header class="flex flex-col gap-5">
+        <h1
+          ref="articleTitle"
+          :tabindex="readingAids ? -1 : undefined"
+          class="
+            max-w-4xl font-display text-[2rem]/[1.08] font-bold
+            tracking-[-0.02em] text-balance wrap-anywhere text-highlighted
+            lg:text-[3rem]/[1.05]
+          "
         >
-          <UserAvatar
-            v-if="blogPostAuthor?.user"
-            :user-account="blogPostAuthor.user"
-            :show-name="false"
-            size="lg"
-          />
-          <div class="flex flex-col text-sm">
-            <Anchor
-              v-if="blogPostAuthor?.id"
-              :to="{ path: blogAuthorUrl(blogPostAuthor.id) }"
-              :title="blogAuthorFullName"
-              class="
-                font-semibold text-highlighted underline-offset-4
-                hover:underline
-              "
-            >
-              {{ blogAuthorFullName }}
-            </Anchor>
-            <span
-              v-else
-              class="font-semibold text-highlighted"
-            >{{ blogAuthorFullName }}</span>
+          {{ blogPostTitle }}
+        </h1>
 
-            <!-- `updatedAt` is the post's own last-modified stamp: it is
-                 set by `Model.save()` only, which view counts (a queryset
-                 update) and likes (an m2m) never call. Shown only when the
-                 post really changed after going live. -->
-            <!-- A block of its own, with real spaces around the dots: the
-                 page's Markdown copy reads text, not the flex gap, and ran
-                 the author's name and every part of this line together.
-                 Flex drops the spaces, so the look is the same. -->
-            <p
-              v-if="blogPost.isPublished && blogPost.publishedAt"
-              class="flex flex-wrap items-center gap-x-2 text-toned"
-            >
-              <NuxtTime
-                :locale="locale"
-                date-style="medium"
-                :datetime="blogPost.publishedAt"
+        <!-- On its own line: the level belongs to the post, whether or not
+             it shows an author or a publication date. -->
+        <UBadge
+          v-if="blogPost.level"
+          color="neutral"
+          variant="soft"
+          size="sm"
+          class="self-start"
+        >
+          <BlogLevel :level="blogPost.level" />
+        </UBadge>
+
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <div
+            v-if="blogAuthorFullName"
+            class="flex items-center gap-3"
+          >
+            <UserAvatar
+              v-if="blogPostAuthor?.user"
+              :user-account="blogPostAuthor.user"
+              :show-name="false"
+              size="lg"
+            />
+            <div class="flex flex-col text-sm">
+              <Anchor
+                v-if="blogPostAuthor?.id"
+                :to="{ path: blogAuthorUrl(blogPostAuthor.id) }"
+                :title="blogAuthorFullName"
+                class="
+                  font-semibold text-highlighted underline-offset-4
+                  hover:underline
+                "
+              >
+                {{ blogAuthorFullName }}
+              </Anchor>
+              <span
+                v-else
+                class="font-semibold text-highlighted"
+              >{{ blogAuthorFullName }}</span>
+
+              <!-- `updatedAt` is the post's own last-modified stamp: it is
+                   set by `Model.save()` only, which view counts (a queryset
+                   update) and likes (an m2m) never call. Shown only when the
+                   post really changed after going live. -->
+              <!-- A block of its own, with real spaces around the dots: the
+                   page's Markdown copy reads text, not the flex gap, and ran
+                   the author's name and every part of this line together.
+                   Flex drops the spaces, so the look is the same. -->
+              <p
+                v-if="blogPost.isPublished && blogPost.publishedAt"
+                class="flex flex-wrap items-center gap-x-2 text-toned"
+              >
+                <ShopTime
+                  :locale="locale"
+                  date-style="medium"
+                  :datetime="blogPost.publishedAt"
+                />
+                <template v-if="blogPost.readingTime">
+                  {{ ' ' }}<span aria-hidden="true">·</span>{{ ' ' }}
+                  <span>{{ t('reading_time', { minutes: blogPost.readingTime }, blogPost.readingTime) }}</span>
+                </template>
+                <template v-if="hasBeenUpdatedSincePublish">
+                  {{ ' ' }}<span aria-hidden="true">·</span>{{ ' ' }}
+                  <span>
+                    {{ t('updated') }}
+                    <ShopTime
+                      :locale="locale"
+                      date-style="medium"
+                      :datetime="blogPost.updatedAt!"
+                    />
+                  </span>
+                </template>
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <ButtonBlogPostLike
+              :blog-post-id="blogPost.id"
+              :likes-count="blogPost.likesCount"
+              size="md"
+              color="neutral"
+              variant="outline"
+              :ui="{ base: 'flex-row gap-1.5 px-3' }"
+              @update="likeClicked"
+            />
+
+            <UButton
+              v-if="blogCommentsEnabled"
+              v-bind="blogCommentCount(blogPost.commentsCount, t)"
+              size="md"
+              icon="i-lucide-message-circle"
+              color="neutral"
+              variant="outline"
+              @click="scrollToComments"
+            />
+
+            <ClientOnly>
+              <UButton
+                v-if="isSupported"
+                :title="t('share')"
+                :aria-label="t('share')"
+                size="md"
+                icon="i-lucide-share-2"
+                square
+                color="neutral"
+                variant="outline"
+                @click="startShare"
               />
-              <template v-if="blogPost.readingTime">
-                {{ ' ' }}<span aria-hidden="true">·</span>{{ ' ' }}
-                <span>{{ t('reading_time', { minutes: blogPost.readingTime }, blogPost.readingTime) }}</span>
+              <ShareLinks
+                v-else
+                :title="shareOptions.title"
+                :url="shareOptions.url"
+                size="md"
+                variant="outline"
+              />
+
+              <template #fallback>
+                <USkeleton class="size-9 rounded-md" />
               </template>
-              <template v-if="hasBeenUpdatedSincePublish">
-                {{ ' ' }}<span aria-hidden="true">·</span>{{ ' ' }}
-                <span>
-                  {{ t('updated') }}
-                  <NuxtTime
-                    :locale="locale"
-                    date-style="medium"
-                    :datetime="blogPost.updatedAt!"
-                  />
-                </span>
-              </template>
-            </p>
+            </ClientOnly>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <ButtonBlogPostLike
-            :blog-post-id="blogPost.id"
-            :likes-count="blogPost.likesCount"
-            size="md"
-            color="neutral"
-            variant="outline"
-            :ui="{ base: 'flex-row gap-1.5 px-3' }"
-            @update="likeClicked"
-          />
-
-          <UButton
-            v-if="blogCommentsEnabled"
-            v-bind="blogCommentCount(blogPost.commentsCount, t)"
-            size="md"
-            icon="i-lucide-message-circle"
-            color="neutral"
-            variant="outline"
-            @click="scrollToComments"
-          />
-
-          <ClientOnly>
-            <UButton
-              v-if="isSupported"
-              :title="t('share')"
-              :aria-label="t('share')"
-              size="md"
-              icon="i-lucide-share-2"
-              square
-              color="neutral"
-              variant="outline"
-              @click="startShare"
-            />
-            <ShareLinks
-              v-else
-              :title="shareOptions.title"
-              :url="shareOptions.url"
-              size="md"
-              variant="outline"
-            />
-
-            <template #fallback>
-              <USkeleton class="size-9 rounded-md" />
-            </template>
-          </ClientOnly>
-        </div>
-      </div>
-
-      <BlogSeriesPlace
-        v-if="blogPostSeries"
-        :series="blogPostSeries"
-      />
-
-      <LazyBlogListen
-        v-if="listen"
-        :title="articleTitle"
-        :body="articleBody"
-        :language="blogPostLanguage"
-      />
-    </header>
-
-    <div
-      class="
-        aspect-4/3 overflow-hidden rounded-[1.25rem] bg-elevated
-        sm:aspect-21/9
-      "
-    >
-      <picture class="block size-full">
-        <source
-          v-for="source in coverSources"
-          :key="source.media"
-          :media="source.media"
-          :srcset="source.srcset"
-          :sizes="source.sizes"
-          :width="source.width"
-          :height="source.height"
-        >
-        <ImgWithFallback
-          id="blog-post-image"
-          :alt="blogPostTitle"
-          background="transparent"
-          fit="cover"
-          :height="PHONE_CUT.frame.height"
-          :src="blogPost.mainImagePath"
-          :width="PHONE_CUT.frame.width"
-          :modifiers="{ position: coverPosition }"
-          class="size-full object-cover"
-          loading="eager"
-          fetchpriority="high"
-          @error="() => { coverFailed = true }"
+        <BlogSeriesPlace
+          v-if="blogPostSeries"
+          :series="blogPostSeries"
         />
-      </picture>
-    </div>
 
-    <div
-      class="
-        grid gap-x-14 gap-y-10
-        lg:items-start
-      "
-      :class="article.links.length ? 'lg:grid-cols-[13rem_minmax(0,44rem)]' : `
-        lg:grid-cols-[minmax(0,44rem)]
-      `"
-    >
-      <aside
-        v-if="article.links.length"
+        <LazyBlogListen
+          v-if="listen"
+          :title="articleTitle"
+          :body="articleBody"
+          :language="blogPostLanguage"
+        />
+      </header>
+
+      <div
         class="
-          hidden
-          lg:sticky lg:top-28 lg:block
+          aspect-4/3 overflow-hidden rounded-[1.25rem] bg-elevated
+          sm:aspect-21/9
         "
       >
-        <UContentToc
-          :links="article.links"
-          :title="t('toc')"
-          color="neutral"
-          highlight
-          highlight-color="secondary"
-        />
-      </aside>
-
-      <div class="flex min-w-0 flex-col gap-10">
-        <article
-          ref="articleBody"
-          :data-reading-body="readingAids ? '' : undefined"
-        >
-          <!-- Static HTML: hydrated never. -->
-          <LazyBlogArticle
-            hydrate-never
-            :html="split?.before ?? article.html"
-            :embedded-videos="blogPost.embeddedVideos"
-            open-first-faq
+        <picture class="block size-full">
+          <source
+            v-for="source in coverSources"
+            :key="source.media"
+            :media="source.media"
+            :srcset="source.srcset"
+            :sizes="source.sizes"
+            :width="source.width"
+            :height="source.height"
+          >
+          <ImgWithFallback
+            id="blog-post-image"
+            :alt="blogPostTitle"
+            background="transparent"
+            fit="cover"
+            :height="PHONE_CUT.frame.height"
+            :src="blogPost.mainImagePath"
+            :width="PHONE_CUT.frame.width"
+            :modifiers="{ position: coverPosition }"
+            class="size-full object-cover"
+            loading="eager"
+            fetchpriority="high"
+            @error="() => { coverFailed = true }"
           />
-          <template v-if="split">
-            <div
-              :data-listen-skip="listen ? '' : undefined"
-              class="
-                grid gap-6
-                md:gap-10
-              "
-            >
-              <PageSectionRenderer
-                v-for="(section, position) in middleSections"
-                :key="section.id"
-                :section="section"
-                :position="position"
-                placement="below-content"
-              />
-            </div>
-            <LazyBlogArticle
-              hydrate-never
-              :html="split.after"
-              :embedded-videos="blogPost.embeddedVideos"
-              :open-first-faq="!hasFaqAccordion(split.before)"
-            />
-          </template>
-          <div
-            ref="articleEnd"
-            aria-hidden="true"
-          />
-          <!-- After the text, so Tab from its last link reaches the button. -->
-          <LazyBlogReadingAids
-            v-if="readingAids"
-            :title="articleTitle"
-          />
-        </article>
-
-        <!-- Live a screen before it is reached: a press on it before that is lost. -->
-        <LazyBlogQuiz
-          v-if="blogPostQuiz.length"
-          v-model:sign-in-open="quizSignInOpen"
-          :hydrate-on-visible="{ rootMargin: '600px' }"
-          :post-id="blogPost.id"
-          :questions="blogPostQuiz"
-          class="rounded-[1.25rem] border border-default p-5"
-        />
-        <LazyAccountLoginFormModal
-          v-if="quizSignInOpen"
-          v-model="quizSignInOpen"
-        />
-
-        <BlogSeriesNext
-          v-if="blogPostSeries?.next"
-          :series="blogPostSeries"
-          :next="blogPostSeries.next"
-          class="rounded-[1.25rem] bg-elevated text-highlighted"
-        />
-
-        <LazyBlogPostComments
-          hydrate-on-visible
-          :blog-post-id="String(blogPost.id)"
-          :comments-count="blogPost.commentsCount"
-          display-image-of="user"
-        />
-      </div>
-    </div>
-
-    <section
-      v-if="relatedPostsStatus === 'pending' || relatedPosts?.length"
-      class="flex flex-col gap-6"
-      :aria-label="t('related.title')"
-    >
-      <div class="flex items-end justify-between gap-4">
-        <h2
-          class="
-            font-display text-[1.5rem]/[1.15] font-bold tracking-[-0.02em]
-            text-highlighted
-            sm:text-[2rem]/[1.15]
-          "
-        >
-          {{ t('related.title') }}
-        </h2>
-        <UButton
-          :to="localePath('blog')"
-          :label="t('related.all')"
-          trailing-icon="i-lucide-arrow-right"
-          color="neutral"
-          variant="outline"
-          size="sm"
-        />
+        </picture>
       </div>
 
       <div
-        v-if="relatedPostsStatus === 'pending'"
         class="
-          grid gap-6
-          sm:grid-cols-2
-          lg:grid-cols-3
+          grid gap-x-14 gap-y-10
+          lg:items-start
         "
+        :class="article.links.length ? 'lg:grid-cols-[13rem_minmax(0,44rem)]' : `
+          lg:grid-cols-[minmax(0,44rem)]
+        `"
       >
-        <USkeleton
-          v-for="index in 3"
-          :key="index"
-          class="h-72 rounded-[1.25rem]"
-        />
+        <aside
+          v-if="article.links.length"
+          class="
+            hidden
+            lg:sticky lg:top-28 lg:block
+          "
+        >
+          <UContentToc
+            :links="article.links"
+            :title="t('toc')"
+            color="neutral"
+            highlight
+            highlight-color="secondary"
+          />
+        </aside>
+
+        <div class="flex min-w-0 flex-col gap-10">
+          <article
+            ref="articleBody"
+            :data-reading-body="readingAids ? '' : undefined"
+          >
+            <!-- Static HTML: hydrated never. -->
+            <LazyBlogArticle
+              hydrate-never
+              :html="split?.before ?? article.html"
+              :embedded-videos="blogPost.embeddedVideos"
+              open-first-faq
+            />
+            <template v-if="split">
+              <PageSectionStack
+                :data-listen-skip="listen ? '' : undefined"
+                :sections="middleSections"
+                placement="below-content"
+              />
+              <LazyBlogArticle
+                hydrate-never
+                :html="split.after"
+                :embedded-videos="blogPost.embeddedVideos"
+                :open-first-faq="!hasFaqAccordion(split.before)"
+              />
+            </template>
+            <div
+              ref="articleEnd"
+              aria-hidden="true"
+            />
+            <!-- After the text, so Tab from its last link reaches the button. -->
+            <LazyBlogReadingAids
+              v-if="readingAids"
+              :title="articleTitle"
+            />
+          </article>
+
+          <!-- Live a screen before it is reached: a press on it before that is lost. -->
+          <LazyBlogQuiz
+            v-if="blogPostQuiz.length"
+            v-model:sign-in-open="quizSignInOpen"
+            :hydrate-on-visible="{ rootMargin: '600px' }"
+            :post-id="blogPost.id"
+            :questions="blogPostQuiz"
+            class="rounded-[1.25rem] border border-default p-5"
+          />
+          <LazyAccountLoginFormModal
+            v-if="quizSignInOpen"
+            v-model="quizSignInOpen"
+          />
+
+          <BlogSeriesNext
+            v-if="blogPostSeries?.next"
+            :series="blogPostSeries"
+            :next="blogPostSeries.next"
+            class="rounded-[1.25rem] bg-elevated text-highlighted"
+          />
+
+          <LazyBlogPostComments
+            hydrate-on-visible
+            :blog-post-id="String(blogPost.id)"
+            :comments-count="blogPost.commentsCount"
+            display-image-of="user"
+          />
+        </div>
       </div>
 
-      <ul
-        v-else
-        class="
-          grid list-none gap-6 p-0
-          sm:grid-cols-2
-          lg:grid-cols-3
-        "
+      <section
+        v-if="relatedPostsStatus === 'pending' || relatedPosts?.length"
+        class="flex flex-col gap-6"
+        :aria-label="t('related.title')"
       >
-        <BlogPostCard
-          v-for="post in relatedPosts?.slice(0, 3)"
-          :key="post.id"
-          :post="post"
-          heading-level="h3"
-          :show-share-button="false"
-        />
-      </ul>
-    </section>
+        <div class="flex items-end justify-between gap-4">
+          <h2
+            class="
+              font-display text-[1.5rem]/[1.15] font-bold tracking-[-0.02em]
+              text-highlighted
+              sm:text-[2rem]/[1.15]
+            "
+          >
+            {{ t('related.title') }}
+          </h2>
+          <UButton
+            :to="localePath('blog')"
+            :label="t('related.all')"
+            trailing-icon="i-lucide-arrow-right"
+            color="neutral"
+            variant="outline"
+            size="sm"
+          />
+        </div>
 
-    <div
-      v-if="bandSections.length"
-      class="
-        mt-12 grid gap-6
-        md:gap-10
-      "
-    >
-      <PageSectionRenderer
-        v-for="(section, position) in bandSections"
-        :key="section.id"
-        :section="section"
-        :position="position"
-        placement="below-content"
-      />
-    </div>
+        <div
+          v-if="relatedPostsStatus === 'pending'"
+          class="
+            grid gap-6
+            sm:grid-cols-2
+            lg:grid-cols-3
+          "
+        >
+          <USkeleton
+            v-for="index in 3"
+            :key="index"
+            class="h-72 rounded-[1.25rem]"
+          />
+        </div>
+
+        <ul
+          v-else
+          class="
+            grid list-none gap-6 p-0
+            sm:grid-cols-2
+            lg:grid-cols-3
+          "
+        >
+          <BlogPostCard
+            v-for="post in relatedPosts?.slice(0, 3)"
+            :key="post.id"
+            :post="post"
+            heading-level="h3"
+            :show-share-button="false"
+          />
+        </ul>
+      </section>
+    </PageSectionAnchorMark>
+
+    <PageSectionStack
+      v-if="below.length"
+      :sections="below"
+      placement="below-content"
+      class="mt-12"
+    />
   </UContainer>
 </template>
 

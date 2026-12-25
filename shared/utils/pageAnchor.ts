@@ -1,3 +1,5 @@
+import { BUILDER_NODE_ID_MAX_LENGTH } from '../constants/builderNodeId'
+
 /**
  * `id`, or the first of `id_2`, `id_3`, ... that `taken` does not hold: the id
  * of an anchor added to a page. Django names the one it stores the same way

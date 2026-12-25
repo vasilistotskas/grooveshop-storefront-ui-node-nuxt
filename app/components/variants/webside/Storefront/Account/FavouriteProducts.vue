@@ -115,7 +115,8 @@ const orderingOptions = computed(() => {
         <UButton
           :label="t('empty.description')"
           :to="localePath('index')"
-          class="font-semibold"
+          class="max-w-full font-semibold"
+          :ui="{ label: 'whitespace-normal' }"
           color="secondary"
           size="xl"
           type="button"

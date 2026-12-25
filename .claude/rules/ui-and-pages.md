@@ -88,13 +88,14 @@ inert outside `pages/`), and never put visitor-facing markup in a shell.
 ESLint enforces both across bodies and pages (`eslint.config.mjs`: page macros are banned under `app/components/**`, and a `useBuilderPage` or `useBuilderSections` anywhere in `app/**` that is awaited neither by itself nor in a `Promise.all`).
 
 **A page's working part is a section: its anchor** (`STATIC_LAYOUT_ROUTES`' `anchor`,
-`PAGE_ANCHORS`; contact, feedback, withdrawal, the product list, a category, the search
-and the product page). The first three share one body, `Storefront/TemplatePage.vue`
+`PAGE_ANCHORS`; contact, feedback, withdrawal, the product list, a category, the search,
+the product page and the blog's pages). The first three share one body, `Storefront/TemplatePage.vue`
 (`page-type`), in every design: the published page's
 sections, the anchor among them, in the design's frame (`resolveChrome('page_frame')`:
 the breadcrumb and the design's sections shell). `withPageAnchor` keeps the anchor
-exactly once: the first one the store placed, else one at the end (at the start of the
-product page: `anchorOpensPage`), so the page never
+exactly once: the first one the store placed, else one at the end (at the start of a
+page marked `anchorFirst`, the product and the blog post: `anchorOpensPage`, which the
+catalogue tells Django as `templatesAnchorFirst`), so the page never
 built, saved before it had an anchor, unreadable, or holding a version this server does
 not know still has its form. Each design draws the anchor as its page always was
 (`<anchor>@<schema>`, `componentRegistry.ts`: `Storefront/Contact.vue` and
@@ -158,8 +159,21 @@ newest product (`builderPreviewWord`). `ListingTemplates.spec.ts` holds a page s
 is to the markup of one never saved, and `test/browser/listingPages.spec.ts` holds the
 products, the filters and the way back on every page a store can save.
 
+**The blog's pages are templates** (`blog` and `blog-category`, whose anchor is
+`blog_listing`; `blog-categories`, `blog-author`, `blog-post`, whose are
+`blog_category_list`, `blog_author` and `article`). Each page keeps its data, texts and
+markup in one file per design and draws its anchor itself: the default slot of
+`Storefront/AnchoredPage.vue`, which gives it its heading and whether a section is above
+or below it, is handed (`providePageDrawing`) to the section that stands for it on a saved
+page (`PageDrawing` in `Storefront/SavedPage.vue`), so the block needs no component of its
+own in any design. A blog post draws its article among its own markup and the store's
+sections above and below it (`useSectionsAroundAnchor`, `PageSection/Stack.vue`), in the
+same frame its bands always had; `PageSection/AnchorMark.vue` marks it on the canvas.
+`blog-post-middle` stays a template of its own, inside the article's text.
+`BlogTemplates.spec.ts` and `test/browser/blogPages.spec.ts` hold them.
+
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
-product's, the category's and the blog post's) has one h1, the record's: the page says so
+product's, the category's, the blog post's, the blog category's and the author's) has one h1, the record's: the page says so
 (`provideRecordHeading`; a page with an anchor through `providePageAnchor`) and a hero there draws its heading as an h2 (`useHeroHeading`).
 On any other page the first hero with a heading has the h1 and the ones after it an h2 (`headingSection`; the sections shells and the brand pages hand their sections over with `provideHeadingSections`).
 It has no address: the editor and a share link draw it on the store's newest
@@ -335,6 +349,12 @@ YouTube's developer policies bind every page with one of its players. `sanitizeR
 ## A product's price on screen (`useShopperPrice`)
 
 The price, the struck-through number and the "−N%" beside a product are the ones THIS shopper gets, a wholesale price included: `useShopperPrice` for one product, `useB2BPricing`'s `register` and `pricingOf` for a list. Never read `finalPrice`, `effectivePrice` or `priorPrice` off the product, or call `productCurrentPrice` or `productAnnouncement`, to show one. `test/unit/source-rules/prices-are-the-shoppers.spec.ts` refuses it and names the files that read them for something else (analytics, structured data, a cart line's own price).
+
+## A date on the page (`ShopTime`, `useShopDate`)
+
+Every date and time is written in the shop's time zone (`SHOP_TIME_ZONE`, Django's `TIME_ZONE`, one for every store), wherever the visitor is: `<ShopTime>` in a template, with `NuxtTime`'s props but the zone, `useShopDate` in a script, `shopDay` for a calendar day. Without a zone the server writes its own and the browser the visitor's: another day abroad, and a hydration mismatch (#863). `test/unit/source-rules/dates-are-the-shops.spec.ts` refuses any other way. The page editor is the exception: it writes the staff member's own time, and names the zone where they pick one.
+
+A page also has to fit a 320 px phone. `test/browser/farAndNarrow.spec.ts` opens every page type in every design at that width, from New York, and names the element that is too wide: a new page is added to its lists.
 
 ## Refusing marketing email (`MarketingOptOut`)
 

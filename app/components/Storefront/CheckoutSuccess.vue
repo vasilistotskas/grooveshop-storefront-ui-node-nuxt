@@ -264,7 +264,7 @@ async function openInvoice() {
               size="xs"
             >
               <template #description="{ item }">
-                <NuxtTime
+                <ShopTime
                   v-if="item.value === 'received'"
                   :datetime="order.createdAt"
                   :locale="locale"
@@ -282,10 +282,9 @@ async function openInvoice() {
                     class="block"
                   >
                     <template #date>
-                      <NuxtTime
+                      <ShopTime
                         :datetime="item.estimate"
                         :locale="locale"
-                        time-zone="UTC"
                         weekday="short"
                         day="numeric"
                         month="short"

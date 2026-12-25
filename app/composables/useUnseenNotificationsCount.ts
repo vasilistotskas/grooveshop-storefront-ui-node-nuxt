@@ -6,7 +6,10 @@
  * An aggregate over the whole history (the notification list is
  * paginated), so it has its own endpoint, refetched whenever the
  * notification store changes — reading or marking one updates both.
- * Client-only and lazy: neither reader needs it for the first paint.
+ * Client-only and lazy: neither reader needs it for the first paint. A
+ * reader counts none until it is mounted: the answer one of them asked for
+ * can be in before another has hydrated, which would then draw a count the
+ * server's HTML does not have.
  */
 export function useUnseenNotificationsCount() {
   const { getUnseenCount } = useUserNotification()
@@ -24,8 +27,9 @@ export function useUnseenNotificationsCount() {
     },
   )
 
+  const mounted = useMounted()
   const count = computed(() =>
-    data.value && 'count' in data.value ? data.value.count : 0,
+    mounted.value && data.value && 'count' in data.value ? data.value.count : 0,
   )
   const pending = computed(() => status.value === 'pending')
 

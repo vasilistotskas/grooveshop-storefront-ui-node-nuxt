@@ -44,6 +44,7 @@ const {
         icon="i-heroicons-arrow-left"
         size="sm"
         trailing
+        :aria-label="t('back')"
       />
       <WebsidePageTitle
         class="
@@ -232,6 +233,7 @@ const {
 <i18n lang="yaml">
 el:
   title: Νέα διεύθυνση
+  back: Επιστροφή στις διευθύνσεις
   error: Σφάλμα δημιουργίας διεύθυνσης
   success: Η διεύθυνση δημιουργήθηκε με επιτυχία
   form:
@@ -266,6 +268,7 @@ el:
     submit: Αποθήκευση
 en:
   title: New address
+  back: Back to addresses
   error: The address could not be created
   success: Address created
   form:

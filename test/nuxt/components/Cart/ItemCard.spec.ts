@@ -129,7 +129,9 @@ describe('Cart/ItemCard (default)', () => {
   it('caps the quantity stepper at the product stock', async () => {
     const wrapper = await mount()
 
-    expect(wrapper.find('[role="spinbutton"]').attributes('aria-valuemax')).toBe('4')
+    const field = wrapper.get('[role="spinbutton"]')
+    expect(field.attributes('aria-valuemax')).toBe('4')
+    expect(field.attributes('aria-label')).toMatch(/^Ποσότητα: \S/)
   })
 
   it('removes the line and offers to undo it, putting the same product and quantity back', async () => {
@@ -244,7 +246,9 @@ describe('Cart/ItemCard (webside)', () => {
   it('caps the quantity stepper at the product stock', async () => {
     const wrapper = await mount()
 
-    expect(wrapper.find('[role="spinbutton"]').attributes('aria-valuemax')).toBe('4')
+    const field = wrapper.get('[role="spinbutton"]')
+    expect(field.attributes('aria-valuemax')).toBe('4')
+    expect(field.attributes('aria-label')).toMatch(/^Ποσότητα: \S/)
   })
 
   it('removes the line and offers to undo it', async () => {

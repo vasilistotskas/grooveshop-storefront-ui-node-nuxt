@@ -41,6 +41,7 @@ describe('useBuilderPreviewRecord', () => {
     ['product', '/api/products', { ordering: '-createdAt' }, '/products/12/phone'],
     ['category', '/api/products/categories', { ordering: '-createdAt', hasProducts: true }, '/products/category/12/phone'],
     ['blogPost', '/api/blog/posts', { ordering: '-publishedAt' }, '/blog/post/12/phone'],
+    ['blogCategory', '/api/blog/categories', { ordering: '-createdAt', hasPosts: true }, '/blog/category/12/phone'],
     ['blogAuthor', '/api/blog/authors', { ordering: '-createdAt', hasPosts: true }, '/blog/author/12'],
   ] as const)('finds the newest %s', async (kind, list, query, path) => {
     api.routes({ [list]: { count: 1, results: [{ id: 12, slug: 'phone', translations: { el: { name: 'Τηλέφωνο' }, en: { name: 'Phone' } } }] } })

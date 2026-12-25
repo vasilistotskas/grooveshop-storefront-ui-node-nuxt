@@ -53,6 +53,7 @@ export function usePromotionOffer() {
   const { $i18n } = useNuxtApp()
   const t = $i18n.t.bind($i18n)
   const n = $i18n.n.bind($i18n)
+  const { formatDate } = useShopDate()
 
   /** The headline claim, per benefit type — the card's loudest text. */
   function headline(offer: OfferLike): string {
@@ -158,15 +159,14 @@ export function usePromotionOffer() {
     if (!endsAt) return null
     const end = new Date(endsAt)
     if (Number.isNaN(end.getTime())) return null
-    const days = Math.ceil((end.getTime() - Date.now()) / 86_400_000)
+    // The shop's calendar days between now and then, not blocks of 24 hours:
+    // an offer that ends tonight ends today.
+    const days = Math.round((Date.parse(shopDay(end)) - Date.parse(shopDay(Date.now()))) / 86_400_000)
     if (days <= 0) return t('promotion.expiry.today')
     if (days === 1) return t('promotion.expiry.tomorrow')
     if (days <= 7) return t('promotion.expiry.days', { count: days }, days)
     return t('promotion.expiry.on', {
-      date: end.toLocaleDateString($i18n.locale.value, {
-        day: 'numeric',
-        month: 'short',
-      }),
+      date: formatDate(end, { day: 'numeric', month: 'short' }),
     })
   }
 

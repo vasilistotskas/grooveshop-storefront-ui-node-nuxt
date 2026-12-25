@@ -81,7 +81,8 @@ watch(open, (value) => {
       icon="i-lucide-undo-2"
       color="neutral"
       variant="outline"
-      class="self-start"
+      class="max-w-full self-start"
+      :ui="{ label: 'whitespace-normal' }"
       @click="() => { open = true }"
     />
 
@@ -99,7 +100,7 @@ watch(open, (value) => {
           class="flex flex-col gap-1 py-3 text-sm"
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <NuxtTime
+            <ShopTime
               :datetime="statement.submittedAt"
               :locale="locale"
               day="numeric"

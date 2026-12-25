@@ -174,6 +174,7 @@ const selectItem = useItemListTracking(
                     color="neutral"
                     variant="ghost"
                     size="sm"
+                    :aria-label="t('page.shortcuts.clear_search')"
                     @click="() => search('')"
                   />
                 </div>

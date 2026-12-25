@@ -102,7 +102,7 @@ const detailsTo = (order: Order) => localePath({ name: 'account-orders-id', para
             />
           </div>
           <p class="text-sm text-toned">
-            <NuxtTime
+            <ShopTime
               :datetime="order.createdAt"
               :locale="locale"
               day="numeric"

@@ -83,7 +83,9 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
  * `templatesWithoutAddress` names those of them no route renders by itself
  * (`staticLayoutPath`), so no link can lead to one, and `templateDefaults`
  * holds the document of each that has an anchor, as the store's design
- * (`design`) has it (`standardPageTypes`). `reservedSegments`
+ * (`design`) has it (`standardPageTypes`), and `templatesAnchorFirst` those of
+ * them that give a document without its anchor one before its sections, not
+ * after them (`anchorOpensPage`). `reservedSegments`
  * are the first path segments no custom page can take (`RESERVED_SEGMENTS`)
  * and `pageSlugPattern` the shape of one that can (`CUSTOM_PAGE_SLUG_PATTERN`):
  * Django refuses a new `page:<slug>` that is not a custom page's address
@@ -171,11 +173,12 @@ export function buildBlockCatalogue(
     .filter(name => names.includes(name) && blocks.some(({ anchorOf }) => anchorOf?.includes(name)))
     .toSorted()
     .map(name => [name, standardPageDocument(standardPageTypes(name, design), byName)]))
+  const templatesAnchorFirst = ANCHOR_FIRST_PAGES.filter(name => Object.hasOwn(templateDefaults, name)).toSorted()
   const dataLimits = { ...DATA_LIMITS }
   const iconList = catalogueIcons(icons)
   const reserved = reservedSegments.toSorted()
-  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, reservedSegments: reserved, pageSlugPattern, icons: iconList })).digest('hex').slice(0, 16)
-  return { hash, blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, reservedSegments: reserved, pageSlugPattern, icons: iconList }
+  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, reservedSegments: reserved, pageSlugPattern, icons: iconList })).digest('hex').slice(0, 16)
+  return { hash, blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, reservedSegments: reserved, pageSlugPattern, icons: iconList }
 }
 
 /**

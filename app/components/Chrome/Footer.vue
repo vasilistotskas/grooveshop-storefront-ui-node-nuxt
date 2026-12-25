@@ -82,7 +82,7 @@ const primaryColumns = computed<FooterColumn[]>(() =>
 /** The mark of each column's heading, which UFooterColumns draws from the column given it and hands back to its `column-label` slot. */
 const columnMarks = computed(() => new Map(primaryColumns.value.map((column, index) => [column, mark(primary.value[index])])))
 
-const currentYear = new Date().getFullYear()
+const currentYear = shopYear()
 const storeName = computed(() => tenantStore.storeName || '')
 </script>
 

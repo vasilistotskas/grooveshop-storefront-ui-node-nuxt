@@ -58,8 +58,8 @@ const LOOKS: readonly (readonly [string, { look?: string, layout?: string, image
 ]
 
 const sections = [...builderEditorBlocks.values()].filter(block => block.kinds.includes('section') && !block.deprecated && !fedByQueries(block)
-  // Those that need the record or the search of their page: `productCanvasMarks.spec.ts`, `ListingTemplates.spec.ts`.
-  && !block.templates?.some(page => layoutRecordKind(page) || layoutAnswersSearch(page)))
+  // Those that show what their page loads: `productCanvasMarks.spec.ts`, `ListingTemplates.spec.ts`, `BlogTemplates.spec.ts`.
+  && !block.templates?.some(layoutRecordKind) && !block.anchorOf?.some(page => builderShareBody(page).key !== 'template-page'))
 
 describe('the canvas marks every node a section draws', () => {
   describe.each(DESIGNS)('%s', (design) => {

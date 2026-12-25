@@ -134,7 +134,7 @@ const vies = computed(() => {
           >
             <i18n-t :keypath="`vies.${vies.status}`">
               <template #date>
-                <NuxtTime
+                <ShopTime
                   :datetime="vies.checkedAt"
                   :locale="locale"
                   day="numeric"

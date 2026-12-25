@@ -119,7 +119,6 @@ const handleToggleFilters = () => {
         variant="outline"
         icon="i-heroicons-adjustments-horizontal"
         class="lg:hidden"
-        :aria-label="t('toolbar.aria.toggle_filters')"
         @click="handleToggleFilters"
       >
         <span
@@ -134,6 +133,10 @@ const handleToggleFilters = () => {
           color="primary"
           class="ml-2"
         />
+        <span
+          v-if="hasActiveFilters"
+          class="sr-only"
+        >{{ t('toolbar.aria.filters_active', activeFilterCount) }}</span>
       </UButton>
 
       <!-- Results count -->
@@ -211,9 +214,10 @@ el:
   toolbar:
     aria:
       browsing_controls: 'Έλεγχοι περιήγησης προϊόντων'
-      toggle_filters: 'Εναλλαγή φίλτρων'
+      # Heard after the word and the number the button shows, which are its name (WCAG 2.5.3).
+      filters_active: 'ενεργό | ενεργά'
       sort_products: 'Ταξινόμηση προϊόντων'
-      items_per_page: 'Στοιχεία ανά σελίδα'
+      items_per_page: 'Εμφάνιση: στοιχεία ανά σελίδα'
   sort:
     recommended: 'Προτεινόμενα'
     newest: 'Νεότερα'
@@ -234,9 +238,9 @@ en:
   toolbar:
     aria:
       browsing_controls: 'Product browsing controls'
-      toggle_filters: 'Toggle filters'
+      filters_active: active
       sort_products: 'Sort products'
-      items_per_page: 'Items per page'
+      items_per_page: 'Show: items per page'
   sort:
     recommended: 'Recommended'
     newest: 'Newest'

@@ -177,7 +177,7 @@ const totalPages = computed(() => transactions.value?.totalPages ?? 1)
         }"
       >
         <template #createdAt-cell="{ row }">
-          <NuxtTime
+          <ShopTime
             :datetime="row.original.createdAt"
             :locale="locale"
             year="numeric"
@@ -189,7 +189,7 @@ const totalPages = computed(() => transactions.value?.totalPages ?? 1)
 
         <template #description-cell="{ row }">
           <span class="font-medium text-highlighted">{{ row.original.description }}</span>
-          <NuxtTime
+          <ShopTime
             :datetime="row.original.createdAt"
             :locale="locale"
             year="numeric"

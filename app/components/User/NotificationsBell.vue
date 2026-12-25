@@ -104,7 +104,7 @@ const { userNotifications, show, pending, onNotificationClick, onMarkAllRead } =
                   <span class="truncate text-sm font-semibold text-highlighted">
                     {{ extractTranslated(row.notification, 'title', locale) }}
                   </span>
-                  <NuxtTime
+                  <ShopTime
                     :datetime="row.createdAt"
                     :locale="locale"
                     relative

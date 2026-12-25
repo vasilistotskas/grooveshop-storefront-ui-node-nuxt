@@ -136,7 +136,6 @@ const handleItemsPerPageChange = (value: unknown) => {
             justify-center
             max-sm:min-h-11
           "
-          :aria-label="filterCount ? t('open_filters_n', { count: filterCount }) : t('open_filters')"
           @click="emit('toggle-filters')"
         >
           <template
@@ -149,6 +148,7 @@ const handleItemsPerPageChange = (value: unknown) => {
               variant="soft"
               size="sm"
             />
+            <span class="sr-only">{{ t('filters_active', filterCount) }}</span>
           </template>
         </UButton>
         <USelect
@@ -183,8 +183,8 @@ const handleItemsPerPageChange = (value: unknown) => {
 el:
   resultsCount: '{count} προϊόν | {count} προϊόντα'
   filters: Φίλτρα
-  open_filters: Άνοιγμα φίλτρων
-  open_filters_n: 'Άνοιγμα φίλτρων, {count} ενεργά'
+  # Heard after the word and the number the button shows, which are its name (WCAG 2.5.3).
+  filters_active: 'ενεργό | ενεργά'
   clear_filters: Καθαρισμός φίλτρων
   sort_products: Ταξινόμηση προϊόντων
   sort_by: 'Ταξινόμηση: {sort}'
@@ -200,8 +200,7 @@ el:
 en:
   resultsCount: '{count} product | {count} products'
   filters: Filters
-  open_filters: Open filters
-  open_filters_n: 'Open filters, {count} active'
+  filters_active: active
   clear_filters: Clear filters
   sort_products: Sort products
   sort_by: 'Sort: {sort}'

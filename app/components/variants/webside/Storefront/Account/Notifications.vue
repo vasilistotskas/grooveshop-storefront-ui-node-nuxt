@@ -60,6 +60,7 @@ const filterItems = computed(() => [
         variant="pill"
         size="sm"
         :content="false"
+        :ui="{ trigger: 'max-sm:px-2', label: 'whitespace-normal' }"
         @update:model-value="(value: string | number) => onFilterChange(value as NotificationSeenFilter)"
       />
 
@@ -155,7 +156,7 @@ const filterItems = computed(() => [
                   dark:text-neutral-200
                 "
               >
-                <NuxtTime
+                <ShopTime
                   :datetime="row.createdAt"
                   :locale="locale"
                   relative

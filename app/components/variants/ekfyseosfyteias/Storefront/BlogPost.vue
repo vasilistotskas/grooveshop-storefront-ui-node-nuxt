@@ -15,8 +15,6 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
 /** The post drawn (`useBlogPostPage`'s `postId`). */
 const props = defineProps<{ postId: number }>()
 
-provideRecordHeading()
-
 const { t, locale } = useStoreI18n('components/variants/ekfyseosfyteias/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
@@ -43,7 +41,8 @@ const {
   relatedPosts,
 } = await useBlogPostPage({ postId: props.postId, articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
 
-const { sections: bandSections } = await useBuilderSections('blog-post')
+const { sections } = await useBuilderSections('blog-post')
+const { above, anchor, below } = useSectionsAroundAnchor(() => sections.value, 'blog-post')
 const { sections: middleSections } = await useBuilderSections('blog-post-middle')
 const split = computed(() => middleSections.value.length ? splitBlogArticle(blogPostBody.value) : null)
 
@@ -102,288 +101,281 @@ const CARD_FOCUS = `
 </script>
 
 <template>
-  <article
-    v-if="blogPost"
-    class="bg-(--fy-ground) text-(--fy-text)"
-  >
-    <header
-      class="
-        mx-auto grid w-full max-w-[1280px]
-        grid-cols-[repeat(auto-fit,minmax(min(460px,100%),1fr))] items-center
-        gap-x-18 gap-y-10 px-6 pt-[clamp(40px,5vw,72px)]
-        pb-[clamp(40px,5vw,64px)]
-      "
+  <template v-if="blogPost">
+    <div
+      v-if="above.length"
+      class="bg-(--fy-ground) py-[clamp(48px,6vw,80px)] text-(--fy-text)"
     >
-      <div class="flex min-w-0 flex-col items-start gap-[22px]">
-        <VariantsEkfyseosfyteiasBlogBreadcrumb :items="breadcrumb" />
-        <p class="flex flex-wrap items-center gap-2.5">
-          <span
-            v-if="blogPostCategoryName"
-            class="
-              rounded-full bg-(--fy-raised) px-3 py-[5px] text-[13px]
-              font-semibold text-(--fy-eyebrow)
-            "
-          >{{ blogPostCategoryName }}</span>
-          <!-- A real space: the page's Markdown copy reads text, not the
-               flex gap, and glued the category to the date. -->
-          {{ ' ' }}<NuxtTime
-            v-if="blogPost.publishedAt"
-            :datetime="blogPost.publishedAt"
-            :locale="locale"
-            time-zone="UTC"
-            day="numeric"
-            month="long"
-            year="numeric"
-            class="text-sm font-semibold text-(--fy-accent-text)"
-          />
-          <template v-if="blogPost.level">
-            {{ ' ' }}<BlogLevel
-              :level="blogPost.level"
-              class="
-                rounded-full border border-(--fy-text-muted) px-3 py-1
-                text-[13px] font-semibold text-(--fy-text)
-              "
-            />
-          </template>
-        </p>
-        <!-- min-w-0 + wrap-anywhere: a long Greek word may break rather than run under the photograph. -->
-        <h1
-          ref="articleTitle"
-          :tabindex="readingAids ? -1 : undefined"
-          class="
-            min-w-0 font-display text-[clamp(40px,4.4vw,64px)] leading-[0.98]
-            font-extrabold tracking-tight text-balance wrap-anywhere
-            hyphens-auto
-          "
-        >
-          {{ blogPostTitle }}
-        </h1>
-        <p
-          v-if="blogPostSubtitle"
-          class="
-            max-w-[30em] text-[clamp(19px,1.6vw,22px)] leading-[1.6] text-pretty
-          "
-        >
-          {{ blogPostSubtitle }}
-        </p>
-        <BlogSeriesPlace
-          v-if="blogPostSeries"
-          :series="blogPostSeries"
-        />
-        <ClientOnly>
-          <UButton
-            v-if="isSupported"
-            :title="t('share')"
-            :aria-label="t('share')"
-            size="md"
-            icon="i-lucide-share-2"
-            square
-            color="neutral"
-            variant="outline"
-            @click="startShare"
-          />
-          <ShareLinks
-            v-else
-            :title="shareOptions.title"
-            :url="shareOptions.url"
-            size="md"
-            variant="outline"
-          />
-
-          <template #fallback>
-            <USkeleton class="size-9 rounded-md" />
-          </template>
-        </ClientOnly>
-        <LazyBlogListen
-          v-if="listen"
-          :title="articleTitle"
-          :body="articleBody"
-          :language="blogPostLanguage"
-        />
-      </div>
-
-      <ImgWithFallback
-        v-if="blogPost.mainImagePath"
-        :src="blogPost.mainImagePath"
-        :alt="blogPostTitle"
-        :width="800"
-        :height="1000"
-        sizes="xs:100vw sm:100vw md:100vw lg:640px"
-        fit="cover"
-        :modifiers="{ position: coverPosition }"
-        densities="x1 x2"
-        loading="eager"
-        fetchpriority="high"
-        preload
-        class="
-          block aspect-4/5 max-h-[640px] w-full rounded-[28px] object-cover
-        "
-      />
-    </header>
-
-    <div class="mx-auto w-full max-w-[1280px] px-6">
-      <div
-        ref="articleBody"
-        :data-reading-body="readingAids ? '' : undefined"
-        class="
-          mx-auto max-w-[700px] border-t-[1.5px] border-dashed
-          border-(--fy-rule) py-[clamp(32px,4vw,48px)]
-        "
-      >
-        <!-- Static HTML: hydrated never. -->
-        <LazyVariantsEkfyseosfyteiasBlogProse
-          hydrate-never
-          :html="split?.before ?? blogPostBody"
-          :embedded-videos="blogPost.embeddedVideos"
-          open-first-faq
-        />
-        <template v-if="split">
-          <div
-            :data-listen-skip="listen ? '' : undefined"
-            class="
-              grid gap-6
-              md:gap-10
-            "
-          >
-            <PageSectionRenderer
-              v-for="(section, position) in middleSections"
-              :key="section.id"
-              :section="section"
-              :position="position"
-              placement="below-content"
-            />
-          </div>
-          <LazyVariantsEkfyseosfyteiasBlogProse
-            hydrate-never
-            :html="split.after"
-            :embedded-videos="blogPost.embeddedVideos"
-            :open-first-faq="!hasFaqAccordion(split.before)"
-          />
-        </template>
-        <div
-          ref="articleEnd"
-          aria-hidden="true"
-        />
-        <!-- After the text, so Tab from its last link reaches the button. -->
-        <LazyBlogReadingAids
-          v-if="readingAids"
-          :title="articleTitle"
-        />
-      </div>
-      <!-- Live a screen before it is reached: a press on it before that is lost. -->
-      <LazyBlogQuiz
-        v-if="blogPostQuiz.length"
-        v-model:sign-in-open="quizSignInOpen"
-        :hydrate-on-visible="{ rootMargin: '600px' }"
-        :post-id="blogPost.id"
-        :questions="blogPostQuiz"
-        class="
-          mx-auto mb-[clamp(32px,4vw,48px)] max-w-[700px] rounded-[28px]
-          bg-(--fy-surface) p-6
-        "
-      />
-      <LazyAccountLoginFormModal
-        v-if="quizSignInOpen"
-        v-model="quizSignInOpen"
-      />
-      <BlogSeriesNext
-        v-if="blogPostSeries?.next"
-        :series="blogPostSeries"
-        :next="blogPostSeries.next"
-        class="
-          mx-auto mb-[clamp(32px,4vw,48px)] max-w-[700px] rounded-[28px]
-          bg-(--fy-raised)
-        "
+      <PageSectionStack
+        :sections="above"
+        placement="top"
+        class="mx-auto max-w-[1280px] px-6"
       />
     </div>
-
-    <nav
-      :aria-label="t('more_label')"
-      class="bg-(--fy-raised)"
-    >
-      <div
-        class="
-          mx-auto grid w-full max-w-[1280px]
-          grid-cols-[repeat(auto-fit,minmax(min(360px,100%),1fr))] items-stretch
-          gap-5 px-6 py-[clamp(48px,6vw,80px)]
-        "
-      >
-        <NuxtLinkLocale
-          to="blog"
+    <PageSectionAnchorMark :section="anchor">
+      <article class="bg-(--fy-ground) text-(--fy-text)">
+        <header
           class="
-            flex flex-col justify-center gap-2 rounded-3xl border-2
-            border-dashed border-(--fy-text) p-7 text-(--fy-text)
-            hover:bg-(--fy-surface)
+            mx-auto grid w-full max-w-[1280px]
+            grid-cols-[repeat(auto-fit,minmax(min(460px,100%),1fr))]
+            items-center gap-x-18 gap-y-10 px-6 pt-[clamp(40px,5vw,72px)]
+            pb-[clamp(40px,5vw,64px)]
           "
-          :class="CARD_FOCUS"
         >
-          <span
-            class="
-              text-[13px] font-bold tracking-[0.14em] text-(--fy-eyebrow)
-              uppercase
-            "
-          >{{ t('back') }}</span>
-          <span class="font-display text-[28px] leading-[1.1] font-bold">{{ t('all_activities') }}</span>
-        </NuxtLinkLocale>
+          <div class="flex min-w-0 flex-col items-start gap-[22px]">
+            <VariantsEkfyseosfyteiasBlogBreadcrumb :items="breadcrumb" />
+            <p class="flex flex-wrap items-center gap-2.5">
+              <span
+                v-if="blogPostCategoryName"
+                class="
+                  rounded-full bg-(--fy-raised) px-3 py-[5px] text-[13px]
+                  font-semibold text-(--fy-eyebrow)
+                "
+              >{{ blogPostCategoryName }}</span>
+              <!-- A real space: the page's Markdown copy reads text, not the
+                   flex gap, and glued the category to the date. -->
+              {{ ' ' }}<ShopTime
+                v-if="blogPost.publishedAt"
+                :datetime="blogPost.publishedAt"
+                :locale="locale"
+                day="numeric"
+                month="long"
+                year="numeric"
+                class="text-sm font-semibold text-(--fy-accent-text)"
+              />
+              <template v-if="blogPost.level">
+                {{ ' ' }}<BlogLevel
+                  :level="blogPost.level"
+                  class="
+                    rounded-full border border-(--fy-text-muted) px-3 py-1
+                    text-[13px] font-semibold text-(--fy-text)
+                  "
+                />
+              </template>
+            </p>
+            <!-- min-w-0 + wrap-anywhere: a long Greek word may break rather than run under the photograph. -->
+            <h1
+              ref="articleTitle"
+              :tabindex="readingAids ? -1 : undefined"
+              class="
+                min-w-0 font-display text-[clamp(40px,4.4vw,64px)]
+                leading-[0.98] font-extrabold tracking-tight text-balance
+                wrap-anywhere hyphens-auto
+              "
+            >
+              {{ blogPostTitle }}
+            </h1>
+            <p
+              v-if="blogPostSubtitle"
+              class="
+                max-w-[30em] text-[clamp(19px,1.6vw,22px)] leading-[1.6]
+                text-pretty
+              "
+            >
+              {{ blogPostSubtitle }}
+            </p>
+            <BlogSeriesPlace
+              v-if="blogPostSeries"
+              :series="blogPostSeries"
+            />
+            <ClientOnly>
+              <UButton
+                v-if="isSupported"
+                :title="t('share')"
+                :aria-label="t('share')"
+                size="md"
+                icon="i-lucide-share-2"
+                square
+                color="neutral"
+                variant="outline"
+                @click="startShare"
+              />
+              <ShareLinks
+                v-else
+                :title="shareOptions.title"
+                :url="shareOptions.url"
+                size="md"
+                variant="outline"
+              />
 
-        <NuxtLink
-          v-if="related"
-          :to="related.url"
-          class="
-            flex items-center gap-5 rounded-3xl bg-(--fy-surface) p-4
-            text-(--fy-text)
-          "
-          :class="CARD_FOCUS"
-        >
+              <template #fallback>
+                <USkeleton class="size-9 rounded-md" />
+              </template>
+            </ClientOnly>
+            <LazyBlogListen
+              v-if="listen"
+              :title="articleTitle"
+              :body="articleBody"
+              :language="blogPostLanguage"
+            />
+          </div>
+
           <ImgWithFallback
-            v-if="related.image"
-            :src="related.image"
-            alt=""
-            :width="240"
-            :height="240"
-            sizes="120px"
+            v-if="blogPost.mainImagePath"
+            :src="blogPost.mainImagePath"
+            :alt="blogPostTitle"
+            :width="800"
+            :height="1000"
+            sizes="xs:100vw sm:100vw md:100vw lg:640px"
             fit="cover"
             :modifiers="{ position: coverPosition }"
             densities="x1 x2"
-            loading="lazy"
-            class="block size-[120px] shrink-0 rounded-2xl object-cover"
+            loading="eager"
+            fetchpriority="high"
+            preload
+            class="
+              block aspect-4/5 max-h-[640px] w-full rounded-[28px] object-cover
+            "
           />
-          <span class="flex min-w-0 flex-col gap-1.5">
-            <span
+        </header>
+
+        <div class="mx-auto w-full max-w-[1280px] px-6">
+          <div
+            ref="articleBody"
+            :data-reading-body="readingAids ? '' : undefined"
+            class="
+              mx-auto max-w-[700px] border-t-[1.5px] border-dashed
+              border-(--fy-rule) py-[clamp(32px,4vw,48px)]
+            "
+          >
+            <!-- Static HTML: hydrated never. -->
+            <LazyVariantsEkfyseosfyteiasBlogProse
+              hydrate-never
+              :html="split?.before ?? blogPostBody"
+              :embedded-videos="blogPost.embeddedVideos"
+              open-first-faq
+            />
+            <template v-if="split">
+              <PageSectionStack
+                :data-listen-skip="listen ? '' : undefined"
+                :sections="middleSections"
+                placement="below-content"
+              />
+              <LazyVariantsEkfyseosfyteiasBlogProse
+                hydrate-never
+                :html="split.after"
+                :embedded-videos="blogPost.embeddedVideos"
+                :open-first-faq="!hasFaqAccordion(split.before)"
+              />
+            </template>
+            <div
+              ref="articleEnd"
+              aria-hidden="true"
+            />
+            <!-- After the text, so Tab from its last link reaches the button. -->
+            <LazyBlogReadingAids
+              v-if="readingAids"
+              :title="articleTitle"
+            />
+          </div>
+          <!-- Live a screen before it is reached: a press on it before that is lost. -->
+          <LazyBlogQuiz
+            v-if="blogPostQuiz.length"
+            v-model:sign-in-open="quizSignInOpen"
+            :hydrate-on-visible="{ rootMargin: '600px' }"
+            :post-id="blogPost.id"
+            :questions="blogPostQuiz"
+            class="
+              mx-auto mb-[clamp(32px,4vw,48px)] max-w-[700px] rounded-[28px]
+              bg-(--fy-surface) p-6
+            "
+          />
+          <LazyAccountLoginFormModal
+            v-if="quizSignInOpen"
+            v-model="quizSignInOpen"
+          />
+          <BlogSeriesNext
+            v-if="blogPostSeries?.next"
+            :series="blogPostSeries"
+            :next="blogPostSeries.next"
+            class="
+              mx-auto mb-[clamp(32px,4vw,48px)] max-w-[700px] rounded-[28px]
+              bg-(--fy-raised)
+            "
+          />
+        </div>
+
+        <nav
+          :aria-label="t('more_label')"
+          class="bg-(--fy-raised)"
+        >
+          <div
+            class="
+              mx-auto grid w-full max-w-[1280px]
+              grid-cols-[repeat(auto-fit,minmax(min(360px,100%),1fr))]
+              items-stretch gap-5 px-6 py-[clamp(48px,6vw,80px)]
+            "
+          >
+            <NuxtLinkLocale
+              to="blog"
               class="
-                text-[13px] font-bold tracking-[0.14em] text-(--fy-eyebrow)
-                uppercase
+                flex flex-col justify-center gap-2 rounded-3xl border-2
+                border-dashed border-(--fy-text) p-7 text-(--fy-text)
+                hover:bg-(--fy-surface)
               "
-            >{{ t('related') }}</span>
-            <span
+              :class="CARD_FOCUS"
+            >
+              <span
+                class="
+                  text-[13px] font-bold tracking-[0.14em] text-(--fy-eyebrow)
+                  uppercase
+                "
+              >{{ t('back') }}</span>
+              <span class="font-display text-[28px] leading-[1.1] font-bold">{{ t('all_activities') }}</span>
+            </NuxtLinkLocale>
+
+            <NuxtLink
+              v-if="related"
+              :to="related.url"
               class="
-                font-display text-[22px] leading-[1.15] font-bold wrap-anywhere
+                flex items-center gap-5 rounded-3xl bg-(--fy-surface) p-4
+                text-(--fy-text)
               "
-            >{{ related.title }}</span>
-          </span>
-        </NuxtLink>
-      </div>
-    </nav>
-  </article>
-  <div
-    v-if="blogPost && bandSections.length"
-    class="bg-(--fy-ground) py-[clamp(48px,6vw,80px)] text-(--fy-text)"
-  >
+              :class="CARD_FOCUS"
+            >
+              <ImgWithFallback
+                v-if="related.image"
+                :src="related.image"
+                alt=""
+                :width="240"
+                :height="240"
+                sizes="120px"
+                fit="cover"
+                :modifiers="{ position: coverPosition }"
+                densities="x1 x2"
+                loading="lazy"
+                class="block size-[120px] shrink-0 rounded-2xl object-cover"
+              />
+              <span class="flex min-w-0 flex-col gap-1.5">
+                <span
+                  class="
+                    text-[13px] font-bold tracking-[0.14em] text-(--fy-eyebrow)
+                    uppercase
+                  "
+                >{{ t('related') }}</span>
+                <span
+                  class="
+                    font-display text-[22px] leading-[1.15] font-bold
+                    wrap-anywhere
+                  "
+                >{{ related.title }}</span>
+              </span>
+            </NuxtLink>
+          </div>
+        </nav>
+      </article>
+    </PageSectionAnchorMark>
     <div
-      class="
-        mx-auto grid max-w-[1280px] gap-6 px-6
-        md:gap-10
-      "
+      v-if="below.length"
+      class="bg-(--fy-ground) py-[clamp(48px,6vw,80px)] text-(--fy-text)"
     >
-      <PageSectionRenderer
-        v-for="(section, position) in bandSections"
-        :key="section.id"
-        :section="section"
-        :position="position"
+      <PageSectionStack
+        :sections="below"
         placement="below-content"
+        class="mx-auto max-w-[1280px] px-6"
       />
     </div>
-  </div>
+  </template>
 </template>
 
 <i18n lang="yaml">

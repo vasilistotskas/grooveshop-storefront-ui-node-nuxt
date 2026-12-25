@@ -52,11 +52,12 @@ function selects(wrapper: VueWrapper, key: 'sort_products' | 'items_per_page') {
   return wrapper.findAllComponents({ name: 'USelect' }).filter(s => s.find(`[aria-label="${label}"]`).exists())
 }
 
-/** The narrow screen's way into the filters, by the start of its accessible name. */
+/** The narrow screen's way into the filters, named by what it shows. */
 const filterButton = (wrapper: VueWrapper) => {
-  const button = wrapper.find(`button[aria-label^="${own(wrapper, 'open_filters')}"]`)
-  expect(button.exists(), 'no filter button').toBe(true)
-  return button
+  const button = wrapper.findAll('button').find(node => node.text().startsWith(own(wrapper, 'filters')))
+  expect(button?.exists(), 'no filter button').toBe(true)
+  expect(button!.attributes('aria-label')).toBeUndefined()
+  return button!
 }
 
 describe('default Products/Toolbar', () => {
@@ -159,8 +160,8 @@ describe('default Products/Toolbar', () => {
 
       const wrapper = await mountToolbar()
 
-      expect(filterButton(wrapper).attributes('aria-label')).toBe(own(wrapper, 'open_filters_n', { count: 2 }))
-      expect(filterButton(wrapper).text()).toBe(`${own(wrapper, 'filters')}2`)
+      expect(filterButton(wrapper).text()).toBe('Φίλτρα2ενεργά')
+      expect(filterButton(wrapper).get('.sr-only').text()).toBe('ενεργά')
     })
 
     it('clears the filters and keeps the sort from the narrow screen\'s "Clear filters"', async () => {

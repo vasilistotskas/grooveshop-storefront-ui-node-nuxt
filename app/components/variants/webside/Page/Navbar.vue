@@ -475,6 +475,7 @@ const items = computed(() => [
               >
                 <UButton
                   icon="i-heroicons-bell"
+                  :aria-label="t('notifications')"
                   color="neutral"
                   size="xl"
                   variant="ghost"
@@ -589,6 +590,7 @@ const items = computed(() => [
 
 <i18n lang="yaml">
 el:
+  notifications: Ειδοποιήσεις
   navigation: Πλοήγηση
   user:
     profile: Προφίλ
@@ -600,6 +602,7 @@ el:
   all_products: Όλα τα προϊόντα
   all_articles: Όλα τα άρθρα
 en:
+  notifications: Notifications
   navigation: Navigation
   user:
     profile: Profile

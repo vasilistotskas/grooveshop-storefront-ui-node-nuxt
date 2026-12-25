@@ -8,8 +8,8 @@ const post = (id: number, title: string, publishedAt: string | null, subtitle = 
   makeBlogPost({ id, publishedAt, translations: { el: { title, subtitle } } })
 
 const POSTS = [
-  // In Athens this is already April, and spring either way; in UTC, March.
-  post(1, 'Το ροζ χωράφι', '2026-04-01T01:00:00+03:00', 'Ανθισμένες ροδακινιές.'),
+  // In the shop this is already June, and summer; in UTC, May, and spring.
+  post(1, 'Το ροζ χωράφι', '2026-06-01T01:00:00+03:00', 'Ανθισμένες ροδακινιές.'),
   post(2, 'Χορός στην πλατεία', '2025-08-02T10:00:00+03:00'),
   post(3, 'Γιορτή κάστανου', '2024-10-20T10:00:00+03:00'),
   post(4, 'Γλυκά και παραμύθια', '2024-12-15T10:00:00+02:00'),
@@ -23,11 +23,11 @@ describe('Blog/RailMagazine', () => {
     setTenant()
   })
 
-  it('names the season and the month of every post, read in UTC', async () => {
+  it('names the season and the month of every post, as the shop\'s calendar has them', async () => {
     const wrapper = await mountRail()
 
     expect(wrapper.findAll('li').map(li => li.get('p').text())).toEqual([
-      'ΆνοιξηΜάρτιος 2026', 'ΚαλοκαίριΑύγουστος 2025', 'ΦθινόπωροΟκτώβριος 2024', 'ΧειμώναςΔεκέμβριος 2024',
+      'ΚαλοκαίριΙούνιος 2026', 'ΚαλοκαίριΑύγουστος 2025', 'ΦθινόπωροΟκτώβριος 2024', 'ΧειμώναςΔεκέμβριος 2024',
     ])
   })
 

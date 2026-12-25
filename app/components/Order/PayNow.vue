@@ -129,7 +129,7 @@ async function pay() {
             <strong class="font-semibold">{{ n(order.amountDue, 'currency') }}</strong>
           </template>
           <template #deadline>
-            <NuxtTime
+            <ShopTime
               :datetime="order.paymentHoldExpiresAt!"
               :locale="locale"
               day="numeric"

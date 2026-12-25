@@ -3,7 +3,8 @@ import el from '../../app/builder/labels/el.json'
 import { definitionsForDesign } from '../../server/utils/builderCatalogue'
 import { parseDocument } from '../../shared/builder/document'
 import { parsePointer } from '../../shared/builder/pointers'
-import { layoutAnswersSearch, layoutRecordKind } from '../../shared/utils/staticLayoutRoutes'
+import { builderShareBody } from '../../app/utils/builderShare'
+import { layoutRecordKind } from '../../shared/utils/staticLayoutRoutes'
 import type { BlockDefinition, BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { makeAllAuthConfig } from '../fixtures/allauth'
 import { makeBlogCategory, makeBlogPost } from '../fixtures/blog'
@@ -60,10 +61,10 @@ const blocks: ReadonlyMap<string, BlockDefinition> = new Map(realBlocks.map(bloc
 const presetText = (type: string, preset: string) =>
   (el.presets as Record<string, Record<string, Record<string, string>> | undefined>)[type]?.[preset]
 
-/** The sections a page of this design can hold; the menus (`groups`) are the chrome's, and what needs the record or the search of its page is drawn there (`productStore.ts`, `listingStore.ts`). */
+/** The sections a page of this design can hold; the menus (`groups`) are the chrome's, and what shows what its page loads is drawn there (`productStore.ts`, `listingStore.ts`, `blogStore.ts`). */
 export const pageSections = (design: Design): BlockDefinition[] =>
   definitionsForDesign(realBlocks, SCHEMA[design])
-    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated && !block.templates?.some(page => layoutRecordKind(page) || layoutAnswersSearch(page)))
+    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated && !block.templates?.some(layoutRecordKind) && !block.anchorOf?.some(page => builderShareBody(page).key !== 'template-page'))
 
 const LINK = { route: '/products' }
 /** Where the moving trust badges lead: someone else's page, which the store has nothing to answer for. */
@@ -223,6 +224,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/shipping/cart': () => ({ estimate: null }),
   '/shipping/options': () => [acsHomeDeliveryOption()],
   '/blog/category': () => page(ids(4).map(id => makeBlogCategory({ id, ...PICTURE, postCount: id }))),
+  '/blog/tag': () => page([]),
   '/blog/post': () => page(ids(4).map(id => makeBlogPost({ id, ...PICTURE, viewCount: 12, likesCount: 3, commentsCount: 2 }))),
   '/builder/media/resolve': query => ({ results: query.get('ids')!.split(',').map(id => makeResolvedAsset({ id: Number(id) })) }),
   '/builder/published': () => ({ ...RELEASE, groups: menus(), pages: [] }),

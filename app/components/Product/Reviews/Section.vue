@@ -127,7 +127,7 @@ onMounted(() => {
   >
     <div
       class="
-        grid gap-6
+        grid grid-cols-1 gap-6
         @3xl:grid-cols-[20rem_1fr] @3xl:gap-16
       "
     >
@@ -169,7 +169,8 @@ onMounted(() => {
           color="secondary"
           icon="i-lucide-pen-line"
           :to="signInToReview"
-          class="mt-1.5 min-h-11"
+          class="mt-1.5 min-h-11 max-w-full"
+          :ui="{ label: 'whitespace-normal' }"
         />
       </div>
 

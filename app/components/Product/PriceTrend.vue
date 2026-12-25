@@ -28,6 +28,7 @@ const props = defineProps<{
 const { t } = useStoreI18n('components/Product/PriceTrend')
 const { formatPrice } = usePriceFormat()
 const { dateLocale } = useDateLocale()
+const { dateFormat } = useShopDate()
 const enabled = useStoreFeature('priceHistory')
 const { isMobile } = useDevice()
 
@@ -64,9 +65,9 @@ const trend = computed(() => history.value ? priceTrend(history.value.spells, ra
 
 const rangeItems = computed<TabsItem[]>(() => ranges.value.map(value => ({ label: t(`ranges.${value}`), value })))
 
-const dayFormat = computed(() => new Intl.DateTimeFormat(dateLocale.value, { day: 'numeric', month: 'short' }))
-const monthFormat = computed(() => new Intl.DateTimeFormat(dateLocale.value, { month: 'short', year: '2-digit' }))
-const fullDateFormat = computed(() => new Intl.DateTimeFormat(dateLocale.value, { day: 'numeric', month: 'long', year: 'numeric' }))
+const dayFormat = computed(() => dateFormat({ day: 'numeric', month: 'short' }))
+const monthFormat = computed(() => dateFormat({ month: 'short', year: '2-digit' }))
+const fullDateFormat = computed(() => dateFormat({ day: 'numeric', month: 'long', year: 'numeric' }))
 
 const percentFormat = computed(() => new Intl.NumberFormat(dateLocale.value, {
   style: 'percent',
