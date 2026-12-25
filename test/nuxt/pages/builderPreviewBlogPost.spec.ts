@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mockComponent, mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+// The files the page is made of, loaded before a test mounts it (`ListingTemplates.spec.ts`).
+import '~/components/Storefront/BlogPost.vue'
+import '~/components/variants/ekfyseosfyteias/Storefront/BlogPost.vue'
+import '~/components/variants/webside/Storefront/BlogPost.vue'
 import SharePreviewPage from '~/pages/_builder-preview/[token].vue'
 import { makeBlogAuthor } from '~~/test/fixtures/blog'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
@@ -82,7 +86,7 @@ describe.each(['default', 'webside', 'ekfyseosfyteias'])('a share link of the bl
   })
 
   it('draws the newest post at the link, and moves nowhere', async () => {
-    const wrapper = await mountSuspended(SharePreviewPage, { route: `/_builder/preview/${TOKEN}?page=blog-post` })
+    const wrapper = await mountSuspended(SharePreviewPage, { route: `/_builder/preview/${TOKEN}/blog-post` })
     await flushPromises()
 
     expect(wrapper.text()).toContain('Οδηγός άνοιξης')

@@ -1,6 +1,8 @@
 <script lang="ts" setup>
-// A share-preview link (`/_builder/preview/<token>?page=<slug>`): the store's
-// page drawn from the drafts frozen in the link, for someone without an
+// A share-preview link (`/_builder/preview/<token>?page=<slug>`): opened, it
+// moves to the page's own address, `/_builder/preview/<token>/<slug>`, because a
+// list and the search write their state in the query, `?page=2` included, and
+// would leave the link without its page. The store's page drawn from the drafts frozen in the link, for someone without an
 // account. The path is set here rather than by the file's place so that the
 // editor's own page (`/_builder`) stays a page of its own, not a parent route.
 // Not part of the cached storefront: no route rule gives it a cache, so every
@@ -10,7 +12,15 @@ definePageMeta({
   layout: 'default',
   // Its path is a preview's share token: no sign-in page's address carries it back.
   signInReturn: 'nowhere',
-  path: '/_builder/preview/:token',
+  path: '/_builder/preview/:token/:page?',
+  middleware: (to) => {
+    if ('page' in to.params && to.params.page) return
+    const { [BUILDER_SHARE_PAGE_QUERY]: page, ...query } = to.query
+    const slug = typeof page === 'string' && page ? page : 'home'
+    // The link's own path, its language with it.
+    const path = [to.path, encodeURIComponent(slug)].join('/')
+    return navigateTo({ path, query }, { replace: true })
+  },
 })
 defineRouteRules({
   robots: false,
@@ -21,7 +31,7 @@ const route = useRoute()
 const tenantStore = useTenantStore()
 
 const token = String(route.params.token)
-const page = typeof route.query[BUILDER_SHARE_PAGE_QUERY] === 'string' ? route.query[BUILDER_SHARE_PAGE_QUERY] : 'home'
+const page = String(route.params.page)
 
 // A template the page of every record draws (a product, a blog post) is drawn
 // on the store's newest, by the store's own body for it, which asks for the

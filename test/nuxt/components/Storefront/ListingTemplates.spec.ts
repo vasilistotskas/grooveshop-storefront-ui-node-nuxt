@@ -12,7 +12,7 @@ import WebsideSearch from '~/components/variants/webside/Storefront/Search.vue'
 import { resolvePage } from '~/utils/variantRegistry'
 import { PAGE_ANCHORS } from '~~/shared/utils/staticLayoutRoutes'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
-import { makeProductSearchHit, makeProductSearchResponse } from '~~/test/fixtures/productFilters'
+import { makeCategory, makeCategoryDetail, makeProductSearchHit, makeProductSearchResponse } from '~~/test/fixtures/productFilters'
 import { failWith } from '~~/test/helpers/api'
 import { plainMarkup } from '~~/test/helpers/plainMarkup'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
@@ -58,7 +58,7 @@ function serve(page: PageName, sections: BuilderSection[] | null | 'failed') {
   const empty = { count: 0, next: null, previous: null, results: [] }
   api.routes({
     [`/api/builder/pages/${page}`]: sections === 'failed' ? failWith(503) : { page: sections && { sections } },
-    '/api/products/categories/5': { id: 5, slug: 'chargers', parent: null, translations: { el: { name: 'Φορτιστές', description: '<p>Όλοι οι φορτιστές.</p>', footerText: '<p>Κείμενο κάτω.</p>', seoTitle: '', seoDescription: '', seoKeywords: '' } } },
+    '/api/products/categories/5': makeCategoryDetail(makeCategory({ id: 5, slug: 'chargers', name: { el: 'Φορτιστές', en: 'Chargers' } }), { description: '<p>Όλοι οι φορτιστές.</p>', footerText: '<p>Κείμενο κάτω.</p>' }),
     '/api/products/categories/all': [],
     '/api/products/brands/all': [],
     '/api/products/search': makeProductSearchResponse({ results: [makeProductSearchHit({ id: 11, master: 9, slug: 'charger' })], estimatedTotalHits: 1 }),

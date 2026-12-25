@@ -91,19 +91,28 @@ describe.concurrent.each(DESIGNS)('the product page in the design %s', (design) 
   })
 
   it.each([
-    ['answers 500', 0, 500],
-    ['answers after 4 seconds', 4000, 200],
-    ['is an older server\'s, which knows no such page', 0, 200],
-  ])('is whole after a move inside the store when the read of its sections %s', async (_what, wait, status) => {
+    ['answers 500', false, 500],
+    ['is still on its way for a while', true, 200],
+    ['is an older server\'s, which knows no such page', false, 200],
+  ])('is whole after a move inside the store when the read of its sections %s', async (_what, held, status) => {
     const page = await storefront.browser.newPage()
+    const answer = Promise.withResolvers<undefined>()
+    if (!held) answer.resolve(undefined)
+    // The page's payload holds its sections already: without it the browser reads them itself.
+    await page.route('**/_payload.json*', route => route.fulfill({ status: 404 }))
     await page.route('**/api/builder/pages/product', async (route) => {
-      await new Promise(resolve => setTimeout(resolve, wait))
+      await answer.promise
       await route.fulfill({ status, json: { page: null } })
     })
     await page.goto(storefront.url(design, '/contact'))
     await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
     // As a link of the store does, without loading the page anew.
+    const asked = page.waitForRequest('**/api/builder/pages/product')
     await page.evaluate(path => void window.useNuxtApp!().$router.push(path), productAddress('offered'))
+    await asked
+    // Until the answer is there the page left stays, never an empty one.
+    expect(!held || await page.locator('#main-content form').count() > 0).toBe(true)
+    answer.resolve(undefined)
     await page.locator('#quantity').waitFor()
     expect(await whole(page)).toEqual(WHOLE)
     await page.close()

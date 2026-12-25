@@ -48,6 +48,21 @@ describe('a share link opened', () => {
   })
 
   it.each([
+    ['?page=search&query=USB-C', '/search', { query: 'USB-C' }],
+    ['/search?query=USB-C&page=2', '/search', { query: 'USB-C', page: '2' }],
+    ['', '/home', {}],
+  ])('keeps the page of the link in its path, clear of the page\'s own query (%j)', async (link, path, query) => {
+    api.routes({ [`/api/builder/shared/${TOKEN}`]: PREVIEW })
+
+    await mount(link)
+    await flushPromises()
+
+    const route = useRoute()
+    expect([route.path, route.query]).toEqual([`/_builder/preview/${TOKEN}${path}`, query])
+    expect(api.callsTo(`/api/builder/shared/${TOKEN}`)[0]!.options.query).toEqual({ page: path.slice(1) })
+  })
+
+  it.each([
     ['about', { key: 'brand-page', pageType: 'about', slug: '' }],
     ['summer-sale', { key: 'custom-page', pageType: '', slug: 'summer-sale' }],
   ])('draws the page %s with the body the store serves it with', async (page, body) => {
