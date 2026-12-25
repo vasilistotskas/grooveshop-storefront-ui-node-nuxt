@@ -8,7 +8,9 @@ import type { FormSubmitEvent } from '#ui/types'
  * `login_by_code` pending, which the app's fetch throws: that is success,
  * not a failure, so the shopper moves on to the confirm step
  * (`tryAdvanceToPendingFlow`) and is told the code is on its way
- * (`sent`). `onRequested` runs either way.
+ * (`sent`). `onRequested` runs either way. A daily limit of the address is
+ * `limit` (`AuthDailyLimit`), in place of the general error, and stays while
+ * that address is sent again: nothing is asked about it. Another one is.
  */
 export function useLoginCodeRequest(options: { sent: () => ToastInput, onRequested: () => void }) {
   const { requestLoginCode } = useAllAuthAuthentication()
@@ -20,6 +22,7 @@ export function useLoginCodeRequest(options: { sent: () => ToastInput, onRequest
   const address = useAuthAddress()
   const loading = ref(false)
   const hasError = ref(false)
+  const limit = ref<DailyLimit>()
 
   const schema = z.object({ email: useAuthEmailSchema() })
   type Schema = z.output<typeof schema>
@@ -29,9 +32,11 @@ export function useLoginCodeRequest(options: { sent: () => ToastInput, onRequest
   useKeepTypedBeforeHydration(state)
 
   async function onSubmit(event: FormSubmitEvent<Schema>) {
+    if (limit.value && event.data.email === address.value) return
     try {
       loading.value = true
       hasError.value = false
+      limit.value = undefined
       address.value = event.data.email
       await requestLoginCode(event.data)
 
@@ -44,6 +49,8 @@ export function useLoginCodeRequest(options: { sent: () => ToastInput, onRequest
         options.onRequested()
         return
       }
+      limit.value = dailyLimitOf(error)
+      if (limit.value) return
       hasError.value = true
       handleAllAuthClientError(error)
     }
@@ -52,5 +59,5 @@ export function useLoginCodeRequest(options: { sent: () => ToastInput, onRequest
     }
   }
 
-  return { schema, state, loading, hasError, onSubmit }
+  return { schema, state, loading, hasError, limit, onSubmit }
 }
