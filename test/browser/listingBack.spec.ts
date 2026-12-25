@@ -68,6 +68,8 @@ afterAll(async () => {
   await storefront?.stop()
 })
 
+/** The page's own payload has the list in it already, so a list asks for itself only where that is not to be had. */
+const withoutPayloads = (page: Page) => page.route(/_payload\.json/, route => route.fulfill({ status: 404, json: {} }))
 /** The first item of the list on screen, or `none`. */
 const firstItem = (page: Page, item: string) => page.evaluate((pattern) => {
   const links = document.querySelectorAll('#main-content a[href]')
@@ -87,6 +89,7 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
     const held = new Promise<void>((resolve) => {
       release = resolve
     })
+    await withoutPayloads(page)
     await page.route(read, async (route) => {
       if (second.test(route.request().url())) await held
       // The page left behind may have dropped its request by now.
@@ -95,7 +98,7 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
     await page.goto(storefront.url(design, address))
     await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
 
-    const asked = page.waitForRequest(second)
+    const asked = page.waitForRequest(request => read.test(request.url()) && second.test(request.url()))
     await page.evaluate(path => void window.useNuxtApp!().$router.push(path), `${address}?page=2`)
     await asked
     const again = page.waitForRequest(request => read.test(request.url()) && !second.test(request.url()))
@@ -113,6 +116,22 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
     await page.close()
   })
 
+  it('reads page 2 of the products once: with the page, and not again as a list', async () => {
+    const { address, read, item } = LISTS.products
+    const page = await storefront.browser.newPage({ viewport: { width: 1440, height: 900 } })
+    const reads: string[] = []
+    page.on('request', request => read.test(request.url()) && reads.push(request.url()))
+    await page.goto(storefront.url(design, address))
+    await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+
+    await page.evaluate(path => void window.useNuxtApp!().$router.push(path), `${address}?page=2`)
+    await settles(page, item, '13')
+    await page.waitForTimeout(500)
+
+    expect(reads).toEqual([])
+    await page.close()
+  })
+
   it('shows no products of page 1 under page 2\'s address while it loads, and keeps the page links and their focus', async () => {
     const { address, read, second, item } = LISTS.products
     const page = await storefront.browser.newPage({ viewport: { width: 1440, height: 900 } })
@@ -120,6 +139,7 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
     const held = new Promise<void>((resolve) => {
       release = resolve
     })
+    await withoutPayloads(page)
     await page.route(read, async (route) => {
       if (second.test(route.request().url())) await held
       await route.continue()
