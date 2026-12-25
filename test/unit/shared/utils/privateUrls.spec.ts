@@ -8,6 +8,8 @@ describe('isPrivateUrl', () => {
     '/account/provider/callback',
     '/alerts/confirm/abc',
     '/cart/recover/abc',
+    '/checkout/checking?s=1234567890123456',
+    '/en/checkout/checking?t=b1a2c3d4',
     '/checkout/success/00000000-0000-4000-8000-000000000000',
     '/email/unsubscribe/abc',
     '/newsletter/confirm/abc',

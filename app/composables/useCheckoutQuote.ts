@@ -48,6 +48,12 @@ export function useCheckoutQuote({ request, cartVersion }: {
     void refresh()
   })
 
+  // The server stopped waiting for it with the rest of the page
+  // (`server/utils/renderBudget.ts`), not Django: the browser asks again.
+  if (import.meta.client && error.value?.statusCode === 504) {
+    onNuxtReady(() => refresh())
+  }
+
   /**
    * The quote on the page, `null` before the first answer, while Django
    * refuses one and without a cart line: the rows, and the priced lists

@@ -28,6 +28,11 @@
       }
     },
     "server": "Something went wrong on our side. Please try again shortly.",
+    "unanswered": {
+      "title": "We are still checking",
+      "description": "The answer is taking longer than usual. It may have gone through, so check before you try again.",
+      "payment_page": "The payment page is taking longer than usual to open. Try again in a moment."
+    },
     "rejected": "The request was not accepted.",
     "details": "Details",
     "code_label": "Code",

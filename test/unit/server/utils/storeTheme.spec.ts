@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { cacheKeyBelongsToHost } from '~~/server/utils/cacheKey'
+import { RENDER_BUDGET_MS } from '~~/server/utils/djangoLimits'
+import { startRenderBudget, withRequestTime } from '~~/server/utils/renderBudget'
 import { getTenantConfig, invalidateTenantConfigs } from '~~/server/utils/tenant'
 import { readPublishedTheme, requestStoreTheme } from '~~/server/utils/storeTheme'
 import { themeDefaultsFor } from '~~/shared/theme/defaults'
@@ -112,5 +114,20 @@ describe('requestStoreTheme', () => {
     expect(await requestStoreTheme(event)).toEqual(themeDefaultsFor(design))
     expect(event.context.degradedRender).toBe(true)
     expect(loggerOf(event).error).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ action: 'store-theme:unavailable', store: schemaName }))
+  })
+  it('waits for the read no longer than the page has time', async () => {
+    vi.useFakeTimers()
+    backend.reply(() => new Promise(() => {}))
+    const event = eventOf('webside')
+
+    const theme = withRequestTime(() => {
+      startRenderBudget()
+      return requestStoreTheme(event)
+    })
+    await vi.advanceTimersByTimeAsync(RENDER_BUDGET_MS)
+
+    expect(await theme).toEqual(themeDefaultsFor(null))
+    expect(event.context.degradedRender).toBe(true)
+    vi.useRealTimers()
   })
 })

@@ -291,7 +291,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         contentType: response.headers?.get('content-type'),
       })
     }
-    const errorInfo = classifyOrderError(errorData, t, n)
+    const errorInfo = response.status === 504 ? orderStillPlaced(t) : classifyOrderError(errorData, t, n)
     // The only retryable error is an expired hold: drop the dead
     // reservation ids so the retry re-reserves stock.
     if (errorInfo.shouldRetry) reservationIds.value = []
@@ -979,10 +979,10 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     }
   }
 
-  const onPaymentError = async (error: string) => {
+  const onPaymentError = async (failure: DescribedApiError) => {
     failCheckout({
-      title: t('payment_failed'),
-      description: error,
+      ...failure,
+      title: failure.unanswered ? failure.title : t('payment_failed'),
     })
 
     // Release reservations on payment failure

@@ -30,6 +30,7 @@ export default defineEventHandler(async (event) => {
       method: 'POST',
       headers: cartHeaders,
       body,
+      timeout: COURIER_READ_LIMIT_MS,
     })
 
     return await parseDataAs(response, zQuoteCartResponse)
