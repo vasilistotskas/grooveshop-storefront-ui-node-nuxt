@@ -76,6 +76,11 @@ describe.each(trees(LoginCodeForm, WebsideLoginCodeForm))('$tree Account/Login/C
     expect(wrapper.text()).not.toContain(COPY.errorTitle)
     expect(toastAdd).not.toHaveBeenCalled()
 
+    // The same address again: the answer is on the page already.
+    await submitEmail(wrapper)
+    expect(requestLoginCode).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('Πολλοί λάθος κωδικοί για σήμερα')
+
     requestLoginCode.mockRejectedValueOnce(CODE_SENT)
     await submitEmail(wrapper, 'other@example.com')
 

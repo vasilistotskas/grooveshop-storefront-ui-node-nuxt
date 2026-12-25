@@ -178,16 +178,6 @@ describe('Auth/ResendCode', () => {
       expect(wrapper.emitted('sent')).toHaveLength(1)
       expect(button(wrapper).text()).toBe(COPY.resendIn('0:30'))
     })
-
-    it('restarts the wait when the page sent a code by other means', async () => {
-      const wrapper = await mountResend()
-      await tick(30)
-
-      ;(wrapper.vm as unknown as { restart: () => void }).restart()
-      await flushPromises()
-
-      expect(button(wrapper).text()).toBe(COPY.resendIn('0:30'))
-    })
   })
 
   describe('without a published cooldown', () => {

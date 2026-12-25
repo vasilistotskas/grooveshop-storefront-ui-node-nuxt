@@ -44,7 +44,7 @@ const sending = ref(false)
 
 const locked = computed(() => remaining.value > 0 || sending.value)
 
-/** Starts the wait again, for a code sent by something other than this button. */
+/** Starts the wait, for a code that was just sent. */
 function restart() {
   ready.value = false
   if (cooldown.value > 0) start(cooldown.value)
@@ -97,8 +97,6 @@ async function onResend() {
 }
 
 onMounted(restart)
-
-defineExpose({ restart })
 </script>
 
 <template>

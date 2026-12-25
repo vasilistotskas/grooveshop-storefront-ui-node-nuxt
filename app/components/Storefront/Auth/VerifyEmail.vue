@@ -4,7 +4,7 @@ const { t } = useStoreI18n('components/Storefront/Auth/VerifyEmail')
 useHead({ title: () => t('title') })
 const added = useAddedEmail()
 
-const { addsAddress, code, codeString, hasError, ended, taken, limit, codesUsedUp, schema, onSubmit, startOver } = useVerifyEmail({
+const { addsAddress, code, codeString, hasError, ended, taken, limit, codesUsedUp, corrections, schema, onSubmit, startOver } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
   successDescription: () => t('success.description'),
   successIcon: 'i-lucide-circle-check',
@@ -17,14 +17,9 @@ const lead = computed(() => {
   return added.value ? t('added.lead', { email: added.value }) : t('added.lead_unnamed')
 })
 
-const resend = useTemplateRef<{ restart: () => void }>('resend')
-
 const { changing, saving: changeSaving, newEmail, schema: emailSchema, onChange: onChangeEmail } = useVerifyEmailChange({
   addsAddress,
-  changed: () => {
-    startOver()
-    resend.value?.restart()
-  },
+  changed: startOver,
   messages: {
     required: () => t('validation.email_required'),
     invalid: () => t('validation.email'),
@@ -99,7 +94,7 @@ const { changing, saving: changeSaving, newEmail, schema: emailSchema, onChange:
 
       <AuthResendCode
         v-if="!limit"
-        ref="resend"
+        :key="corrections"
         :send="resendEmailVerificationCode"
         :start-over="addsAddress ? 'account-email' : 'account-signup'"
         @limited="limit = $event"

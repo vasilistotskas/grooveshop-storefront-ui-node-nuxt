@@ -9,7 +9,8 @@ import type { FormSubmitEvent } from '#ui/types'
  * not a failure, so the shopper moves on to the confirm step
  * (`tryAdvanceToPendingFlow`) and is told the code is on its way
  * (`sent`). `onRequested` runs either way. A daily limit of the address is
- * `limit` (`AuthDailyLimit`), in place of the general error.
+ * `limit` (`AuthDailyLimit`), in place of the general error, and stays while
+ * that address is sent again: nothing is asked about it. Another one is.
  */
 export function useLoginCodeRequest(options: { sent: () => ToastInput, onRequested: () => void }) {
   const { requestLoginCode } = useAllAuthAuthentication()
@@ -31,6 +32,7 @@ export function useLoginCodeRequest(options: { sent: () => ToastInput, onRequest
   useKeepTypedBeforeHydration(state)
 
   async function onSubmit(event: FormSubmitEvent<Schema>) {
+    if (limit.value && event.data.email === address.value) return
     try {
       loading.value = true
       hasError.value = false

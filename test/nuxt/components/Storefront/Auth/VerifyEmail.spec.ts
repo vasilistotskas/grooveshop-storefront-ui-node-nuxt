@@ -305,6 +305,40 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     expect(codeBoxes(wrapper)).toHaveLength(6)
   })
 
+  it.each(['a code', 'a resend'])('leaves out a limit answered to %s after the address was changed', async (from) => {
+    let refuse!: () => void
+    const late = () => new Promise<never>((_, reject) => {
+      refuse = () => reject(makeDailyLimitError(from === 'a code' ? 'code_attempts_used_up' : 'sign_up_mails_used_up'))
+    })
+    emailVerify.mockImplementationOnce(late)
+    resendEmailVerificationCode.mockImplementationOnce(late)
+    const wrapper = await mountPage()
+    if (from === 'a code') await typeCode(wrapper, '482913')
+    else await wrapper.findAll('button').find(button => button.text() === COPY.resendNow)!.trigger('click')
+    await openChangeForm(wrapper)
+    await submitNewEmail(wrapper, 'right@example.com')
+
+    refuse()
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('για σήμερα')
+    expect(codeBoxes(wrapper)).toHaveLength(6)
+    expect(wrapper.findAll('button').some(button => button.text() === COPY.resendNow)).toBe(true)
+  })
+
+  it('sends the code of a corrected address, though the one before it was refused with the same digits', async () => {
+    emailVerify.mockRejectedValueOnce(asProxiedError(makeBadResponse({ code: 'incorrect_code', param: 'key', message: 'Incorrect code.' })))
+    const wrapper = await mountPage()
+    await typeCode(wrapper, '482913')
+    await openChangeForm(wrapper)
+    await submitNewEmail(wrapper, 'right@example.com')
+
+    await typeCode(wrapper, '482913')
+
+    expect(emailVerify).toHaveBeenCalledTimes(2)
+    expect(toastAdd).toHaveBeenLastCalledWith(expect.objectContaining({ color: 'success' }))
+  })
+
   it('still takes the last code when no more can be mailed today', async () => {
     const title = 'Πολλά email για σήμερα'
     resendEmailVerificationCode.mockRejectedValue(makeDailyLimitError('sign_up_mails_used_up'))

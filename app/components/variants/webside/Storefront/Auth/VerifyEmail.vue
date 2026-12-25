@@ -8,20 +8,15 @@ const { isMobileOrTablet } = useDevice()
 const { resendEmailVerificationCode } = useAllAuthAuthentication()
 const added = useAddedEmail()
 
-const { addsAddress, codeString, code, hasError, ended, taken, limit, codesUsedUp, schema, onSubmit, startOver } = useVerifyEmail({
+const { addsAddress, codeString, code, hasError, ended, taken, limit, codesUsedUp, corrections, schema, onSubmit, startOver } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
   successDescription: () => t('success.description'),
   successIcon: 'i-heroicons-check-circle',
 })
 
-const resend = useTemplateRef<{ restart: () => void }>('resend')
-
 const { changing, saving: changeSaving, newEmail, schema: emailSchema, onChange: onChangeEmail } = useVerifyEmailChange({
   addsAddress,
-  changed: () => {
-    startOver()
-    resend.value?.restart()
-  },
+  changed: startOver,
   messages: {
     required: () => t('validation.email_required'),
     invalid: () => t('validation.email'),
@@ -191,7 +186,7 @@ const items = computed(() => [
 
           <AuthResendCode
             v-if="!limit"
-            ref="resend"
+            :key="corrections"
             :send="resendEmailVerificationCode"
             :start-over="addsAddress ? 'account-email' : 'account-signup'"
             @limited="limit = $event"

@@ -20,6 +20,10 @@ import * as z from 'zod'
  * ends the shopper's other sessions and answers this one with a new access
  * token, which the proxy keeps (`processAllAuthSession`).
  *
+ * `startOver` is for a corrected address, which has a code of its own: what is
+ * answered after it about the one before is left out. `corrections` counts them,
+ * the `key` of a page's `AuthResendCode`.
+ *
  * `lengthMessage` is the "the code has six digits" sentence and
  * `successDescription` the success toast's line, each in the drawing's own
  * words; `successIcon` dresses that toast.
@@ -42,6 +46,7 @@ export function useVerifyEmail(options: {
   const taken = ref(false)
   const limit = ref<DailyLimit>()
   const codesUsedUp = computed(() => limit.value === 'code_attempts_used_up')
+  const corrections = ref(0)
   const code = ref<string[]>([])
   const codeString = computed(() => code.value.join(''))
 
@@ -55,6 +60,7 @@ export function useVerifyEmail(options: {
 
   /** Resolves `true` for a wrong code. */
   async function verify(key: string): Promise<boolean> {
+    const asked = corrections.value
     try {
       ended.value = false
       taken.value = false
@@ -75,6 +81,7 @@ export function useVerifyEmail(options: {
       return false
     }
     catch (error) {
+      if (corrections.value !== asked) return false
       if (isConflictClientError(error)) {
         ended.value = true
         return false
@@ -96,7 +103,7 @@ export function useVerifyEmail(options: {
     }
   }
 
-  const { hasError, submit: onSubmit } = useCodeEntry({
+  const { hasError, submit: onSubmit, forget } = useCodeEntry({
     value: () => codeString.value,
     clear: () => { code.value = [] },
     length: 6,
@@ -105,14 +112,13 @@ export function useVerifyEmail(options: {
     mailed: true,
   })
 
-  /** The address was corrected and has a code of its own: start with that one. */
   function startOver(): void {
-    code.value = []
-    hasError.value = false
+    corrections.value++
+    forget()
     ended.value = false
     taken.value = false
     limit.value = undefined
   }
 
-  return { addsAddress, code, codeString, hasError, ended, taken, limit, codesUsedUp, schema, onSubmit, startOver }
+  return { addsAddress, code, codeString, hasError, ended, taken, limit, codesUsedUp, corrections, schema, onSubmit, startOver }
 }
