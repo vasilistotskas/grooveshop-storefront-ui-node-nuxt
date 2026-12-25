@@ -19,7 +19,6 @@ export function useAccountAddresses(options: {
   const page = computed(() => pageOfQuery(route.query))
 
   return useApi('/api/user/addresses', {
-    key: 'account-addresses',
     method: 'GET',
     query: {
       page,

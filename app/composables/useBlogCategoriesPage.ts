@@ -11,7 +11,6 @@ export async function useBlogCategoriesPage(options: {
   paginationType: MaybeRefOrGetter<PaginationType>
   pageSize: MaybeRefOrGetter<number>
 }) {
-  const route = useRoute()
   const { locale } = useNuxtApp().$i18n
 
   const page = useListPage()
@@ -21,7 +20,6 @@ export async function useBlogCategoriesPage(options: {
   const request = useApi(
     '/api/blog/categories',
     {
-      key: 'blogCategories',
       method: 'GET',
       headers: useRequestHeaders(),
       query: {
@@ -30,15 +28,6 @@ export async function useBlogCategoriesPage(options: {
         paginationType,
         languageCode: locale,
       },
-    },
-  )
-
-  // Registered before the await: a watcher set after one has no component
-  // instance, so it would outlive the page and keep refreshing.
-  watch(
-    () => route.query,
-    async () => {
-      await request.refresh()
     },
   )
 

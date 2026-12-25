@@ -33,7 +33,7 @@ export async function useProductListing(options: {
   // column's counts (see useProductListingSearch). Started here and awaited
   // last: the hooks below must be registered before the first `await`, or
   // they lose their component.
-  const { request, limit, page } = useProductListingSearch(options.categoryId)
+  const { request, products, limit, page } = useProductListingSearch(options.categoryId)
 
   // Ref to the product grid container for scroll-to-top functionality
   const productGridRef = ref<HTMLElement | null>(null)
@@ -123,10 +123,12 @@ export async function useProductListing(options: {
     }
   })
 
-  const { data: products, status } = request
+  const { data: lastAnswer, status } = request
 
-  const totalResults = computed(() => products.value?.estimatedTotalHits || 0)
+  const totalResults = computed(() => lastAnswer.value?.estimatedTotalHits || 0)
   const totalPages = computed(() => Math.ceil(totalResults.value / limit.value))
+  // The page links stay while a page loads: the one just pressed holds the focus.
+  const showPagination = computed(() => totalPages.value > 1 && (status.value === 'pending' || Boolean(products.value?.results?.length)))
 
   // Handle sort changes from Toolbar
   const handleSortChange = async (value: string) => {
@@ -236,6 +238,7 @@ export async function useProductListing(options: {
     page,
     totalResults,
     totalPages,
+    showPagination,
     pageLink,
     handlePageChange,
     handleSortChange,

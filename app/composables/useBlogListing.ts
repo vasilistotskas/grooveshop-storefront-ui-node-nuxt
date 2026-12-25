@@ -52,7 +52,6 @@ export async function useBlogListing(options: {
   const postsRequest = useApi(
     '/api/blog/posts',
     {
-      key: `blogPosts${paginationType.value}`,
       method: 'GET',
       headers: useRequestHeaders(),
       query: {

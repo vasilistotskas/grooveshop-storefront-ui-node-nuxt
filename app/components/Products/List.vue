@@ -20,7 +20,7 @@ const {
   limit,
   page,
   totalResults,
-  totalPages,
+  showPagination,
   pageLink,
   handlePageChange,
   handleSortChange,
@@ -80,7 +80,7 @@ useItemListTracking(
     <!-- Shaped like the grid it replaces, so the page does not jump
          when the products land. -->
     <ol
-      v-if="status === 'pending' && !products"
+      v-if="status === 'pending'"
       :class="GRID_CLASS"
     >
       <ProductCardSkeleton
@@ -106,33 +106,32 @@ useItemListTracking(
       ] : undefined"
     />
 
-    <template v-else>
-      <TransitionGroup
-        ref="listElement"
-        name="product-fade"
-        tag="ol"
-        :class="GRID_CLASS"
-      >
-        <ProductCard
-          v-for="(product, index) in products.results"
-          :key="product.id"
-          :img-loading="index > 7 ? 'lazy' : 'eager'"
-          :img-fetch-priority="index === 0 ? 'high' : undefined"
-          :preload="index === 0"
-          :product="product as unknown as Product"
-        />
-      </TransitionGroup>
-
-      <ProductsPagination
-        v-if="totalPages > 1"
-        class="pt-4"
-        :page="page"
-        :total="totalResults"
-        :items-per-page="limit"
-        :to="pageLink"
-        @update:page="handlePageChange"
+    <TransitionGroup
+      v-else
+      ref="listElement"
+      name="product-fade"
+      tag="ol"
+      :class="GRID_CLASS"
+    >
+      <ProductCard
+        v-for="(product, index) in products.results"
+        :key="product.id"
+        :img-loading="index > 7 ? 'lazy' : 'eager'"
+        :img-fetch-priority="index === 0 ? 'high' : undefined"
+        :preload="index === 0"
+        :product="product as unknown as Product"
       />
-    </template>
+    </TransitionGroup>
+
+    <ProductsPagination
+      v-if="showPagination"
+      class="pt-4"
+      :page="page"
+      :total="totalResults"
+      :items-per-page="limit"
+      :to="pageLink"
+      @update:page="handlePageChange"
+    />
 
     <div
       role="status"

@@ -48,7 +48,7 @@ beforeEach(() => {
     makeOrderListItem({ id: 2, status: 'DELIVERED', statusDisplay: 'Παραδόθηκε' }),
   ]
   state.count = state.orders.length
-  clearNuxtData('account-orders')
+  clearNuxtData()
   registerEndpoint('/api/orders/my-orders', (event) => {
     asked.push(getQuery(event))
     if (state.fail) throw createError({ status: 502 })
