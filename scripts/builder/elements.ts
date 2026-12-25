@@ -25,6 +25,8 @@ export interface BuilderElement {
   component: string
   /** The props a merchant sets, in the order the form shows them. */
   props: Readonly<Record<string, ElementPropKind>>
+  /** Settings the block has that are no prop of the component: the platform's own, written by hand. */
+  own?: readonly string[]
 }
 
 export const BUILDER_ELEMENTS: Readonly<Record<string, BuilderElement>> = {
@@ -38,6 +40,8 @@ export const BUILDER_ELEMENTS: Readonly<Record<string, BuilderElement>> = {
       size: { kind: 'choice' },
       icon: { kind: 'icon' },
     },
+    // What it does instead of following a link (`builderField.action`).
+    own: ['action'],
   },
   badge: {
     component: 'Badge',

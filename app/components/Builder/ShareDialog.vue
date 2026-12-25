@@ -7,7 +7,7 @@ const store = useBuilderEditorStore()
 const share = useBuilderShareStore()
 const { documentKey } = useBuilderEditorView()
 const { documentLabel } = useBuilderLabels()
-const { copy, copied } = useClipboard({ copiedDuring: 2000 })
+const { copy, copied } = useCopy({ copiedFor: 2000 })
 
 const open = ref(false)
 const note = ref('')

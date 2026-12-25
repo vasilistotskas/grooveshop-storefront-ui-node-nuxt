@@ -1,5 +1,5 @@
 {
-  "hash": "e5765a5023c34d2b",
+  "hash": "42f05dc2877af5ed",
   "blocks": [
     {
       "type": "about_content",
@@ -1084,7 +1084,7 @@
     {
       "type": "button",
       "version": 1,
-      "purpose": "A button or link button with a label, a destination, an icon and a colour, size and variant. It is the part sections use for their calls to action, one for each button a section has, such as a hero banner's primary and secondary button.",
+      "purpose": "A button or link button with a label, an icon, a colour, size and variant, and one thing it does: it follows a link (to), or it adds a product to the cart or to the favourites, or copies the code of an offer (action). It is the part sections use for their calls to action, one for each button a section has, such as a hero banner's primary and secondary button.",
       "accepts": [
         1
       ],
@@ -1095,6 +1095,79 @@
           "label": {
             "type": "string",
             "maxLength": 100
+          },
+          "action": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "addToCart",
+                  "addToFavourites",
+                  "copyCode"
+                ]
+              },
+              "product": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "x-builder-data": {
+                  "field": "ref",
+                  "kind": "product",
+                  "onMissing": "empty"
+                }
+              },
+              "promotion": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "x-builder-data": {
+                  "field": "ref",
+                  "kind": "promotion",
+                  "onMissing": "empty"
+                }
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false,
+            "x-builder-action": true,
+            "oneOf": [
+              {
+                "properties": {
+                  "kind": {
+                    "const": "addToCart"
+                  },
+                  "promotion": false
+                },
+                "required": [
+                  "product"
+                ]
+              },
+              {
+                "properties": {
+                  "kind": {
+                    "const": "addToFavourites"
+                  },
+                  "promotion": false
+                },
+                "required": [
+                  "product"
+                ]
+              },
+              {
+                "properties": {
+                  "kind": {
+                    "const": "copyCode"
+                  },
+                  "product": false
+                },
+                "required": [
+                  "promotion"
+                ]
+              }
+            ]
           },
           "to": {
             "anyOf": [
@@ -1346,6 +1419,12 @@
             ]
           }
         },
+        "not": {
+          "required": [
+            "to",
+            "action"
+          ]
+        },
         "additionalProperties": false
       },
       "translatable": [
@@ -1355,6 +1434,18 @@
       "linkRefs": [
         "/to"
       ],
+      "data": {
+        "/action/product": {
+          "field": "ref",
+          "kind": "product",
+          "onMissing": "empty"
+        },
+        "/action/promotion": {
+          "field": "ref",
+          "kind": "promotion",
+          "onMissing": "empty"
+        }
+      },
       "limits": {},
       "children": {
         "allowed": []

@@ -42,7 +42,10 @@ const locked = computed(() => props.disabled || !translatable.value)
 const untranslated = computed(() => props.translation !== undefined && translatable.value && fallback.value !== undefined && fallback.value !== '' && (value.value === undefined || value.value === ''))
 const label = computed(() => settingLabel(props.field.path))
 const help = computed(() => settingHelp(props.blockType, props.field.path))
-const error = computed(() => props.errors.get(props.field.path))
+/** The link an action field holds in place of an action, part of the same control. */
+const link = computed(() => props.field.kind === 'action' ? props.field.link : undefined)
+const linkValue = computed(() => link.value === undefined ? undefined : settingAt(props.translation?.fallback ?? props.settings, link.value))
+const error = computed(() => props.errors.get(props.field.path) ?? (link.value === undefined ? undefined : props.errors.get(link.value)))
 
 const text = computed(() => typeof value.value === 'string' ? value.value : '')
 const number = computed(() => typeof value.value === 'number' ? value.value : undefined)
@@ -307,6 +310,16 @@ function moveListItem(index: number, delta: -1 | 1): void {
       :required="field.required"
       :disabled="locked"
       @update="set"
+    />
+    <BuilderActionField
+      v-else-if="field.kind === 'action'"
+      :label="label"
+      :value="value"
+      :link="linkValue"
+      :link-label="link === undefined ? undefined : settingLabel(link)"
+      :disabled="locked"
+      @update="set"
+      @update-link="(next: BuilderLink | undefined) => link !== undefined && emit('update', link, next)"
     />
     <div
       v-else-if="field.kind === 'list'"

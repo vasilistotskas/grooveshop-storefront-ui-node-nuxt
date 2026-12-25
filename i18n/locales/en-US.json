@@ -259,6 +259,10 @@
   "primary": "Primary",
   "verified": "Verified",
   "unverified": "Unverified",
+  "clipboard": {
+    "refused": "Not copied",
+    "by_hand": "Your browser did not allow it. Copy it from the page."
+  },
   "unknown": {
     "error": "Unknown error"
   },

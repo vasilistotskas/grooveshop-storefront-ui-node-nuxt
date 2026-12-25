@@ -62,12 +62,12 @@ const accounts = computed<DemoAccount[]>(() => {
   return rows
 })
 
-const { copy, copied } = useClipboard()
+const { copy, copied } = useCopy()
 const copiedKey = ref<DemoAccount['key'] | null>(null)
 
 async function copyPassword(account: DemoAccount) {
-  await copy(account.password)
-  copiedKey.value = account.key
+  // Masked on the card, so a refusal gives it.
+  if (await copy(account.password, { reveal: true })) copiedKey.value = account.key
 }
 </script>
 

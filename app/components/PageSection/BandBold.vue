@@ -50,8 +50,8 @@ const container = computed(() =>
   props.bleed ? 'div' : resolveComponent('UContainer'),
 )
 
-/** The band's own text link: the merchant chose neither colour, style, size nor icon. */
-const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize && !props.button.icon)
+/** The band's own text link: the merchant chose neither colour, style, size nor icon, and the button leads somewhere. */
+const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize && !props.button.icon && !props.button.action)
 </script>
 
 <template>
@@ -159,29 +159,25 @@ const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize 
               class="size-4 shrink-0"
             />
           </NuxtLink>
-          <UButton
+          <PageSectionButton
             v-else-if="button"
-            v-bind="button.mark"
-            :to="button.to"
-            :color="button.color"
-            :variant="button.variant"
-            :size="button.size"
-            :icon="button.icon"
-            :trailing-icon="button.ownLook ? 'i-lucide-arrow-right' : undefined"
+            v-slot="{ label }"
+            :button="button"
+            :trailing-icon="button.arrow ? 'i-lucide-arrow-right' : undefined"
             class="
               min-h-11 shrink-0
               sm:min-h-0
             "
             :class="phoneCta !== 'inline' && 'max-sm:hidden'"
           >
-            <template v-if="phoneCtaText">
+            <template v-if="phoneCtaText && !button.action">
               <span class="sm:hidden">{{ phoneCtaText }}</span>
-              <span class="max-sm:hidden">{{ button.label }}</span>
+              <span class="max-sm:hidden">{{ label }}</span>
             </template>
             <template v-else>
-              {{ button.label }}
+              {{ label }}
             </template>
-          </UButton>
+          </PageSectionButton>
         </div>
       </slot>
 
@@ -189,16 +185,14 @@ const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize 
 
       <!-- The phone's link as a full-width button under what the band
            lists, where a thumb finishes reading it. -->
-      <UButton
+      <PageSectionButton
         v-if="phoneCta === 'below' && button"
-        v-bind="button.mark"
-        :to="button.to"
-        :label="phoneCtaText || button.label"
+        :button="button"
+        v-bind="phoneCtaText && !button.action ? { label: phoneCtaText } : {}"
         :color="button.ownLook ? 'neutral' : button.color"
         :variant="button.ownLook ? 'outline' : button.variant"
         :size="button.ownSize ? 'xl' : button.size"
-        :icon="button.icon"
-        :trailing-icon="button.ownLook ? 'i-lucide-arrow-right' : undefined"
+        :trailing-icon="button.arrow ? 'i-lucide-arrow-right' : undefined"
         :class="[
           'min-h-12 w-full justify-center',
           button.ownSize && 'text-[0.9375rem] font-semibold',

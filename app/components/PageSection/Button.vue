@@ -1,0 +1,72 @@
+<script lang="ts" setup>
+/**
+ * A section's button as it is drawn, in every section and design: the one
+ * place that binds a `button` element (`useButtonElement`) to `UButton`. What
+ * a section passes besides (a class, an arrow, a `ui`) goes on top of it.
+ *
+ * A link is a link. A button with an action (`BUILDER_ACTION_TARGETS`) is a
+ * `<button>` with the section's look, and the action's own component, which
+ * draws nothing itself, says what it is called, what a click does and what
+ * state it is in. Each loads only on a page that has one.
+ */
+const props = defineProps<{ button: ButtonElement }>()
+
+defineOptions({ inheritAttrs: false })
+
+defineSlots<{
+  /** The section's own markup for the label, a wrapping one for instance. */
+  default?(props: { label: string | undefined }): unknown
+}>()
+
+const ACTIONS = {
+  addToCart: resolveComponent('LazyPageSectionActionAddToCart'),
+  addToFavourites: resolveComponent('LazyPageSectionActionAddToFavourites'),
+  copyCode: resolveComponent('LazyPageSectionActionCopyCode'),
+}
+
+const drawn = computed(() => {
+  const { mark, to, label, color, variant, size, icon } = props.button
+  return { ...mark, to, label, color, variant, size, icon }
+})
+</script>
+
+<template>
+  <component
+    :is="ACTIONS[button.action.kind]"
+    v-if="button.action"
+    v-slot="{ label, code, control }: ButtonActionDrawing"
+    :action="button.action"
+    :label="button.label"
+  >
+    <UButton
+      v-bind="{ ...drawn, ...$attrs, ...control }"
+      type="button"
+    >
+      <slot :label="label">
+        <span
+          data-slot="label"
+          class="truncate"
+        >{{ label }}</span>
+      </slot>
+      <!-- To read, not only to copy. -->
+      <span
+        v-if="code"
+        class="
+          rounded-sm border border-dashed border-current px-1.5 font-mono
+          font-bold
+        "
+      >{{ code }}</span>
+    </UButton>
+  </component>
+  <UButton
+    v-else
+    v-bind="{ ...drawn, ...$attrs }"
+  >
+    <template
+      v-if="$slots.default"
+      #default
+    >
+      <slot :label="button.label" />
+    </template>
+  </UButton>
+</template>

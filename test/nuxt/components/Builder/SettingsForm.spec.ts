@@ -3,8 +3,10 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
 import { UApp } from '#components'
+import BuilderActionField from '~/components/Builder/ActionField.vue'
 import BuilderSettingsForm from '~/components/Builder/SettingsForm.vue'
 import labels from '~/builder/labels/el.json'
+import { staticChildId } from '~~/shared/builder/staticParts'
 import type { BlockDefinition } from '~~/shared/types/builder'
 import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
 import { resetBuilderEditorStores } from '~~/test/helpers/builderEditor'
@@ -80,6 +82,59 @@ describe('BuilderSettingsForm', () => {
     for (const setting of ['heading', 'posts', 'colorScheme', 'surface', 'phoneLayout'] as const) {
       expect(wrapper.text()).toContain(label(setting))
     }
+  })
+})
+
+describe('a button in the settings form', () => {
+  const openButton = async (settings: Record<string, unknown>) => {
+    const id = staticChildId('cta', 'primaryButton')
+    const extras = staticChildId('cta', 'extras')
+    const cta = realBlocks.get('cta_banner')!
+    api.routes({
+      '/api/builder/documents': [makeBuilderDocumentRow()],
+      [`/api/builder/documents/${encodeURIComponent('template:home')}`]: {
+        ...HOME,
+        draft: {
+          sections: { cta: {
+            type: `cta_banner@${cta.version}`,
+            settings: {},
+            blocks: { [id]: { type: 'button@1', settings }, [extras]: { type: `element_group@${realBlocks.get('element_group')!.version}`, settings: {} } },
+            blockOrder: [id, extras],
+          } },
+          order: ['cta'],
+        },
+      },
+    })
+    setTenant({ schemaName: 'demo' })
+    useBuilderEditorStore().role = 'admin'
+    const wrapper = await mountForm(id)
+    const stored = () => findBuilderNode(useBuilderEditorStore().opened['template:home']!.copy.draft, id)!.settings
+    return { wrapper, stored, field: wrapper.findComponent(BuilderActionField) }
+  }
+
+  it('holds the link and the action in one control', async () => {
+    const { wrapper, field } = await openButton({ label: 'Δες', to: { route: '/products' } })
+
+    expect([field.props('link'), field.props('value')]).toEqual([{ route: '/products' }, undefined])
+    expect(wrapper.text()).toContain(label('action'))
+    expect(wrapper.findAll('label').map(found => found.text())).not.toContain(label('to'))
+  })
+
+  // One change each, so one undo brings the button back whole.
+  it('puts the link out with an action, and the action out with a link, in one step', async () => {
+    const { stored, field } = await openButton({ label: 'Δες', to: { route: '/products' } })
+
+    field.vm.$emit('update', { kind: 'addToCart', product: 5 })
+    await flushPromises()
+    expect(stored()).toEqual({ label: 'Δες', action: { kind: 'addToCart', product: 5 } })
+
+    field.vm.$emit('update-link', { route: '/offers' })
+    await flushPromises()
+    expect(stored()).toEqual({ label: 'Δες', to: { route: '/offers' } })
+
+    useBuilderEditorStore().undo()
+    await flushPromises()
+    expect(stored()).toEqual({ label: 'Δες', action: { kind: 'addToCart', product: 5 } })
   })
 })
 
