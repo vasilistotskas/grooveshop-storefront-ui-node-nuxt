@@ -2,6 +2,8 @@
 /** The post drawn (`useBlogPostPage`'s `postId`). */
 const props = defineProps<{ postId: number }>()
 
+provideRecordHeading()
+
 const { t, locale } = useStoreI18n('components/Storefront/BlogPost')
 const localePath = useLocalePath()
 const { blogAuthorUrl, blogCategoryUrl } = useUrls()
