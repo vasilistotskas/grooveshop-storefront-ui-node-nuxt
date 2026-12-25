@@ -31,6 +31,21 @@ describe('PageSection/HeroSlides', () => {
     expect(await drawnBy(schemaName, slides)).toEqual(drawn)
   })
 
+  const linksOf = async (slides: HeroSlide[]) => {
+    setTenant({ schemaName: 'webside' })
+    const wrapper = await mountSuspended(HeroSlides, { route: false, props: { slides } })
+    await vi.waitFor(() => expect(wrapper.find('img').exists()).toBe(true), { timeout: 4000 })
+    return { headings: wrapper.findAll('h1, h2').map(h => h.text()), links: wrapper.findAll('a').map(a => [a.text(), a.attributes('href'), a.find('img').exists()]) }
+  }
+
+  it('shows the words and the button of a slide in webside', async () => {
+    expect(await linksOf([WORDS])).toEqual({ headings: ['Γρήγορη φόρτιση'], links: [['Αγορά', '/products', false]] })
+  })
+
+  it('makes each of webside\'s pictures alone the link its slide names', async () => {
+    expect(await linksOf([PICTURE, PICTURE])).toEqual({ headings: [], links: [['', '/products', true], ['', '/products', true]] })
+  })
+
   it.each([[undefined], [[]]])('draws nothing without a slide (%j)', async (slides) => {
     const wrapper = await mountSuspended(HeroSlides, { route: false, props: { slides } })
 

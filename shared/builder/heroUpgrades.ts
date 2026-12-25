@@ -23,7 +23,8 @@ const idsIn = (value: unknown): readonly unknown[] => Array.isArray(value) ? val
  * the lists, so with any of them the lists go without a slide.
  *
  * A slide's id is derived from the carousel's (`staticChildId`), so an upgrade on
- * read draws the same markup on the server and in the browser. Django's port:
+ * read draws the same markup on the server and in the browser; a number whose id
+ * a hidden slide already has is passed over. Django's port:
  * `block_upgrades.py`.
  */
 export const upgradeArtworksIntoSlides: BlockUpgrade = ({ settings, blocks, blockOrder, ...body }, { id }) => {
@@ -34,8 +35,12 @@ export const upgradeArtworksIntoSlides: BlockUpgrade = ({ settings, blocks, bloc
   const count = Object.values(blocks ?? {}).some(slide => !slide.disabled) ? 0 : Math.max(desk.length, phone.length)
   if (count === 0) return { ...body, ...held, settings: kept }
 
-  const slides = Array.from({ length: count }, (_, index): [string, BuilderNode] => {
-    const slideId = staticChildId(id, `slide${index + 1}`)
+  const slideIds: string[] = []
+  for (let number = 1; slideIds.length < count; number++) {
+    const slideId = staticChildId(id, `slide${number}`)
+    if (!Object.hasOwn(blocks ?? {}, slideId)) slideIds.push(slideId)
+  }
+  const slides = slideIds.map((slideId, index): [string, BuilderNode] => {
     const parts: [string, BuilderNode][] = [
       [staticChildId(slideId, 'primaryButton'), { type: 'button@1', settings: link === undefined ? {} : { to: link } }],
       [staticChildId(slideId, 'secondaryButton'), { type: 'button@1', settings: {} }],
