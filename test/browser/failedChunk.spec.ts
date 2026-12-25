@@ -18,11 +18,7 @@ import type { Storefront } from './storefront'
 const START_PATH = '/blog'
 
 const SECTION_PATH = sectionPath('media_text')
-const SECTION: Record<Design, string> = {
-  default: 'components/PageSection/MediaText.vue',
-  webside: 'components/PageSection/MediaText.vue',
-  ekfyseosfyteias: 'components/PageSection/variants/ekfyseosfyteias/MediaText.vue',
-}
+const SECTION = 'components/PageSection/MediaText.vue'
 
 let storefront: Storefront
 
@@ -128,7 +124,7 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
   it('keeps a section whose script fails', async () => {
     const drawn = await serverPage(design, SECTION_PATH)
     const visitor = await storefront.browser.newContext({ locale: 'el-GR' })
-    const { page, ending } = await openWithout(visitor, storefront.url(design, SECTION_PATH), chunkOf(SECTION[design]))
+    const { page, ending } = await openWithout(visitor, storefront.url(design, SECTION_PATH), chunkOf(SECTION))
     expect(ending).toBe('runs')
     expect(await seen(page)).toEqual(drawn)
     await visitor.close()

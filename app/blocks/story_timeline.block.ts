@@ -9,7 +9,10 @@ export default defineBlock({
   schema: z.object({
     heading: builderField.text(200).optional(),
     subheading: builderField.text(500).optional(),
-    surface: builderField.surface().optional(),
+    /** `ink`: the theme's dark scheme on either page mode. */
+    surface: z.enum(['muted', 'ink']).optional(),
+    /** `magazine`: large display headings, generous space and dashed rules. Left out, the look it always had. */
+    look: z.enum(['magazine']).optional(),
   }),
   translatable: ['/heading', '/subheading'],
   upgrade: { 1: upgradeTitleIntoHeading, 2: upgradeLeavingOutDefaults({ '/surface': 'default' }) },
@@ -20,8 +23,5 @@ export default defineBlock({
   editor: {
     title: ['heading'],
     category: 'content',
-    designSettings: {
-      ekfyseosfyteias: ['heading', 'subheading'],
-    },
   },
 })

@@ -91,19 +91,6 @@ export const componentRegistry: Record<string, Component> = {
   'withdrawal_form': eagerSection(() => import('~/components/Storefront/Withdrawal.vue')),
   'withdrawal_form@webside': eagerSection(() => import('~/components/variants/webside/Storefront/Withdrawal.vue')),
 
-  // «Εκ φύσεως Φυτειάς» tenant variants — the redesign's bands: the layout
-  // DATA stays portable and only the presentation is per-tenant. Which
-  // presentation a section gets is chosen from its own props (see each
-  // component's header).
-  'hero_banner@ekfyseosfyteias': eagerSection(() => import('~/components/PageSection/variants/ekfyseosfyteias/Hero.vue')),
-  'features_grid@ekfyseosfyteias': lazySection(() => import('~/components/PageSection/variants/ekfyseosfyteias/FeaturesGrid.vue')),
-  'media_text@ekfyseosfyteias': lazySection(() => import('~/components/PageSection/variants/ekfyseosfyteias/MediaText.vue')),
-  'story_timeline@ekfyseosfyteias': lazySection(() => import('~/components/PageSection/variants/ekfyseosfyteias/StoryTimeline.vue')),
-  'blog_posts_grid@ekfyseosfyteias': lazySection(() => import('~/components/PageSection/variants/ekfyseosfyteias/BlogPosts.vue')),
-  'blog_posts_list@ekfyseosfyteias': lazySection(() => import('~/components/PageSection/variants/ekfyseosfyteias/BlogPosts.vue')),
-  'image_gallery@ekfyseosfyteias': lazySection(() => import('~/components/PageSection/variants/ekfyseosfyteias/ImageGallery.vue')),
-  'cta_banner@ekfyseosfyteias': lazySection(() => import('~/components/PageSection/variants/ekfyseosfyteias/CtaBanner.vue')),
-
   // webside tenant variants — full-page marketing/content sections with
   // no props. Base (non-variant) entries deliberately do NOT exist for
   // these componentTypes: a tenant without a published layout for them

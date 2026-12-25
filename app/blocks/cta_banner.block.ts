@@ -8,7 +8,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'cta_banner',
-  purpose: `One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour; ekfyseosfyteias draws them in a dashed box on its fixed paper ground instead. Use it near the end of a page to ask for a single action. Its extras slot takes a few more elements under the text, such as a badge, a notice or another button.`,
+  purpose: `One heading, one line of text and one button alone on a full-width band, on a surface colour or the store's own colour, inside a dashed box in the magazine look. Use it near the end of a page to ask for a single action. Its extras slot takes a few more elements under the text, such as a badge, a notice or another button.`,
   version: 5,
   kinds: ['section'],
   schema: z.object({
@@ -16,6 +16,8 @@ export default defineBlock({
     description: builderField.text(1000).optional(),
     backgroundColor: builderField.hexColor().optional(),
     surface: builderField.surface().optional(),
+    /** `magazine`: large display headings, generous space and dashed rules. Left out, the look it always had. */
+    look: z.enum(['magazine']).optional(),
   }),
   translatable: ['/heading', '/description'],
   static: { primaryButton: 'button', extras: 'element_group' },
@@ -29,8 +31,5 @@ export default defineBlock({
   editor: {
     title: ['heading'],
     category: 'store',
-    designSettings: {
-      ekfyseosfyteias: ['heading', 'description', 'primaryButton', 'extras'],
-    },
   },
 })

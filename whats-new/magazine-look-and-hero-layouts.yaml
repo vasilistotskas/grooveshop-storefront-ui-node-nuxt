@@ -1,0 +1,10 @@
+kind: new
+area: content
+audience: admin
+feature: null
+el:
+  title: Νέο ύφος «Περιοδικό» και νέες διατάξεις για την κορυφή της σελίδας
+  body: Επτά ενότητες έχουν πλέον το ύφος «Περιοδικό», με μεγάλους τίτλους και περισσότερο χώρο. Το «Κεντρικό banner» δείχνει την εικόνα σε κύκλο, το κείμενο σε κάρτα ή μόνο μεγάλα γράμματα. Το «Πλέγμα πλεονεκτημάτων» παίρνει σφραγίδα με γράμμα ή αριθμό σε κάθε κελί.
+en:
+  title: A new Magazine style and new layouts for the top of a page
+  body: Seven sections now have a Magazine style, with large headings and more space. The Hero banner can show its picture in a ring, its text on a card, or large type alone. The Feature grid can carry a seal with a letter or a number in each cell.

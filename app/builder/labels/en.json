@@ -38,12 +38,20 @@
           "help": "Card with posts: the heading, the Icon and the posts in one tinted card; Background, Style and Layout on a phone do not apply."
         },
         "look": {
-          "help": "Bold: larger, heavier headings, an eyebrow in the accent and links as text. Empty: the look it always had."
+          "help": "Bold: larger, heavier headings, an eyebrow in the accent and links as text. Magazine: large display headings and cards that name the season of each post. Empty: the look it always had."
+        },
+        "phoneLayout": {
+          "help": "List: on a phone, rows with a small picture, the category, the reading time and the title. Default: a row to swipe. Larger screens are the same either way. In the Magazine style: the cards one under the other instead of a row to swipe."
         }
       }
     },
     "blog_posts_list": {
-      "label": "Blog post list"
+      "label": "Blog post list",
+      "settings": {
+        "look": {
+          "help": "Magazine: large display headings and cards that name the season of each post. Empty: the look it always had."
+        }
+      }
     },
     "bullet": {
       "label": "Bullet point"
@@ -61,7 +69,12 @@
       "label": "Contact"
     },
     "cta_banner": {
-      "label": "Call to action"
+      "label": "Call to action",
+      "settings": {
+        "look": {
+          "help": "Magazine: a dashed box with a large heading. Empty: the look it always had."
+        }
+      }
     },
     "divider": {
       "label": "Divider"
@@ -82,7 +95,15 @@
       "label": "Featured products"
     },
     "features_grid": {
-      "label": "Feature grid"
+      "label": "Feature grid",
+      "settings": {
+        "look": {
+          "help": "Magazine: large display headings, generous space and rounded cards; Decoration does not apply. Empty: the look it always had."
+        },
+        "phoneLayout": {
+          "help": "Row: on a phone the cells run in a row to swipe. Default: one under the other. Larger screens are the same either way."
+        }
+      }
     },
     "feedback_form": {
       "label": "Feedback form"
@@ -100,13 +121,23 @@
       "label": "Header menu"
     },
     "hero_banner": {
-      "label": "Hero banner"
+      "label": "Hero banner",
+      "settings": {
+        "layout": {
+          "help": "Picture in a ring: the picture in a dashed ring beside the text, on a tint of the primary colour. Card: the text on a card over the picture’s lower edge. Large type only: no picture. Image shade, Alignment and the Light text colours apply to none of them, and of the Decoration only the Orbs do, on the ring. Default: the text over the picture."
+        }
+      }
     },
     "hero_carousel": {
       "label": "Hero carousel"
     },
     "hero_showcase": {
-      "label": "Hero with picture and search"
+      "label": "Hero with picture and search",
+      "settings": {
+        "look": {
+          "help": "Bold: larger, heavier headings, an eyebrow in the accent and links as text. Empty: the look it always had."
+        }
+      }
     },
     "hero_slide": {
       "label": "Slide"
@@ -115,7 +146,12 @@
       "label": "Image"
     },
     "image_gallery": {
-      "label": "Image gallery"
+      "label": "Image gallery",
+      "settings": {
+        "look": {
+          "help": "Magazine: large display headings, generous space and rounded pictures, one across on a phone. Empty: the look it always had."
+        }
+      }
     },
     "location_map": {
       "label": "Location map"
@@ -124,7 +160,12 @@
       "label": "Loyalty programme"
     },
     "media_text": {
-      "label": "Image with text"
+      "label": "Image with text",
+      "settings": {
+        "look": {
+          "help": "Magazine: a large display heading, the note as the picture's caption, and the bullet points as rows between dashed rules (text before a colon stands beside the rest); Decoration does not apply. Empty: the look it always had."
+        }
+      }
     },
     "mobile_menu": {
       "label": "Mobile menu"
@@ -133,7 +174,12 @@
       "label": "Link"
     },
     "newsletter_signup": {
-      "label": "Newsletter sign-up"
+      "label": "Newsletter sign-up",
+      "settings": {
+        "look": {
+          "help": "Bold: larger, heavier headings, an eyebrow in the accent and links as text. Empty: the look it always had."
+        }
+      }
     },
     "offers_preview": {
       "label": "Offers"
@@ -148,7 +194,12 @@
       "label": "Product categories"
     },
     "products_grid": {
-      "label": "Product grid"
+      "label": "Product grid",
+      "settings": {
+        "look": {
+          "help": "Bold: larger, heavier headings, an eyebrow in the accent and links as text. Empty: the look it always had."
+        }
+      }
     },
     "products_slider": {
       "label": "Product carousel"
@@ -200,7 +251,12 @@
       }
     },
     "story_timeline": {
-      "label": "Our story"
+      "label": "Our story",
+      "settings": {
+        "look": {
+          "help": "Magazine: large display headings, generous space and dashed rules. Empty: the look it always had."
+        }
+      }
     },
     "testimonial": {
       "label": "Review"
@@ -399,8 +455,7 @@
       "help": "Shows a button that adds the next posts of the same list, when it has more than the band shows."
     },
     "look": {
-      "label": "Style",
-      "help": "Bold: larger, heavier headings, an eyebrow in the accent and links as text. Empty: the look it always had."
+      "label": "Style"
     },
     "marquee": {
       "label": "Scrolling row"
@@ -431,8 +486,7 @@
       "label": "Image shade"
     },
     "phoneLayout": {
-      "label": "Layout on a phone",
-      "help": "List: on a phone, rows with a small picture, the category, the reading time and the title. Default: a row to swipe. Larger screens are the same either way."
+      "label": "Layout on a phone"
     },
     "phoneLimit": {
       "label": "How many on a phone",
@@ -525,6 +579,14 @@
     },
     "variant": {
       "label": "Style"
+    },
+    "marker": {
+      "label": "Mark on each cell",
+      "help": "A round seal in place of the icon. Default: the icon."
+    },
+    "backdropLetter": {
+      "label": "Letter in the background",
+      "help": "One letter, drawn very large and faint behind the text. Shown by the Picture in a ring layout only."
     }
   },
   "documentSettings": {
@@ -559,7 +621,8 @@
       "default": "Basic",
       "muted": "Muted",
       "ink": "Dark",
-      "primary": "Primary colour"
+      "primary": "Primary colour",
+      "soft": "Soft tint"
     },
     "colorScheme": {
       "light": "Light",
@@ -603,7 +666,9 @@
       "slider": "Slider",
       "tiles": "Tiles",
       "card": "Card",
-      "feature": "Card with posts"
+      "feature": "Card with posts",
+      "ring": "Picture in a ring",
+      "type": "Large type only"
     },
     "height": {
       "sm": "Small",
@@ -620,10 +685,12 @@
       "accent": "Accent"
     },
     "phoneLayout": {
-      "list": "List"
+      "list": "List",
+      "row": "Row to swipe"
     },
     "look": {
-      "bold": "Bold"
+      "bold": "Bold",
+      "magazine": "Magazine"
     },
     "icon": {
       "i-fa6-solid-desktop": "Desktop computer",
@@ -685,6 +752,10 @@
       "xl": "Extra large",
       "2xl": "Huge",
       "3xl": "Largest"
+    },
+    "marker": {
+      "letter": "First letter",
+      "number": "Number"
     }
   },
   "routes": {

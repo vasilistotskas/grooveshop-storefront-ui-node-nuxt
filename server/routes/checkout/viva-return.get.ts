@@ -26,6 +26,7 @@ import { defineEventHandler, getValidatedQuery, sendRedirect, useRuntimeConfig }
 // race) and 302s the customer to the canonical success page. The
 // success page reads ``s`` (``fromViva``) to kick off its
 // payment-status polling.
+//
 // It is a GET that settles: for an order still unpaid Django reads Viva and
 // books the payment before it answers, so it has a write's time.
 //

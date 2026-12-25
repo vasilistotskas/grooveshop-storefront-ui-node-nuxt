@@ -36,8 +36,8 @@ const props = defineProps<{
   layout?: 'feature'
   /** The feature card's icon. */
   icon?: string
-  /** `blog_posts_grid`'s setting: the band's bold look (`PageSection/BandBold`, `Blog/RailBold`). */
-  look?: 'bold'
+  /** The band's look: bold (`PageSection/BandBold`, `Blog/RailBold`; `blog_posts_grid` only) or magazine (`PageSection/BandMagazine`, `Blog/RailMagazine`). */
+  look?: 'bold' | 'magazine'
 }>()
 
 const { t } = useStoreI18n('components/PageSection/BlogPosts')
@@ -101,7 +101,15 @@ const { items, hasMore, loading, added, loadMore: loadNext } = useBlogPostsLoadM
     :color-scheme="colorScheme"
     :look="look"
   >
+    <BlogRailMagazine
+      v-if="look === 'magazine'"
+      :posts="items"
+      :stacked="loadMore"
+      :phone-layout="phoneLayout"
+      :phone-limit="phoneLimit"
+    />
     <BlogRail
+      v-else
       :posts="items"
       :category-name="categoryName"
       :stacked="loadMore"

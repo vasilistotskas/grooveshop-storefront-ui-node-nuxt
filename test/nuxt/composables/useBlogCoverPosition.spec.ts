@@ -7,13 +7,13 @@ import GuideCard from '~/components/Search/GuideCard.vue'
 import CategoriesList from '~/components/Blog/Categories/List.vue'
 import WebsideCategoriesList from '~/components/variants/webside/Blog/Categories/List.vue'
 import Rail from '~/components/Blog/Rail.vue'
+import RailMagazine from '~/components/Blog/RailMagazine.vue'
 import FeaturedPost from '~/components/Blog/FeaturedPost.vue'
 import PostCard from '~/components/Blog/Post/Card.vue'
 import WebsideCardDesktop from '~/components/variants/webside/Blog/Post/Card/Desktop.vue'
 import WebsideCardMobile from '~/components/variants/webside/Blog/Post/Card/Mobile.vue'
 import WebsideFavourites from '~/components/variants/webside/Blog/Post/Favourites/List.vue'
 import BlogPostsFeature from '~/components/PageSection/BlogPostsFeature.vue'
-import FyteiaBlogPosts from '~/components/PageSection/variants/ekfyseosfyteias/BlogPosts.vue'
 import FyteiaBlogIndex from '~/components/variants/ekfyseosfyteias/Storefront/BlogIndex.vue'
 import { makeBlogCategory, makeBlogPost } from '~~/test/fixtures/blog'
 import { setTenant } from '~~/test/helpers/tenant'
@@ -55,13 +55,13 @@ const renderers: [string, Component, Record<string, unknown>, number][] = [
   ['webside Blog/Categories/List', WebsideCategoriesList, {}, 1],
   ['Blog/Rail', Rail, { posts: [post] }, 1],
   ['Blog/RailBold', Rail, { posts: [post], look: 'bold' }, 1],
+  ['Blog/RailMagazine', RailMagazine, { posts: [post] }, 1],
   ['Blog/FeaturedPost', FeaturedPost, { post }, 1],
   ['Blog/Post/Card', PostCard, { post }, 1],
   ['webside Blog/Post/Card/Desktop', WebsideCardDesktop, { post }, 1],
   ['webside Blog/Post/Card/Mobile', WebsideCardMobile, { post }, 1],
   ['webside Blog/Post/Favourites/List', WebsideFavourites, { favourites: [post] }, 1],
   ['PageSection/BlogPostsFeature', BlogPostsFeature, { heading: 'Άρθρα', posts: [post] }, 1],
-  ['ekfyseosfyteias PageSection/BlogPosts', FyteiaBlogPosts, { posts: { status: 'ok', items: [post], total: 1, descriptor: { mode: 'filter', ordering: 'newest', limit: 4 } }, seeAllButton: {} }, 1],
   // The featured card and one card of the grid.
   ['ekfyseosfyteias Storefront/BlogIndex', FyteiaBlogIndex, {}, 2],
 ]
