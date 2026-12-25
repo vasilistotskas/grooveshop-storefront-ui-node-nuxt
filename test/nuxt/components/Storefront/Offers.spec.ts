@@ -19,8 +19,8 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 
-const { copy, toastAdd } = vi.hoisted(() => ({ copy: vi.fn(() => Promise.resolve()), toastAdd: vi.fn() }))
-mockNuxtImport('useClipboard', () => () => ({ copy, isSupported: ref(true) }))
+const { copy, toastAdd } = vi.hoisted(() => ({ copy: vi.fn(() => Promise.resolve(true)), toastAdd: vi.fn() }))
+mockNuxtImport('useCopy', () => () => ({ copy, isSupported: ref(true) }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 
 const messages = YAML.parse(
@@ -113,8 +113,19 @@ describe('Storefront/Offers', () => {
     await wrapper.get('button[aria-label="Αντιγραφή κωδικού"]').trigger('click')
     await flushPromises()
 
-    expect(copy).toHaveBeenCalledWith('CODE1')
+    expect(copy).toHaveBeenCalledWith('CODE1', { reveal: true })
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Ο κωδικός αντιγράφηκε', description: 'CODE1' }))
+  })
+
+  it('confirms no copy the browser refused', async () => {
+    copy.mockResolvedValueOnce(false)
+    toastAdd.mockClear()
+    const wrapper = await mountPage([code(1)])
+
+    await wrapper.get('button[aria-label="Αντιγραφή κωδικού"]').trigger('click')
+    await flushPromises()
+
+    expect(toastAdd).not.toHaveBeenCalled()
   })
 })
 

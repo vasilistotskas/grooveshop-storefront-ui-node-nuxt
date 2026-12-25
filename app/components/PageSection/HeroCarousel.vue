@@ -427,16 +427,10 @@ const promotion = usePromotionTracking(() => props.title)
                     lg:gap-3 lg:pt-1.5
                   "
                 >
-                  <UButton
+                  <PageSectionButton
                     v-if="item.primary"
-                    v-bind="item.primary.mark"
-                    :to="item.primary.to"
-                    :label="item.primary.label"
-                    :size="item.primary.size"
-                    :color="item.primary.color"
-                    :variant="item.primary.variant"
-                    :icon="item.primary.icon"
-                    :trailing-icon="item.primary.ownLook ? 'i-heroicons-arrow-right' : undefined"
+                    :button="item.primary"
+                    :trailing-icon="item.primary.arrow ? 'i-heroicons-arrow-right' : undefined"
                     :ui="item.primary.ownSize ? CTA_UI : item.primary.ownLook ? { trailingIcon: CTA_UI.trailingIcon } : undefined"
                     :class="item.primary.ownLook && `
                       bg-volt text-on-volt
@@ -444,15 +438,9 @@ const promotion = usePromotionTracking(() => props.title)
                       active:bg-volt/90
                     `"
                   />
-                  <UButton
+                  <PageSectionButton
                     v-if="item.secondary"
-                    v-bind="item.secondary.mark"
-                    :to="item.secondary.to"
-                    :label="item.secondary.label"
-                    :size="item.secondary.size"
-                    :color="item.secondary.color"
-                    :variant="item.secondary.variant"
-                    :icon="item.secondary.icon"
+                    :button="item.secondary"
                     :ui="item.secondary.ownSize ? CTA_UI : undefined"
                     :class="item.secondary.ownLook && ON_CARD_OUTLINE"
                   />

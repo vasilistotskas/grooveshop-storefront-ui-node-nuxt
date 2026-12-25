@@ -26,10 +26,10 @@ mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 
 const { clipboardCopy, toastAdd } = vi.hoisted(() => ({
-  clipboardCopy: vi.fn((_text: string) => Promise.resolve()),
+  clipboardCopy: vi.fn((_text: string) => Promise.resolve(true)),
   toastAdd: vi.fn(),
 }))
-mockNuxtImport('useClipboard', () => () => ({ copy: clipboardCopy, isSupported: ref(true) }))
+mockNuxtImport('useCopy', () => () => ({ copy: clipboardCopy, isSupported: ref(true) }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 
 const OFFERS_URL = '/api/promotions/product/2'
@@ -230,11 +230,24 @@ describe.each(trees(ProductOffers, WebsideProductOffers))('$tree Product/Offers'
     await wrapper.get(`button[aria-label="${label}"]`).trigger('click')
     await flushPromises()
 
-    expect(clipboardCopy).toHaveBeenCalledWith('PICK20')
+    expect(clipboardCopy).toHaveBeenCalledWith('PICK20', { reveal: true })
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({
       title: useNuxtApp().$i18n.t('promotion.code_copied'),
       description: 'PICK20',
       color: 'success',
     }))
+  })
+
+  it('confirms no copy the browser refused', async () => {
+    clipboardCopy.mockResolvedValueOnce(false)
+    toastAdd.mockClear()
+    offers = [offer({ id: 1, relation: 'PRODUCT', trigger: 'CODE', code: 'PICK20' })]
+    const wrapper = await mountPanel()
+
+    await wrapper.get('button[aria-label^="Αντιγραφή"]').trigger('click')
+    await flushPromises()
+
+    expect(clipboardCopy).toHaveBeenLastCalledWith('PICK20', { reveal: true })
+    expect(toastAdd).not.toHaveBeenCalled()
   })
 })

@@ -14,7 +14,7 @@ import type { DataPlan, DataResolution, QueryAnswer } from '~~/shared/types/buil
 
 const page = (results: unknown[]) => ({ count: results.length, results })
 const context = { tenantHost: 'shop-a.test', locale: 'en', builderEpoch: 'e1' }
-const emptyIds = { product: [], blogPost: [], category: [], blogCategory: [], media: [] }
+const emptyIds = { product: [], blogPost: [], category: [], blogCategory: [], media: [], promotion: [] }
 const newest = { mode: 'filter', ordering: 'newest', limit: 4 }
 
 /** A list the reads answered, which is not a failed one. */
@@ -372,7 +372,7 @@ describe('the cache of a read', () => {
  */
 describe('readData, a store feature that is off', () => {
   const everything: DataPlan = {
-    ids: { product: [1], blogPost: [2], category: [3], blogCategory: [4], media: [5] },
+    ids: { product: [1], blogPost: [2], category: [3], blogCategory: [4], media: [5], promotion: [6] },
     queries: new Map([
       ['p', { source: 'product' as const, descriptor: newest, key: 'p' }],
       ['c', { source: 'category' as const, descriptor: { mode: 'roots', limit: 4 }, key: 'c' }],
@@ -420,6 +420,47 @@ describe('resolveBuilderData', () => {
     const resolved = await resolveBuilderData(createRequestEvent({ url: '/' }), { sections: { a: picture }, order: ['a'] })
 
     expect(resolved.document.sections.a!.settings).toEqual({ image: { status: 'ok', value: makeResolvedAsset({ id: 5, path: 'media/new.jpg' }) } })
+  })
+
+  describe('an action', () => {
+    const FEATURES = { cart: true, catalogue: true, favourites: true, promotions: true }
+    /** The page's request, from a store with these features. */
+    const from = (features: Partial<typeof FEATURES> = {}) => createRequestEvent({ url: '/', context: { tenant: { features: { ...FEATURES, ...features } } } })
+    const acting = (action: Record<string, unknown>) => ({ sections: { a: { type: 'promo_button@1', settings: { action } } }, order: ['a'] })
+
+    it('gets the product it acts on, and the offer whose code it copies among the public ones', async () => {
+      const offer = makePromotion({ id: 3, code: 'SUMMER10' })
+      backend.reply(({ url }) => url.pathname.endsWith('/promotion') ? [makePromotion({ id: 2 }), offer] : page([makeProductCard({ id: 5 })]))
+
+      const cart = await resolveBuilderData(from(), acting({ kind: 'addToCart', product: 5 }))
+      const code = await resolveBuilderData(from(), acting({ kind: 'copyCode', promotion: 3 }))
+      const ended = await resolveBuilderData(from(), acting({ kind: 'copyCode', promotion: 99 }))
+
+      expect(cart.document.sections.a!.settings).toMatchObject({ action: { kind: 'addToCart', product: { status: 'ok', value: { id: 5 } } } })
+      expect(code.document.sections.a!.settings).toMatchObject({ action: { kind: 'copyCode', promotion: { status: 'ok', value: { id: 3, code: 'SUMMER10' } } } })
+      expect(ended.document.sections.a!.settings).toEqual({ action: { kind: 'copyCode', promotion: { status: 'missing' } } })
+    })
+
+    it.each([
+      ['cart', { kind: 'addToCart', product: 5 }],
+      ['favourites', { kind: 'addToFavourites', product: 5 }],
+      ['catalogue', { kind: 'addToCart', product: 5 }],
+      ['promotions', { kind: 'copyCode', promotion: 3 }],
+    ] as const)('asks Django nothing for a store with %s off, and keeps the section', async (off, action) => {
+      const resolved = await resolveBuilderData(from({ [off]: false }), acting(action))
+
+      expect(backend.requests).toEqual([])
+      expect(resolved.document).toEqual(acting({ kind: action.kind }))
+    })
+
+    it('says the read failed, and keeps the section', async () => {
+      backend.reply(() => jsonResponse({ detail: 'Down.' }, 503))
+
+      const resolved = await resolveBuilderData(from(), acting({ kind: 'copyCode', promotion: 3 }))
+
+      expect(resolved.readFailed).toBe(true)
+      expect(resolved.document.sections.a!.settings).toEqual({ action: { kind: 'copyCode', promotion: { status: 'failed' } } })
+    })
   })
 
   // Nitro shares one in-flight call of a cached function between callers of one key.

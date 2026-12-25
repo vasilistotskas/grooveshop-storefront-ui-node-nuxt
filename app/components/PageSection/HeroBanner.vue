@@ -212,25 +212,13 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
         class="mt-2 flex flex-wrap gap-3"
         :class="centred && 'justify-center'"
       >
-        <UButton
+        <PageSectionButton
           v-if="primary"
-          v-bind="primary.mark"
-          :to="primary.to"
-          :label="primary.label"
-          :color="primary.color"
-          :variant="primary.variant"
-          :size="primary.size"
-          :icon="primary.icon"
+          :button="primary"
         />
-        <UButton
+        <PageSectionButton
           v-if="secondary"
-          v-bind="secondary.mark"
-          :to="secondary.to"
-          :label="secondary.label"
-          :color="secondary.color"
-          :variant="secondary.variant"
-          :size="secondary.size"
-          :icon="secondary.icon"
+          :button="secondary"
           :class="inverted && secondary.ownLook && `
             bg-transparent text-white ring-white/40
             hover:bg-white/10

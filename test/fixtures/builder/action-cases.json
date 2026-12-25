@@ -1,0 +1,19 @@
+[
+  { "name": "no action and no link", "settings": {}, "valid": true },
+  { "name": "a link", "settings": { "label": "Δες τα", "to": { "route": "/products" } }, "valid": true },
+  { "name": "add a product to the cart", "settings": { "label": "Στο καλάθι", "action": { "kind": "addToCart", "product": 5 } }, "valid": true },
+  { "name": "add a product to the favourites", "settings": { "action": { "kind": "addToFavourites", "product": 5 } }, "valid": true },
+  { "name": "copy the code of an offer", "settings": { "action": { "kind": "copyCode", "promotion": 3 } }, "valid": true },
+  { "name": "a link and an action in one button", "settings": { "to": { "route": "/" }, "action": { "kind": "addToCart", "product": 5 } }, "valid": false },
+  { "name": "an action without a kind", "settings": { "action": { "product": 5 } }, "valid": false },
+  { "name": "a cart button with no product", "settings": { "action": { "kind": "addToCart" } }, "valid": false },
+  { "name": "a favourites button with no product", "settings": { "action": { "kind": "addToFavourites" } }, "valid": false },
+  { "name": "a code button with no offer", "settings": { "action": { "kind": "copyCode" } }, "valid": false },
+  { "name": "a cart button holding an offer left behind", "settings": { "action": { "kind": "addToCart", "product": 5, "promotion": 3 } }, "valid": false },
+  { "name": "a code button holding a product instead of an offer", "settings": { "action": { "kind": "copyCode", "product": 5 } }, "valid": false },
+  { "name": "a kind outside the closed set", "settings": { "action": { "kind": "runScript", "product": 5 } }, "valid": false },
+  { "name": "a link as an action", "settings": { "action": { "kind": "link", "to": { "route": "/" } } }, "valid": false },
+  { "name": "a code typed in instead of an offer", "settings": { "action": { "kind": "copyCode", "promotion": "SUMMER" } }, "valid": false },
+  { "name": "a setting an action does not have", "settings": { "action": { "kind": "copyCode", "promotion": 3, "code": "SUMMER" } }, "valid": false },
+  { "name": "an id that is no record", "settings": { "action": { "kind": "addToCart", "product": 0 } }, "valid": false }
+]

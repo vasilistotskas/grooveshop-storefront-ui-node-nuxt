@@ -21,9 +21,11 @@ describe.each(Object.entries(BUILDER_ELEMENTS))('the %s element', (type, element
   const definition = byType.get(type)!
   const componentProps = props.get(element.component)!
 
-  it('is a block, with exactly the settings it maps', () => {
+  it('is a block, with exactly the settings it maps and those it names as the platform\'s own', () => {
     expect(definition.kinds).toEqual(['block'])
-    expect(Object.keys(definition.schema.shape)).toEqual(Object.keys(element.props))
+    const own = element.own ?? []
+    expect(Object.keys(definition.schema.shape).filter(name => !own.includes(name))).toEqual(Object.keys(element.props))
+    expect(own.filter(name => !(name in definition.schema.shape) || componentProps.has(name))).toEqual([])
   })
 
   const mapped = (kind: string) => Object.entries(element.props).filter(([, prop]) => prop.kind === kind).map(([name]) => name)

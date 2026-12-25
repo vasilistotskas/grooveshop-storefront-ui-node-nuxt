@@ -73,4 +73,13 @@ export const promoPicture = defineBlock({
   }),
 })
 
-export const fixtureBlocks = [promoBanner, promoItem, promoRail, promoPicture]
+/** A button that acts on a record instead of linking. */
+export const promoButton = defineBlock({
+  type: 'promo_button',
+  purpose: 'A block for a test.',
+  version: 1,
+  kinds: ['section'],
+  schema: z.object({ action: builderField.action().optional() }),
+})
+
+export const fixtureBlocks = [promoBanner, promoItem, promoRail, promoPicture, promoButton]

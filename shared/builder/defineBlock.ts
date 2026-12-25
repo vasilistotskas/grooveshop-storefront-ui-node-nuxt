@@ -1,6 +1,7 @@
 import type { ZodObject } from 'zod'
 
 import {
+  ACTION_SCHEMA_MARKER,
   BLOCK_KINDS,
   BLOCK_REF_KINDS,
   BLOCK_TYPE_PATTERN,
@@ -11,6 +12,7 @@ import {
 import type { BlockConfig, BlockDefinition, SettingsPointer } from '../types/builder'
 import { dataPointers } from './dataPointers'
 import { linkPointers } from './linkPointers'
+import { markedPointers } from './markedPointers'
 import { parsePointer } from './pointers'
 
 /**
@@ -179,6 +181,7 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
     translatable: config.translatable ?? [],
     refs: config.refs ?? {},
     linkRefs: linkPointers(config.schema),
+    actions: markedPointers(config.schema, ACTION_SCHEMA_MARKER),
     data,
     ...(config.anchorOf && { templates: config.anchorOf }),
     limits: { ...config.limits, ...(config.anchorOf && { maxPerTemplate: 1 }) },

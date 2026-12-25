@@ -6,6 +6,8 @@ export interface ButtonElementProps {
   nodeId?: string
   label?: string
   to?: string
+  /** What it does instead of following a link. */
+  action?: ButtonElementAction
   color?: ButtonProps['color']
   variant?: ButtonProps['variant']
   size?: ButtonProps['size']
@@ -31,14 +33,20 @@ export interface ButtonElementGiven {
 
 /** A button as a section draws it. */
 export interface ButtonElement {
-  label: string
-  to: string
+  /** Always there for a link; left out by an action whose merchant wrote none, which has words of its own. */
+  label?: string
+  /** Where a link goes. */
+  to?: string
+  /** What it does instead of following a link, ready to run. */
+  action?: ReadyButtonAction
   color: NonNullable<ButtonProps['color']>
   variant: NonNullable<ButtonProps['variant']>
   size: NonNullable<ButtonProps['size']>
   icon?: string
   /** The merchant chose neither colour nor style: the look may dress it its own way (an accent shade, an arrow). */
   ownLook: boolean
+  /** The look may end it with an arrow: it leads somewhere, and is dressed the look's own way. */
+  arrow: boolean
   /** The merchant chose no size: the look may set its own type and padding (a phone's narrower button). */
   ownSize: boolean
   /** Marks the part on the editor's preview (`useBuilderMark`). */
@@ -52,25 +60,37 @@ export interface ButtonElement {
  * it gives one (`given`): a band's "see all" always led somewhere. Without one,
  * a button lacking either has nowhere to go and draws nothing, as the hero's
  * buttons always behaved.
+ *
+ * A button with an action (`PageSection/Button` runs it) needs no link, and none
+ * is given to it: with nothing to act on (`readyButtonAction`) it draws nothing,
+ * never the section's own link under the merchant's words. One that sells a
+ * product nobody can buy is drawn as every buy button then is, neutral and
+ * subtle, whatever colour was chosen.
  */
 export function useButtonElement(): (part: ButtonElementProps | undefined, look: ButtonElementLook, given?: ButtonElementGiven) => ButtonElement | undefined {
   const linkTo = useLinkTo()
   const mark = useBuilderMark()
   return (part, look, given) => {
-    const label = part?.label || given?.label
-    const to = part?.to ? linkTo(part.to) : given?.to
-    return part && label && to
-      ? {
-          label,
-          to,
-          color: part.color ?? look.color,
-          variant: part.variant ?? look.variant,
-          size: part.size ?? look.size,
-          ...(part.icon && { icon: part.icon }),
-          ownLook: part.color === undefined && part.variant === undefined,
-          ownSize: part.size === undefined,
-          mark: mark(part),
-        }
-      : undefined
+    if (!part) return undefined
+    const action = part.action && readyButtonAction(part.action)
+    if (part.action && !action) return undefined
+    const label = part.label || (action ? undefined : given?.label)
+    const to = action ? undefined : part.to ? linkTo(part.to) : given?.to
+    if (!action && !(label && to)) return undefined
+    const soldOut = action?.kind === 'addToCart' && isSoldOut(action.product)
+    const ownLook = part.color === undefined && part.variant === undefined && !soldOut
+    return {
+      ...(label && { label }),
+      ...(to && { to }),
+      ...(action && { action }),
+      color: soldOut ? 'neutral' : part.color ?? look.color,
+      variant: soldOut ? 'subtle' : part.variant ?? look.variant,
+      size: part.size ?? look.size,
+      ...(part.icon && { icon: part.icon }),
+      ownLook,
+      arrow: ownLook && !action,
+      ownSize: part.size === undefined,
+      mark: mark(part),
+    }
   }
 }

@@ -124,15 +124,9 @@ const COLUMN_CLASSES: Record<number, string> = {
           >
             {{ prompt.text }}
           </p>
-          <UButton
+          <PageSectionButton
             v-if="promptAction"
-            v-bind="promptAction.mark"
-            :to="promptAction.to"
-            :label="promptAction.label"
-            :color="promptAction.color"
-            :variant="promptAction.variant"
-            :size="promptAction.size"
-            :icon="promptAction.icon"
+            :button="promptAction"
             class="mt-auto w-full justify-center"
           />
         </li>
