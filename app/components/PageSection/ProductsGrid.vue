@@ -11,8 +11,8 @@
  * declares that, and a heading over nothing is what a brand-new store used
  * to show.
  *
- * A design with its own product card draws the list through the `list` slot:
- * the band stays this one, and the card keeps the columns it was laid out for.
+ * The list is the design's (`product_grid`, `resolvePart`): its own card in the
+ * columns that card was laid out for.
  */
 const props = withDefaults(defineProps<{
   eyebrow?: string
@@ -41,28 +41,21 @@ const props = withDefaults(defineProps<{
   showAddToCart: true,
 })
 
-defineSlots<{
-  list?(props: {
-    items: readonly ProductCard[]
-    showAddToCart: boolean
-    /** How many products a phone shows: `phoneHidden(phoneLimit, index)` marks the rest. */
-    phoneLimit: number | undefined
-    categories: readonly ProductCategory[]
-    /** The category tile's texts (`PageSection/ProductsCategoryTile`'s props beside its categories). */
-    tile: CategoryTileTexts
-  }): unknown
-}>()
-
 const { t } = useStoreI18n('components/PageSection/ProductsGrid')
 const localePath = useLocalePath()
 const buttonElement = useButtonElement()
+const grid = useDesignPart('product_grid')
 
-const categoryItems = computed(() => props.categoryTile?.items ?? [])
-
-const tile = computed<CategoryTileTexts>(() => ({
-  eyebrow: props.categoryTileEyebrow,
-  title: props.categoryTileTitle,
-  linkLabel: props.categoryTileLinkLabel,
+const list = computed<ProductGridPartInput>(() => ({
+  items: props.products.items,
+  showAddToCart: props.showAddToCart,
+  phoneLimit: props.phoneLimit,
+  categories: props.categoryTile?.items ?? [],
+  tile: {
+    eyebrow: props.categoryTileEyebrow,
+    title: props.categoryTileTitle,
+    linkLabel: props.categoryTileLinkLabel,
+  },
 }))
 
 /** "See all", the `seeAllButton` part: left empty, all products, filtered to what is in stock when the rule hides sold-out ones. */
@@ -93,53 +86,10 @@ useItemListTracking(() => undefined, () => props.heading || productRailKind(prop
     :phone-cta="look === 'bold' ? 'below' : undefined"
     :phone-cta-text="seeAllButton?.label ? undefined : t('all_products_phone')"
   >
-    <slot
-      name="list"
-      :items="products.items"
-      :show-add-to-cart="showAddToCart"
-      :phone-limit="phoneLimit"
-      :categories="categoryItems"
-      :tile="tile"
-    >
-      <!-- The grid closes with the categories' tile when the band lists
-           them; otherwise it is the grid as it always was. -->
-      <UPageGrid
-        v-if="categoryItems.length"
-        as="ul"
-        class="
-          grid-cols-2 gap-3.5
-          lg:grid-cols-4 lg:gap-6
-        "
-      >
-        <ProductCard
-          v-for="(product, index) in products.items"
-          :key="product.id"
-          :product="product"
-          :show-add-to-cart-button="showAddToCart"
-          :data-phone-hidden="phoneHidden(phoneLimit, index)"
-        />
-        <PageSectionProductsCategoryTile
-          :categories="categoryItems"
-          v-bind="tile"
-        />
-      </UPageGrid>
-      <UPageGrid
-        v-else
-        as="ul"
-        class="
-          grid-cols-2 gap-3.5
-          lg:grid-cols-4 lg:gap-6
-        "
-      >
-        <ProductCard
-          v-for="(product, index) in products.items"
-          :key="product.id"
-          :product="product"
-          :show-add-to-cart-button="showAddToCart"
-          :data-phone-hidden="phoneHidden(phoneLimit, index)"
-        />
-      </UPageGrid>
-    </slot>
+    <component
+      :is="grid.component"
+      v-bind="grid.props(list)"
+    />
   </PageSectionBand>
 </template>
 

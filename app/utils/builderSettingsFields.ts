@@ -15,8 +15,6 @@
  * - `media`: an id of an image of the media library, a `record` of kind `media`;
  * - `query`: a descriptor of a list to read (`builderField.query`), which the
  *   storefront resolves when the page is read;
- * - `mediaList`: a list of media ids, each entry an image of the media library
- *   (`builderField.ref('media', ...)` as the items of an array: the `*` data pointer);
  * - `list`: a list of strings;
  * - `group`: an object, with fields of its own;
  * - `richText`: HTML (`contentMediaType: text/html`).
@@ -28,7 +26,7 @@ export type BuilderSettingField
     | { kind: 'boolean' | 'color' | 'url' | 'link' | 'richText' | 'media', path: string, pointer: SettingsPointer, required: boolean }
     | { kind: 'record', path: string, pointer: SettingsPointer, required: boolean, refKind: BlockRefKind }
     | { kind: 'query', path: string, pointer: SettingsPointer, required: boolean, source: DataSource, maxLimit: number }
-    | { kind: 'list' | 'mediaList', path: string, pointer: SettingsPointer, required: boolean, maxItems?: number }
+    | { kind: 'list', path: string, pointer: SettingsPointer, required: boolean, maxItems?: number }
     | { kind: 'group', path: string, pointer: SettingsPointer, required: boolean, fields: BuilderSettingField[] }
 
 export interface BuilderTextField {
@@ -88,12 +86,8 @@ function fieldOf(
         ...(numberOf(schema.minimum) !== undefined && { min: numberOf(schema.minimum) }),
         ...(numberOf(schema.maximum) !== undefined && { max: numberOf(schema.maximum) }),
       }
-    case 'array': {
-      // A list whose entries are media references (the `*` data pointer): a list of images, not of strings.
-      const entries = definition.data[formatPointer([...path, '*'])]
-      const kind = entries?.field === 'ref' && entries.kind === 'media' ? 'mediaList' : 'list'
-      return { ...base, kind, ...(numberOf(schema.maxItems) !== undefined && { maxItems: numberOf(schema.maxItems) }) }
-    }
+    case 'array':
+      return { ...base, kind: 'list', ...(numberOf(schema.maxItems) !== undefined && { maxItems: numberOf(schema.maxItems) }) }
     case 'object': {
       const properties = isSchema(schema.properties) ? schema.properties : {}
       const requiredKeys = new Set(Array.isArray(schema.required) ? schema.required : [])
@@ -143,8 +137,7 @@ export function builderSettingsFields(
 /**
  * Whether a store of `design` draws the static part in `slot` of a block:
  * every part, unless that design's own component declares what it draws
- * (`editor.designSettings`) and leaves the slot out, as webside's list of blog
- * posts leaves out "see all".
+ * (`editor.designSettings`) and leaves the slot out.
  */
 export function builderPartDrawn(definition: BlockDefinition, slot: string, design?: string | null): boolean {
   const drawn = design ? definition.editor.designSettings?.[design] : undefined

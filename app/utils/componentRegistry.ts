@@ -36,7 +36,7 @@ const idleSection = (loader: AsyncComponentLoader) => lazyComponent(loader, { hy
 
 export const componentRegistry: Record<string, Component> = {
   'hero_banner': eagerSection(() => import('~/components/PageSection/HeroBanner.vue')),
-  'hero_carousel': eagerSection(() => import('~/components/PageSection/HeroCarousel.vue')),
+  'hero_carousel': eagerSection(() => import('~/components/PageSection/HeroSlides.vue')),
   'hero_showcase': eagerSection(() => import('~/components/PageSection/HeroShowcase.vue')),
   'products_slider': lazySection(() => import('~/components/PageSection/ProductsSlider.vue')),
   'products_grid': lazySection(() => import('~/components/PageSection/ProductsGrid.vue')),
@@ -44,13 +44,11 @@ export const componentRegistry: Record<string, Component> = {
   'product_categories': lazySection(() => import('~/components/PageSection/ProductCategories.vue')),
   'blog_categories': lazySection(() => import('~/components/PageSection/BlogCategories.vue')),
   'blog_posts_carousel': lazySection(() => import('~/components/PageSection/BlogPostsCarousel.vue')),
-  // One band, two section types. On a page of stacked bands a grid of
-  // posts and a list of posts are the same thing drawn from the same
-  // query — they differ only in how many the operator asks for, which
-  // each type spells with its own prop name. The paginated list belongs
-  // to `/blog`, where the route query it reads actually means something.
+  // One band, two section types, the list with the design's own cards. The
+  // paginated list belongs to `/blog`, where the route query it reads
+  // actually means something.
   'blog_posts_grid': lazySection(() => import('~/components/PageSection/BlogPosts.vue')),
-  'blog_posts_list': lazySection(() => import('~/components/PageSection/BlogPosts.vue')),
+  'blog_posts_list': lazySection(() => import('~/components/PageSection/BlogPostsList.vue')),
   // SSR renders nothing (history lives in localStorage) — see idleSection.
   'recently_viewed': idleSection(() => import('~/components/PageSection/RecentlyViewed.vue')),
   'rich_text': lazySection(() => import('~/components/PageSection/RichText.vue')),
@@ -110,19 +108,6 @@ export const componentRegistry: Record<string, Component> = {
   'vision_content@webside': lazySection(() => import('~/components/variants/webside/PageSection/VisionContent.vue')),
   'what_is_microlearning@webside': lazySection(() => import('~/components/variants/webside/PageSection/WhatIsMicrolearning.vue')),
   'why_microlearning@webside': lazySection(() => import('~/components/variants/webside/PageSection/WhyMicrolearning.vue')),
-
-  // webside's own designs of base sections. The base entries above are the
-  // platform default; webside draws these instead, in its own look. A design
-  // owns its look, not its behaviour: what a section does follows the
-  // platform, so a fix lands in both entries — see
-  // app/components/variants/webside/ and `.claude/rules/ui-and-pages.md`.
-  'blog_categories@webside': lazySection(() => import('~/components/variants/webside/PageSection/BlogCategories.vue')),
-  'hero_carousel@webside': eagerSection(() => import('~/components/variants/webside/PageSection/HeroCarousel.vue')),
-  'recently_viewed@webside': idleSection(() => import('~/components/variants/webside/PageSection/RecentlyViewed.vue')),
-  'blog_posts_list@webside': lazySection(() => import('~/components/variants/webside/PageSection/BlogPostsList.vue')),
-  'products_slider@webside': lazySection(() => import('~/components/variants/webside/PageSection/ProductsSliderBand.vue')),
-  'products_grid@webside': lazySection(() => import('~/components/variants/webside/PageSection/ProductsGridBand.vue')),
-  'featured_products@webside': lazySection(() => import('~/components/variants/webside/PageSection/ProductsGridBand.vue')),
 }
 
 /**

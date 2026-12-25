@@ -90,7 +90,7 @@ it.each(['default', 'webside'])('tracks each %s slide separately and selects the
         props: {
           title: 'Νέα',
           ...(schemaName === 'webside'
-            ? { link: '/news', artworks: ['Α', 'Β'].map((alt, index) => makeResolvedImage(`media/demo/uploads/hero-${index}.jpg`, alt)) }
+            ? { slides: ['Α', 'Β'].map((alt, index) => ({ image: { image: makeResolvedImage(`media/demo/uploads/hero-${index}.jpg`, alt) }, primaryButton: { to: '/news' } })) }
             : { slides: [{ heading: 'Α', primaryButton: button('/a') }, { heading: 'Β', primaryButton: button('/b') }] }),
         },
       }),
@@ -141,7 +141,7 @@ it('uses the block title for linked webside artwork without its own description'
       section: makeBuilderSection({
         id: 'hero-sale',
         componentType: 'hero_carousel',
-        props: { title: 'Εκπτώσεις', link: '/products', artworks: [makeResolvedImage('media/demo/uploads/sale.jpg')] },
+        props: { title: 'Εκπτώσεις', slides: [{ image: { image: makeResolvedImage('media/demo/uploads/sale.jpg') }, primaryButton: { to: '/products' } }] },
       }),
     },
   })

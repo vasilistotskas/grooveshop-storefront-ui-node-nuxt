@@ -47,12 +47,10 @@ describe('what the assistant can be asked, read off the block', () => {
     expect(asks.filter(ask => ask.key !== 'ideas').every(ask => ask.mode === 'change')).toBe(true)
   })
 
-  it('offers no text ask where no setting the design draws is translatable (webside\'s hero carousel)', () => {
-    const capabilities = builderAssistantCapabilities(block('hero_carousel'), 'webside')
+  it('offers no text ask where the block holds no text of its own (the hero carousel, whose slides do)', () => {
+    const capabilities = builderAssistantCapabilities(block('hero_carousel'))
 
     expect(capabilities).not.toContain('text')
-    expect(capabilities).toContain('media')
-    expect(capabilities).toContain('links')
     expect(capabilities).toContain('order')
   })
 

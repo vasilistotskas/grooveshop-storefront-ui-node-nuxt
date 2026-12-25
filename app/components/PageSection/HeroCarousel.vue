@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 /**
- * The top of a page, as more than one promise.
+ * The hero carousel's slides (`PageSection/HeroSlides`) as one card.
  *
  * One ink card inside the store's measure: on a desk the copy takes the
  * left five twelfths and the photograph the rest; on a phone the
@@ -22,10 +22,8 @@
  * hover and stops for good once the visitor touches a control; a phone
  * never autorotates, swipes, and reads its own crop (`mobileImage`).
  *
- * `slides` wins when present. The flat `artworks`/`mobileArtworks`/`link`
- * triple is the artwork-only carousel — wording baked into the
- * artwork, one link for the whole thing — and draws the photograph
- * alone at the chosen `aspect`.
+ * A slide without words draws its photograph alone at the chosen `aspect`, all of
+ * it the link its primary button names.
  *
  * A slide that names a `product` carries a chip on its photograph —
  * the product's picture, name and price, linking to it — as the design
@@ -36,19 +34,6 @@
  * This is the page's LCP, so the FIRST slide's artwork loads eagerly at
  * high priority and the rest do not.
  */
-interface HeroSlide {
-  /** The `image` part (`hero_slide`'s `static`). */
-  image?: ImageElementProps
-  nodeId?: string
-  eyebrow?: string
-  heading?: string
-  subheading?: string
-  /** The `button` parts (`hero_slide`'s `static`). */
-  primaryButton?: ButtonElementProps
-  secondaryButton?: ButtonElementProps
-  product?: ResolvedRef<ProductCard>
-}
-
 interface CarouselItem {
   nodeId?: string
   picture?: ImageElement
@@ -59,25 +44,12 @@ interface CarouselItem {
   primary?: ButtonElement
   secondary?: ButtonElement
   hasCopy: boolean
-  /** Deep-link covering the photograph when a slide has no copy (an editorial slide's primary button `to`, or the flat form's `link`). */
+  /** The link covering the photograph of a slide with no copy: its primary button's. */
   pictureLink?: string
   product?: ResolvedRef<ProductCard>
 }
 
-const props = withDefaults(defineProps<{
-  title?: string
-  /** Full editorial slides; wins over the flat props below. */
-  slides?: HeroSlide[]
-  artworks?: ResolvedImage[]
-  /** Mobile/tablet variants (matching indices); falls back to `artworks`. */
-  mobileArtworks?: ResolvedImage[]
-  /** Deep-link for the flat form, where a slide carries no link of its own. */
-  link?: string
-  /** 0 = no autoplay. */
-  autoplayMs?: number
-  /** The photograph's shape; a phone gets the taller crop of each. */
-  aspect?: 'wide' | 'banner' | 'square'
-}>(), {
+const props = withDefaults(defineProps<HeroSlidesInput>(), {
   aspect: 'wide',
 })
 
@@ -98,52 +70,25 @@ const appTitle = computed(() => tenantStore.storeName || (config.public.appTitle
 
 const carousel = useTemplateRef('carousel')
 
-/**
- * One shape downstream. The flat form becomes a slide with a picture (no
- * `nodeId`) and nothing else, so the template never asks which form it was
- * given.
- */
-const items = computed<CarouselItem[]>(() => {
-  // A slide keeps its editorial copy without artwork; one with neither has nothing to show.
-  if (props.slides?.length) {
-    return props.slides
-      .map((slide): CarouselItem => {
-        const picture = imageElement(slide.image)
-        const shown = imagePartShown(picture, isMobileOrTablet.value)
-        const primary = buttonElement(slide.primaryButton, { color: 'neutral', variant: 'solid', size: 'md' })
-        const secondary = buttonElement(slide.secondaryButton, { color: 'neutral', variant: 'outline', size: 'md' })
-        return {
-          nodeId: slide.nodeId,
-          picture,
-          shown,
-          eyebrow: slide.eyebrow,
-          heading: slide.heading,
-          subheading: slide.subheading,
-          primary,
-          secondary,
-          hasCopy: !!(slide.eyebrow || slide.heading?.trim() || slide.subheading || slide.primaryButton?.label || secondary),
-          pictureLink: slide.primaryButton?.to,
-          product: slide.product,
-        }
-      })
-      .filter(item => Boolean(item.shown?.path) || item.hasCopy)
-  }
-  const flat = props.artworks ?? []
-  const mobile = props.mobileArtworks ?? []
-  // Paired by position BEFORE any is left out; an artwork with no image to draw is not a slide.
-  return flat
-    .map((image, index): CarouselItem => {
-      const picture = imageElement({ image, mobileImage: mobile[index] })
-      const shown = imagePartShown(picture, isMobileOrTablet.value)
-      return {
-        picture,
-        shown,
-        hasCopy: false,
-        pictureLink: props.link,
-      }
-    })
-    .filter(item => Boolean(item.shown?.path))
-})
+/** A slide keeps its editorial copy without artwork; one with neither has nothing to show. */
+const items = computed<CarouselItem[]>(() => props.slides
+  .map((slide): CarouselItem => {
+    const picture = imageElement(slide.image)
+    return {
+      nodeId: slide.nodeId,
+      picture,
+      shown: imagePartShown(picture, isMobileOrTablet.value),
+      eyebrow: slide.eyebrow,
+      heading: slide.heading,
+      subheading: slide.subheading,
+      primary: buttonElement(slide.primaryButton, { color: 'neutral', variant: 'solid', size: 'md' }),
+      secondary: buttonElement(slide.secondaryButton, { color: 'neutral', variant: 'outline', size: 'md' }),
+      hasCopy: heroSlideHasCopy(slide),
+      pictureLink: slide.primaryButton?.to,
+      product: slide.product,
+    }
+  })
+  .filter(item => Boolean(item.shown?.path) || item.hasCopy))
 
 const several = computed(() => items.value.length > 1)
 
@@ -233,28 +178,8 @@ const CTA_UI = {
   trailingIcon: 'max-lg:hidden',
 }
 
-/**
- * Autorotation is opt-in, refused under reduced motion, and only ever
- * runs where a pointer can pause it: a phone has no hover, so a slide
- * that moves on its own there changes under the reader's thumb.
- * `stopOnMouseEnter` is the pause and `stopOnInteraction` the stop for
- * a drag; a control stops it explicitly (`go`), because the controls
- * sit outside the slides Embla watches. Both media queries are
- * client-only by construction, which also keeps the plugin off the
- * server render.
- */
-const reducedMotion = import.meta.client
-  ? useMediaQuery('(prefers-reduced-motion: reduce)')
-  : ref(false)
-const canHover = import.meta.client
-  ? useMediaQuery('(hover: hover) and (pointer: fine)')
-  : ref(false)
-
-const autoplay = computed(() =>
-  props.autoplayMs && props.autoplayMs > 0 && !reducedMotion.value && canHover.value
-    ? { delay: props.autoplayMs, stopOnMouseEnter: true, stopOnInteraction: true }
-    : false,
-)
+// A control stops it for good (`go`): the controls sit outside the slides Embla watches.
+const autoplay = useCarouselAutoplay(() => props.autoplayMs)
 
 const selected = ref(0)
 const onSelect = (index: number) => {
@@ -362,8 +287,7 @@ const promotion = usePromotionTracking(() => props.title)
               />
 
               <!-- A slide with no copy has no button column, so its link
-                   (an editorial slide's primary button `to`, or the flat form's
-                   `link`) covers the photograph. -->
+                   covers the photograph. -->
               <NuxtLink
                 v-if="!item.hasCopy && item.pictureLink"
                 v-bind="item.picture?.mark"

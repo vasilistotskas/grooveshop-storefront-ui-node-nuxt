@@ -8,6 +8,8 @@
  * padding around an empty rail is a blank screenful on every
  * first-time visitor.
  *
+ * How they are drawn is the design's (`recently_viewed`, `resolvePart`).
+ *
  * Gated by the store's `recentlyViewed` preference
  * (`TenantConfig.preferences`), which every render already has.
  */
@@ -21,20 +23,16 @@ const recentlyViewedEnabled = useStorePreference('recentlyViewed')
 
 const { items } = useRecentlyViewed()
 
-const label = computed(() => props.heading || t('heading'))
+const band = useDesignPart('recently_viewed')
 </script>
 
 <template>
   <ClientOnly>
-    <PageSectionBand
+    <component
+      :is="band.component"
       v-if="recentlyViewedEnabled && items.length"
-      :heading="label"
-      surface="muted"
-    >
-      <!-- The rail's own heading would be a second one inside the
-           band's; the band already says what this is. -->
-      <ProductRecentlyViewed hide-title />
-    </PageSectionBand>
+      v-bind="band.props({ heading: props.heading, label: props.heading || t('heading') })"
+    />
   </ClientOnly>
 </template>
 

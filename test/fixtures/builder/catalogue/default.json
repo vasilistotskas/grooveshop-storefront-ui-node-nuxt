@@ -1,5 +1,5 @@
 {
-  "hash": "064bf2331f52fe0e",
+  "hash": "6baac8b3d56e1db2",
   "blocks": [
     {
       "type": "alert",
@@ -816,7 +816,7 @@
     {
       "type": "blog_posts_list",
       "version": 4,
-      "purpose": "Blog posts as cards: a row to swipe on smaller screens and a grid on wide ones, or a grid at every width in webside and while a load-more button reads the next posts. Use it for a blog index or any long run of posts.",
+      "purpose": "Blog posts as cards: a row to swipe on smaller screens and a grid on wide ones, or a grid at every width while a load-more button reads the next posts and in a store whose design has post cards of its own. Use it for a blog index or any long run of posts.",
       "accepts": [
         4
       ],
@@ -2389,10 +2389,10 @@
     },
     {
       "type": "hero_carousel",
-      "version": 3,
-      "purpose": "The lead of a page as a carousel of full-width slides, each with its own picture, copy, buttons and destination, with optional autoplay in a banner or square shape; webside instead draws a plain carousel of banner pictures (a phone's own crops) with one shared link and no copy, buttons or autoplay. Use it where a page opens with several promotions or editorial pictures.",
+      "version": 4,
+      "purpose": "The lead of a page as a carousel of full-width slides, each with its own picture (and a phone's own crop), copy, buttons and destination, with optional autoplay in a banner or square shape; slides without copy are plain linked banners. Use it where a page opens with several promotions or editorial pictures.",
       "accepts": [
-        3
+        4
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2417,229 +2417,15 @@
               "banner",
               "square"
             ]
-          },
-          "artworks": {
-            "maxItems": 10,
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647,
-              "x-builder-data": {
-                "field": "ref",
-                "kind": "media",
-                "onMissing": "empty"
-              }
-            }
-          },
-          "mobileArtworks": {
-            "maxItems": 10,
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647,
-              "x-builder-data": {
-                "field": "ref",
-                "kind": "media",
-                "onMissing": "empty"
-              }
-            }
-          },
-          "link": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "href": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "pattern": "^https:\\/\\/"
-                  }
-                },
-                "required": [
-                  "href"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "route": {
-                    "type": "string",
-                    "enum": [
-                      "/",
-                      "/products",
-                      "/blog",
-                      "/contact",
-                      "/offers",
-                      "/gift-cards",
-                      "/loyalty-program",
-                      "/feedback",
-                      "/withdrawal",
-                      "/account/login",
-                      "/account/signup"
-                    ]
-                  }
-                },
-                "required": [
-                  "route"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "product"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "category"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogCategory"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogPost"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "page"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "contentPage"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64,
-                            "pattern": "^[-a-zA-Z0-9_]+$"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
-              }
-            ],
-            "x-builder-link": true
           }
         },
         "additionalProperties": false
       },
       "translatable": [],
       "refs": {},
-      "linkRefs": [
-        "/link"
-      ],
-      "data": {
-        "/artworks/*": {
-          "field": "ref",
-          "kind": "media",
-          "onMissing": "empty"
-        },
-        "/mobileArtworks/*": {
-          "field": "ref",
-          "kind": "media",
-          "onMissing": "empty"
-        }
-      },
+      "linkRefs": [],
       "limits": {
-        "maxBlocks": 8
+        "maxBlocks": 18
       },
       "children": {
         "allowed": [
@@ -4769,7 +4555,7 @@
     {
       "type": "recently_viewed",
       "version": 2,
-      "purpose": "The products the visitor looked at last, as a rail with an optional heading (webside draws its own fixed title instead); it draws nothing until they have looked at one. Use it on a home or product page to help them return.",
+      "purpose": "The products the visitor looked at last, as a rail with an optional heading; it draws nothing until they have looked at one. Use it on a home or product page to help them return.",
       "accepts": [
         2
       ],
