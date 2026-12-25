@@ -1,3 +1,10 @@
+# [3.423.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.422.1...v3.423.0) (2026-12-25)
+
+### Features
+
+* **builder:** a store's own grounds for its muted and ink bands ([#909](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/909)) ([f67bb82](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f67bb8242c770b6101d2016da6995c5127993a48)), closes [#601](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/601)
+* **builder:** pages nest eight levels, and the catalogue writes what repeats once ([#903](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/903)) ([d8c0091](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d8c009180cdb66fe1ae4175bd55fb53366886605))
+
 ## [3.422.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.422.0...v3.422.1) (2026-12-25)
 
 ### Bug Fixes
