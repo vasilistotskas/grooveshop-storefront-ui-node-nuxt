@@ -136,7 +136,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
     :class="[
       'w-full',
       colorSchemeClass(colorScheme),
-      surface === 'muted' && 'bg-muted',
+      surface === 'muted' && BAND_MUTED,
       surface === 'default' && 'border-y border-default bg-default',
       surface === 'inverted' && 'bg-inverted text-inverted',
       (surface === 'soft' || surface === 'primary' || surface === 'ink') && bandGroundClass(surface),

@@ -51,9 +51,9 @@ describe('pull_quote', () => {
   })
 
   it.each([
-    [undefined, ['dark', 'bg-(--ds-band-ink,var(--ui-bg))']],
+    [undefined, ['dark', 'bg-(--ds-theme-ink,var(--ds-band-ink,var(--ui-bg)))']],
     ['primary' as const, ['bg-(--ds-band-tint,var(--ds-band-primary,var(--ui-color-primary-400)))']],
-    ['muted' as const, ['bg-(--ds-band-ground,var(--ui-bg-muted))']],
+    ['muted' as const, ['bg-(--ds-theme-ground,var(--ds-band-ground,var(--ui-bg-muted)))']],
   ])('is painted on the ground the section chooses (%s)', async (surface, classes) => {
     const wrapper = await mountSuspended(PullQuote, { route: false, props: { ...PROPS, surface } })
 

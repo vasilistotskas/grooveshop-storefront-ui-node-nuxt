@@ -41,6 +41,20 @@ describe('a mixed side', () => {
   })
 })
 
+describe('a side the theme may leave unset', () => {
+  it.each(contrast.optional.map(entry => [entry.why, entry] as const))('is the shared colour, %s', (_why, { foreground, background, settings, color, ratio, path }) => {
+    const rule = { ...rules[0]!, foreground: foreground as ContrastRule['foreground'], background: background as ContrastRule['background'] }
+
+    expect(contrastSideColor(settings, rule.foreground)).toBe(color)
+    expect(evaluateContrastRules(settings, [rule])[0]!.ratio.toFixed(2)).toBe(ratio)
+    expect(contrastRulePath(rule)).toBe(path)
+  })
+
+  it('refuses a value there that is no colour: it is not an unset one', () => {
+    expect(() => contrastSideColor({ colors: { light: { ground: 'paper' } } }, { pointer: '/colors/light/ground', fallback: '#f7f7f5' })).toThrow('is not a #RRGGBB colour')
+  })
+})
+
 describe('evaluateContrastRules', () => {
   it.each(contrast.themes.map(entry => [entry.why, entry] as const))('agrees with the shared outcome for %s', (_why, { settings, outcomes }) => {
     const evaluated = evaluateContrastRules(settings, rules).map(({ rule, ratio, pass }) => ({ id: rule.id, ratio: ratio.toFixed(2), pass, path: contrastRulePath(rule) }))

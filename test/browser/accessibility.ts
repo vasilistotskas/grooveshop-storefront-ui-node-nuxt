@@ -16,6 +16,7 @@ import { startStorefront } from './storefront'
 import { themeCss } from '../../shared/theme/compile'
 import { themeDefaultsFor } from '../../shared/theme/defaults'
 import { resolveDesign } from '../../shared/theme/design'
+import type { ThemeColorScheme } from '../../shared/theme/settings'
 import { WCAG_AA_TEXT_CONTRAST, contrastRatio } from '../../shared/utils/contrast'
 import type { Storefront } from './storefront'
 
@@ -378,19 +379,20 @@ export function describeAccessibility(design: Design): void {
     })
   })
 
-  /** The theme a store of this design publishes with `colours` changed, in both schemes. */
-  function themeWith(design: Design, colours: { action?: string, accent?: string }): string {
+  /** The theme a store of this design publishes with `colours` changed, in both schemes, or with `dark` in the dark one. */
+  function themeWith(design: Design, colours: Partial<ThemeColorScheme>, dark = colours): string {
     const own = resolveDesign(SCHEMA[design])
     const settings = themeDefaultsFor(own)
-    return themeCss({ ...settings, colors: { light: { ...settings.colors.light, ...colours }, dark: { ...settings.colors.dark, ...colours } } }, own)
+    return themeCss({ ...settings, colors: { light: { ...settings.colors.light, ...colours }, dark: { ...settings.colors.dark, ...dark } } }, own)
   }
 
-  /** A colour of an element as `#RRGGBB`: painted, for whatever notation the stylesheet computes to. */
+  /** A colour of an element as `#RRGGBB`, or `transparent`: painted, for whatever notation the stylesheet computes to. */
   const painted = (locator: Locator, property: 'color' | 'backgroundColor') => locator.evaluate((element, property) => {
     const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')!
     canvas.fillStyle = getComputedStyle(element)[property]
     canvas.fillRect(0, 0, 1, 1)
-    return `#${[...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)].map(channel => channel.toString(16).padStart(2, '0')).join('')}`
+    const [red, green, blue, alpha] = canvas.getImageData(0, 0, 1, 1).data
+    return alpha ? `#${[red!, green!, blue!].map(channel => channel.toString(16).padStart(2, '0')).join('')}` : 'transparent'
   }, property)
 
   /** axe reads a page at rest, so a button's label under the pointer is read here: every solid primary button takes its fill from the one theme. */
@@ -474,6 +476,44 @@ export function describeAccessibility(design: Design): void {
 
       expect(fills.slice(2)).toEqual(['#facc15', '#facc15', '#101010', '#101010'])
       expect(unreadable).toEqual([])
+    })
+  })
+
+  /** The two grounds a store gives its bands in its theme: painted by every look, in each scheme of the page, under text that reads (colours no design's publish refuses or warns the text of). */
+  describe.each([design])('the grounds a store of %s gives its bands', (design) => {
+    const LIGHT = { ground: '#fefaf2', ink: '#2b1d14' }
+    const DARK = { ground: '#241c12', ink: '#0f0a06' }
+
+    it.each([
+      ['features_grid_cards_uneven', 'ground'],
+      ['features_grid_magazine', 'ground'],
+      ['newsletter_signup', 'ground'],
+      ['cta_banner_magazine', 'ground'],
+      ['story_timeline_ink', 'ink'],
+      ['story_timeline_magazine', 'ink'],
+      ['pull_quote', 'ink'],
+    ] as const)('are painted, read, and give way to high contrast, %s', async (section, colour) => {
+      const page = await open(visitor, storefront.url(design, sectionPath(section)))
+      await page.evaluate(AXE)
+      // The page's shell is a section too, and webside's groups are: the band is the innermost.
+      const band = page.locator('#main-content section:not(:has(section))').first()
+      await page.addStyleTag({ content: themeWith(design, LIGHT, DARK) })
+      const fills: string[] = []
+      const checked: Checked[] = []
+      for (const [device, viewport] of DEVICES) {
+        for (const scheme of SCHEMES) {
+          await show(page, viewport, scheme)
+          fills.push(await painted(band, 'backgroundColor'))
+          checked.push(await check(page, `${device} ${scheme}`, '#main-content'))
+        }
+      }
+      const contrast = await checkHighContrast(page, design, '#main-content')
+      const black = contrast.length ? await painted(band, 'backgroundColor') : '#000000'
+      await page.close()
+
+      expect(fills).toEqual([LIGHT[colour], DARK[colour], LIGHT[colour], DARK[colour]])
+      expect([...checked, ...contrast].flatMap(({ findings }) => findings.map(({ detail }) => detail))).toEqual([])
+      expect(black).toBe('#000000')
     })
   })
 

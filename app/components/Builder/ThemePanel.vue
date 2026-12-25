@@ -5,7 +5,8 @@
  * faces, and the contrast every pair the store's design paints must keep,
  * each rule that fails with a Fix (`fixContrast`). A colour with a scale makes
  * its eleven shades as it is picked; the action colour follows the primary
- * while `actionLinked` is on. Every change goes through the editor store, so it
+ * while `actionLinked` is on; the bands' two grounds are the design's own until
+ * the store takes one over, from the colour it has. Every change goes through the editor store, so it
  * is undone, saved and drawn in the preview like any other.
  *
  * The rules, their names and what each Fix does are the design's
@@ -62,11 +63,22 @@ function setLinked(value: boolean): void {
   setScheme(scheme.value, value ? withScaleColour(next, 'primary', next.primary.source, design.value, scheme.value) : next, 'actionLinked')
 }
 
+/** The bands' grounds as they are painted now, and whether the design still decides. */
+const bands = computed(() => BAND_COLOURS.map((colour) => {
+  const own = colours.value?.[colour] === undefined
+  return { colour, own, value: contrastSideColor(settings.value, themeBandSides(design.value)[colour][scheme.value]) }
+}))
+
+function setBand(colour: ThemeBandColour, value: string | undefined): void {
+  if (colours.value) setScheme(scheme.value, withBandColour(colours.value, colour, value), colour)
+}
+
 function lightToDark(): void {
   if (settings.value) update(withLightAsDark(settings.value), 'dark/all')
 }
 
 const SCALE_COLOURS = ['primary', 'secondary', 'neutral'] as const
+const BAND_COLOURS = ['ground', 'ink'] as const
 const SINGLE_COLOURS = ['accent', 'success', 'warning', 'error', 'info', 'liked'] as const
 
 /** What a colour paints, in this design. */
@@ -77,10 +89,11 @@ const containerItems = computed(() => Object.keys(CONTAINER_MAP).map(value => ({
 const fontItems = computed(() => Object.keys(FONT_ALLOWLIST).map(value => ({ label: FONT_FAMILY_NAMES[value] ?? t(`font.${value}`), value })))
 
 /** Every rule of the design on the theme as it is now. */
-const outcomes = computed(() => settings.value ? evaluateContrastRules(settings.value, themeContrastRulesFor(design.value)) : [])
+const rules = computed(() => themeContrastRulesFor(design.value))
+const outcomes = computed(() => settings.value ? evaluateContrastRules(settings.value, rules.value) : [])
 
 function fix(rule: ContrastRule): void {
-  if (settings.value) update(fixContrast(settings.value, rule), `fix/${rule.id}`)
+  if (settings.value) update(fixContrast(settings.value, rule, rules.value), `fix/${rule.id}`)
 }
 </script>
 
@@ -146,6 +159,27 @@ function fix(rule: ContrastRule): void {
           :disabled="disabled"
           @update:model-value="(value) => pickColour(colour, value)"
         />
+        <div
+          v-for="band in bands"
+          :key="`${scheme}-${band.colour}`"
+          class="flex flex-col gap-2"
+        >
+          <BuilderThemeColorField
+            :model-value="band.value"
+            :label="t(`colour.${band.colour}`)"
+            :description="t(`describe.${band.colour}`)"
+            :disabled="disabled || band.own"
+            @update:model-value="(value) => setBand(band.colour, value)"
+          />
+          <USwitch
+            :model-value="band.own"
+            :label="t('designOwn')"
+            :aria-label="`${t(`colour.${band.colour}`)}: ${t('designOwn')}`"
+            :disabled="disabled"
+            size="sm"
+            @update:model-value="(own) => setBand(band.colour, own ? undefined : band.value)"
+          />
+        </div>
         <UButton
           v-if="scheme === 'dark'"
           icon="i-lucide-copy"
@@ -282,7 +316,11 @@ el:
     error: Σφάλμα
     info: Πληροφορία
     liked: Αγαπημένα
+    ground: Απαλό φόντο ενοτήτων
+    ink: Σκούρο φόντο ενοτήτων
   describe:
+    ground: Κάθε ενότητα με φόντο «Απαλό», και η βάση της «Απαλής απόχρωσης».
+    ink: Κάθε ενότητα με φόντο «Σκούρο». Το κείμενό της είναι πάντα ανοιχτό.
     own:
       primary: Η παλέτα των κουμπιών και των ενεργών στοιχείων.
       secondary: Η παλέτα των δευτερευόντων στοιχείων.
@@ -306,6 +344,7 @@ el:
       info: Ενημερώσεις.
       liked: Η καρδιά των αγαπημένων.
   actionLinked: Ακολουθεί το κύριο χρώμα
+  designOwn: Του σχεδίου
   lightToDark: Ίδια χρώματα με το ανοιχτό
   shape: Σχήμα και γραμματοσειρές
   radius: Γωνίες
@@ -350,7 +389,11 @@ en:
     error: Error
     info: Info
     liked: Liked
+    ground: Muted ground of sections
+    ink: Dark ground of sections
   describe:
+    ground: Every section on the “Muted” ground, and the base of the “Soft tint”.
+    ink: Every section on the “Dark” ground. Its text is always light.
     own:
       primary: The palette of buttons and active elements.
       secondary: The palette of secondary elements.
@@ -374,6 +417,7 @@ en:
       info: Notices.
       liked: The heart of favourites.
   actionLinked: Follows the primary colour
+  designOwn: The design's own
   lightToDark: Same colours as light
   shape: Shape and fonts
   radius: Corners

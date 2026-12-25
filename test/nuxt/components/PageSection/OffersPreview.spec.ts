@@ -84,7 +84,7 @@ describe('PageSection/OffersPreview', () => {
   it.each([
     { surface: undefined, expected: 'bg-inverted' },
     { surface: 'ink', expected: 'bg-inverted' },
-    { surface: 'muted', expected: 'bg-muted' },
+    { surface: 'muted', expected: 'bg-(--ds-theme-ground,var(--ui-bg-muted))' },
     { surface: 'default', expected: 'bg-default' },
   ])('sets the band on $expected for surface $surface', async ({ surface, expected }) => {
     // The class IS the contract: the design sets the offers on ink, and

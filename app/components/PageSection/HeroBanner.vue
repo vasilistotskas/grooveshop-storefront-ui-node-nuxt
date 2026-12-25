@@ -104,7 +104,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
     v-bind="promotion()"
     :class="[
       'relative isolate w-full overflow-hidden',
-      hasImage ? 'bg-inverted' : 'bg-muted',
+      hasImage ? 'bg-inverted' : BAND_MUTED,
       scheme,
     ]"
   >
