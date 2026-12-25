@@ -2378,7 +2378,7 @@ describe('the assistant', () => {
     ['in a drawer where the panes do not fit', true, 1],
   ])('opens %s', async (_case, narrow, dialogs) => {
     vi.spyOn(window, 'matchMedia').mockImplementation(query => Object.assign(new EventTarget(), {
-      matches: narrow && query === '(max-width: 1023px)', media: query, onchange: null, addListener: () => undefined, removeListener: () => undefined,
+      matches: narrow && query === '(width < 64rem)', media: query, onchange: null, addListener: () => undefined, removeListener: () => undefined,
     }) as MediaQueryList)
     const wrapper = await openAssistant()
 
