@@ -23,7 +23,7 @@ import type { CalendarDateTime } from '@internationalized/date'
  * they saw them.
  */
 const { t, locale } = useStoreI18n('components/Builder/Publish')
-const { documentLabel, contrastRuleLabel } = useBuilderLabels()
+const { documentLabel, contrastRuleLabel, problemText } = useBuilderLabels()
 const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
 const toast = useToast()
@@ -385,7 +385,7 @@ async function show(problem: Pick<PublishProblem, 'document' | 'path' | 'params'
                     <span
                       v-if="problem.document"
                       class="font-medium"
-                    >{{ documentLabel(problem.document) }}: </span>{{ problem.message }}
+                    >{{ documentLabel(problem.document) }}: </span>{{ problemText(problem) }}
                   </span>
                   <UButton
                     v-if="showable(problem)"
@@ -456,7 +456,7 @@ async function show(problem: Pick<PublishProblem, 'document' | 'path' | 'params'
                   <span
                     v-if="problem.document"
                     class="font-medium"
-                  >{{ documentLabel(problem.document) }}: </span>{{ problem.message }}
+                  >{{ documentLabel(problem.document) }}: </span>{{ problemText(problem) }}
                 </li>
               </ul>
             </template>

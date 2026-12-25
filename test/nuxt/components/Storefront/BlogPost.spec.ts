@@ -10,7 +10,7 @@ import type { BlogPostDetail } from '~~/shared/openapi/types.gen'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
 import { setTenant, setTenantFeatures, setTenantPreferences } from '~~/test/helpers/tenant'
 import { createViewportMock } from '~~/test/helpers/intersection'
-import { makeBlogAuthor, makeBlogPost, makeBlogVideo } from '~~/test/fixtures/blog'
+import { makeBlogAuthor, makeBlogPost, makeBlogQuizQuestion, makeBlogVideo } from '~~/test/fixtures/blog'
 import { makeBuilderPage, makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { ARTICLE_COLUMN_MAX_WIDTH, WEBSIDE_ARTICLE_COLUMN_MAX_WIDTH } from '~~/shared/utils/html'
 import { componentTexts } from '~~/test/helpers/componentTexts'
@@ -21,6 +21,7 @@ import aidSource from '~/components/Blog/ReadingAids.vue?raw'
 import '~/components/Blog/Listen.vue'
 import '~/components/Blog/ReadingAids.vue'
 import BlogLevel from '~/components/Blog/Level.vue'
+import BlogQuiz from '~/components/Blog/Quiz.vue'
 import BlogSeriesNext from '~/components/Blog/SeriesNext.vue'
 import BlogSeriesPlace from '~/components/Blog/SeriesPlace.vue'
 import postLikeSource from '~/components/Button/Blog/Post/Like.vue?raw'
@@ -100,6 +101,7 @@ const POST = {
   embeddedVideos: [],
   level: null,
   series: null,
+  quiz: [],
 }
 
 describe.each([
@@ -1118,5 +1120,74 @@ describe.each([
     const plain = await mountPost({})
     expect(plain.findComponent(BlogLevel).exists()).toBe(false)
     plain.unmount()
+  })
+})
+
+/**
+ * The quiz of a post, in every design: after the text, before the way to the
+ * next part. How it is answered: `Blog/Quiz.spec.ts`.
+ */
+describe.each([
+  ['default', BlogPost],
+  ['webside', WebsideBlogPost],
+  ['ekfyseosfyteias', FyteiaBlogPost],
+])('BlogPost quiz (%s tree)', (_tree, Component) => {
+  const mountPost = async (post: Record<string, unknown>) => {
+    api.routes({
+      '/api/blog/posts/7': post,
+      '/api/blog/categories/2': POST.category,
+      '/api/*': { count: 0, next: null, previous: null, results: [] },
+    })
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
+    await flushPromises()
+    return wrapper
+  }
+
+  beforeEach(() => {
+    clearNuxtData()
+    clearCursorState()
+    setTenant({ blogEnabled: true })
+    setTenantFeatures({ blog: true, blogComments: true })
+  })
+
+  it('stands between the text and the next part', async () => {
+    const next = { id: 8, slug: 'part-8', translations: { el: { title: 'Επόμενο' } } }
+    const wrapper = await mountPost({
+      ...POST,
+      quiz: [makeBlogQuizQuestion({ id: 1 }), makeBlogQuizQuestion({ id: 2 })],
+      series: { id: 4, translations: { el: { name: 'Σειρά' } }, position: 1, total: 2, previous: null, next },
+    })
+
+    await vi.waitFor(() => expect(wrapper.findComponent(BlogQuiz).exists()).toBe(true))
+    const quiz = wrapper.getComponent(BlogQuiz)
+    expect(quiz.props('questions').map(question => question.question)).toEqual(['Ερώτηση 1;', 'Ερώτηση 2;'])
+    const FOLLOWING = Node.DOCUMENT_POSITION_FOLLOWING
+    const text = wrapper.findAll('div[aria-hidden="true"]').find(mark => mark.element.childNodes.length === 0)!.element
+    expect(text.compareDocumentPosition(quiz.element) & FOLLOWING).toBe(FOLLOWING)
+    expect(quiz.element.compareDocumentPosition(wrapper.getComponent(BlogSeriesNext).element) & FOLLOWING).toBe(FOLLOWING)
+    wrapper.unmount()
+  })
+
+  // From the page's first render, not from the quiz's own code, which loads late.
+  it('is on a page nothing records, until the reader leaves it', async () => {
+    const { held } = useRecordingHold()
+    const wrapper = await mountPost({ ...POST, quiz: [makeBlogQuizQuestion({ id: 1 })] })
+    expect(held.value).toBe(true)
+
+    wrapper.unmount()
+    expect(held.value).toBe(false)
+  })
+
+  // The second is a post cached by the release before this one.
+  it.each([
+    ['without a quiz', POST],
+    ['whose answer names no quiz at all', (({ quiz: _quiz, ...post }) => post)(POST)],
+  ])('draws none for a post %s', async (_case, post) => {
+    const wrapper = await mountPost(post)
+
+    expect(wrapper.get('h1').text()).toBe('Οδηγός άνοιξης')
+    expect(wrapper.findComponent({ name: 'LazyBlogQuiz' }).exists() || wrapper.findComponent(BlogQuiz).exists()).toBe(false)
+    expect(useRecordingHold().held.value).toBe(false)
+    wrapper.unmount()
   })
 })

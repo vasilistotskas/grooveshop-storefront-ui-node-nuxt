@@ -54,6 +54,8 @@ describe('useLoyaltySettings', () => {
       pointsExpirationDays: 0,
       newCustomerBonusEnabled: false,
       newCustomerBonusPoints: 0,
+      quizPoints: 0,
+      quizDailyLimit: 1,
       xpPerLevel: 2500,
     })
   })

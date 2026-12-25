@@ -1,5 +1,6 @@
 import { LEGAL_ROUTE_BY_SLUG } from './legalPages.ts'
 import { isStaticLayoutPageType, staticLayoutAddress } from './staticLayoutRoutes.ts'
+import type { LayoutRecordKind } from './staticLayoutRoutes.ts'
 
 /**
  * Where a record of the store is served, before the locale prefix: the one
@@ -8,14 +9,39 @@ import { isStaticLayoutPageType, staticLayoutAddress } from './staticLayoutRoute
  * so a route that moves is changed once.
  */
 
-export const productPath = (id: number, slug: string): string => `/products/${id}/${slug}`
+/** The route the products are served under, before their id and slug. */
+const PRODUCT_ROUTE = '/products'
 
-export const categoryPath = (id: number, slug: string): string => `/products/category/${id}/${slug}`
+export const productPath = (id: number, slug: string): string => `${PRODUCT_ROUTE}/${id}/${slug}`
+
+/** The route the product categories are served under, before their id and slug. */
+const CATEGORY_ROUTE = '/products/category'
+
+export const categoryPath = (id: number, slug: string): string => `${CATEGORY_ROUTE}/${id}/${slug}`
 
 /** The route every blog post is served under, before its id and slug. */
 export const BLOG_POST_ROUTE = '/blog/post'
 
 export const blogPostPath = (id: number, slug: string): string => `${BLOG_POST_ROUTE}/${id}/${slug}`
+
+/** The route the blog's authors are served under, before their id. */
+const BLOG_AUTHOR_ROUTE = '/blog/author'
+
+export const blogAuthorPath = (id: number): string => `${BLOG_AUTHOR_ROUTE}/${id}`
+
+/** The route each kind of record a template is drawn for is served under. */
+const RECORD_ROUTES: Readonly<Record<LayoutRecordKind, string>> = {
+  product: PRODUCT_ROUTE,
+  category: CATEGORY_ROUTE,
+  blogPost: BLOG_POST_ROUTE,
+  blogAuthor: BLOG_AUTHOR_ROUTE,
+}
+
+/** Whether `route` (an address without its locale prefix, query and fragment) is the page of one record of `kind`. */
+export function isRecordPath(kind: LayoutRecordKind, route: string): boolean {
+  const under = `${RECORD_ROUTES[kind]}/`
+  return route.startsWith(under) && /^\d+(\/[^/]+)?$/.test(route.slice(under.length))
+}
 
 export const blogCategoryPath = (id: number, slug: string): string => `/blog/category/${id}/${slug}`
 

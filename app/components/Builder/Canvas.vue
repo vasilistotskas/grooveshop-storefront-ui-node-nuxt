@@ -12,7 +12,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useStoreI18n('components/Builder/Canvas')
-const { documentLabel, nodeLabel } = useBuilderLabels()
+const { documentLabel, nodeLabel, problemText } = useBuilderLabels()
 const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
 const assistant = useBuilderAssistantStore()
@@ -28,11 +28,16 @@ const { width: paneWidth, height: paneHeight } = useElementSize(pane)
 const state = ref<'loading' | 'drawn' | 'failed'>('loading')
 
 /**
- * A template every blog post draws has no page of its own: it is drawn on
- * the store's newest post (`useBuilderPreviewPost`), where a visitor sees it.
+ * A template the page of every record draws (every blog post) has no page of
+ * its own: it is drawn on the store's newest record (`useBuilderPreviewRecord`),
+ * where a visitor sees it, or on the one a link of the preview led to.
  */
-const onBlogPosts = computed(() => builderDocumentOnBlogPosts(props.documentKey))
-const { post: previewPost, status: previewPostStatus, refresh: refreshPreviewPost } = useBuilderPreviewPost(onBlogPosts)
+const recordKind = computed(() => builderDocumentRecord(props.documentKey))
+const { record: newestRecord, status: recordStatus, refresh: refreshRecord } = useBuilderPreviewRecord(recordKind)
+const followedRecord = ref<string>()
+watch(recordKind, () => {
+  followedRecord.value = undefined
+})
 
 /**
  * The store page that draws the document, asked for as the preview
@@ -40,22 +45,24 @@ const { post: previewPost, status: previewPostStatus, refresh: refreshPreviewPos
  * asks for the preview in it (`X-Language`), and draws its own texts in it.
  */
 const src = computed(() => {
-  const path = onBlogPosts.value
-    ? previewPost.value && blogPostPath(previewPost.value.id, previewPost.value.slug)
+  const path = recordKind.value
+    ? followedRecord.value ?? newestRecord.value?.path
     : builderDocumentPath(props.documentKey)
   return path ? `${localePath(pathLocation(path), locale.value)}?${BUILDER_CANVAS_QUERY}` : undefined
 })
 
 /**
- * Why there is no preview: the template's post is still being found, could
- * not be read, or the store has no post to draw it on; or the document draws
- * on no page.
+ * Why there is no preview: the template's record is still being found, could
+ * not be read (`failed`), or the store has none to draw it on (`empty`); or
+ * the document draws on no page.
  */
-const missing = computed<'finding' | 'postFailed' | 'noPost' | 'none'>(() => {
-  if (!onBlogPosts.value) return 'none'
-  if (previewPostStatus.value === 'error') return 'postFailed'
-  return previewPostStatus.value === 'success' ? 'noPost' : 'finding'
+const missing = computed<'finding' | 'failed' | 'empty' | 'none'>(() => {
+  if (!recordKind.value) return 'none'
+  if (recordStatus.value === 'error') return 'failed'
+  return recordStatus.value === 'success' ? 'empty' : 'finding'
 })
+/** Where the texts of that state are: the record's own words, one set per kind. */
+const missingTexts = computed(() => recordKind.value ? `records.${recordKind.value}.${missing.value}` : 'none')
 watch(src, () => {
   state.value = 'loading'
 })
@@ -171,9 +178,19 @@ function pick(node: string): void {
   if (key) void select(builderNodeRef(key, node))
 }
 
-/** A link followed in the preview opens the page it leads to, when the store builds that page here. */
+/**
+ * A link followed in the preview: to another record the open template draws
+ * (from one post to the next), the template stays open and is shown on that
+ * one; else it opens the page it leads to, when the store builds that page
+ * here.
+ */
 async function follow(path: string): Promise<void> {
   if (props.preview) return
+  const record = recordKind.value && builderRecordAt(path, recordKind.value)
+  if (record) {
+    followedRecord.value = record
+    return
+  }
   const key = builderDocumentAt(path, store.pages.map(({ key }) => key))
   if (key) {
     if (key !== props.documentKey) await openDocument(key)
@@ -195,7 +212,7 @@ const refusals = computed(() => Object.keys(documents.value).flatMap((key) => {
   return (autosave.saves[key]?.problems ?? []).filter(problem => builderDocumentProblem(problem.path)).map((problem) => {
     const reason = problem.code === 'too_many_queries'
       ? t('refused.codes.too_many_queries', { count: builderListCount(Object.values(document.copy.draft.sections), builderEditorBlocks), max: DATA_LIMITS.maxQueriesPerDocument })
-      : problem.message
+      : problemText(problem)
     return key === props.documentKey ? reason : `${documentLabel(key)}: ${reason}`
   })
 }))
@@ -480,9 +497,9 @@ const pageName = computed(() => documentLabel(props.documentKey))
         icon="i-lucide-monitor-off"
         variant="naked"
         class="h-full"
-        :title="t(`${missing}.title`)"
-        :description="t(`${missing}.description`)"
-        :actions="missing === 'postFailed' ? [{ label: t('postFailed.retry'), color: 'neutral', variant: 'outline', onClick: refreshPreviewPost }] : undefined"
+        :title="t(`${missingTexts}.title`)"
+        :description="t(`${missingTexts}.description`)"
+        :actions="missing === 'failed' ? [{ label: t('failed.retry'), color: 'neutral', variant: 'outline', onClick: refreshRecord }] : undefined"
       />
     </div>
   </section>
@@ -518,13 +535,35 @@ el:
   none:
     title: Δεν υπάρχει προεπισκόπηση
     description: Αυτή η σελίδα δεν εμφανίζεται μόνη της στο κατάστημα.
-  noPost:
-    title: Δεν υπάρχει άρθρο για προεπισκόπηση
-    description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog. Δημοσιεύστε ένα άρθρο για να τη δείτε εδώ.
-  postFailed:
-    title: Το άρθρο για την προεπισκόπηση δεν φορτώθηκε
-    description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και τα άρθρα του καταστήματος δεν φορτώθηκαν.
-    retry: Δοκιμή ξανά
+  records:
+    product:
+      empty:
+        title: Δεν υπάρχει προϊόν για προεπισκόπηση
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε προϊόν. Προσθέστε ένα προϊόν για να τη δείτε εδώ.
+      failed:
+        title: Το προϊόν για την προεπισκόπηση δεν φορτώθηκε
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε προϊόν, και τα προϊόντα του καταστήματος δεν φορτώθηκαν.
+    category:
+      empty:
+        title: Δεν υπάρχει κατηγορία για προεπισκόπηση
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κατηγορία προϊόντων. Βάλτε προϊόντα σε μια κατηγορία για να τη δείτε εδώ.
+      failed:
+        title: Η κατηγορία για την προεπισκόπηση δεν φορτώθηκε
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κατηγορία προϊόντων, και οι κατηγορίες του καταστήματος δεν φορτώθηκαν.
+    blogPost:
+      empty:
+        title: Δεν υπάρχει άρθρο για προεπισκόπηση
+        description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog. Δημοσιεύστε ένα άρθρο για να τη δείτε εδώ.
+      failed:
+        title: Το άρθρο για την προεπισκόπηση δεν φορτώθηκε
+        description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και τα άρθρα του καταστήματος δεν φορτώθηκαν.
+    blogAuthor:
+      empty:
+        title: Δεν υπάρχει συντάκτης για προεπισκόπηση
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε συντάκτη του Blog. Δημοσιεύστε ένα άρθρο με συντάκτη για να τη δείτε εδώ.
+      failed:
+        title: Ο συντάκτης για την προεπισκόπηση δεν φορτώθηκε
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε συντάκτη του Blog, και οι συντάκτες του καταστήματος δεν φορτώθηκαν.
 en:
   label: Preview
   insert:
@@ -554,11 +593,33 @@ en:
   none:
     title: No preview
     description: This page isn't shown on its own in the store.
-  noPost:
-    title: No post to preview on
-    description: This page is shown inside every blog post. Publish a post to see it here.
-  postFailed:
-    title: The post to preview on didn't load
-    description: This page is shown inside every blog post, and the store's posts couldn't be loaded.
-    retry: Try again
+  records:
+    product:
+      empty:
+        title: No product to preview on
+        description: This page is shown on every product. Add a product to see it here.
+      failed:
+        title: The product to preview on didn't load
+        description: This page is shown on every product, and the store's products couldn't be loaded.
+    category:
+      empty:
+        title: No category to preview on
+        description: This page is shown on every product category. Put products in a category to see it here.
+      failed:
+        title: The category to preview on didn't load
+        description: This page is shown on every product category, and the store's categories couldn't be loaded.
+    blogPost:
+      empty:
+        title: No post to preview on
+        description: This page is shown inside every blog post. Publish a post to see it here.
+      failed:
+        title: The post to preview on didn't load
+        description: This page is shown inside every blog post, and the store's posts couldn't be loaded.
+    blogAuthor:
+      empty:
+        title: No author to preview on
+        description: This page is shown on every blog author. Publish a post with an author to see it here.
+      failed:
+        title: The author to preview on didn't load
+        description: This page is shown on every blog author, and the store's authors couldn't be loaded.
 </i18n>

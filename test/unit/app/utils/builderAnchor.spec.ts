@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest'
+import cases from '~~/test/fixtures/builder/template-cases.json'
+import { builderAnchorRule, builderStandardPage, builderUnsavedPages, withBuilderAnchor } from '~/utils/builderAnchor'
+import { buildDesignCatalogue } from '~~/server/utils/builderCatalogue'
+import { PAGE_ANCHORS } from '~~/shared/utils/staticLayoutRoutes'
+import type { BuilderNode } from '~~/shared/types/builder'
+import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
+import { realBlocks } from '~~/test/helpers/realBlocks'
+
+const blocks = new Map(realBlocks.map(block => [block.type, block]))
+const copyOf = (sections: Array<[string, BuilderNode]>, i18n: BuilderWorkingCopy['i18n'] = {}): BuilderWorkingCopy =>
+  ({ draft: { sections: Object.fromEntries(sections), order: sections.map(([id]) => id) }, i18n })
+const node = (type: string, rest: Partial<BuilderNode> = {}): BuilderNode => ({ type, settings: {}, ...rest })
+const FORM = node('contact_form@1')
+
+/**
+ * The editor gives a stored document its missing anchor as Django's stored
+ * upgrade does (`with_anchor`): the shared cases' `stored`. One Django refuses
+ * is left as it is, to be put right by the person.
+ */
+describe('withBuilderAnchor', () => {
+  it.each(cases.filter(({ stored }) => stored))('$name', ({ anchor, sections, stored }) => {
+    const page = Object.entries(PAGE_ANCHORS).find(([, type]) => type === anchor)![0]
+    const copy = copyOf(sections.map(([id, type]) => [id!, node(type!)]))
+
+    expect(withBuilderAnchor(`template:${page}`, copy, blocks).draft.order).toEqual(stored)
+  })
+
+  it('takes neither of two out, for the person to choose', () => {
+    const twice = copyOf([['form', FORM], ['again', FORM]])
+
+    expect(withBuilderAnchor('template:contact', twice, blocks)).toBe(twice)
+  })
+
+  it('gives the copy itself back when nothing is missing', () => {
+    const whole = copyOf([['form', FORM]])
+    const home = copyOf([])
+
+    expect(withBuilderAnchor('template:contact', whole, blocks)).toBe(whole)
+    expect(withBuilderAnchor('template:home', home, blocks)).toBe(home)
+    expect(withBuilderAnchor('group:header', home, blocks)).toBe(home)
+  })
+
+  it('adds the standard page\'s own, keeps the translations, and takes no id a nested block has', () => {
+    const section = node('faq@1', { blocks: { contact_form: node('faq_item@1') }, blockOrder: ['contact_form'] })
+    const copy = copyOf([['questions', section]], { en: { questions: { '/title': 'Questions' } } })
+
+    expect(withBuilderAnchor('page:contact', copy, blocks)).toEqual({
+      draft: { sections: { questions: section, contact_form_2: FORM }, order: ['questions', 'contact_form_2'] },
+      i18n: copy.i18n,
+    })
+  })
+})
+
+describe('builderStandardPage', () => {
+  it.each(['default', 'webside'])('is the page the catalogue of the design %s names, untranslated', (design) => {
+    const { templateDefaults } = buildDesignCatalogue(realBlocks, design)
+
+    expect(Object.keys(templateDefaults).sort()).toEqual(Object.keys(PAGE_ANCHORS).sort())
+    for (const [page, draft] of Object.entries(templateDefaults)) {
+      expect(builderStandardPage(`template:${page}`, blocks)).toEqual({ draft, i18n: {} })
+    }
+  })
+
+  it('is none for a page without a working part of its own', () => {
+    expect(builderStandardPage('template:home', blocks)).toBeUndefined()
+    expect(builderStandardPage('theme', blocks)).toBeUndefined()
+  })
+})
+
+describe('builderUnsavedPages', () => {
+  it('names the pages with a working part nobody has saved, under either key', () => {
+    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:contact', 'template:feedback', 'template:withdrawal'])
+    expect(builderUnsavedPages(['template:contact', 'page:withdrawal'], storeWithFeatures())).toEqual(['template:feedback'])
+  })
+
+  it('leaves out a page the store does not serve', () => {
+    expect(builderUnsavedPages([], storeWithFeatures(['feedback']))).toEqual(['template:contact', 'template:withdrawal'])
+  })
+})
+
+describe('builderAnchorRule', () => {
+  const rule = (sections: Array<[string, BuilderNode]>, id: string, key = 'template:contact') => builderAnchorRule(key, copyOf(sections).draft, id)
+
+  it('neither hides nor removes the only one', () => {
+    expect(rule([['text', node('rich_text@1')], ['form', FORM]], 'form')).toEqual({ anchor: true, mayHide: false, mayRemove: false })
+  })
+
+  it('leaves every other section alone', () => {
+    const free = { anchor: false, mayHide: true, mayRemove: true }
+
+    expect(rule([['text', node('rich_text@1')], ['form', FORM]], 'text')).toEqual(free)
+    expect(rule([['form', FORM]], 'form', 'template:feedback')).toEqual(free)
+  })
+
+  it('lets what Django refuses be put right: a hidden one shown, one of two removed', () => {
+    expect(rule([['form', { ...FORM, disabled: true }]], 'form')).toEqual({ anchor: true, mayHide: true, mayRemove: false })
+    expect(rule([['form', FORM], ['again', FORM]], 'again')).toEqual({ anchor: true, mayHide: false, mayRemove: true })
+  })
+})

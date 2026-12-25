@@ -331,6 +331,16 @@ describe('what the library offers', () => {
     expect(offers(copyOf({}), undefined, 'group:header')).toEqual(['menu'])
   })
 
+  it('never offers a page\'s working part: its page holds it already, and no other takes it', () => {
+    const form = defineBlock({ type: 'form', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, anchorOf: ['contact'] })
+    const withForm = new Map(library).set('form', form)
+    const offered = (key: string) => builderLibraryOffers(copyOf({}), key, {}, withForm, () => true, 'webside').map(({ definition }) => definition.type)
+
+    expect(offered('template:contact')).toEqual(offered('template:feedback'))
+    expect(offered('template:contact')).toContain('banner')
+    expect(offered('template:contact')).not.toContain('form')
+  })
+
   it('never offers a section that exists for other designs only', () => {
     expect(offers(copyOf({}), undefined, 'template:home', [], 'webside')).toContain('ours')
     expect(offers(copyOf({}), undefined, 'template:home', [], 'demo')).not.toContain('ours')

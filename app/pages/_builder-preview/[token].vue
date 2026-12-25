@@ -25,8 +25,8 @@ const page = typeof route.query[BUILDER_SHARE_PAGE_QUERY] === 'string' ? route.q
 
 // A template every blog post draws is drawn on the store's newest post, by
 // the store's own post body, which asks for the post it draws.
-const onBlogPosts = isBlogPostLayoutTemplate(page)
-const { post, status: postStatus, refresh: refreshPost, loaded } = useBuilderPreviewPost(onBlogPosts)
+const onBlogPosts = layoutRecordKind(page) === 'blogPost'
+const { record: post, status: postStatus, refresh: refreshPost, loaded } = useBuilderPreviewRecord(onBlogPosts ? 'blogPost' : undefined)
 
 // The answer is what `POST /api/builder/preview` gives the editor's canvas, so
 // it goes where the canvas puts it: `useBuilderPage` and `useNavigation` read

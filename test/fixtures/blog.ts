@@ -1,4 +1,4 @@
-import type { BlogAuthorDetail, BlogCategory, BlogCategoryDetail, BlogComment, BlogCommentDetail, BlogPost, BlogPostDetail, BlogTag } from '~~/shared/openapi/types.gen'
+import type { BlogAuthorDetail, BlogCategory, BlogCategoryDetail, BlogComment, BlogCommentDetail, BlogPost, BlogPostDetail, BlogQuizQuestion, BlogTag } from '~~/shared/openapi/types.gen'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from './product'
 
 /**
@@ -105,7 +105,7 @@ export function makeBlogPost(overrides: Partial<BlogPost> = {}): BlogPost {
  * (proved by `test/unit/fixtures/blog.spec.ts`).
  *
  * Defaults: `makeBlogPost`'s post with a Greek body, its author and
- * category in full, no tags and no series. An explicit override wins.
+ * category in full, no tags, no series and no quiz. An explicit override wins.
  */
 export function makeBlogPostDetail(overrides: Partial<BlogPostDetail> = {}): BlogPostDetail {
   const id = overrides.id ?? 1
@@ -120,7 +120,28 @@ export function makeBlogPostDetail(overrides: Partial<BlogPostDetail> = {}): Blo
     tags: [],
     userHasLiked: false,
     series: null,
+    quiz: [],
     videos: [],
+    ...overrides,
+  }
+}
+
+/**
+ * A question of a post's quiz as Django serialises it, valid against
+ * `zBlogQuizQuestion` (proved by `test/unit/fixtures/blog.spec.ts`).
+ *
+ * Defaults: a Greek question with three options, the second of them right,
+ * and an explanation; the texts follow `id`. An explicit override wins.
+ */
+export function makeBlogQuizQuestion(overrides: Partial<BlogQuizQuestion> = {}): BlogQuizQuestion {
+  const id = overrides.id ?? 1
+
+  return {
+    id,
+    correctOption: 2,
+    translations: {
+      el: { question: `Ερώτηση ${id};`, option1: `Πρώτη ${id}`, option2: `Δεύτερη ${id}`, option3: `Τρίτη ${id}`, option4: '', explanation: `Γιατί ${id}` },
+    },
     ...overrides,
   }
 }
