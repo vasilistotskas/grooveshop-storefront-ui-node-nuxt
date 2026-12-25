@@ -16,7 +16,7 @@ const sidebarRef = ref<{ toggleDrawer: () => void } | null>(null)
 <template>
   <!-- Room between it and a section of the store above or below it. -->
   <UContainer
-    class="relative flex flex-col"
+    class="flex flex-col"
     :class="[
       position > 0 && `
         pt-4

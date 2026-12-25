@@ -5,7 +5,8 @@ import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
-import { productAddress, productStoreUpstream } from './productStore'
+import { LISTINGS, listingStoreUpstream } from './listingStore'
+import { productAddress } from './productStore'
 import { CHROME_PATH, DESIGNS, DRESSED, faults, pageSections, sectionPath } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
@@ -42,15 +43,21 @@ const PHONE_MENU: Record<Design, string> = { default: '[role=dialog]', webside: 
 const WORDLESS: Record<string, string> = { divider: 'hr, [data-slot=border]', spacer: '[aria-hidden=true]' }
 
 /**
- * The product page, whose sections need a product: as a store that never saved
+ * The pages whose sections need a product, a category or a search. The product
+ * list, a category and the search, as a store that never saved them has them,
+ * and the list between a store's sections. The product page: as a store that never saved
  * it has it, for one on offer and one sold out, and saved without the reviews,
  * whose stars then carry a sentence of their own. By name: its address, and
- * the store it is saved at (`productStore.ts`).
+ * the store it is saved at (`productStore.ts`, `listingStore.ts`).
  */
-const PRODUCT_PAGES: Record<string, [address: string, saved?: string]> = {
+const RECORD_PAGES: Record<string, [address: string, saved?: string]> = {
   'the product page': [productAddress('offered')],
   'the product page, sold out': [productAddress('soldOut')],
   'the product page without reviews': [productAddress('offered'), 'bare'],
+  'the product list': [LISTINGS.products.address],
+  'the product list under a hero': [LISTINGS.products.address, 'below'],
+  'a category': [LISTINGS['products-category'].address],
+  'the search': [LISTINGS.search.address],
 }
 
 let storefront: Storefront
@@ -58,7 +65,7 @@ let storefront: Storefront
 const visitors = new Map<Design, BrowserContext>()
 
 beforeAll(async () => {
-  storefront = await startStorefront({ upstream: productStoreUpstream })
+  storefront = await startStorefront({ upstream: listingStoreUpstream })
   await Promise.all(DESIGNS.map(async design => visitors.set(design, await returningVisitor(design))))
 })
 
@@ -185,8 +192,8 @@ function expectOnlyKnown(design: Design, section: string, checked: Checked[]) {
 const undecidedContrast = (checked: Checked[]) => checked.map(({ state, undecided }) => `${state} ${undecided}`).join(', ')
 
 describe.concurrent.each(DESIGNS)('%s', (design) => {
-  it.for([...pageSections(design).map(({ type }) => type), ...Object.keys(DRESSED), ...Object.keys(PRODUCT_PAGES)])('%s', async (type, { expect: expectHere }) => {
-    const [address, saved] = PRODUCT_PAGES[type] ?? [sectionPath(type)]
+  it.for([...pageSections(design).map(({ type }) => type), ...Object.keys(DRESSED), ...Object.keys(RECORD_PAGES)])('%s', async (type, { expect: expectHere }) => {
+    const [address, saved] = RECORD_PAGES[type] ?? [sectionPath(type)]
     const page = await open(visitors.get(design)!, storefront.url(design, address, saved))
     await page.evaluate(AXE)
     const checked: Checked[] = []
@@ -196,7 +203,7 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
         checked.push(await check(page, `${device} ${scheme}`, '#main-content'))
       }
     }
-    const drawn = await page.locator('#main-content').evaluate((main, wordless) => wordless
+    const drawn = await page.locator('main#main-content').evaluate((main, wordless) => wordless
       ? [...main.querySelectorAll(wordless)].some(element => element.getBoundingClientRect().height > 0)
       : (main as HTMLElement).innerText.trim() !== '' || main.querySelector('img') !== null, WORDLESS[type])
     await page.close()
@@ -265,7 +272,7 @@ describe('a page of webside on the narrowest phone', () => {
 describe('the check itself', () => {
   it('knows findings only of sections it draws', () => {
     const unknown = KNOWN_FINDINGS.flatMap(({ designs, section }) => designs
-      .filter(design => section !== MENUS && !Object.hasOwn(DRESSED, section) && !Object.hasOwn(PRODUCT_PAGES, section) && !pageSections(design).some(({ type }) => type === section))
+      .filter(design => section !== MENUS && !Object.hasOwn(DRESSED, section) && !Object.hasOwn(RECORD_PAGES, section) && !pageSections(design).some(({ type }) => type === section))
       .map(design => `${design} ${section}`))
     expect(unknown).toEqual([])
   })

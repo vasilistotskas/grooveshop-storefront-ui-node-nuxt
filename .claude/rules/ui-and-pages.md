@@ -88,8 +88,8 @@ inert outside `pages/`), and never put visitor-facing markup in a shell.
 ESLint enforces both across bodies and pages (`eslint.config.mjs`: page macros are banned under `app/components/**`, and a `useBuilderPage` or `useBuilderSections` anywhere in `app/**` that is awaited neither by itself nor in a `Promise.all`).
 
 **A page's working part is a section: its anchor** (`STATIC_LAYOUT_ROUTES`' `anchor`,
-`PAGE_ANCHORS`; contact, feedback, withdrawal and the product page, which has a body of
-its own, below). The first three share one body, `Storefront/TemplatePage.vue`
+`PAGE_ANCHORS`; contact, feedback, withdrawal, the product list, a category, the search
+and the product page). The first three share one body, `Storefront/TemplatePage.vue`
 (`page-type`), in every design: the published page's
 sections, the anchor among them, in the design's frame (`resolveChrome('page_frame')`:
 the breadcrumb and the design's sections shell). `withPageAnchor` keeps the anchor
@@ -128,7 +128,7 @@ of the product's. `product_reviews` and `product_suggestions` are
 optional, on this page only, and name no store feature: a store that turns one on later
 finds it on the page it saved. A page never saved, or unreadable, is the design's own
 (its `Storefront/Product/StandardPage.vue`), drawn
-without the section machinery, which only a saved page loads (`Storefront/Product/SavedPage.vue`).
+without the section machinery, which only a saved page loads (`Storefront/SavedPage.vue`).
 `standardPageTypes` names the same sections in the same order for the editor and the
 catalogue (`templateDefaults`); `ProductTemplate.spec.ts` holds the two to the same markup. What the page says of reviews is
 what it shows (`reviewsShown`): without their section the structured data has none, and the
@@ -137,9 +137,24 @@ file also carries the page body, the standard page and the other two sections: a
 their own they cost every product page 24 more requests and 22 kB more script, so a part
 added to this page goes in there too.
 
+**The pages that list products are templates** (`products` and `products-category`, whose
+anchor is `product_listing`; `search`, whose anchor is `search_results`). Each design keeps
+its page files (`Storefront/ProductsIndex.vue`, `ProductsCategory.vue`, `SearchPage.vue`),
+which load the data, the head and the sections side by side, and draw through
+`Storefront/AnchoredPage.vue`: the trail and the anchor for a page no store saved,
+`Storefront/SavedPage.vue` for one a store did. The anchors
+(`Storefront/ProductListing.vue`, `Storefront/Search.vue`) ask for no page data of their
+own: the texts come from `useListingPage()`, the category from `useListingScope()`, the
+search from `useSearchPage()`, and each fails on a page that provides none. The product list
+and the search give their h1 to a hero above; a category's is its name, always. The search
+page has no search-engine copy (`answersSearch`), and its previews search for a word of the
+newest product (`builderPreviewWord`). `ListingTemplates.spec.ts` holds a page saved as it
+is to the markup of one never saved, and `test/browser/listingPages.spec.ts` holds the
+products, the filters and the way back on every page a store can save.
+
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
-product's and the blog post's) has one h1, the record's: the page says so
-(`provideRecordHeading`) and a hero there draws its heading as an h2 (`useHeroHeading`).
+product's, the category's and the blog post's) has one h1, the record's: the page says so
+(`provideRecordHeading`; a page with an anchor through `providePageAnchor`) and a hero there draws its heading as an h2 (`useHeroHeading`).
 It has no address: the editor and a share link draw it on the store's newest
 record (`useBuilderPreviewRecord(kind)`), a link to another record keeps the template
 open on that one, and its page settings leave out the search-engine copy, which is the

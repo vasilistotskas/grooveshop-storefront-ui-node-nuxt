@@ -6,7 +6,7 @@ import type { ProductOverrides } from '../fixtures/product'
 import { makeProductShipping } from '../fixtures/productShipping'
 import { makePromotion } from '../fixtures/promotion'
 import { sendJson } from '../helpers/e2e'
-import { browserStoreUpstream, designOf } from './store'
+import { browserStoreUpstream, sendSavedPage, wordOf } from './store'
 import { realBlocks } from '../helpers/realBlocks'
 
 /**
@@ -124,20 +124,7 @@ function answerOf(path: string): unknown {
 export function productStoreUpstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
   const path = url.pathname.replace('/api/v1', '')
   if (path === '/builder/published/product') {
-    const host = String(req.headers['x-forwarded-host'])
-    const word = designOf(host) && host.split('.').length > 2 ? host.split('.')[0]! : 'never'
-    const saved: Record<string, BuilderNode> | number = SAVED[word as keyof typeof SAVED]
-    if (typeof saved === 'number') {
-      return sendJson(res, { detail: 'No page.', ...(saved === 404 && { code: 'page_not_published' }) }, saved)
-    }
-    return sendJson(res, {
-      release: 1,
-      locale: 'el',
-      embeddedVideos: [],
-      theme: null,
-      groups: {},
-      page: { key: 'template:product', version: 1, settings: {}, sections: saved, order: Object.keys(saved) },
-    })
+    return sendSavedPage(res, 'product', SAVED[wordOf(req) as keyof typeof SAVED] ?? SAVED.never)
   }
   const answer = answerOf(path)
   if (answer === undefined) return browserStoreUpstream(req, res, url)

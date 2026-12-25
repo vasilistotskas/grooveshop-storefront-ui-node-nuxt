@@ -70,6 +70,33 @@ describe.concurrent.each(DESIGNS)('the product page in the editor, in the design
   })
 })
 
+describe.concurrent.each(DESIGNS)('the pages that list products in the editor, in the design %s', (design) => {
+  it.each([
+    ['products', 'Προϊόντα', 'Λίστα προϊόντων', '/products?builder-canvas', 'Καλώδιο 2'],
+    ['products-category', 'Φορτιστές', 'Λίστα προϊόντων', '/products/category/1/chargers?builder-canvas', 'Φορτιστής 3'],
+    // For the first word of the newest product's name, so there are results to see.
+    ['search', /^Αναζήτηση/, 'Αποτελέσματα αναζήτησης', '/search?query=Προϊόν&builder-canvas', undefined],
+  ] as const)('opens %s with its list, locked, and creates it with the first change', async (name, heading, anchor, address, product) => {
+    const saved = editedPage(design, name)
+    const { visitor, page } = await openEditor(design, name, undefined)
+    const preview = page.frameLocator('iframe').locator('#main-content').first()
+    await preview.getByRole('heading', { level: 1, name: heading }).waitFor({ state: 'attached' })
+    expect(decodeURIComponent((await page.locator('iframe').getAttribute('src'))!)).toBe(address)
+    if (product) await preview.getByText(product, { exact: true }).first().waitFor()
+
+    const row = page.getByRole('treeitem', { name: anchor })
+    expect(await row.textContent()).toContain('κλειδωμένη: η σελίδα τη χρειάζεται')
+    expect(saved.revision).toBe(0)
+
+    await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /^Κείμενο/ }).click()
+    await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => order.length)]).toEqual([1, [2]]), { timeout: 15000 })
+    expect(saved.saves[0]![0]).toBe(name === 'search' ? 'search_results' : 'product_listing')
+
+    await visitor.close()
+  })
+})
+
 describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design %s', (design) => {
   it('opens an old page with its form, which moves, is published, and comes back from a new start by undo', async () => {
     const saved = editedPage(design, 'contact')
