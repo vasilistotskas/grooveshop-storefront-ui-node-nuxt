@@ -532,7 +532,7 @@ CheckboxGroup: field
   @update:modelValue: out: the component keeps its own state
 Chip: container
   as: out: the renderer chooses the tag, so headings keep their order
-  text: text, up to 200
+  text: text, up to 10
   color: choice of error, info, neutral, primary, secondary, success, warning
   size: choice of 2xl, 2xs, 3xl, 3xs, lg, md, sm, xl, xs
   position: choice of bottom-left, bottom-right, top-left, top-right
@@ -541,7 +541,7 @@ Chip: container
   class: look
   ui: look
   #default: elements
-  #content: elements
+  #content: out: its text fills it
   @update:show: out: the component keeps its own state
 Collapsible: container
   as: out: the renderer chooses the tag, so headings keep their order
@@ -2598,7 +2598,7 @@ Tree: element
   @update:expanded: out: the component keeps its own state
 User: element
   as: out: the renderer chooses the tag, so headings keep their order
-  name: out: derived from the node's id, so two fields never share one
+  name: text, up to 200
   description: text, up to 2000
   avatar: group of settings (avatar)
   chip: boolean
@@ -2617,15 +2617,15 @@ color-mode/ColorModeAvatar: element
   light: media
   dark: media
   ui: look
-  alt: text, up to 200
+  alt: text, up to 100
   as: out: the renderer chooses the tag, so headings keep their order
   style: out: another setting says it
-  crossorigin: choice of anonymous, use-credentials
+  crossorigin: out: an HTML attribute passed through, not a property of the component
   color: choice of error, info, neutral, primary, secondary, success, warning
   class: look
   size: choice of 2xl, 2xs, 3xl, 3xs, lg, md, sm, xl, xs
   icon: icon
-  text: text, up to 200
+  text: text, up to 10
   chip: boolean
   HTML attributes, passed through and out: decoding, height, loading, referrerpolicy, sizes, srcset, usemap, width
 color-mode/ColorModeButton: working (the visitor's light or dark mode)
@@ -2658,7 +2658,7 @@ color-mode/ColorModeButton: working (the visitor's light or dark mode)
 color-mode/ColorModeImage: element
   dark: media
   light: media
-  crossorigin: choice of anonymous, use-credentials
+  crossorigin: out: an HTML attribute passed through, not a property of the component
   HTML attributes, passed through and out: alt, decoding, height, loading, referrerpolicy, sizes, srcset, usemap, width
 color-mode/ColorModeSelect: working (the visitor's light or dark mode)
   defaultValue: out: a field starts empty, so the visitor's answer is their own
