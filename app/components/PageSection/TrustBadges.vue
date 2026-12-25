@@ -30,6 +30,9 @@ const props = defineProps<{
   surface?: 'default' | 'muted'
 }>()
 
+const { t } = useStoreI18n('components/PageSection/TrustBadges')
+// Nuxt resolves this literal name to the component at build time; a string in `:is` would draw a `<ulink>` tag.
+const ULink = resolveComponent('ULink')
 const mark = useBuilderMark()
 const linkTo = useLinkTo()
 const tenantStore = useTenantStore()
@@ -39,6 +42,14 @@ const visible = computed(() =>
     .filter(item => item.kind !== 'ai' || tenantStore.agentCommerceEnabled)
     .map(item => ({ ...item, picture: readyImage(item.image) })),
 )
+
+const wide = useMediaQuery('(min-width: 64rem)')
+/**
+ * Whether the row itself takes the keyboard, as WCAG's scrollable-region rule
+ * asks: it scrolls (below `lg`; the server, which does not know the width,
+ * draws it so) and no badge in it is a link.
+ */
+const takesFocus = computed(() => !wide.value && !visible.value.some(item => Boolean(item.href)))
 </script>
 
 <template>
@@ -57,7 +68,7 @@ const visible = computed(() =>
       :ui="{ root: '[--gap:2rem]' }"
     >
       <component
-        :is="badge.href ? 'ULink' : 'div'"
+        :is="badge.href ? ULink : 'div'"
         v-for="badge in visible"
         :key="badge.label"
         v-bind="mark(badge)"
@@ -90,6 +101,8 @@ const visible = computed(() =>
          edge. On a desk it is the white bar itself. -->
     <ul
       v-else
+      :tabindex="takesFocus ? 0 : undefined"
+      :aria-label="takesFocus ? heading || t('label') : undefined"
       class="
         -mx-4 flex snap-x snap-mandatory scrollbar-none gap-2 overflow-x-auto
         px-4
@@ -107,7 +120,7 @@ const visible = computed(() =>
         class="shrink-0 snap-start"
       >
         <component
-          :is="badge.href ? 'ULink' : 'div'"
+          :is="badge.href ? ULink : 'div'"
           :to="badge.href ? linkTo(badge.href) : undefined"
           class="
             flex h-10 items-center gap-2.5 rounded-full border border-default
@@ -137,3 +150,10 @@ const visible = computed(() =>
     </ul>
   </PageSectionBand>
 </template>
+
+<i18n lang="yaml">
+el:
+  label: Σήματα εμπιστοσύνης
+en:
+  label: Trust badges
+</i18n>

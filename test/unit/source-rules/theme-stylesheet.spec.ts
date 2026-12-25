@@ -18,6 +18,8 @@ import { APP, readSource, withoutComments } from '../../helpers/sourceText'
  * - `--ui-secondary-text` is the accent used AS TEXT; the fill measured
  *   4.18:1 on the dark page. It is derived from the accent so a tenant
  *   theme overriding `--ui-secondary` stays correct without knowing this.
+ * - `--ui-primary-hover` is a solid primary button's fill while hovered or
+ *   pressed; Nuxt UI's fade left webside's label at 3:1.
  * - `.tap-press` is the pressed state every UButton carries. Tailwind's
  *   preflight removes the tap highlight, so without it a tap looks like
  *   no tap until the next paint — which the merchant reported as the
@@ -45,6 +47,7 @@ const declares = (body: string, token: string) =>
 
 describe('the theme tokens app.config.ts relies on', () => {
   it.each([
+    '--ui-primary-hover',
     '--ui-on-secondary',
     '--ui-on-success',
     '--ui-on-warning',

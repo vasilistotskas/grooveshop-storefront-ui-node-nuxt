@@ -215,6 +215,27 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
   })
 })
 
+/** axe reads a page at rest, so a button's label under the pointer is read here: every solid primary button takes its fill from the one theme. */
+describe.each(DESIGNS)('a solid primary button of %s under the pointer', (design) => {
+  it.each(SCHEMES)('keeps its label readable, %s', async (scheme) => {
+    const page = await open(visitors.get(design)!, storefront.url(design, sectionPath('withdrawal_form')))
+    await page.evaluate(AXE)
+    await show(page, DEVICES[0][1], scheme)
+    const button = page.locator('#main-content button[type=submit]')
+    const fill = () => button.evaluate(element => getComputedStyle(element).backgroundColor)
+    const atRest = await fill()
+    await button.hover()
+    await standStill(page)
+    const hovered = await fill()
+    const { findings, undecided } = await check(page, scheme, '#main-content button[type=submit]')
+    await page.close()
+
+    expect(hovered, 'the pointer changes the fill').not.toBe(atRest)
+    expect(findings).toEqual([])
+    expect(undecided).toBe(0)
+  })
+})
+
 /** WCAG 1.4.10: at 320 px a page scrolls down only. The titles of these two hold a word that no line can break. */
 describe('a page of webside on the narrowest phone', () => {
   it.each(['what_is_microlearning', 'why_microlearning'])('%s does not scroll sideways', async (type) => {
