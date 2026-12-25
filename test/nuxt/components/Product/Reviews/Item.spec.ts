@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import Item from '~/components/Product/Reviews/Item.vue'
-import { makeProductReview } from '~~/test/fixtures/product'
+import { makeProductReview, makeReviewAnswer } from '~~/test/fixtures/product'
 
 const mountItem = (overrides: Parameters<typeof makeProductReview>[0] = {}) =>
   mountSuspended(Item, { route: false, props: { review: makeProductReview(overrides) } })
@@ -75,5 +75,32 @@ describe('Product/Reviews/Item', () => {
 
     expect(wrapper.find('button[aria-controls]').exists()).toBe(false)
     expect(wrapper.get('p').classes()).not.toContain('line-clamp-4')
+  })
+
+  describe('the store\'s answer', () => {
+    it('stands under the customer\'s words, and under the stars alone when they wrote none', async () => {
+      const answered = await mountItem({ translations: { el: { comment: 'Καλό.' } }, answer: makeReviewAnswer({ text: 'Ευχαριστούμε.' }) })
+      const starsOnly = await mountItem({ translations: {}, answer: makeReviewAnswer({ text: 'Ευχαριστούμε.' }) })
+
+      expect(answered.findAll('p').map(text => text.text())).toEqual(['Καλό.', 'Ευχαριστούμε.'])
+      expect(starsOnly.findAll('p').map(text => text.text())).toEqual(['Ευχαριστούμε.'])
+    })
+
+    // A Django release without the field sends none; one with it sends null.
+    it('draws nothing for none, whether Django says so or does not know of answers', async () => {
+      const none = await mountItem({ answer: null })
+      const unknown = await mountItem()
+
+      expect(none.find('[role="group"]').exists()).toBe(false)
+      expect(none.findAll('p')).toHaveLength(1)
+      expect(unknown.findAll('p')).toHaveLength(1)
+      expect(unknown.text()).toBe(none.text())
+    })
+
+    it('calls no review verified for being answered', async () => {
+      const wrapper = await mountItem({ isVerifiedPurchase: false, answer: makeReviewAnswer() })
+
+      expect(wrapper.text()).not.toMatch(/επαληθευμέν/i)
+    })
   })
 })

@@ -82,6 +82,13 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Review origin statement (EU law)',
   },
   {
+    // The box that asks to be told of the store's answer: the email rests on
+    // this consent (Law 3471/2006 art. 11(1)), for what it names and no more.
+    namespace: component('Product/Review'),
+    key: /^notify_on_answer$/,
+    reason: 'Consent wording',
+  },
+  {
     // Titles of the four legal pages (terms, privacy, cookies, returns),
     // as the breadcrumb and the footer name them. The pages' own heading is
     // the store's ContentPage and is edited there.

@@ -33,6 +33,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useStoreI18n('components/Product/Reviews/Section')
+const { notify } = useApiError()
+const { accountSession } = useUserStore()
 const route = useRoute()
 const localePath = useLocalePath()
 const { authLink } = useAuthLinks()
@@ -43,9 +45,11 @@ const WRITE_REVIEW_HASH = '#write-review'
 
 const headingId = useId()
 
+const ownReviewUrl = `/api/products/reviews/${props.product.id}/user-product-review`
+
 // User-specific data: client-side only.
 const { data: userProductReview, status: reviewStatus, refresh: refreshUserProductReview }
-  = useLazyApi<GetUserProductReviewResponse>(`/api/products/reviews/${props.product.id}/user-product-review`, {
+  = useLazyApi<GetUserProductReviewResponse>(ownReviewUrl, {
     key: `productReviews${props.product.id}${user.value?.id}`,
     method: 'GET',
     // A store with reviews off has no review of the shopper to show.
@@ -58,17 +62,41 @@ const { data: userProductReview, status: reviewStatus, refresh: refreshUserProdu
 // setup, and the review the shopper wrote must be fetched then.
 watch(loggedIn, (signedIn) => {
   if (signedIn) void refreshUserProductReview()
-  else userProductReview.value = undefined
+  else userProductReview.value = sheetReview.value = undefined
 })
 
 const userHadReviewed = computed(() => !!userProductReview.value)
 
 const sheetMounted = ref(false)
 const sheetOpen = ref(false)
+const opening = ref(false)
+/** The sheet's own copy, which an answer to the page's request, still on its way, cannot replace. */
+const sheetReview = shallowRef<ProductReviewDetail>()
+const busy = computed(() => opening.value || reviewStatus.value === 'pending')
 
-function openSheet() {
-  sheetMounted.value = true
-  sheetOpen.value = true
+/**
+ * The sheet opens on the review as Django has it now: the page may have been
+ * open for long, and what the shopper asked for on another page (to be told of
+ * an answer, or no more emails) must not be undone by an edit made here.
+ */
+async function openSheet() {
+  if (opening.value) return
+  opening.value = true
+  const askedIn = accountSession()
+  try {
+    const review = await $api<GetUserProductReviewResponse>(ownReviewUrl, { method: 'GET' })
+    if (accountSession() !== askedIn) return
+    sheetReview.value = review ?? undefined
+    sheetMounted.value = true
+    sheetOpen.value = true
+  }
+  catch (error) {
+    log.error({ action: 'review:load', error, requestId: requestIdOf(error) })
+    notify('review:load', error, { title: t('load_error') })
+  }
+  finally {
+    opening.value = false
+  }
 }
 
 async function onReviewChanged() {
@@ -87,7 +115,7 @@ onMounted(() => {
   // A cached page knows no shopper: wait for the session before deciding
   // between the sheet and the sign-in.
   until(ready).toBe(true).then(async () => {
-    if (loggedIn.value) openSheet()
+    if (loggedIn.value) await openSheet()
     else await navigateTo(signInThenTo(WRITE_REVIEW_HASH))
   }).catch(() => {})
 })
@@ -125,12 +153,15 @@ onMounted(() => {
           :count="product.reviewCount"
           :distribution="product.ratingDistribution"
         />
+        <!-- Busy, never disabled: a disabled button loses the focus, and the
+             sheet gives it back to what had it as it opened. -->
         <UButton
           v-if="loggedIn"
           :label="userHadReviewed ? t('update_review') : t('write_review')"
-          :loading="reviewStatus === 'pending'"
+          :aria-busy="busy"
           color="secondary"
-          icon="i-lucide-pen-line"
+          :icon="busy ? 'i-lucide-loader-circle' : 'i-lucide-pen-line'"
+          :ui="{ leadingIcon: busy ? 'animate-spin' : '' }"
           class="mt-1.5 min-h-11"
           @click="openSheet"
         />
@@ -155,8 +186,8 @@ onMounted(() => {
     <LazyProductReview
       v-if="loggedIn && sheetMounted"
       v-model:open="sheetOpen"
-      :user-product-review="userProductReview"
-      :user-had-reviewed="userHadReviewed"
+      :user-product-review="sheetReview"
+      :user-had-reviewed="!!sheetReview"
       :product="product"
       :product-name="productName"
       @add-existing-review="onReviewChanged"
@@ -172,9 +203,11 @@ el:
   write_review: Γράψε κριτική
   update_review: Ενημέρωση κριτικής
   sign_in_to_write: Συνδέσου για να γράψεις κριτική
+  load_error: Η φόρμα της κριτικής δεν άνοιξε
 en:
   title: Reviews
   write_review: Write a review
   update_review: Update your review
   sign_in_to_write: Sign in to write a review
+  load_error: The review form did not open
 </i18n>

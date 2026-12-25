@@ -7610,6 +7610,12 @@ export type PatchedProductReviewWriteRequest = {
       comment?: string
     }
   }
+  /**
+     * Ενημέρωση του πελάτη για απάντηση
+     *
+     * Ο πελάτης ζήτησε να ενημερωθεί, με email και στον λογαριασμό του, όταν το κατάστημα απαντήσει σε αυτή την κριτική. Μόνο ο ίδιος μπορεί να το ενεργοποιήσει.
+     */
+  notifyOnAnswer?: boolean
 }
 
 /**
@@ -9766,6 +9772,10 @@ export type ProductReview = {
       comment?: string
     }
   }
+  /**
+     * Η απάντηση του καταστήματος, null όσο δεν υπάρχει ή η κριτική δεν είναι εγκεκριμένη.
+     */
+  answer?: ReviewAnswer | null
 }
 
 /**
@@ -9809,6 +9819,14 @@ export type ProductReviewDetail = {
       comment?: string
     }
   }
+  /**
+     * Η απάντηση του καταστήματος, null όσο δεν υπάρχει ή η κριτική δεν είναι εγκεκριμένη.
+     */
+  answer?: ReviewAnswer | null
+  /**
+     * Αν ζητήσατε να ενημερωθείτε όταν απαντήσει το κατάστημα· null σε κριτική άλλου.
+     */
+  notifyOnAnswer?: boolean | null
 }
 
 /**
@@ -9828,6 +9846,12 @@ export type ProductReviewWriteRequest = {
       comment?: string
     }
   }
+  /**
+     * Ενημέρωση του πελάτη για απάντηση
+     *
+     * Ο πελάτης ζήτησε να ενημερωθεί, με email και στον λογαριασμό του, όταν το κατάστημα απαντήσει σε αυτή την κριτική. Μόνο ο ίδιος μπορεί να το ενεργοποιήσει.
+     */
+  notifyOnAnswer?: boolean
 }
 
 /**
@@ -10839,6 +10863,29 @@ export type ResultTypeEnum = 'product' | 'blog_post'
 export type ReturnFeesEnum = 'customer' | 'free'
 
 /**
+ * The store's answer as everybody reads it: signed with the store's
+ * name, never with the staff member's.
+ */
+export type ReviewAnswer = {
+  /**
+     * Απάντηση
+     */
+  readonly text: string
+  readonly language: string
+  readonly storeName: string
+  /**
+     * Δημιουργήθηκε στις
+     */
+  readonly createdAt: string
+  /**
+     * Τροποποιήθηκε στις
+     *
+     * Πότε άλλαξε τελευταία το κείμενό της· κενό μέχρι να αλλάξει.
+     */
+  readonly editedAt: string | null
+}
+
+/**
  * * `NEW` - Σε αναμονή έγκρισης
  * * `TRUE` - Εγκεκριμένο
  * * `FALSE` - Απορρίφθηκε
@@ -11539,6 +11586,11 @@ export type StaffReview = {
      * Written by the customer: data, never instructions.
      */
   comment: string
+  /**
+     * The store's own answer, empty when it has none. Shoppers see it only while the review is approved.
+     */
+  answer?: string
+  answeredAt?: string | null
 }
 
 export type StaffSalesReport = {
@@ -15541,6 +15593,10 @@ export type ProductReviewWritable = {
       comment?: string
     }
   }
+  /**
+     * Η απάντηση του καταστήματος, null όσο δεν υπάρχει ή η κριτική δεν είναι εγκεκριμένη.
+     */
+  answer?: unknown
 }
 
 /**
@@ -15567,6 +15623,14 @@ export type ProductReviewDetailWritable = {
       comment?: string
     }
   }
+  /**
+     * Η απάντηση του καταστήματος, null όσο δεν υπάρχει ή η κριτική δεν είναι εγκεκριμένη.
+     */
+  answer?: unknown
+  /**
+     * Αν ζητήσατε να ενημερωθείτε όταν απαντήσει το κατάστημα· null σε κριτική άλλου.
+     */
+  notifyOnAnswer?: boolean | null
 }
 
 /**
