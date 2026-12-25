@@ -1,14 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import handler from '~~/server/routes/checkout/viva-return.get'
 import { backend, callRoute, jsonResponse, log } from '~~/test/helpers/nitro'
+import { backendFetch } from '~~/test/helpers/nitro/runtime'
 
 /**
  * GET /checkout/viva-return: where Viva Smart Checkout sends the shopper
  * after paying. The route turns Viva's `t` (transaction) / `s` (order
  * code) into the order — or gift-card purchase — through Django's public
- * lookup and redirects to the page that polls its payment status. Every
- * failure lands on the cart with `paymentError=lookup`, never on an
- * error page mid-payment.
+ * lookup and redirects to the page that polls its payment status. A
+ * payment Django does not know lands on the cart with
+ * `paymentError=lookup`. Any other failure says nothing about a payment the
+ * shopper may have just made: it lands on `/checkout/checking`, which says
+ * so and leads back here.
  */
 
 const route = '/checkout/viva-return'
@@ -21,6 +24,7 @@ const land = (query: string, headers?: Record<string, string>) =>
   callRoute(handler, { route, url: `${route}${query}`, headers })
 
 const LOOKUP_FAILED = '/cart?paymentError=lookup'
+const STILL_CHECKING = `/checkout/checking?s=${ORDER_CODE}&t=${TRANSACTION}`
 const ORDER_ANSWER = { kind: 'order', id: 7, uuid: ORDER_UUID, status: 'PENDING', paymentStatus: 'COMPLETED' }
 const PURCHASE_ANSWER = { kind: 'gift_card_purchase', purchaseUuid: PURCHASE_UUID, purchaseStatus: 'PENDING' }
 
@@ -67,14 +71,8 @@ describe('GET /checkout/viva-return', () => {
     expect(log.warn).toHaveBeenCalled()
   })
 
-  it.each([
-    ['Django does not know the payment', () => backend.reply(jsonResponse({ detail: 'Not found.' }, 404))],
-    ['Django answers an unexpected payload', () => backend.reply({ kind: 'order', uuid: 'not-a-uuid' })],
-    ['Django is unreachable', () => backend.reply(() => {
-      throw new TypeError('fetch failed')
-    })],
-  ])('sends the shopper to the cart when %s', async (_label, arrange) => {
-    arrange()
+  it.each([400, 404])('sends the shopper to the cart when Django answers that it knows no such payment (%i)', async (status) => {
+    backend.reply(jsonResponse({ detail: 'Not found.' }, status))
 
     const response = await land(`?s=${ORDER_CODE}`)
 
@@ -84,20 +82,43 @@ describe('GET /checkout/viva-return', () => {
   })
 
   it.each([
+    ['its time is up', () => {
+      vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort(new DOMException('', 'TimeoutError')))
+      backendFetch.mockImplementation(async (_input, init) => {
+        throw init!.signal!.reason
+      })
+    }],
+    ['Django is unreachable', () => backend.reply(() => {
+      throw new TypeError('fetch failed')
+    })],
+    ['Django fails', () => backend.reply(jsonResponse({ detail: 'x' }, 500))],
+    ['too many asked', () => backend.reply(jsonResponse({ detail: 'x' }, 429))],
+  ])('says the payment is still being checked when %s', async (_label, arrange) => {
+    arrange()
+
+    const response = await land(`?t=${TRANSACTION}&s=${ORDER_CODE}`)
+
+    expect(response.status).toBe(302)
+    expect(response.headers.get('location')).toBe(STILL_CHECKING)
+    expect(log.error).toHaveBeenCalledWith(expect.objectContaining({ action: 'vivaReturn:resolveOrder', orderCode: ORDER_CODE }))
+  })
+
+  it.each([
     ['an order with no uuid', { kind: 'order', id: 7 }],
     ['a gift-card purchase with no purchase uuid', { kind: 'gift_card_purchase', purchaseStatus: 'PENDING' }],
     ['an order with no payment status', { kind: 'order', id: 7, uuid: ORDER_UUID, status: 'PENDING' }],
     ['a kind the contract does not publish', { kind: 'refund', uuid: ORDER_UUID }],
     ['no kind at all', { id: 7, uuid: ORDER_UUID, status: 'PENDING', paymentStatus: 'COMPLETED' }],
-  ])('sends the shopper to the cart when Django answers %s', async (_label, answer) => {
+    ['an order whose uuid is none', { kind: 'order', id: 7, uuid: 'not-a-uuid', status: 'PENDING', paymentStatus: 'COMPLETED' }],
+  ])('says the payment is still being checked when Django answers %s', async (_label, answer) => {
     // The contract is a oneOf on `kind`: an answer that fits neither
     // branch must never become /checkout/success/undefined.
     backend.reply(answer)
 
-    const response = await land(`?s=${ORDER_CODE}`)
+    const response = await land(`?t=${TRANSACTION}&s=${ORDER_CODE}`)
 
     expect(response.status).toBe(302)
-    expect(response.headers.get('location')).toBe(LOOKUP_FAILED)
+    expect(response.headers.get('location')).toBe(STILL_CHECKING)
     expect(log.error).toHaveBeenCalledWith(expect.objectContaining({ action: 'vivaReturn:resolveOrder', orderCode: ORDER_CODE }))
   })
 

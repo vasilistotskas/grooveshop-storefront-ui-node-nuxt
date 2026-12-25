@@ -1,3 +1,4 @@
+import { FetchError } from 'ofetch'
 import * as z from 'zod'
 import { defineEventHandler, getValidatedQuery, sendRedirect, useRuntimeConfig } from 'nuxt/server'
 
@@ -25,10 +26,23 @@ import { defineEventHandler, getValidatedQuery, sendRedirect, useRuntimeConfig }
 // race) and 302s the customer to the canonical success page. The
 // success page reads ``s`` (``fromViva``) to kick off its
 // payment-status polling.
+//
+// It is a GET that settles: for an order still unpaid Django reads Viva and
+// books the payment before it answers, so it has a write's time.
+//
+// The shopper has just paid. Only Django's own "no such payment" (its 400 and
+// 404) sends them to the cart with "we could not find your order"; whatever
+// else kept the answer from us (the time was up, Django was down, too many
+// asked) says nothing about the payment, so `/checkout/checking` says that it
+// is still being checked and leads back here.
+//
 // Django answers one of two things, an order or a gift-card purchase,
 // published as a oneOf discriminated on `kind`
-// (`zVivaReturnLookupResponse`). An answer that fits neither is a failed
-// lookup, not a redirect to `/checkout/success/undefined`.
+// (`zVivaReturnLookupResponse`). An answer that fits neither is no
+// answer, never a redirect to `/checkout/success/undefined`.
+
+/** Django's answers that name no payment of this store. */
+const NO_SUCH_PAYMENT = [400, 404]
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
@@ -46,10 +60,14 @@ export default defineEventHandler(async (event) => {
     return sendRedirect(event, '/cart?paymentError=lookup')
   }
 
+  const payment = new URLSearchParams()
+  if (orderCode) payment.set('s', orderCode)
+  if (transactionId) payment.set('t', transactionId)
+
   try {
     const result = await backendFetch(
       `${config.apiBaseUrl}/order/viva_return`,
-      { query: { t: transactionId, s: orderCode } },
+      { query: { t: transactionId, s: orderCode }, timeout: WRITE_LIMIT_MS },
     )
 
     const parsed = await parseDataAs(result, zVivaReturnLookupResponse)
@@ -79,13 +97,9 @@ export default defineEventHandler(async (event) => {
       via: transactionId ? 't' : 's',
     })
 
-    const params = new URLSearchParams()
-    if (orderCode) params.set('s', orderCode)
-    if (transactionId) params.set('t', transactionId)
-
     return sendRedirect(
       event,
-      `/checkout/success/${parsed.uuid}?${params.toString()}`,
+      `/checkout/success/${parsed.uuid}?${payment}`,
     )
   }
   catch (error: unknown) {
@@ -95,6 +109,7 @@ export default defineEventHandler(async (event) => {
       transactionId,
       orderCode,
     })
-    return sendRedirect(event, '/cart?paymentError=lookup')
+    const refused = error instanceof FetchError && NO_SUCH_PAYMENT.includes(error.status ?? 0)
+    return sendRedirect(event, refused ? '/cart?paymentError=lookup' : `/checkout/checking?${payment}`)
   }
 })

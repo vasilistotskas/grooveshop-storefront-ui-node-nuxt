@@ -16,6 +16,7 @@ import { fixtureUuid, makeProduct } from '~~/test/fixtures/product'
 import { failWith, type ApiRoutes } from '~~/test/helpers/api'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import payNowSource from '~/components/Order/PayNow.vue?raw'
+import stillCheckingSource from '~/components/Checkout/StillChecking.vue?raw'
 import signInSource from '~/components/Checkout/SuccessSignIn.vue?raw'
 import { setTenantFeatures } from '~~/test/helpers/tenant'
 
@@ -777,6 +778,29 @@ describe.each([
 
       expect(await setupError()).toMatchObject({ status: 404 })
       expect(api.callsTo('/api/orders/uuid/*')).toEqual([])
+    })
+  })
+
+  // The shopper may have just paid: nobody said the order does not exist.
+  describe('an order that could not be read', () => {
+    const texts = componentTexts(stillCheckingSource, 'StillChecking.vue')
+
+    it.each([
+      ['no answer in time', failWith(504)],
+      ['a fault', failWith(500)],
+      ['too many requests', failWith(429)],
+      ['no connection', () => {
+        throw new TypeError('fetch failed')
+      }],
+    ])('is still being checked after %s, and can be asked for again', async (_name, answer) => {
+      serveOrders(answer)
+
+      const wrapper = await mount()
+
+      expect(wrapper.get('h1').text()).toBe(texts.t('title'))
+      expect(wrapper.text()).toContain(texts.t('lead'))
+      const again = wrapper.get('a[href="/checkout/success"]')
+      expect(again.text()).toBe(texts.t('again'))
     })
   })
 

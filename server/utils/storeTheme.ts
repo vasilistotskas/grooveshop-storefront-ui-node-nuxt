@@ -68,7 +68,7 @@ async function loadStoreTheme(event: H3Event): Promise<ThemeSettings> {
   const design = resolveDesign(tenant?.schemaName)
   const locale = requestLocale(event)
   try {
-    return await readPublishedTheme(requestTenantHost(event), locale) ?? themeDefaultsFor(design)
+    return await withinRenderBudget(readPublishedTheme(requestTenantHost(event), locale)) ?? themeDefaultsFor(design)
   }
   catch (error) {
     // The request's wide event: one error line carrying the store.

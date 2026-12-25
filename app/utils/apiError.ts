@@ -13,6 +13,10 @@
  * generic line, which is "something went wrong on our side" for a 5xx or
  * a call that got no answer and "not accepted" otherwise. Never
  * `error.message` or `statusText`: those are English transport text.
+ *
+ * A write that ends in 504 is one we stopped waiting for
+ * (`server/utils/djangoLimits.ts`): Django may well have done it. So it is told
+ * as still being checked, whatever headline the caller has for a failure.
  */
 export interface DescribedFieldError {
   /** The form field path, dotted for nested serializers (`items.1.quantity`). */
@@ -35,6 +39,8 @@ export interface DescribedApiError {
   status?: number
   /** Whether the server (or the network) failed, as opposed to refusing the request. */
   serverFault: boolean
+  /** A write whose answer we stopped waiting for: it may have gone through. */
+  unanswered?: true
 }
 
 export interface DescribeApiErrorOptions {
@@ -48,6 +54,8 @@ export interface DescribeApiErrorOptions {
   reason?: string
   /** What to say when the body explains nothing; replaces the generic line. */
   fallback?: string
+  /** The call only opens a payment page, so one that got no answer paid nothing and is simply tried again. */
+  opensPayment?: boolean
 }
 
 export interface ApiErrorI18n {
@@ -68,6 +76,24 @@ function statusOf(error: unknown): number | undefined {
   if (typeof error.status === 'number') return error.status
   const response = error.response
   return isRecord(response) && typeof response.status === 'number' ? response.status : undefined
+}
+
+/** Whether `error` is a write (ofetch's error names its request) that ended because its time was up. */
+function wasLeftUnanswered(error: unknown): boolean {
+  if (statusOf(error) !== 504 || !isRecord(error) || !isRecord(error.options)) return false
+  const { method } = error.options
+  return typeof method === 'string' && !['GET', 'HEAD'].includes(method.toUpperCase())
+}
+
+/**
+ * Whether Django answered the call with a refusal: there is no such thing, or
+ * it is not this visitor's. Any other failure says nothing about what was asked
+ * for: no answer, a 5xx, too many requests (429), an answer we could not read
+ * (422).
+ */
+export function wasRefused(error: unknown): boolean {
+  const status = statusOf(error)
+  return status !== undefined && status >= 400 && status < 500 && ![422, 429].includes(status)
 }
 
 /**
@@ -183,7 +209,13 @@ export function describeApiErrorWith(
   const generic = serverFault ? t('error.server') : t('error.rejected')
   const rateLimited = status === 429 ? t('error.rate_limited') : undefined
 
-  const description = mapped(code)
+  const unanswered = wasLeftUnanswered(error)
+  const stillChecking = unanswered
+    ? t(options.opensPayment ? 'error.unanswered.payment_page' : 'error.unanswered.description')
+    : undefined
+
+  const description = stillChecking
+    ?? mapped(code)
     ?? options.reason
     ?? (body ? messageOf(body, fieldErrors) : undefined)
     ?? options.fallback
@@ -192,13 +224,14 @@ export function describeApiErrorWith(
 
   const requestId = requestIdOf(error) ?? (isRecord(error) ? stringOf(error.requestId) : undefined)
   return {
-    title: options.title ?? t('error.default'),
+    title: unanswered ? t('error.unanswered.title') : options.title ?? t('error.default'),
     description,
     ...(code ? { code } : {}),
     fieldErrors,
     ...(requestId ? { requestId } : {}),
     ...(status !== undefined ? { status } : {}),
     serverFault,
+    ...(unanswered ? { unanswered } : {}),
   }
 }
 

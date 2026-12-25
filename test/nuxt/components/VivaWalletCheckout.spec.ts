@@ -85,10 +85,24 @@ describe('VivaWalletCheckout', () => {
     const wrapper = await mount()
     await flushPromises()
 
-    expect(wrapper.emitted('error')).toEqual([[message]])
+    expect(wrapper.emitted('error')).toEqual([[expect.objectContaining({ description: message })]])
     expect(wrapper.emitted('redirecting')).toBeUndefined()
     expect(location.href).toBe(`${ORIGIN}/checkout`)
     expect(wrapper.text()).toContain(message)
+    expect(retry(wrapper)).toBeDefined()
+  })
+
+  it('says the page is slow to open, not that anything failed, when the answer did not come in time', async () => {
+    api.routes({ [SESSION]: () => {
+      throw Object.assign(new Error('Gateway Timeout'), { status: 504, options: { method: 'POST' } })
+    } })
+
+    const wrapper = await mount()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Το ελέγχουμε ακόμα')
+    expect(wrapper.text()).toContain('Η σελίδα πληρωμής αργεί να ανοίξει.')
+    expect(wrapper.text()).not.toContain('Αποτυχία')
     expect(retry(wrapper)).toBeDefined()
   })
 

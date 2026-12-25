@@ -26,6 +26,7 @@ export default defineEventHandler(async (event) => {
         method: 'GET',
         headers: createHeaders(event, null, accessToken),
         responseType: 'arrayBuffer',
+        timeout: FILE_READ_LIMIT_MS,
       },
     )
     if (!response._data?.byteLength) {

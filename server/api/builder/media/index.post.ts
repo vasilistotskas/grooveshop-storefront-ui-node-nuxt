@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
   // The portable event is the h3 one behind a view (`h3`'s helpers read what they need off it), which is what `proxyRequest` takes.
   return await proxyRequest(event as unknown as H3Event, `${config.apiBaseUrl}/builder/media`, {
     streamRequest: true,
-    fetchOptions: { redirect: 'error' },
+    fetchOptions: UPLOAD_FETCH_OPTIONS,
     headers: {
       ...headers,
       ...storefrontProofHeaders(),

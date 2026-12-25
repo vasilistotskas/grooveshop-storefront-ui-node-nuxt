@@ -7,7 +7,7 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
-  'payment-error': [error: string]
+  'payment-error': [failure: DescribedApiError]
   'back-to-form': []
 }>()
 
@@ -72,7 +72,7 @@ const onRedirecting = () => {
         v-if="isVivaWalletPayment"
         :order="createdOrder"
         :pay-way="selectedPayWay"
-        @error="(error: string) => emit('payment-error', error)"
+        @error="(failure: DescribedApiError) => emit('payment-error', failure)"
         @redirecting="onRedirecting"
       />
 
@@ -81,7 +81,7 @@ const onRedirecting = () => {
         <StripeCheckout
           :order="createdOrder"
           :pay-way="selectedPayWay"
-          @error="(error: string) => emit('payment-error', error)"
+          @error="(failure: DescribedApiError) => emit('payment-error', failure)"
           @redirecting="onRedirecting"
         />
       </ClientOnly>

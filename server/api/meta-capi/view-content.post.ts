@@ -18,6 +18,7 @@ export default defineEventHandler(async (event) => {
       method: 'POST',
       headers,
       body,
+      timeout: COUNT_LIMIT_MS,
     })
     return await parseDataAs(response, zReportViewContentResponse)
   }
