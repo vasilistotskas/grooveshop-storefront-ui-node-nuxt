@@ -3,7 +3,8 @@
  * `media_text` in its magazine look (`look: 'magazine'`), every design: the
  * photograph with its caption under it, the heading in large display type, the
  * body as paragraphs and the bullets as rows between dashed rules. A bullet
- * written `Label: value` prints its label beside its value.
+ * with a title, or written `Label: value`, prints its label beside its value.
+ * With the picture under the text the heading keeps its place on the left.
  *
  * The caption is the `note`. Where it is also the picture's description (the
  * picture has none of its own), it is hidden from assistive technology, which
@@ -19,7 +20,7 @@ const props = defineProps<{
   body?: string
   emphasis?: string
   note?: string
-  bullets?: Array<{ text: string, nodeId?: string }>
+  bullets?: Array<{ title?: string, text: string, icon?: string, nodeId?: string }>
   specs?: Array<{
     nodeId?: string
     label?: string
@@ -29,7 +30,10 @@ const props = defineProps<{
   }>
   image?: ImageElementProps
   imagePosition?: 'left' | 'right'
+  imageBelow?: boolean
+  imageFit?: 'whole'
   primaryButton?: ButtonElementProps
+  buttons?: ButtonElementProps[]
   surface?: BandGround
 }>()
 
@@ -44,15 +48,22 @@ const shown = computed(() => imagePartShown(picture.value, false))
 const alt = computed(() => imagePartAlt(picture.value, shown.value, props.note || props.heading || ''))
 
 const primary = computed(() => buttonElement(props.primaryButton, { color: 'neutral', variant: 'solid', size: 'xl' }))
+const MORE: ButtonElementLook = { color: 'neutral', variant: 'outline', size: 'xl' }
+const more = computed(() => (props.buttons ?? []).flatMap(part => buttonElement(part, MORE) ?? []))
+
+const whole = computed(() => props.imageFit === 'whole')
 
 const paragraphs = computed(() => emphasisParagraphs(props.body ?? '', props.emphasis))
 
-/** `Label: value` as its two halves; a bullet without the separator is all value. */
-const rows = computed(() => (props.bullets ?? []).map(({ text, nodeId }) => {
-  const at = text.indexOf(': ')
+/** The picture in its usual place. */
+const USUAL = { width: 960, height: 720, fit: 'cover', sizes: 'xs:100vw sm:100vw md:100vw lg:100vw xl:640px' }
+
+/** A bullet's title and its text, or `Label: value` as its two halves; one with neither is all value. */
+const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, nodeId }) => {
+  const at = title ? -1 : text.indexOf(': ')
   return at === -1
-    ? { nodeId, label: '', value: text }
-    : { nodeId, label: text.slice(0, at), value: text.slice(at + 2) }
+    ? { nodeId, icon, label: title ?? '', value: text }
+    : { nodeId, icon, label: text.slice(0, at), value: text.slice(at + 2) }
 }))
 </script>
 
@@ -60,26 +71,25 @@ const rows = computed(() => (props.bullets ?? []).map(({ text, nodeId }) => {
   <PageSectionBandMagazine :surface="surface">
     <div
       class="grid items-center gap-x-18 gap-y-12"
-      :class="shown
+      :class="shown && !imageBelow
         ? 'grid-cols-[repeat(auto-fit,minmax(min(460px,100%),1fr))]'
         : 'grid-cols-1'"
     >
       <figure
         v-if="shown"
         class="flex flex-col gap-3"
-        :class="imagePosition === 'right' && 'lg:order-2'"
+        :class="imageBelow ? 'order-last' : imagePosition === 'right' && `
+          lg:order-2
+        `"
       >
         <ImgWithFallback
-          v-bind="picture?.mark"
+          v-bind="{ ...picture?.mark, ...(pictureBox(shown, whole, imageBelow) ?? USUAL) }"
           :src="shown.path"
           :alt="alt"
-          :width="960"
-          :height="720"
-          sizes="xs:100vw sm:100vw md:100vw lg:100vw xl:640px"
-          class="
-            block aspect-4/3 w-full rounded-[28px] bg-elevated object-cover
-          "
-          fit="cover"
+          class="block rounded-[28px] bg-elevated"
+          :class="whole ? 'h-auto max-w-full' : ['w-full object-cover', imageBelow ? `
+            aspect-video
+          ` : 'aspect-4/3']"
           densities="x1 x2"
           loading="lazy"
         />
@@ -139,8 +149,16 @@ const rows = computed(() => (props.bullets ?? []).map(({ text, nodeId }) => {
             <strong
               v-if="row.label"
               class="text-sm font-bold"
-            >{{ row.label }}</strong>
-            <span :class="!row.label && 'sm:col-span-2'">{{ row.value }}</span>
+            ><UIcon
+              v-if="row.icon"
+              :name="row.icon"
+              class="me-2 inline-block size-5 align-[-0.3em]"
+            />{{ row.label }}</strong>
+            <span :class="!row.label && 'sm:col-span-2'"><UIcon
+              v-if="row.icon && !row.label"
+              :name="row.icon"
+              class="me-2 inline-block size-5 align-[-0.3em]"
+            />{{ row.value }}</span>
           </li>
         </ul>
 
@@ -211,11 +229,21 @@ const rows = computed(() => (props.bullets ?? []).map(({ text, nodeId }) => {
           {{ note }}
         </p>
 
-        <PageSectionButton
-          v-if="primary"
-          :button="primary"
-          :trailing-icon="primary.arrow ? 'i-lucide:arrow-right' : undefined"
-        />
+        <div
+          v-if="primary || more.length"
+          class="flex flex-wrap items-center gap-3"
+        >
+          <PageSectionButton
+            v-if="primary"
+            :button="primary"
+            :trailing-icon="primary.arrow ? 'i-lucide:arrow-right' : undefined"
+          />
+          <PageSectionButton
+            v-for="(button, idx) in more"
+            :key="idx"
+            :button="button"
+          />
+        </div>
       </div>
     </div>
   </PageSectionBandMagazine>
