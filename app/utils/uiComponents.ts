@@ -48,7 +48,7 @@ export const UI_COMPONENTS: Readonly<Record<string, Component>> = {
 }
 
 export const UI_BINDINGS: Readonly<Record<string, UiBinding>> = {
-  alert: { needs: ['title', 'description'], slots: { actions: 'actions' }, wide: true },
+  alert: { needs: ['title', 'description'], main: 'actions', wide: true },
   avatar: { needs: ['src', 'alt', 'icon', 'text'] },
   avatar_group: { needs: [], main: 'default', holds: 'cells' },
   badge: { needs: ['label', 'icon', 'leadingIcon', 'trailingIcon', 'avatar'] },

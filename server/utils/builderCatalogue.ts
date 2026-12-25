@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import blockList from '#builder-blocks'
+import { ELEMENT_TYPES } from '~~/shared/builder/nuxt-ui/blocks'
 import { shortCatalogue } from '~~/shared/builder/shortCatalogue'
 import type { ShortCatalogue } from '~~/shared/builder/shortCatalogue'
 import { SUPPORTED_LOCALES } from '~~/i18n/locales'
@@ -216,10 +217,11 @@ export function buildDesignCatalogue(definitions: readonly BlockDefinition[], de
 /**
  * A design's catalogue as `GET /api/builder/catalogue` writes it: in its short
  * form (`shortCatalogue`), which the committed snapshots hold too, so the
- * infrastructure's promote gate reads what Django will.
+ * infrastructure's promote gate reads what Django will. The types that go
+ * wherever elements go are its one group, `element`.
  */
 export function servedCatalogue(definitions: readonly BlockDefinition[], design?: string): ShortCatalogue {
-  return shortCatalogue(buildDesignCatalogue(definitions, design), {})
+  return shortCatalogue(buildDesignCatalogue(definitions, design), { element: ELEMENT_TYPES })
 }
 
 function catalogueDocument(design?: string): BuilderCatalogueDocument {

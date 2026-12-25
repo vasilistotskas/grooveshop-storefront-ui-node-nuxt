@@ -1,3 +1,4 @@
+import type { ElementStyle } from '~~/shared/builder/nuxt-ui/style'
 import type { ButtonProps } from '@nuxt/ui'
 
 /** A `button` element's settings as its section receives them (`sectionProps`), its link already the address it goes to. */
@@ -12,6 +13,9 @@ export interface ButtonElementProps {
   variant?: ButtonProps['variant']
   size?: ButtonProps['size']
   icon?: string
+  /** The rest of what a merchant sets of a `UButton` (`shared/builder/nuxt-ui`), as `uiElementProps` reads it. */
+  style?: ElementStyle
+  [setting: string]: unknown
 }
 
 /** What a section's look draws a button with where its element leaves a setting out. */
@@ -49,8 +53,23 @@ export interface ButtonElement {
   arrow: boolean
   /** The merchant chose no size: the look may set its own type and padding (a phone's narrower button). */
   ownSize: boolean
+  /**
+   * What else the merchant set of the button (its width, an icon at its end, a
+   * picture, its style), which stands over whatever the section passes besides.
+   * Nothing of the kind is an empty object.
+   */
+  chosen: Record<string, unknown>
   /** Marks the part on the editor's preview (`useBuilderMark`). */
   mark: Record<string, string>
+}
+
+/** The settings a button's drawing names one by one. */
+const SETTLED: ReadonlySet<string> = new Set(['label', 'to', 'action', 'color', 'variant', 'size', 'icon'])
+const NO_SLOTS: ReadonlySet<string> = new Set()
+
+/** What the merchant set beside what every section's look settles. */
+function chosenOf(part: ButtonElementProps): UiPart {
+  return Object.fromEntries(Object.entries(part).filter(([name]) => !SETTLED.has(name)))
 }
 
 /**
@@ -70,6 +89,7 @@ export interface ButtonElement {
 export function useButtonElement(): (part: ButtonElementProps | undefined, look: ButtonElementLook, given?: ButtonElementGiven) => ButtonElement | undefined {
   const linkTo = useLinkTo()
   const mark = useBuilderMark()
+  const avatarPicture = { img: resolveComponent('ImgWithFallback') }
   return (part, look, given) => {
     if (!part) return undefined
     const action = part.action && readyButtonAction(part.action)
@@ -90,6 +110,7 @@ export function useButtonElement(): (part: ButtonElementProps | undefined, look:
       ownLook,
       arrow: ownLook && !action,
       ownSize: part.size === undefined,
+      chosen: uiElementProps('button', chosenOf(part), { linkTo, avatarPicture, slots: NO_SLOTS }),
       mark: mark(part),
     }
   }

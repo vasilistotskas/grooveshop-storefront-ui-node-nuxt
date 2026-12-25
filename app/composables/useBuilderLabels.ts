@@ -86,19 +86,26 @@ export function useBuilderLabels() {
       if (kind === 'group' && isBuilderEditorGroup(name)) return read(`groups.${name}`)
       return kind === 'template' && isStaticLayoutPageType(name) ? read(`templates.${name}`) : pagePath(name)
     },
-    /** What a setting is called, by its path (`prompt.title`): one name per setting, whichever block has it. */
-    settingLabel: (path: string) => read(`settings.${path}.label`),
-    /** A setting's help line in the form of a block of `type`, for the settings that have one: the block's own, else the shared one (`builderSettingHelpKey`). */
+    /** What a setting is called in the form of a block of `type`: the block's own name for it, else the one every block shares (`builderSettingTextKey`). */
+    settingLabel: (type: string, path: string) => read(builderSettingTextKey(type, path, 'label') ?? `settings.${path}.label`),
+    /** A setting's help line in the form of a block of `type`, for the settings that have one, by the same rule. */
     settingHelp: (type: string, path: string): string | undefined => {
-      const key = builderSettingHelpKey(type, path)
+      const key = builderSettingTextKey(type, path, 'help')
       return key ? read(key) : undefined
     },
     /** What a page's own setting is called (`seoTitle`, `heading`: the root settings of a page or template). */
     documentSettingLabel: (key: string) => read(`documentSettings.${key}.label`),
     /** A page's own setting's help line. */
     documentSettingHelp: (key: string) => read(`documentSettings.${key}.help`),
+    /** What a part of an element is called, where its style is set (`root`, `title`). */
+    stylePartLabel: (part: string) => read(`styleParts.${part}`),
+    /** What a scale of the style is called, and each of its steps (`STYLE_CLASSES`). */
+    styleScaleLabel: (scale: string) => read(`styleScales.${scale}.label`),
+    styleStepLabel: (scale: string, step: string) => read(`styleScales.${scale}.steps.${step}`),
     /** What a choice of a setting is called, by the setting's own name (the last part of its path). */
     optionLabel: (path: string, value: string) => read(`options.${path.split('.').at(-1)}.${value}`),
+    /** What an icon is called, whichever setting holds it. */
+    iconLabel: (icon: string) => read(`options.icon.${icon}`),
     /**
      * What a problem Django named says: in the editor's own words, with the
      * section's name, for a refusal about a page's working part

@@ -34,5 +34,9 @@ export interface UiElementData {
   holds?: 'cells' | 'list'
   wide?: true
   heading?: true
+  /** What one added from the library starts with, beside its words. */
+  starts?: Record<string, unknown>
+  /** The elements one added from the library arrives with. */
+  arrivesWith?: string[]
   items?: Record<string, UiItemData>
 }

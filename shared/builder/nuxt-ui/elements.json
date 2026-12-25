@@ -128,9 +128,11 @@
         "title",
         "description"
       ],
-      "slots": {
-        "actions": "actions"
-      },
+      "main": "actions",
+      "only": [
+        "button"
+      ],
+      "max": 3,
       "wide": true
     },
     "avatar": {
@@ -231,7 +233,12 @@
       "only": [
         "avatar"
       ],
-      "holds": "cells"
+      "holds": "cells",
+      "arrivesWith": [
+        "avatar",
+        "avatar",
+        "avatar"
+      ]
     },
     "badge": {
       "component": "Badge",
@@ -387,7 +394,12 @@
         "avatar",
         "leadingIcon",
         "trailingIcon"
-      ]
+      ],
+      "starts": {
+        "to": {
+          "route": "/products"
+        }
+      }
     },
     "card": {
       "component": "Card",
@@ -427,7 +439,10 @@
         "footer": "footer"
       },
       "wide": true,
-      "heading": true
+      "heading": true,
+      "arrivesWith": [
+        "text"
+      ]
     },
     "chat_message": {
       "component": "ChatMessage",
@@ -569,7 +584,10 @@
         "button"
       ],
       "max": 1,
-      "holds": "cells"
+      "holds": "cells",
+      "arrivesWith": [
+        "avatar"
+      ]
     },
     "container": {
       "component": "Container",
@@ -580,7 +598,10 @@
       ],
       "needs": [],
       "main": "default",
-      "wide": true
+      "wide": true,
+      "arrivesWith": [
+        "text"
+      ]
     },
     "empty": {
       "component": "Empty",
@@ -667,7 +688,11 @@
       "only": [
         "button"
       ],
-      "holds": "cells"
+      "holds": "cells",
+      "arrivesWith": [
+        "button",
+        "button"
+      ]
     },
     "icon": {
       "component": "Icon",
@@ -685,7 +710,11 @@
       "parts": [],
       "needs": [
         "name"
-      ]
+      ],
+      "starts": {
+        "name": "i-heroicons-sparkles",
+        "size": 32
+      }
     },
     "kbd": {
       "component": "Kbd",
@@ -754,7 +783,12 @@
         "badge",
         "avatar",
         "kbd"
-      ]
+      ],
+      "starts": {
+        "to": {
+          "route": "/products"
+        }
+      }
     },
     "page_columns": {
       "component": "PageColumns",
@@ -772,7 +806,12 @@
       "needs": [],
       "main": "default",
       "holds": "cells",
-      "wide": true
+      "wide": true,
+      "arrivesWith": [
+        "card",
+        "card",
+        "card"
+      ]
     },
     "page_grid": {
       "component": "PageGrid",
@@ -790,7 +829,12 @@
       "needs": [],
       "main": "default",
       "holds": "cells",
-      "wide": true
+      "wide": true,
+      "arrivesWith": [
+        "card",
+        "card",
+        "card"
+      ]
     },
     "page_list": {
       "component": "PageList",
@@ -806,18 +850,23 @@
       "needs": [],
       "main": "default",
       "holds": "list",
-      "wide": true
+      "wide": true,
+      "starts": {
+        "divide": true
+      },
+      "arrivesWith": [
+        "user",
+        "user",
+        "user"
+      ]
     },
     "page_logos": {
       "component": "PageLogos",
-      "purpose": "A title with a row of logos under it, still or moving. Use it for the brands a store sells or works with.",
+      "purpose": "A title with a row of logos under it. Use it for the brands a store sells or works with.",
       "settings": {
         "title": [
           "text",
           200
-        ],
-        "marquee": [
-          "boolean"
         ]
       },
       "parts": [

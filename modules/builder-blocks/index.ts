@@ -9,6 +9,9 @@ const BLOCKS_MODULE = '#builder-blocks'
 /** Where block definitions live, below `app/`. */
 const BLOCKS_DIR = 'blocks'
 
+/** The blocks made of Nuxt UI's components, below the root. */
+const NUXT_UI_BLOCKS = 'shared/builder/nuxt-ui/blocks.ts'
+
 /**
  * Collects the page builder's block definitions (`app/blocks/**\/*.block.ts`,
  * each a default-exported `defineBlock(...)`) into the Nitro virtual module
@@ -32,7 +35,7 @@ export default defineNuxtModule({
     nuxt.hook('nitro:config', (nitroConfig) => {
       nitroConfig.virtual = {
         ...nitroConfig.virtual,
-        [BLOCKS_MODULE]: () => blocksModuleSource(blockFiles(join(nuxt.options.srcDir, BLOCKS_DIR))),
+        [BLOCKS_MODULE]: () => blocksModuleSource(blockFiles(join(nuxt.options.srcDir, BLOCKS_DIR)), join(nuxt.options.rootDir, NUXT_UI_BLOCKS)),
       }
     })
   },

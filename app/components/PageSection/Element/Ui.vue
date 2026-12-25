@@ -1,0 +1,89 @@
+<script lang="ts" setup>
+import type { VNode } from 'vue'
+import { h } from 'vue'
+
+/**
+ * Draws any Nuxt UI element of the builder (`shared/builder/nuxt-ui`): what
+ * the merchant set as the component's props, over the look its section gives
+ * it, and the elements it holds in the component's slots, each by
+ * `PageSection/Element` in its turn. No element has a file of its own: what
+ * differs between them is data (`UI_BINDINGS`, `uiElementProps`).
+ *
+ * Its slots are made here and not in the template: a component that counts what
+ * it holds (`UAvatarGroup`) needs the elements bare, with no fragment around.
+ */
+const props = defineProps<{
+  type: string
+  part: UiPart | undefined
+  /** What dresses it where the merchant chose nothing. */
+  look?: ElementLook
+}>()
+
+const mark = useBuilderMark()
+const linkTo = useLinkTo()
+const image = useMediaStreamImage()
+const draws = useElementDraws()
+const onCanvas = useBuilderSurface() === 'canvas'
+
+const Element = resolveComponent('PageSectionElement')
+const Elements = resolveComponent('PageSectionElements')
+const Logos = resolveComponent('PageSectionElementLogos')
+/** An avatar's picture through Media Stream, as every other picture of a page (Nuxt UI's own image component would send it through IPX, which serves the app's `public/` folder only). */
+const avatarPicture = { img: resolveComponent('ImgWithFallback') }
+const pictureUrl = (picture: ResolvedAsset, width: number) => image(picture.path, { width, format: 'webp' }, { provider: 'mediaStream' })
+
+const binding = computed(() => UI_BINDINGS[props.type]!)
+/** Its title's level: one under the heading it stands below, and what it holds one under its own. */
+const level = useElementHeading(() => binding.value.heading === true && hasContent(props.part?.title))
+
+type Slot = () => VNode[]
+/** What it holds, for the slot that takes it. */
+function held(elements: readonly ElementItem[], holds: UiBinding['holds']): Slot {
+  const bare = () => elements.filter(item => onCanvas || draws(item)).map(item => h(Element, { key: item.part.nodeId, ...item, noted: true }))
+  switch (holds) {
+    case 'cells': return bare
+    case 'list': return () => bare().map(node => h('div', { key: node.key ?? undefined, role: 'listitem' }, [node]))
+    default: return () => [h(Elements, { elements })]
+  }
+}
+
+/** The component's slots that hold something: one with nothing in it is not given, so the component leaves its place out. */
+function slotsOf(part: UiPart): Record<string, Slot> {
+  const { main, slots = {}, holds } = binding.value
+  const taken = (elements: readonly ElementItem[] | undefined) => elements?.some(item => onCanvas || draws(item)) ? elements : undefined
+  const own = taken(part.elements)
+  if (props.type === 'page_logos') return { default: () => [h(Logos, { logos: part.items, logoClass: styleClasses(part.style)?.logo })] }
+  if (props.type === 'link') return { default: () => [h('span', { class: 'inline-flex flex-wrap items-center gap-2 underline underline-offset-4' }, [part.label as string, ...held(own ?? [], 'cells')()])] }
+  return {
+    ...(main && own && { [main]: held(own, holds) }),
+    ...Object.fromEntries(Object.entries(slots).flatMap(([name, slot]) => {
+      const elements = taken((part[name] as UiPart | undefined)?.elements)
+      return elements ? [[slot, held(elements, undefined)]] : []
+    })),
+  }
+}
+
+/** Closed by the visitor: Nuxt UI says so and leaves it to the page to take it away. On the editor's preview it stays, to be edited. */
+const closed = ref(false)
+const onClose = (open: boolean) => {
+  closed.value = !open && !onCanvas
+}
+
+const Drawn = () => {
+  const { type, part, look } = props
+  const component = UI_COMPONENTS[type]
+  if (closed.value || !component || !part || !draws({ type, part })) return undefined
+  const slots = new Set(Object.keys(binding.value.slots ?? {}))
+  return h(component, {
+    ...mark(part),
+    ...look,
+    ...uiElementProps(type, part, { linkTo, pictureUrl, avatarPicture, slots }),
+    ...(part.close === true && { 'onUpdate:open': onClose }),
+    ...(binding.value.heading && { as: { title: `h${level}` } }),
+  }, slotsOf(part))
+}
+</script>
+
+<template>
+  <Drawn />
+</template>

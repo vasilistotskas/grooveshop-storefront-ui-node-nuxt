@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { DEFAULT_LOCALE, LOCALE_FILES, LOCALE_PROPERTIES, SUPPORTED_LOCALES } from './i18n/locales.ts'
 import packageJson from './package.json' with { type: 'json' }
 import { CLIENT_CHUNK_BUDGET_BYTES, ROUTE_BOOT_CHUNK_NAME, SHARED_CHUNK_MAX_MODULE_BYTES, SHARED_CHUNK_MIN_ENTRIES, SHARED_CHUNK_NAME, isRouteBootModule, isStyleModuleId } from './shared/constants/clientChunks.ts'
+import nuxtUiElements from './shared/builder/nuxt-ui/elements.json' with { type: 'json' }
 import { BUILDER_ICONS, builderIconBundleName } from './shared/builder/icons.ts'
 import { NEWS_SITEMAP_CACHE_SECONDS, NEWS_SITEMAP_PATH, RSS_FEED_PATHS } from './shared/constants/feeds.ts'
 import { MARKETING_OPT_OUT_COOKIE } from './shared/constants/marketingOptOut.ts'
@@ -162,7 +163,8 @@ export default defineNuxtConfig({
     // UContentToc on the blog post; the content set only registers with @nuxt/content otherwise.
     content: true,
     experimental: {
-      componentDetection: true,
+      // Beside what the templates name: the elements a store adds in the page builder, which are loaded by name.
+      componentDetection: Object.values(nuxtUiElements.elements).map(({ component }) => component),
     },
   },
   runtimeConfig: {

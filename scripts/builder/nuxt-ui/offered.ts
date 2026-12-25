@@ -25,6 +25,12 @@ export interface OfferedComponent {
   heading?: true
   /** Parts of its theme that nothing a page draws has, so a style on them would change nothing. */
   undrawn?: readonly string[]
+  /** What one added from the library starts with beside its words (`presets` of the editor's labels): settings that are no text. */
+  starts?: Readonly<Record<string, unknown>>
+  /** The elements it arrives with, so there is something to fill in. */
+  arrivesWith?: readonly string[]
+  /** Settings that wait for a later stage. */
+  later?: readonly string[]
   /** Settings the platform gives it, for what Nuxt UI takes in no prop a merchant could set. */
   own?: Readonly<Record<string, { decision: PropDecision, values?: readonly string[] }>>
 }
@@ -35,6 +41,10 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
   Alert: {
     purpose: 'A tinted notice with a bold title, a line of text and an icon, in a colour and style, for what shoppers should know, such as a delay or a closing date. Use it inside a section, not as a page banner.',
     needs: ['title', 'description'],
+    // Its children, never a part of its own: the alerts stores have saved hold no part.
+    main: 'actions',
+    only: ['button'],
+    max: 3,
     wide: true,
   },
   Avatar: {
@@ -44,6 +54,7 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     purpose: 'Several avatars in a row that overlap, with how many more there are. Use it to show a team or the people behind something.',
     only: ['avatar'],
     holds: 'cells',
+    arrivesWith: ['avatar', 'avatar', 'avatar'],
   },
   Badge: {
     purpose: 'A small pill with a short label and an optional icon, in a colour, style and size, that marks a status or a category such as New or Sale. Use it beside the part it describes.',
@@ -51,11 +62,13 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
   },
   Button: {
     purpose: 'A button or link button with a label, an icon, a colour, size and variant, and one thing it does: it follows a link (to), or it adds a product to the cart or to the favourites, or copies the code of an offer (action). It is the part sections use for their calls to action, one for each button a section has, such as a hero banner\'s primary and secondary button.',
+    starts: { to: { route: '/products' } },
   },
   Card: {
     purpose: 'A framed box with a title and a line of text, elements inside it, and places of their own above and below them. Use it to keep together what belongs together, several side by side in a page_grid.',
     wide: true,
     heading: true,
+    arrivesWith: ['text'],
   },
   ChatMessage: {
     purpose: 'One message of a conversation, on the left or the right, with an icon or a picture of who wrote it. Use a few in order to show a question a customer asked and the answer.',
@@ -76,10 +89,12 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     max: 1,
     needs: [],
     holds: 'cells',
+    arrivesWith: ['avatar'],
   },
   Container: {
     purpose: 'An invisible box as wide as the store\'s pages, with the elements inside it one after the other. Use it to space or colour a group of elements together.',
     wide: true,
+    arrivesWith: ['text'],
   },
   Empty: {
     purpose: 'A centred icon, title and text with buttons under them, for a place that has nothing to show yet, such as offers that are coming. Use it alone in its section.',
@@ -92,10 +107,12 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     purpose: 'Buttons joined edge to edge into one, in a row or a column. Use it for two or three choices of the same weight.',
     only: ['button'],
     holds: 'cells',
+    arrivesWith: ['button', 'button'],
   },
   Icon: {
     purpose: 'One icon on its own, at a size of your choice. Use it as decoration beside a text: it says nothing to a screen reader.',
     needs: ['name'],
+    starts: { name: 'i-heroicons-sparkles', size: 32 },
   },
   Kbd: {
     purpose: 'A key of the keyboard, or a short code, drawn as a small key. Use it inside instructions.',
@@ -107,26 +124,33 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     own: {
       label: { decision: { as: 'text', max: 200 } },
     },
+    starts: { to: { route: '/products' } },
   },
   PageColumns: {
     purpose: 'Columns that fill from top to bottom with elements of different heights, like a noticeboard. Use it for cards or pictures that need not line up.',
     holds: 'cells',
     wide: true,
     own: { columns: { decision: { as: 'number', min: 1, max: 4 } } },
+    arrivesWith: ['card', 'card', 'card'],
   },
   PageGrid: {
     purpose: 'A grid of equal columns, one on a phone and up to four on a desk, a cell for each element. Use it to put cards, pictures or numbers side by side.',
     holds: 'cells',
     wide: true,
     own: { columns: { decision: { as: 'number', min: 1, max: 4 } } },
+    arrivesWith: ['card', 'card', 'card'],
   },
   PageList: {
     purpose: 'A list of elements one under the other, with a line between them if you want it. Use it for people, links or short notices of the same kind.',
     holds: 'list',
     wide: true,
+    starts: { divide: true },
+    arrivesWith: ['user', 'user', 'user'],
   },
   PageLogos: {
-    purpose: 'A title with a row of logos under it, still or moving. Use it for the brands a store sells or works with.',
+    purpose: 'A title with a row of logos under it. Use it for the brands a store sells or works with.',
+    // With the marquee (#893): Nuxt UI's repeats what it holds without hiding the copies from a screen reader.
+    later: ['marquee'],
     needs: ['items'],
     wide: true,
     heading: true,

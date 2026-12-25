@@ -72,7 +72,7 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
     const { facts, props, slots } = component
     const settings = settingsOf([
       ...Object.entries(offered.own ?? {}).map(([own, { decision, values }]) => [own, settingOf(`${name}.${own}`, decision, values)] as const),
-      ...props.filter(({ item }) => !item).map(prop => [prop.name, settingOf(`${name}.${prop.name}`, prop.decision, prop.values)] as const),
+      ...props.filter(({ name: prop, item }) => !item && !offered.later?.includes(prop)).map(prop => [prop.name, settingOf(`${name}.${prop.name}`, prop.decision, prop.values)] as const),
     ])
     const items = (OWN_ITEMS[name] ?? []).map((item): [string, UiItemData] => [item.type, {
       prop: item.prop,
@@ -98,6 +98,8 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
       ...(offered.holds && { holds: offered.holds }),
       ...(offered.wide && { wide: offered.wide }),
       ...(offered.heading && { heading: offered.heading }),
+      ...(offered.starts && { starts: offered.starts }),
+      ...(offered.arrivesWith && { arrivesWith: [...offered.arrivesWith] }),
       ...(items.length > 0 && { items: Object.fromEntries(items) }),
     }]
   }))

@@ -28,7 +28,7 @@ export const ELEMENT_TYPES: readonly string[] = [...Object.keys(ELEMENTS), 'imag
 const MAX_CHILDREN = 50
 
 /** What a form shows first, in this order; every other setting is behind "More settings", in the component's own. */
-const FIRST = ['label', 'title', 'name', 'value', 'text', 'description', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'columns', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide', 'marquee']
+const FIRST = ['label', 'title', 'name', 'value', 'text', 'description', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'columns', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide']
 
 function schemaOf(setting: UiSettingData): ZodType {
   switch (setting[0]) {
@@ -90,6 +90,8 @@ function itemBlock(type: string, owner: string, { settings }: UiItemData): Block
 
 function elementBlock(type: string, data: UiElementData): BlockDefinition<ZodObject> {
   const { settings, parts, items } = data
+  /** A list arrives with two items to fill in. */
+  const arriving = data.arrivesWith ?? Object.keys(items ?? {}).flatMap(item => [item, item])
   const shape = { ...shapeOf(settings), ...(parts.length > 0 && { style: styleSetting(parts).optional() }) }
   return defineBlock({
     type,
@@ -105,9 +107,9 @@ function elementBlock(type: string, data: UiElementData): BlockDefinition<ZodObj
     ...(data.main && { children: { allowed: data.only ?? ELEMENT_TYPES }, itemList: 'elements' }),
     static: Object.fromEntries(Object.keys(data.slots ?? {}).map(slot => [slot, ELEMENT_SLOT])),
     ...((data.main || data.slots || items) && { limits: { maxBlocks: data.max ?? MAX_CHILDREN } }),
-    // Its words come from the editor's labels (`presets.<type>`); a list arrives with two items to fill in.
-    presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {}, ...(items && { blocks: Object.keys(items).flatMap(item => [{ type: item }, { type: item }]) }) }],
-    editor: editorOf(settings, parts.length > 0 ? ['style'] : []),
+    // Its words come from the editor's labels (`presets.<type>`).
+    presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {}, ...(arriving.length > 0 && { blocks: arriving.map(child => ({ type: child })) }) }],
+    editor: { ...editorOf(settings, parts.length > 0 ? ['style'] : []), ...(data.starts && { starts: data.starts }) },
   })
 }
 

@@ -77,6 +77,8 @@ export const componentRegistry: Record<string, Component> = {
   'store_assurances': lazySection(() => import('~/components/PageSection/StoreAssurances.vue')),
   'pull_quote': lazySection(() => import('~/components/PageSection/PullQuote.vue')),
   'partner_strip': lazySection(() => import('~/components/PageSection/PartnerStrip.vue')),
+  // Elements a merchant composed, with no design of their own.
+  'free_section': lazySection(() => import('~/components/PageSection/FreeSection.vue')),
   'contact_panel': lazySection(() => import('~/components/PageSection/ContactPanel.vue')),
 
   // The pages' anchors (`PAGE_ANCHORS`): the working part of a page, drawn by
@@ -121,19 +123,18 @@ export const componentRegistry: Record<string, Component> = {
 }
 
 /**
- * The element registry: the component that draws each element block
- * (`PageSection/Element`), by the block's type. Every design draws
- * every element, so there are no variants: a design dresses one through the
- * look its section gives it (`PageSection/Element`). Each is its own lazy
- * chunk and reads its part through its `use<Type>Element` composable.
+ * The element registry: the components of ours that draw an element block
+ * (`PageSection/Element`), by its type, and `ui`, which draws every Nuxt UI
+ * element (`shared/builder/nuxt-ui`). Every design draws every element, so
+ * there are no variants: a design dresses them through its Nuxt UI theme, and
+ * a section through the look it gives (`ElementLooks`). Each is its own lazy
+ * chunk.
  */
-export const elementRegistry: Record<ElementType, ReturnType<typeof defineAsyncComponent>> = {
-  badge: defineAsyncComponent(() => import('~/components/PageSection/Element/Badge.vue')),
-  separator: defineAsyncComponent(() => import('~/components/PageSection/Element/Separator.vue')),
-  alert: defineAsyncComponent(() => import('~/components/PageSection/Element/Alert.vue')),
-  avatar: defineAsyncComponent(() => import('~/components/PageSection/Element/Avatar.vue')),
+export const elementRegistry: Record<string, Component> & { ui: Component } = {
+  ui: defineAsyncComponent(() => import('~/components/PageSection/Element/Ui.vue')),
   button: defineAsyncComponent(() => import('~/components/PageSection/Element/Button.vue')),
   image: defineAsyncComponent(() => import('~/components/PageSection/Element/Image.vue')),
+  text: defineAsyncComponent(() => import('~/components/PageSection/Element/Text.vue')),
 }
 
 /**
