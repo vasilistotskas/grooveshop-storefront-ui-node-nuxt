@@ -11,7 +11,7 @@ const isPlatform = useIsPlatformTenant()
 const { status } = storeToRefs(useAuthStore())
 const { hasProviders } = useSocialProviders()
 
-const { schema, state, isSubmitting, onSubmit } = useLogin()
+const { schema, state, isSubmitting, refused, onSubmit } = useLogin()
 </script>
 
 <template>
@@ -114,6 +114,8 @@ const { schema, state, isSubmitting, onSubmit } = useLogin()
                 size="xl"
               />
             </UFormField>
+
+            <AuthSignInRefused :refused="refused" />
 
             <UButton
               :label="t('submit')"

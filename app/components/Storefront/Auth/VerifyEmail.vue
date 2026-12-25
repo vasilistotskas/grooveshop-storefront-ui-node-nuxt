@@ -1,17 +1,10 @@
 <script lang="ts" setup>
-import * as z from 'zod'
-import type { FormSubmitEvent } from '#ui/types'
-
 const { resendEmailVerificationCode } = useAllAuthAuthentication()
-const { addEmailAddress } = useAllAuthAccount()
 const { t } = useStoreI18n('components/Storefront/Auth/VerifyEmail')
 useHead({ title: () => t('title') })
-const toast = useToast()
-const address = useAuthAddress()
 const added = useAddedEmail()
-const askedByShopper = useSameShopper()
 
-const { addsAddress, code, codeString, hasError, ended, taken, schema, onSubmit } = useVerifyEmail({
+const { addsAddress, code, codeString, hasError, ended, taken, limit, codesUsedUp, corrections, schema, onSubmit, startOver } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
   successDescription: () => t('success.description'),
   successIcon: 'i-lucide-circle-check',
@@ -19,58 +12,21 @@ const { addsAddress, code, codeString, hasError, ended, taken, schema, onSubmit 
 const localePath = useLocalePath()
 
 const lead = computed(() => {
+  if (codesUsedUp.value) return undefined
   if (!addsAddress) return t('lead')
   return added.value ? t('added.lead', { email: added.value }) : t('added.lead_unnamed')
 })
 
-const resend = useTemplateRef<{ restart: () => void }>('resend')
-
-const changing = ref(false)
-const changeSaving = ref(false)
-const newEmail = ref('')
-
-const emailSchema = z.object({
-  email: z.string()
-    .min(1, t('validation.email_required'))
-    .email(t('validation.email')),
+const { changing, saving: changeSaving, newEmail, schema: emailSchema, onChange: onChangeEmail } = useVerifyEmailChange({
+  addsAddress,
+  changed: startOver,
+  messages: {
+    required: () => t('validation.email_required'),
+    invalid: () => t('validation.email'),
+    sent: email => t('changed', { email }),
+    limit: () => t('change_limit'),
+  },
 })
-
-type EmailSchema = z.output<typeof emailSchema>
-
-/** Points the pending verification at the corrected address; allauth mails it a fresh code. */
-async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void> {
-  const sameShopper = askedByShopper()
-  try {
-    changeSaving.value = true
-    await addEmailAddress({ email: event.data.email })
-    if (!sameShopper()) return
-    // Signed in, it is the address being added; signed out, the one a
-    // sign-in would start again with.
-    ;(addsAddress ? added : address).value = event.data.email
-    toast.add({
-      title: t('changed', { email: event.data.email }),
-      color: 'success',
-      icon: 'i-lucide-circle-check',
-    })
-    code.value = []
-    hasError.value = false
-    ended.value = false
-    taken.value = false
-    changing.value = false
-    newEmail.value = ''
-    resend.value?.restart()
-  }
-  catch (error) {
-    if (isConflictClientError(error)) {
-      toast.add({ title: t('change_limit'), color: 'warning' })
-      return
-    }
-    handleAllAuthClientError(error)
-  }
-  finally {
-    changeSaving.value = false
-  }
-}
 </script>
 
 <template>
@@ -88,6 +44,7 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
       @submit="onSubmit"
     >
       <UFormField
+        v-if="!codesUsedUp"
         name="key"
         :label="t('key')"
         :ui="{ label: 'sr-only' }"
@@ -108,6 +65,8 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
         :adding-email="addsAddress"
       />
 
+      <AuthDailyLimit :reached="limit" />
+
       <AuthEmailTaken
         :taken="taken"
         @change="() => { changing = true }"
@@ -125,6 +84,7 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
       />
 
       <UButton
+        v-if="!codesUsedUp"
         :label="t('submit')"
         :disabled="codeString.length !== 6"
         size="lg"
@@ -133,10 +93,19 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
       />
 
       <AuthResendCode
-        ref="resend"
+        v-if="!limit"
+        :key="corrections"
         :send="resendEmailVerificationCode"
         :start-over="addsAddress ? 'account-email' : 'account-signup'"
+        @limited="limit = $event"
       />
+
+      <p
+        v-if="!addsAddress && !codesUsedUp"
+        class="text-center text-sm text-muted"
+      >
+        {{ t('no_code') }}
+      </p>
 
       <p class="text-center text-sm text-muted">
         {{ t('wrong_address') }}
@@ -202,7 +171,8 @@ async function onChangeEmail(event: FormSubmitEvent<EmailSchema>): Promise<void>
 <i18n lang="yaml">
 el:
   title: Επιβεβαίωσε το email σου
-  lead: Σου στείλαμε έναν κωδικό. Γράψε τον μέσα σε 5 λεπτά για να ολοκληρώσεις τη δημιουργία του λογαριασμού σου.
+  lead: Σου στείλαμε έναν κωδικό. Γράψε τον εδώ μέσα σε 5 λεπτά για να δημιουργηθεί ο λογαριασμός σου. Κράτησε αυτή τη σελίδα ανοιχτή.
+  no_code: Δεν ήρθε κωδικός; Διάβασε το email που σου στείλαμε, δες και τα ανεπιθύμητα.
   added:
     lead: Σου στείλαμε έναν κωδικό στο {email}. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, παίρνει τη θέση του σημερινού email σου και αποσυνδέονται οι άλλες συσκευές σου.
     lead_unnamed: Σου στείλαμε έναν κωδικό στη νέα διεύθυνση. Γράψε τον μέσα σε 5 λεπτά. Μόλις επιβεβαιωθεί, παίρνει τη θέση του σημερινού email σου και αποσυνδέονται οι άλλες συσκευές σου.
@@ -227,7 +197,8 @@ el:
       length: Ο κωδικός πρέπει να έχει 6 ψηφία
 en:
   title: Confirm your email
-  lead: We sent you a code. Enter it within 5 minutes to finish creating your account.
+  lead: We sent you a code. Enter it here within 5 minutes and your account is created. Keep this page open.
+  no_code: No code? Read the email we sent you, and check your spam folder.
   added:
     lead: We sent a code to {email}. Enter it within 5 minutes. Once confirmed, it takes the place of your current email and your other devices are signed out.
     lead_unnamed: We sent a code to your new address. Enter it within 5 minutes. Once confirmed, it takes the place of your current email and your other devices are signed out.

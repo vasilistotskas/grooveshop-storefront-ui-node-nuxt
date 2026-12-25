@@ -10,10 +10,10 @@ import * as z from 'zod'
  *
  * `messages` is each drawing's own wording of the email and minimum-length
  * lines; the forms build their schema from `email` and `password`, adding
- * what only they ask for (a second password box, the terms). `signup` makes
- * the account; a signup that needs the email confirmed answers with a
- * pending flow — the account exists, the next step is the code — which
- * `onPendingFlow` hears before the shopper is sent there.
+ * what only they ask for (a second password box, the terms). `signup` asks
+ * for the account; one that needs the email confirmed answers with a pending
+ * flow, and Django makes the account when the code is entered there.
+ * `onCreated` runs either way, before the shopper is sent to it.
  *
  * `marketingOptOut` is the refusal box (`MarketingOptOut`), which the
  * drawing binds: it goes in the sign-up request itself.

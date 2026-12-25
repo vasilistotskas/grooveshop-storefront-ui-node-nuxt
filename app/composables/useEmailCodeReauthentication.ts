@@ -4,7 +4,8 @@
  * asks for the mail and moves on to the step that takes it, `confirm` sends
  * the six digits (the `send` the caller gives `useCodeEntry`: it toasts
  * `success`, and resolves `true` for a wrong code), `resend` asks
- * again. Where the shopper goes after a confirmed code is the auth plugin's
+ * again. A daily limit of the address is `limit` (`AuthDailyLimit`), and no
+ * code is asked. Where the shopper goes after a confirmed code is the auth plugin's
  * `auth:change` chain.
  *
  * The address is the one the shopper signed in with: allauth lists the
@@ -27,6 +28,7 @@ export function useEmailCodeReauthentication() {
     localePath({ name, query: next ? { next } : undefined })
 
   const sending = ref(false)
+  const limit = ref<DailyLimit>()
 
   async function requestCode(sent: () => ToastInput): Promise<boolean> {
     if (sending.value || !user.value?.email) return false
@@ -60,6 +62,8 @@ export function useEmailCodeReauthentication() {
         await router.push(stepRoute('account-reauthenticate-code'))
         return false
       }
+      limit.value = dailyLimitOf(error)
+      if (limit.value) return false
       // The page's alert is about the code: a request turned away unread
       // (throttled, too many tries, no answer) is the toast's alone.
       handleAllAuthClientError(error)
@@ -67,5 +71,5 @@ export function useEmailCodeReauthentication() {
     }
   }
 
-  return { maskedAddress, sending, requestCode, confirm, resend: resendReauthenticationCode }
+  return { maskedAddress, sending, limit, requestCode, confirm, resend: resendReauthenticationCode }
 }

@@ -98,12 +98,7 @@ export async function useProductCategoryPage(categoryId: string, t: ReturnType<t
   if (!category.value) {
     // Normalize upstream 5xx to 503 (see products/[id]/[slug].vue):
     // temporary for crawlers + retryable by error.vue's one-shot reload.
-    const upstreamStatus = categoryError.value?.status ?? 404
-    throw createError(
-      upstreamStatus >= 500
-        ? { status: 503, message: t('error.service.unavailable') }
-        : { status: 404, message: t('error.page.not.found') },
-    )
+    throw missingPageError(t, categoryError.value)
   }
 
   const { data: seoProducts } = await listingRequest

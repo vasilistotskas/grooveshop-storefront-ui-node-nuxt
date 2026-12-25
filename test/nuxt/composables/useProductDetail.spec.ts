@@ -47,6 +47,27 @@ beforeEach(() => {
 const meta = vi.hoisted(() => ({ trackViewContent: vi.fn() }))
 mockNuxtImport('useMetaPixel', () => () => meta)
 
+/** The error the page ends in, which the frame around it takes. */
+async function pageErrorOf() {
+  let caught: unknown
+  await mountSuspended(defineComponent({
+    setup() {
+      onErrorCaptured((error) => {
+        caught ??= error
+        return false
+      })
+      return () => h(defineComponent({
+        async setup() {
+          await useProductDetail('123', useI18n().t)
+          return () => null
+        },
+      }))
+    },
+  }), { route: false })
+  await flushPromises()
+  return caught
+}
+
 describe('useProductDetail', () => {
   it('reports one view to Meta, naming the product, and none again when the product is read again', async () => {
     serve(makeProduct({ id: 123 }))
@@ -116,13 +137,13 @@ describe('useProductDetail', () => {
   it('is a 404 for a product Django does not have', async () => {
     serve(failWith(404))
 
-    await expect(productDetail()).rejects.toMatchObject({ status: 404 })
+    expect(await pageErrorOf()).toMatchObject({ status: 404, fatal: true })
   })
 
   it('is a 503, temporary for crawlers, when Django fails', async () => {
     serve(failWith(502))
 
-    await expect(productDetail()).rejects.toMatchObject({ status: 503 })
+    expect(await pageErrorOf()).toMatchObject({ status: 503, fatal: true })
   })
 
   // The Greek row is written (its description) but its name was left

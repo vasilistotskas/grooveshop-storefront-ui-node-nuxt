@@ -104,9 +104,9 @@ export default defineNuxtPlugin({
 
       // Django says `signed_up` once, on the first signed-in answer of the
       // session that made the account (an e-mail sign-up's verification, a
-      // provider sign-in), never on the sign-up answer itself, which
-      // enumeration protection keeps identical for a taken address. Mark the
-      // answer even without consent so replaying it cannot backfill a hit.
+      // provider sign-in). A sign-up's own answer comes before there is an
+      // account. Mark the answer even without consent so replaying it cannot
+      // backfill a hit.
       const signedUp = newAuthState.status === 200
         && 'signed_up' in newAuthState.meta && newAuthState.meta.signed_up === true
       if (import.meta.client && (signedUp ? !reportedSignups.has(newAuthState) : newEvent === AuthChangeEvent.LOGGED_IN)) {

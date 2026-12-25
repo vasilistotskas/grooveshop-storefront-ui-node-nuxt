@@ -244,10 +244,10 @@ export const getPendingFlow = (
 }
 
 /**
- * Whether an answer to the signup call says the account now exists: a 2xx,
- * or the 401 allauth gives while the email still has to be verified (its
- * pending flow is `verify_email`; any other 401, MFA for one, is no
- * account). The 401's body is the proxy's error wrapper, allauth's payload
+ * Whether an answer to the signup call accepts the sign-up: a 2xx, whose
+ * account exists, or the 401 allauth gives while the email still has to be
+ * verified (its pending flow is `verify_email`), whose account is made when
+ * the code is entered. Any other 401, MFA for one, is neither. The 401's body is the proxy's error wrapper, allauth's payload
  * at `_data.data` (as `onAllAuthResponseError` reads it).
  */
 export const isAccountCreated = (response: {
