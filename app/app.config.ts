@@ -7,33 +7,36 @@
  * the catalogue, the offers page, the loyalty ledger, the 2FA settings
  * and the order confirmation.
  *
- * `info`, `primary` and `neutral` are NOT in this list: they measured
- * clean. Narrowing to the colours that fail is what keeps this a bug
- * fix rather than a restyle of a live store.
+ * Narrowing to the colours that fail is what keeps this a bug fix rather
+ * than a restyle of a live store.
  */
 const TINTED = (['success', 'warning', 'secondary'] as const).flatMap(
   color => (['soft', 'subtle'] as const).map(variant => ({ color, variant })),
 )
 
 /**
- * `error` joins them for ALERTS, and only for alerts.
- *
- * In dark mode `--ui-error` resolves to `error-400`, and on a 10% tint
- * of itself the account-deletion alert measured 2.78:1 on its title and
- * all four of its bullets (`/account/settings/privacy`, 2026-09-21).
- * Light mode passes, which is why the first pass — measured in light —
- * recorded error as clean.
- *
- * The BADGE keeps its red label: webside's design renders error
- * badges that pass, and nothing measured says otherwise. `--ui-error`
- * is a platform token, not a tenant one, so this alert fix lands
- * identically on every store — including webside's own auth errors,
- * which carry the same 2.78:1 today.
+ * `error` joins them for alerts. In dark mode `--ui-error` resolves to
+ * `error-400`, and on a 10% tint of itself the account-deletion alert measured
+ * 2.78:1 on its title and all four of its bullets
+ * (`/account/settings/privacy`, 2026-09-21).
  */
 const TINTED_ALERTS = [
   ...TINTED,
   ...(['soft', 'subtle'] as const).map(
     variant => ({ color: 'error' as const, variant }),
+  ),
+]
+
+/**
+ * And for BADGES so do `error`, `info` and `primary`: on webside's product
+ * page, in light mode, the sold-out badge measured 3.82:1, the reduction's
+ * 4.35:1 and the offers' 3.94:1 (#847). Groove Volt's own colours read on their
+ * tints and keep them (`voltTheme.ts`).
+ */
+const TINTED_BADGES = [
+  ...TINTED_ALERTS,
+  ...(['info', 'primary'] as const).flatMap(
+    color => (['soft', 'subtle'] as const).map(variant => ({ color, variant })),
   ),
 ]
 
@@ -200,7 +203,7 @@ export default defineAppConfig({
         // straight into the badge root and a `label` override paints
         // nothing. The icon takes the colour back, so the badge still
         // reads as a status at a glance.
-        ...TINTED.map(({ color, variant }) => ({
+        ...TINTED_BADGES.map(({ color, variant }) => ({
           color,
           variant,
           class: {

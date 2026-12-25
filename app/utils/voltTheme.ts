@@ -71,6 +71,11 @@ export const VOLT_UI = {
       { color: 'error', variant: 'soft', class: 'bg-(--ui-error-soft) text-error' },
       { color: 'info', variant: 'soft', class: 'bg-(--ui-info-soft) text-info' },
       { color: 'secondary', variant: 'soft', class: 'bg-(--ui-secondary-soft) text-accent' },
+      { color: 'error', variant: 'subtle', class: 'text-error' },
+      { color: 'info', variant: 'subtle', class: 'text-info' },
+      // The ink on its tint: the text's own, which reads whatever action colour a store picks.
+      { color: 'primary', variant: 'soft', class: 'text-highlighted' },
+      { color: 'primary', variant: 'subtle', class: 'text-highlighted' },
       { color: 'neutral', variant: 'soft', class: 'bg-elevated text-toned' },
       { color: 'neutral', variant: 'outline', class: 'ring-default bg-default text-toned' },
     ],

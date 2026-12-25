@@ -189,6 +189,19 @@ describe('a tinted alert', () => {
   })
 })
 
+/** A tinted badge neither: its icon and its tint carry the colour. */
+describe('a tinted badge', () => {
+  it.each(
+    (['primary', 'secondary', 'success', 'info', 'warning', 'error'] as const).flatMap(color =>
+      (['soft', 'subtle'] as const).map(variant => [color, variant] as const)),
+  )('writes %s/%s in a text colour, not the fill', async (color, variant) => {
+    const wrapper = await mountSuspended(UBadge, { props: { color, variant, icon: 'i-lucide-tag', label: 'Νέο' } })
+
+    expect(wrapper.classes().filter(name => /^text-(?:toned|primary|secondary|success|info|warning|error)$/.test(name))).toEqual(['text-toned'])
+    expect(wrapper.get('[data-slot=leadingIcon]').classes()).toContain(`text-${color}`)
+  })
+})
+
 /**
  * A tap has to look like a tap. Phones have no hover and Tailwind's
  * preflight removes the tap highlight, so without a pressed state a tap

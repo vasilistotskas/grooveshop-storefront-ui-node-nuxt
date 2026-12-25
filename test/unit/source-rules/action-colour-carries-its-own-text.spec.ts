@@ -13,11 +13,13 @@ import { APP } from '../../helpers/sourceText'
  * primary scale's 500 (`--ui-on-primary-500`) sits in an element of its own, so
  * there the file that draws the fill is searched.
  */
-const FILL = /(?:^|\s)bg-(?:primary|secondary|\(--ui-(?:primary|secondary)\))(?:\s|$)/
-/** Any place the store's colour is painted: a solid, an end of a gradient, or the primary scale's 500. */
-const PAINTED = /(?:^|\s)(?:bg|from|via|to)-(?:(?:primary|secondary)(?:-500)?|\(--ui-(?:primary|secondary)\))(?:\s|$)/
+const FILL = /(?:^|[\s:])bg-(?:primary|secondary|\(--ui-(?:primary|secondary)\))(?:\/\d+)?(?:\s|$)/
+/** A box filled with a scale's 500, whose mark is an element of its own. */
+const SCALE_FILL = /(?:^|[\s:])bg-(?:primary|secondary)-500(?:\/[5-9]\d)?(?:\s|$)/
+/** Any place the store's colour is painted, at half strength or more: a solid, an end of a gradient, or a scale's 500. */
+const PAINTED = /(?:^|[\s:])(?:bg|from|via|to)-(?:(?:primary|secondary)(?:-500)?|\(--ui-(?:primary|secondary)\))(?:\/[5-9]\d)?(?:\s|$)/
 const WHITE_TEXT = /(?:^|[\s:])text-white(?:\/\d+)?(?:\s|$)/
-const FIXED_TEXT = /(?:^|\s)text-(?:white|inverted)(?:\s|$)/
+const FIXED_TEXT = /(?:^|[\s:])text-(?:white|inverted)(?:\/\d+)?(?:\s|$)/
 
 const files = globSync('**/*.{vue,ts}', { cwd: APP }).map(file => `${APP}/${file}`)
 const classLists = (file: string) => [...readFileSync(file, 'utf8').matchAll(/"[^"]*"|'[^'\n]*'|`[^`]*`/g)].flatMap(([list]) => list.split(/['"`]/))
@@ -38,5 +40,34 @@ describe('text on the action colour and the accent', () => {
 
     expect(painting.length).toBeGreaterThan(20)
     expect(painting.filter(file => classLists(file).some(list => WHITE_TEXT.test(list))).map(file => relative(APP, file))).toEqual([])
+  })
+
+  it('is never white or the inverted text in a file that fills a box with a scale\'s 500', () => {
+    const filling = files.filter(file => classLists(file).some(list => SCALE_FILL.test(list)))
+
+    expect(filling.length).toBeGreaterThan(0)
+    expect(filling.filter(file => classLists(file).some(list => FIXED_TEXT.test(list))).map(file => relative(APP, file))).toEqual([])
+  })
+
+  it.each([
+    ['bg-primary text-inverted', true],
+    ['bg-secondary/90 text-white', true],
+    ['focus:bg-primary focus:text-white', true],
+    ['bg-(--ui-secondary) text-white/70', true],
+    ['bg-primary-100 text-white', false],
+    ['bg-inverted text-inverted', false],
+  ])('reads "%s" as text on the colour: %s', (list, caught) => {
+    expect(FILL.test(list) && FIXED_TEXT.test(list)).toBe(caught)
+  })
+
+  it.each([
+    ['from-(--ui-secondary) to-violet-600', true],
+    ['from-secondary/80', true],
+    ['dark:to-primary', true],
+    ['bg-primary-500', true],
+    ['from-primary/10', false],
+    ['from-primary-50', false],
+  ])('reads "%s" as the colour painted: %s', (list, painted) => {
+    expect(PAINTED.test(list)).toBe(painted)
   })
 })
