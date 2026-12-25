@@ -62,7 +62,7 @@ const { data: userProductReview, status: reviewStatus, refresh: refreshUserProdu
 // setup, and the review the shopper wrote must be fetched then.
 watch(loggedIn, (signedIn) => {
   if (signedIn) void refreshUserProductReview()
-  else userProductReview.value = undefined
+  else userProductReview.value = sheetReview.value = undefined
 })
 
 const userHadReviewed = computed(() => !!userProductReview.value)
@@ -70,6 +70,8 @@ const userHadReviewed = computed(() => !!userProductReview.value)
 const sheetMounted = ref(false)
 const sheetOpen = ref(false)
 const opening = ref(false)
+/** The sheet's own copy, which an answer to the page's request, still on its way, cannot replace. */
+const sheetReview = shallowRef<ProductReviewDetail>()
 const busy = computed(() => opening.value || reviewStatus.value === 'pending')
 
 /**
@@ -84,7 +86,7 @@ async function openSheet() {
   try {
     const review = await $api<GetUserProductReviewResponse>(ownReviewUrl, { method: 'GET' })
     if (accountSession() !== askedIn) return
-    userProductReview.value = review ?? undefined
+    sheetReview.value = review ?? undefined
     sheetMounted.value = true
     sheetOpen.value = true
   }
@@ -184,8 +186,8 @@ onMounted(() => {
     <LazyProductReview
       v-if="loggedIn && sheetMounted"
       v-model:open="sheetOpen"
-      :user-product-review="userProductReview"
-      :user-had-reviewed="userHadReviewed"
+      :user-product-review="sheetReview"
+      :user-had-reviewed="!!sheetReview"
       :product="product"
       :product-name="productName"
       @add-existing-review="onReviewChanged"

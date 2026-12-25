@@ -97,12 +97,17 @@ const fieldsOf = (review: ProductReviewDetail | null | undefined) => {
 /** What the form was filled from: whatever differs from it, the shopper changed. */
 let filledFrom = fieldsOf(props.userProductReview)
 const state = reactive<Partial<Schema>>({ comment: filledFrom.comment, rate: filledFrom.rate })
+/** The language of the words in the form: of the review they came from, or of the page they were begun on. */
+let language = filledFrom.language
 
 // The review is asked for anew each time the sheet opens. It fills what the
 // shopper has not touched, and leaves what they have begun.
 watch(() => props.userProductReview, (review) => {
   const latest = fieldsOf(review)
-  if (state.comment === filledFrom.comment) state.comment = latest.comment
+  if (state.comment === filledFrom.comment) {
+    state.comment = latest.comment
+    language = latest.language
+  }
   if (state.rate === filledFrom.rate) state.rate = latest.rate
   filledFrom = latest
 })
@@ -175,6 +180,7 @@ const createReview = async (event: Schema) => {
         ...changedNotice(),
       },
     })
+    filledFrom = { ...event, language: locale.value }
     emit('add-existing-review', created)
     toast.add({ title: t('add.success'), color: 'success' })
     open.value = false
@@ -193,13 +199,13 @@ const updateReview = async (event: Schema) => {
     const updated = await $api(`/api/products/reviews/${props.userProductReview.id}`, {
       method: 'PATCH',
       body: {
-        // Under the language it was read from: the page's may be another.
-        ...(event.comment !== filledFrom.comment && translationsOf(event.comment, filledFrom.language)),
+        // Under their own language: the page's may be another.
+        ...(event.comment !== filledFrom.comment && translationsOf(event.comment, language)),
         ...(event.rate !== filledFrom.rate && { rate: event.rate }),
         ...changedNotice(),
       },
     })
-    filledFrom = { ...filledFrom, comment: event.comment, rate: event.rate }
+    filledFrom = { ...event, language }
     emit('update-existing-review', updated)
     // An edit goes back to approval; say so when it did.
     toast.add({
@@ -220,8 +226,9 @@ const deleteReview = async () => {
   submitting.value = true
   try {
     await $api(`/api/products/reviews/${review.id}`, { method: 'DELETE' })
-    state.rate = 0
-    state.comment = ''
+    filledFrom = fieldsOf(null)
+    state.rate = filledFrom.rate
+    state.comment = filledFrom.comment
     emit('delete-existing-review', review)
     toast.add({ title: t('delete.success'), color: 'success' })
     open.value = false

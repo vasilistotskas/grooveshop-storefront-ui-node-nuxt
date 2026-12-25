@@ -26,7 +26,7 @@ const headingId = useId()
         :id="headingId"
         class="wrap-anywhere text-highlighted"
       >{{ t('from', { store: answer.storeName }) }}</strong>
-      <NuxtTime
+      <ShopTime
         :datetime="answer.createdAt"
         :locale="locale"
         day="numeric"

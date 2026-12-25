@@ -222,10 +222,13 @@ describe.concurrent.each(DESIGNS)('%s: the store\'s answer to a review', (design
     await box.focus()
     await page.keyboard.press('Space')
     expect(await box.isChecked()).toBe(false)
+    // This page's own request: the other tests save at the same store at the same time.
+    const save = page.waitForRequest(request => request.method() === 'PATCH')
     await page.getByRole('button', { name: 'Ενημέρωση κριτικής' }).click()
+    expect((await save).postDataJSON()).toEqual({ notifyOnAnswer: false })
     await page.getByRole('dialog').waitFor({ state: 'detached' })
 
-    expect(saved.get(hostOf(design))).toEqual([{ notifyOnAnswer: false }])
+    expect(saved.get(hostOf(design))).toContainEqual({ notifyOnAnswer: false })
     await context.close()
   })
 

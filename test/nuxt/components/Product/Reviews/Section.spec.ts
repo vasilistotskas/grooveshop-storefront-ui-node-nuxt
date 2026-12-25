@@ -258,6 +258,21 @@ describe('Product/Reviews/Section', () => {
       await vi.waitFor(() => expect(wrapper.get('[data-sheet]').attributes('data-notify')).toBe('true'))
     })
 
+    it('keeps the review in the open sheet when the page\'s own request fails after it', async () => {
+      const first = Promise.withResolvers<unknown>()
+      let asked = 0
+      api.routes({ '/api/products/reviews/42/user-product-review': () => ++asked === 1 ? first.promise : OWN_REVIEW })
+      const wrapper = await mountSection()
+
+      await writeButton(wrapper, 'Γράψε κριτική')!.trigger('click')
+      await vi.waitFor(() => expect(wrapper.get('[data-sheet]').attributes('data-sheet')).toBe('edit'))
+      first.reject(new Error('timeout'))
+      await flushPromises()
+
+      expect(asked).toBe(2)
+      expect(wrapper.get('[data-sheet]').attributes('data-sheet')).toBe('edit')
+    })
+
     it('opens no form when the review could not be asked for, and says so', async () => {
       const wrapper = await mountSection()
       await vi.waitFor(() => expect(writeButton(wrapper, 'Ενημέρωση κριτικής')).toBeDefined())

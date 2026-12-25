@@ -296,6 +296,17 @@ describe('Product/Review', () => {
       expect(api.callsTo('/api/products/reviews/9').map(call => call.options?.body)).toEqual([{ translations: { el: { comment: COMMENT } } }])
     })
 
+    it('keeps a draft in the language it was begun in, whatever language the review that arrives is in', async () => {
+      api.routes({ '/api/products/reviews/9': UPDATED })
+      const wrapper = await mountSheet()
+      await wrapper.get('textarea').setValue(COMMENT)
+
+      await wrapper.setProps({ userHadReviewed: true, userProductReview: { ...REVIEW, translations: { en: { comment: 'Written in another tab.' } } } })
+      await submit(wrapper, 'Ενημέρωση κριτικής')
+
+      expect(api.callsTo('/api/products/reviews/9').map(call => call.options?.body)).toEqual([{ translations: { el: { comment: COMMENT } } }])
+    })
+
     it('shows the review as it is now when it opens again, but for what the shopper has begun', async () => {
       const wrapper = await mountSheet({ userHadReviewed: true, userProductReview: REVIEW })
       await wrapper.get('textarea').setValue(COMMENT)
