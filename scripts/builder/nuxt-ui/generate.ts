@@ -38,13 +38,17 @@ const inOrder = (values: readonly string[]) => values.toSorted((a, b) => place(a
 /** A decision as a setting of a block, or nothing for one that is a slot, a list of items or out. */
 function settingOf(where: string, decision: PropDecision, values: readonly string[] | undefined): UiSettingData | undefined {
   switch (decision.as) {
-    case 'text': case 'texts': return [decision.as, decision.max]
+    case 'text': return ['text', decision.max]
     case 'number': return ['number', decision.min, decision.max]
-    case 'group': return ['group', decision.of]
+    case 'group':
+      if (!GROUPS[decision.of]) throw new Error(`${where} is a group of settings nobody wrote: ${decision.of}`)
+      return ['group', decision.of]
     case 'choice':
       if (!values?.length) throw new Error(`${where} is a choice of nothing`)
       return ['choice', ...inOrder(values)]
-    case 'icon': case 'boolean': case 'link': case 'media': case 'date': case 'newTab': case 'paidLink': return [decision.as]
+    case 'icon': case 'boolean': case 'link': case 'media': case 'newTab': case 'paidLink': return [decision.as]
+    // A kind no element offered has yet: the stage that brings one brings its field.
+    case 'texts': case 'date': throw new Error(`${where} is a ${decision.as}, which no block takes yet`)
     default: return undefined
   }
 }
@@ -53,7 +57,7 @@ const settingsOf = (entries: readonly (readonly [name: string, setting: UiSettin
   Object.fromEntries(entries.filter((entry): entry is readonly [string, UiSettingData] => entry[1] !== undefined))
 
 /** The kinds of setting that give an element something to show. */
-const SHOWS = new Set(['text', 'texts', 'icon', 'media', 'group'])
+const SHOWS = new Set(['text', 'icon', 'media', 'group'])
 
 export interface NuxtUiElements {
   groups: Record<string, Record<string, UiSettingData>>
@@ -62,9 +66,8 @@ export interface NuxtUiElements {
 
 export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiElements {
   const byName = new Map(classified.filter(({ facts }) => !facts.folder.startsWith('prose')).map(component => [component.facts.name, component]))
-  const valuesIn = (component: string, prop: string) => byName.get(component)?.props.find(({ name, item }) => name === prop && !item)?.values
   const groups = Object.fromEntries(Object.entries(GROUPS).map(([group, settings]) => [group, settingsOf(Object.entries(settings)
-    .map(([name, decision]) => [name, settingOf(`${group}.${name}`, decision, valuesIn(group === 'badge' ? 'Badge' : 'Button', name))] as const))]))
+    .map(([name, decision]) => [name, settingOf(`${group}.${name}`, decision, undefined)] as const))]))
 
   const elements = Object.fromEntries(Object.entries(OFFERED).map(([name, offered]): [string, UiElementData] => {
     const component = byName.get(name)

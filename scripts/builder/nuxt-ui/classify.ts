@@ -182,6 +182,7 @@ const BY_NAME: Readonly<Record<string, PropDecision>> = {
   help: text(SHORT_TEXT), hint: text(SHORT_TEXT), tagline: text(SHORT_TEXT), terms: text(SHORT_TEXT), price: text(50), discount: text(50), billingCycle: text(50), billingPeriod: text(50), suffix: text(SHORT_TEXT), empty: text(SHORT_TEXT), xLabel: text(SHORT_TEXT), yLabel: text(SHORT_TEXT),
   ariaLabel: text(SHORT_TEXT), ariaDescription: text(LONG_TEXT),
   // Links
+  leading: out('an icon stands at the start by itself: `trailing` puts it at the end'), leadingIcon: out('`icon` is it'),
   to: { as: 'link' }, target: { as: 'newTab' }, href: out(WHY.replaced), rel: { as: 'paidLink' },
   // Pictures
   src: { as: 'media' }, image: { as: 'media' }, light: { as: 'media' }, dark: { as: 'media' },

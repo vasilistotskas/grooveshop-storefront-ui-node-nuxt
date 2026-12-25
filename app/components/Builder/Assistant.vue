@@ -114,11 +114,22 @@ const thinking = computed(() => {
   return working.value && last?.role === 'assistant' && last.text === '' && last.tools.length === 0
 })
 
-/** The name of a node of the document the ask was about, from the copy it was sent as or the one the assistant answered. */
-function nodeName(nodeId: string): string {
+/** A node of the document the ask was about, from the copy it was sent as or the one the assistant answered. */
+function nodeOf(nodeId: string): BuilderNode | undefined {
   const turn = assistant.asked
-  const node = turn && (findBuilderNode(turn.base.draft, nodeId) ?? (assistant.preview && findBuilderNode(assistant.preview.copy.draft, nodeId)))
+  return turn && (findBuilderNode(turn.base.draft, nodeId) ?? (assistant.preview ? findBuilderNode(assistant.preview.copy.draft, nodeId) : undefined))
+}
+
+/** What it is called. */
+function nodeName(nodeId: string): string {
+  const node = nodeOf(nodeId)
   return node ? nodeLabel(node) : nodeId
+}
+
+/** Its block's type, whose own names its settings go by. */
+function nodeType(nodeId: string): string {
+  const node = nodeOf(nodeId)
+  return node ? builderBlockType(node) : ''
 }
 
 interface ReviewLine {
@@ -147,7 +158,7 @@ function rowOf(change: BuilderAssistantChange): ReviewRow {
   const own = change.kind === 'setting' ? change.nodeId === assistant.asked?.nodeId : true
   switch (change.kind) {
     case 'setting': {
-      const label = change.nodeId === BUILDER_DOCUMENT_NODE_ID ? documentSettingLabel(change.name) : settingLabel(change.name)
+      const label = change.nodeId === BUILDER_DOCUMENT_NODE_ID ? documentSettingLabel(change.name) : settingLabel(nodeType(change.nodeId), change.name)
       const after = builderAssistantDisplay(change.after)
       const lines: ReviewLine[] = [
         ...(after ? [{ locale: change.translatable ? DEFAULT_LOCALE : undefined, text: after }] : []),

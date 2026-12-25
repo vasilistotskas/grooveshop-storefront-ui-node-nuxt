@@ -120,11 +120,11 @@ Badge: element
   square (boolean): boolean
   class (any): look
   ui (object): look
-  leadingIcon (icon, any): icon
+  leadingIcon (icon, any): out: `icon` is it
   trailingIcon (icon, any): icon
   icon (icon, any): icon
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
   trailing (boolean): boolean
   parts a style can be set on: base, label, leadingAvatar, leadingAvatarSize, leadingIcon, trailingIcon
   #leading: out: the setting of the same name fills it
@@ -218,8 +218,8 @@ Button: element
   ui (object): look
   icon (icon, any): icon
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
-  leadingIcon (icon, any): icon
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
+  leadingIcon (icon, any): out: `icon` is it
   trailing (boolean): boolean
   trailingIcon (icon, any): icon
   loading (boolean): out: shown by itself while its action runs
@@ -1093,8 +1093,8 @@ Input: field
   ui (object): look
   icon (icon, any): icon
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
-  leadingIcon (icon, any): icon
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
+  leadingIcon (icon, any): out: `icon` is it
   trailing (boolean): boolean
   trailingIcon (icon, any): icon
   loading (boolean): out: shown by itself while its action runs
@@ -1130,8 +1130,8 @@ InputDate: field
   ui (object): look
   icon (icon, any): icon
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
-  leadingIcon (icon, any): icon
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
+  leadingIcon (icon, any): out: `icon` is it
   trailing (boolean): boolean
   trailingIcon (icon, any): icon
   loading (boolean): out: shown by itself while its action runs
@@ -1212,8 +1212,8 @@ InputMenu: field
   openOnFocus (boolean, default false): boolean
   icon (icon, any): icon
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
-  leadingIcon (icon, any): icon
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
+  leadingIcon (icon, any): out: `icon` is it
   trailing (boolean): boolean
   loading (boolean): out: shown by itself while its action runs
   loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
@@ -1354,8 +1354,8 @@ InputTags: field
   displayValue (function): out: a function: a page holds data, never code
   icon (icon, any): icon
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
-  leadingIcon (icon, any): icon
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
+  leadingIcon (icon, any): out: `icon` is it
   trailing (boolean): boolean
   trailingIcon (icon, any): icon
   loading (boolean): out: shown by itself while its action runs
@@ -1393,8 +1393,8 @@ InputTime: field
   ui (object): look
   icon (icon, any): icon
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
-  leadingIcon (icon, any): icon
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
+  leadingIcon (icon, any): out: `icon` is it
   trailing (boolean): boolean
   trailingIcon (icon, any): icon
   loading (boolean): out: shown by itself while its action runs
@@ -2134,8 +2134,8 @@ Select: field
   nullableValue (string): out: names the fields of a program's own objects: the builder's items have one shape
   icon (icon, any): icon
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
-  leadingIcon (icon, any): icon
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
+  leadingIcon (icon, any): out: `icon` is it
   trailing (boolean): boolean
   loading (boolean): out: shown by itself while its action runs
   loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
@@ -2212,8 +2212,8 @@ SelectMenu: field
   by (function or string): out: names the fields of a program's own objects: the builder's items have one shape
   icon (icon, any): icon
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
-  leadingIcon (icon, any): icon
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
+  leadingIcon (icon, any): out: `icon` is it
   trailing (boolean): boolean
   loading (boolean): out: shown by itself while its action runs
   loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
@@ -2520,8 +2520,8 @@ Textarea: field
   ui (object): look
   icon (icon, any): icon
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
-  leadingIcon (icon, any): icon
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
+  leadingIcon (icon, any): out: `icon` is it
   trailing (boolean): boolean
   trailingIcon (icon, any): icon
   loading (boolean): out: shown by itself while its action runs
@@ -2579,7 +2579,7 @@ Toggle: field
   activeVariant (choice, default soft): out: the look of the link to the current page: the design's
   disabled (boolean): boolean
   ui (object): look
-  leadingIcon (icon, any): icon
+  leadingIcon (icon, any): out: `icon` is it
   trailingIcon (icon, any): icon
   label (string): text, up to 200
   loading (boolean): out: shown by itself while its action runs
@@ -2595,7 +2595,7 @@ Toggle: field
   block (boolean): boolean
   icon (icon, any): icon
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
   trailing (boolean): boolean
   loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
   defaultValue (boolean): out: a field starts empty, so the visitor's answer is their own
@@ -2633,7 +2633,7 @@ ToggleGroup: field
   ToggleGroupItem.value (boolean or number or object or string): out: names the fields of a program's own objects: the builder's items have one shape
   ToggleGroupItem.disabled (boolean): boolean
   ToggleGroupItem.ui (object): look
-  ToggleGroupItem.leadingIcon (icon, any): icon
+  ToggleGroupItem.leadingIcon (icon, any): out: `icon` is it
   ToggleGroupItem.trailingIcon (icon, any): icon
   ToggleGroupItem.label (string): text, up to 200
   ToggleGroupItem.loading (boolean): out: shown by itself while its action runs
@@ -2653,7 +2653,7 @@ ToggleGroup: field
   ToggleGroupItem.block (boolean): boolean
   ToggleGroupItem.icon (icon, any): icon
   ToggleGroupItem.avatar (AvatarProps): group of settings (avatar)
-  ToggleGroupItem.leading (boolean): boolean
+  ToggleGroupItem.leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
   ToggleGroupItem.trailing (boolean): boolean
   ToggleGroupItem.loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
   HTML attributes, passed through and out: autofocus, form, formaction, formenctype, formmethod, formnovalidate, formtarget, name
@@ -2770,7 +2770,7 @@ color-mode/ColorModeButton: working (the visitor's light or dark mode)
   type (choice, default button): choice of button, reset, submit
   disabled (boolean): boolean
   ui (object): look
-  leadingIcon (icon, any): icon
+  leadingIcon (icon, any): out: `icon` is it
   trailingIcon (icon, any): icon
   label (string): text, up to 200
   loading (boolean): out: shown by itself while its action runs
@@ -2787,7 +2787,7 @@ color-mode/ColorModeButton: working (the visitor's light or dark mode)
   loadingAuto (boolean): out: shown by itself while its action runs
   icon (icon, any): icon
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
   trailing (boolean): boolean
   loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
   HTML attributes, passed through and out: autofocus, form, formaction, formenctype, formmethod, formnovalidate, formtarget, name
@@ -2804,7 +2804,7 @@ color-mode/ColorModeSelect: working (the visitor's light or dark mode)
   fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
   ui (object): look
   content (object, default { side: 'bottom', sideOffset: 8, collisionPadding: 8, position: 'popper' }): out: a program's options for the list that opens: always under its field, or over it where there is no room
-  leadingIcon (icon, any): icon
+  leadingIcon (icon, any): out: `icon` is it
   trailingIcon (icon, any, default appConfig.ui.icons.chevronDown): icon
   multiple (boolean): boolean
   loading (boolean): out: shown by itself while its action runs
@@ -2814,7 +2814,7 @@ color-mode/ColorModeSelect: working (the visitor's light or dark mode)
   class (any): look
   size (choice, default md): choice of lg, md, sm, xl, xs
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
   trailing (boolean): boolean
   loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
   required (boolean): boolean
@@ -2936,7 +2936,7 @@ locale/LocaleSelect: working (the languages the store serves)
   fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
   ui (object): look
   content (object, default { side: 'bottom', sideOffset: 8, collisionPadding: 8, position: 'popper' }): out: a program's options for the list that opens: always under its field, or over it where there is no room
-  leadingIcon (icon, any): icon
+  leadingIcon (icon, any): out: `icon` is it
   trailingIcon (icon, any, default appConfig.ui.icons.chevronDown): icon
   multiple (boolean): boolean
   loading (boolean): out: shown by itself while its action runs
@@ -2947,7 +2947,7 @@ locale/LocaleSelect: working (the languages the store serves)
   size (choice, default md): choice of lg, md, sm, xl, xs
   icon (icon, any): icon
   avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): boolean
+  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
   trailing (boolean): boolean
   loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
   required (boolean): boolean

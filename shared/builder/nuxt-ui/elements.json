@@ -15,54 +15,6 @@
         "text",
         10
       ]
-    },
-    "badge": {
-      "label": [
-        "text",
-        50
-      ],
-      "color": [
-        "choice",
-        "primary",
-        "secondary",
-        "success",
-        "info",
-        "warning",
-        "error",
-        "neutral"
-      ],
-      "variant": [
-        "choice",
-        "solid",
-        "outline",
-        "soft",
-        "subtle"
-      ]
-    },
-    "button": {
-      "label": [
-        "text",
-        100
-      ],
-      "color": [
-        "choice",
-        "primary",
-        "secondary",
-        "success",
-        "info",
-        "warning",
-        "error",
-        "neutral"
-      ],
-      "variant": [
-        "choice",
-        "solid",
-        "outline",
-        "soft",
-        "subtle",
-        "ghost",
-        "link"
-      ]
     }
   },
   "elements": {
@@ -276,9 +228,6 @@
         "square": [
           "boolean"
         ],
-        "leadingIcon": [
-          "icon"
-        ],
         "trailingIcon": [
           "icon"
         ],
@@ -288,9 +237,6 @@
         "avatar": [
           "group",
           "avatar"
-        ],
-        "leading": [
-          "boolean"
         ],
         "trailing": [
           "boolean"
@@ -306,7 +252,6 @@
       "needs": [
         "label",
         "icon",
-        "leadingIcon",
         "trailingIcon",
         "avatar"
       ]
@@ -359,12 +304,6 @@
           "group",
           "avatar"
         ],
-        "leading": [
-          "boolean"
-        ],
-        "leadingIcon": [
-          "icon"
-        ],
         "trailing": [
           "boolean"
         ],
@@ -395,7 +334,6 @@
         "label",
         "icon",
         "avatar",
-        "leadingIcon",
         "trailingIcon"
       ],
       "starts": {

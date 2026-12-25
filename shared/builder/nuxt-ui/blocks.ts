@@ -33,13 +33,11 @@ const FIRST = ['label', 'title', 'name', 'value', 'text', 'parts', 'description'
 function schemaOf(setting: UiSettingData): ZodType {
   switch (setting[0]) {
     case 'text': return builderField.text(setting[1])
-    case 'texts': return z.array(builderField.text(setting[1])).max(MAX_CHILDREN)
     case 'number': return builderField.integer(setting[1], setting[2])
     case 'choice': return z.enum(setting.slice(1) as [string, ...string[]])
     case 'icon': return builderField.icon()
     case 'link': return builderField.link()
     case 'media': return builderField.ref('media', { onMissing: 'empty' })
-    case 'date': return z.iso.date()
     case 'boolean': case 'newTab': case 'paidLink': return builderField.boolean()
     case 'group': return z.strictObject(shapeOf(GROUPS[setting[1]]!))
   }
@@ -54,7 +52,6 @@ function textsOf(settings: Readonly<Record<string, UiSettingData>>, under = ''):
   return Object.entries(settings).flatMap(([name, setting]): SettingsPointer[] => {
     switch (setting[0]) {
       case 'text': return [`${under}/${name}` as SettingsPointer]
-      case 'texts': return [`${under}/${name}/*` as SettingsPointer]
       case 'group': return textsOf(GROUPS[setting[1]]!, `${under}/${name}`)
       default: return []
     }

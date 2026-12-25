@@ -1,8 +1,8 @@
 /** A setting as `elements.json` writes it: its kind, then what the kind needs. */
 export type UiSettingData
-  = | ['text' | 'texts', max: number]
+  = | ['text', max: number]
     | ['number', min: number, max: number]
-    | ['icon' | 'boolean' | 'link' | 'media' | 'date' | 'newTab' | 'paidLink']
+    | ['icon' | 'boolean' | 'link' | 'media' | 'newTab' | 'paidLink']
     | ['choice', ...values: string[]]
     | ['group', of: string]
 

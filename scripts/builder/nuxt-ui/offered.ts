@@ -58,7 +58,7 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
   },
   Badge: {
     purpose: 'A small pill with a short label and an optional icon, in a colour, style and size, that marks a status or a category such as New or Sale. Use it beside the part it describes.',
-    needs: ['label', 'icon', 'leadingIcon', 'trailingIcon', 'avatar'],
+    needs: ['label', 'icon', 'trailingIcon', 'avatar'],
   },
   Button: {
     purpose: 'A button or link button with a label, an icon, a colour, size and variant, and one thing it does: it follows a link (to), or it adds a product to the cart or to the favourites, or copies the code of an offer (action). It is the part sections use for their calls to action, one for each button a section has, such as a hero banner\'s primary and secondary button.',
@@ -170,11 +170,9 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
   },
 }
 
-/** A small object a component takes, as the settings a merchant sets of it, together. */
-export const GROUPS: Readonly<Record<'avatar' | 'badge' | 'button', Readonly<Record<string, PropDecision>>>> = {
+/** A small object a component takes, as the settings a merchant sets of it, together. One the table names and this does not joins with the first element that takes it. */
+export const GROUPS: Readonly<Record<string, Readonly<Record<string, PropDecision>>>> = {
   avatar: { src: { as: 'media' }, alt: { as: 'text', max: 100 }, icon: { as: 'icon' }, text: { as: 'text', max: 10 } },
-  badge: { label: { as: 'text', max: 50 }, color: { as: 'choice' }, variant: { as: 'choice' } },
-  button: { label: { as: 'text', max: 100 }, color: { as: 'choice' }, variant: { as: 'choice' } },
 }
 
 /** The order a merchant reads the values of a choice in; any other comes after, by name. */
