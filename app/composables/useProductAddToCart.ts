@@ -6,6 +6,11 @@
  * does not hold all there is), and the click (`useAddToCart`), announced as
  * every add is (`useCartAddedAnnouncement`).
  *
+ * The cart counts only once the button has mounted: the page is rendered
+ * without the shopper's cart, and a button that hydrates later (a section
+ * reached by scrolling) with the cart at hand would otherwise start from
+ * another state than its HTML, which Vue does not repair in production.
+ *
  * `t` is the drawing's, with the toast words those two name.
  */
 export function useProductAddToCart(options: {
@@ -16,6 +21,7 @@ export function useProductAddToCart(options: {
   const { t, product, quantity } = options
   const { locale } = useI18n({ useScope: 'global' })
   const { getCartItemByProductId } = useCartStore()
+  const mounted = useMounted()
 
   const productName = computed(() => {
     if ('name' in product.value && typeof product.value.name === 'string') {
@@ -38,7 +44,7 @@ export function useProductAddToCart(options: {
     if (active === false || stock === 0 || (stock && quantity.value > stock)) {
       return true
     }
-    const inCart = getCartItemByProductId(productId.value)?.quantity
+    const inCart = mounted.value && getCartItemByProductId(productId.value)?.quantity
     return Boolean(inCart && stock && inCart + quantity.value > stock)
   })
 

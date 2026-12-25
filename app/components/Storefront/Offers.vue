@@ -20,7 +20,7 @@
 const { t } = useStoreI18n('components/Storefront/Offers')
 const localePath = useLocalePath()
 const toast = useToast()
-const { copy, isSupported: clipboardSupported } = useClipboard()
+const { copy, isSupported: clipboardSupported } = useCopy()
 
 useSeoMeta({
   title: () => t('title'),
@@ -69,7 +69,7 @@ const rows = computed(() => {
 })
 
 async function copyCode(code: string) {
-  await copy(code)
+  if (!await copy(code, { reveal: true })) return
   toast.add({
     title: t('promotion.code_copied'),
     description: code,

@@ -1,7 +1,9 @@
+import type { MockInstance } from 'vitest'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h, ref } from 'vue'
+import AddToCart from '~/components/PageSection/Action/AddToCart.vue'
 import PageSectionButton from '~/components/PageSection/Button.vue'
 import { makeCart } from '~~/test/fixtures/cart'
 import { makeProductCard } from '~~/test/fixtures/product'
@@ -28,12 +30,7 @@ mockNuxtImport('useUserSession', () => () => ({
   clear: () => Promise.resolve(),
 }))
 
-const { clipboard } = await vi.hoisted(async () => {
-  const { ref } = await import('vue')
-  const copied = ref(false)
-  return { clipboard: { copied, works: true, copy: vi.fn() } }
-}) as { clipboard: { copied: { value: boolean }, works: boolean, copy: ReturnType<typeof vi.fn> } }
-mockNuxtImport('useClipboard', () => () => ({ copy: clipboard.copy, copied: clipboard.copied }))
+let writeText: MockInstance<Clipboard['writeText']>
 
 vi.mock('~/components/Account/Login/FormModal.vue', async () => (await import('~~/test/helpers/signInDialog')).signInDialog('default-sign-in'))
 vi.mock('~/components/variants/webside/Account/Login/FormModal.vue', async () => (await import('~~/test/helpers/signInDialog')).signInDialog('webside-sign-in'))
@@ -63,11 +60,7 @@ const ok = <T>(value: T) => ({ status: 'ok' as const, value })
 beforeEach(() => {
   setTenant()
   toastAdd.mockClear()
-  clipboard.copy.mockReset().mockImplementation(async () => {
-    clipboard.copied.value = clipboard.works
-  })
-  clipboard.works = true
-  clipboard.copied.value = false
+  writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
   loggedIn.value = false
   useUserStore().clearAccountState()
   useCartStore().cart = makeCart({ items: [] })
@@ -130,10 +123,20 @@ describe('a button that adds to the cart', () => {
     expect(button.classes()).not.toContain('bg-primary')
   })
 
-  it('stops once the cart holds all there is', async () => {
+  it('stops once the cart holds all there is, and starts as the server drew it: without the cart', async () => {
     useCartStore().cart = makeCart({ items: [{ id: 9, quantity: 4, product: { id: 5, stock: 4 } }] })
+    const drawn: [string, unknown][] = []
+    await mountSuspended(AddToCart, {
+      props: { action: { kind: 'addToCart', product }, label: 'Πάρε το' },
+      slots: { default: ({ label, control }: ButtonActionDrawing) => {
+        drawn.push([label, control.disabled])
+        return h('i')
+      } },
+      route: false,
+    })
+    await flushPromises()
 
-    expect((await mount({ label: 'Πάρε το', action })).get('button').attributes('disabled')).toBe('')
+    expect(drawn).toEqual([['Πάρε το', false], ['Μη διαθέσιμο', true]])
   })
 })
 
@@ -181,16 +184,16 @@ describe('a button that copies an offer\'s code', () => {
     await button.trigger('click')
     await flushPromises()
 
-    expect(clipboard.copy.mock.calls).toEqual([['SUMMER10']])
+    expect(writeText.mock.calls).toEqual([['SUMMER10']])
     expect(toastAdd.mock.calls).toEqual([[expect.objectContaining({ title: 'Ο κωδικός αντιγράφηκε', description: 'SUMMER10', color: 'success' })]])
   })
 
-  it('gives the code where the browser does not let the page copy it', async () => {
-    clipboard.works = false
+  it('gives the code where the browser refuses, and never says it was copied', async () => {
+    writeText.mockRejectedValue(new DOMException('Write permission denied.', 'NotAllowedError'))
 
     await (await mount({ action })).get('button').trigger('click')
     await flushPromises()
 
-    expect(toastAdd.mock.calls).toEqual([[expect.objectContaining({ title: 'Δεν έγινε αντιγραφή. Γράψε τον κωδικό στο ταμείο.', description: 'SUMMER10', color: 'warning' })]])
+    expect(toastAdd.mock.calls).toEqual([[expect.objectContaining({ title: 'Δεν έγινε αντιγραφή', description: 'SUMMER10', color: 'warning' })]])
   })
 })

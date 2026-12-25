@@ -51,13 +51,12 @@ export function useReferral() {
     return terms.value.referrerPoints ? 'both' : 'friend'
   })
 
-  const { copy, copied } = useClipboard({ legacy: true })
+  const { copy, copied } = useCopy()
   const lastCopied = ref<'code' | 'link' | null>(null)
   async function copyValue(what: 'code' | 'link') {
     const value = what === 'code' ? summary.value?.code : summary.value?.shareUrl
     if (!value) return
-    await copy(value)
-    lastCopied.value = what
+    if (await copy(value, { reveal: true })) lastCopied.value = what
   }
 
   const { share, isSupported } = useShare()

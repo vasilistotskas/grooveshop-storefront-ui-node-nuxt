@@ -15,7 +15,7 @@ import {
 /**
  * A capability the server cannot detect must not decide SSR markup.
  *
- * `useClipboard().isSupported` is `false` while rendering — there is no
+ * `useCopy().isSupported` is `false` while rendering — there is no
  * `navigator` — and `true` the instant the client evaluates it. A
  * `v-if` on it therefore renders nothing on the server and a button
  * during hydration, which is a mismatch: measured on staging
@@ -41,7 +41,7 @@ import {
  * list is the place to add them.
  */
 const CAPABILITIES: Record<string, string> = {
-  useClipboard: 'isSupported',
+  useCopy: 'isSupported',
   useShare: 'isSupported',
 }
 
@@ -49,7 +49,7 @@ const DECIDING_DIRECTIVES = new Set(['if', 'else-if', 'show'])
 
 const camelize = (name: string) => name.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())
 
-/** Local names bound to a capability flag: `const { isSupported: x } = useClipboard()`. */
+/** Local names bound to a capability flag: `const { isSupported: x } = useCopy()`. */
 function capabilityBindings(file: string): string[] {
   const names: string[] = []
   for (const { program } of sfcScriptAsts(file)) {

@@ -7,7 +7,7 @@ import * as z from 'zod'
  * around it draws.
  *
  * `action` is the platform's own, no prop of `UButton`: what the button does
- * instead of following `to` (`PageSection/ButtonAction`). One button does one
+ * instead of following `to` (`PageSection/Button`). One button does one
  * thing, so it holds one of the two at most.
  */
 export default defineBlock({

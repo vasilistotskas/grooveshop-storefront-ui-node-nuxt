@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises'
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { makeCart, makeCartItem } from '../fixtures/cart'
@@ -40,13 +41,14 @@ afterAll(async () => {
 })
 
 /** The page of one section, the product or code of its button at hand, with the band's own button focused as Tab leaves it. */
-async function openAt(design: Design, section: string): Promise<{ page: Page, close: () => Promise<void> }> {
+async function openAt(design: Design, section: string, prepare?: (page: Page) => Promise<unknown>): Promise<{ page: Page, close: () => Promise<void> }> {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] })
   await visitor.addInitScript(() => {
     Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
   })
   const page = await visitor.newPage()
   page.setDefaultTimeout(10_000)
+  await prepare?.(page)
   // Drawn by the server: the button is in the page before any script ran.
   const { body } = await storefront.request(design, sectionPath(section))
   expect(body.match(/<button[^>]*type="button"[^>]*>(?:(?!<\/button>)[\s\S])*Κείμενο \d/g)?.length, `${section} as served`).toBeGreaterThan(0)
@@ -88,6 +90,35 @@ describe.concurrent.each(DESIGNS)('a button in the design %s', (design) => {
 
     await vi.waitFor(async () => expect(await heard(page)).toMatch(/Ο κωδικός αντιγράφηκε.*WELCOME10/), { timeout: 5000 })
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('WELCOME10')
+    await close()
+  })
+
+  it('gives the code when the browser refuses the copy, and never says it was copied', async () => {
+    const { page, close } = await openAt(design, 'cta_banner_code', page => page.addInitScript(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError'))
+      document.execCommand = () => false
+    }))
+    await spoken(page)
+
+    await own(page).click()
+
+    await vi.waitFor(async () => expect(await heard(page)).toMatch(/Δεν έγινε αντιγραφή.*WELCOME10/), { timeout: 5000 })
+    expect(await heard(page)).not.toContain('αντιγράφηκε')
+    await close()
+  })
+
+  it('adds its product once, however fast it is pressed again', async () => {
+    let asked = 0
+    const { page, close } = await openAt(design, 'cta_banner_cart', page => page.route('**/api/cart/items', async (route) => {
+      asked += 1
+      await setTimeout(500)
+      await route.continue()
+    }))
+
+    await own(page).dblclick()
+
+    await page.getByRole('dialog').waitFor()
+    expect(asked).toBe(1)
     await close()
   })
 

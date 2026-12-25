@@ -100,7 +100,8 @@ export const LINK_SCHEMA_MARKER = 'x-builder-link'
 
 /**
  * What a section's button can do besides following a link: a closed set, each
- * done in one place (`PageSection/ButtonAction`). Each names one target, the
+ * done in one place (its component of `PageSection/Action/`, which
+ * `PageSection/Button` runs). Each names one target, the
  * setting of the action that says what it acts on (`builderField.action`).
  */
 export const BUILDER_ACTION_TARGETS = {
