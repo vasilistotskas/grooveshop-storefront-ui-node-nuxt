@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 const props = defineProps<{
-  /** The block type whose layout the picture shows (`BUILDER_SCHEMATICS`). */
-  type: string
+  /** The block type whose layout the picture shows (`BUILDER_SCHEMATICS`), or a page's, in order, for the page. */
+  type: string | readonly string[]
 }>()
 
-const shapes = computed(() => BUILDER_SCHEMATICS[props.type] ?? [])
+const view = computed(() => typeof props.type === 'string' ? BUILDER_SCHEMATIC_VIEW : BUILDER_PAGE_SCHEMATIC_VIEW)
+const shapes = computed(() => typeof props.type === 'string' ? BUILDER_SCHEMATICS[props.type] ?? [] : builderPageSchematic(props.type))
 
 /** The tones of a schematic, as the editor's palette paints them. */
 const TONE_CLASS = {
@@ -16,7 +17,7 @@ const TONE_CLASS = {
 
 <template>
   <svg
-    :viewBox="`0 0 ${BUILDER_SCHEMATIC_VIEW.width} ${BUILDER_SCHEMATIC_VIEW.height}`"
+    :viewBox="`0 0 ${view.width} ${view.height}`"
     class="block h-auto w-full"
     aria-hidden="true"
     focusable="false"

@@ -61,6 +61,7 @@ describe('isLockedText', () => {
     ['the text of the legal guarantee notice', 'components/LegalGuarantee/Dialog', 'claim'],
     ['the sentence on where reviews come from', 'components/Product/Reviews/Origin', 'origin'],
     ['the verified-purchase badge that sentence names', 'components/Product/Reviews/Item', 'verified'],
+    ['the consent to be told of the store\'s answer to a review', 'components/Product/Review', 'notify_on_answer'],
   ])('locks %s', (_label, namespace, key) => {
     expect(isLockedText(namespace, key)).toBe(true)
   })

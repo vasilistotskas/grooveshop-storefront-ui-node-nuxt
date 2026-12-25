@@ -3,7 +3,7 @@ import { mountSuspended, mockNuxtImport, registerEndpoint } from '@nuxt/test-uti
 import { flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
 import ReviewsPage from '~/components/Storefront/Account/Reviews.vue'
-import { makeProduct, makeProductReview } from '~~/test/fixtures/product'
+import { makeProduct, makeProductReview, makeReviewAnswer } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
 
 /**
@@ -115,6 +115,18 @@ describe('Storefront/Account/Reviews', () => {
       await vi.waitFor(() => expect(wrapper.find('[data-dialog]').attributes('data-dialog')).toBe(id))
       expect(wrapper.get('[data-dialog]').attributes('data-filled-from')).toBe(id)
     }
+  })
+
+  it('shows the store\'s answer under the review it is about, and nothing where there is none', async () => {
+    state.reviews = [
+      makeProductReview({ id: 1, answer: makeReviewAnswer({ text: 'Ευχαριστούμε.', storeName: 'Volt' }) }),
+      makeProductReview({ id: 2, status: 'NEW', answer: null }),
+      makeProductReview({ id: 3 }),
+    ]
+    const wrapper = await mountPage()
+
+    expect(rows(wrapper).map(row => row.findAll('[role="group"]').map(answer => answer.get('p').text()))).toEqual([['Ευχαριστούμε.'], [], []])
+    expect(rows(wrapper)[0]!.get('[role="group"]').text()).toContain('Απάντηση από Volt')
   })
 
   it.each([
