@@ -485,6 +485,18 @@ describe('POST /api/admin/cache/purge, builderDocuments', () => {
     expect((await purgedBy(['template:blog-categories'])).purged).toEqual([BLOG_CATEGORIES])
   })
 
+  it('purges the texts of the store, its legal pages among them, for the template every one draws', async () => {
+    // `/info/faq`, `/en/info/faq`, `/terms-of-use`, `/en/privacy-policy`.
+    const texts = ['infofaq', 'eninfofaq', 'termsofuse', 'enprivacypolicy'].map(pageKey)
+    for (const key of texts) await useStorage('cache').setItem(key, { value: 1 })
+
+    expect((await purgedBy(['template:content-page'])).purged).toEqual(texts.sort())
+  })
+
+  it.each(['template:message', 'template:not-found'])('purges no page for %s, which no cache holds', async (document) => {
+    expect((await purgedBy([document])).purged).toEqual([])
+  })
+
   it('purges the blog, and no post, for the blog index template', async () => {
     const { purged } = await purgedBy(['template:blog'])
 

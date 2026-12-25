@@ -13,6 +13,8 @@ import type { NuxtError } from '#app'
  */
 const props = defineProps({
   error: Object as () => NuxtError,
+  /** Without the store's header and footer, which are around it already: a shared preview of the page. */
+  bare: Boolean,
 })
 
 const config = useRuntimeConfig()
@@ -62,6 +64,14 @@ const search = async () => {
 
 const goTo = (name: 'products' | 'contact') =>
   clearError({ redirect: localePath(name) })
+
+// The store's sections around it, for an address that is not there: any other
+// error is this file alone, whatever the store or its server can answer. In the
+// browser the page does not wait for them.
+const nuxtApp = useNuxtApp()
+const { page, sections } = props.error?.status === 404
+  ? await useBuilderSections('not-found', { hold: import.meta.server || nuxtApp.isHydrating === true })
+  : { page: null, sections: [] }
 </script>
 
 <template>
@@ -69,126 +79,147 @@ const goTo = (name: 'products' | 'contact') =>
     v-if="error"
     class="relative"
   >
-    <component :is="navbar" />
+    <component
+      :is="navbar"
+      v-if="!bare"
+    />
 
     <UMain
-      id="main-content"
-      as="main"
+      :id="bare ? undefined : 'main-content'"
+      :as="bare ? 'div' : 'main'"
     >
-      <section
-        class="
-          flex flex-col items-center gap-6 px-4 py-16 text-center
-          sm:py-24
-        "
+      <StorefrontAnchoredPage
+        page-type="not-found"
+        :page="page"
+        :sections="sections"
       >
-        <p
-          :aria-label="String(status)"
-          class="
-            flex font-display text-[7rem]/none font-bold text-highlighted
-            sm:text-[11rem]/none
-          "
-        >
-          <span
-            v-for="(digit, index) in digits"
-            :key="index"
-            aria-hidden="true"
-            :class="digits.length === 3 && index === 1 ? 'text-accent' : ''"
-          >{{ digit }}</span>
-        </p>
-
-        <div class="flex max-w-xl flex-col gap-3">
-          <h1
+        <template #default>
+          <section
             class="
-              font-display text-[1.75rem]/[1.15] font-bold tracking-[-0.02em]
-              text-balance text-highlighted
-              sm:text-[2.5rem]/[1.1]
+              flex flex-col items-center gap-6 px-4 py-16 text-center
+              sm:py-24
             "
           >
-            {{ heading }}
-          </h1>
-          <p class="text-toned">
-            {{ lead }}
-          </p>
-        </div>
+            <p
+              :aria-label="String(status)"
+              class="
+                flex font-display text-[7rem]/none font-bold text-highlighted
+                sm:text-[11rem]/none
+              "
+            >
+              <span
+                v-for="(digit, index) in digits"
+                :key="index"
+                aria-hidden="true"
+                :class="digits.length === 3 && index === 1 ? 'text-accent' : ''"
+              >{{ digit }}</span>
+            </p>
 
-        <form
-          v-if="kind === 'not_found'"
-          role="search"
-          class="w-full max-w-xl"
-          @submit.prevent="search"
-        >
-          <UInput
-            v-model="term"
-            name="term"
-            type="search"
-            icon="i-lucide-search"
-            :placeholder="t('search.placeholder')"
-            :aria-label="t('search.label')"
-            size="xl"
-            class="w-full"
-            :ui="{ base: 'rounded-full' }"
-          />
-        </form>
-
-        <div class="flex flex-wrap items-center justify-center gap-3">
-          <UButton
-            color="neutral"
-            variant="solid"
-            size="lg"
-            class="rounded-full"
-            @click="() => goTo('products')"
-          >
-            {{ t('shop') }}
-          </UButton>
-          <UButton
-            color="neutral"
-            variant="outline"
-            size="lg"
-            class="rounded-full"
-            @click="() => goTo('contact')"
-          >
-            {{ t('contact') }}
-          </UButton>
-        </div>
-
-        <UCard
-          v-if="showDebug && error.message"
-          variant="outline"
-          class="mt-4 w-full max-w-2xl text-left"
-        >
-          <template #header>
-            <div class="flex items-center gap-2">
-              <UIcon
-                name="i-lucide-code-xml"
-                class="size-5"
-              />
-              <span class="font-semibold">{{ t('debug.info') }}</span>
-            </div>
-          </template>
-
-          <div class="space-y-2 text-sm">
-            <div>
-              <span class="font-medium">{{ t('debug.message') }}:</span>
-              <code class="ms-2">{{ error.message }}</code>
-            </div>
-            <div v-if="error.data">
-              <span class="font-medium">{{ t('debug.data') }}:</span>
-              <pre
+            <div class="flex max-w-xl flex-col gap-3">
+              <h1
                 class="
-                  mt-1 overflow-auto rounded-[0.25rem] bg-elevated p-2 text-xs
+                  font-display text-[1.75rem]/[1.15] font-bold
+                  tracking-[-0.02em] text-balance text-highlighted
+                  sm:text-[2.5rem]/[1.1]
                 "
-              >{{ error.data }}</pre>
+              >
+                {{ heading }}
+              </h1>
+              <p class="text-toned">
+                {{ lead }}
+              </p>
             </div>
-          </div>
-        </UCard>
-      </section>
+
+            <form
+              v-if="kind === 'not_found'"
+              role="search"
+              class="w-full max-w-xl"
+              @submit.prevent="search"
+            >
+              <UInput
+                v-model="term"
+                name="term"
+                type="search"
+                icon="i-lucide-search"
+                :placeholder="t('search.placeholder')"
+                :aria-label="t('search.label')"
+                size="xl"
+                class="w-full"
+                :ui="{ base: 'rounded-full' }"
+              />
+            </form>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <UButton
+                color="neutral"
+                variant="solid"
+                size="lg"
+                class="rounded-full"
+                @click="() => goTo('products')"
+              >
+                {{ t('shop') }}
+              </UButton>
+              <UButton
+                color="neutral"
+                variant="outline"
+                size="lg"
+                class="rounded-full"
+                @click="() => goTo('contact')"
+              >
+                {{ t('contact') }}
+              </UButton>
+            </div>
+
+            <UCard
+              v-if="showDebug && error.message"
+              variant="outline"
+              class="mt-4 w-full max-w-2xl text-left"
+            >
+              <template #header>
+                <div class="flex items-center gap-2">
+                  <UIcon
+                    name="i-lucide-code-xml"
+                    class="size-5"
+                  />
+                  <span class="font-semibold">{{ t('debug.info') }}</span>
+                </div>
+              </template>
+
+              <div class="space-y-2 text-sm">
+                <div>
+                  <span class="font-medium">{{ t('debug.message') }}:</span>
+                  <code class="ms-2">{{ error.message }}</code>
+                </div>
+                <div v-if="error.data">
+                  <span class="font-medium">{{ t('debug.data') }}:</span>
+                  <pre
+                    class="
+                      mt-1 overflow-auto rounded-[0.25rem] bg-elevated p-2
+                      text-xs
+                    "
+                  >{{ error.data }}</pre>
+                </div>
+              </div>
+            </UCard>
+          </section>
+        </template>
+      </StorefrontAnchoredPage>
     </UMain>
 
-    <component :is="footer" />
+    <component
+      :is="footer"
+      v-if="!bare"
+    />
     <component
       :is="mobileNav"
-      v-if="mobileBottomNavEnabled"
+      v-if="mobileBottomNavEnabled && !bare"
       :include-cart="true"
+    />
+    <!-- `app.vue`'s frame does not render here: without it what a section says
+         (a product that was not added to the cart) is never shown. -->
+    <LazyUToaster
+      v-if="page && !bare"
+      v-bind="APP_TOASTER"
     />
   </div>
 </template>

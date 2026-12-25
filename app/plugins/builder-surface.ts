@@ -8,13 +8,15 @@
  * Neither surface is a shopper's visit: `app.vue` sets up no analytics,
  * pixels or consent banner on it, it is never indexed, and the plugins that
  * report on a visit (`attribution`, `web-vitals`) skip it. `pre`, so every
- * other plugin can read it; it reads nothing but the address.
+ * other plugin can read it; it reads nothing but the address. On the server
+ * that is the render's (`ssrContext.url`): the page of an address nobody serves
+ * is rendered by a request of Nitro's own, whose address is not the visitor's.
  */
 export default defineNuxtPlugin({
   name: 'builder-surface',
   enforce: 'pre',
-  setup() {
-    const url = useRequestURL()
-    return { provide: { builderSurface: builderSurfaceOf(`${url.pathname}${url.search}`) } }
+  setup(nuxtApp): { provide: { builderSurface: BuilderSurface | null } } {
+    const address: string = import.meta.server ? nuxtApp.ssrContext!.url : `${window.location.pathname}${window.location.search}`
+    return { provide: { builderSurface: builderSurfaceOf(address) } }
   },
 })

@@ -11,9 +11,11 @@ defineSlots<{
 <template>
   <WebsidePageSectionsShell :sections="sections">
     <template #title>
-      <slot name="trail">
-        <WebsidePageBreadcrumb />
-      </slot>
+      <slot
+        v-if="$slots.trail"
+        name="trail"
+      />
+      <WebsidePageBreadcrumb v-else />
     </template>
   </WebsidePageSectionsShell>
 </template>

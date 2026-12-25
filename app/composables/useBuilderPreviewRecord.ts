@@ -5,6 +5,14 @@ interface PreviewRow {
   translations?: Record<string, { name?: string }>
 }
 
+/** A record a template is previewed on: its id, the address and the slug of its page (empty where the address has none), and its name in the page's language. */
+export interface BuilderPreviewRecord {
+  id: number
+  slug: string
+  path: string
+  name: string
+}
+
 /** How the newest record of each kind is found, and where its page is. */
 const PREVIEW_RECORDS: Readonly<Record<LayoutRecordKind, {
   list: string
@@ -17,6 +25,7 @@ const PREVIEW_RECORDS: Readonly<Record<LayoutRecordKind, {
   blogPost: { list: '/api/blog/posts', query: { ordering: '-publishedAt' }, path: ({ id, slug = '' }) => blogPostPath(id, slug) },
   blogCategory: { list: '/api/blog/categories', query: { ordering: '-createdAt', hasPosts: true }, path: ({ id, slug = '' }) => blogCategoryPath(id, slug) },
   blogAuthor: { list: '/api/blog/authors', query: { ordering: '-createdAt', hasPosts: true }, path: ({ id }) => blogAuthorPath(id) },
+  contentPage: { list: '/api/content-pages', query: { ordering: '-createdAt' }, path: ({ slug = '' }) => contentPagePath(slug) },
 }
 
 /**
@@ -57,9 +66,9 @@ export function useBuilderPreviewRecord(
     enabled: () => source.value !== undefined,
   })
   return {
-    record: computed(() => {
+    record: computed<BuilderPreviewRecord | null>(() => {
       const row = request.data.value?.results[0]
-      return row && source.value ? { id: row.id, path: source.value.path(row), name: extractTranslated(row.translations && { translations: row.translations }, 'name', toValue(language)) ?? '' } : null
+      return row && source.value ? { id: row.id, slug: row.slug ?? '', path: source.value.path(row), name: extractTranslated(row.translations && { translations: row.translations }, 'name', toValue(language)) ?? '' } : null
     }),
     status: request.status,
     refresh: () => request.refresh(),

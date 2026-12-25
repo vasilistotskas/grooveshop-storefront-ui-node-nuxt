@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import cases from '~~/test/fixtures/builder/template-cases.json'
-import { builderAnchorRule, builderStandardPage, builderUnsavedPages, withBuilderAnchor } from '~/utils/builderAnchor'
+import { builderAnchorRule, builderStandardPage, builderUnsavedPages, withBuilderAnchor, withLeadingAnchor } from '~/utils/builderAnchor'
 import { buildDesignCatalogue } from '~~/server/utils/builderCatalogue'
 import { PAGE_ANCHORS } from '~~/shared/utils/staticLayoutRoutes'
 import type { BuilderNode } from '~~/shared/types/builder'
@@ -53,6 +53,20 @@ describe('withBuilderAnchor', () => {
   })
 })
 
+describe('withLeadingAnchor', () => {
+  it('puts a message above every section, and leaves every other page as it is', () => {
+    const news = node('message_result@1')
+    const text = node('rich_text@1')
+
+    expect(withLeadingAnchor('template:message', copyOf([['text', text], ['news', news], ['faq', node('faq@3')]])).draft.order).toEqual(['news', 'text', 'faq'])
+    const first = copyOf([['news', news], ['text', text]])
+    expect(withLeadingAnchor('template:message', first)).toBe(first)
+    const contact = copyOf([['text', text], ['form', FORM]])
+    expect(withLeadingAnchor('template:contact', contact)).toBe(contact)
+    expect(withLeadingAnchor('theme', contact)).toBe(contact)
+  })
+})
+
 describe('builderStandardPage', () => {
   it.each(['default', 'webside'])('is the page the catalogue of the design %s names, untranslated', (design) => {
     const { templateDefaults } = buildDesignCatalogue(realBlocks, design)
@@ -71,12 +85,12 @@ describe('builderStandardPage', () => {
 
 describe('builderUnsavedPages', () => {
   it('names the pages with a working part nobody has saved, under either key', () => {
-    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:products', 'template:products-category', 'template:product', 'template:search', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:blog-post', 'template:contact', 'template:feedback', 'template:withdrawal'])
-    expect(builderUnsavedPages(['template:contact', 'page:withdrawal', 'template:products', 'template:search', 'template:blog-post'], storeWithFeatures())).toEqual(['template:products-category', 'template:product', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:feedback'])
+    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:products', 'template:products-category', 'template:product', 'template:search', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:blog-post', 'template:offers', 'template:gift-cards', 'template:loyalty-program', 'template:content-page', 'template:message', 'template:not-found', 'template:contact', 'template:feedback', 'template:withdrawal'])
+    expect(builderUnsavedPages(['template:contact', 'page:withdrawal', 'template:products', 'template:search', 'template:blog-post'], storeWithFeatures())).toEqual(['template:products-category', 'template:product', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:offers', 'template:gift-cards', 'template:loyalty-program', 'template:content-page', 'template:message', 'template:not-found', 'template:feedback'])
   })
 
   it('leaves out a page the store does not serve', () => {
-    expect(builderUnsavedPages([], storeWithFeatures(['feedback', 'catalogue', 'blog']))).toEqual(['template:contact', 'template:withdrawal'])
+    expect(builderUnsavedPages([], storeWithFeatures(['feedback', 'catalogue', 'blog', 'promotions', 'loyalty', 'giftCards']))).toEqual(['template:content-page', 'template:message', 'template:not-found', 'template:contact', 'template:withdrawal'])
   })
 })
 
