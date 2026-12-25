@@ -110,7 +110,7 @@ const {
           <span
             class="mx-2 my-0 inline-block font-bold text-muted"
           >•</span>
-          <NuxtTime
+          <ShopTime
             :datetime="comment.createdAt"
             :locale="locale"
             relative

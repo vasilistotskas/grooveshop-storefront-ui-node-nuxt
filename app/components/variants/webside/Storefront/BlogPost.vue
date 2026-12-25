@@ -348,7 +348,7 @@ onReactivated(async () => {
                      space, so the look is the same. -->
                 <p class="flex gap-1.5">
                   <span class="font-semibold">{{ t('published') }}:</span>{{ ' ' }}
-                  <NuxtTime
+                  <ShopTime
                     :locale="locale"
                     :date-style="'long'"
                     :datetime="blogPost.publishedAt"
@@ -363,7 +363,7 @@ onReactivated(async () => {
                   class="flex gap-1.5"
                 >
                   <span class="font-semibold">{{ t('updated') }}:</span>{{ ' ' }}
-                  <NuxtTime
+                  <ShopTime
                     :locale="locale"
                     :date-style="'long'"
                     :datetime="blogPost.updatedAt!"

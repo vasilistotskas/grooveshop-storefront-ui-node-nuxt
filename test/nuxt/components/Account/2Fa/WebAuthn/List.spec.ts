@@ -87,7 +87,7 @@ describe.each(trees(List, WebsideList))('$tree Account/2Fa/WebAuthn/List', ({ tr
   async function remove(wrapper: VueWrapper, name: string) {
     if (tree === 'default') {
       await button(wrapper, `Αφαίρεση του «${name}»`).trigger('click')
-      await button(wrapper, `Επιβεβαίωση αφαίρεσης του «${name}»`).trigger('click')
+      await button(wrapper, `Αφαίρεση του «${name}»: επιβεβαίωση`).trigger('click')
     }
     else {
       await pickFromRowMenu(tableRow(wrapper, name), useNuxtApp().$i18n.t('delete.title'))
@@ -190,7 +190,7 @@ describe.each(trees(List, WebsideList))('$tree Account/2Fa/WebAuthn/List', ({ tr
     const wrapper = await mountList()
 
     await button(wrapper, 'Αφαίρεση του «iPhone 16»').trigger('click')
-    await button(wrapper, 'Επιβεβαίωση αφαίρεσης του «iPhone 16»').trigger('click')
+    await button(wrapper, 'Αφαίρεση του «iPhone 16»: επιβεβαίωση').trigger('click')
 
     expect(button(wrapper, 'Μετονομασία του «YubiKey 5C»').attributes('disabled')).toBeDefined()
     expect(button(wrapper, 'Αφαίρεση του «YubiKey 5C»').attributes('disabled')).toBeDefined()

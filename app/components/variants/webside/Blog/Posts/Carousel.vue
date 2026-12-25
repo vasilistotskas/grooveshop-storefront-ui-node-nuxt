@@ -44,7 +44,12 @@ const BlogPostCard = computed(() =>
          overhang-is-clipped.spec.ts forbids outright.
 
          This is a webside-only bug fix, not a restyle: the render
-         changes only where it was already broken. -->
+         changes only where it was already broken.
+
+         `w-full min-w-0`, and it needs both, as in the default design's
+         copy (it says why): without them the column of this `grid` is as
+         wide as the whole row of slides, and in a window under `md` on a
+         computer, whose card is the wide one, the post was 912px wide. -->
     <UCarousel
       v-slot="{ item }"
       :items="posts"
@@ -75,7 +80,7 @@ const BlogPostCard = computed(() =>
       arrows
       wheel-gestures
       class="
-        relative mx-auto max-w-4xl
+        relative mx-auto w-full max-w-4xl min-w-0
         md:w-172
       "
     >

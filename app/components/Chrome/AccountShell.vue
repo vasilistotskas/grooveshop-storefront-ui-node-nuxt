@@ -129,7 +129,7 @@ const CHIP = 'bg-(--ui-text-inverted)/10 text-inverted ring-0'
               >
                 <i18n-t keypath="member_since">
                   <template #date>
-                    <NuxtTime
+                    <ShopTime
                       :datetime="user.createdAt"
                       :locale="locale"
                       month="short"

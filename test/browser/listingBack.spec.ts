@@ -127,10 +127,21 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
     await arrives(page, address)
     // Asked at once: page 2 is still not answered.
     await again
+    // Page 2's answer is in, or its request was cancelled: only then has nothing late been missed.
+    let over = false
+    const settled = asked.then(request => request.response()).then(response => response?.finished()).finally(() => {
+      over = true
+    })
     release()
 
     const seen = new Set<string>()
-    for (const end = Date.now() + 2000; Date.now() < end; await page.waitForTimeout(20)) seen.add(await firstItem(page, item))
+    const look = async () => {
+      seen.add(await firstItem(page, item))
+      await page.waitForTimeout(20)
+    }
+    while (!over) await look()
+    await settled
+    for (const end = Date.now() + 1000; Date.now() < end;) await look()
     seen.delete('none')
     expect([...seen]).toEqual(['1'])
     await settles(page, item, '1')

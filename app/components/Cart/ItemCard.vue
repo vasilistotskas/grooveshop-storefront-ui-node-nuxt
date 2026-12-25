@@ -164,6 +164,7 @@ async function remove() {
           <QuantitySelector
             :max="cartItem.product.stock"
             :cart-item-id="cartItem.id"
+            :label="t('quantity_named', { name })"
           />
         </div>
         <!-- The word «Αφαίρεση» comes with the room for it (from sm up). Below,
@@ -195,6 +196,7 @@ async function remove() {
 <i18n lang="yaml">
 el:
   each: "{quantity} × {price}"
+  quantity_named: 'Ποσότητα: {name}'
   remove: Αφαίρεση
   remove_named: Αφαίρεση του «{name}» από το καλάθι
   toast:
@@ -206,6 +208,7 @@ el:
     delete_failed: Δεν αφαιρέθηκε από το καλάθι. Δοκίμασε ξανά.
 en:
   each: "{quantity} × {price}"
+  quantity_named: 'Quantity: {name}'
   remove: Remove
   remove_named: Remove “{name}” from the cart
   toast:

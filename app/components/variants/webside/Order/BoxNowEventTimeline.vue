@@ -9,7 +9,7 @@ const { t, locale } = useI18n()
 const { presentationFor } = useBoxNowParcelState()
 
 // Computed — `date` carries the raw ISO timestamp; rendering happens
-// in the `#date` slot via <NuxtTime> for SSR-safe localised output.
+// in the `#date` slot via <ShopTime> for SSR-safe localised output.
 const timelineItems = computed(() =>
   props.events.map((e) => {
     const presentation = presentationFor(e.eventType)
@@ -40,7 +40,7 @@ const timelineItems = computed(() =>
       size="md"
     >
       <template #date="{ item }">
-        <NuxtTime
+        <ShopTime
           :datetime="item.date"
           :locale="locale"
           date-style="medium"

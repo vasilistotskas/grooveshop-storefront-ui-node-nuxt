@@ -22,7 +22,7 @@ const { isModalActive } = useCookieControl()
 const tenantStore = useTenantStore()
 const facts = await useStoreAssuranceFacts()
 
-const currentYear = new Date().getFullYear()
+const currentYear = shopYear()
 const ways = computed(() => [...(facts.value?.paymentWays ?? []), ...(facts.value?.carriers ?? [])])
 
 const openCookieModal = () => {

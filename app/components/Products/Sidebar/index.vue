@@ -137,11 +137,14 @@ function toggleAll() {
   folded.value = allOpen.value ? sections.value.map(section => section.value) : []
 }
 
+// The heading leaves its last 4px to the section's first control, whose 24px
+// target (WCAG 2.5.8) it would reach into; folded or open, the rows stand where
+// they would without.
 const accordionUi = {
-  item: 'border-b border-default',
-  trigger: 'py-4.5 text-[0.9375rem] font-bold text-highlighted',
+  item: 'border-b border-default pb-1',
+  trigger: 'pt-4.5 pb-3.5 text-[0.9375rem] font-bold text-highlighted',
   trailingIcon: 'size-4 text-highlighted',
-  content: 'pb-4.5',
+  content: 'pt-1 pb-3.5',
 }
 
 const hasFilters = computed(() => activeListingChips.value.some(isFilterChip))

@@ -182,7 +182,7 @@ const lastUsedDateMs = computed(() => (last_used_at.value ? last_used_at.value *
                   dark:text-white
                 "
               >
-                <NuxtTime
+                <ShopTime
                   v-if="createdDateMs"
                   :datetime="createdDateMs"
                   :locale="locale"
@@ -215,7 +215,7 @@ const lastUsedDateMs = computed(() => (last_used_at.value ? last_used_at.value *
                 class="mt-2 text-lg font-semibold"
                 :class="lastUsedDateMs ? 'text-warning' : 'text-success'"
               >
-                <NuxtTime
+                <ShopTime
                   v-if="lastUsedDateMs"
                   :datetime="lastUsedDateMs"
                   :locale="locale"

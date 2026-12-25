@@ -10,7 +10,7 @@ const { t, locale } = useI18n()
 // Computed — ACS events come straight from polling, so we render the
 // raw checkpoint_action / checkpoint_location text the courier
 // returned. Date carries the raw ISO timestamp and is formatted via
-// <NuxtTime> in the #date slot below.
+// <ShopTime> in the #date slot below.
 const timelineItems = computed(() =>
   props.events.map(e => ({
     title: e.checkpointAction,
@@ -38,7 +38,7 @@ const timelineItems = computed(() =>
       size="md"
     >
       <template #date="{ item }">
-        <NuxtTime
+        <ShopTime
           :datetime="item.date"
           :locale="locale"
           date-style="medium"

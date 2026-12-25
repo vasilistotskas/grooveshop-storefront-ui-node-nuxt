@@ -51,8 +51,8 @@ async function whole(page: Page) {
   return {
     products: await listed(page),
     headings: (await page.locator('h1').allInnerTexts()).map(text => text.trim()),
-    /** The skip links that lead nowhere. */
-    lost: skips.filter((_, index) => targets[index] === 0),
+    /** The skip links that lead nowhere, or to an id the page has twice. */
+    lost: skips.filter((_, index) => targets[index] !== 1),
     storeTexts: await content.getByText(STORE_TEXT).count(),
     categories: await content.locator('a[href*="/products/category/"]').count() > 1,
     footers: await content.getByRole('heading', { name: CATEGORY_TEXTS.footer }).count(),

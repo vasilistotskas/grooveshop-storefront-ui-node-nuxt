@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { APP, appLabel, callsIn, composableFiles, propertyOf, vueFiles, walkAst } from '../../helpers/sourceText'
+import { APP, appLabel, callsIn, composableFiles, parseExpression, propertyOf, vueFiles, walkAst } from '../../helpers/sourceText'
 import type { AstNode } from '../../helpers/sourceText'
 
 /**
@@ -25,7 +25,7 @@ function asksForAPage(query: AstNode | undefined, program: AstNode | undefined):
     return found
   }
   walkAst(query, (node) => {
-    found ||= node.type === 'ObjectProperty' && PAGE.test(node.key.name ?? '')
+    found ||= node.type === 'ObjectProperty' && PAGE.test(node.key.name ?? node.key.value ?? '')
   })
   return found
 }
@@ -41,9 +41,20 @@ describe('a paged list', () => {
     'composables/useBlogListing.ts',
     'composables/useMyOrdersPage.ts',
     'composables/useAccountNotifications.ts',
+    'composables/useAccountAddresses.ts',
     'components/Storefront/Account/Reviews.vue',
   ])('is seen by this rule: %s', (file) => {
     expect(paged.map(list => list.file)).toContain(file)
+  })
+
+  it.each([
+    ['{ page, pageSize: 10 }', true],
+    ['{ \'page\': page }', true],
+    ['{ "offset": offset }', true],
+    ['computed(() => ({ page: page.value }))', true],
+    ['{ pageSize: 10, \'ordering\': ordering }', false],
+  ])('is told by its query: %s', (query, isPaged) => {
+    expect(asksForAPage(parseExpression(query), undefined)).toBe(isPaged)
   })
 
   it('gives its request no key of its own', () => {

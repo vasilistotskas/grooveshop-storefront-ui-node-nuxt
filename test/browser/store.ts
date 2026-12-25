@@ -224,6 +224,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/shipping/cart': () => ({ estimate: null }),
   '/shipping/options': () => [acsHomeDeliveryOption()],
   '/blog/category': () => page(ids(4).map(id => makeBlogCategory({ id, ...PICTURE, postCount: id }))),
+  '/blog/tag': () => page([]),
   '/blog/post': () => page(ids(4).map(id => makeBlogPost({ id, ...PICTURE, viewCount: 12, likesCount: 3, commentsCount: 2 }))),
   '/builder/media/resolve': query => ({ results: query.get('ids')!.split(',').map(id => makeResolvedAsset({ id: Number(id) })) }),
   '/builder/published': () => ({ ...RELEASE, groups: menus(), pages: [] }),

@@ -34,7 +34,7 @@ const isNextStep = computed(() => level.value > 0 && props.trailIds[level.value 
       <ULink
         :to="localePath(pathLocation(node.to))"
         :aria-current="node.id === currentId ? 'page' : undefined"
-        class="flex items-baseline justify-between gap-3"
+        class="-my-0.5 flex items-baseline justify-between gap-3 py-0.5"
         :class="[
           isNextStep ? 'font-medium' : 'font-semibold',
           node.id === currentId ? 'text-accent' : `

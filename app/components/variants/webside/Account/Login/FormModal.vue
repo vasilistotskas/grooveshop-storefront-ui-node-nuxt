@@ -38,6 +38,7 @@ useCloseOnSignIn(isOpen)
               hover:bg-transparent
             `,
           }"
+          :aria-label="t('close')"
           @click="() => { isOpen = false }"
         />
         <WebsideAccountLoginForm
@@ -54,5 +55,10 @@ useCloseOnSignIn(isOpen)
 <i18n lang="yaml">
 el:
   title: Σύνδεση
+  close: Κλείσιμο
   description: Συνδέσου για να συνεχίσεις
+en:
+  title: Sign in
+  close: Close
+  description: Sign in to continue
 </i18n>

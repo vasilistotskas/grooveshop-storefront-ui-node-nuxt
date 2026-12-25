@@ -1,3 +1,13 @@
+# [3.418.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.417.0...v3.418.0) (2026-12-25)
+
+### Bug Fixes
+
+* **webside:** the related posts of a blog post keep to a narrow window ([#873](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/873)) ([b3be973](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/b3be973f44d0556d153290f0c7a20b0b5d6e89bf))
+
+### Features
+
+* **builder:** the blog pages as templates ([#864](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/864)) ([f40f4a2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f40f4a200cf98d3dde0f176efa4a6744a174a0e0)), references [#853](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/853)
+
 # [3.417.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.416.0...v3.417.0) (2026-12-25)
 
 ### Features

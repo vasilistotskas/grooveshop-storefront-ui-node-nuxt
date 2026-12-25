@@ -245,13 +245,13 @@ el:
   price_range: Εύρος τιμής
   minimum: Από
   maximum: Έως
-  price_min: Ελάχιστη τιμή
-  price_max: Μέγιστη τιμή
+  price_min: 'Από: ελάχιστη τιμή'
+  price_max: 'Έως: μέγιστη τιμή'
 en:
   selected_range: Range
   price_range: Price range
   minimum: From
   maximum: To
-  price_min: Minimum price
-  price_max: Maximum price
+  price_min: 'From: minimum price'
+  price_max: 'To: maximum price'
 </i18n>

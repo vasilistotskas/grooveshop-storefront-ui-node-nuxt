@@ -398,10 +398,10 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
       const wrapper = await mountEmails()
 
       expect(actions(wrapper, PRIMARY.email)).toEqual([])
-      expect(actions(wrapper, WORK.email)).toEqual(['Ορισμός του work@example.com ως κύριου', 'Αφαίρεση του work@example.com'])
-      expect(actions(wrapper, NEW.email)).toEqual(['Εισαγωγή του κωδικού για το new@example.com', 'Νέα αποστολή επαλήθευσης στο new@example.com', 'Αφαίρεση του new@example.com'])
+      expect(actions(wrapper, WORK.email)).toEqual(['Ορισμός ως κύριο: work@example.com', 'Αφαίρεση του work@example.com'])
+      expect(actions(wrapper, NEW.email)).toEqual(['Εισαγωγή κωδικού: new@example.com', 'Νέα αποστολή επαλήθευσης στο new@example.com', 'Αφαίρεση του new@example.com'])
       // An unverified primary can be verified, never removed.
-      expect(actions(wrapper, 'old@example.com')).toEqual(['Εισαγωγή του κωδικού για το old@example.com', 'Νέα αποστολή επαλήθευσης στο old@example.com'])
+      expect(actions(wrapper, 'old@example.com')).toEqual(['Εισαγωγή κωδικού: old@example.com', 'Νέα αποστολή επαλήθευσης στο old@example.com'])
     })
 
     it('makes an address primary, then reads the list again', async () => {
@@ -409,7 +409,7 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
       const wrapper = await mountEmails()
       getEmailAddresses.mockClear()
 
-      await button(wrapper, 'Ορισμός του work@example.com ως κύριου').trigger('click')
+      await button(wrapper, 'Ορισμός ως κύριο: work@example.com').trigger('click')
       await flushPromises()
 
       expect(changePrimaryEmailAddress).toHaveBeenCalledExactlyOnceWith({ email: WORK.email, primary: true })
@@ -423,7 +423,7 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
       changePrimaryEmailAddress.mockReturnValue(new Promise(() => {}))
       const wrapper = await mountEmails()
 
-      await button(wrapper, 'Ορισμός του work@example.com ως κύριου').trigger('click')
+      await button(wrapper, 'Ορισμός ως κύριο: work@example.com').trigger('click')
       await button(wrapper, 'Αφαίρεση του new@example.com').trigger('click')
 
       expect(removeEmailAddress).not.toHaveBeenCalled()

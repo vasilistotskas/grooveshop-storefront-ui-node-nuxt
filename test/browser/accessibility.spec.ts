@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { AxeResults, RunOptions } from 'axe-core'
+import { devices } from 'playwright-core'
 import type { BrowserContext, Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
-import { KNOWN_FINDINGS, MENUS } from './knownFindings'
+import { accountStoreUpstream, signIn } from './accountStore'
 import { BLOG_PAGES } from './blogStore'
-import { INFO_PAGES, infoStoreUpstream } from './infoStore'
+import { KNOWN_FINDINGS, MENUS } from './knownFindings'
+import { INFO_PAGES } from './infoStore'
 import { LISTINGS } from './listingStore'
 import { productAddress } from './productStore'
 import { BADGE_LINK, CHROME_PATH, DESIGNS, DRESSED, SCHEMA, faults, pageSections, sectionPath } from './store'
@@ -35,6 +37,9 @@ import type { Storefront } from './storefront'
  */
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+
+/** What a control is called and how big it is to a finger: the part of `TAGS` the lists of an account are held to. */
+const NAMES_AND_TARGETS = ['target-size', 'label-content-name-mismatch', 'button-name', 'link-name', 'label', 'select-name', 'aria-input-field-name', 'aria-toggle-field-name']
 
 const DEVICES = [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]] as const
 const SCHEMES = ['light', 'dark'] as const
@@ -86,13 +91,18 @@ let storefront: Storefront
 const visitors = new Map<Design, BrowserContext>()
 
 beforeAll(async () => {
-  storefront = await startStorefront({ upstream: infoStoreUpstream })
+  storefront = await startStorefront({ upstream: accountStoreUpstream })
   await Promise.all(DESIGNS.map(async design => visitors.set(design, await returningVisitor(design))))
 })
 
 afterAll(async () => {
   await storefront?.stop()
 })
+
+/** Run in a page before its own scripts: its visitor saves data, so it fetches none of the pages it links to. */
+function savesData() {
+  Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+}
 
 /**
  * A visitor who agreed to personalisation and has looked at products, which
@@ -106,9 +116,7 @@ async function returningVisitor(design: Design): Promise<BrowserContext> {
   visitor.on('weberror', error => faults.add(`browser: ${error.error()}`))
   // Vue's only word of it in production: the browser drew another page than the server.
   visitor.on('console', message => message.text().includes('Hydration completed but contains mismatches') && faults.add(`browser: hydration mismatch on ${message.page()!.url()}`))
-  await visitor.addInitScript(() => {
-    Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
-  })
+  await visitor.addInitScript(savesData)
   const page = await open(visitor, storefront.url(design, CHROME_PATH))
   await page.evaluate(() => {
     const { $cookies } = window.useNuxtApp!()
@@ -196,10 +204,10 @@ function elementOf(html: string): string {
 
 const findingKey = (state: string, rule: string, element: string, times: number) => `${state}: ${rule} ${element} x${times}`
 
-async function check(page: Page, state: string, scope: Scope): Promise<Checked> {
+async function check(page: Page, state: string, scope: Scope, runOnly = TAGS): Promise<Checked> {
   const { violations, incomplete } = await page.evaluate(
-    ({ scope, tags }) => (window as unknown as AxeWindow).axe.run(scope, { runOnly: tags, resultTypes: ['violations', 'incomplete'] }),
-    { scope, tags: TAGS },
+    ({ scope, runOnly }) => (window as unknown as AxeWindow).axe.run(scope, { runOnly, resultTypes: ['violations', 'incomplete'] }),
+    { scope, runOnly },
   )
   return {
     state,
@@ -272,6 +280,75 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
 
     expectOnlyKnown(design, MENUS, [...checked, ...highContrast])
     expectHere(undecidedContrast(checked)).toMatchSnapshot('undecided contrast')
+  })
+})
+
+/** The filters of the list, folded in webside's column and out of sight on a phone, as a shopper opens them; one is on, so the way in counts it. */
+describe.concurrent.each(DESIGNS)('the filters of %s, open', (design) => {
+  const address = `${LISTINGS.products.address}?brand=1`
+  /** Every section open, where the design folds them. */
+  const openAll = async (scope: Page | Locator) => {
+    const button = scope.getByRole('button', { name: /^Άνοιγμα όλων/ })
+    if (await button.count()) await button.click()
+    await scope.getByRole('switch').first().waitFor()
+  }
+
+  it('have names and targets on a desktop', async () => {
+    const page = await open(visitors.get(design)!, storefront.url(design, address))
+    await page.evaluate(AXE)
+    await show(page, DEVICES[0][1], 'light')
+    await openAll(page)
+    const checked: Checked[] = []
+    for (const scheme of SCHEMES) {
+      await show(page, DEVICES[0][1], scheme)
+      checked.push(await check(page, scheme, '#main-content'))
+    }
+    await page.close()
+
+    expect(checked.flatMap(({ findings }) => findings.map(({ detail }) => detail))).toEqual([])
+  })
+
+  it('have names and targets on a phone', async () => {
+    // A phone's own browser: webside asks it, not the width, for the drawer.
+    const phone = await storefront.browser.newContext({ ...devices['iPhone 15'], locale: 'el-GR', reducedMotion: 'reduce' })
+    await phone.addInitScript(savesData)
+    const page = await open(phone, storefront.url(design, address))
+    await page.evaluate(AXE)
+    await page.getByRole('button', { name: 'Φίλτρα 1 ενεργό', exact: true }).filter({ visible: true }).click()
+    const drawer = page.getByRole('dialog')
+    await openAll(drawer)
+    const checked: Checked[] = []
+    for (const scheme of SCHEMES) {
+      await show(page, DEVICES[1][1], scheme)
+      checked.push(await check(page, scheme, '[role=dialog]'))
+    }
+    await phone.close()
+
+    expect(checked.flatMap(({ findings }) => findings.map(({ detail }) => detail))).toEqual([])
+  })
+})
+
+/** The lists of a signed-in shopper: every control in them has a name that holds its words, and room for a finger. */
+describe.concurrent.each(DESIGNS)('the lists of a shopper of %s', (design) => {
+  it('have names and targets', async () => {
+    const shopper = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce' })
+    await shopper.addInitScript(savesData)
+    await signIn(shopper, storefront.url(design, '/'))
+    const wrong: string[] = []
+    for (const path of ['/cart', '/checkout', '/account/orders', '/account/addresses', '/account/favourites/products', '/account/favourites/posts', '/account/reviews', '/account/email', '/blog']) {
+      const page = await open(shopper, storefront.url(design, path))
+      expect(new URL(page.url()).pathname, 'the shopper is let in').toBe(path)
+      await page.evaluate(AXE)
+      for (const [device, viewport] of DEVICES) {
+        await show(page, viewport, 'light')
+        const { findings } = await check(page, device, '#main-content', NAMES_AND_TARGETS)
+        wrong.push(...findings.map(({ detail }) => `${path}, ${device}: ${detail}`))
+      }
+      await page.close()
+    }
+    await shopper.close()
+
+    expect(wrong).toEqual([])
   })
 })
 

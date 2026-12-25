@@ -333,6 +333,28 @@ export default defineAppConfig({
         },
       },
     },
+    // The handle is a 24px target (WCAG 2.5.8) drawn as the theme's 16px one: its
+    // `::before` is the handle a shopper sees. The rail's margin is the 4px the
+    // target reaches past it, so the handle still stops at the rail's ends. The
+    // ring's colour is written per colour, in the two a slider here takes.
+    slider: {
+      slots: {
+        track: 'mx-1',
+        thumb: 'relative bg-transparent ring-0 focus-visible:outline-0 before:absolute before:inset-1 before:rounded-full before:bg-default before:ring-2 focus-visible:before:outline-3 focus-visible:before:outline-offset-2',
+      },
+      variants: {
+        color: {
+          primary: { thumb: 'before:ring-primary before:outline-primary/25' },
+          secondary: { thumb: 'before:ring-secondary before:outline-secondary/25' },
+        },
+        size: {
+          md: { thumb: 'size-6' },
+        },
+        orientation: {
+          horizontal: { root: '-mx-1 w-[calc(100%+0.5rem)]' },
+        },
+      },
+    },
     radioGroup: {
       variants: {
         color: {

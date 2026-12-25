@@ -91,7 +91,7 @@ const toggleName = computed(() => t(props.row.seen ? 'mark_unseen_named' : 'mark
 
     <div class="flex shrink-0 flex-col items-end gap-1">
       <div class="flex items-center gap-2 text-xs text-toned">
-        <NuxtTime
+        <ShopTime
           :datetime="row.createdAt"
           :locale="locale"
           relative

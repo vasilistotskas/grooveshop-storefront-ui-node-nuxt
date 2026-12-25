@@ -11,7 +11,8 @@ const props = defineProps<{
   route: LegalRouteName
 }>()
 
-const { t, locale } = useStoreI18n('components/variants/webside/Storefront/Legal')
+const { t } = useStoreI18n('components/variants/webside/Storefront/Legal')
+const { formatDate } = useShopDate()
 const localePath = useLocalePath()
 const runtimeConfig = useRuntimeConfig()
 const tenantStore = useTenantStore()
@@ -58,9 +59,7 @@ if (error.value || !hasDocument.value) {
 
 const lastUpdated = computed(() =>
   updatedAt.value
-    ? new Date(updatedAt.value).toLocaleDateString(locale.value, {
-        day: 'numeric', month: 'long', year: 'numeric',
-      })
+    ? formatDate(updatedAt.value, { day: 'numeric', month: 'long', year: 'numeric' })
     : '',
 )
 

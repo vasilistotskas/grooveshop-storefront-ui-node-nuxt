@@ -253,7 +253,7 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
       <template #lead>
         <i18n-t keypath="placed">
           <template #date>
-            <NuxtTime
+            <ShopTime
               :datetime="order.createdAt"
               :locale="locale"
               day="numeric"
@@ -262,7 +262,7 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
             />
           </template>
           <template #time>
-            <NuxtTime
+            <ShopTime
               :datetime="order.createdAt"
               :locale="locale"
               hour="2-digit"
@@ -366,7 +366,7 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
           class="flex flex-col gap-5"
         >
           <!-- Not happened yet: a hollow dot, the way the board draws the
-               step to come. A calendar date, so UTC keeps it on its day. -->
+               step to come. -->
           <li
             v-if="estimatedDelivery"
             class="relative flex gap-3"
@@ -378,10 +378,9 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
             <p class="min-w-0 flex-1 font-semibold text-highlighted">
               {{ t(destination?.kind === 'pickup' ? 'estimated_pickup' : 'estimated_delivery') }}
             </p>
-            <NuxtTime
+            <ShopTime
               :datetime="estimatedDelivery"
               :locale="locale"
-              time-zone="UTC"
               weekday="short"
               day="numeric"
               month="short"
@@ -408,7 +407,7 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
                 {{ entry.description }}
               </p>
             </div>
-            <NuxtTime
+            <ShopTime
               :datetime="entry.date"
               :locale="locale"
               day="numeric"

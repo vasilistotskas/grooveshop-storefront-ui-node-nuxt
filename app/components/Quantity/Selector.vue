@@ -19,6 +19,8 @@
 const props = defineProps({
   max: { type: Number, required: false, default: 1 },
   cartItemId: { type: Number, required: true },
+  /** The field's name for a screen reader: whose quantity it is. */
+  label: { type: String, required: true },
 })
 
 const { t } = useI18n()
@@ -88,6 +90,7 @@ watch(quantity, value => save(value))
     color="neutral"
     size="sm"
     variant="outline"
+    :aria-label="label"
     :aria-busy="saving"
     :increment="{ class: 'max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center' }"
     :decrement="{ class: 'max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center' }"

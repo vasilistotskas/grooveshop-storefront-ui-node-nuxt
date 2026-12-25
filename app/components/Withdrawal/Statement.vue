@@ -28,7 +28,7 @@ const giftCard = computed(() => 'refundAmount' in props.statement ? props.statem
     />
     <p class="text-sm text-muted">
       {{ t('sent_at') }}
-      <NuxtTime
+      <ShopTime
         :datetime="statement.submittedAt"
         :locale="locale"
         day="numeric"
