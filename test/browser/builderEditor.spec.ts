@@ -58,6 +58,7 @@ describe.concurrent.each(DESIGNS)('the product page in the editor, in the design
     await page.getByRole('treeitem', { name: 'Κριτικές του προϊόντος' }).focus()
     await page.keyboard.press('Enter')
     await page.getByRole('toolbar', { name: 'Ενέργειες για: Κριτικές του προϊόντος' }).first().getByRole('button', { name: 'Αφαίρεση', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Αφαίρεση', exact: true }).click()
     await preview.locator('#reviews').waitFor({ state: 'detached' })
     await vi.waitFor(() => expect(saved.saves).toEqual([['product_main', 'product_suggestions']]), { timeout: 15000 })
     expect(saved.draft!.sections.product_main).toEqual({

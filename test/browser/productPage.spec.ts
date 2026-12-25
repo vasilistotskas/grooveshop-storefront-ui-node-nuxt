@@ -1,7 +1,7 @@
 import type { Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { HERO_HEADING, SAVED, STORE_TEXT, productAddress, productStoreUpstream } from './productStore'
-import { DESIGNS } from './store'
+import { DESIGNS, faults } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
@@ -44,6 +44,9 @@ const buy = (page: Page) => page.locator('#main-content').getByRole('button', { 
 /** The pages no cache may keep: a read or a section failed while the server drew them. */
 const NOT_KEPT = ['unreadable', 'fails-setup', 'fails-await', 'fails-render']
 
+/** The reads of the page that this Django answered in a shape the storefront refuses: a page drawn on them is not the one a store has. */
+const refused = () => [...faults].filter(fault => fault.includes('validation:response'))
+
 describe.concurrent.each(DESIGNS)('the product page in the design %s', (design) => {
   it.each(Object.keys(SAVED))('is whole as the server sends it, and buys once live, for a store whose page is "%s"', async (saved) => {
     const context = await storefront.browser.newContext({ javaScriptEnabled: false })
@@ -51,6 +54,7 @@ describe.concurrent.each(DESIGNS)('the product page in the design %s', (design) 
     const response = await served.goto(storefront.url(design, productAddress('offered'), saved))
     expect(response!.status()).toBe(200)
     expect(await whole(served)).toEqual(WHOLE)
+    expect(refused()).toEqual([])
     expect(await buy(served).isVisible()).toBe(true)
     expect(response!.headers()['cache-control'] === 'private, no-store').toBe(NOT_KEPT.includes(saved))
     await context.close()

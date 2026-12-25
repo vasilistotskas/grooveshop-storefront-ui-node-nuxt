@@ -107,10 +107,10 @@ function answerOf(path: string): unknown {
   if (!found) return undefined
   switch (path.replace(/\/\d+/, '')) {
     case '/product': return found
-    case '/product/images': return page([1, 2, 3].map(number => image(number, id)))
+    case '/product/images': return [1, 2, 3].map(number => image(number, id))
     case '/product/reviews': return page(found.reviewCount ? [1, 2].map(number => makeProductReview({ id: number, rate: number === 1 ? 10 : 8 })) : [])
     case '/product/variants': return VARIANTS
-    case '/promotion/product': return [makePromotion({ id: 1, endsAt: '2099-12-31T00:00:00Z' })]
+    case '/promotion/product': return [{ ...makePromotion({ id: 1, endsAt: '2099-12-31T00:00:00Z' }), relation: 'PRODUCT' }]
     case '/shipping/product': return makeProductShipping()
     case '/product/update_view_count': return { viewCount: 1 }
     default: return undefined

@@ -3,6 +3,7 @@ import el from '../../app/builder/labels/el.json'
 import { definitionsForDesign } from '../../server/utils/builderCatalogue'
 import { parseDocument } from '../../shared/builder/document'
 import { parsePointer } from '../../shared/builder/pointers'
+import { layoutRecordKind } from '../../shared/utils/staticLayoutRoutes'
 import type { BlockDefinition, BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { makeAllAuthConfig } from '../fixtures/allauth'
 import { makeBlogCategory, makeBlogPost } from '../fixtures/blog'
@@ -45,10 +46,10 @@ const blocks: ReadonlyMap<string, BlockDefinition> = new Map(realBlocks.map(bloc
 const presetText = (type: string, preset: string) =>
   (el.presets as Record<string, Record<string, Record<string, string>> | undefined>)[type]?.[preset]
 
-/** The sections a page of this design can hold; the menus (`groups`) are the chrome's. */
+/** The sections a page of this design can hold; the menus (`groups`) are the chrome's, and what only the page of a record has needs the record (`productStore.ts`). */
 export const pageSections = (design: Design): BlockDefinition[] =>
   definitionsForDesign(realBlocks, SCHEMA[design])
-    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated)
+    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated && !block.templates?.some(layoutRecordKind))
 
 const LINK = { route: '/products' }
 const PICTURE_ID = 1

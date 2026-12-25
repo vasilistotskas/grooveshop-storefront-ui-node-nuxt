@@ -100,6 +100,12 @@ exports[`default > testimonials > undecided contrast 1`] = `"desktop light 0, de
 
 exports[`default > the menus > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0, phone menu light 0, phone menu dark 0"`;
 
+exports[`default > the product page > undecided contrast 1`] = `"desktop light 2, desktop dark 2, phone light 2, phone dark 2"`;
+
+exports[`default > the product page without reviews > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`default > the product page, sold out > undecided contrast 1`] = `"desktop light 2, desktop dark 2, phone light 2, phone dark 2"`;
+
 exports[`default > trust_badges > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`default > withdrawal_form > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
@@ -203,6 +209,12 @@ exports[`ekfyseosfyteias > story_timeline_magazine > undecided contrast 1`] = `"
 exports[`ekfyseosfyteias > testimonials > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`ekfyseosfyteias > the menus > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0, phone menu light 0, phone menu dark 0"`;
+
+exports[`ekfyseosfyteias > the product page > undecided contrast 1`] = `"desktop light 2, desktop dark 2, phone light 2, phone dark 2"`;
+
+exports[`ekfyseosfyteias > the product page without reviews > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`ekfyseosfyteias > the product page, sold out > undecided contrast 1`] = `"desktop light 2, desktop dark 2, phone light 2, phone dark 2"`;
 
 exports[`ekfyseosfyteias > trust_badges > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
@@ -309,6 +321,12 @@ exports[`webside > story_timeline_magazine > undecided contrast 1`] = `"desktop 
 exports[`webside > testimonials > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > the menus > undecided contrast 1`] = `"desktop light 1, desktop dark 1, phone light 1, phone dark 1, phone menu light 5, phone menu dark 5"`;
+
+exports[`webside > the product page > undecided contrast 1`] = `"desktop light 6, desktop dark 5, phone light 6, phone dark 5"`;
+
+exports[`webside > the product page without reviews > undecided contrast 1`] = `"desktop light 4, desktop dark 3, phone light 4, phone dark 3"`;
+
+exports[`webside > the product page, sold out > undecided contrast 1`] = `"desktop light 6, desktop dark 5, phone light 6, phone dark 5"`;
 
 exports[`webside > trust_badges > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
