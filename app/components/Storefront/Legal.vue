@@ -46,12 +46,7 @@ const {
 // HTTP 200 would be a soft-404 that Google keeps indexed, on a page the
 // footer links from every other page of the store.
 if (error.value || !hasDocument.value) {
-  const upstreamStatus = error.value?.status ?? 404
-  throw createError(
-    upstreamStatus >= 500
-      ? { status: 503, message: t('error.service.unavailable') }
-      : { status: 404, message: t('error.page.not.found') },
-  )
+  throw missingPageError(t, error.value)
 }
 
 const lastUpdated = computed(() =>
