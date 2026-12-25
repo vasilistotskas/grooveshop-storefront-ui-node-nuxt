@@ -78,9 +78,9 @@ describe('cta_banner in its magazine look', () => {
   it('fills its own button with the accent of the bands, and leaves a chosen colour and one on a dark ground alone', async () => {
     const button = { label: 'Επικοινωνία', to: '/contact' }
     const fill = async (props: Record<string, unknown>) =>
-      (await mountBanner(props)).get('a').classes().filter(name => /^(?:text|bg)-(?:\(--ds|white)/.test(name))
+      (await mountBanner(props)).get('a').classes().filter(name => /^(?:hover:|active:)?(?:text|bg)-(?:\(--ds|white$)/.test(name))
 
-    expect(await fill({ primaryButton: button })).toEqual(['bg-(--ds-band-accent,var(--ui-secondary))', 'text-(--ds-on-band-accent,var(--ui-on-secondary))'])
+    expect(await fill({ primaryButton: button })).toEqual(['bg-(--ds-band-accent,var(--ui-secondary))', 'text-(--ds-on-band-accent,var(--ui-on-secondary))', 'hover:bg-(--ds-band-accent-hover,var(--ui-secondary-hover))', 'active:bg-(--ds-band-accent-hover,var(--ui-secondary-hover))'])
     expect(await fill({ primaryButton: { ...button, color: 'primary' } })).toEqual([])
     expect(await fill({ primaryButton: button, backgroundColor: '#1F2937' })).toEqual(['bg-white'])
   })

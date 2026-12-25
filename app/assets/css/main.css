@@ -119,6 +119,16 @@
   /* Text color for solid --ui-secondary surfaces. White suits the
      platform blue; tenant themes emit a luminance-picked value. */
   --ui-on-secondary: #ffffff;
+  /* A solid accent button, hovered or pressed: darker, so white reads better
+     on it than at rest, where Nuxt UI's fade to 75% left it at 4.35:1. A
+     store's theme writes it for its own accent (`accentPair`,
+     `shared/theme/compile.ts`). */
+  --ui-secondary-hover: color-mix(in srgb, var(--ui-secondary) 85%, black);
+  /* A radio's dot and a switch's thumb on those two: Nuxt UI's page ground,
+     unless a store's theme finds it does not show there (`knobOn`,
+     `shared/theme/compile.ts`). */
+  --ui-knob-on-primary: var(--ui-bg);
+  --ui-knob-on-secondary: var(--ui-bg);
   /* The accent used AS TEXT, which is the opposite requirement from
      --ui-on-secondary and cannot be the same value. --ui-secondary is
      calibrated as a FILL: in light mode it reads at 6.47:1 on --ui-bg
@@ -140,10 +150,6 @@
      measured on webside's loyalty CTA, a solid success button. Green
      stays green in both schemes, so its foreground is fixed too. */
   --ui-on-success: #1f1f23;
-  /* Chat widget gradient endpoint. Defaults to Tailwind violet-600 so
-     the platform look is unchanged; tenant themes may override it via
-     the injected <style id="tenant-theme"> block. */
-  --ui-chat-gradient-to: var(--color-violet-600);
   /* Tenant-selectable base font (shared/theme/constants.ts allowlist).
      Default = the system stack the platform always used; the injected
      tenant style overrides it per request. */
@@ -154,10 +160,17 @@
      per request. Drives the `font-mono` utility, so numeric/spec
      typography and `code` follow the tenant face together. */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  /* A solid primary button, hovered or pressed, in a store with its own
-     design (Groove Volt's button theme names its own). Nuxt UI fades the fill
+  /* The text on a solid primary surface, and the mark on a fill of the
+     primary scale's own 500. A store's theme writes both for its own colours
+     (`actionPair`, `shared/theme/compile.ts`); these draw the page editor
+     and a page with no store. */
+  --ui-on-primary: var(--ui-text-inverted);
+  --ui-on-primary-500: #ffffff;
+  /* A solid primary button, hovered or pressed. Nuxt UI fades the fill
      to 75% there, which on webside's grey took the white label from 4.74:1 to
-     3:1. Darker instead, the label reads better than at rest: 6.1:1. */
+     3:1. Darker instead, the label reads better than at rest: 6.1:1. A
+     store's theme writes it too, in its design's own way wherever the label
+     reads on it. */
   --ui-primary-hover: color-mix(in srgb, var(--ui-primary) 85%, black);
   --ui-success: var(--ui-color-success-600);
   --ui-info: var(--ui-color-info-600);
@@ -272,6 +285,11 @@
   }
 }
 
+/* The page editor's violet (`appConfig.builder`) a shade deeper than Nuxt
+   UI's 500, on which white reads at 4.40:1; on 600 it is 5.89:1. */
+:root:where([data-builder-editor]) {
+  --ui-primary: var(--ui-color-primary-600);
+}
 
 .dark {
   --ui-bg: var(--ui-color-neutral-950);
@@ -310,6 +328,7 @@
   --ds-accent-heading: #5c83ff;
   --ds-raised-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
   --ui-on-secondary: #ffffff;
+  --ui-secondary-hover: color-mix(in srgb, var(--ui-secondary) 85%, black);
   /* 80% accent / 20% white: 4.18:1 -> 6.05:1 against --ui-bg, and still
      unmistakably the brand hue. Mixing toward white can only RAISE
      contrast against a dark background, so a tenant with a pale accent
@@ -320,6 +339,10 @@
 
   /* Semantic colors - lighter shades for dark mode */
   --ui-primary: var(--ui-color-primary-100);
+  --ui-knob-on-primary: var(--ui-bg);
+  --ui-knob-on-secondary: var(--ui-bg);
+  --ui-on-primary: var(--ui-text-inverted);
+  --ui-on-primary-500: #ffffff;
   /* Nuxt UI's own fade: a near-white fill under a dark label keeps 9:1. */
   --ui-primary-hover: color-mix(in oklab, var(--ui-primary) 75%, transparent);
   --ui-success: var(--ui-color-success-400);
@@ -407,11 +430,10 @@
   /* The ink (`--ui-primary`) and the accent (`--ui-secondary`) are the
      theme's: `#17171a` and `#0038e8` by default. */
   --ui-on-secondary: #ffffff;
-  /* The accent AS TEXT and the pressed accent fill: 85% accent, 15%
+  /* The accent AS TEXT: 85% accent, 15%
      black gives the board's #0030C4 (9.42:1 on white) from #0038E8, and
      a tenant's own accent gets the same treatment. */
   --ui-secondary-text: color-mix(in srgb, var(--ui-secondary) 85%, black);
-  --ui-secondary-hover: color-mix(in srgb, var(--ui-secondary) 85%, black);
   --ui-secondary-soft: color-mix(in srgb, var(--ui-secondary) 9%, white);
   --ds-accent-tint: var(--ui-secondary-soft);
   /* Volt's own: the store's deep shade (the theme does not compute it here). */
@@ -474,7 +496,6 @@
 
   --ui-on-secondary: #0e0e10;
   --ui-secondary-text: color-mix(in oklab, var(--ui-secondary) 80%, white);
-  --ui-secondary-hover: color-mix(in srgb, var(--ui-secondary) 85%, white);
   --ui-secondary-soft: color-mix(in srgb, var(--ui-secondary) 18%, #17171a);
   --ds-accent-tint: var(--ui-secondary-soft);
   --ds-accent-heading: var(--ui-secondary-text);

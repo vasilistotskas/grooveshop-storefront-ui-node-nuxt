@@ -82,6 +82,12 @@ registerEndpoint('/api/products/15/variants', () => {
   return { axes, variants: variants.map(v => (v.id === 6 ? { ...v, stock: 0 } : v.id === 5 ? { ...v, id: 15 } : v)) }
 })
 
+// And with 512GB, a value without photographs, sold out in both colours.
+registerEndpoint('/api/products/25/variants', () => {
+  const { axes, variants } = response()
+  return { axes, variants: variants.map(v => (v.id >= 7 ? { ...v, stock: 0 } : v.id === 5 ? { ...v, id: 25 } : v)) }
+})
+
 const hasText = (text: string) => (card: DOMWrapper<Element>) => card.text().includes(text)
 const money = (value: number) => useNuxtApp().$i18n.n(value, 'currency')
 
@@ -128,7 +134,7 @@ describe('webside Product/VariantSelector', () => {
     // Λευκό: 10 € (256GB) or 15 € (512GB); 256GB: 10 € in both colours.
     // One message with the price in it: a space between a separate "από"
     // and the price did not survive template compilation ("από10,00 €").
-    const price = (text: string) => card(wrapper, text).find('.text-muted').text()
+    const price = (text: string) => card(wrapper, text).find('.text-xs').text()
     expect(price('Λευκό')).toBe(`από ${money(10)}`)
     expect(price('256GB')).toBe(money(10))
     expect(price('512GB')).toBe(`από ${money(15)}`)
@@ -306,6 +312,14 @@ describe('default Product/VariantSelector', () => {
     finally {
       $i18n.locale.value = before
     }
+  })
+
+  it('strikes the name of a sold-out value through, never fading its text', async () => {
+    const wrapper = await mountForProduct(25)
+    const names = wrapper.findAll('[data-slot="item"] .text-sm')
+
+    expect(names.map(name => [name.text(), name.classes('line-through')])).toEqual([['256GB', false], ['512GB', true]])
+    expect(wrapper.findAll('[class*="opacity-"]').filter(element => element.text() !== '')).toEqual([])
   })
 
   it('says a sold-out value is sold out, and still offers it', async () => {

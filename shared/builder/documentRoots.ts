@@ -44,7 +44,8 @@ type ThemeDesign = StorefrontDesign | null
  * - **Both**: `action` (`--ui-primary`) and `accent` (`--ui-secondary`),
  *   which fill buttons, links and focus rings, warn against 3:1 on the
  *   background (SC 1.4.11). The text ON them is `--ui-on-*`, picked per
- *   colour (`readableTextOn`), so it needs no rule.
+ *   colour (`actionPair`, `readableTextOn`) at 4.5:1 or more, so it needs
+ *   no rule.
  * - **Both**: `accent` also warns against 3:1 on the muted ground
  *   (`--ui-bg-muted`), where a band draws it as large text (`text-accent`):
  *   the newsletter band's accent heading, the showcase hero's accent line

@@ -130,7 +130,13 @@ async function onSelect(axisId: number, rawValue: unknown) {
               <span class="truncate text-sm font-medium text-highlighted">
                 {{ item.label }}
               </span>
-              <span class="text-xs text-muted">
+              <!-- Muted text falls under 4.5:1 on the chosen card's tint. -->
+              <span
+                class="text-xs"
+                :class="isCurrentValue(group.id, Number(item.value)) ? `
+                  text-toned
+                ` : 'text-muted'"
+              >
                 {{ item.showFrom ? t('from_price', { price: formatPrice(item.price) }) : formatPrice(item.price) }}
               </span>
             </span>

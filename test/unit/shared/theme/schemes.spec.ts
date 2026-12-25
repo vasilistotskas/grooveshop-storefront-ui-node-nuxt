@@ -152,7 +152,7 @@ describe('a store with an accent of its own', () => {
 })
 
 const BANDS_IN_HIGH_CONTRAST = {
-  '--ds-band-ground': '#000000', '--ds-band-primary': '#000000', '--ds-band-ink': '#000000', '--ds-band-card': '#000000', '--ds-band-accent': '#ffff00', '--ds-on-band-accent': '#000000',
+  '--ds-band-ground': '#000000', '--ds-band-primary': '#000000', '--ds-band-ink': '#000000', '--ds-band-card': '#000000', '--ds-band-accent': '#ffff00', '--ds-on-band-accent': '#000000', '--ds-band-accent-hover': '#d9d900',
 }
 
 /**
@@ -164,9 +164,9 @@ describe('the bands of a design with grounds of its own', () => {
   const [, settings] = STORES[0]!
   const rules = pageRules(`${themeCss(settings, 'volt')} ${readSource(join(APP, 'assets/css/tenants/ekfyseosfyteias.css'))}`)
   const bands = (...path: CascadeElement[]) => only(computedTokens(rules, path), new Set(Object.keys(BANDS_IN_HIGH_CONTRAST)))
-  const accent = { '--ds-band-accent': '#d09870', '--ds-on-band-accent': '#1c1a17' }
-  const paper = { ...accent, '--ds-band-ground': '#f2f3ec', '--ds-band-primary': settings.colors.light.primary.scale['400'], '--ds-band-card': '#ffffff' }
-  const green = { ...accent, '--ds-band-ground': '#1d201a', '--ds-band-primary': '#2f3826', '--ds-band-card': '#2c3027' }
+  const accent = (highlighted: string) => ({ '--ds-band-accent': '#d09870', '--ds-on-band-accent': '#1c1a17', '--ds-band-accent-hover': `color-mix(in srgb, #d09870 85%, ${highlighted})` })
+  const paper = { ...accent('#17171a'), '--ds-band-ground': '#f2f3ec', '--ds-band-primary': settings.colors.light.primary.scale['400'], '--ds-band-card': '#ffffff' }
+  const green = { ...accent('#ffffff'), '--ds-band-ground': '#1d201a', '--ds-band-primary': '#2f3826', '--ds-band-card': '#2c3027' }
 
   it('are paper on a light page and green on a dark one', () => {
     expect(bands(htmlElement('light', true))).toEqual({ ...paper, '--ds-band-ink': '#1c1a17' })
@@ -184,7 +184,7 @@ describe('the bands of a design with grounds of its own', () => {
   })
 
   it('leave no token of a band out of high contrast', () => {
-    const named = new Set(readSource(join(APP, 'utils/bandGround.ts')).match(/--ds-(?:on-)?band-[a-z]+/g))
+    const named = new Set(readSource(join(APP, 'utils/bandGround.ts')).match(/--ds-(?:on-)?band-[a-z]+(?:-[a-z]+)*/g))
 
     expect([...named].sort()).toEqual(['--ds-band-tint', ...Object.keys(BANDS_IN_HIGH_CONTRAST)].sort())
   })
@@ -201,7 +201,7 @@ describe('the accessibility preferences', () => {
   it.each(DESIGNS)('keep high contrast inside a part forced light or dark, %s', (_, design) => {
     const rules = pageRules(themeCss(settings, design))
     const volt = design === 'volt'
-    const contrast = { '--ui-bg': '#000000', '--ui-text': '#ffffff', '--ui-secondary': '#ffff00', '--ui-on-secondary': '#000000', '--ds-band-tint': '#000000', ...BANDS_IN_HIGH_CONTRAST }
+    const contrast = { '--ui-bg': '#000000', '--ui-text': '#ffffff', '--ui-primary': '#ffffff', '--ui-on-primary': '#000000', '--ui-primary-hover': '#d9d9d9', '--ui-secondary': '#ffff00', '--ui-on-secondary': '#000000', '--ui-secondary-hover': '#d9d900', '--ui-error': '#f87171', '--ui-success': '#4ade80', '--ui-secondary-soft': '#000000', '--ds-band-tint': '#000000', ...BANDS_IN_HIGH_CONTRAST }
 
     expect(computedTokens(rules, [htmlElement('light', volt, 'a11y-contrast')])).toMatchObject(contrast)
     expect(computedTokens(rules, [htmlElement('light', volt, 'a11y-contrast'), section('dark')])).toMatchObject(contrast)

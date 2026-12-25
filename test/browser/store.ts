@@ -34,7 +34,7 @@ export const DESIGNS = ['default', 'webside', 'ekfyseosfyteias'] as const
 export type Design = (typeof DESIGNS)[number]
 
 /** Any schema without a design of its own is drawn by the default one. */
-const SCHEMA: Record<Design, string> = { default: 'test', webside: 'webside', ekfyseosfyteias: 'ekfyseosfyteias' }
+export const SCHEMA: Record<Design, string> = { default: 'test', webside: 'webside', ekfyseosfyteias: 'ekfyseosfyteias' }
 
 /** Chromium takes every `*.localhost` name to the loopback address (RFC 6761). */
 export const hostOf = (design: Design) => `${design}.localhost`
@@ -52,6 +52,8 @@ export const pageSections = (design: Design): BlockDefinition[] =>
     .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated && !block.templates?.some(layoutRecordKind))
 
 const LINK = { route: '/products' }
+/** Where the moving trust badges lead: someone else's page, which the store has nothing to answer for. */
+export const BADGE_LINK = 'https://carrier.example/tracking'
 const PICTURE_ID = 1
 
 /** What a merchant adds to a block besides its texts (`filledTexts`), for it to show all it can. */
@@ -71,17 +73,20 @@ const FILL: Record<string, Record<string, unknown>> = {
 
 /**
  * Sections in a look or a layout of their own, which the section's page as the
- * library adds it does not show: a page each, by name. The blocks of a type in
- * `bare` are left as they are added, without words, links or records.
+ * library adds it does not show: a page each, by name. `parts` is what its
+ * blocks have on that page alone; the blocks of a type in `bare` are left as
+ * they are added, without words, links or records.
  */
-export const DRESSED: Record<string, { type: string, settings: Record<string, unknown>, bare?: readonly string[] }> = {
+export const DRESSED: Record<string, { type: string, settings: Record<string, unknown>, parts?: Record<string, Record<string, unknown>>, bare?: readonly string[] }> = {
   // Slides that are pictures alone, which a design may draw its own way.
   hero_carousel_pictures: { type: 'hero_carousel', settings: {}, bare: ['hero_slide', 'button'] },
+  features_grid_tiles: { type: 'features_grid', settings: { decor: 'gradient_tiles' }, parts: { feature_item: { icon: 'i-lucide-shield-check' } } },
   features_grid_marked: { type: 'features_grid', settings: { marker: 'letter', phoneLayout: 'row', surface: 'primary' } },
   features_grid_magazine: { type: 'features_grid', settings: { look: 'magazine', marker: 'letter', phoneLayout: 'row', surface: 'muted' } },
   features_grid_magazine_primary: { type: 'features_grid', settings: { look: 'magazine', marker: 'number', surface: 'primary' } },
   media_text_magazine: { type: 'media_text', settings: { look: 'magazine', surface: 'soft' } },
   media_text_soft: { type: 'media_text', settings: { surface: 'soft' } },
+  trust_badges_moving: { type: 'trust_badges', settings: { marquee: true }, parts: { trust_badge: { href: { href: BADGE_LINK } } } },
   story_timeline_ink: { type: 'story_timeline', settings: { surface: 'ink' } },
   story_timeline_magazine: { type: 'story_timeline', settings: { look: 'magazine', surface: 'ink' } },
   image_gallery_magazine: { type: 'image_gallery', settings: { look: 'magazine', surface: 'soft' } },
@@ -111,7 +116,7 @@ function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () =
  * a node the server would leave out fails here, naming why, instead of
  * leaving a page without what the test means to draw.
  */
-function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {}, bare = [] }: Partial<(typeof DRESSED)[string]> = {}): BuilderDocument {
+function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {}, parts = {}, bare = [] }: Partial<(typeof DRESSED)[string]> = {}): BuilderDocument {
   // Numbered, as a store's words differ: a list keyed by its labels must not get one twice.
   let texts = 0
   const words = () => `Κείμενο ${++texts}`
@@ -120,7 +125,7 @@ function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {
     presetText,
     settings: (definition, node) => bare.includes(definition.type)
       ? node.settings
-      : { ...filledTexts(definition, node, words), ...FILL[definition.type], ...(definition.type === type && chosen) },
+      : { ...filledTexts(definition, node, words), ...FILL[definition.type], ...parts[definition.type], ...(definition.type === type && chosen) },
   })
   const document = { sections: { section }, order: ['section'] }
   parseDocument(document, kind, blocks, {
