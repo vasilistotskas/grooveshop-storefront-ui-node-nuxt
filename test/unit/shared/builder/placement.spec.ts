@@ -9,9 +9,9 @@ import { builderPlacementAllowed } from '~~/shared/builder/placement'
  * either side that the other does not make fails one of the two suites.
  */
 describe('builderPlacementAllowed', () => {
-  it.each(cases.map(({ groups, templates, anchorOf, document, allowed }) => [
-    `groups ${JSON.stringify(groups)}, templates ${JSON.stringify(templates)}${anchorOf ? `, anchor of ${JSON.stringify(anchorOf)}` : ''} in ${document}`,
-    { ...(groups && { groups }), ...(templates && { templates }), ...(anchorOf && { anchorOf }) },
+  it.each(cases.map(({ type = 'a_section', groups, templates, anchorOf, document, allowed }) => [
+    `${type}, groups ${JSON.stringify(groups)}, templates ${JSON.stringify(templates)}${anchorOf ? `, anchor of ${JSON.stringify(anchorOf)}` : ''} in ${document}`,
+    { type, ...(groups && { groups }), ...(templates && { templates }), ...(anchorOf && { anchorOf }) },
     document,
     allowed,
   ] as const))('answers for %s as Django does', (_case, definition, document, allowed) => {

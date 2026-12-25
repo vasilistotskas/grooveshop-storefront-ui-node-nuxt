@@ -139,7 +139,7 @@ describe('buildBlockCatalogue', () => {
     })
 
     it('is that of an empty catalogue when no block is defined', () => {
-      expect(buildBlockCatalogue([])).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: expect.any(Object), documentKinds: expect.any(Object), templates: expect.any(Array), templatesWithoutAddress: expect.any(Array), templateDefaults: {}, templatesAnchorFirst: [], reservedSegments: expect.any(Array), pageSlugPattern: expect.any(String), icons: expect.any(Array) })
+      expect(buildBlockCatalogue([])).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: expect.any(Object), documentKinds: expect.any(Object), templates: expect.any(Array), templatesWithoutAddress: expect.any(Array), templateDefaults: {}, templatesAnchorFirst: [], templateAccepts: {}, reservedSegments: expect.any(Array), pageSlugPattern: expect.any(String), icons: expect.any(Array) })
     })
 
     it('states the segments no custom page can take, sorted, with the page types a static route renders', () => {
@@ -227,11 +227,11 @@ describe('buildBlockCatalogue', () => {
 
   describe('templates', () => {
     it('lists the page types of the static routes, sorted: a layout of one is a template, any other a custom page', () => {
-      expect(buildBlockCatalogue([]).templates).toEqual(['about', 'blog', 'blog-author', 'blog-categories', 'blog-category', 'blog-post', 'blog-post-middle', 'contact', 'feedback', 'home', 'product', 'products', 'products-category', 'search', 'vision', 'what-is-microlearning', 'why-microlearning', 'withdrawal'])
+      expect(buildBlockCatalogue([]).templates).toEqual(['about', 'blog', 'blog-author', 'blog-categories', 'blog-category', 'blog-post', 'blog-post-middle', 'contact', 'content-page', 'feedback', 'gift-cards', 'home', 'loyalty-program', 'message', 'not-found', 'offers', 'product', 'products', 'products-category', 'search', 'vision', 'what-is-microlearning', 'why-microlearning', 'withdrawal'])
     })
 
     it('names the templates no route renders by itself, so that no link offers them', () => {
-      expect(buildBlockCatalogue([]).templatesWithoutAddress).toEqual(['blog-author', 'blog-category', 'blog-post', 'blog-post-middle', 'product', 'products-category'])
+      expect(buildBlockCatalogue([]).templatesWithoutAddress).toEqual(['blog-author', 'blog-category', 'blog-post', 'blog-post-middle', 'content-page', 'message', 'not-found', 'product', 'products-category'])
     })
 
     it('names no templates without an address for a set that lists none of them', () => {
@@ -292,8 +292,8 @@ describe('this build\'s catalogue', () => {
   it('serves the catalogue as JSON with its hash', () => {
     const { hash, json } = builderCatalogueDocument
 
-    const { blocks, dataLimits, documentKinds, templates, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, reservedSegments, pageSlugPattern, icons } = buildBlockCatalogue(fixtureBlocks)
+    const { blocks, dataLimits, documentKinds, templates, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, templateAccepts, reservedSegments, pageSlugPattern, icons } = buildBlockCatalogue(fixtureBlocks)
 
-    expect(JSON.parse(json)).toEqual({ hash, blocks, dataLimits, documentKinds, templates, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, reservedSegments, pageSlugPattern, icons })
+    expect(JSON.parse(json)).toEqual({ hash, blocks, dataLimits, documentKinds, templates, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, templateAccepts, reservedSegments, pageSlugPattern, icons })
   })
 })

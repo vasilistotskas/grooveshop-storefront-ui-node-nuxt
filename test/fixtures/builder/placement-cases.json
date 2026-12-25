@@ -23,5 +23,11 @@
   { "groups": null, "templates": ["contact"], "anchorOf": ["contact"], "document": "template:feedback", "allowed": false },
   { "groups": null, "templates": ["contact"], "anchorOf": ["contact"], "document": "page:summer-sale", "allowed": false },
   { "groups": null, "templates": ["contact"], "anchorOf": ["contact"], "document": "group:contact", "allowed": false },
-  { "groups": null, "templates": ["contact"], "anchorOf": ["contact"], "document": "theme", "allowed": false }
+  { "groups": null, "templates": ["contact"], "anchorOf": ["contact"], "document": "theme", "allowed": false },
+  { "type": "rich_text", "groups": null, "templates": null, "document": "template:message", "allowed": true },
+  { "type": "products_slider", "groups": null, "templates": null, "document": "template:message", "allowed": false },
+  { "type": "newsletter_signup", "groups": null, "templates": null, "document": "template:message", "allowed": false },
+  { "type": "message_result", "groups": null, "templates": null, "anchorOf": ["message"], "document": "template:message", "allowed": true },
+  { "type": "products_slider", "groups": null, "templates": null, "document": "template:not-found", "allowed": true },
+  { "type": "products_slider", "groups": null, "templates": null, "document": "template:content-page", "allowed": true }
 ]

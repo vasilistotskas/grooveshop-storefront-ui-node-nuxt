@@ -12,11 +12,12 @@ definePageMeta({
   signInReturn: 'nowhere',
 })
 const tenantStore = useTenantStore()
-const body = computed(() => resolvePage('product-alert-confirm', tenantStore.schemaName))
+const body = computed(() => resolvePage('message-page', tenantStore.schemaName))
 </script>
 
 <template>
   <component
     :is="body"
+    message="product-alert-confirm"
   />
 </template>

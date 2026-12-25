@@ -51,7 +51,7 @@ watch(recordKind, () => {
 const src = computed(() => {
   const path = recordKind.value
     ? followedRecord.value ?? newestRecord.value?.path
-    : builderDocumentPath(props.documentKey)
+    : builderDocumentPath(props.documentKey) ?? builderDocumentOutlet(props.documentKey)
   if (!path || findingWord.value) return undefined
   const search = searches.value && newestRecord.value?.name ? `${new URLSearchParams({ query: builderPreviewWord(newestRecord.value.name) })}&` : ''
   return `${localePath(pathLocation(path), locale.value)}?${search}${BUILDER_CANVAS_QUERY}`
@@ -578,6 +578,13 @@ el:
       failed:
         title: Ο συντάκτης για την προεπισκόπηση δεν φορτώθηκε
         description: Αυτή η σελίδα εμφανίζεται σε κάθε συντάκτη του Blog, και οι συντάκτες του καταστήματος δεν φορτώθηκαν.
+    contentPage:
+      empty:
+        title: Δεν υπάρχει κείμενο για προεπισκόπηση
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κείμενο του καταστήματος. Δημοσιεύστε ένα στις Σελίδες περιεχομένου για να τη δείτε εδώ.
+      failed:
+        title: Το κείμενο για την προεπισκόπηση δεν φορτώθηκε
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κείμενο του καταστήματος, και τα κείμενα δεν φορτώθηκαν.
 en:
   label: Preview
   insert:
@@ -643,4 +650,11 @@ en:
       failed:
         title: The author to preview on didn't load
         description: This page is shown on every blog author, and the store's authors couldn't be loaded.
+    contentPage:
+      empty:
+        title: No text to preview on
+        description: This page is shown on every text of the store. Publish one under Content pages to see it here.
+      failed:
+        title: The text to preview on didn't load
+        description: This page is shown on every text of the store, and the texts couldn't be loaded.
 </i18n>

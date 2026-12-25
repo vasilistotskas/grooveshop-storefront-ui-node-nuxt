@@ -81,7 +81,7 @@ export function useBuilderLabels() {
       const { kind, name = key } = parseBuilderDocumentKey(key)
       if (kind === 'theme') return read('documents.theme')
       if (kind === 'group' && isBuilderEditorGroup(name)) return read(`groups.${name}`)
-      return kind === 'template' && isStaticLayoutPageType(name) ? read(`templates.${name}`) : pagePath(name)
+      return kind === 'template' && isStaticLayoutPageType(name) ? read(`templates.${name}`) : pagePath(name) ?? name
     },
     /** What a setting is called, by its path (`prompt.title`): one name per setting, whichever block has it. */
     settingLabel: (path: string) => read(`settings.${path}.label`),

@@ -48,7 +48,7 @@ export function resolveLinks(
     if ('route' in link) return link.route
     const { ref } = link
     switch (ref.kind) {
-      case 'page': return targets.published.pages.has(ref.id) ? pagePath(ref.id) : REMOVE_LINK
+      case 'page': return (targets.published.pages.has(ref.id) ? pagePath(ref.id) : undefined) ?? REMOVE_LINK
       case 'contentPage': return targets.published.contentPages.has(ref.id) ? contentPagePath(ref.id) : REMOVE_LINK
       case 'product': return withSlug(targets.slugs.product.get(ref.id), slug => productPath(ref.id, slug))
       case 'category': return withSlug(targets.slugs.category.get(ref.id), slug => categoryPath(ref.id, slug))

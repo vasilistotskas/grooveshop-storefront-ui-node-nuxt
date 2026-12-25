@@ -89,13 +89,14 @@ ESLint enforces both across bodies and pages (`eslint.config.mjs`: page macros a
 
 **A page's working part is a section: its anchor** (`STATIC_LAYOUT_ROUTES`' `anchor`,
 `PAGE_ANCHORS`; contact, feedback, withdrawal, the product list, a category, the search,
-the product page and the blog's pages). The first three share one body, `Storefront/TemplatePage.vue`
+the product page, the blog's pages, the offers, the gift cards, the loyalty programme, the
+store's texts, the messages and the 404). The first three share one body, `Storefront/TemplatePage.vue`
 (`page-type`), in every design: the published page's
 sections, the anchor among them, in the design's frame (`resolveChrome('page_frame')`:
 the breadcrumb and the design's sections shell). `withPageAnchor` keeps the anchor
 exactly once: the first one the store placed, else one at the end (at the start of a
-page marked `anchorFirst`, the product and the blog post: `anchorOpensPage`, which the
-catalogue tells Django as `templatesAnchorFirst`), so the page never
+page marked `anchorFirst`, the product, the blog post, a text, a message and the 404:
+`anchorOpensPage`, which the catalogue tells Django as `templatesAnchorFirst`), so the page never
 built, saved before it had an anchor, unreadable, or holding a version this server does
 not know still has its form. Each design draws the anchor as its page always was
 (`<anchor>@<schema>`, `componentRegistry.ts`: `Storefront/Contact.vue` and
@@ -172,8 +173,33 @@ same frame its bands always had; `PageSection/AnchorMark.vue` marks it on the ca
 `blog-post-middle` stays a template of its own, inside the article's text.
 `BlogTemplates.spec.ts` and `test/browser/blogPages.spec.ts` hold them.
 
+**The offers, the gift cards, the loyalty programme and the store's texts are templates
+in the same way** (`offers`, `gift-cards`, `loyalty-program`; `content-page`, which both
+`Storefront/Legal.vue` and `Storefront/Info.vue` draw). What the law or a payment needs
+together is one anchor without a setting, so no edit can part or hide it: the amount, the
+terms, the right of withdrawal and the button that pays (`gift_card_purchase`); the title,
+the text and the date it changed (`content_text`). Never give either a setting that hides
+something.
+
+**Two templates have no address a link can name** (`STATIC_LAYOUT_ROUTES`' `preview`,
+where the editor shows them; `builderDocumentOutlet`): they are in no sitemap, no cache
+and no purge, and have no search-engine copy.
+- `message`: the pages a mail or a payment opens (`Storefront/MessagePage.vue`, which each
+  of their page files renders with its `message`). The body is a page of its own and knows
+  nothing of the sections. It leads its page wherever the document has it (`anchorLeads`,
+  in the editor `withLeadingAnchor`), so to confirm or to unsubscribe is never further
+  down, and the page takes only the sections `accepts` lists (`layoutAccepts`; the
+  catalogue's `templateAccepts`), because its address holds a key: none that loads
+  another site, asks for something or sells. A video there stays a link.
+- `not-found`: each design's `ErrorScreen.vue`, for a 404 alone. Any other error reads
+  nothing of the store. The browser does not wait for the sections (`useBuilderSections`'
+  `hold: false`), the server does, within the limit of any read; the status stays 404.
+  `error.vue` has the app's frame (`UApp`), so what a section says there is shown.
+
+`InfoTemplates.spec.ts` and `test/browser/infoPages.spec.ts` hold them all.
+
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
-product's, the category's, the blog post's, the blog category's and the author's) has one h1, the record's: the page says so
+product's, the category's, the blog post's, the blog category's, the author's and the store's texts') has one h1, the record's, as a message and the 404 have their own: the page says so
 (`provideRecordHeading`; a page with an anchor through `providePageAnchor`) and a hero there draws its heading as an h2 (`useHeroHeading`).
 On any other page the first hero with a heading has the h1 and the ones after it an h2 (`headingSection`; the sections shells and the brand pages hand their sections over with `provideHeadingSections`).
 It has no address: the editor and a share link draw it on the store's newest

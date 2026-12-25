@@ -96,6 +96,19 @@ describe.each(DESIGNS)('%s, while Django never answers', (design) => {
     expect(reads.toSorted()).toEqual([...new Set(reads)].toSorted())
   })
 
+  it('answers 404 for an address nobody serves, and shows the law\'s texts, once the time of their sections is up', async () => {
+    const [missing, terms, privacy] = await Promise.all(['/nothing/here', '/terms-of-use', '/privacy-policy'].map(async (path) => {
+      const startedAt = Date.now()
+      const { statusCode, headers, body } = await sectionsHang.request(design, path)
+      return { status: statusCode, cache: headers['cache-control'], body, took: Date.now() - startedAt }
+    }))
+
+    expect([missing, terms, privacy].map(answer => [answer!.status, answer!.cache])).toEqual([[404, 'private, no-store'], [200, 'private, no-store'], [200, 'private, no-store']])
+    expect(missing!.body).toContain('<h1')
+    expect([terms, privacy].map(answer => answer!.body.includes('<p>Κείμενο</p>'))).toEqual([true, true])
+    for (const { took } of [missing!, terms!, privacy!]) expect(took).toBeLessThan(READ_LIMIT_MS + DRAWING_MS)
+  })
+
   it('answers 503 for a page that is nothing but its sections', async () => {
     const visits = await Promise.all(inBothLanguages(['/about', '/our-story']).map(path => visit(sectionsHang, design, path)))
 

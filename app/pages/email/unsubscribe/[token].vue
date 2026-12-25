@@ -11,11 +11,12 @@ definePageMeta({
   signInReturn: 'nowhere',
 })
 const tenantStore = useTenantStore()
-const body = computed(() => resolvePage('email-unsubscribe', tenantStore.schemaName))
+const body = computed(() => resolvePage('message-page', tenantStore.schemaName))
 </script>
 
 <template>
   <component
     :is="body"
+    message="email-unsubscribe"
   />
 </template>

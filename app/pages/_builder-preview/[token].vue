@@ -26,13 +26,6 @@ const page = typeof route.query[BUILDER_SHARE_PAGE_QUERY] === 'string' ? route.q
 // A template the page of every record draws (a product, a blog post) is drawn
 // on the store's newest, by the store's own body for it, which asks for the
 // record it draws.
-const RECORD_PROPS: Readonly<Partial<Record<LayoutRecordKind, (id: number) => Record<string, string | number>>>> = {
-  product: id => ({ productId: String(id) }),
-  category: id => ({ categoryId: String(id) }),
-  blogPost: id => ({ postId: id }),
-  blogCategory: id => ({ categoryId: String(id) }),
-  blogAuthor: id => ({ authorId: String(id) }),
-}
 const recordKind = layoutRecordKind(page)
 const { record, status: recordStatus, refresh: refreshRecord, loaded } = useBuilderPreviewRecord(recordKind)
 
@@ -55,12 +48,11 @@ const gone = computed(() => error.value !== undefined && error.value !== null)
 // ours or Django's: "unavailable, try again", with a 503.
 const LINK_REFUSALS: ReadonlySet<number> = new Set([400, 404])
 const refused = computed(() => LINK_REFUSALS.has(error.value?.status ?? 0))
-const body = computed(() => builderShareBody(page))
+const body = computed(() => builderShareBody(page, record.value))
 const component = computed(() => resolvePage(body.value.key, tenantStore.schemaName))
 
 // Asked for beside the link, before either is awaited.
 await loaded
-const bodyProps = computed(() => ({ ...body.value.props, ...(recordKind && record.value && RECORD_PROPS[recordKind]?.(record.value.id)) }))
 // The record such a template is shown on is still being read (a retry), could
 // not be read, or the store has none: a failure says so and offers another
 // try, and only a list read in full says there is none.
@@ -122,7 +114,7 @@ if (import.meta.server && (gone.value || recordFailed.value)) {
       <component
         :is="component"
         v-else
-        v-bind="bodyProps"
+        v-bind="body.props"
       />
     </template>
   </div>
@@ -181,6 +173,14 @@ el:
       failed:
         title: Ο συντάκτης για την προεπισκόπηση δεν φορτώθηκε
         description: Αυτή η σελίδα εμφανίζεται σε κάθε συντάκτη του Blog, και οι συντάκτες του καταστήματος δεν φορτώθηκαν.
+    contentPage:
+      none:
+        title: Δεν υπάρχει κείμενο για προεπισκόπηση
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κείμενο του καταστήματος, και κανένα δεν έχει δημοσιευτεί ακόμη.
+      finding: Φορτώνεται το κείμενο της προεπισκόπησης…
+      failed:
+        title: Το κείμενο για την προεπισκόπηση δεν φορτώθηκε
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κείμενο του καταστήματος, και τα κείμενα δεν φορτώθηκαν.
 en:
   banner:
     title: Shared preview
@@ -233,4 +233,12 @@ en:
       failed:
         title: The author to preview on didn't load
         description: This page is shown on every blog author, and the store's authors couldn't be loaded.
+    contentPage:
+      none:
+        title: No text to preview on
+        description: This page is shown on every text of the store, and none has been published yet.
+      finding: Loading the text to preview on…
+      failed:
+        title: The text to preview on didn't load
+        description: This page is shown on every text of the store, and the texts couldn't be loaded.
 </i18n>

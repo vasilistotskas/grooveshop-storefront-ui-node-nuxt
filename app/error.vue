@@ -39,9 +39,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <component
-    :is="body"
-    v-if="error"
-    :error="error"
-  />
+  <!-- `app.vue`'s frame does not render here either: without it what the store's
+       sections say (a product that was not added to the cart) is never shown. -->
+  <UApp :toaster="APP_TOASTER">
+    <component
+      :is="body"
+      v-if="error"
+      :error="error"
+    />
+  </UApp>
 </template>

@@ -327,6 +327,8 @@ export interface BlockCatalogue {
    * holds none gets it before its sections. On every other it goes after them.
    */
   templatesAnchorFirst: string[]
+  /** The only sections a template takes besides its anchor, by block type; one it does not name takes every section allowed there. */
+  templateAccepts: Record<string, string[]>
   /**
    * The first path segments no custom page can take (`RESERVED_SEGMENTS`): the
    * storefront's routes, its locales, the gateway's paths and every page type
