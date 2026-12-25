@@ -53,7 +53,6 @@ export async function useBlogCategoryPage(options: {
   } = useLazyApi(
     `/api/blog/categories/${categoryId}/posts`,
     {
-      key: `blogCategoryPosts${categoryId}`,
       method: 'GET',
       headers: useRequestHeaders(),
       query: {

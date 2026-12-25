@@ -40,8 +40,10 @@ vi.mock('~/components/Product/Review.vue', async () => {
       props: { open: Boolean, userProductReview: { type: Object, default: null }, product: { type: Object, required: true } },
       emits: ['update:open', 'update-existing-review', 'delete-existing-review'],
       setup(props, { emit }) {
+        // The form is filled as the sheet is made, as the real one's is.
+        const filledFrom = String((props.userProductReview as { id: number }).id)
         return () => props.open
-          ? h('div', { 'data-dialog': String((props.userProductReview as { id: number }).id) }, [
+          ? h('div', { 'data-dialog': String((props.userProductReview as { id: number }).id), 'data-filled-from': filledFrom }, [
               h('button', { 'data-save': '', 'onClick': () => emit('update-existing-review') }),
               h('button', { 'data-delete': '', 'onClick': () => emit('delete-existing-review') }),
             ])
@@ -63,7 +65,7 @@ beforeEach(() => {
     makeProductReview({ id: 3, status: 'FALSE' }),
   ]
   state.failList = false
-  clearNuxtData('account-reviews-7')
+  clearNuxtData()
   registerEndpoint('/api/user/account/7/product-reviews', (event) => {
     requests.push(Object.fromEntries(new URL(event.node.req.url ?? '', 'http://x').searchParams))
     if (state.failList) throw createError({ status: 500 })
@@ -98,6 +100,21 @@ describe('Storefront/Account/Reviews', () => {
 
     expect(api.callsTo('/api/products/reviews/41/user-product-review')).toHaveLength(1)
     await vi.waitFor(() => expect(wrapper.get('[data-dialog]').attributes('data-dialog')).toBe('1'))
+  })
+
+  it('opens each review on its own words, not on those of the last one opened', async () => {
+    state.reviews[1] = makeProductReview({ id: 2, product: { id: 42, name: 'Καλώδιο', slug: 'cable', mainImagePath: '' } })
+    api.routes({
+      '/api/products/reviews/41/user-product-review': { ...makeProductReview({ id: 1 }), product: makeProduct({ id: 41 }) },
+      '/api/products/reviews/42/user-product-review': { ...makeProductReview({ id: 2 }), product: makeProduct({ id: 42 }) },
+    })
+    const wrapper = await mountPage()
+
+    for (const [row, id] of [[0, '1'], [1, '2']] as const) {
+      await editButton(rows(wrapper)[row]!).trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-dialog]').attributes('data-dialog')).toBe(id))
+      expect(wrapper.get('[data-dialog]').attributes('data-filled-from')).toBe(id)
+    }
   })
 
   it.each([

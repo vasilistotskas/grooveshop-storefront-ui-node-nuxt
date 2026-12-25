@@ -51,7 +51,6 @@ export async function useBlogAuthorPage(options: {
   const { data: posts, status: postStatus } = useLazyApi(
     `/api/blog/authors/${authorId}/posts`,
     {
-      key: `blogAuthorPosts${authorId}`,
       method: 'GET',
       headers: useRequestHeaders(),
       query: {

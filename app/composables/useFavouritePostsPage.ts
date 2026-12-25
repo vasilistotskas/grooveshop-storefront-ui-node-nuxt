@@ -16,7 +16,6 @@ export async function useFavouritePostsPage(options: {
   const page = computed(() => pageOfQuery(route.query))
 
   const { data: posts, status, error, refresh } = await useApi(`/api/user/account/${user.value?.id}/liked-blog-posts`, {
-    key: `favourite-posts-${user.value?.id}`,
     method: 'GET',
     query: { page, pageSize: options.pageSize, ordering: computed(() => toValue(options.ordering) ?? '-createdAt') },
   })
