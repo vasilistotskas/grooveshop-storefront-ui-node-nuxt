@@ -1,3 +1,9 @@
+## [3.412.4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.3...v3.412.4) (2026-12-25)
+
+### Bug Fixes
+
+* **a11y:** the known findings of the accessibility check ([#841](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/841)) ([bc6dd04](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/bc6dd04f6a95ae3f665bde1f9fbbb396ef0a1d55))
+
 ## [3.412.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.2...v3.412.3) (2026-12-25)
 
 ### Bug Fixes
