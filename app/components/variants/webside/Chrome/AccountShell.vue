@@ -16,7 +16,7 @@ const { user } = useUserSession()
   <div
     data-clarity-mask="true"
     class="
-      grid gap-2
+      grid grid-cols-1 gap-2
       md:gap-6
     "
   >

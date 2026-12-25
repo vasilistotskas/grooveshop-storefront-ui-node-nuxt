@@ -155,7 +155,7 @@ const list = computed(() => props.phoneLayout === 'list')
         <template v-if="post.publishedAt && (post.readingTime || post.level || categoryName?.(post.category))">
           ·
         </template>
-        <NuxtTime
+        <ShopTime
           v-if="post.publishedAt"
           :datetime="post.publishedAt"
           :locale="locale"

@@ -139,7 +139,7 @@ const fileSizeLabel = computed(() => {
             class="text-xs text-toned"
           >
             {{ t('export.requested_at') }}
-            <NuxtTime
+            <ShopTime
               :datetime="latest.createdAt"
               :locale="locale"
               date-style="medium"
@@ -151,7 +151,7 @@ const fileSizeLabel = computed(() => {
             class="text-xs text-toned"
           >
             {{ t('export.expires_at') }}
-            <NuxtTime
+            <ShopTime
               :datetime="latest.expiresAt"
               :locale="locale"
               date-style="medium"

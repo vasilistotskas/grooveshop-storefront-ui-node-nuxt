@@ -152,7 +152,7 @@ async function onSubmit() {
             />
           </UFormField>
 
-          <div class="flex items-center justify-between gap-3 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-4">
             <UButton
               type="button"
               color="error"

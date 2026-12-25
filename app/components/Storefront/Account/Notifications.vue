@@ -42,7 +42,9 @@ const filterItems = computed(() => [
         color="neutral"
         variant="link"
         :content="false"
-        :ui="{ root: 'w-auto' }"
+        :ui="{ root: 'w-auto', trigger: 'max-sm:px-1.5', label: `
+          whitespace-normal
+        ` }"
         @update:model-value="(value: string | number) => onFilterChange(value as NotificationSeenFilter)"
       />
 

@@ -52,7 +52,7 @@ const SOCIALS_ORDER = [
 
 const { socials } = useStoreSocials(SOCIALS_ORDER)
 
-const year = new Date().getFullYear()
+const year = shopYear()
 
 const phone = computed(() => identity.value?.phone?.trim() ?? '')
 const email = computed(() => identity.value?.email?.trim() ?? '')

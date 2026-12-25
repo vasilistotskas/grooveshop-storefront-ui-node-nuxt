@@ -427,7 +427,7 @@ describe('Storefront/GiftCards', () => {
       expect(cardTitle(wrapper)).toBeUndefined()
     })
 
-    it('schedules the delivery for midnight of the chosen day', async () => {
+    it('schedules the delivery for midnight of the chosen day in the shop', async () => {
       const wrapper = await mount()
       await toRecipient(wrapper)
       await fillRecipient(wrapper)
@@ -437,8 +437,7 @@ describe('Storefront/GiftCards', () => {
 
       await press(wrapper, 'Πληρωμή 50,00 €')
 
-      const sent = new Date(lastBody().deliverAt as string)
-      expect([sent.getFullYear(), sent.getMonth(), sent.getDate(), sent.getHours()]).toEqual([2099, 0, 15, 0])
+      expect(lastBody().deliverAt).toBe('2099-01-14T22:00:00.000Z')
     })
 
     it('sends the provider the buyer picks when the store offers two', async () => {

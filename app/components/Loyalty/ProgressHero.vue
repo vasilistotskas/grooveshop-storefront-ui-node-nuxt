@@ -147,7 +147,7 @@ const ready = computed(() =>
             dark:text-neutral-300
           "
         >
-          {{ t('level_display', { level: summary!.level }) }} &middot; {{ summary!.totalXp.toLocaleString() }} XP
+          {{ t('level_display', { level: summary!.level }) }} &middot; {{ summary!.totalXp.toLocaleString(locale) }} XP
         </p>
 
         <!-- XP Progress -->

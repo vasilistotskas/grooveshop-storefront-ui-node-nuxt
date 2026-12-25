@@ -164,7 +164,7 @@ const texts = (key: string, named: Record<string, unknown> = {}, plural?: number
           variant="soft"
         />
         <span class="text-[0.8125rem] text-muted">
-          <NuxtTime
+          <ShopTime
             v-if="post.publishedAt"
             :datetime="post.publishedAt"
             :locale="locale"

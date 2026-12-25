@@ -1,8 +1,9 @@
 import * as z from 'zod'
 import type { FormSubmitEvent } from '#ui/types'
-import { getLocalTimeZone, parseDate } from '@internationalized/date'
+import { parseDate } from '@internationalized/date'
 import type { DateValue } from '@internationalized/date'
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE } from '~~/i18n/locales'
+import { SHOP_TIME_ZONE } from '~~/shared/constants/shopTime'
 
 /**
  * What the API accepts as a handle (`UsernameUpdateRequest`, Django's
@@ -347,7 +348,7 @@ export async function useSettingsForm(options: {
 
   watch(calendarDate, (newVal) => {
     if (newVal) {
-      state.birthDate = newVal.toDate(getLocalTimeZone())
+      state.birthDate = newVal.toDate(SHOP_TIME_ZONE)
     }
     else {
       state.birthDate = undefined

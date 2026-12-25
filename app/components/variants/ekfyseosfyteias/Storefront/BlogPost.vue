@@ -126,11 +126,10 @@ const CARD_FOCUS = `
           >{{ blogPostCategoryName }}</span>
           <!-- A real space: the page's Markdown copy reads text, not the
                flex gap, and glued the category to the date. -->
-          {{ ' ' }}<NuxtTime
+          {{ ' ' }}<ShopTime
             v-if="blogPost.publishedAt"
             :datetime="blogPost.publishedAt"
             :locale="locale"
-            time-zone="UTC"
             day="numeric"
             month="long"
             year="numeric"

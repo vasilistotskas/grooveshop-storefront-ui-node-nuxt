@@ -190,11 +190,10 @@ const CHIP_OFF = `
                 font-semibold text-(--fy-eyebrow)
               "
             >{{ featured.category }}</span>
-            <NuxtTime
+            <ShopTime
               v-if="featured.publishedAt"
               :datetime="featured.publishedAt"
               :locale="locale"
-              time-zone="UTC"
               day="numeric"
               month="long"
               year="numeric"
@@ -279,11 +278,10 @@ const CHIP_OFF = `
                 "
                 :class="card.image ? 'bg-(--fy-raised)' : 'bg-(--fy-ground)'"
               >{{ card.category }}</span>
-              <NuxtTime
+              <ShopTime
                 v-if="card.publishedAt"
                 :datetime="card.publishedAt"
                 :locale="locale"
-                time-zone="UTC"
                 day="numeric"
                 month="long"
                 year="numeric"

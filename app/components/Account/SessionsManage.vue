@@ -87,7 +87,7 @@ const describe = (session: AllAuthSession) => ({
           >
             <i18n-t :keypath="describe(session).tracked ? 'last_active' : 'signed_in'">
               <template #when>
-                <NuxtTime
+                <ShopTime
                   :datetime="describe(session).seen"
                   :locale="locale"
                   relative

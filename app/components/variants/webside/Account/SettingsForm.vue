@@ -1,11 +1,12 @@
 <script lang="ts" setup>
-import { DateFormatter, getLocalTimeZone } from '@internationalized/date'
+import { SHOP_TIME_ZONE } from '~~/shared/constants/shopTime'
 
 defineSlots<{
   default(props: object): any
 }>()
 
-const { t, locale } = useStoreI18n('components/variants/webside/Account/SettingsForm')
+const { t } = useStoreI18n('components/variants/webside/Account/SettingsForm')
+const { formatDate } = useShopDate()
 const form = useTemplateRef('form')
 
 const {
@@ -25,7 +26,7 @@ const {
 
 const label = computed(() => {
   return calendarDate.value
-    ? new DateFormatter(locale.value, { dateStyle: 'medium' }).format(calendarDate.value.toDate(getLocalTimeZone()))
+    ? formatDate(calendarDate.value.toDate(SHOP_TIME_ZONE), { dateStyle: 'medium' })
     : t('form.birth_date')
 })
 </script>

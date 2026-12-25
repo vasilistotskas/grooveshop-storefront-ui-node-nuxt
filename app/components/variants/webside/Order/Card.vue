@@ -380,7 +380,7 @@ const customerInitials = computed(() => {
             <UIcon name="i-heroicons-calendar" class="size-4" />
             {{ t('order_date') }}
           </div>
-          <NuxtTime
+          <ShopTime
             :datetime="order.createdAt"
             :locale="locale"
             :date-style="'medium'"
@@ -450,7 +450,7 @@ const customerInitials = computed(() => {
         >
           <UIcon name="i-heroicons-clock" class="size-4" />
           <span>{{ t('created_at') }}:</span>
-          <NuxtTime :datetime="order.createdAt" :locale="locale" />
+          <ShopTime :datetime="order.createdAt" :locale="locale" />
         </div>
 
         <UFieldGroup :orientation="actionButtonOrientation">

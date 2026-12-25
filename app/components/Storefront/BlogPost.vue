@@ -278,7 +278,7 @@ onReactivated(async () => {
               v-if="blogPost.isPublished && blogPost.publishedAt"
               class="flex flex-wrap items-center gap-x-2 text-toned"
             >
-              <NuxtTime
+              <ShopTime
                 :locale="locale"
                 date-style="medium"
                 :datetime="blogPost.publishedAt"
@@ -291,7 +291,7 @@ onReactivated(async () => {
                 {{ ' ' }}<span aria-hidden="true">·</span>{{ ' ' }}
                 <span>
                   {{ t('updated') }}
-                  <NuxtTime
+                  <ShopTime
                     :locale="locale"
                     date-style="medium"
                     :datetime="blogPost.updatedAt!"

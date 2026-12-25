@@ -335,7 +335,7 @@ const handleRetry = () => {
                   dark:text-gray-300
                 "
               >
-                {{ t('total_xp_display', { xp: summary.totalXp.toLocaleString() }) }}
+                {{ t('total_xp_display', { xp: summary.totalXp.toLocaleString(locale) }) }}
               </p>
 
               <!-- Tier Badge -->
@@ -377,7 +377,7 @@ const handleRetry = () => {
                   "
                 >
                   <template v-if="summary.pointsToNextTier !== null">
-                    {{ summary.pointsToNextTier.toLocaleString() }} XP
+                    {{ summary.pointsToNextTier.toLocaleString(locale) }} XP
                   </template>
                   <template v-else>
                     {{ t('max_level') }}

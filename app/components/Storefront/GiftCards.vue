@@ -1,7 +1,10 @@
 <script lang="ts" setup>
+import { parseDate, today } from '@internationalized/date'
 import * as z from 'zod'
+import { SHOP_TIME_ZONE } from '~~/shared/constants/shopTime'
 
 const { t, n, locale } = useStoreI18n('components/Storefront/GiftCards')
+const { formatDate } = useShopDate()
 const { $i18n } = useNuxtApp()
 const toast = useToast()
 const { user } = useUserSession()
@@ -121,22 +124,17 @@ const amountItems = computed(() => [
 // "Send on a date" is the purchase's `deliverAt`; "Now" leaves it out
 // and Django delivers right after payment.
 const sendMode = ref<'now' | 'date'>('now')
-const pad = (value: number) => String(value).padStart(2, '0')
-/** The day of `date` as a date field writes it, in the buyer's time zone. */
-const fieldDate = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+// Every day here is the shop's (`SHOP_TIME_ZONE`), as the emails and Django's
+// own check are dated, wherever the buyer is.
 // A scheduled card goes out from tomorrow; "Now" covers today.
-const minDeliverDate = computed(() => {
-  const tomorrow = new Date()
-  tomorrow.setDate(tomorrow.getDate() + 1)
-  return fieldDate(tomorrow)
-})
+const minDeliverDate = computed(() => today(SHOP_TIME_ZONE).add({ days: 1 }).toString())
 // A card's validity runs from its purchase, and Django refuses a delivery
 // later than one day before it ends (`gift_card_delivery_after_expiry`),
 // counted in days of 24 hours. No bound for a card that never expires, nor
 // when the setting could not be read: Django checks the date anyway.
 const DAY_MS = 24 * 60 * 60 * 1000
 const maxDeliverDate = computed(() =>
-  validityDays.value === null ? undefined : fieldDate(new Date(Date.now() + (validityDays.value - 1) * DAY_MS)))
+  validityDays.value === null ? undefined : shopDay(Date.now() + (validityDays.value - 1) * DAY_MS))
 const sendItems = computed(() => [
   { label: t('fields.send_now'), value: 'now', icon: 'i-lucide-send' },
   {
@@ -181,7 +179,7 @@ const purchaseSchema = computed(() => z.object({
 ).refine(
   state => sendMode.value !== 'date' || !state.deliverDate || maxDeliverDate.value === undefined || state.deliverDate <= maxDeliverDate.value,
   {
-    error: () => t('validation.date_max', { date: $i18n.d(new Date(`${maxDeliverDate.value}T00:00:00`), { dateStyle: 'long' }) }),
+    error: () => t('validation.date_max', { date: formatDate(parseDate(maxDeliverDate.value!).toDate(SHOP_TIME_ZONE), { dateStyle: 'long' }) }),
     path: ['deliverDate'],
   },
 ))
@@ -191,11 +189,11 @@ watch(amountChoice, (choice) => {
   if (choice !== OTHER) formState.amount = Number(choice)
 })
 
-// Midnight of the chosen day, local time: the scheduled sweep delivers
+// Midnight of the chosen day in the shop: the scheduled sweep delivers
 // it on that day without the form promising an hour.
 const deliverAt = computed(() =>
   sendMode.value === 'date' && formState.deliverDate
-    ? new Date(`${formState.deliverDate}T00:00:00`).toISOString()
+    ? parseDate(formState.deliverDate).toDate(SHOP_TIME_ZONE).toISOString()
     : undefined)
 
 const formRef = useTemplateRef<{
@@ -525,7 +523,7 @@ async function goTo(target: WizardStep) {
                     {{ t('summary.delivery') }}
                   </dt>
                   <dd class="text-highlighted">
-                    <NuxtTime
+                    <ShopTime
                       v-if="deliverAt"
                       :datetime="deliverAt"
                       :locale="locale"
