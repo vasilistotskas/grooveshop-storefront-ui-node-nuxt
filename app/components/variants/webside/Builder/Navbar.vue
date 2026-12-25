@@ -157,6 +157,7 @@ onMounted(() => {
                   <UButton
                     v-if="loggedIn"
                     icon="i-heroicons-bell"
+                    :aria-label="t('notifications')"
                     color="neutral"
                     size="xl"
                     variant="ghost"
@@ -180,7 +181,9 @@ onMounted(() => {
 
 <i18n lang="yaml">
 el:
+  notifications: Ειδοποιήσεις
   favourites: Αγαπημένα
 en:
+  notifications: Notifications
   favourites: Favourites
 </i18n>

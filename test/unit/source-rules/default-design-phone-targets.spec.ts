@@ -46,7 +46,7 @@ const TARGETS: Target[] = [
   { file: 'Quantity/Selector.vue', tag: 'UInputNumber', has: 'v-model="quantity"', where: 'increment', kind: 'size' },
   { file: 'Quantity/Selector.vue', tag: 'UInputNumber', has: 'v-model="quantity"', where: 'decrement', kind: 'size' },
   { file: 'Products/CategoryChips.vue', tag: 'UButton', has: 'back_to', where: 'class', kind: 'height' },
-  { file: 'Products/Toolbar.vue', tag: 'UButton', has: 'open_filters', where: 'class', kind: 'height' },
+  { file: 'Products/Toolbar.vue', tag: 'UButton', has: 'toggle-filters', where: 'class', kind: 'height' },
   { file: 'Products/Toolbar.vue', tag: 'UButton', has: 'clear_filters', where: 'class', kind: 'height' },
   { file: 'Products/Filters/ActiveFilters.vue', tag: 'UButton', has: 'clear_all', where: 'class', kind: 'height' },
   { file: 'Products/Filters/ActiveFilters.vue', tag: 'button', has: 'remove', where: 'class', kind: 'size' },

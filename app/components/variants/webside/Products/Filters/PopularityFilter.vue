@@ -125,7 +125,12 @@ const formattedValue = computed(() => {
     </div>
 
     <!-- Range labels -->
-    <div class="flex justify-between text-sm text-neutral-400">
+    <div
+      class="
+        flex justify-between text-sm text-neutral-600
+        dark:text-neutral-300
+      "
+    >
       <span>{{ likesStats.min }}</span>
       <span>{{ new Intl.NumberFormat(locale).format(likesStats.max) }}</span>
     </div>

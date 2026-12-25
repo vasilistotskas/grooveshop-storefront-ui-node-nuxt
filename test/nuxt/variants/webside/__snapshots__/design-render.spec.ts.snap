@@ -1465,7 +1465,7 @@ exports[`webside design render > signed in > account chrome 1`] = `
                   <!--v-if-->
                   <!--v-if-->
                 </button>
-                <div data-slot="root" class="relative inline-flex items-center w-full text-primary-950 dark:text-primary-50 font-bold"><input type="text" class="w-full rounded-md border-0 appearance-none placeholder:text-dimmed disabled:cursor-not-allowed disabled:opacity-75 transition-colors px-3 py-2 text-base gap-2 text-highlighted bg-transparent focus:outline-none" disabled="" autocomplete="off" data-slot="base" value="user1">
+                <div data-slot="root" class="relative inline-flex items-center w-full text-primary-950 dark:text-primary-50 font-bold"><input type="text" class="w-full rounded-md border-0 appearance-none placeholder:text-dimmed disabled:cursor-not-allowed disabled:opacity-75 transition-colors px-3 py-2 text-base gap-2 text-highlighted bg-transparent focus:outline-none" disabled="" autocomplete="off" aria-label="Όνομα χρήστη" data-slot="base" value="user1">
                   <!--v-if-->
                   <!--v-if-->
                 </div>
