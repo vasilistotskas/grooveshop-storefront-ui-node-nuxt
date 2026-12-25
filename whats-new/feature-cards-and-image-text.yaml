@@ -1,0 +1,11 @@
+kind: improved
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Περισσότερα στο Πλέγμα πλεονεκτημάτων και στην Εικόνα με κείμενο
+  body: Κάθε κάρτα του πλέγματος παίρνει εικόνα, σύνδεσμο, κουμπιά και ετικέτες, και οι κάρτες μπαίνουν και σε στήλες με άνισο ύψος. Στην Εικόνα με κείμενο η εικόνα φαίνεται ολόκληρη αν το θέλετε, μπαίνει και κάτω από το κείμενο, και χωρούν περισσότερα κουμπιά.
+en:
+  title: More in the Feature grid and in Image with text
+  body: Each card of the grid takes a picture, a link, buttons and badges, and the cards can also stand in columns of uneven height. In Image with text the picture can show whole or go under the text, and there is room for more buttons.

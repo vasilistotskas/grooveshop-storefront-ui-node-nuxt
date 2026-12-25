@@ -9,10 +9,14 @@
  * `PageSection/FeaturesGrid` hands on, its buttons already read.
  */
 defineProps<{
+  eyebrow?: string
   heading?: string
   body?: string
-  items: Array<{ title: string, text?: string, icon?: string, nodeId?: string }>
+  /** The cards, each link already the address it goes to. */
+  items: FeatureItemProps[]
   columns: number
+  /** Columns of uneven height in place of the grid. */
+  uneven?: boolean
   marker?: FeatureMarker
   phoneLayout?: 'row'
   prompt?: { title: string, text?: string }
@@ -24,6 +28,7 @@ defineProps<{
 }>()
 
 const mark = useBuilderMark()
+const UPageColumns = resolveComponent('UPageColumns')
 
 // Whole class strings, so Tailwind sees every one at build time.
 const COLUMN_CLASSES: Record<number, string> = {
@@ -36,6 +41,7 @@ const COLUMN_CLASSES: Record<number, string> = {
 
 <template>
   <PageSectionBandMagazine
+    :eyebrow="eyebrow"
     :heading="heading"
     :subheading="body"
     :button="button"
@@ -47,9 +53,11 @@ const COLUMN_CLASSES: Record<number, string> = {
       :label="heading"
     >
       <component
-        :is="marker === 'number' ? 'ol' : 'ul'"
-        class="gap-5"
-        :class="[phoneLayout === 'row' ? `
+        :is="uneven ? UPageColumns : marker === 'number' ? 'ol' : 'ul'"
+        :as="uneven ? marker === 'number' ? 'ol' : 'ul' : undefined"
+        :class="uneven ? unevenColumnsClass(columns, phoneLayout === 'row') : [`
+          gap-5
+        `, phoneLayout === 'row' ? `
           flex
           sm:grid
         ` : 'grid grid-cols-1', COLUMN_CLASSES[columns]]"
@@ -58,12 +66,18 @@ const COLUMN_CLASSES: Record<number, string> = {
           v-for="(item, index) in items"
           :key="index"
           v-bind="mark(item)"
-          class="flex flex-col gap-3.5 rounded-3xl p-7"
+          class="relative flex flex-col gap-3.5 rounded-3xl p-7"
           :class="[
             bandGroundClass(surface === 'primary' ? 'muted' : 'soft'),
             phoneLayout === 'row' && PHONE_ROW_ITEM,
           ]"
         >
+          <PageSectionCardPicture
+            :image="item.image"
+            :decorative="item.imageDecorative"
+            :whole="uneven"
+            class="rounded-2xl"
+          />
           <PageSectionSeal
             v-if="marker"
             :marker="marker"
@@ -81,7 +95,15 @@ const COLUMN_CLASSES: Record<number, string> = {
               text-highlighted
             "
           >
-            {{ item.title }}
+            <PageSectionCardTitle
+              :title="item.title"
+              :to="item.to"
+              class="
+                underline-offset-4
+                after:rounded-3xl
+                hover:underline
+              "
+            />
           </h3>
           <p
             v-if="item.text"
@@ -89,6 +111,10 @@ const COLUMN_CLASSES: Record<number, string> = {
           >
             {{ item.text }}
           </p>
+          <PageSectionCardElements
+            :elements="item.elements"
+            class="mt-auto pt-1"
+          />
         </li>
 
         <li
@@ -102,21 +128,11 @@ const COLUMN_CLASSES: Record<number, string> = {
               text-highlighted
             "
           >
-            <NuxtLink
-              v-if="promptTo && !promptAction"
-              :to="promptTo"
-              class="
-                after:absolute after:inset-0 after:rounded-3xl
-                focus-visible:outline-none
-                focus-visible:after:outline-3
-                focus-visible:after:outline-offset-3
-              "
-            >
-              {{ prompt.title }}
-            </NuxtLink>
-            <template v-else>
-              {{ prompt.title }}
-            </template>
+            <PageSectionCardTitle
+              :title="prompt.title"
+              :to="promptAction ? undefined : promptTo"
+              class="after:rounded-3xl"
+            />
           </h3>
           <p
             v-if="prompt.text"
