@@ -50,7 +50,8 @@ const drawn = computed(() => shown.value ? props.layout : 'type')
 const ring = computed(() => drawn.value === 'ring')
 /** Whether the section is the first of its page: its photograph is what a visitor sees first. */
 const first = computed(() => (place?.().position ?? 0) === 0)
-const headingTag = computed(() => props.layout === 'card' && !first.value ? 'h2' : 'h1')
+const ownHeading = useHeroHeading()
+const headingTag = computed(() => props.layout === 'card' && !first.value ? 'h2' : ownHeading)
 const urgent = computed(() => leadsPage && (ring.value || first.value))
 
 /** `dark` holds the band in the dark scheme on either page mode, copy and ground together. */

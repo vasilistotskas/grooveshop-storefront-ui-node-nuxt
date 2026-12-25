@@ -275,7 +275,8 @@ const go = (move: 'prev' | 'next' | number) => {
 const chipLabel = (slide: CarouselItem, index: number) =>
   slide.eyebrow || String(index + 1)
 
-const headingTag = (index: number) => (index === 0 ? 'h1' : 'h2')
+const firstHeading = useHeroHeading()
+const headingTag = (index: number) => (index === 0 ? firstHeading : 'h2')
 
 const carouselUi = {
   // The card. `overflow-hidden` clips each slide to the radius, and

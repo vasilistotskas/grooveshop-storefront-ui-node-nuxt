@@ -16,6 +16,18 @@ export function providePageSectionPlacement(placement: PageSectionPlacement) {
   provide(PAGE_SECTION_PLACEMENT, placement)
 }
 
+const RECORD_HEADING: InjectionKey<true> = Symbol('record-heading')
+
+/** Says that the page's h1 is its record's own (a product's name, an article's title), wherever the store's sections stand. */
+export function provideRecordHeading() {
+  provide(RECORD_HEADING, true)
+}
+
+/** The element of a hero's heading: the page's h1, but on the page of a record, which has its own. */
+export function useHeroHeading(): 'h1' | 'h2' {
+  return inject(RECORD_HEADING, false) ? 'h2' : 'h1'
+}
+
 /** Whether the enclosing layout leads its page: a layout drawn outside a host leads. */
 export function useLeadsPage(): boolean {
   return inject(PAGE_SECTION_PLACEMENT, 'top') === 'top'

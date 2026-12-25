@@ -111,7 +111,8 @@ judge the draft (`completed`, `settle`). "Start again" in the page settings is
 `template-cases.json` holds the cases of both rules, shared with Django.
 
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
-blog post's) has no address: the editor and a share link draw it on the store's newest
+blog post's) has one h1, the record's: the page says so (`provideRecordHeading`) and a
+hero there draws its heading as an h2 (`useHeroHeading`). It has no address: the editor and a share link draw it on the store's newest
 record (`useBuilderPreviewRecord(kind)`), a link to another record keeps the template
 open on that one, and its page settings leave out the search-engine copy, which is the
 record's.
