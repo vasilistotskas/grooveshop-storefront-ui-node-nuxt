@@ -1,4 +1,4 @@
-import { BUILDER_NODE_ID_MAX_LENGTH } from '../constants/builder'
+import { BUILDER_NODE_ID_MAX_LENGTH } from '../constants/builderNodeId'
 import type { BlockDefinition } from '../types/builder'
 
 /**

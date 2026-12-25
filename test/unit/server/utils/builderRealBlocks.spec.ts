@@ -60,6 +60,11 @@ describe('the real blocks', () => {
     }
   })
 
+  it('tell Django which pages open with their anchor: the post and the product', () => {
+    expect(buildDesignCatalogue(definitions, 'default').templatesAnchorFirst).toEqual(['blog-post', 'product'])
+    expect(buildDesignCatalogue(definitions, 'webside').templatesAnchorFirst).toEqual(['blog-post', 'product'])
+  })
+
   it('carry each block purpose into the catalogue', () => {
     const { blocks } = buildBlockCatalogue(definitions)
 
