@@ -127,7 +127,11 @@ describe('useGiftCardPurchase, the legal texts', () => {
 
   // Opening the payment charges nothing, unlike a write left without an answer.
   it('says to simply try again when Django does not answer the purchase', async () => {
-    routes({ [PURCHASE]: () => { throw Object.assign(new Error('Gateway Timeout'), { status: 504, request: PURCHASE, options: { method: 'POST' } }) } })
+    routes({
+      [PURCHASE]: () => {
+        throw Object.assign(new Error('Gateway Timeout'), { status: 504, request: PURCHASE, options: { method: 'POST' } })
+      },
+    })
     const { startPurchase, purchaseError, step } = await mount()
 
     await startPurchase()

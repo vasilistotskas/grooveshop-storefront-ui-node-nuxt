@@ -75,9 +75,9 @@ export function unpricedQuote(overrides: Partial<CartQuote> = {}): CartQuote {
 
 /**
  * The quote a 409 `total_changed` or `cart_changed` carries under `error.quote`: the
- * rows alone, without the priced lists.
+ * rows alone, without the priced lists and the offered product.
  */
 export function makeCheckoutQuote(overrides: Partial<CheckoutQuote> = {}): CheckoutQuote {
-  const { shippingOptions: _options, payWays: _payWays, ...quote } = makeCartQuote()
+  const { shippingOptions: _options, payWays: _payWays, checkoutOffer: _offer, ...quote } = makeCartQuote()
   return { ...quote, ...overrides }
 }
