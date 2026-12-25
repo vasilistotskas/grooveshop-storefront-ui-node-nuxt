@@ -15,15 +15,16 @@ const TINTED = (['success', 'warning', 'secondary'] as const).flatMap(
 )
 
 /**
- * `error` joins them for alerts. In dark mode `--ui-error` resolves to
+ * `error` and `info` join them for alerts. Info read at 4.35:1 in its title and
+ * 3.78:1 in its text on webside's light pages (sign-in, the cart). In dark mode `--ui-error` resolves to
  * `error-400`, and on a 10% tint of itself the account-deletion alert measured
  * 2.78:1 on its title and all four of its bullets
  * (`/account/settings/privacy`, 2026-09-21).
  */
 const TINTED_ALERTS = [
   ...TINTED,
-  ...(['soft', 'subtle'] as const).map(
-    variant => ({ color: 'error' as const, variant }),
+  ...(['error', 'info'] as const).flatMap(
+    color => (['soft', 'subtle'] as const).map(variant => ({ color, variant })),
   ),
 ]
 
@@ -35,8 +36,8 @@ const TINTED_ALERTS = [
  */
 const TINTED_BADGES = [
   ...TINTED_ALERTS,
-  ...(['info', 'primary'] as const).flatMap(
-    color => (['soft', 'subtle'] as const).map(variant => ({ color, variant })),
+  ...(['soft', 'subtle'] as const).map(
+    variant => ({ color: 'primary' as const, variant }),
   ),
 ]
 
@@ -185,7 +186,7 @@ export default defineAppConfig({
     // ledger and the order-confirmation status. The tint and the ring
     // carry the colour; the words do not. Scoped to the tinted variants
     // so a future `solid` badge keeps its own inverted foreground.
-    // Same rule for alerts, plus `error` — see TINTED_ALERTS. Every
+    // Same rule for alerts, plus `error` and `info` — see TINTED_ALERTS. Every
     // UAlert in the app is `soft` or `subtle`; the icon keeps the
     // colour, so an error alert still reads as one at a glance.
     alert: {
