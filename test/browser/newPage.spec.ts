@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { AxeResults } from 'axe-core'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { editorStoreUpstream } from './editorStore'
 import { DESIGNS } from './store'
 import { startStorefront } from './storefront'
@@ -37,7 +37,9 @@ describe.concurrent.each(DESIGNS)('a new page in the design %s', (design) => {
     // The last design is before the first: the arrows go round.
     await page.keyboard.press('ArrowUp')
     const visit = starts.getByRole('radio', { name: /^Επίσκεψη στο κατάστημα/ })
-    expect([await visit.isChecked(), await visit.evaluate(element => element === document.activeElement)]).toEqual([true, true])
+    // The group picks what the arrows reach a moment after it moves to it.
+    await vi.waitFor(async () => expect(await visit.isChecked()).toBe(true), { timeout: 5000 })
+    expect(await visit.evaluate(element => element === document.activeElement)).toBe(true)
 
     await page.evaluate(AXE)
     const { violations } = await page.evaluate(() => (window as unknown as { axe: { run: (scope: string) => Promise<AxeResults> } }).axe.run('[role=dialog]'))
@@ -45,8 +47,8 @@ describe.concurrent.each(DESIGNS)('a new page in the design %s', (design) => {
 
     await dialog.getByRole('button', { name: 'Δείτε το στο κατάστημά σας' }).click()
     const drawn = page.getByRole('dialog', { name: 'Επίσκεψη στο κατάστημα' }).frameLocator('iframe').locator('#main-content')
-    await drawn.getByRole('heading', { level: 1, name: 'Επισκεφθείτε μας' }).waitFor()
-    await drawn.getByRole('heading', { name: 'Πριν έρθετε' }).waitFor()
+    await drawn.getByRole('heading', { level: 1, name: 'Επισκέψου μας' }).waitFor()
+    await drawn.getByRole('heading', { name: 'Πριν έρθεις' }).waitFor()
 
     // Back to the dialog as it was left.
     await page.getByRole('button', { name: 'Πίσω στη νέα σελίδα' }).click()

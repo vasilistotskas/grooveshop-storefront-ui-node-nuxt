@@ -13,7 +13,7 @@
           "hero-primaryButton": {
             "type": "button@1",
             "settings": {
-              "label": "Δείτε τα προϊόντα",
+              "label": "Δες τα προϊόντα",
               "to": {
                 "route": "/products"
               }
@@ -56,7 +56,7 @@
         "type": "products_grid@5",
         "settings": {
           "surface": "muted",
-          "heading": "Προϊόντα που αξίζει να δείτε",
+          "heading": "Προϊόντα που αξίζει να δεις",
           "subheading": "Διαλέξτε στις ρυθμίσεις ποια προϊόντα θα φαίνονται εδώ.",
           "products": {
             "mode": "filter",
@@ -165,16 +165,15 @@
       "ask": {
         "type": "cta_banner@5",
         "settings": {
-          "surface": "muted",
           "look": "magazine",
-          "heading": "Προλάβετέ την",
+          "heading": "Πρόλαβέ την",
           "description": "Μια τελευταία πρόταση πριν από το κουμπί."
         },
         "blocks": {
           "ask-primaryButton": {
             "type": "button@1",
             "settings": {
-              "label": "Δείτε τα προϊόντα",
+              "label": "Δες τα προϊόντα",
               "to": {
                 "route": "/products"
               }

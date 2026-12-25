@@ -13,7 +13,7 @@
           "hero-primaryButton": {
             "type": "button@1",
             "settings": {
-              "label": "Δείτε τα προϊόντα",
+              "label": "Δες τα προϊόντα",
               "to": {
                 "route": "/products"
               }
@@ -113,7 +113,7 @@
         "type": "contact_panel@3",
         "settings": {
           "surface": "default",
-          "heading": "Ελάτε να γνωριστούμε"
+          "heading": "Έλα να γνωριστούμε"
         },
         "blocks": {
           "contact-primaryButton": {

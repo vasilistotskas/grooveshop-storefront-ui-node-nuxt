@@ -46,7 +46,7 @@
           "steps-feature-item-1": {
             "type": "feature_item@2",
             "settings": {
-              "title": "Μας λέτε τι χρειάζεστε",
+              "title": "Μας λες τι χρειάζεσαι",
               "text": "Πώς ξεκινά ο πελάτης: τηλέφωνο, φόρμα ή επίσκεψη."
             }
           },
@@ -86,7 +86,7 @@
         "settings": {
           "imagePosition": "right",
           "eyebrow": "Τι περιλαμβάνει",
-          "heading": "Όλα όσα παίρνετε",
+          "heading": "Όλα όσα παίρνεις",
           "body": "Δύο ή τρεις προτάσεις για την υπηρεσία. Βάλτε δίπλα μια εικόνα που τη δείχνει."
         },
         "blocks": {
@@ -118,7 +118,7 @@
           "details-primaryButton": {
             "type": "button@1",
             "settings": {
-              "label": "Ρωτήστε μας",
+              "label": "Ρώτησέ μας",
               "to": {
                 "route": "/contact"
               }
@@ -176,7 +176,7 @@
       "contact": {
         "type": "contact_panel@3",
         "settings": {
-          "heading": "Μιλήστε μαζί μας",
+          "heading": "Μίλησε μαζί μας",
           "body": "Γράψτε ποιος απαντά και πότε."
         },
         "blocks": {

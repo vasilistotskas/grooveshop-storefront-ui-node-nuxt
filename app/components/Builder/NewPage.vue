@@ -108,6 +108,7 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
         icon="i-lucide-file-plus"
         color="neutral"
         variant="ghost"
+        class="shrink-0"
         :aria-label="t('title')"
       />
     </UTooltip>
@@ -159,6 +160,7 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
             v-model="state.design"
             :items="starts"
             variant="card"
+            :aria-label="t('start.label')"
             :ui="STARTS_UI"
           >
             <template #label="{ item }">

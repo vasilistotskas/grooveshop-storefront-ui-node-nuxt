@@ -6,7 +6,7 @@
         "settings": {
           "layout": "card",
           "eyebrow": "Το κατάστημά μας",
-          "heading": "Επισκεφθείτε μας",
+          "heading": "Επισκέψου μας",
           "subheading": "Πού βρίσκεται το κατάστημα και γιατί αξίζει μια επίσκεψη."
         },
         "blocks": {
@@ -37,22 +37,21 @@
       "hours": {
         "type": "business_hours@2",
         "settings": {
-          "surface": "muted",
           "title": "Πότε είμαστε ανοιχτά"
         }
       },
       "place": {
         "type": "location_map@2",
         "settings": {
-          "title": "Πού θα μας βρείτε"
+          "surface": "muted",
+          "title": "Πού θα μας βρεις"
         }
       },
       "tips": {
         "type": "features_grid@3",
         "settings": {
           "columns": 3,
-          "surface": "muted",
-          "heading": "Πριν έρθετε"
+          "heading": "Πριν έρθεις"
         },
         "blocks": {
           "tips-feature-item-1": {
@@ -99,7 +98,7 @@
       "contact": {
         "type": "contact_panel@3",
         "settings": {
-          "heading": "Τηλεφωνήστε μας πρώτα",
+          "heading": "Τηλεφώνησέ μας πρώτα",
           "body": "Αν χρειάζεται ραντεβού, γράψτε το εδώ."
         },
         "blocks": {
