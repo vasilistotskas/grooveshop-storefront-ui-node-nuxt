@@ -1,0 +1,1062 @@
+{
+  "groups": {
+    "avatar": {
+      "src": [
+        "media"
+      ],
+      "alt": [
+        "text",
+        100
+      ],
+      "icon": [
+        "icon"
+      ],
+      "text": [
+        "text",
+        10
+      ]
+    },
+    "badge": {
+      "label": [
+        "text",
+        50
+      ],
+      "color": [
+        "choice",
+        "primary",
+        "secondary",
+        "success",
+        "info",
+        "warning",
+        "error",
+        "neutral"
+      ],
+      "variant": [
+        "choice",
+        "solid",
+        "outline",
+        "soft",
+        "subtle"
+      ]
+    },
+    "button": {
+      "label": [
+        "text",
+        100
+      ],
+      "color": [
+        "choice",
+        "primary",
+        "secondary",
+        "success",
+        "info",
+        "warning",
+        "error",
+        "neutral"
+      ],
+      "variant": [
+        "choice",
+        "solid",
+        "outline",
+        "soft",
+        "subtle",
+        "ghost",
+        "link"
+      ]
+    }
+  },
+  "elements": {
+    "alert": {
+      "component": "Alert",
+      "purpose": "A tinted notice with a bold title, a line of text and an icon, in a colour and style, for what shoppers should know, such as a delay or a closing date. Use it inside a section, not as a page banner.",
+      "settings": {
+        "title": [
+          "text",
+          100
+        ],
+        "description": [
+          "text",
+          500
+        ],
+        "icon": [
+          "icon"
+        ],
+        "avatar": [
+          "group",
+          "avatar"
+        ],
+        "color": [
+          "choice",
+          "primary",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "variant": [
+          "choice",
+          "solid",
+          "outline",
+          "soft",
+          "subtle"
+        ],
+        "orientation": [
+          "choice",
+          "horizontal",
+          "vertical"
+        ],
+        "close": [
+          "boolean"
+        ],
+        "closeIcon": [
+          "icon"
+        ]
+      },
+      "parts": [
+        "root",
+        "wrapper",
+        "title",
+        "description",
+        "icon",
+        "avatar",
+        "actions",
+        "close"
+      ],
+      "needs": [
+        "title",
+        "description"
+      ],
+      "slots": {
+        "actions": "actions"
+      },
+      "wide": true
+    },
+    "avatar": {
+      "component": "Avatar",
+      "purpose": "A small round picture of a person or a brand, or its initials or an icon when there is no picture, in a colour and size. Use it beside a name or a message.",
+      "settings": {
+        "src": [
+          "media"
+        ],
+        "alt": [
+          "text",
+          100
+        ],
+        "icon": [
+          "icon"
+        ],
+        "text": [
+          "text",
+          10
+        ],
+        "size": [
+          "choice",
+          "3xs",
+          "2xs",
+          "xs",
+          "sm",
+          "md",
+          "lg",
+          "xl",
+          "2xl",
+          "3xl"
+        ],
+        "color": [
+          "choice",
+          "primary",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "chip": [
+          "boolean"
+        ]
+      },
+      "parts": [
+        "root",
+        "image",
+        "fallback",
+        "icon"
+      ],
+      "needs": [
+        "src",
+        "alt",
+        "icon",
+        "text"
+      ]
+    },
+    "avatar_group": {
+      "component": "AvatarGroup",
+      "purpose": "Several avatars in a row that overlap, with how many more there are. Use it to show a team or the people behind something.",
+      "settings": {
+        "size": [
+          "choice",
+          "3xs",
+          "2xs",
+          "xs",
+          "sm",
+          "md",
+          "lg",
+          "xl",
+          "2xl",
+          "3xl"
+        ],
+        "color": [
+          "choice",
+          "primary",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "max": [
+          "number",
+          1,
+          20
+        ]
+      },
+      "parts": [
+        "root",
+        "base"
+      ],
+      "needs": [],
+      "main": "default",
+      "only": [
+        "avatar"
+      ],
+      "holds": "cells"
+    },
+    "badge": {
+      "component": "Badge",
+      "purpose": "A small pill with a short label and an optional icon, in a colour, style and size, that marks a status or a category such as New or Sale. Use it beside the part it describes.",
+      "settings": {
+        "label": [
+          "text",
+          100
+        ],
+        "color": [
+          "choice",
+          "primary",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "variant": [
+          "choice",
+          "solid",
+          "outline",
+          "soft",
+          "subtle"
+        ],
+        "size": [
+          "choice",
+          "xs",
+          "sm",
+          "md",
+          "lg",
+          "xl"
+        ],
+        "square": [
+          "boolean"
+        ],
+        "leadingIcon": [
+          "icon"
+        ],
+        "trailingIcon": [
+          "icon"
+        ],
+        "icon": [
+          "icon"
+        ],
+        "avatar": [
+          "group",
+          "avatar"
+        ],
+        "leading": [
+          "boolean"
+        ],
+        "trailing": [
+          "boolean"
+        ]
+      },
+      "parts": [
+        "base",
+        "label",
+        "leadingIcon",
+        "leadingAvatar",
+        "trailingIcon"
+      ],
+      "needs": [
+        "label",
+        "icon",
+        "leadingIcon",
+        "trailingIcon",
+        "avatar"
+      ]
+    },
+    "button": {
+      "component": "Button",
+      "purpose": "A button or link button with a label, an icon, a colour, size and variant, and one thing it does: it follows a link (to), or it adds a product to the cart or to the favourites, or copies the code of an offer (action). It is the part sections use for their calls to action, one for each button a section has, such as a hero banner's primary and secondary button.",
+      "settings": {
+        "label": [
+          "text",
+          100
+        ],
+        "color": [
+          "choice",
+          "primary",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "variant": [
+          "choice",
+          "solid",
+          "outline",
+          "soft",
+          "subtle",
+          "ghost",
+          "link"
+        ],
+        "size": [
+          "choice",
+          "xs",
+          "sm",
+          "md",
+          "lg",
+          "xl"
+        ],
+        "square": [
+          "boolean"
+        ],
+        "block": [
+          "boolean"
+        ],
+        "icon": [
+          "icon"
+        ],
+        "avatar": [
+          "group",
+          "avatar"
+        ],
+        "leading": [
+          "boolean"
+        ],
+        "leadingIcon": [
+          "icon"
+        ],
+        "trailing": [
+          "boolean"
+        ],
+        "trailingIcon": [
+          "icon"
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "to": [
+          "link"
+        ],
+        "target": [
+          "newTab"
+        ]
+      },
+      "parts": [
+        "base",
+        "label",
+        "leadingIcon",
+        "leadingAvatar",
+        "trailingIcon"
+      ],
+      "needs": [
+        "label",
+        "icon",
+        "avatar",
+        "leadingIcon",
+        "trailingIcon"
+      ]
+    },
+    "card": {
+      "component": "Card",
+      "purpose": "A framed box with a title and a line of text, elements inside it, and places of their own above and below them. Use it to keep together what belongs together, several side by side in a page_grid.",
+      "settings": {
+        "title": [
+          "text",
+          200
+        ],
+        "description": [
+          "text",
+          2000
+        ],
+        "variant": [
+          "choice",
+          "solid",
+          "outline",
+          "soft",
+          "subtle"
+        ]
+      },
+      "parts": [
+        "root",
+        "header",
+        "title",
+        "description",
+        "body",
+        "footer"
+      ],
+      "needs": [
+        "title",
+        "description"
+      ],
+      "main": "default",
+      "slots": {
+        "header": "header",
+        "footer": "footer"
+      },
+      "wide": true,
+      "heading": true
+    },
+    "chat_message": {
+      "component": "ChatMessage",
+      "purpose": "One message of a conversation, on the left or the right, with an icon or a picture of who wrote it. Use a few in order to show a question a customer asked and the answer.",
+      "settings": {
+        "text": [
+          "text",
+          2000
+        ],
+        "icon": [
+          "icon"
+        ],
+        "avatar": [
+          "group",
+          "avatar"
+        ],
+        "variant": [
+          "choice",
+          "solid",
+          "outline",
+          "soft",
+          "subtle",
+          "naked"
+        ],
+        "color": [
+          "choice",
+          "primary",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "side": [
+          "choice",
+          "right",
+          "left"
+        ],
+        "compact": [
+          "boolean"
+        ]
+      },
+      "parts": [
+        "root",
+        "header",
+        "container",
+        "body",
+        "leading",
+        "leadingIcon",
+        "leadingAvatar",
+        "files",
+        "content",
+        "text",
+        "actions"
+      ],
+      "needs": [
+        "text"
+      ],
+      "main": "actions",
+      "wide": true
+    },
+    "chat_shimmer": {
+      "component": "ChatShimmer",
+      "purpose": "A short line of text with a light that passes over it. Use it once on a page, for a word that something is happening now.",
+      "settings": {
+        "text": [
+          "text",
+          200
+        ],
+        "duration": [
+          "number",
+          1,
+          10
+        ],
+        "spread": [
+          "number",
+          1,
+          10
+        ]
+      },
+      "parts": [],
+      "needs": [
+        "text"
+      ]
+    },
+    "chip": {
+      "component": "Chip",
+      "purpose": "A small dot or number on the corner of the one element it holds, such as an avatar or an icon. Use it to mark that element as new or available.",
+      "settings": {
+        "text": [
+          "text",
+          200
+        ],
+        "color": [
+          "choice",
+          "primary",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "size": [
+          "choice",
+          "3xs",
+          "2xs",
+          "xs",
+          "sm",
+          "md",
+          "lg",
+          "xl",
+          "2xl",
+          "3xl"
+        ],
+        "position": [
+          "choice",
+          "bottom-left",
+          "bottom-right",
+          "top-left",
+          "top-right"
+        ],
+        "inset": [
+          "boolean"
+        ],
+        "standalone": [
+          "boolean"
+        ]
+      },
+      "parts": [
+        "root",
+        "base"
+      ],
+      "needs": [],
+      "main": "default",
+      "slots": {
+        "content": "content"
+      },
+      "only": [
+        "icon",
+        "badge",
+        "avatar",
+        "kbd",
+        "button"
+      ],
+      "max": 1,
+      "holds": "cells"
+    },
+    "container": {
+      "component": "Container",
+      "purpose": "An invisible box as wide as the store's pages, with the elements inside it one after the other. Use it to space or colour a group of elements together.",
+      "settings": {},
+      "parts": [
+        "base"
+      ],
+      "needs": [],
+      "main": "default",
+      "wide": true
+    },
+    "empty": {
+      "component": "Empty",
+      "purpose": "A centred icon, title and text with buttons under them, for a place that has nothing to show yet, such as offers that are coming. Use it alone in its section.",
+      "settings": {
+        "icon": [
+          "icon"
+        ],
+        "avatar": [
+          "group",
+          "avatar"
+        ],
+        "title": [
+          "text",
+          200
+        ],
+        "description": [
+          "text",
+          2000
+        ],
+        "variant": [
+          "choice",
+          "solid",
+          "outline",
+          "soft",
+          "subtle",
+          "naked"
+        ],
+        "size": [
+          "choice",
+          "xs",
+          "sm",
+          "md",
+          "lg",
+          "xl"
+        ]
+      },
+      "parts": [
+        "root",
+        "header",
+        "avatar",
+        "title",
+        "description",
+        "body",
+        "actions",
+        "footer"
+      ],
+      "needs": [
+        "title",
+        "description",
+        "icon",
+        "avatar"
+      ],
+      "main": "actions",
+      "slots": {
+        "footer": "footer"
+      },
+      "wide": true,
+      "heading": true
+    },
+    "field_group": {
+      "component": "FieldGroup",
+      "purpose": "Buttons joined edge to edge into one, in a row or a column. Use it for two or three choices of the same weight.",
+      "settings": {
+        "size": [
+          "choice",
+          "xs",
+          "sm",
+          "md",
+          "lg",
+          "xl"
+        ],
+        "orientation": [
+          "choice",
+          "horizontal",
+          "vertical"
+        ]
+      },
+      "parts": [
+        "base"
+      ],
+      "needs": [],
+      "main": "default",
+      "only": [
+        "button"
+      ],
+      "holds": "cells"
+    },
+    "icon": {
+      "component": "Icon",
+      "purpose": "One icon on its own, at a size of your choice. Use it as decoration beside a text: it says nothing to a screen reader.",
+      "settings": {
+        "name": [
+          "icon"
+        ],
+        "size": [
+          "number",
+          8,
+          256
+        ]
+      },
+      "parts": [],
+      "needs": [
+        "name"
+      ]
+    },
+    "kbd": {
+      "component": "Kbd",
+      "purpose": "A key of the keyboard, or a short code, drawn as a small key. Use it inside instructions.",
+      "settings": {
+        "value": [
+          "text",
+          20
+        ],
+        "color": [
+          "choice",
+          "primary",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "variant": [
+          "choice",
+          "solid",
+          "outline",
+          "soft",
+          "subtle"
+        ],
+        "size": [
+          "choice",
+          "sm",
+          "md",
+          "lg"
+        ]
+      },
+      "parts": [
+        "base"
+      ],
+      "needs": [
+        "value"
+      ]
+    },
+    "link": {
+      "component": "Link",
+      "purpose": "A text that leads to a page, a product or another site, with small elements after its words if you want them. Use it for a quiet link; a button is for the main step.",
+      "settings": {
+        "label": [
+          "text",
+          200
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "to": [
+          "link"
+        ],
+        "target": [
+          "newTab"
+        ]
+      },
+      "parts": [],
+      "needs": [
+        "label"
+      ],
+      "main": "default",
+      "only": [
+        "icon",
+        "badge",
+        "avatar",
+        "kbd"
+      ]
+    },
+    "page_columns": {
+      "component": "PageColumns",
+      "purpose": "Columns that fill from top to bottom with elements of different heights, like a noticeboard. Use it for cards or pictures that need not line up.",
+      "settings": {
+        "columns": [
+          "number",
+          1,
+          4
+        ]
+      },
+      "parts": [
+        "base"
+      ],
+      "needs": [],
+      "main": "default",
+      "holds": "cells",
+      "wide": true
+    },
+    "page_grid": {
+      "component": "PageGrid",
+      "purpose": "A grid of equal columns, one on a phone and up to four on a desk, a cell for each element. Use it to put cards, pictures or numbers side by side.",
+      "settings": {
+        "columns": [
+          "number",
+          1,
+          4
+        ]
+      },
+      "parts": [
+        "base"
+      ],
+      "needs": [],
+      "main": "default",
+      "holds": "cells",
+      "wide": true
+    },
+    "page_list": {
+      "component": "PageList",
+      "purpose": "A list of elements one under the other, with a line between them if you want it. Use it for people, links or short notices of the same kind.",
+      "settings": {
+        "divide": [
+          "boolean"
+        ]
+      },
+      "parts": [
+        "base"
+      ],
+      "needs": [],
+      "main": "default",
+      "holds": "list",
+      "wide": true
+    },
+    "page_logos": {
+      "component": "PageLogos",
+      "purpose": "A title with a row of logos under it, still or moving. Use it for the brands a store sells or works with.",
+      "settings": {
+        "title": [
+          "text",
+          200
+        ],
+        "marquee": [
+          "boolean"
+        ]
+      },
+      "parts": [
+        "root",
+        "title",
+        "logos",
+        "logo"
+      ],
+      "needs": [
+        "items"
+      ],
+      "wide": true,
+      "heading": true,
+      "items": {
+        "page_logo": {
+          "prop": "items",
+          "settings": {
+            "src": [
+              "media"
+            ],
+            "alt": [
+              "text",
+              200
+            ],
+            "icon": [
+              "icon"
+            ]
+          }
+        }
+      }
+    },
+    "separator": {
+      "component": "Separator",
+      "purpose": "A thin line, solid, dashed or dotted, in a colour and thickness, with an optional label or icon in it, that divides parts inside a section. For a rule between two sections, use the divider.",
+      "settings": {
+        "label": [
+          "text",
+          100
+        ],
+        "icon": [
+          "icon"
+        ],
+        "avatar": [
+          "group",
+          "avatar"
+        ],
+        "color": [
+          "choice",
+          "primary",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "size": [
+          "choice",
+          "xs",
+          "sm",
+          "md",
+          "lg",
+          "xl"
+        ],
+        "type": [
+          "choice",
+          "solid",
+          "dashed",
+          "dotted"
+        ],
+        "orientation": [
+          "choice",
+          "horizontal",
+          "vertical"
+        ],
+        "position": [
+          "choice",
+          "start",
+          "center",
+          "end"
+        ],
+        "decorative": [
+          "boolean"
+        ]
+      },
+      "parts": [
+        "root",
+        "border",
+        "container",
+        "icon",
+        "avatar",
+        "label"
+      ],
+      "needs": "always"
+    },
+    "user": {
+      "component": "User",
+      "purpose": "A picture with a name and a line of text beside it, and a link over all of it if you want one. Use it to introduce a person of the store.",
+      "settings": {
+        "description": [
+          "text",
+          2000
+        ],
+        "avatar": [
+          "group",
+          "avatar"
+        ],
+        "chip": [
+          "boolean"
+        ],
+        "size": [
+          "choice",
+          "3xs",
+          "2xs",
+          "xs",
+          "sm",
+          "md",
+          "lg",
+          "xl",
+          "2xl",
+          "3xl"
+        ],
+        "orientation": [
+          "choice",
+          "horizontal",
+          "vertical"
+        ],
+        "to": [
+          "link"
+        ],
+        "target": [
+          "newTab"
+        ]
+      },
+      "parts": [
+        "root",
+        "wrapper",
+        "name",
+        "description",
+        "avatar"
+      ],
+      "needs": [
+        "name",
+        "description",
+        "avatar"
+      ]
+    },
+    "color_mode_avatar": {
+      "component": "ColorModeAvatar",
+      "folder": "color-mode",
+      "purpose": "An avatar with one picture for the light pages and another for the dark ones. Use it for a logo that would not show on one of them.",
+      "settings": {
+        "light": [
+          "media"
+        ],
+        "dark": [
+          "media"
+        ],
+        "alt": [
+          "text",
+          200
+        ],
+        "crossorigin": [
+          "choice",
+          "anonymous",
+          "use-credentials"
+        ],
+        "color": [
+          "choice",
+          "primary",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "size": [
+          "choice",
+          "3xs",
+          "2xs",
+          "xs",
+          "sm",
+          "md",
+          "lg",
+          "xl",
+          "2xl",
+          "3xl"
+        ],
+        "icon": [
+          "icon"
+        ],
+        "text": [
+          "text",
+          200
+        ],
+        "chip": [
+          "boolean"
+        ]
+      },
+      "parts": [
+        "root",
+        "image",
+        "fallback",
+        "icon"
+      ],
+      "needs": [
+        "light",
+        "dark"
+      ]
+    },
+    "color_mode_image": {
+      "component": "ColorModeImage",
+      "folder": "color-mode",
+      "purpose": "A picture with one version for the light pages and another for the dark ones. Use it for a drawing or a logo that would not show on one of them.",
+      "settings": {
+        "dark": [
+          "media"
+        ],
+        "light": [
+          "media"
+        ],
+        "crossorigin": [
+          "choice",
+          "anonymous",
+          "use-credentials"
+        ]
+      },
+      "parts": [],
+      "needs": [
+        "light",
+        "dark"
+      ]
+    }
+  }
+}

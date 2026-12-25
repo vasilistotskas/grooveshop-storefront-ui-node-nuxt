@@ -1,0 +1,74 @@
+// Written by `node scripts/builder/nuxt-ui/generate.ts`, never by hand.
+import type { Component } from 'vue'
+import { defineAsyncComponent } from 'vue'
+
+/** How a page fills a Nuxt UI component: what the block's settings do not say. */
+export interface UiBinding {
+  /** The settings without which it draws nothing, or `always`. */
+  needs: readonly string[] | 'always'
+  /** The slot its own elements go in. */
+  main?: string
+  /** Its other slots that take elements: the block's part to the component's slot. */
+  slots?: Readonly<Record<string, string>>
+  /** It places what it holds itself. */
+  holds?: 'cells' | 'list'
+  /** It takes the whole width of its place. */
+  wide?: true
+  /** Its title is a heading. */
+  heading?: true
+}
+
+const load = (component: () => Promise<{ default: unknown }>): Component => defineAsyncComponent(component as () => Promise<{ default: Component }>)
+
+/** The component of each element, a script of its own, loaded by the pages that have one. */
+export const UI_COMPONENTS: Readonly<Record<string, Component>> = {
+  alert: load(() => import('@nuxt/ui/components/Alert.vue')),
+  avatar: load(() => import('@nuxt/ui/components/Avatar.vue')),
+  avatar_group: load(() => import('@nuxt/ui/components/AvatarGroup.vue')),
+  badge: load(() => import('@nuxt/ui/components/Badge.vue')),
+  button: load(() => import('@nuxt/ui/components/Button.vue')),
+  card: load(() => import('@nuxt/ui/components/Card.vue')),
+  chat_message: load(() => import('@nuxt/ui/components/ChatMessage.vue')),
+  chat_shimmer: load(() => import('@nuxt/ui/components/ChatShimmer.vue')),
+  chip: load(() => import('@nuxt/ui/components/Chip.vue')),
+  container: load(() => import('@nuxt/ui/components/Container.vue')),
+  empty: load(() => import('@nuxt/ui/components/Empty.vue')),
+  field_group: load(() => import('@nuxt/ui/components/FieldGroup.vue')),
+  icon: load(() => import('@nuxt/ui/components/Icon.vue')),
+  kbd: load(() => import('@nuxt/ui/components/Kbd.vue')),
+  link: load(() => import('@nuxt/ui/components/Link.vue')),
+  page_columns: load(() => import('@nuxt/ui/components/PageColumns.vue')),
+  page_grid: load(() => import('@nuxt/ui/components/PageGrid.vue')),
+  page_list: load(() => import('@nuxt/ui/components/PageList.vue')),
+  page_logos: load(() => import('@nuxt/ui/components/PageLogos.vue')),
+  separator: load(() => import('@nuxt/ui/components/Separator.vue')),
+  user: load(() => import('@nuxt/ui/components/User.vue')),
+  color_mode_avatar: load(() => import('@nuxt/ui/components/color-mode/ColorModeAvatar.vue')),
+  color_mode_image: load(() => import('@nuxt/ui/components/color-mode/ColorModeImage.vue')),
+}
+
+export const UI_BINDINGS: Readonly<Record<string, UiBinding>> = {
+  alert: { needs: ['title', 'description'], slots: { actions: 'actions' }, wide: true },
+  avatar: { needs: ['src', 'alt', 'icon', 'text'] },
+  avatar_group: { needs: [], main: 'default', holds: 'cells' },
+  badge: { needs: ['label', 'icon', 'leadingIcon', 'trailingIcon', 'avatar'] },
+  button: { needs: ['label', 'icon', 'avatar', 'leadingIcon', 'trailingIcon'] },
+  card: { needs: ['title', 'description'], main: 'default', slots: { header: 'header', footer: 'footer' }, wide: true, heading: true },
+  chat_message: { needs: ['text'], main: 'actions', wide: true },
+  chat_shimmer: { needs: ['text'] },
+  chip: { needs: [], main: 'default', slots: { content: 'content' }, holds: 'cells' },
+  container: { needs: [], main: 'default', wide: true },
+  empty: { needs: ['title', 'description', 'icon', 'avatar'], main: 'actions', slots: { footer: 'footer' }, wide: true, heading: true },
+  field_group: { needs: [], main: 'default', holds: 'cells' },
+  icon: { needs: ['name'] },
+  kbd: { needs: ['value'] },
+  link: { needs: ['label'], main: 'default' },
+  page_columns: { needs: [], main: 'default', holds: 'cells', wide: true },
+  page_grid: { needs: [], main: 'default', holds: 'cells', wide: true },
+  page_list: { needs: [], main: 'default', holds: 'list', wide: true },
+  page_logos: { needs: ['items'], wide: true, heading: true },
+  separator: { needs: 'always' },
+  user: { needs: ['name', 'description', 'avatar'] },
+  color_mode_avatar: { needs: ['light', 'dark'] },
+  color_mode_image: { needs: ['light', 'dark'] },
+}

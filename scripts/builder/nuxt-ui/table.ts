@@ -1,21 +1,13 @@
 /**
- * The table of what every part of Nuxt UI is to the page builder:
- *
- *   node scripts/builder/nuxt-ui/table.ts
- *
- * writes `table.txt` beside this file, from the installed package (`read.ts`)
- * and the decisions (`classify.ts`): a line per component, property, slot and
- * event. It is committed, so what a Nuxt UI update brings, or a change of the
- * store's theme, is the diff of that file, and
- * `test/unit/scripts/nuxt-ui-table.spec.ts` fails until it is written again.
- * It stops, naming them all, on a part no decision covers and on a decision
- * about a part that is gone.
+ * The table of what every part of Nuxt UI is to the page builder: a line per
+ * component, property, slot and event, from the installed package (`read.ts`)
+ * and the decisions (`classify.ts`). `generate.ts` writes it to `table.txt`
+ * beside this file, which is committed, so what a Nuxt UI update brings, or a
+ * change of the store's theme, is the diff of that file. It stops, naming them
+ * all, on a part no decision covers and on a decision about a part that is gone.
  */
-import { writeFileSync } from 'node:fs'
-import process from 'node:process'
 import { CHOICES, decideComponent, decideEvent, decideProp, decideSlot, OWN_ITEMS, staleDecisions } from './classify.ts'
 import type { ComponentDecision, EventDecision, PropDecision, SlotDecision } from './classify.ts'
-import { readNuxtUi } from './read.ts'
 import type { NuxtUiComponentFacts, NuxtUiPropFacts } from './read.ts'
 
 export interface ClassifiedProp {
@@ -107,7 +99,7 @@ function becomes({ decision, values }: ClassifiedProp): string {
 const isPassedThrough = ({ facts, decision }: ClassifiedProp) => facts.source === 'html' && decision.as === 'out'
 
 export function tableOf(classified: readonly ClassifiedComponent[]): string {
-  const lines = ['Every Nuxt UI component, property, slot and event, and what it is to the page builder.', 'Written by scripts/builder/nuxt-ui/table.ts; the decisions are in classify.ts.', '']
+  const lines = ['Every Nuxt UI component, property, slot and event, and what it is to the page builder.', 'Written by scripts/builder/nuxt-ui/generate.ts; the decisions are in classify.ts.', '']
   for (const { facts, decision, props, slots, events } of classified) {
     const name = facts.folder ? `${facts.folder}/${facts.name}` : facts.name
     lines.push(`${name}: ${decision.class}${decision.note ? ` (${decision.note})` : ''}`)
@@ -120,8 +112,4 @@ export function tableOf(classified: readonly ClassifiedComponent[]): string {
     for (const { name, decision } of events) lines.push(`  @${name}: ${decision.as === 'out' ? `out: ${decision.why}` : decision.as}`)
   }
   return `${lines.join('\n')}\n`
-}
-
-if (import.meta.main) {
-  writeFileSync(new URL('table.txt', import.meta.url), tableOf(classify(readNuxtUi(process.cwd()))))
 }

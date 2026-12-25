@@ -192,9 +192,11 @@ const BY_NAME: Readonly<Record<string, PropDecision>> = {
 /** Decisions for one component's prop where its name means something else there. */
 const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision>>>> = {
   Accordion: { defaultValue: number(1, 50), type: { as: 'choice' } },
-  Avatar: { color: { as: 'choice' }, crossorigin: out(WHY.attribute) },
+  Alert: { title: text(100), description: text(500) },
+  Avatar: { alt: text(100), text: text(10), color: { as: 'choice' }, crossorigin: out(WHY.attribute) },
   AvatarGroup: { max: number(1, 20) },
   Badge: { label: text(100) },
+  Button: { label: text(100), type: out('a form\'s own button sends it') },
   Breadcrumb: { items: { as: 'data' } },
   Carousel: { active: { as: 'boolean' }, align: { as: 'choice' }, slidesToScroll: number(1, 6), startIndex: number(0, 49), duration: number(10, 60) },
   ChangelogVersions: { indicator: { as: 'boolean' }, indicatorMotion: { as: 'boolean' } },
@@ -226,6 +228,7 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   NavigationMenu: { items: { as: 'data' }, delayDuration: out(WHY.same), skipDelayDuration: out(WHY.same) },
   PageAnchors: { links: { as: 'data' } },
   PageLinks: { links: { as: 'items' } },
+  Separator: { label: text(100) },
   PageLogos: { marquee: { as: 'boolean' } },
   Pagination: { to: { as: 'data' }, defaultPage: out('the page\'s address says it'), siblingCount: number(0, 3) },
   PinInput: { length: number(3, 10), type: { as: 'choice' }, separator: { as: 'boolean' } },
@@ -312,7 +315,14 @@ const PROXIED: Readonly<Record<string, string>> = { PricingPlans: 'plan', Change
 /** Overlays and disclosures: their default slot is what opens them. */
 const TRIGGERED = new Set(['Modal', 'Slideover', 'Drawer', 'Popover', 'Tooltip', 'DropdownMenu', 'ContextMenu', 'Collapsible'])
 
+/** Slots that would take the place of what the settings say, or of another slot. */
+const REPLACING: Readonly<Record<string, readonly string[]>> = {
+  ChatMessage: ['header', 'body'],
+  Empty: ['header', 'body'],
+}
+
 export function decideSlot(component: NuxtUiComponentFacts, decision: ComponentDecision, name: string): SlotDecision {
+  if (REPLACING[component.name]?.includes(name)) return { as: 'out', why: 'it would take the place of the texts and the buttons' }
   if (decision.class === 'field') return { as: 'out', why: 'the field\'s settings fill it' }
   if (name === 'default' && TRIGGERED.has(component.name)) return { as: 'trigger' }
   if (name === 'content') {

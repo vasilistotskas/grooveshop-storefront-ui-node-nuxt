@@ -1,0 +1,38 @@
+/** A setting as `elements.json` writes it: its kind, then what the kind needs. */
+export type UiSettingData
+  = | ['text' | 'texts', max: number]
+    | ['number', min: number, max: number]
+    | ['icon' | 'boolean' | 'link' | 'media' | 'date' | 'newTab']
+    | ['choice', ...values: string[]]
+    | ['group', of: string]
+
+/** An item of a component's list (a logo of a row of logos), a block of its own under the component's. */
+export interface UiItemData {
+  /** The prop of the component that takes the items. */
+  prop: string
+  settings: Record<string, UiSettingData>
+}
+
+/** One Nuxt UI component as an element of the builder, written by `scripts/builder/nuxt-ui/generate.ts`. */
+export interface UiElementData {
+  component: string
+  folder?: string
+  purpose: string
+  settings: Record<string, UiSettingData>
+  /** The parts of the component a style can be set on (its theme's slots). */
+  parts: string[]
+  /** The settings without which it draws nothing, or `always`. */
+  needs: string[] | 'always'
+  /** The slot its own children go in. */
+  main?: string
+  /** Its other slots that take elements, each a static part of the block: the part's name to the component's slot. */
+  slots?: Record<string, string>
+  /** The only types its children may be, when not every element. */
+  only?: string[]
+  /** How many children it takes at most. */
+  max?: number
+  holds?: 'cells' | 'list'
+  wide?: true
+  heading?: true
+  items?: Record<string, UiItemData>
+}
