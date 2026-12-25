@@ -19,9 +19,9 @@ const onCanvas = useBuilderSurface() === 'canvas'
   <PageSectionElementGroup
     :group="{ elements }"
     :looks="tinted ? TINTED_CARD_LOOKS : undefined"
-    :class="onCanvas ? '*:relative' : `
-      [&_a]:relative
-      [&_button]:relative
+    :class="onCanvas ? '*:relative *:z-2' : `
+      [&_a]:relative [&_a]:z-2
+      [&_button]:relative [&_button]:z-2
     `"
   />
 </template>

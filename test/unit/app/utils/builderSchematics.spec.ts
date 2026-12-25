@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUILDER_SCHEMATICS, BUILDER_SCHEMATIC_VIEW } from '~/utils/builderSchematics'
+import { BUILDER_PAGE_SCHEMATIC_VIEW, BUILDER_SCHEMATICS, BUILDER_SCHEMATIC_VIEW, builderPageSchematic } from '~/utils/builderSchematics'
 import { builderLibraryOffers } from '~/utils/builderWorkingCopy'
 import { staticChildId } from '~~/shared/builder/staticParts'
 import { BUILDER_EDITOR_GROUPS } from '~~/shared/constants/builderEditor'
@@ -58,5 +58,24 @@ describe('the library\'s schematics', () => {
       .map(shape => `${type}: ${JSON.stringify(shape)}`))
 
     expect(outside).toEqual([])
+  })
+})
+
+describe('a page\'s schematic', () => {
+  it('draws every section, each under the one before, and fills the page', () => {
+    const types = ['faq', 'rich_text', 'faq']
+    const shapes = builderPageSchematic(types)
+    const sizes = types.map(type => BUILDER_SCHEMATICS[type]!.length)
+    const ends = sizes.map((_, index) => sizes.slice(0, index + 1).reduce((sum, size) => sum + size, 0))
+    const sections = ends.map((end, index) => shapes.slice(end - sizes[index]!, end))
+
+    expect(shapes).toHaveLength(ends.at(-1)!)
+    sections.slice(1).forEach((section, index) =>
+      expect(Math.min(...section.map(({ y }) => y))).toBeGreaterThan(Math.max(...sections[index]!.map(({ y, height }) => y + height))))
+    expect(Math.max(...shapes.map(({ y, height }) => y + height))).toBeLessThanOrEqual(BUILDER_PAGE_SCHEMATIC_VIEW.height)
+  })
+
+  it('is a blank page for one with no section', () => {
+    expect(builderPageSchematic([])).toEqual([])
   })
 })

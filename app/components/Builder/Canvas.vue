@@ -3,12 +3,13 @@ const props = defineProps<{
   /** The page document the preview draws. */
   documentKey: string
   /**
-   * A stored version looked at, standing in for the document it is of: the
-   * page, one of its section groups, or the theme the page is drawn with.
+   * What is looked at in place of a document: a stored version of the page, of
+   * one of its section groups or of the theme the page is drawn with; or a page
+   * nobody has made yet, which stands in for another and is called `name`.
    * The canvas is then a picture only, nothing in it selects, adds or moves
    * anything.
    */
-  preview?: { key: string, copy: BuilderWorkingCopy }
+  preview?: { key: string, copy: BuilderWorkingCopy, name?: string }
 }>()
 
 const { t } = useStoreI18n('components/Builder/Canvas')
@@ -121,6 +122,12 @@ function send(): void {
   target.postMessage(command, window.location.origin)
 }
 watch(documents, send, { deep: true })
+
+/** Asks for what is looked at again, drawn or not. */
+function retryPreview(): void {
+  state.value = 'loading'
+  send()
+}
 
 /** The theme being edited (or the version of it looked at), when the store has one: the canvas draws the page with it. */
 const theme = computed(() => {
@@ -325,7 +332,14 @@ function insertAt(index: number): void {
   library.open(props.documentKey, { index })
 }
 
-const pageName = computed(() => documentLabel(props.documentKey))
+const pageName = computed(() => props.preview?.name ?? documentLabel(props.documentKey))
+
+/**
+ * Until the preview has drawn what is looked at, its frame holds the published
+ * page, which is something else: it is not shown, and a failure says so
+ * instead of leaving that page under this one's name.
+ */
+const notDrawn = computed(() => props.preview !== undefined && state.value !== 'drawn')
 </script>
 
 <template>
@@ -385,7 +399,7 @@ const pageName = computed(() => documentLabel(props.documentKey))
     </UAlert>
 
     <UAlert
-      v-if="state === 'failed'"
+      v-if="state === 'failed' && !preview"
       color="warning"
       variant="subtle"
       icon="i-lucide-triangle-alert"
@@ -408,6 +422,7 @@ const pageName = computed(() => documentLabel(props.documentKey))
             :title="t('frame', { name: pageName })"
             sandbox="allow-same-origin allow-scripts"
             class="shrink-0 origin-top border-0 bg-default"
+            :class="notDrawn && 'invisible'"
             :style="frameStyle"
           />
         </div>
@@ -472,6 +487,16 @@ const pageName = computed(() => documentLabel(props.documentKey))
         >
           <BuilderNodeActions />
         </div>
+        <UEmpty
+          v-if="preview && state === 'failed'"
+          icon="i-lucide-monitor-off"
+          variant="naked"
+          class="absolute inset-0"
+          role="alert"
+          :title="t('failed.preview.title')"
+          :description="t('failed.preview.description')"
+          :actions="[{ label: t('failed.retry'), color: 'neutral', variant: 'outline', onClick: retryPreview }]"
+        />
         <div
           v-if="state === 'loading'"
           class="absolute inset-0 grid place-items-center bg-default/80"
@@ -532,6 +557,9 @@ el:
     description: Δείχνει την τελευταία εκδοχή που μπόρεσε να σχεδιάσει. Οι αλλαγές σας αποθηκεύονται κανονικά.
     notSaved: Δείχνει την τελευταία εκδοχή που μπόρεσε να σχεδιάσει. Οι τελευταίες αλλαγές σας δεν έχουν αποθηκευτεί.
     retry: Δοκιμή ξανά
+    preview:
+      title: Η προεπισκόπηση δεν σχεδιάστηκε
+      description: Δεν άλλαξε τίποτα στο κατάστημά σας.
   refused:
     title: Η σελίδα δεν αποθηκεύτηκε
     codes:
@@ -604,6 +632,9 @@ en:
     description: It shows the last version it could draw. Your changes are still being saved.
     notSaved: It shows the last version it could draw. Your latest changes are not saved.
     retry: Try again
+    preview:
+      title: The preview could not be drawn
+      description: Nothing has changed in your store.
   refused:
     title: The page was not saved
     codes:

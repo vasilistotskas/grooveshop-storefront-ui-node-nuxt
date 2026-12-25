@@ -7,6 +7,7 @@ import { OWN_DESIGN_SCHEMAS } from '~~/shared/theme/design'
 import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
 import type { LayoutTemplate } from '~~/shared/utils/staticLayoutRoutes'
 import home from '~~/test/fixtures/builder/seeds/home.json'
+import type { BuilderDocument } from '~~/shared/types/builder'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
@@ -29,6 +30,11 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  *   i18n}`. They are data, edited by hand and reviewed in the diff; a new store
  *   gets them as its first release. Django seeds them without a catalogue, so
  *   this is where they are held to the real blocks.
+ *
+ * The designs a new page can start from (`app/builder/pages/*.json`,
+ * `builderPageDesigns`) are such documents too, for the editor alone: Django
+ * has no copy, and meets one as any draft it is asked to save.
+ * What they say is held by `test/unit/app/builder/pageDesigns.spec.ts`.
  *
  * A block, document-root or page-type change fails the spec until the files
  * are regenerated with
@@ -106,5 +112,23 @@ describe('the home seed', () => {
       expect(parsed.order).toEqual(home.document.order)
       expect(parsed.sections).toEqual(home.document.sections)
     })
+  })
+})
+
+const pageDesigns = Object.entries(import.meta.glob<{ document: BuilderDocument }>('../../../../app/builder/pages/*.json', { eager: true, import: 'default' }))
+  .map(([path, { document }]) => [path.split('/').at(-1)!, document] as const)
+
+describe('the designs a new page can start from', () => {
+  it('are found', () => {
+    // A canary: with no file, the check below would pass by running none.
+    expect(pageDesigns.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it.each(DESIGNS.flatMap(design => pageDesigns.map(([name, document]) => [name, design, document] as const)))('%s is valid against the blocks of a store of %s: every section survives the parse unchanged', (_name, design, document) => {
+    const registry = new Map(definitionsForDesign(definitions, design).map(block => [block.type, block]))
+    const parsed = parseDocument(document, 'page', registry, { featureOn: () => true })
+
+    expect(parsed.order).toEqual(document.order)
+    expect(parsed.sections).toEqual(document.sections)
   })
 })

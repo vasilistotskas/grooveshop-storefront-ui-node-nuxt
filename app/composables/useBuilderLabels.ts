@@ -65,6 +65,9 @@ export function useBuilderLabels() {
     templateLabel: (name: StaticLayoutPageType) => read(`templates.${name}`),
     /** What a tab of the add-section library is called. */
     categoryLabel: (category: (typeof BUILDER_BLOCK_CATEGORIES)[number]) => read(`categories.${category}`),
+    /** What a design a new page can start from is called (`builderPageDesigns`), and what it is for. */
+    pageDesignLabel: (name: string) => read(`pageDesigns.${name}.label`),
+    pageDesignDescription: (name: string) => read(`pageDesigns.${name}.description`),
     /** What a store feature a block needs is called, as it reads after "needs". */
     featureLabel: (feature: StoreFeatureName) => read(`features.${feature}`),
     /** What a contrast rule of the theme is called: its catalogue name (`themeContrastRulesFor`), the one Django names a refused publish with. The theme panel's rows and the Publish dialog's warning. */

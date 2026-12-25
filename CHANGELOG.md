@@ -1,3 +1,10 @@
+## [3.418.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.418.0...v3.418.1) (2026-12-25)
+
+### Bug Fixes
+
+* **a11y:** list controls have a name that holds their words, and a 24px target ([#871](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/871)) ([82c639d](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/82c639db520b08af679accda5cdf86d9f0e89e6b)), references [#853](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/853)
+* **dates:** every date in the shop's time zone, and every page whole on a 320 px phone ([#868](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/868)) ([8dfa685](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/8dfa6853ad109875f271c0cd835e26cc94c6cd61))
+
 # [3.418.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.417.0...v3.418.0) (2026-12-25)
 
 ### Bug Fixes
