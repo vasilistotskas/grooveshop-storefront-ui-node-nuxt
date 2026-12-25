@@ -2292,6 +2292,7 @@ describe('sharing a preview', () => {
   /** The store's documents, listed as `documents`, with no share link made yet. */
   const store = (documents: typeof LIST) => api.routes({
     ...BRAND_GUIDE_ROUTE,
+    '/api/products': { count: 1, results: [{ id: 3, slug: 'charger', translations: { el: { name: 'Φορτιστής USB-C' } } }] },
     '/api/builder/documents': documents,
     '/api/builder/presence': NOBODY_ELSE,
     '/api/builder/preview-links': [],
@@ -2315,6 +2316,23 @@ describe('sharing a preview', () => {
     const { parts } = await covered(wrapper)
 
     expect(parts).toEqual(['Αρχική σελίδα', labels.groups.header, labels.groups.footer])
+  })
+
+  it.each([
+    ['template:search', '/_builder/preview/tok?page=search&query=Φορτιστής'],
+    ['template:products', '/_builder/preview/tok?page=products'],
+  ])('makes a link to %s that has something to show', async (key, address) => {
+    store(LIST)
+    const wrapper = await open(`/_builder?doc=${key}`)
+    vi.spyOn(useBuilderShareStore(), 'create').mockResolvedValue({ id: 2, token: 'tok' } as never)
+    await covered(wrapper)
+
+    const dialog = document.querySelector('[role="dialog"]')!
+    ;[...dialog.querySelectorAll('button')].find(button => button.textContent!.trim() === shareTexts.t('create'))!.click()
+    await flushPromises()
+
+    const made = dialog.querySelector<HTMLInputElement>(`input[aria-label="${shareTexts.t('created.label')}"]`)!.value
+    expect(decodeURIComponent(made.slice(window.location.origin.length))).toBe(address)
   })
 
   it('names no header in a store that has no header group', async () => {

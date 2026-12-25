@@ -24,6 +24,36 @@ beforeEach(() => {
   clearNuxtData()
 })
 
+describe('the canvas of the search page', () => {
+  const src = async () => {
+    const wrapper = await mount('template:search')
+    await flushPromises()
+    return decodeURIComponent(wrapper.get('iframe').attributes('src')!)
+  }
+
+  it('searches for a word of the newest product, loaded once', async () => {
+    const { promise, resolve: answer } = Promise.withResolvers<unknown>()
+    api.routes({ '/api/products': () => promise })
+    const wrapper = await mount('template:search')
+    await flushPromises()
+    expect(wrapper.find('iframe').exists()).toBe(false)
+    expect(wrapper.find('[role=status]').exists()).toBe(true)
+
+    answer({ count: 1, results: [{ id: 3, slug: 'charger', translations: { el: { name: 'Φορτιστής USB-C' } } }] })
+    await flushPromises()
+    expect(decodeURIComponent(wrapper.get('iframe').attributes('src')!)).toBe(`/search?query=Φορτιστής&${BUILDER_CANVAS_QUERY}`)
+  })
+
+  it('opens without a search in a store with no product, or whose products cannot be read', async () => {
+    api.routes({ '/api/products': { count: 0, results: [] } })
+    expect(await src()).toBe(`/search?${BUILDER_CANVAS_QUERY}`)
+
+    clearNuxtData()
+    api.routes({ '/api/products': failWith(503) })
+    expect(await src()).toBe(`/search?${BUILDER_CANVAS_QUERY}`)
+  })
+})
+
 describe('the canvas of a template every blog post draws', () => {
   it.each(['template:blog-post', 'template:blog-post-middle'])('draws %s on the store\'s newest published post', async (documentKey) => {
     api.routes({ '/api/blog/posts': posts({ id: 41, slug: 'spring-guide' }) })

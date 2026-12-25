@@ -7,8 +7,8 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import ProductListing from '~/components/Storefront/ProductListing.vue'
 import Search from '~/components/Storefront/Search.vue'
 import '~/components/Storefront/SavedPage.vue'
-import '~/components/variants/webside/Storefront/ProductListing.vue'
-import '~/components/variants/webside/Storefront/Search.vue'
+import WebsideProductListing from '~/components/variants/webside/Storefront/ProductListing.vue'
+import WebsideSearch from '~/components/variants/webside/Storefront/Search.vue'
 import { resolvePage } from '~/utils/variantRegistry'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { makeProductSearchHit, makeProductSearchResponse } from '~~/test/fixtures/productFilters'
@@ -37,6 +37,11 @@ const PAGES = {
   'search': { anchor: 'search_results', name: 'search___el', path: '/search', params: {}, query: { query: 'φορτιστής' }, props: {}, h1: 'Αναζήτηση: φορτιστής' },
 } as const
 type PageName = keyof typeof PAGES
+/** The working parts, as each design draws them. */
+const ANCHORS = {
+  default: { product_listing: ProductListing, search_results: Search },
+  webside: { product_listing: WebsideProductListing, search_results: WebsideSearch },
+}
 /** webside's search has the word above its field, without the query. */
 const heading = (page: PageName, schemaName: string) => page === 'search' && schemaName === 'webside' ? 'Αναζήτηση' : PAGES[page].h1
 
@@ -97,7 +102,7 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('in the design of %s', (sc
       const { wrapper, parts } = await draw(page, saved as Parameters<typeof serve>[1])
 
       await vi.waitFor(() => expect(parts()).toEqual(expected))
-      expect(wrapper.findAll('a[href*="/products/9/"]').length).toBe(wrapper.findAll('[href*="/products/9/"]').length)
+      expect(wrapper.findAllComponents(ANCHORS[schemaName === 'webside' ? 'webside' : 'default'][PAGES[page].anchor])).toHaveLength(1)
       expect(h1s(wrapper)).toEqual([heading(page, schemaName)])
     })
 

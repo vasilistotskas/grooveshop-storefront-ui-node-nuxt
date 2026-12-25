@@ -66,6 +66,7 @@ describe('isBuilderSharePath', () => {
 
     expect(path).toBe('/_builder/preview/tok-en_1?page=summer-sale')
     expect(isBuilderSharePath(path)).toBe(true)
+    expect(builderSharePath('tok-en_1', 'search', 'USB-C &')).toBe('/_builder/preview/tok-en_1?page=search&query=USB-C+%26')
   })
 })
 
