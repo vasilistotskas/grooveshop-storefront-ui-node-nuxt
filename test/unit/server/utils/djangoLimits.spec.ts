@@ -3,8 +3,8 @@ import { Socket } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import plugin from '~~/server/plugins/render-budget'
 import { backendFetchFor } from '~~/server/utils/backendFetch'
-import { djangoAgent } from '~~/server/utils/djangoAgent'
-import { CACHED_ANSWER_MS, FILE_READ_LIMIT_MS, READ_LIMIT_MS, RENDER_BUDGET_MS, WRITE_LIMIT_MS } from '~~/server/utils/djangoLimits'
+import { djangoAgent, pageReadAgent } from '~~/server/utils/djangoAgent'
+import { CACHED_ANSWER_MS, COUNT_LIMIT_MS, FILE_READ_LIMIT_MS, READ_LIMIT_MS, RENDER_BUDGET_MS, WRITE_LIMIT_MS } from '~~/server/utils/djangoLimits'
 import { startRenderBudget } from '~~/server/utils/renderBudget'
 import { backend, log } from '~~/test/helpers/nitro'
 import { backendFetch } from '~~/test/helpers/nitro/runtime'
@@ -41,18 +41,19 @@ const stopsHalfWay = async (_input: unknown, init?: RequestInit) => new Response
 
 describe('a call to Django', () => {
   it.each([
-    ['a read', {}, READ_LIMIT_MS],
-    ['a read that says so', { method: 'get' }, READ_LIMIT_MS],
-    ['a write', { method: 'POST', body: {} }, WRITE_LIMIT_MS],
-    ['a deletion', { method: 'DELETE' }, WRITE_LIMIT_MS],
-    ['a file someone asked for', { timeout: FILE_READ_LIMIT_MS }, FILE_READ_LIMIT_MS],
-  ])('gives %s its own limit, on connections that have none', async (_name, options, limit) => {
+    ['a read', {}, READ_LIMIT_MS, pageReadAgent],
+    ['a read that says so', { method: 'get' }, READ_LIMIT_MS, pageReadAgent],
+    ['a write', { method: 'POST', body: {} }, WRITE_LIMIT_MS, djangoAgent],
+    ['a deletion', { method: 'DELETE' }, WRITE_LIMIT_MS, djangoAgent],
+    ['a file someone asked for', { timeout: FILE_READ_LIMIT_MS }, FILE_READ_LIMIT_MS, djangoAgent],
+    ['a view counted', { method: 'POST', timeout: COUNT_LIMIT_MS }, COUNT_LIMIT_MS, djangoAgent],
+  ])('gives %s its own limit, and a page\'s reads connections no other call holds', async (_name, options, limit, dispatcher) => {
     backend.reply({ ok: true })
 
     await django()(`${API}/x`, options as object)
 
     expect(limits).toEqual([limit])
-    expect(backendFetch.mock.calls[0]![1]).toMatchObject({ dispatcher: djangoAgent })
+    expect(backendFetch.mock.calls[0]![1]).toHaveProperty('dispatcher', dispatcher)
   })
 
   it.each([['never answers', neverAnswers], ['stops half way', stopsHalfWay]])('fails with 504 when Django %s, asked once and named in the log', async (_name, hang) => {
@@ -113,14 +114,14 @@ describe('server/plugins/render-budget', () => {
   })
 
   /** Nitro's app. Its handler, for a visit, spends `spent` ms and then calls its own `/api` in-process, which answers `answer`. */
-  function app(answer: Promise<string>, { renders = true, spent = 0, method = 'GET' } = {}) {
+  function app(answer: Promise<string>, { renders = true, spent = 0, method = 'GET', path = '/api/x' } = {}) {
     let render = () => {}
     const { h3App } = plugged({
       h3App: { handler: async (event: any): Promise<unknown> => {
         if (event !== visit) return answer
         if (renders) render()
         vi.setSystemTime(Date.now() + spent)
-        return h3App.handler({ method, node: { req: {} } })
+        return h3App.handler({ method, path, node: { req: {} } })
       } },
       hooks: { hook: (_name: string, callback: () => void) => {
         render = callback
@@ -151,16 +152,21 @@ describe('server/plugins/render-budget', () => {
     expect(await after(left, handler(visit))).toBe(504)
   })
 
+  it('stops waiting for the checkout\'s quote, a read that is a POST', async () => {
+    expect(await after(RENDER_BUDGET_MS, app(never, { method: 'POST', path: '/api/cart/quote?x=1' }).handler(visit))).toBe(504)
+  })
+
   it.each([
-    ['starts no read once the time is up', 'GET', RENDER_BUDGET_MS, 504],
-    ['starts one until then', 'GET', RENDER_BUDGET_MS - 1, 'asked'],
-    ['still sends a write', 'POST', RENDER_BUDGET_MS, 'asked'],
-  ])('%s', async (_name, method, spent, outcome) => {
+    ['starts no read once the time is up', 'GET', '/x', RENDER_BUDGET_MS, 504],
+    ['starts one until then', 'GET', '/x', RENDER_BUDGET_MS - 1, 'asked'],
+    ['asks for no quote either', 'POST', '/cart/quote', RENDER_BUDGET_MS, 504],
+    ['still sends a write', 'POST', '/cart', RENDER_BUDGET_MS, 'asked'],
+  ])('%s', async (_name, method, path, spent, outcome) => {
     backend.reply(() => 'asked')
     const rendering = { h3App: { handler: async () => {
       startRenderBudget()
       vi.setSystemTime(Date.now() + spent)
-      return django()(`${API}/x`, { method: method as 'GET' })
+      return django()(`${API}${path}`, { method: method as 'GET' })
     } }, hooks: { hook: () => {} } }
 
     expect(await plugged(rendering).h3App.handler(visit).catch((error: { status: number }) => error.status)).toBe(outcome)

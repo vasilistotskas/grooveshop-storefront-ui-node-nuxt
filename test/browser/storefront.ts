@@ -31,7 +31,7 @@ export interface Storefront {
   /** The address of `path` on the store of `design`. */
   url: (design: Design, path: string) => string
   /** What the server sends for `path`, without a browser to draw it. */
-  request: (design: Design, path: string) => Promise<HostResponse>
+  request: (design: Design, path: string, headers?: Record<string, string>, init?: Parameters<typeof requestAs>[3]) => Promise<HostResponse>
   stop: () => Promise<void>
 }
 
@@ -102,7 +102,7 @@ export async function startStorefront({ preload, upstream = browserStoreUpstream
   return {
     browser,
     url: (design, path) => `http://${hostOf(design)}:${port}${path}`,
-    request: (design, path) => requestAs(new URL(path, `http://127.0.0.1:${port}`), hostOf(design), BROWSER_ACCEPT),
+    request: (design, path, headers, init) => requestAs(new URL(path, `http://127.0.0.1:${port}`), hostOf(design), { ...BROWSER_ACCEPT, ...headers }, init),
     stop,
   }
 }

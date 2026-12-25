@@ -19,6 +19,7 @@ const PRIVATE_PATHS: readonly RegExp[] = [
   /^\/account\/provider\/callback$/,
   /^\/alerts\/confirm\/[^/]+$/,
   /^\/cart\/recover\/[^/]+$/,
+  /^\/checkout\/checking$/,
   /^\/checkout\/success\/[^/]+$/,
   /^\/email\/unsubscribe\/[^/]+$/,
   /^\/newsletter\/confirm\/[^/]+$/,

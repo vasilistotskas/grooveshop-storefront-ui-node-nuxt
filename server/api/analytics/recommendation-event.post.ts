@@ -22,6 +22,7 @@ export default defineEventHandler(async (event) => {
       method: 'POST',
       headers,
       body,
+      timeout: COUNT_LIMIT_MS,
     })
     setResponseStatus(event, 202)
     // An impression goes out with no id and Django mints the showing's:

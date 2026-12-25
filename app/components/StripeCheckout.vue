@@ -7,7 +7,7 @@ interface Props {
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
-  error: [error: string]
+  error: [failure: DescribedApiError]
   redirecting: []
 }>()
 
@@ -16,13 +16,13 @@ const localePath = useLocalePath()
 const { open } = useOrderCheckoutSession()
 
 const processing = ref(false)
-const error = ref('')
+const failure = ref<DescribedApiError | null>(null)
 
 const createCheckoutSession = async () => {
   if (processing.value) return
 
   processing.value = true
-  error.value = ''
+  failure.value = null
 
   try {
     const checkoutUrl = await open(
@@ -34,8 +34,8 @@ const createCheckoutSession = async () => {
   }
   catch (err: unknown) {
     log.error({ action: 'stripe:checkoutSession', error: err })
-    error.value = describeApiError(err, { fallback: t('checkout_session_error') }).description
-    emit('error', error.value)
+    failure.value = describeApiError(err, { title: t('checkout_error'), fallback: t('checkout_session_error'), opensPayment: true })
+    emit('error', failure.value)
   }
   finally {
     processing.value = false
@@ -79,18 +79,18 @@ if (import.meta.client) {
     </div>
 
     <UAlert
-      v-if="error"
+      v-if="failure"
       color="error"
       variant="soft"
       icon="i-heroicons-exclamation-circle"
-      :title="t('checkout_error')"
-      :description="error"
+      :title="failure.title"
+      :description="failure.description"
       :close="{ color: 'error', variant: 'link' }"
-      @update:open="error = ''"
+      @update:open="failure = null"
     />
 
     <div
-      v-if="!processing && error"
+      v-if="!processing && failure"
       class="mt-4"
     >
       <UButton

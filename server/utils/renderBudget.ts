@@ -23,6 +23,11 @@ export function startRenderBudget(): void {
   if (time) time.renders = true
 }
 
+/** Run `handle` as no page's: what several visitors wait for must not stop because the first of them ran out of time. */
+export function outsideRenderBudget<T>(handle: () => T): T {
+  return requestTime.exit(handle)
+}
+
 const timeLeft = (time: RequestTime) => time.arrivedAt + RENDER_BUDGET_MS - Date.now()
 
 /** Whether the page being rendered has used its time up: it asks Django nothing more. */

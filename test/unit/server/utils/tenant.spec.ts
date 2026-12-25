@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearTenantCache, getTenantConfig, invalidateTenantConfigs, isPlatformTenantConfig, tenantConfigEpoch } from '~~/server/utils/tenant'
+import { startRenderBudget, withRequestTime } from '~~/server/utils/renderBudget'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 import { backend, jsonResponse, log, setRuntimeConfig, useStorage } from '~~/test/helpers/nitro'
 
@@ -130,6 +131,83 @@ describe('getTenantConfig', () => {
     backend.reply(reply)
 
     expect(await getTenantConfig('webside.gr')).toEqual({ type, config: null })
+  })
+
+  it('asks Django once for everyone who comes meanwhile, and gives them all the last copy when it fails', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    backend.reply(WEBSIDE)
+    await getTenantConfig('webside.gr')
+    vi.advanceTimersByTime(5 * 60 * 1000)
+    backend.reply(jsonResponse({ detail: 'x' }, 504))
+
+    const visitors = await Promise.all(Array.from({ length: 5 }, () => getTenantConfig('webside.gr')))
+
+    expect(visitors.map(({ type }) => type)).toEqual(Array.from({ length: 5 }, () => 'ok'))
+    expect(backend.requests).toHaveLength(2)
+  })
+
+  it('asks for each store by itself, and again once the lookup is over', async () => {
+    backend.reply(({ query }) => jsonResponse({ detail: 'x' }, query.domain === 'tenant-b.test' ? 404 : 504))
+
+    const answers = await Promise.all(['webside.gr', 'tenant-b.test'].map(getTenantConfig))
+    await getTenantConfig('webside.gr')
+
+    expect(answers.map(({ type }) => type)).toEqual(['error_5xx', 'not_found'])
+    expect(backend.requests.map(({ query }) => query.domain)).toEqual(['webside.gr', 'tenant-b.test', 'webside.gr'])
+  })
+
+  it('neither keeps nor shares the answer to a question asked before a purge', async () => {
+    let answerOld = (_: unknown) => {}
+    backend.replyOnce(() => new Promise((resolve) => {
+      answerOld = resolve
+    }))
+    const before = getTenantConfig('webside.gr')
+    await vi.waitFor(() => expect(backend.requests).toHaveLength(1))
+    await invalidateTenantConfigs('webside.gr')
+    backend.reply({ ...WEBSIDE, name: 'renamed' })
+
+    const after = await getTenantConfig('webside.gr')
+    answerOld(WEBSIDE)
+    await before
+
+    expect(after.config?.name).toBe('renamed')
+    expect((await getTenantConfig('webside.gr')).config?.name).toBe('renamed')
+    expect(backend.requests).toHaveLength(2)
+  })
+
+  it('looks the store up for everyone, whatever time the page that asked first has left', async () => {
+    backend.reply(WEBSIDE)
+
+    const result = await withRequestTime(async () => {
+      startRenderBudget()
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000)
+      return getTenantConfig('webside.gr')
+    })
+
+    expect(result.type).toBe('ok')
+  })
+
+  it('keeps a quiet store\'s last copy through the refresh of another', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    backend.reply(({ query }) => validTenantConfig(query.domain!))
+    await getTenantConfig('quiet.test')
+    vi.advanceTimersByTime(60 * 60 * 1000)
+    await getTenantConfig('webside.gr')
+    backend.reply(jsonResponse({ detail: 'x' }, 504))
+
+    expect(await getTenantConfig('quiet.test')).toMatchObject({ type: 'ok', config: { primaryDomain: 'quiet.test' } })
+  })
+
+  it('forgets the copy of a store Django no longer has, whatever fails after', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    backend.reply(WEBSIDE)
+    await getTenantConfig('webside.gr')
+    vi.advanceTimersByTime(5 * 60 * 1000)
+    backend.reply(jsonResponse({ detail: 'Not found.' }, 404))
+    await getTenantConfig('webside.gr')
+    backend.reply(jsonResponse({ detail: 'x' }, 504))
+
+    expect(await getTenantConfig('webside.gr')).toEqual({ type: 'error_5xx', config: null })
   })
 
   it('evicts the oldest entry once 1000 domains are cached', async () => {

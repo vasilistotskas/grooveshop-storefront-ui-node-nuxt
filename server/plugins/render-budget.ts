@@ -21,7 +21,7 @@ export default defineNitroPlugin((nitroApp) => {
     if (event.node.req instanceof IncomingMessage) return withRequestTime(() => handle(event))
     const answer = handle(event)
     // A write is never given up on (`WRITE_LIMIT_MS`).
-    return event.method === 'GET' ? withinRenderBudget(answer) : answer
+    return isRead(event.method, event.path) ? withinRenderBudget(answer) : answer
   }
 
   // The dev server compiles a page as it first renders it, which is no waiting for Django.

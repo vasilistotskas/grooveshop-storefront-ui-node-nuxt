@@ -172,6 +172,20 @@ describe('OrderPayNow', () => {
     expect(location.href).toBe(`${ORIGIN}/account/orders/42`)
   })
 
+  it('says the payment page is slow, not that the payment did not start, when the answer did not come in time', async () => {
+    api.routes({ [SESSION]: () => {
+      throw Object.assign(new Error('Gateway Timeout'), { status: 504, options: { method: 'POST' } })
+    } })
+    const wrapper = await mount(payable())
+
+    await payButton(wrapper)!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(useNuxtApp().$i18n.t('error.unanswered.payment_page'))
+    expect(wrapper.text()).not.toContain(texts.t('error_title'))
+    expect(payButton(wrapper)).toBeDefined()
+  })
+
   it('keeps the button, with the reason, for a failure that may pass', async () => {
     api.routes({ [SESSION]: failWith(502) })
     const wrapper = await mount(payable())

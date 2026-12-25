@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
         method: 'GET',
         headers,
         responseType: 'arrayBuffer',
-        timeout: FILE_READ_LIMIT_MS,
+        timeout: COURIER_READ_LIMIT_MS,
       },
     )
 
