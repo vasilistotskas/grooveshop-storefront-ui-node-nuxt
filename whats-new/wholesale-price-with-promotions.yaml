@@ -4,7 +4,7 @@ audience: staff
 feature: wholesale
 el:
   title: Ο πελάτης χονδρικής βλέπει πάντα τη δική του τιμή
-  body: Όταν οι προσφορές δεν συνδυάζονται με τιμές χονδρικής, ο πελάτης χονδρικής βλέπει στο προϊόν την τιμή χονδρικής που θα χρεωθεί, ακόμη κι αν μια προσφορά κάνει τη λιανική χαμηλότερη. Πριν έβλεπε τη λιανική και το καλάθι χρέωνε παραπάνω. Το ίδιο ισχύει πλέον στα αποτελέσματα του παραθύρου αναζήτησης, στο προϊόν της κεντρικής εικόνας και στις επιλογές παραλλαγής.
+  body: 'Αν οι προσφορές δεν συνδυάζονται με τιμές χονδρικής, ο πελάτης χονδρικής βλέπει παντού την τιμή που θα χρεωθεί: στο προϊόν, στην αναζήτηση και στις παραλλαγές. Πριν, μια προσφορά μπορούσε να δείχνει χαμηλότερη τιμή από αυτή του καλαθιού.'
 en:
   title: A wholesale customer always sees their own price
-  body: When promotions do not combine with wholesale prices, a wholesale customer sees the wholesale price they will be charged, even if a promotion makes the retail price lower. Before, the product showed the retail price and the cart charged more. The same now holds in the search window's results, on the hero's product and on the variant choices.
+  body: 'If promotions do not combine with wholesale prices, a wholesale customer sees the price they will be charged everywhere: on the product, in search and on its variants. Before, a promotion could show a lower price than the cart charged.'
