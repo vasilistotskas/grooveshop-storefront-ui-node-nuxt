@@ -71,7 +71,7 @@ function serve(page: PageName, sections: Saved, middle: Saved = null) {
     '/api/blog/categories': list([CATEGORY]),
     '/api/blog/categories/3': CATEGORY,
     '/api/blog/categories/3/posts': list([POST]),
-    '/api/blog/authors/7': makeBlogAuthor({ id: 7, user: { firstName: 'Άννα', lastName: 'Βέρα' } }),
+    '/api/blog/authors/7': makeBlogAuthor({ id: 7, user: { ...makeBlogAuthor().user, firstName: 'Άννα', lastName: 'Βέρα' } }),
     '/api/blog/authors/7/posts': list([POST]),
     '/api/*': list([]),
   })

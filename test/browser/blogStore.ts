@@ -55,7 +55,7 @@ export const ARTICLE_END = 'Τέλος του άρθρου'
 /** The states of a post, by its id: a plain one, and one of a series with a quiz. */
 export const POST_IDS = { plain: 1, series: 2 } as const
 function postOf(id: number) {
-  const { author: _author, category, ...post } = POSTS[id - 1]!
+  const { author: _author, tags: _tags, category, ...post } = POSTS[id - 1]!
   return makeBlogPostDetail({
     ...post,
     author,
@@ -83,13 +83,27 @@ function posts(query: URLSearchParams) {
 
 function answerOf(path: string, query: URLSearchParams): unknown {
   const [, kind, id, rest] = path.match(/^\/blog\/(post|category|author|tag)(?:\/(\d+))?(?:\/(.+))?$/) ?? []
-  if (!kind) return undefined
-  if (!id) return { post: posts, category: () => pageOf(CATEGORIES, query), author: () => pageOf([{ ...author, user: author.user.id }], query), tag: () => pageOf([1, 2].map(tag => makeBlogTag({ id: tag })), query) }[kind]?.(query)
   const record = Number(id)
-  if (kind === 'post' && record <= POSTS.length) return { undefined: () => postOf(record), related_posts: () => POSTS.slice(10, 13), comments: () => pageOf([], query), update_view_count: () => ({ viewsCount: 41 }) }[String(rest)]?.()
-  if (kind === 'category' && record <= CATEGORIES.length) return rest ? pageOf(POSTS.filter(({ category }) => category === record), query) : detailOf(record)
-  if (kind === 'author' && record === 1) return rest ? pageOf(POSTS, query) : author
-  return undefined
+  switch (kind) {
+    case 'post':
+      if (!id) return posts(query)
+      if (record > POSTS.length) return undefined
+      if (rest === 'related_posts') return POSTS.slice(10, 13)
+      if (rest === 'comments') return pageOf([], query)
+      if (rest === 'update_view_count') return { viewsCount: 41 }
+      return rest ? undefined : postOf(record)
+    case 'category':
+      if (!id) return pageOf(CATEGORIES, query)
+      if (record > CATEGORIES.length) return undefined
+      return rest ? pageOf(POSTS.filter(({ category }) => category === record), query) : detailOf(record)
+    case 'author':
+      if (!id) return pageOf([{ ...author, user: author.user.id }], query)
+      return rest ? pageOf(POSTS, query) : author
+    case 'tag':
+      return pageOf([1, 2].map(tag => makeBlogTag({ id: tag })), query)
+    default:
+      return undefined
+  }
 }
 
 /** The blog's pages, each at an address that has something to show, with its anchor. */

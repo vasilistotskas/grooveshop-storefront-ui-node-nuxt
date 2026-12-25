@@ -104,7 +104,7 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
         await new Promise(resolve => setTimeout(resolve, wait))
         await route.fulfill({ status, json: { page: null } })
       })
-      await page.goto(storefront.url(design, '/contact'))
+      await page.goto(storefront.url(design, '/contact', 'never'))
       await live(page)
       await page.evaluate(path => void window.useNuxtApp!().$router.push(path), BLOG_PAGES[name].address)
       await vi.waitFor(async () => expect((await whole(page, name)).headings).toEqual([heading(design, name)]), waited)
