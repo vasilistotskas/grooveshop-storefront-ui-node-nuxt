@@ -331,7 +331,7 @@ export default withNuxt(
           '^a11y-fab$',
           '^author-bio$',
           '^fy-prose$',
-          '^hero-glyph$',
+          '^backdrop-letter$',
           '^legal-prose$',
           '^pay-way-note$',
           '^pay-way-text$',

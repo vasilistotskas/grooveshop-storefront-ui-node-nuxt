@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import Renderer from '~/components/PageSection/Renderer.vue'
 import CtaBanner from '~/components/PageSection/CtaBanner.vue'
-import FyteiaCtaBanner from '~/components/PageSection/variants/ekfyseosfyteias/CtaBanner.vue'
+import RecentlyViewed from '~/components/PageSection/RecentlyViewed.vue'
+import WebsideRecentlyViewed from '~/components/variants/webside/PageSection/RecentlyViewed.vue'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { setTenant } from '~~/test/helpers/tenant'
 import { makeResolvedImage } from '~~/test/fixtures/media'
@@ -59,13 +60,13 @@ describe('PageSection/Renderer', () => {
     expect(wrapper.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
   })
 
-  it('gives «Εκ φύσεως Φυτειάς» its own variant, and the others none of it', async () => {
-    setTenant({ schemaName: 'ekfyseosfyteias' })
+  it('gives a design its own variant of a section it registers one for, and the others none of it', async () => {
+    setTenant({ schemaName: 'webside' })
 
-    const wrapper = await mountSection(section('cta_banner', { description: 'Για αγορές άνω των 30 €' }))
+    const wrapper = await mountSection(section('recently_viewed'))
 
-    await vi.waitFor(() => expect(wrapper.findComponent(FyteiaCtaBanner).exists()).toBe(true))
-    expect(wrapper.findComponent(CtaBanner).exists()).toBe(false)
+    await vi.waitFor(() => expect(wrapper.findComponent(WebsideRecentlyViewed).exists()).toBe(true))
+    expect(wrapper.findComponent(RecentlyViewed).exists()).toBe(false)
   })
 
   describe.each([

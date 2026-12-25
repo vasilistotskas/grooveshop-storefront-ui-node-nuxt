@@ -1,7 +1,6 @@
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { DESIGNS, FAILURES, failurePath, faults, hostOf } from './store'
-import type { Design } from './store'
 import { chunkOf, startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
@@ -23,11 +22,7 @@ afterAll(async () => {
 })
 
 /** The hero: it hydrates with the page, where a section further down waits to be seen. */
-const SECTION: Record<Design, string> = {
-  default: 'components/PageSection/HeroBanner.vue',
-  webside: 'components/PageSection/HeroBanner.vue',
-  ekfyseosfyteias: 'components/PageSection/variants/ekfyseosfyteias/Hero.vue',
-}
+const SECTION = 'components/PageSection/HeroBanner.vue'
 
 /** A script in place of the hero's: a component whose setup is `setup`. */
 const heroScript = (setup: string) => ({ contentType: 'text/javascript', body: `export default { setup() { ${setup} } }` })
@@ -63,7 +58,7 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
     const page = await healthy.browser.newPage()
     let loads = 0
     page.on('domcontentloaded', () => loads++)
-    await page.route(`**${chunkOf(SECTION[design])}`, route => route.fulfill(heroScript('throw new Error("a fault in a section")')))
+    await page.route(`**${chunkOf(SECTION)}`, route => route.fulfill(heroScript('throw new Error("a fault in a section")')))
     await page.goto(healthy.url(design, failurePath('none')))
     await page.locator('#main-content').getByText('none').waitFor({ state: 'detached' })
     expect(await words(page)).toEqual(expect.arrayContaining(['Πριν', 'Μετά']))
@@ -75,7 +70,7 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
     const page = await healthy.browser.newPage()
     const reports: string[] = []
     page.on('request', request => request.url().endsWith('/api/_evlog/ingest') && reports.push(request.postData()!))
-    await page.route(`**${chunkOf(SECTION[design])}`, route => route.fulfill(heroScript(FAILING_BUTTON)))
+    await page.route(`**${chunkOf(SECTION)}`, route => route.fulfill(heroScript(FAILING_BUTTON)))
     await page.goto(healthy.url(design, failurePath('none')))
     const button = page.locator('#main-content').getByRole('button', { name: 'Πάτησε' })
     await button.click()

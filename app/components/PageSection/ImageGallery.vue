@@ -1,6 +1,9 @@
 <script lang="ts" setup>
 /**
  * Photographs, with captions where the operator wrote one.
+ *
+ * In the magazine look (`look: 'magazine'`) the band is
+ * `PageSection/BandMagazine`, and a phone shows one photograph across.
  */
 const props = withDefaults(defineProps<{
   /** The operator's section title, from the section row itself. */
@@ -13,7 +16,8 @@ const props = withDefaults(defineProps<{
     nodeId?: string
   }>
   columns?: number
-  surface?: 'default' | 'muted'
+  surface?: 'default' | 'muted' | 'soft'
+  look?: 'magazine'
 }>(), {
   columns: 3,
 })
@@ -33,9 +37,21 @@ const COLUMN_CLASSES: Record<number, string> = {
   4: 'md:grid-cols-4',
 }
 
-const columnsClass = computed(
-  () => COLUMN_CLASSES[props.columns] ?? COLUMN_CLASSES[3],
-)
+const MAGAZINE_COLUMN_CLASSES: Record<number, string> = {
+  2: 'sm:grid-cols-2',
+  3: 'sm:grid-cols-2 md:grid-cols-3',
+  4: 'sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4',
+}
+
+const magazine = computed(() => props.look === 'magazine')
+
+/** A photograph fills a phone's width in the magazine look; the usual two columns take one file size. */
+const sizes = () => magazine.value ? 'xs:100vw sm:50vw md:50vw lg:33vw xl:400px' : undefined
+
+const gridClass = computed(() => {
+  const classes = magazine.value ? MAGAZINE_COLUMN_CLASSES : COLUMN_CLASSES
+  return [magazine.value ? 'grid-cols-1' : 'grid-cols-2', classes[props.columns] ?? classes[3]]
+})
 </script>
 
 <template>
@@ -43,10 +59,11 @@ const columnsClass = computed(
     v-if="tiles.length"
     :heading="title"
     :surface="surface"
+    :look="look"
   >
     <div
-      class="grid grid-cols-2 gap-4"
-      :class="columnsClass"
+      class="grid gap-4"
+      :class="gridClass"
     >
       <figure
         v-for="(item, idx) in tiles"
@@ -59,7 +76,9 @@ const columnsClass = computed(
           :alt="item.alt"
           :width="600"
           :height="600"
-          class="aspect-square w-full rounded-xl bg-elevated object-cover"
+          :sizes="sizes()"
+          class="aspect-square w-full bg-elevated object-cover"
+          :class="magazine ? 'rounded-3xl' : 'rounded-xl'"
           fit="cover"
           loading="lazy"
         />
