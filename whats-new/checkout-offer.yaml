@@ -1,0 +1,13 @@
+kind: new
+area: marketing
+audience: admin
+feature: promotions
+guide: /admin/marketing/promotions
+requires:
+  - grooveshop-django-api#1342
+el:
+  title: Πρόταση ενός ακόμη προϊόντος στην Ολοκλήρωση αγοράς
+  body: "Η σύνοψη της παραγγελίας μπορεί να προτείνει ένα προϊόν στην τιμή μιας αυτόματης προσφοράς «αγόρασε Χ, πάρε Υ». Μπαίνει μόνο αν το προσθέσει ο πελάτης. Είναι ανενεργό μέχρι να ενεργοποιήσετε τη ρύθμιση CHECKOUT_OFFER_ENABLED."
+en:
+  title: One more product offered at the checkout
+  body: The order summary can offer one product at the price of an automatic "buy X, get Y" promotion. It is added only if the customer adds it. It stays off until you turn on the setting CHECKOUT_OFFER_ENABLED.

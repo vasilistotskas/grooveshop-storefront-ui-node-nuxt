@@ -1,4 +1,4 @@
-import type { CartQuote, CheckoutQuote, QuoteShippingOption } from '~~/shared/openapi/types.gen'
+import type { CartQuote, CheckoutQuote, QuoteCheckoutOffer, QuoteShippingOption } from '~~/shared/openapi/types.gen'
 
 /**
  * A `CartQuote` as Django's `POST /api/v1/cart/quote` answers it, valid
@@ -54,6 +54,18 @@ export function makeQuoteShippingOption(overrides: Partial<QuoteShippingOption> 
     exceedsMaxWeight: false,
     exceedsParcelSize: false,
     compartmentSize: null,
+    ...overrides,
+  }
+}
+
+/** The quote's `checkoutOffer`: a clip at 5,00 € with the order, 10,00 € alone. */
+export function makeCheckoutOffer(overrides: Partial<QuoteCheckoutOffer> = {}): QuoteCheckoutOffer {
+  return {
+    promotionId: 72,
+    name: 'Κλιπ με κάθε power bank',
+    product: { id: 132, name: 'Κλιπ', slug: 'klip', mainImagePath: '' },
+    price: 10,
+    offerPrice: 5,
     ...overrides,
   }
 }
