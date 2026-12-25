@@ -120,15 +120,9 @@ const bandStyle = computed(() => props.backgroundColor ? { backgroundColor: prop
         />
       </div>
 
-      <UButton
+      <PageSectionButton
         v-if="button"
-        v-bind="button.mark"
-        :to="button.to"
-        :label="button.label"
-        :color="button.color"
-        :variant="button.variant"
-        :size="button.size"
-        :icon="button.icon"
+        :button="button"
         :trailing-icon="button.ownLook ? 'i-lucide:arrow-right' : undefined"
         class="justify-self-start"
         :class="button.ownLook && (isDarkBackground ? `
@@ -183,15 +177,9 @@ const bandStyle = computed(() => props.backgroundColor ? { backgroundColor: prop
           />
         </div>
 
-        <UButton
+        <PageSectionButton
           v-if="button"
-          v-bind="button.mark"
-          :to="button.to"
-          :label="button.label"
-          :color="button.color"
-          :variant="button.variant"
-          :size="button.size"
-          :icon="button.icon"
+          :button="button"
           class="
             shrink-0 self-start
             md:self-auto

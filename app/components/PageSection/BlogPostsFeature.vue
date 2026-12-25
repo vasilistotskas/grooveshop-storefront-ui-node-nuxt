@@ -196,15 +196,9 @@ const items = computed(() => props.posts.map(post => ({
 
         <!-- The scheme's inverted surface: white on a dark card, ink on a
              light one. Under the posts on a phone, under the copy on a desk. -->
-        <UButton
+        <PageSectionButton
           v-if="button"
-          v-bind="button.mark"
-          :to="button.to"
-          :label="button.label"
-          :color="button.color"
-          :variant="button.variant"
-          :size="button.size"
-          :icon="button.icon"
+          :button="button"
           :trailing-icon="button.ownLook ? 'i-lucide-arrow-right' : undefined"
           :class="[
             'min-h-12 w-full justify-center',

@@ -159,14 +159,9 @@ const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize 
               class="size-4 shrink-0"
             />
           </NuxtLink>
-          <UButton
+          <PageSectionButton
             v-else-if="button"
-            v-bind="button.mark"
-            :to="button.to"
-            :color="button.color"
-            :variant="button.variant"
-            :size="button.size"
-            :icon="button.icon"
+            :button="button"
             :trailing-icon="button.ownLook ? 'i-lucide-arrow-right' : undefined"
             class="
               min-h-11 shrink-0
@@ -181,7 +176,7 @@ const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize 
             <template v-else>
               {{ button.label }}
             </template>
-          </UButton>
+          </PageSectionButton>
         </div>
       </slot>
 
@@ -189,15 +184,13 @@ const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize 
 
       <!-- The phone's link as a full-width button under what the band
            lists, where a thumb finishes reading it. -->
-      <UButton
+      <PageSectionButton
         v-if="phoneCta === 'below' && button"
-        v-bind="button.mark"
-        :to="button.to"
+        :button="button"
         :label="phoneCtaText || button.label"
         :color="button.ownLook ? 'neutral' : button.color"
         :variant="button.ownLook ? 'outline' : button.variant"
         :size="button.ownSize ? 'xl' : button.size"
-        :icon="button.icon"
         :trailing-icon="button.ownLook ? 'i-lucide-arrow-right' : undefined"
         :class="[
           'min-h-12 w-full justify-center',

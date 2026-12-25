@@ -172,14 +172,8 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
             v-if="promptAction"
             #footer
           >
-            <UButton
-              v-bind="promptAction.mark"
-              :label="promptAction.label"
-              :to="promptAction.to"
-              :color="promptAction.color"
-              :variant="promptAction.variant"
-              :size="promptAction.size"
-              :icon="promptAction.icon"
+            <PageSectionButton
+              :button="promptAction"
               :trailing-icon="promptAction.ownLook ? 'i-heroicons-arrow-right' : undefined"
               :class="promptAction.ownLook && 'p-0'"
             />

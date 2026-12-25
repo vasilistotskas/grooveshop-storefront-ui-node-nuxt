@@ -188,15 +188,9 @@ const hasContent = computed(
           {{ hint }}
         </p>
 
-        <UButton
+        <PageSectionButton
           v-if="write"
-          v-bind="write.mark"
-          :to="write.to"
-          :label="write.label"
-          :color="write.color"
-          :variant="write.variant"
-          :size="write.size"
-          :icon="write.icon"
+          :button="write"
           :trailing-icon="write.ownLook ? 'i-lucide:arrow-right' : undefined"
           class="min-h-11"
         />

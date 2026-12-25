@@ -175,15 +175,10 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
           lg:col-start-1 lg:row-start-4 lg:mt-6 lg:self-start
         "
       >
-        <UButton
+        <PageSectionButton
           v-for="button in buttons"
           :key="button.slot"
-          v-bind="button.mark"
-          :to="button.to"
-          :variant="button.variant"
-          :color="button.color"
-          :size="button.size"
-          :icon="button.icon"
+          :button="button"
           :trailing-icon="button.slot === 'primaryButton' && button.ownLook ? 'i-lucide-arrow-right' : undefined"
           class="
             min-h-12 min-w-0 justify-center
@@ -203,7 +198,7 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
           :ui="{ trailingIcon: 'max-sm:hidden' }"
         >
           <span class="text-center text-balance wrap-break-word">{{ button.label }}</span>
-        </UButton>
+        </PageSectionButton>
       </div>
 
       <PageSectionElementGroup

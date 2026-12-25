@@ -110,15 +110,9 @@ useSchemaOrg(
             >
               {{ contact.label }}
             </ULink>
-            <UButton
+            <PageSectionButton
               v-else
-              v-bind="contact.mark"
-              :to="contact.to"
-              :label="contact.label"
-              :color="contact.color"
-              :variant="contact.variant"
-              :size="contact.size"
-              :icon="contact.icon"
+              :button="contact"
             />
           </template>
         </i18n-t>

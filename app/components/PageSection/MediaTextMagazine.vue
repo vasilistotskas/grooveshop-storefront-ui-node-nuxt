@@ -211,15 +211,9 @@ const rows = computed(() => (props.bullets ?? []).map(({ text, nodeId }) => {
           {{ note }}
         </p>
 
-        <UButton
+        <PageSectionButton
           v-if="primary"
-          v-bind="primary.mark"
-          :to="primary.to"
-          :label="primary.label"
-          :color="primary.color"
-          :variant="primary.variant"
-          :size="primary.size"
-          :icon="primary.icon"
+          :button="primary"
           :trailing-icon="primary.ownLook ? 'i-lucide:arrow-right' : undefined"
         />
       </div>

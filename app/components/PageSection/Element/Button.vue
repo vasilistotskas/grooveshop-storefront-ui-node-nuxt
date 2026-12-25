@@ -10,14 +10,8 @@ const button = computed(() => read(props.part, props.look))
 </script>
 
 <template>
-  <UButton
+  <PageSectionButton
     v-if="button"
-    v-bind="button.mark"
-    :to="button.to"
-    :label="button.label"
-    :color="button.color"
-    :variant="button.variant"
-    :size="button.size"
-    :icon="button.icon"
+    :button="button"
   />
 </template>

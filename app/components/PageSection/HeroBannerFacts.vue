@@ -41,29 +41,17 @@ const mark = useBuilderMark()
     v-if="primary || secondary"
     class="flex flex-wrap gap-3"
   >
-    <UButton
+    <PageSectionButton
       v-if="primary"
-      v-bind="primary.mark"
-      :to="primary.to"
-      :label="primary.label"
-      :color="primary.color"
-      :variant="primary.variant"
-      :size="primary.size"
-      :icon="primary.icon"
+      :button="primary"
       :trailing-icon="primary.ownLook ? 'i-lucide:arrow-right' : undefined"
       :class="primary.ownLook && primary.variant === 'link' && `
         px-0 font-bold text-highlighted underline underline-offset-4
       `"
     />
-    <UButton
+    <PageSectionButton
       v-if="secondary"
-      v-bind="secondary.mark"
-      :to="secondary.to"
-      :label="secondary.label"
-      :color="secondary.color"
-      :variant="secondary.variant"
-      :size="secondary.size"
-      :icon="secondary.icon"
+      :button="secondary"
       :class="secondary.ownLook && `
         bg-transparent text-highlighted ring-2 ring-current
       `"
