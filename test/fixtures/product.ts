@@ -1,4 +1,4 @@
-import type { PaginatedProductAlertList, Product, ProductAlert, ProductCategory, ProductReview, ProductSafety, SafetyContact } from '~~/shared/openapi/types.gen'
+import type { PaginatedProductAlertList, Product, ProductAlert, ProductCategory, ProductReview, ProductSafety, ReviewAnswer, SafetyContact } from '~~/shared/openapi/types.gen'
 
 /** The timestamp every fixture carries; fixed so snapshots never drift. */
 export const FIXTURE_TIMESTAMP = '2026-01-01T00:00:00Z'
@@ -205,6 +205,23 @@ export function makeProductReview(overrides: Partial<ProductReview> = {}): Produ
     publishedAt: FIXTURE_TIMESTAMP,
     uuid: fixtureUuid(24, id),
     translations: { el: { comment: `Κριτική ${id}` } },
+    ...overrides,
+  }
+}
+
+/**
+ * The store's `ReviewAnswer` as a review carries it, valid against the
+ * generated `zReviewAnswer` (proved by `test/unit/fixtures/product.spec.ts`).
+ *
+ * Defaults: a Greek text by «Κατάστημα», never edited.
+ */
+export function makeReviewAnswer(overrides: Partial<ReviewAnswer> = {}): ReviewAnswer {
+  return {
+    text: 'Ευχαριστούμε για την κριτική σας.',
+    language: 'el',
+    storeName: 'Κατάστημα',
+    createdAt: FIXTURE_TIMESTAMP,
+    editedAt: null,
     ...overrides,
   }
 }

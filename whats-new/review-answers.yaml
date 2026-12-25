@@ -1,0 +1,13 @@
+kind: new
+area: catalog
+audience: staff
+feature: product_reviews
+requires:
+  - grooveshop-django-api#1386
+guide: /admin/catalog/reviews
+el:
+  title: Απαντήστε στις κριτικές των πελατών σας
+  body: Ανοίξτε μια εγκεκριμένη κριτική και πατήστε Απάντηση. Η απάντηση εμφανίζεται κάτω από την κριτική με το όνομα του καταστήματος. Μπορείτε να την αλλάξετε ή να την αφαιρέσετε, και ο πελάτης ενημερώνεται μία φορά αν το ζήτησε.
+en:
+  title: Answer your customers' reviews
+  body: Open an approved review and press Answer. The answer shows under the review with your store's name. You can change or remove it, and the customer is told once if they asked to be.

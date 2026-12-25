@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BuilderNode } from '../../shared/types/builder'
 import type { ProductAttribute, ProductRetrieve, ProductVariantsResponse, RecommendationResponse } from '../../shared/openapi/types.gen'
-import { FIXTURE_TIMESTAMP, fixtureUuid, makeProduct, makeProductReview, makeProductSafety } from '../fixtures/product'
+import { FIXTURE_TIMESTAMP, fixtureUuid, makeProduct, makeProductReview, makeProductSafety, makeReviewAnswer } from '../fixtures/product'
 import type { ProductOverrides } from '../fixtures/product'
 import { makeProductShipping } from '../fixtures/productShipping'
 import { makePromotion } from '../fixtures/promotion'
@@ -79,6 +79,16 @@ export const SAVED = {
   ...Object.fromEntries(['setup', 'await', 'render'].map(failure => [`fails-${failure}`, { failing: hero(failure), main: main(), reviews: section('product_reviews@1'), text }])),
 } as const satisfies Record<string, Record<string, BuilderNode> | number>
 
+/** The store's answer to the first review: written in the page's other language, changed since, long enough to be cut. */
+export const ANSWER = makeReviewAnswer({
+  text: `Thank you for <b>your</b> words.\n${'We sent the maker your remark. '.repeat(12).trim()}`,
+  language: 'en',
+  storeName: 'Volt',
+  createdAt: '2026-12-20T10:00:00+02:00',
+  editedAt: '2026-12-21T10:00:00+02:00',
+})
+export const REVIEWS = [makeProductReview({ id: 1, rate: 10, answer: ANSWER }), makeProductReview({ id: 2, rate: 8, answer: null })]
+
 const page = <T>(results: T[]) => ({ count: results.length, links: { next: null, previous: null }, totalPages: 1, pageSize: 100, pageTotalResults: results.length, page: 1, results })
 
 const image = (id: number, productId: number) => ({
@@ -113,7 +123,7 @@ function answerOf(path: string): unknown {
   switch (path.replace(/\/\d+/, '')) {
     case '/product': return found
     case '/product/images': return [1, 2, 3].map(number => image(number, id))
-    case '/product/reviews': return page(found.reviewCount ? [1, 2].map(number => makeProductReview({ id: number, rate: number === 1 ? 10 : 8 })) : [])
+    case '/product/reviews': return page(found.reviewCount ? REVIEWS : [])
     case '/product/variants': return VARIANTS
     case '/promotion/product': return [{ ...makePromotion({ id: 1, endsAt: '2099-12-31T00:00:00Z' }), relation: 'PRODUCT' }]
     case '/shipping/product': return makeProductShipping()

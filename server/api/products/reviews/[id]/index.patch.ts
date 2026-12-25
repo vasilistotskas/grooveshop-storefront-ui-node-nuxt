@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
     )
     const query = await getValidatedQuery(event, zPartialUpdateProductReviewQuery)
     const response = await useBackendFetch(event)(`${config.apiBaseUrl}/product/review/${params.id}`, {
-      method: 'PUT',
+      method: 'PATCH',
       body,
       query,
       headers: {
