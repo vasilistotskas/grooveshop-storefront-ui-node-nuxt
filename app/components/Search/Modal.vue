@@ -59,6 +59,14 @@ const searching = computed(() => localQuery.value.length >= MIN_QUERY_LENGTH)
 // The lists are read off the answer; `groups` shows them only while
 // there is a query to answer.
 const products = computed<ProductMeiliSearchResult[]>(() => searchResults.value?.products?.results ?? [])
+
+// The wholesale price of what is listed, as on the product cards. A hit
+// carries its product's id in `master`.
+const { register: registerB2BPrice, pricingOf } = useB2BPricing()
+watch(products, (hits) => {
+  registerB2BPrice(hits.map(hit => hit.master))
+}, { immediate: true })
+
 const guides = computed<BlogPostMeiliSearchResult[]>(() => searchResults.value?.blogPosts?.results ?? [])
 
 // What is on screen answers the query in the field, or nothing: the
@@ -128,6 +136,7 @@ const groups = computed(() => {
           label: getDisplayTitle(product),
           slot: 'product' as const,
           product,
+          pricing: pricingOf(product.master, product),
           to: localePath({ path: productUrl(product.master, product.slug) }),
           onSelect: () => onResultClick(product, rank),
         })),
@@ -289,19 +298,19 @@ function onPalettePointerMove(event: PointerEvent) {
         <template #product-trailing="{ item }">
           <span class="flex shrink-0 flex-col items-end gap-0.5">
             <span
-              v-if="productCurrentPrice(item.product) != null"
+              v-if="item.pricing.price != null"
               class="font-mono text-sm font-semibold text-highlighted"
             >
-              {{ n(productCurrentPrice(item.product)!, 'currency') }}
+              {{ n(item.pricing.price, 'currency') }}
             </span>
             <span
-              v-if="productAnnouncement(item.product)"
+              v-if="item.pricing.announcement"
               class="
                 rounded-full bg-volt px-1.5 py-0.5 font-mono text-[0.6875rem]
                 font-semibold text-on-volt
               "
             >
-              −{{ productAnnouncement(item.product)!.percent }}%
+              −{{ item.pricing.announcement.percent }}%
             </span>
           </span>
         </template>

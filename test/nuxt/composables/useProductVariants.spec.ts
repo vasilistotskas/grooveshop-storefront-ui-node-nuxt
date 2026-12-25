@@ -9,10 +9,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { ProductVariant, ProductVariantsResponse } from '~~/shared/openapi/types.gen'
 import { FIXTURE_TIMESTAMP } from '~~/test/fixtures/product'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
+
+const b2bPrice = vi.hoisted(() => vi.fn((_id: number): { finalPrice: string } | undefined => undefined))
+const registerB2BPrice = vi.hoisted(() => vi.fn())
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(b2bPrice, { register: registerB2BPrice }))
 
 const COLOUR = 1
 const RED = 10
@@ -115,6 +120,30 @@ describe('useProductVariants', () => {
     expect(valueHasPriceRange(COLOUR, RED)).toBe(true)
     expect(minPriceForValue(COLOUR, BLUE)).toBe(520)
     expect(valueHasPriceRange(COLOUR, BLUE)).toBe(false)
+  })
+
+  it('prices a value at its promotion price, as the sibling\'s own page does', async () => {
+    api.routes({
+      '/api/products/*': { ...PHONES, variants: PHONES.variants.map(phone => ({ ...phone, effectivePrice: phone.finalPrice * 0.9 })) },
+    })
+
+    const { minPriceForValue } = await useProductVariants(102, 7)
+
+    expect([minPriceForValue(COLOUR, RED), minPriceForValue(COLOUR, BLUE)]).toEqual([450, 468])
+  })
+
+  it('prices a value at the shopper\'s wholesale price, which can close or open its range', async () => {
+    // Red 64/128 GB cost the same wholesale; 64 GB is dearer in blue.
+    b2bPrice.mockImplementation(id => ({ 101: { finalPrice: '480' }, 102: { finalPrice: '480' }, 103: { finalPrice: '510' } })[id])
+
+    const { minPriceForValue, valueHasPriceRange } = await useProductVariants(102, 7)
+
+    const prices = [[COLOUR, RED], [COLOUR, BLUE], [MEMORY, GB64]].map(([axis, value]) =>
+      [minPriceForValue(axis!, value!), valueHasPriceRange(axis!, value!)])
+    b2bPrice.mockReset()
+
+    expect(registerB2BPrice).toHaveBeenLastCalledWith([103, 101, 102])
+    expect(prices).toEqual([[480, false], [510, false], [480, true]])
   })
 
   it('renders image cards only for an axis whose values look different', async () => {
