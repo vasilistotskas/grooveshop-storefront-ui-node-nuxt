@@ -215,6 +215,18 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
   })
 })
 
+/** WCAG 1.4.10: at 320 px a page scrolls down only. The titles of these two hold a word that no line can break. */
+describe('a page of webside on the narrowest phone', () => {
+  it.each(['what_is_microlearning', 'why_microlearning'])('%s does not scroll sideways', async (type) => {
+    const page = await open(visitors.get('webside')!, storefront.url('webside', sectionPath(type)))
+    await show(page, { width: 320, height: 640 }, 'light')
+    const widths = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
+    await page.close()
+
+    expect(widths).toEqual([320, 320])
+  })
+})
+
 describe('the check itself', () => {
   it('knows findings only of sections it draws', () => {
     const unknown = KNOWN_FINDINGS.flatMap(({ designs, section }) => designs
