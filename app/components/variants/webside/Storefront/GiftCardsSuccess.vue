@@ -123,6 +123,6 @@ en:
     description: The payment failed or was cancelled — no charge was made
     retry: Try again
   processing:
-    title: Payment is processing
-    description: Confirmation is taking longer than usual. Once completed, the gift card will be sent automatically and you will receive a receipt by email.
+    title: Your payment is processing
+    description: Confirmation is taking longer than usual. Once it completes, the gift card will be sent automatically and you will receive a receipt by email.
 </i18n>

@@ -31,6 +31,8 @@ const props = defineProps<{
 }>()
 
 const { t } = useStoreI18n('components/PageSection/TrustBadges')
+// Nuxt resolves this literal name to the component at build time; a string in `:is` would draw a `<ulink>` tag.
+const ULink = resolveComponent('ULink')
 const mark = useBuilderMark()
 const linkTo = useLinkTo()
 const tenantStore = useTenantStore()
@@ -41,7 +43,13 @@ const visible = computed(() =>
     .map(item => ({ ...item, picture: readyImage(item.image) })),
 )
 
-const hasLinks = computed(() => visible.value.some(item => Boolean(item.href)))
+const wide = useMediaQuery('(min-width: 64rem)')
+/**
+ * Whether the row itself takes the keyboard, as WCAG's scrollable-region rule
+ * asks: it scrolls (below `lg`; the server, which does not know the width,
+ * draws it so) and no badge in it is a link.
+ */
+const takesFocus = computed(() => !wide.value && !visible.value.some(item => Boolean(item.href)))
 </script>
 
 <template>
@@ -60,7 +68,7 @@ const hasLinks = computed(() => visible.value.some(item => Boolean(item.href)))
       :ui="{ root: '[--gap:2rem]' }"
     >
       <component
-        :is="badge.href ? 'ULink' : 'div'"
+        :is="badge.href ? ULink : 'div'"
         v-for="badge in visible"
         :key="badge.label"
         v-bind="mark(badge)"
@@ -93,8 +101,8 @@ const hasLinks = computed(() => visible.value.some(item => Boolean(item.href)))
          edge. On a desk it is the white bar itself. -->
     <ul
       v-else
-      :tabindex="hasLinks ? undefined : 0"
-      :aria-label="hasLinks ? undefined : (heading || t('label'))"
+      :tabindex="takesFocus ? 0 : undefined"
+      :aria-label="takesFocus ? heading || t('label') : undefined"
       class="
         -mx-4 flex snap-x snap-mandatory scrollbar-none gap-2 overflow-x-auto
         px-4
@@ -112,7 +120,7 @@ const hasLinks = computed(() => visible.value.some(item => Boolean(item.href)))
         class="shrink-0 snap-start"
       >
         <component
-          :is="badge.href ? 'ULink' : 'div'"
+          :is="badge.href ? ULink : 'div'"
           :to="badge.href ? linkTo(badge.href) : undefined"
           class="
             flex h-10 items-center gap-2.5 rounded-full border border-default

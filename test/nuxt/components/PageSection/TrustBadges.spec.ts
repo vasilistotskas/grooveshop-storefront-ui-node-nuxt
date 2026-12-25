@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { ResolvedImage } from '~~/shared/types/builderData'
 import { makeResolvedImage } from '~~/test/fixtures/media'
@@ -44,22 +44,39 @@ describe('PageSection/TrustBadges image', () => {
     expect(marquee.find('img').exists()).toBe(true)
   })
 
-  it('makes the scrolling list focusable with a name when no badge is a link', async () => {
-    const items: Item[] = [{ kind: 'payment', label: 'Visa', icon: 'i-lucide-credit-card' }]
-    const unnamed = await mountBadges(items)
-    const named = await mountBadges(items, 'Ασφαλείς πληρωμές')
+  it.each([[false], [true]])('draws a badge with a link as a link, and one without as text (scrolling row: %s)', async (marquee) => {
+    const items: Item[] = [{ kind: 'payment', label: 'Visa', href: '/payments' }, { kind: 'shipping', label: 'ACS' }]
+    const wrapper = await mountSuspended(TrustBadges, { route: false, props: { marquee, items } })
 
-    expect(unnamed.get('ul').attributes('tabindex')).toBe('0')
-    expect(unnamed.get('ul').attributes('aria-label')).toBe('Σήματα εμπιστοσύνης')
-    expect(named.get('ul').attributes('tabindex')).toBe('0')
-    expect(named.get('ul').attributes('aria-label')).toBe('Ασφαλείς πληρωμές')
+    const links = wrapper.findAll('a')
+    // A marquee repeats its content.
+    expect([...new Set(links.map(link => `${link.text()} ${link.attributes('href')}`))]).toEqual(['Visa /payments'])
+    expect(wrapper.find('ulink').exists()).toBe(false)
   })
 
-  it('leaves the list out of the tab order when a badge already takes focus', async () => {
-    const items: Item[] = [{ kind: 'payment', label: 'Visa', icon: 'i-lucide-credit-card', href: '/payments' }]
-    const wrapper = await mountBadges(items)
+  describe('the row under the keyboard', () => {
+    const { happyDOM } = window as unknown as { happyDOM: { setViewport: (size: { width: number, height: number }) => void } }
+    const { innerWidth, innerHeight } = window
+    const PHONE = 390
+    const DESKTOP = 1280
+    const TEXT: Item[] = [{ kind: 'payment', label: 'Visa', icon: 'i-lucide-credit-card' }]
+    const LINKED: Item[] = [{ ...TEXT[0]!, href: '/payments' }]
 
-    expect(wrapper.get('ul').attributes('tabindex')).toBeUndefined()
-    expect(wrapper.get('ul').attributes('aria-label')).toBeUndefined()
+    afterEach(() => {
+      happyDOM.setViewport({ width: innerWidth, height: innerHeight })
+    })
+
+    it.each([
+      ['a phone, where it scrolls', PHONE, TEXT, undefined, ['0', 'Σήματα εμπιστοσύνης']],
+      ['a phone, named by its heading', PHONE, TEXT, 'Ασφαλείς πληρωμές', ['0', 'Ασφαλείς πληρωμές']],
+      ['a phone, where a link in it takes the focus', PHONE, LINKED, undefined, [undefined, undefined]],
+      ['a desktop, where nothing scrolls', DESKTOP, TEXT, undefined, [undefined, undefined]],
+    ] as const)('on %s', async (_, width, items, heading, [tabindex, label]) => {
+      happyDOM.setViewport({ width, height: innerHeight })
+      const row = (await mountBadges([...items], heading)).get('ul')
+
+      expect(row.attributes('tabindex')).toBe(tabindex)
+      expect(row.attributes('aria-label')).toBe(label)
+    })
   })
 })

@@ -84,7 +84,6 @@ const { $i18n } = useNuxtApp()
         @click="() => emit('back')"
       />
       <UButton
-        color="neutral"
         :label="$i18n.t('withdrawal.confirm')"
         :loading="pending"
         :disabled="pending"

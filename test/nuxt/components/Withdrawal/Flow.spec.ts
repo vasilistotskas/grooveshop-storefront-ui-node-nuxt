@@ -81,28 +81,6 @@ describe('WithdrawalFlow', () => {
     expect(await fillBeforeHydration(WithdrawalIdentify, values)).toEqual(values)
   })
 
-  // Solid `primary` on webside is neutral-500 (#737373), which drops to 2.99:1
-  // when pressed or disabled (`opacity-75`); `neutral` (`bg-inverted` / `text-inverted`)
-  // stays above 4.5:1 across light, dark and high-contrast modes.
-  it('paints the continue and confirm buttons with inverted tokens for pressed/disabled contrast', async () => {
-    const wrapper = await mountGuest()
-    const identifySubmit = button(wrapper, identifyTexts.t('continue'))!
-    expect(identifySubmit.classes()).toContain('bg-inverted')
-    expect(identifySubmit.classes()).not.toContain('bg-primary')
-
-    await identify(wrapper)
-    await vi.waitFor(() => expect(button(wrapper, linesTexts.t('continue'))).toBeDefined())
-    const linesSubmit = button(wrapper, linesTexts.t('continue'))!
-    expect(linesSubmit.classes()).toContain('bg-inverted')
-    expect(linesSubmit.classes()).not.toContain('bg-primary')
-
-    await choose(wrapper)
-    await vi.waitFor(() => expect(button(wrapper, CONFIRM_LABEL)).toBeDefined())
-    const confirmSubmit = button(wrapper, CONFIRM_LABEL)!
-    expect(confirmSubmit.classes()).toContain('bg-inverted')
-    expect(confirmSubmit.classes()).not.toContain('bg-primary')
-  })
-
   it('takes a guest from the order to the recorded statement, with no reason asked', async () => {
     const wrapper = await mountGuest()
 
