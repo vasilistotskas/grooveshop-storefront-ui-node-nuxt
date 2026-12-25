@@ -170,7 +170,7 @@ useSeoMeta({
           </h1>
           <p
             v-if="!initialLoading && cart?.totalItems"
-            class="text-gray-500"
+            class="text-toned"
           >
             {{ t('items_in_cart', { count: cart.totalItems }) }}
           </p>

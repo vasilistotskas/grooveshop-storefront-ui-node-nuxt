@@ -367,7 +367,13 @@ async function goTo(target: WizardStep) {
               title: 'text-sm',
             }"
             @update:model-value="(value) => goTo(value as WizardStep)"
-          />
+          >
+            <!-- The title names the step's button, so it says the number the
+                 button shows (WCAG 2.5.3). -->
+            <template #title="{ item }">
+              <span class="sr-only">{{ steps.indexOf(item) + 1 }} </span>{{ item.title }}
+            </template>
+          </UStepper>
 
           <UForm
             ref="formRef"

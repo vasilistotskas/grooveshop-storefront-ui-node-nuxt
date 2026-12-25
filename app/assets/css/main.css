@@ -12,6 +12,11 @@
    `short:` tightens the cookie banners there, so the text keeps a window. */
 @custom-variant short (@media (max-height: 30rem));
 
+/* High contrast (`accessibility.css`) is white on black in either colour mode,
+   so a page in it takes the `dark:` side of every class: a fixed light shade
+   (`text-primary-950`) would be black on black. Replaces Nuxt UI's variant. */
+@custom-variant dark (&:where(.dark, .dark *, .a11y-contrast, .a11y-contrast *));
+
 @theme {
   --container-main: 74.625rem;
   --container-8xl: 90rem;

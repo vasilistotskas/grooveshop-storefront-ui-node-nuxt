@@ -7,7 +7,7 @@ const ITEMS = [{ label: 'Αττική', value: 'ATTIKI' }]
 const FAILED = 'Η λίστα δεν φορτώθηκε.'
 
 const mount = (props: { retry?: () => Promise<void> } = {}) =>
-  mountSuspended(RegionPicker, { route: false, props: { items: ITEMS, ...props } })
+  mountSuspended(RegionPicker, { route: false, props: { label: 'Περιφέρεια', items: ITEMS, ...props } })
 
 describe('RegionPicker when its regions could not be read (storefront #770)', () => {
   it('says so and asks again on request, holding the button until the answer', async () => {
@@ -38,6 +38,7 @@ describe('RegionPicker when its regions could not be read (storefront #770)', ()
     const wrapper = await mount()
 
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.get('[aria-haspopup="listbox"]').attributes('aria-label')).toBe('Περιφέρεια')
     expect(wrapper.get('[aria-haspopup="listbox"]').attributes()).not.toHaveProperty('disabled')
   })
 })

@@ -223,6 +223,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/cart': () => makeCart(),
   '/cart/coupons': () => [],
   '/cart/quote': () => makeCartQuote(),
+  '/content-page/our-story': () => makeContentPage({ slug: 'our-story' }),
   '/content-page/privacy': () => makeContentPage({ slug: 'privacy' }),
   '/content-page/terms': () => makeContentPage({ slug: 'terms' }),
   // The list without its pages, for a reader that asks for it so.

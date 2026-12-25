@@ -66,11 +66,11 @@ const providerColor = (provider: string) => {
       {{ t('terms.before') }}<ULink
         :to="localePath('terms-of-use')"
         target="_blank"
-        class="font-medium text-secondary"
+        class="font-medium text-accent underline"
       >{{ t('terms.terms') }}</ULink>{{ t('terms.middle') }}<ULink
         :to="localePath('privacy-policy')"
         target="_blank"
-        class="font-medium text-secondary"
+        class="font-medium text-accent underline"
       >{{ t('terms.privacy') }}</ULink>{{ t('terms.after') }}
     </p>
   </div>

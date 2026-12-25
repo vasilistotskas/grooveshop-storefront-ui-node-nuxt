@@ -194,6 +194,7 @@ const label = computed(() => {
       >
         <RegionPicker
           v-model="state.region"
+          :label="t('form.region')"
           :items="regionOptions"
           :retry="retryRegions"
           color="neutral"

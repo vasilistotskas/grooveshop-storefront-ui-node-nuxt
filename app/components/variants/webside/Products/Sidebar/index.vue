@@ -3,13 +3,15 @@
  * Products Sidebar Component
  *
  * A modern, responsive filter sidebar for the product listing page.
- * Uses UAccordion for collapsible filter sections and USlideover for mobile.
+ * Uses UAccordion for collapsible filter sections and USlideover on a narrow
+ * screen. The two frames are chosen by CSS, not by the User-Agent: a desktop
+ * browser at 500px wide is a narrow screen.
  *
  * Features:
  * - Accordion-based filter sections with smooth animations
  * - Brand and availability (in stock, on offer) sections
  * - A quick search over the sections and a button that opens or folds all
- * - Responsive: Slideover on mobile/tablet, a sidebar column on desktop
+ * - Responsive: Slideover on a narrow screen, a sidebar column on a wide one
  * - Active filter count badges per section
  * - Clear all filters functionality
  * - Accessible with proper ARIA labels and keyboard navigation
@@ -26,7 +28,6 @@ defineOptions({
 
 const attrs = useAttrs()
 const { t, locale } = useStoreI18n('components/variants/webside/Products/Sidebar/index')
-const { isMobileOrTablet } = useDevice()
 const { filters, hasActiveFilters, activeFilterCount, clearFilters, filterCountBySection } = useProductFilters()
 const { allAttributes, allAttributeValues, attributeValueFacets } = useProductSearchData(useListingScope())
 const { allBrands, brandFacets } = useProductBrands(useListingScope())
@@ -124,9 +125,7 @@ function toggleAll() {
 
 function handleClearFilters() {
   clearFilters()
-  if (isMobileOrTablet.value) {
-    slideoverOpen.value = false
-  }
+  slideoverOpen.value = false
 }
 
 function toggleDrawer() {
@@ -139,7 +138,7 @@ defineExpose({
 
 // Focus management for slideover
 watch(slideoverOpen, (isOpen) => {
-  if (isOpen && isMobileOrTablet.value) {
+  if (isOpen) {
     nextTick(() => {
       const slideover = document.querySelector('[role="dialog"]')
       const firstFocusable = slideover?.querySelector<HTMLElement>(
@@ -277,15 +276,15 @@ watch(slideoverOpen, (isOpen) => {
     </div>
   </DefineFiltersTemplate>
 
-  <!-- Desktop: Sticky Sidebar -->
+  <!-- Wide screens: a column beside the products. -->
   <div
-    v-if="!isMobileOrTablet"
     v-bind="attrs"
     role="region"
     :aria-label="t('filters.title')"
     class="
-      products-sidebar relative h-fit w-72 shrink-0 transition-all duration-300
-      ease-in-out
+      products-sidebar relative hidden h-fit w-72 shrink-0 transition-all
+      duration-300 ease-in-out
+      lg:block
     "
   >
     <UCard
@@ -358,14 +357,12 @@ watch(slideoverOpen, (isOpen) => {
     </UCard>
   </div>
 
-  <!-- Mobile / Tablet: Slideover drawer. Opened via toggleDrawer() (exposed
-       above) from the Toolbar's filter button (products page wires
-       @toggle-filters -> sidebarRef.toggleDrawer()). The desktop sidebar is
-       hidden on mobile, so without this the filter button toggled state that
-       rendered nothing and filtering was unreachable on mobile/tablet. -->
+  <!-- Narrow screens: a drawer, opened with toggleDrawer() (exposed above) from
+       the Toolbar's filter button. Rendered at every width and hidden by CSS, so
+       it exists wherever that button does. -->
   <USlideover
-    v-if="isMobileOrTablet"
     v-model:open="slideoverOpen"
+    class="lg:hidden"
     side="left"
     :title="t('filters.title')"
     :ui="{ body: 'p-4' }"

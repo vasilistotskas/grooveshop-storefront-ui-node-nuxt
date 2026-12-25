@@ -230,6 +230,10 @@ const addressDetails = computed(() => {
         icon="i-heroicons-trash"
         color="error"
         variant="soft"
+        class="
+          text-error-700
+          dark:text-error-400
+        "
         :loading="isDeleting"
         :disabled="isDeleting"
         @click="submit"

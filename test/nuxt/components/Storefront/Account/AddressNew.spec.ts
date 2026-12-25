@@ -275,7 +275,7 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
       expect(wrapper.find('button[autocomplete]').exists()).toBe(false)
       // USelect is not full-width by default (unlike the inputs beside it).
       for (const label of ['Χώρα', 'Περιφέρεια']) {
-        expect(wrapper.find(`button[aria-label="${label}"]`).classes()).toContain('w-full')
+        expect(wrapper.find(`button[aria-label^="${label}"]`).classes()).toContain('w-full')
       }
     })
 

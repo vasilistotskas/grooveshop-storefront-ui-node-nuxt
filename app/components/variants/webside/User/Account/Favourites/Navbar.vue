@@ -3,20 +3,17 @@ const { t } = useStoreI18n('components/variants/webside/User/Account/Favourites/
 </script>
 
 <template>
+  <!-- Two pages, so links: the one on screen carries NuxtLink's own
+       `aria-current`. -->
   <nav
+    :aria-label="t('label')"
     class="
       static z-10 w-auto border-b border-primary-500 bg-transparent px-0
       shadow-none
     "
   >
-    <ul
-      role="tablist"
-      class="flex snap-x gap-4 overflow-x-auto"
-    >
-      <li
-        role="tab"
-        class="shrink-0"
-      >
+    <ul class="flex snap-x gap-4 overflow-x-auto">
+      <li class="shrink-0">
         <Anchor
           :to="'account-favourites-products'"
           :aria-label="t('favourite.products')"
@@ -35,10 +32,7 @@ const { t } = useStoreI18n('components/variants/webside/User/Account/Favourites/
           </span>
         </Anchor>
       </li>
-      <li
-        role="tab"
-        class="shrink-0"
-      >
+      <li class="shrink-0">
         <Anchor
           :to="'account-favourites-posts'"
           :aria-label="t('favourite.posts')"
@@ -63,10 +57,12 @@ const { t } = useStoreI18n('components/variants/webside/User/Account/Favourites/
 
 <i18n lang="yaml">
 el:
+  label: Αγαπημένα
   favourite:
     products: Αγαπημένα Προϊόντα
     posts: Αγαπημένες Δημοσιεύσεις
 en:
+  label: Favourites
   favourite:
     products: Favourite Products
     posts: Favourite Posts

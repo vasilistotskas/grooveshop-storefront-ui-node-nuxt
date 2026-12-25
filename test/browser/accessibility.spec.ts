@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { AxeResults, RunOptions } from 'axe-core'
-import { devices } from 'playwright-core'
 import type { BrowserContext, Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
@@ -36,9 +35,6 @@ import type { Storefront } from './storefront'
  */
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-
-/** What a control is called and how big it is to a finger: the part of `TAGS` the lists of an account are held to. */
-const NAMES_AND_TARGETS = ['target-size', 'label-content-name-mismatch', 'button-name', 'link-name', 'label', 'select-name', 'aria-input-field-name', 'aria-toggle-field-name']
 
 const DEVICES = [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]] as const
 const SCHEMES = ['light', 'dark'] as const
@@ -200,10 +196,10 @@ function elementOf(html: string): string {
 
 const findingKey = (state: string, rule: string, element: string, times: number) => `${state}: ${rule} ${element} x${times}`
 
-async function check(page: Page, state: string, scope: Scope, runOnly = TAGS): Promise<Checked> {
+async function check(page: Page, state: string, scope: Scope): Promise<Checked> {
   const { violations, incomplete } = await page.evaluate(
-    ({ scope, runOnly }) => (window as unknown as AxeWindow).axe.run(scope, { runOnly, resultTypes: ['violations', 'incomplete'] }),
-    { scope, runOnly },
+    ({ scope, tags }) => (window as unknown as AxeWindow).axe.run(scope, { runOnly: tags, resultTypes: ['violations', 'incomplete'] }),
+    { scope, tags: TAGS },
   )
   return {
     state,
@@ -304,12 +300,11 @@ describe.concurrent.each(DESIGNS)('the filters of %s, open', (design) => {
     expect(checked.flatMap(({ findings }) => findings.map(({ detail }) => detail))).toEqual([])
   })
 
-  it('have names and targets on a phone', async () => {
-    // A phone's own browser: webside asks it, not the width, for the drawer.
-    const phone = await storefront.browser.newContext({ ...devices['iPhone 15'], locale: 'el-GR', reducedMotion: 'reduce' })
-    await phone.addInitScript(savesData)
-    const page = await open(phone, storefront.url(design, address))
+  it('have names and targets on a narrow screen', async () => {
+    // A desktop browser in a narrow window: the width asks for the drawer, not the kind of browser.
+    const page = await open(visitors.get(design)!, storefront.url(design, address))
     await page.evaluate(AXE)
+    await show(page, DEVICES[1][1], 'light')
     await page.getByRole('button', { name: 'Φίλτρα 1 ενεργό', exact: true }).filter({ visible: true }).click()
     const drawer = page.getByRole('dialog')
     await openAll(drawer)
@@ -318,31 +313,53 @@ describe.concurrent.each(DESIGNS)('the filters of %s, open', (design) => {
       await show(page, DEVICES[1][1], scheme)
       checked.push(await check(page, scheme, '[role=dialog]'))
     }
-    await phone.close()
+    await page.close()
 
     expect(checked.flatMap(({ findings }) => findings.map(({ detail }) => detail))).toEqual([])
   })
 })
 
-/** The lists of a signed-in shopper: every control in them has a name that holds its words, and room for a finger. */
-describe.concurrent.each(DESIGNS)('the lists of a shopper of %s', (design) => {
-  it('have names and targets', async () => {
+/** What a signed-in shopper has: the cart, the checkout and the account's pages; and the pages of the store beside them that no section draws. */
+const SHOPPER_PAGES = ['/cart', '/checkout', '/account', '/account/orders', '/account/addresses', '/account/addresses/new', '/account/favourites/products', '/account/favourites/posts', '/account/reviews', '/account/email', '/offers', '/gift-cards', '/info/our-story']
+
+/** The pages with a header of their own, which has no accessibility toolbar: nothing there to ask for high contrast with. */
+const WITHOUT_TOOLBAR = ['/checkout', '/account/login']
+
+describe.concurrent.each(DESIGNS)('the pages of a shopper of %s', (design) => {
+  /** Every state of a page, each finding with where it is. */
+  async function wrongIn(page: Page, path: string): Promise<string[]> {
+    const response = await page.goto(storefront.url(design, path))
+    expect([response!.status(), new URL(page.url()).pathname], 'the shopper is let in').toEqual([200, path])
+    await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+    await page.evaluate(AXE)
+    const checked: Checked[] = []
+    for (const [device, viewport] of DEVICES) {
+      for (const scheme of SCHEMES) {
+        await show(page, viewport, scheme)
+        checked.push(await check(page, `${device} ${scheme}`, '#main-content'))
+      }
+    }
+    if (!WITHOUT_TOOLBAR.includes(path)) checked.push(...await checkHighContrast(page, design, '#main-content'))
+    await page.close()
+    return checked.flatMap(({ state, findings }) => findings.map(({ detail }) => `${path}, ${state}: ${detail}`))
+  }
+
+  it('have no finding', async () => {
     const shopper = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce' })
     await shopper.addInitScript(savesData)
     await signIn(shopper, storefront.url(design, '/'))
     const wrong: string[] = []
-    for (const path of ['/cart', '/checkout', '/account/orders', '/account/addresses', '/account/favourites/products', '/account/favourites/posts', '/account/reviews', '/account/email', '/blog']) {
-      const page = await open(shopper, storefront.url(design, path))
-      expect(new URL(page.url()).pathname, 'the shopper is let in').toBe(path)
-      await page.evaluate(AXE)
-      for (const [device, viewport] of DEVICES) {
-        await show(page, viewport, 'light')
-        const { findings } = await check(page, device, '#main-content', NAMES_AND_TARGETS)
-        wrong.push(...findings.map(({ detail }) => `${path}, ${device}: ${detail}`))
-      }
-      await page.close()
-    }
+    for (const path of SHOPPER_PAGES) wrong.push(...await wrongIn(await shopper.newPage(), path))
     await shopper.close()
+
+    expect(wrong).toEqual([])
+  })
+
+  it('have no finding where they sign in', async () => {
+    const guest = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce' })
+    await guest.addInitScript(savesData)
+    const wrong = await wrongIn(await guest.newPage(), '/account/login')
+    await guest.close()
 
     expect(wrong).toEqual([])
   })

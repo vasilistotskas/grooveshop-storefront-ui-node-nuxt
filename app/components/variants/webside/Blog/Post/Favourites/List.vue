@@ -51,6 +51,7 @@ const { t, locale } = useStoreI18n('components/variants/webside/Blog/Post/Favour
         :key="favourite.id"
       >
         <UCard
+          as="li"
           :ui="{
             body: `
               p-2
