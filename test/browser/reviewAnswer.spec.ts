@@ -61,7 +61,7 @@ const upstream: FakeDjangoHandler = (req, res, url) => {
     ...(before && { 'GET /product/1/reviews': () => list(REVIEWS.map(withoutAnswer)) }),
   }
   if (answers[call]) return sendJson(res, answers[call]())
-  if (call === 'PUT /product/review/1') {
+  if (call === 'PATCH /product/review/1') {
     return void bodyOf(req).then((body) => {
       saved.set(host, [...saved.get(host) ?? [], body])
       sendJson(res, { ...DETAIL, ...body as object, translations: DETAIL.translations, product: DETAIL.product })
@@ -225,7 +225,7 @@ describe.concurrent.each(DESIGNS)('%s: the store\'s answer to a review', (design
     await page.getByRole('button', { name: 'Ενημέρωση κριτικής' }).click()
     await page.getByRole('dialog').waitFor({ state: 'detached' })
 
-    expect(saved.get(hostOf(design))).toEqual([{ product: 1, translations: { el: { comment: COMMENT } }, rate: 10, notifyOnAnswer: false }])
+    expect(saved.get(hostOf(design))).toEqual([{ notifyOnAnswer: false }])
     await context.close()
   })
 

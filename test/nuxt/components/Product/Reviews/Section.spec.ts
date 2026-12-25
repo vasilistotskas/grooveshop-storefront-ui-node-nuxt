@@ -13,6 +13,8 @@ import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
  * the list. The sheet has its own spec; here it shows what it was opened
  * with and can report a change.
  */
+const toastAdd = vi.hoisted(() => vi.fn())
+mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
@@ -54,7 +56,7 @@ vi.mock('~/components/Product/Review.vue', async () => {
       emits: ['update:open', 'add-existing-review'],
       setup(props, { emit }) {
         return () => props.open
-          ? h('div', { 'data-sheet': props.userHadReviewed ? 'edit' : 'write' }, [
+          ? h('div', { 'data-sheet': props.userHadReviewed ? 'edit' : 'write', 'data-notify': String(props.userProductReview?.notifyOnAnswer) }, [
               h('button', { 'data-save': '', 'onClick': () => emit('add-existing-review') }),
             ])
           : null
@@ -243,6 +245,31 @@ describe('Product/Reviews/Section', () => {
       await writeButton(wrapper, 'Ενημέρωση κριτικής')!.trigger('click')
 
       await vi.waitFor(() => expect(wrapper.get('[data-sheet]').attributes('data-sheet')).toBe('edit'))
+    })
+
+    it('opens the sheet on the review as it is now, not as it was when the page loaded', async () => {
+      const wrapper = await mountSection()
+      await vi.waitFor(() => expect(writeButton(wrapper, 'Ενημέρωση κριτικής')).toBeDefined())
+      // Meanwhile, on another page.
+      api.routes({ '/api/products/reviews/42/user-product-review': { ...OWN_REVIEW, notifyOnAnswer: true } })
+
+      await writeButton(wrapper, 'Ενημέρωση κριτικής')!.trigger('click')
+
+      await vi.waitFor(() => expect(wrapper.get('[data-sheet]').attributes('data-notify')).toBe('true'))
+    })
+
+    it('opens no form when the review could not be asked for, and says so', async () => {
+      const wrapper = await mountSection()
+      await vi.waitFor(() => expect(writeButton(wrapper, 'Ενημέρωση κριτικής')).toBeDefined())
+      api.routes({ '/api/products/reviews/42/user-product-review': failWith(500) })
+
+      await writeButton(wrapper, 'Ενημέρωση κριτικής')!.trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('[data-sheet]').exists()).toBe(false)
+      expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Η φόρμα της κριτικής δεν άνοιξε', color: 'error' }))
+      // The review they wrote is still theirs to edit.
+      expect(writeButton(wrapper, 'Ενημέρωση κριτικής')).toBeDefined()
     })
 
     it('tells the page, once the sheet changed the review, to refresh the list and the average', async () => {

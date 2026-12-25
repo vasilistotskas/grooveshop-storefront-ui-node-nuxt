@@ -42,7 +42,7 @@ const headingId = useId()
     <ProductReviewsText
       :text="answer.text"
       :language="answer.language"
-      class="whitespace-pre-line"
+      keep-lines
     />
   </div>
 </template>

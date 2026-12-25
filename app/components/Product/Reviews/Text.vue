@@ -8,15 +8,19 @@ const props = defineProps<{
   text: string
   /** The language it is written in. */
   language: string
+  /** Shows the line breaks it was typed with. */
+  keepLines?: boolean
 }>()
 
 const { t, locale } = useStoreI18n('components/Product/Reviews/Text')
 
-/** A text longer than this is cut. */
+/** A text longer than this, or of more lines, is cut to that many lines (`line-clamp-4`). */
 const PREVIEW_CHARS = 280
+const PREVIEW_LINES = 4
 
 const expanded = ref(false)
-const collapsible = computed(() => props.text.length > PREVIEW_CHARS)
+const collapsible = computed(() =>
+  props.text.length > PREVIEW_CHARS || (props.keepLines && props.text.split('\n').length > PREVIEW_LINES))
 const textId = useId()
 </script>
 
@@ -27,7 +31,7 @@ const textId = useId()
     <p
       :id="textId"
       class="wrap-anywhere text-toned"
-      :class="collapsible && !expanded ? 'line-clamp-4' : undefined"
+      :class="{ 'line-clamp-4': collapsible && !expanded, 'whitespace-pre-line': keepLines }"
       :lang="language === locale ? undefined : language"
     >
       {{ text }}

@@ -33,6 +33,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useStoreI18n('components/Product/Reviews/Section')
+const { notify } = useApiError()
+const { accountSession } = useUserStore()
 const route = useRoute()
 const localePath = useLocalePath()
 const { authLink } = useAuthLinks()
@@ -43,9 +45,11 @@ const WRITE_REVIEW_HASH = '#write-review'
 
 const headingId = useId()
 
+const ownReviewUrl = `/api/products/reviews/${props.product.id}/user-product-review`
+
 // User-specific data: client-side only.
 const { data: userProductReview, status: reviewStatus, refresh: refreshUserProductReview }
-  = useLazyApi<GetUserProductReviewResponse>(`/api/products/reviews/${props.product.id}/user-product-review`, {
+  = useLazyApi<GetUserProductReviewResponse>(ownReviewUrl, {
     key: `productReviews${props.product.id}${user.value?.id}`,
     method: 'GET',
     // A store with reviews off has no review of the shopper to show.
@@ -65,10 +69,31 @@ const userHadReviewed = computed(() => !!userProductReview.value)
 
 const sheetMounted = ref(false)
 const sheetOpen = ref(false)
+const opening = ref(false)
 
-function openSheet() {
-  sheetMounted.value = true
-  sheetOpen.value = true
+/**
+ * The sheet opens on the review as Django has it now: the page may have been
+ * open for long, and what the shopper asked for on another page (to be told of
+ * an answer, or no more emails) must not be undone by an edit made here.
+ */
+async function openSheet() {
+  if (opening.value) return
+  opening.value = true
+  const askedIn = accountSession()
+  try {
+    const review = await $api<GetUserProductReviewResponse>(ownReviewUrl, { method: 'GET' })
+    if (accountSession() !== askedIn) return
+    userProductReview.value = review ?? undefined
+    sheetMounted.value = true
+    sheetOpen.value = true
+  }
+  catch (error) {
+    log.error({ action: 'review:load', error, requestId: requestIdOf(error) })
+    notify('review:load', error, { title: t('load_error') })
+  }
+  finally {
+    opening.value = false
+  }
 }
 
 async function onReviewChanged() {
@@ -87,7 +112,7 @@ onMounted(() => {
   // A cached page knows no shopper: wait for the session before deciding
   // between the sheet and the sign-in.
   until(ready).toBe(true).then(async () => {
-    if (loggedIn.value) openSheet()
+    if (loggedIn.value) await openSheet()
     else await navigateTo(signInThenTo(WRITE_REVIEW_HASH))
   }).catch(() => {})
 })
@@ -128,7 +153,7 @@ onMounted(() => {
         <UButton
           v-if="loggedIn"
           :label="userHadReviewed ? t('update_review') : t('write_review')"
-          :loading="reviewStatus === 'pending'"
+          :loading="opening || reviewStatus === 'pending'"
           color="secondary"
           icon="i-lucide-pen-line"
           class="mt-1.5 min-h-11"
@@ -171,9 +196,11 @@ el:
   write_review: Γράψε κριτική
   update_review: Ενημέρωση κριτικής
   sign_in_to_write: Συνδέσου για να γράψεις κριτική
+  load_error: Η φόρμα της κριτικής δεν άνοιξε
 en:
   title: Reviews
   write_review: Write a review
   update_review: Update your review
   sign_in_to_write: Sign in to write a review
+  load_error: The review form did not open
 </i18n>

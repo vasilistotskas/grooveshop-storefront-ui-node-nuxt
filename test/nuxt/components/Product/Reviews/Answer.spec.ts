@@ -33,7 +33,7 @@ describe('Product/Reviews/Answer', () => {
     expect(wrapper.get('p').element.textContent.trim()).toBe(text)
     expect(wrapper.find('b').exists()).toBe(false)
     // The class is the contract: without it a browser joins the lines.
-    expect(wrapper.get('p').element.closest('.whitespace-pre-line')).not.toBeNull()
+    expect(wrapper.get('p').classes()).toContain('whitespace-pre-line')
   })
 
   it('marks its language only when it is not the page\'s', async () => {
@@ -41,8 +41,11 @@ describe('Product/Reviews/Answer', () => {
     expect((await mountAnswer({ language: 'en' })).get('p').attributes('lang')).toBe('en')
   })
 
-  it('cuts a long one with a Read more, as a long comment is', async () => {
-    const wrapper = await mountAnswer({ text: 'Ευχαριστούμε πολύ. '.repeat(30) })
+  it.each([
+    ['a long one', 'Ευχαριστούμε πολύ. '.repeat(30)],
+    ['one of many short lines', 'Ναι.\n'.repeat(5).trim()],
+  ])('cuts %s with a Read more, as a long comment is', async (_what, text) => {
+    const wrapper = await mountAnswer({ text })
     const toggle = wrapper.get('button[aria-controls]')
     expect(toggle.attributes('aria-controls')).toBe(wrapper.get('p').attributes('id'))
     expect(wrapper.get('p').classes()).toContain('line-clamp-4')
@@ -51,5 +54,12 @@ describe('Product/Reviews/Answer', () => {
 
     expect(wrapper.get('p').classes()).not.toContain('line-clamp-4')
     expect(toggle.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('leaves one of four short lines whole', async () => {
+    const wrapper = await mountAnswer({ text: 'Ναι.\n'.repeat(4).trim() })
+
+    expect(wrapper.find('button').exists()).toBe(false)
+    expect(wrapper.get('p').classes()).not.toContain('line-clamp-4')
   })
 })

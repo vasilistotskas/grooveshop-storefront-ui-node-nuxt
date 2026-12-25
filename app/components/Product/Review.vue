@@ -20,9 +20,14 @@ import type { FormSubmitEvent } from '#ui/types'
  * after says where the review stands (the status Django answers with).
  * Delete is a quiet link that asks once more.
  *
+ * An edit sends only what the shopper changed: Django checks a review again
+ * when its words or its stars change, and takes a box turned on as a new
+ * choice.
+ *
  * One box asks to be told when the store answers. It is the consent the
  * email rests on, so it is never ticked beforehand, its text is locked
- * (`shared/constants/lockedTexts.ts`), and an edit shows what was chosen.
+ * (`shared/constants/lockedTexts.ts`), an edit shows what was chosen, and a
+ * tick that was not saved is forgotten as the sheet closes.
  */
 const props = defineProps({
   userProductReview: {
@@ -60,6 +65,7 @@ const emit = defineEmits([
 ])
 
 const { t, locale } = useStoreI18n('components/Product/Review')
+const tenantStore = useTenantStore()
 const toast = useToast()
 const { notify } = useApiError()
 const { isMobile } = useDevice()
@@ -82,25 +88,30 @@ const schema = z.object({
 
 type Schema = z.output<typeof schema>
 
-/** The form's fields as the shopper's existing review has them, or empty. */
-const fieldsOf = (review: ProductReviewDetail | null) => ({
-  comment: review ? extractTranslated(review, 'comment', locale.value) : '',
-  rate: Number(review?.rate) || 0,
-})
+/** The shopper's review as the form has it, or an empty form, and the language its words are written in. */
+const fieldsOf = (review: ProductReviewDetail | null | undefined) => {
+  const written = resolveTranslated(review, 'comment', locale.value, [tenantStore.defaultLocale])
+  return { comment: written?.value ?? '', language: written?.locale ?? locale.value, rate: Number(review?.rate) || 0 }
+}
 
-const state = reactive<Partial<Schema>>(fieldsOf(props.userProductReview))
+/** What the form was filled from: whatever differs from it, the shopper changed. */
+let filledFrom = fieldsOf(props.userProductReview)
+const state = reactive<Partial<Schema>>({ comment: filledFrom.comment, rate: filledFrom.rate })
 
-// The sheet can open before the shopper's review has loaded (a link from a
-// delivery e-mail opens it as soon as the session is known). The review
-// then fills the form, unless the shopper has already started on it.
+// The review is asked for anew each time the sheet opens. It fills what the
+// shopper has not touched, and leaves what they have begun.
 watch(() => props.userProductReview, (review) => {
-  if (review && !state.comment && !state.rate) Object.assign(state, fieldsOf(review))
+  const latest = fieldsOf(review)
+  if (state.comment === filledFrom.comment) state.comment = latest.comment
+  if (state.rate === filledFrom.rate) state.rate = latest.rate
+  filledFrom = latest
 })
 
-/** What the shopper chose in this sheet; until they do, the box shows what their review has. */
+/** What the shopper chose since the sheet opened; until they do, the box shows what their review has. */
 const chosenNotice = ref<boolean>()
+const storedNotice = computed(() => props.userProductReview?.notifyOnAnswer ?? false)
 const notifyOnAnswer = computed({
-  get: () => chosenNotice.value ?? props.userProductReview?.notifyOnAnswer ?? false,
+  get: () => chosenNotice.value ?? storedNotice.value,
   set: (value: boolean) => { chosenNotice.value = value },
 })
 
@@ -132,6 +143,7 @@ const keepButton = useTemplateRef<{ $el: HTMLElement }>('keepButton')
 // confirmation from the last time.
 watch(open, (isOpen) => {
   if (isOpen) confirmingDelete.value = false
+  else chosenNotice.value = undefined
 })
 
 // The button that was pressed leaves with the question it answers, so
@@ -147,23 +159,21 @@ watch(confirmingDelete, async (asking) => {
 // native submit.
 const formId = useId()
 
-/** The review body Django takes for a create and an update alike. */
-const reviewBody = (event: Schema) => ({
-  product: props.product.id,
-  translations: {
-    [locale.value]: {
-      comment: event.comment,
-    },
-  },
-  rate: event.rate,
-  notifyOnAnswer: notifyOnAnswer.value,
-})
+const translationsOf = (comment: string, language: string) => ({ translations: { [language]: { comment } } })
+
+/** The box, only when the shopper turned it: Django keeps the stored choice of an edit that does not name it. */
+const changedNotice = () => notifyOnAnswer.value === storedNotice.value ? {} : { notifyOnAnswer: notifyOnAnswer.value }
 
 const createReview = async (event: Schema) => {
   try {
     const created = await $api('/api/products/reviews', {
       method: 'POST',
-      body: reviewBody(event),
+      body: {
+        product: props.product.id,
+        ...translationsOf(event.comment, locale.value),
+        rate: event.rate,
+        ...changedNotice(),
+      },
     })
     emit('add-existing-review', created)
     toast.add({ title: t('add.success'), color: 'success' })
@@ -181,9 +191,15 @@ const updateReview = async (event: Schema) => {
   if (!props.userProductReview) return
   try {
     const updated = await $api(`/api/products/reviews/${props.userProductReview.id}`, {
-      method: 'PUT',
-      body: reviewBody(event),
+      method: 'PATCH',
+      body: {
+        // Under the language it was read from: the page's may be another.
+        ...(event.comment !== filledFrom.comment && translationsOf(event.comment, filledFrom.language)),
+        ...(event.rate !== filledFrom.rate && { rate: event.rate }),
+        ...changedNotice(),
+      },
     })
+    filledFrom = { ...filledFrom, comment: event.comment, rate: event.rate }
     emit('update-existing-review', updated)
     // An edit goes back to approval; say so when it did.
     toast.add({
@@ -206,7 +222,6 @@ const deleteReview = async () => {
     await $api(`/api/products/reviews/${review.id}`, { method: 'DELETE' })
     state.rate = 0
     state.comment = ''
-    chosenNotice.value = undefined
     emit('delete-existing-review', review)
     toast.add({ title: t('delete.success'), color: 'success' })
     open.value = false
