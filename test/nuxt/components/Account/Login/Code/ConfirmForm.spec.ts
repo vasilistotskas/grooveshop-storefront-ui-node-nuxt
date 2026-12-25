@@ -307,7 +307,7 @@ describe.each(trees(LoginCodeConfirmForm, WebsideLoginCodeConfirmForm))('$tree A
 
   describe('past the daily limit of the address', () => {
     const LIMIT = {
-      el: { title: 'Πολλοί λάθος κωδικοί για σήμερα', password: 'Σύνδεση με κωδικό πρόσβασης', reset: 'Ξέχασα τον κωδικό πρόσβασης' },
+      el: { title: 'Πολλοί λάθος κωδικοί για σήμερα', password: 'Με κωδικό πρόσβασης', reset: 'Ξέχασα τον κωδικό μου' },
       en: { title: 'Too many wrong codes for today', password: 'Sign in with your password', reset: 'I forgot my password' },
     }
 

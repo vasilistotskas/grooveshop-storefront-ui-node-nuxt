@@ -80,7 +80,7 @@ describe.each(trees(ReauthenticateByCodeConfirm, WebsideReauthenticateByCodeConf
     expect(wrapper.text()).toContain('Πολλοί λάθος κωδικοί για σήμερα')
     expect(wrapper.text()).toContain('Οι κωδικοί για αυτό το email ξαναλειτουργούν αύριο.')
     // Signed in: no ways to sign in.
-    expect(wrapper.text()).not.toContain('Σύνδεση με κωδικό πρόσβασης')
+    expect(wrapper.text()).not.toContain('Με κωδικό πρόσβασης')
     expect(codeBoxes(wrapper)).toHaveLength(0)
     expect(toastAdd).not.toHaveBeenCalled()
   })

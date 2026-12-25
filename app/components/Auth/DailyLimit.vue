@@ -53,8 +53,8 @@ el:
     description: Διάβασε το τελευταίο που σου στείλαμε. Νέο μπορούμε να στείλουμε αύριο.
   sign_in:
     description: Η σύνδεση με κωδικό μέσω email ξαναλειτουργεί αύριο για αυτό το email. Μέχρι τότε, συνδέσου με άλλον τρόπο.
-    password: Σύνδεση με κωδικό πρόσβασης
-    reset: Ξέχασα τον κωδικό πρόσβασης
+    password: Με κωδικό πρόσβασης
+    reset: Ξέχασα τον κωδικό μου
 en:
   code_attempts_used_up:
     title: Too many wrong codes for today
