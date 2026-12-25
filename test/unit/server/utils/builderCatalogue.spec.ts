@@ -10,6 +10,7 @@ import { BUILDER_PAGE_HEADING_MAX_LENGTH } from '~~/shared/constants/builder'
 import { BUILDER_ICONS } from '~~/shared/builder/icons'
 import elLabels from '~/builder/labels/el.json'
 import enLabels from '~/builder/labels/en.json'
+import { shortCatalogue } from '~~/shared/builder/shortCatalogue'
 
 const blockOf = (type: string) => buildBlockCatalogue([promoBanner, promoItem]).blocks.find(block => block.type === type)!
 
@@ -289,11 +290,11 @@ describe('this build\'s catalogue', () => {
     expect([...builderBlocks.keys()]).toEqual(['promo_banner', 'promo_item', 'promo_rail', 'promo_picture', 'promo_button'])
   })
 
-  it('serves the catalogue as JSON with its hash', () => {
+  it('serves the catalogue in its short form as JSON, with the hash of what it says', () => {
     const { hash, json } = builderCatalogueDocument
+    const long = buildBlockCatalogue(fixtureBlocks)
 
-    const { blocks, dataLimits, documentKinds, templates, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, templateAccepts, reservedSegments, pageSlugPattern, icons } = buildBlockCatalogue(fixtureBlocks)
-
-    expect(JSON.parse(json)).toEqual({ hash, blocks, dataLimits, documentKinds, templates, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, templateAccepts, reservedSegments, pageSlugPattern, icons })
+    expect(json).toBe(JSON.stringify(shortCatalogue(long, {})))
+    expect(hash).toBe(long.hash)
   })
 })

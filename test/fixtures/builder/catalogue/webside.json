@@ -53,48 +53,7 @@
             "maxLength": 500
           },
           "icon": {
-            "type": "string",
-            "enum": [
-              "i-fa6-solid-desktop",
-              "i-fa6-solid-gamepad",
-              "i-fa6-solid-globe",
-              "i-fa6-solid-microchip",
-              "i-fa6-solid-mobile",
-              "i-fa6-solid-network-wired",
-              "i-fa6-solid-robot",
-              "i-fa6-solid-shield",
-              "i-fa6-solid-shuffle",
-              "i-heroicons-arrow-uturn-left",
-              "i-heroicons-briefcase",
-              "i-heroicons-building-storefront",
-              "i-heroicons-chat-bubble-left-right",
-              "i-heroicons-globe-europe-africa",
-              "i-heroicons-hand-raised",
-              "i-heroicons-information-circle",
-              "i-heroicons-lifebuoy",
-              "i-heroicons-light-bulb",
-              "i-heroicons-lock-closed",
-              "i-heroicons-rectangle-group",
-              "i-heroicons-shield-check",
-              "i-heroicons-shopping-bag",
-              "i-heroicons-sparkles",
-              "i-heroicons-sun",
-              "i-heroicons-truck",
-              "i-lucide-battery-charging",
-              "i-lucide-code",
-              "i-lucide-cpu",
-              "i-lucide-drafting-compass",
-              "i-lucide-gauge",
-              "i-lucide-graduation-cap",
-              "i-lucide-hard-hat",
-              "i-lucide-radio",
-              "i-lucide-shield",
-              "i-lucide-shield-check",
-              "i-lucide-sliders-horizontal",
-              "i-lucide-traffic-cone",
-              "i-lucide-wrench",
-              "i-lucide-zap"
-            ]
+            "$ref": "#/$defs/s3305a5ae"
           },
           "color": {
             "type": "string",
@@ -203,48 +162,7 @@
             "maxLength": 100
           },
           "icon": {
-            "type": "string",
-            "enum": [
-              "i-fa6-solid-desktop",
-              "i-fa6-solid-gamepad",
-              "i-fa6-solid-globe",
-              "i-fa6-solid-microchip",
-              "i-fa6-solid-mobile",
-              "i-fa6-solid-network-wired",
-              "i-fa6-solid-robot",
-              "i-fa6-solid-shield",
-              "i-fa6-solid-shuffle",
-              "i-heroicons-arrow-uturn-left",
-              "i-heroicons-briefcase",
-              "i-heroicons-building-storefront",
-              "i-heroicons-chat-bubble-left-right",
-              "i-heroicons-globe-europe-africa",
-              "i-heroicons-hand-raised",
-              "i-heroicons-information-circle",
-              "i-heroicons-lifebuoy",
-              "i-heroicons-light-bulb",
-              "i-heroicons-lock-closed",
-              "i-heroicons-rectangle-group",
-              "i-heroicons-shield-check",
-              "i-heroicons-shopping-bag",
-              "i-heroicons-sparkles",
-              "i-heroicons-sun",
-              "i-heroicons-truck",
-              "i-lucide-battery-charging",
-              "i-lucide-code",
-              "i-lucide-cpu",
-              "i-lucide-drafting-compass",
-              "i-lucide-gauge",
-              "i-lucide-graduation-cap",
-              "i-lucide-hard-hat",
-              "i-lucide-radio",
-              "i-lucide-shield",
-              "i-lucide-shield-check",
-              "i-lucide-sliders-horizontal",
-              "i-lucide-traffic-cone",
-              "i-lucide-wrench",
-              "i-lucide-zap"
-            ]
+            "$ref": "#/$defs/s3305a5ae"
           },
           "text": {
             "type": "string",
@@ -353,48 +271,7 @@
             ]
           },
           "icon": {
-            "type": "string",
-            "enum": [
-              "i-fa6-solid-desktop",
-              "i-fa6-solid-gamepad",
-              "i-fa6-solid-globe",
-              "i-fa6-solid-microchip",
-              "i-fa6-solid-mobile",
-              "i-fa6-solid-network-wired",
-              "i-fa6-solid-robot",
-              "i-fa6-solid-shield",
-              "i-fa6-solid-shuffle",
-              "i-heroicons-arrow-uturn-left",
-              "i-heroicons-briefcase",
-              "i-heroicons-building-storefront",
-              "i-heroicons-chat-bubble-left-right",
-              "i-heroicons-globe-europe-africa",
-              "i-heroicons-hand-raised",
-              "i-heroicons-information-circle",
-              "i-heroicons-lifebuoy",
-              "i-heroicons-light-bulb",
-              "i-heroicons-lock-closed",
-              "i-heroicons-rectangle-group",
-              "i-heroicons-shield-check",
-              "i-heroicons-shopping-bag",
-              "i-heroicons-sparkles",
-              "i-heroicons-sun",
-              "i-heroicons-truck",
-              "i-lucide-battery-charging",
-              "i-lucide-code",
-              "i-lucide-cpu",
-              "i-lucide-drafting-compass",
-              "i-lucide-gauge",
-              "i-lucide-graduation-cap",
-              "i-lucide-hard-hat",
-              "i-lucide-radio",
-              "i-lucide-shield",
-              "i-lucide-shield-check",
-              "i-lucide-sliders-horizontal",
-              "i-lucide-traffic-cone",
-              "i-lucide-wrench",
-              "i-lucide-zap"
-            ]
+            "$ref": "#/$defs/s3305a5ae"
           },
           "trailing": {
             "type": "boolean"
@@ -667,28 +544,7 @@
           "posts": {
             "oneOf": [
               {
-                "type": "object",
-                "properties": {
-                  "mode": {
-                    "type": "string",
-                    "const": "picked"
-                  },
-                  "ids": {
-                    "minItems": 1,
-                    "maxItems": 24,
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2147483647
-                    }
-                  }
-                },
-                "required": [
-                  "mode",
-                  "ids"
-                ],
-                "additionalProperties": false
+                "$ref": "#/$defs/s433cb3dc"
               },
               {
                 "type": "object",
@@ -812,28 +668,7 @@
           "posts": {
             "oneOf": [
               {
-                "type": "object",
-                "properties": {
-                  "mode": {
-                    "type": "string",
-                    "const": "picked"
-                  },
-                  "ids": {
-                    "minItems": 1,
-                    "maxItems": 24,
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2147483647
-                    }
-                  }
-                },
-                "required": [
-                  "mode",
-                  "ids"
-                ],
-                "additionalProperties": false
+                "$ref": "#/$defs/s433cb3dc"
               },
               {
                 "type": "object",
@@ -900,48 +735,7 @@
             ]
           },
           "icon": {
-            "type": "string",
-            "enum": [
-              "i-fa6-solid-desktop",
-              "i-fa6-solid-gamepad",
-              "i-fa6-solid-globe",
-              "i-fa6-solid-microchip",
-              "i-fa6-solid-mobile",
-              "i-fa6-solid-network-wired",
-              "i-fa6-solid-robot",
-              "i-fa6-solid-shield",
-              "i-fa6-solid-shuffle",
-              "i-heroicons-arrow-uturn-left",
-              "i-heroicons-briefcase",
-              "i-heroicons-building-storefront",
-              "i-heroicons-chat-bubble-left-right",
-              "i-heroicons-globe-europe-africa",
-              "i-heroicons-hand-raised",
-              "i-heroicons-information-circle",
-              "i-heroicons-lifebuoy",
-              "i-heroicons-light-bulb",
-              "i-heroicons-lock-closed",
-              "i-heroicons-rectangle-group",
-              "i-heroicons-shield-check",
-              "i-heroicons-shopping-bag",
-              "i-heroicons-sparkles",
-              "i-heroicons-sun",
-              "i-heroicons-truck",
-              "i-lucide-battery-charging",
-              "i-lucide-code",
-              "i-lucide-cpu",
-              "i-lucide-drafting-compass",
-              "i-lucide-gauge",
-              "i-lucide-graduation-cap",
-              "i-lucide-hard-hat",
-              "i-lucide-radio",
-              "i-lucide-shield",
-              "i-lucide-shield-check",
-              "i-lucide-sliders-horizontal",
-              "i-lucide-traffic-cone",
-              "i-lucide-wrench",
-              "i-lucide-zap"
-            ]
+            "$ref": "#/$defs/s3305a5ae"
           },
           "look": {
             "type": "string",
@@ -1030,28 +824,7 @@
           "posts": {
             "oneOf": [
               {
-                "type": "object",
-                "properties": {
-                  "mode": {
-                    "type": "string",
-                    "const": "picked"
-                  },
-                  "ids": {
-                    "minItems": 1,
-                    "maxItems": 24,
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2147483647
-                    }
-                  }
-                },
-                "required": [
-                  "mode",
-                  "ids"
-                ],
-                "additionalProperties": false
+                "$ref": "#/$defs/s433cb3dc"
               },
               {
                 "type": "object",
@@ -1170,48 +943,7 @@
             "maxLength": 300
           },
           "icon": {
-            "type": "string",
-            "enum": [
-              "i-fa6-solid-desktop",
-              "i-fa6-solid-gamepad",
-              "i-fa6-solid-globe",
-              "i-fa6-solid-microchip",
-              "i-fa6-solid-mobile",
-              "i-fa6-solid-network-wired",
-              "i-fa6-solid-robot",
-              "i-fa6-solid-shield",
-              "i-fa6-solid-shuffle",
-              "i-heroicons-arrow-uturn-left",
-              "i-heroicons-briefcase",
-              "i-heroicons-building-storefront",
-              "i-heroicons-chat-bubble-left-right",
-              "i-heroicons-globe-europe-africa",
-              "i-heroicons-hand-raised",
-              "i-heroicons-information-circle",
-              "i-heroicons-lifebuoy",
-              "i-heroicons-light-bulb",
-              "i-heroicons-lock-closed",
-              "i-heroicons-rectangle-group",
-              "i-heroicons-shield-check",
-              "i-heroicons-shopping-bag",
-              "i-heroicons-sparkles",
-              "i-heroicons-sun",
-              "i-heroicons-truck",
-              "i-lucide-battery-charging",
-              "i-lucide-code",
-              "i-lucide-cpu",
-              "i-lucide-drafting-compass",
-              "i-lucide-gauge",
-              "i-lucide-graduation-cap",
-              "i-lucide-hard-hat",
-              "i-lucide-radio",
-              "i-lucide-shield",
-              "i-lucide-shield-check",
-              "i-lucide-sliders-horizontal",
-              "i-lucide-traffic-cone",
-              "i-lucide-wrench",
-              "i-lucide-zap"
-            ]
+            "$ref": "#/$defs/s3305a5ae"
           }
         },
         "required": [
@@ -1307,14 +1039,7 @@
                 ]
               },
               "product": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 2147483647,
-                "x-builder-data": {
-                  "field": "ref",
-                  "kind": "product",
-                  "onMissing": "empty"
-                }
+                "$ref": "#/$defs/s4fe28f23"
               },
               "promotion": {
                 "type": "integer",
@@ -1369,176 +1094,7 @@
             ]
           },
           "to": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "href": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "pattern": "^https:\\/\\/"
-                  }
-                },
-                "required": [
-                  "href"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "route": {
-                    "type": "string",
-                    "enum": [
-                      "/",
-                      "/products",
-                      "/blog",
-                      "/contact",
-                      "/offers",
-                      "/gift-cards",
-                      "/loyalty-program",
-                      "/feedback",
-                      "/withdrawal",
-                      "/account/login",
-                      "/account/signup"
-                    ]
-                  }
-                },
-                "required": [
-                  "route"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "product"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "category"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogCategory"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogPost"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "page"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "contentPage"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64,
-                            "pattern": "^[-a-zA-Z0-9_]+$"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
-              }
-            ],
-            "x-builder-link": true
+            "$ref": "#/$defs/sd3286b7c"
           },
           "color": {
             "type": "string",
@@ -1574,48 +1130,7 @@
             ]
           },
           "icon": {
-            "type": "string",
-            "enum": [
-              "i-fa6-solid-desktop",
-              "i-fa6-solid-gamepad",
-              "i-fa6-solid-globe",
-              "i-fa6-solid-microchip",
-              "i-fa6-solid-mobile",
-              "i-fa6-solid-network-wired",
-              "i-fa6-solid-robot",
-              "i-fa6-solid-shield",
-              "i-fa6-solid-shuffle",
-              "i-heroicons-arrow-uturn-left",
-              "i-heroicons-briefcase",
-              "i-heroicons-building-storefront",
-              "i-heroicons-chat-bubble-left-right",
-              "i-heroicons-globe-europe-africa",
-              "i-heroicons-hand-raised",
-              "i-heroicons-information-circle",
-              "i-heroicons-lifebuoy",
-              "i-heroicons-light-bulb",
-              "i-heroicons-lock-closed",
-              "i-heroicons-rectangle-group",
-              "i-heroicons-shield-check",
-              "i-heroicons-shopping-bag",
-              "i-heroicons-sparkles",
-              "i-heroicons-sun",
-              "i-heroicons-truck",
-              "i-lucide-battery-charging",
-              "i-lucide-code",
-              "i-lucide-cpu",
-              "i-lucide-drafting-compass",
-              "i-lucide-gauge",
-              "i-lucide-graduation-cap",
-              "i-lucide-hard-hat",
-              "i-lucide-radio",
-              "i-lucide-shield",
-              "i-lucide-shield-check",
-              "i-lucide-sliders-horizontal",
-              "i-lucide-traffic-cone",
-              "i-lucide-wrench",
-              "i-lucide-zap"
-            ]
+            "$ref": "#/$defs/s3305a5ae"
           }
         },
         "not": {
@@ -2068,48 +1583,7 @@
             "maxLength": 500
           },
           "icon": {
-            "type": "string",
-            "enum": [
-              "i-fa6-solid-desktop",
-              "i-fa6-solid-gamepad",
-              "i-fa6-solid-globe",
-              "i-fa6-solid-microchip",
-              "i-fa6-solid-mobile",
-              "i-fa6-solid-network-wired",
-              "i-fa6-solid-robot",
-              "i-fa6-solid-shield",
-              "i-fa6-solid-shuffle",
-              "i-heroicons-arrow-uturn-left",
-              "i-heroicons-briefcase",
-              "i-heroicons-building-storefront",
-              "i-heroicons-chat-bubble-left-right",
-              "i-heroicons-globe-europe-africa",
-              "i-heroicons-hand-raised",
-              "i-heroicons-information-circle",
-              "i-heroicons-lifebuoy",
-              "i-heroicons-light-bulb",
-              "i-heroicons-lock-closed",
-              "i-heroicons-rectangle-group",
-              "i-heroicons-shield-check",
-              "i-heroicons-shopping-bag",
-              "i-heroicons-sparkles",
-              "i-heroicons-sun",
-              "i-heroicons-truck",
-              "i-lucide-battery-charging",
-              "i-lucide-code",
-              "i-lucide-cpu",
-              "i-lucide-drafting-compass",
-              "i-lucide-gauge",
-              "i-lucide-graduation-cap",
-              "i-lucide-hard-hat",
-              "i-lucide-radio",
-              "i-lucide-shield",
-              "i-lucide-shield-check",
-              "i-lucide-sliders-horizontal",
-              "i-lucide-traffic-cone",
-              "i-lucide-wrench",
-              "i-lucide-zap"
-            ]
+            "$ref": "#/$defs/s3305a5ae"
           },
           "image": {
             "type": "integer",
@@ -2125,176 +1599,7 @@
             "type": "boolean"
           },
           "to": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "href": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "pattern": "^https:\\/\\/"
-                  }
-                },
-                "required": [
-                  "href"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "route": {
-                    "type": "string",
-                    "enum": [
-                      "/",
-                      "/products",
-                      "/blog",
-                      "/contact",
-                      "/offers",
-                      "/gift-cards",
-                      "/loyalty-program",
-                      "/feedback",
-                      "/withdrawal",
-                      "/account/login",
-                      "/account/signup"
-                    ]
-                  }
-                },
-                "required": [
-                  "route"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "product"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "category"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogCategory"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogPost"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "page"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "contentPage"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64,
-                            "pattern": "^[-a-zA-Z0-9_]+$"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
-              }
-            ],
-            "x-builder-link": true
+            "$ref": "#/$defs/sd3286b7c"
           }
         },
         "required": [
@@ -2374,87 +1679,7 @@
             "type": "boolean"
           },
           "products": {
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "mode": {
-                    "type": "string",
-                    "const": "picked"
-                  },
-                  "ids": {
-                    "minItems": 1,
-                    "maxItems": 24,
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2147483647
-                    }
-                  }
-                },
-                "required": [
-                  "mode",
-                  "ids"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "mode": {
-                    "type": "string",
-                    "const": "filter"
-                  },
-                  "categories": {
-                    "minItems": 1,
-                    "maxItems": 5,
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2147483647
-                    }
-                  },
-                  "ordering": {
-                    "type": "string",
-                    "enum": [
-                      "newest",
-                      "mostViewed",
-                      "mostLiked",
-                      "topRated",
-                      "discounted",
-                      "priceAsc",
-                      "priceDesc"
-                    ]
-                  },
-                  "stock": {
-                    "type": "string",
-                    "enum": [
-                      "inStockFirst",
-                      "inStockOnly"
-                    ]
-                  },
-                  "limit": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 24
-                  }
-                },
-                "required": [
-                  "mode",
-                  "ordering",
-                  "limit"
-                ],
-                "additionalProperties": false
-              }
-            ],
-            "x-builder-data": {
-              "field": "query",
-              "source": "product",
-              "onEmpty": "hide",
-              "maxLimit": 24
-            }
+            "$ref": "#/$defs/s60d4cc74"
           }
         },
         "required": [
@@ -3079,14 +2304,7 @@
             "maxLength": 500
           },
           "product": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647,
-            "x-builder-data": {
-              "field": "ref",
-              "kind": "product",
-              "onMissing": "empty"
-            }
+            "$ref": "#/$defs/s4fe28f23"
           },
           "showAddToCart": {
             "type": "boolean"
@@ -3167,14 +2385,7 @@
             "maxLength": 500
           },
           "product": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647,
-            "x-builder-data": {
-              "field": "ref",
-              "kind": "product",
-              "onMissing": "empty"
-            }
+            "$ref": "#/$defs/s4fe28f23"
           }
         },
         "additionalProperties": false
@@ -3241,176 +2452,7 @@
             "type": "boolean"
           },
           "link": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "href": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "pattern": "^https:\\/\\/"
-                  }
-                },
-                "required": [
-                  "href"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "route": {
-                    "type": "string",
-                    "enum": [
-                      "/",
-                      "/products",
-                      "/blog",
-                      "/contact",
-                      "/offers",
-                      "/gift-cards",
-                      "/loyalty-program",
-                      "/feedback",
-                      "/withdrawal",
-                      "/account/login",
-                      "/account/signup"
-                    ]
-                  }
-                },
-                "required": [
-                  "route"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "product"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "category"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogCategory"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogPost"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "page"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "contentPage"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64,
-                            "pattern": "^[-a-zA-Z0-9_]+$"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
-              }
-            ],
-            "x-builder-link": true
+            "$ref": "#/$defs/sd3286b7c"
           }
         },
         "additionalProperties": false
@@ -3849,220 +2891,10 @@
             "maxLength": 100
           },
           "icon": {
-            "type": "string",
-            "enum": [
-              "i-fa6-solid-desktop",
-              "i-fa6-solid-gamepad",
-              "i-fa6-solid-globe",
-              "i-fa6-solid-microchip",
-              "i-fa6-solid-mobile",
-              "i-fa6-solid-network-wired",
-              "i-fa6-solid-robot",
-              "i-fa6-solid-shield",
-              "i-fa6-solid-shuffle",
-              "i-heroicons-arrow-uturn-left",
-              "i-heroicons-briefcase",
-              "i-heroicons-building-storefront",
-              "i-heroicons-chat-bubble-left-right",
-              "i-heroicons-globe-europe-africa",
-              "i-heroicons-hand-raised",
-              "i-heroicons-information-circle",
-              "i-heroicons-lifebuoy",
-              "i-heroicons-light-bulb",
-              "i-heroicons-lock-closed",
-              "i-heroicons-rectangle-group",
-              "i-heroicons-shield-check",
-              "i-heroicons-shopping-bag",
-              "i-heroicons-sparkles",
-              "i-heroicons-sun",
-              "i-heroicons-truck",
-              "i-lucide-battery-charging",
-              "i-lucide-code",
-              "i-lucide-cpu",
-              "i-lucide-drafting-compass",
-              "i-lucide-gauge",
-              "i-lucide-graduation-cap",
-              "i-lucide-hard-hat",
-              "i-lucide-radio",
-              "i-lucide-shield",
-              "i-lucide-shield-check",
-              "i-lucide-sliders-horizontal",
-              "i-lucide-traffic-cone",
-              "i-lucide-wrench",
-              "i-lucide-zap"
-            ]
+            "$ref": "#/$defs/s3305a5ae"
           },
           "to": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "href": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "pattern": "^https:\\/\\/"
-                  }
-                },
-                "required": [
-                  "href"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "route": {
-                    "type": "string",
-                    "enum": [
-                      "/",
-                      "/products",
-                      "/blog",
-                      "/contact",
-                      "/offers",
-                      "/gift-cards",
-                      "/loyalty-program",
-                      "/feedback",
-                      "/withdrawal",
-                      "/account/login",
-                      "/account/signup"
-                    ]
-                  }
-                },
-                "required": [
-                  "route"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "product"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "category"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogCategory"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogPost"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "page"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "contentPage"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64,
-                            "pattern": "^[-a-zA-Z0-9_]+$"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
-              }
-            ],
-            "x-builder-link": true
+            "$ref": "#/$defs/sd3286b7c"
           }
         },
         "required": [
@@ -4357,176 +3189,7 @@
             "maxLength": 60
           },
           "href": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "href": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "pattern": "^https:\\/\\/"
-                  }
-                },
-                "required": [
-                  "href"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "route": {
-                    "type": "string",
-                    "enum": [
-                      "/",
-                      "/products",
-                      "/blog",
-                      "/contact",
-                      "/offers",
-                      "/gift-cards",
-                      "/loyalty-program",
-                      "/feedback",
-                      "/withdrawal",
-                      "/account/login",
-                      "/account/signup"
-                    ]
-                  }
-                },
-                "required": [
-                  "route"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "product"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "category"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogCategory"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogPost"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "page"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "contentPage"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64,
-                            "pattern": "^[-a-zA-Z0-9_]+$"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
-              }
-            ],
-            "x-builder-link": true
+            "$ref": "#/$defs/sd3286b7c"
           }
         },
         "required": [
@@ -4925,87 +3588,7 @@
             "type": "boolean"
           },
           "products": {
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "mode": {
-                    "type": "string",
-                    "const": "picked"
-                  },
-                  "ids": {
-                    "minItems": 1,
-                    "maxItems": 24,
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2147483647
-                    }
-                  }
-                },
-                "required": [
-                  "mode",
-                  "ids"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "mode": {
-                    "type": "string",
-                    "const": "filter"
-                  },
-                  "categories": {
-                    "minItems": 1,
-                    "maxItems": 5,
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2147483647
-                    }
-                  },
-                  "ordering": {
-                    "type": "string",
-                    "enum": [
-                      "newest",
-                      "mostViewed",
-                      "mostLiked",
-                      "topRated",
-                      "discounted",
-                      "priceAsc",
-                      "priceDesc"
-                    ]
-                  },
-                  "stock": {
-                    "type": "string",
-                    "enum": [
-                      "inStockFirst",
-                      "inStockOnly"
-                    ]
-                  },
-                  "limit": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 24
-                  }
-                },
-                "required": [
-                  "mode",
-                  "ordering",
-                  "limit"
-                ],
-                "additionalProperties": false
-              }
-            ],
-            "x-builder-data": {
-              "field": "query",
-              "source": "product",
-              "onEmpty": "hide",
-              "maxLimit": 24
-            }
+            "$ref": "#/$defs/s60d4cc74"
           },
           "eyebrow": {
             "type": "string",
@@ -5178,87 +3761,7 @@
             "type": "boolean"
           },
           "products": {
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "mode": {
-                    "type": "string",
-                    "const": "picked"
-                  },
-                  "ids": {
-                    "minItems": 1,
-                    "maxItems": 24,
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2147483647
-                    }
-                  }
-                },
-                "required": [
-                  "mode",
-                  "ids"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "mode": {
-                    "type": "string",
-                    "const": "filter"
-                  },
-                  "categories": {
-                    "minItems": 1,
-                    "maxItems": 5,
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2147483647
-                    }
-                  },
-                  "ordering": {
-                    "type": "string",
-                    "enum": [
-                      "newest",
-                      "mostViewed",
-                      "mostLiked",
-                      "topRated",
-                      "discounted",
-                      "priceAsc",
-                      "priceDesc"
-                    ]
-                  },
-                  "stock": {
-                    "type": "string",
-                    "enum": [
-                      "inStockFirst",
-                      "inStockOnly"
-                    ]
-                  },
-                  "limit": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 24
-                  }
-                },
-                "required": [
-                  "mode",
-                  "ordering",
-                  "limit"
-                ],
-                "additionalProperties": false
-              }
-            ],
-            "x-builder-data": {
-              "field": "query",
-              "source": "product",
-              "onEmpty": "hide",
-              "maxLimit": 24
-            }
+            "$ref": "#/$defs/s60d4cc74"
           }
         },
         "required": [
@@ -5567,48 +4070,7 @@
             "maxLength": 100
           },
           "icon": {
-            "type": "string",
-            "enum": [
-              "i-fa6-solid-desktop",
-              "i-fa6-solid-gamepad",
-              "i-fa6-solid-globe",
-              "i-fa6-solid-microchip",
-              "i-fa6-solid-mobile",
-              "i-fa6-solid-network-wired",
-              "i-fa6-solid-robot",
-              "i-fa6-solid-shield",
-              "i-fa6-solid-shuffle",
-              "i-heroicons-arrow-uturn-left",
-              "i-heroicons-briefcase",
-              "i-heroicons-building-storefront",
-              "i-heroicons-chat-bubble-left-right",
-              "i-heroicons-globe-europe-africa",
-              "i-heroicons-hand-raised",
-              "i-heroicons-information-circle",
-              "i-heroicons-lifebuoy",
-              "i-heroicons-light-bulb",
-              "i-heroicons-lock-closed",
-              "i-heroicons-rectangle-group",
-              "i-heroicons-shield-check",
-              "i-heroicons-shopping-bag",
-              "i-heroicons-sparkles",
-              "i-heroicons-sun",
-              "i-heroicons-truck",
-              "i-lucide-battery-charging",
-              "i-lucide-code",
-              "i-lucide-cpu",
-              "i-lucide-drafting-compass",
-              "i-lucide-gauge",
-              "i-lucide-graduation-cap",
-              "i-lucide-hard-hat",
-              "i-lucide-radio",
-              "i-lucide-shield",
-              "i-lucide-shield-check",
-              "i-lucide-sliders-horizontal",
-              "i-lucide-traffic-cone",
-              "i-lucide-wrench",
-              "i-lucide-zap"
-            ]
+            "$ref": "#/$defs/s3305a5ae"
           },
           "color": {
             "type": "string",
@@ -6194,48 +4656,7 @@
             "maxLength": 500
           },
           "icon": {
-            "type": "string",
-            "enum": [
-              "i-fa6-solid-desktop",
-              "i-fa6-solid-gamepad",
-              "i-fa6-solid-globe",
-              "i-fa6-solid-microchip",
-              "i-fa6-solid-mobile",
-              "i-fa6-solid-network-wired",
-              "i-fa6-solid-robot",
-              "i-fa6-solid-shield",
-              "i-fa6-solid-shuffle",
-              "i-heroicons-arrow-uturn-left",
-              "i-heroicons-briefcase",
-              "i-heroicons-building-storefront",
-              "i-heroicons-chat-bubble-left-right",
-              "i-heroicons-globe-europe-africa",
-              "i-heroicons-hand-raised",
-              "i-heroicons-information-circle",
-              "i-heroicons-lifebuoy",
-              "i-heroicons-light-bulb",
-              "i-heroicons-lock-closed",
-              "i-heroicons-rectangle-group",
-              "i-heroicons-shield-check",
-              "i-heroicons-shopping-bag",
-              "i-heroicons-sparkles",
-              "i-heroicons-sun",
-              "i-heroicons-truck",
-              "i-lucide-battery-charging",
-              "i-lucide-code",
-              "i-lucide-cpu",
-              "i-lucide-drafting-compass",
-              "i-lucide-gauge",
-              "i-lucide-graduation-cap",
-              "i-lucide-hard-hat",
-              "i-lucide-radio",
-              "i-lucide-shield",
-              "i-lucide-shield-check",
-              "i-lucide-sliders-horizontal",
-              "i-lucide-traffic-cone",
-              "i-lucide-wrench",
-              "i-lucide-zap"
-            ]
+            "$ref": "#/$defs/s3305a5ae"
           }
         },
         "required": [
@@ -6299,220 +4720,10 @@
             }
           },
           "icon": {
-            "type": "string",
-            "enum": [
-              "i-fa6-solid-desktop",
-              "i-fa6-solid-gamepad",
-              "i-fa6-solid-globe",
-              "i-fa6-solid-microchip",
-              "i-fa6-solid-mobile",
-              "i-fa6-solid-network-wired",
-              "i-fa6-solid-robot",
-              "i-fa6-solid-shield",
-              "i-fa6-solid-shuffle",
-              "i-heroicons-arrow-uturn-left",
-              "i-heroicons-briefcase",
-              "i-heroicons-building-storefront",
-              "i-heroicons-chat-bubble-left-right",
-              "i-heroicons-globe-europe-africa",
-              "i-heroicons-hand-raised",
-              "i-heroicons-information-circle",
-              "i-heroicons-lifebuoy",
-              "i-heroicons-light-bulb",
-              "i-heroicons-lock-closed",
-              "i-heroicons-rectangle-group",
-              "i-heroicons-shield-check",
-              "i-heroicons-shopping-bag",
-              "i-heroicons-sparkles",
-              "i-heroicons-sun",
-              "i-heroicons-truck",
-              "i-lucide-battery-charging",
-              "i-lucide-code",
-              "i-lucide-cpu",
-              "i-lucide-drafting-compass",
-              "i-lucide-gauge",
-              "i-lucide-graduation-cap",
-              "i-lucide-hard-hat",
-              "i-lucide-radio",
-              "i-lucide-shield",
-              "i-lucide-shield-check",
-              "i-lucide-sliders-horizontal",
-              "i-lucide-traffic-cone",
-              "i-lucide-wrench",
-              "i-lucide-zap"
-            ]
+            "$ref": "#/$defs/s3305a5ae"
           },
           "href": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "href": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "pattern": "^https:\\/\\/"
-                  }
-                },
-                "required": [
-                  "href"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "route": {
-                    "type": "string",
-                    "enum": [
-                      "/",
-                      "/products",
-                      "/blog",
-                      "/contact",
-                      "/offers",
-                      "/gift-cards",
-                      "/loyalty-program",
-                      "/feedback",
-                      "/withdrawal",
-                      "/account/login",
-                      "/account/signup"
-                    ]
-                  }
-                },
-                "required": [
-                  "route"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "product"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "category"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogCategory"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "blogPost"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "page"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "contentPage"
-                          },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64,
-                            "pattern": "^[-a-zA-Z0-9_]+$"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
-              }
-            ],
-            "x-builder-link": true
+            "$ref": "#/$defs/sd3286b7c"
           }
         },
         "required": [
@@ -8475,5 +6686,341 @@
         "en": "Lightning"
       }
     }
-  ]
+  ],
+  "$defs": {
+    "s3305a5ae": {
+      "type": "string",
+      "enum": [
+        "i-fa6-solid-desktop",
+        "i-fa6-solid-gamepad",
+        "i-fa6-solid-globe",
+        "i-fa6-solid-microchip",
+        "i-fa6-solid-mobile",
+        "i-fa6-solid-network-wired",
+        "i-fa6-solid-robot",
+        "i-fa6-solid-shield",
+        "i-fa6-solid-shuffle",
+        "i-heroicons-arrow-uturn-left",
+        "i-heroicons-briefcase",
+        "i-heroicons-building-storefront",
+        "i-heroicons-chat-bubble-left-right",
+        "i-heroicons-globe-europe-africa",
+        "i-heroicons-hand-raised",
+        "i-heroicons-information-circle",
+        "i-heroicons-lifebuoy",
+        "i-heroicons-light-bulb",
+        "i-heroicons-lock-closed",
+        "i-heroicons-rectangle-group",
+        "i-heroicons-shield-check",
+        "i-heroicons-shopping-bag",
+        "i-heroicons-sparkles",
+        "i-heroicons-sun",
+        "i-heroicons-truck",
+        "i-lucide-battery-charging",
+        "i-lucide-code",
+        "i-lucide-cpu",
+        "i-lucide-drafting-compass",
+        "i-lucide-gauge",
+        "i-lucide-graduation-cap",
+        "i-lucide-hard-hat",
+        "i-lucide-radio",
+        "i-lucide-shield",
+        "i-lucide-shield-check",
+        "i-lucide-sliders-horizontal",
+        "i-lucide-traffic-cone",
+        "i-lucide-wrench",
+        "i-lucide-zap"
+      ]
+    },
+    "s433cb3dc": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "const": "picked"
+        },
+        "ids": {
+          "minItems": 1,
+          "maxItems": 24,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        }
+      },
+      "required": [
+        "mode",
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "s4fe28f23": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647,
+      "x-builder-data": {
+        "field": "ref",
+        "kind": "product",
+        "onMissing": "empty"
+      }
+    },
+    "s60d4cc74": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "picked"
+            },
+            "ids": {
+              "minItems": 1,
+              "maxItems": 24,
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            }
+          },
+          "required": [
+            "mode",
+            "ids"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "filter"
+            },
+            "categories": {
+              "minItems": 1,
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "ordering": {
+              "type": "string",
+              "enum": [
+                "newest",
+                "mostViewed",
+                "mostLiked",
+                "topRated",
+                "discounted",
+                "priceAsc",
+                "priceDesc"
+              ]
+            },
+            "stock": {
+              "type": "string",
+              "enum": [
+                "inStockFirst",
+                "inStockOnly"
+              ]
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            }
+          },
+          "required": [
+            "mode",
+            "ordering",
+            "limit"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "x-builder-data": {
+        "field": "query",
+        "source": "product",
+        "onEmpty": "hide",
+        "maxLimit": 24
+      }
+    },
+    "sd3286b7c": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "href": {
+              "type": "string",
+              "maxLength": 1000,
+              "pattern": "^https:\\/\\/"
+            }
+          },
+          "required": [
+            "href"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "route": {
+              "type": "string",
+              "enum": [
+                "/",
+                "/products",
+                "/blog",
+                "/contact",
+                "/offers",
+                "/gift-cards",
+                "/loyalty-program",
+                "/feedback",
+                "/withdrawal",
+                "/account/login",
+                "/account/signup"
+              ]
+            }
+          },
+          "required": [
+            "route"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "product"
+                    },
+                    "id": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "category"
+                    },
+                    "id": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "blogCategory"
+                    },
+                    "id": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "blogPost"
+                    },
+                    "id": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "page"
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "contentPage"
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[-a-zA-Z0-9_]+$"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "x-builder-link": true
+    }
+  },
+  "childGroups": {}
 }

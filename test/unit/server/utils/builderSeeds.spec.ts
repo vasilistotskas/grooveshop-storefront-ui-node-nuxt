@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { buildDesignCatalogue, definitionsForDesign } from '~~/server/utils/builderCatalogue'
+import { definitionsForDesign, servedCatalogue } from '~~/server/utils/builderCatalogue'
 import { parseDocument } from '~~/shared/builder/document'
 import { OWN_DESIGN_SCHEMAS } from '~~/shared/theme/design'
 import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
@@ -21,7 +21,7 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * - `catalogue/<design>.json`: the catalogue payload `GET
  *   /api/builder/catalogue?schema=<design>` serves, pretty-printed, one file
  *   per catalogue the route answers with. A store is served the catalogue of
- *   its design (`buildDesignCatalogue`: its blocks, its theme's contrast rules
+ *   its design (`servedCatalogue`: its blocks, its theme's contrast rules
  *   and defaults, its page types), so there is one file for each tenant schema
  *   the build names (a block's or a page type's `designs`, a store with its own
  *   design: `OWN_DESIGN_SCHEMAS`), and `default.json` for every other store,
@@ -65,7 +65,7 @@ const DESIGNS = [...NAMED_DESIGNS, OTHER_STORE]
 
 const SNAPSHOTS = fileURLToPath(new URL('../../../fixtures/builder/catalogue/', import.meta.url))
 
-const snapshot = (design: string) => `${JSON.stringify(buildDesignCatalogue(definitions, design), null, 2)}\n`
+const snapshot = (design: string) => `${JSON.stringify(servedCatalogue(definitions, design), null, 2)}\n`
 
 /**
  * The section ids of the home seed: fixed, so a store's first release names
@@ -102,7 +102,7 @@ describe('the home seed', () => {
   describe.each(DESIGNS)('on a store of %s', (design) => {
     it('is the home template, which its catalogue lists', () => {
       expect(home.key).toBe('template:home')
-      expect(buildDesignCatalogue(definitions, design).templates).toContain('home')
+      expect(servedCatalogue(definitions, design).templates).toContain('home')
     })
 
     it('is valid against its blocks: every section survives the parse unchanged', () => {

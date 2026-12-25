@@ -142,7 +142,7 @@ describe('defineBlock', () => {
     })
   })
 
-  it.each([0, 3, 1.5])('refuses children.maxDepth %s: the document nests three levels', (maxDepth) => {
+  it.each([0, 8, 1.5])('refuses children.maxDepth %s: the document nests eight levels', (maxDepth) => {
     expect(() => define({ children: { allowed: [], maxDepth } })).toThrow(/maxDepth/)
   })
 

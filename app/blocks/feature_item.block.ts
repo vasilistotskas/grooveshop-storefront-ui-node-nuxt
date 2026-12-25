@@ -3,8 +3,8 @@ import * as z from 'zod'
 /**
  * One card of a features grid: a title, a line and an icon, and where the
  * merchant wants them a picture, a link and elements of its own. The elements
- * are its children, not a slot's (`element_group`): a document nests three
- * levels, and the card is the second.
+ * are its children, not a slot's (`element_group`): the card has one place for
+ * them, so a slot would be a level that says nothing.
  */
 export default defineBlock({
   type: 'feature_item',

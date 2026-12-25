@@ -20,6 +20,10 @@ import { defineEventHandler, getRequestHeader, getValidatedQuery, setResponseSta
  * bundle. Its content hash is the ETag, so a client that revalidates with
  * it gets a 304 until the next deploy. With no block defined it is
  * `{ hash, blocks: [] }`, which Django answers by refusing every save.
+ *
+ * It is written in its short form (`servedCatalogue`): a shape several
+ * settings share once, in `$defs`, and a list of types several blocks take by
+ * its name in `childGroups`.
  */
 export default defineEventHandler(async (event) => {
   try {
