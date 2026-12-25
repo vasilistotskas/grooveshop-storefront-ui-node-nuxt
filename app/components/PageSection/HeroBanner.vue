@@ -9,6 +9,9 @@
  *   colour scheme when `theme` is `dark`, and `decor` adds the orbs or the
  *   gradient wash behind it.
  *
+ * `layout` draws the same parts another way, in none of which the copy sits on
+ * the photograph (`PageSection/HeroBannerLayout`).
+ *
  * A phone crops a hero differently from a desk, so `mobileImage` is
  * a separate artwork rather than the same one squeezed. This is the
  * page's LCP: the image loads eagerly at high priority and carries
@@ -29,6 +32,9 @@ const props = withDefaults(defineProps<{
   decor?: 'none' | 'orbs' | 'gradient'
   align?: 'left' | 'center'
   theme?: 'light' | 'dark' | 'auto'
+  layout?: 'ring' | 'card' | 'type'
+  /** The `ring` layout's letter, drawn huge and faint behind the copy. */
+  backdropLetter?: string
 }>(), {
   align: 'center',
   theme: 'auto',
@@ -83,12 +89,17 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
 </script>
 
 <template>
+  <PageSectionHeroBannerLayout
+    v-if="layout && hasContent"
+    v-bind="props"
+    :layout="layout"
+  />
   <!-- The photograph spans the viewport, so `sizes` is the full width
        and the browser picks its `srcset` candidate by device pixels;
        the device class only chooses the crop (a phone frames it 4:5, a
        desk 12:5) and the artwork (`mobileImage`). -->
   <section
-    v-if="hasContent"
+    v-else-if="hasContent"
     v-bind="promotion()"
     :class="[
       'relative isolate w-full overflow-hidden',

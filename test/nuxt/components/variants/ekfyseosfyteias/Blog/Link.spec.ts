@@ -1,17 +1,17 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import Link from '~/components/PageSection/variants/ekfyseosfyteias/Link.vue'
+import Link from '~/components/variants/ekfyseosfyteias/Blog/Link.vue'
 import { setTenant } from '~~/test/helpers/tenant'
 
 /**
- * The tenant's one link. Its destination arrives resolved by the caller
- * (`useLinkTo`, `localePath`, a part's button), so the link draws it as it
+ * The one link of this design's blog pages. Its destination arrives resolved by
+ * the caller, so the link draws it as it
  * is: it never resolves it a second time.
  */
 const mountLink = (props: { to: string, arrow?: boolean }) =>
   mountSuspended(Link, { route: false, props, slots: { default: 'Διαβάστε' } })
 
-describe('ekfyseosfyteias Link', () => {
+describe('ekfyseosfyteias Blog/Link', () => {
   it('draws a resolved destination as it is, query and hash kept, in another language too', async () => {
     setTenant({ availableLocales: ['el', 'en'] })
     const i18n = useNuxtApp().$i18n

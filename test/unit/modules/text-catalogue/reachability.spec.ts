@@ -115,9 +115,8 @@ describe('what a store renders, over the real tree', () => {
   it('reaches a chrome or section variant from its schema only', () => {
     expect(reaches('ekfyseosfyteias', 'components/Chrome/variants/ekfyseosfyteias/Footer.vue')).toBe(true)
     expect(reaches('ekfyseosfyteias', 'components/Chrome/Footer.vue')).toBe(false)
-    expect(reaches('ekfyseosfyteias', 'components/PageSection/variants/ekfyseosfyteias/Hero.vue')).toBe(true)
     expect(reaches('default', 'components/Chrome/variants/ekfyseosfyteias/Footer.vue')).toBe(false)
-    expect(reaches('webside', 'components/PageSection/variants/ekfyseosfyteias/Hero.vue')).toBe(false)
+    expect(reaches('webside', 'components/Chrome/variants/ekfyseosfyteias/Footer.vue')).toBe(false)
     // A section type with a webside variant only (no base entry) is not the default store's.
     expect(reaches('webside', 'components/variants/webside/PageSection/AboutContent.vue')).toBe(true)
     expect(reaches('default', 'components/variants/webside/PageSection/AboutContent.vue')).toBe(false)

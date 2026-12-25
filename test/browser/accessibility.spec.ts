@@ -5,7 +5,7 @@ import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
-import { CHROME_PATH, DESIGNS, faults, pageSections, sectionPath } from './store'
+import { CHROME_PATH, DESIGNS, DRESSED, faults, pageSections, sectionPath } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -14,7 +14,7 @@ import type { Storefront } from './storefront'
  * WCAG 2.2 A and AA, as far as axe can judge it, over every section a store
  * can put on a page: each filled from its preset and drawn alone on a page,
  * in every design whose catalogue has it, light and dark, on a desktop and a
- * phone. The menus are sections of the chrome, so they are checked there.
+ * phone, and again in each look and layout of its own (`DRESSED`). The menus are sections of the chrome, so they are checked there.
  *
  * It runs in a browser against the production build because axe reads what is
  * drawn: contrast needs the real stylesheets, which neither happy-dom nor
@@ -172,7 +172,7 @@ function expectOnlyKnown(design: Design, section: string, checked: Checked[]) {
 const undecidedContrast = (checked: Checked[]) => checked.map(({ state, undecided }) => `${state} ${undecided}`).join(', ')
 
 describe.concurrent.each(DESIGNS)('%s', (design) => {
-  it.for(pageSections(design).map(({ type }) => type))('%s', async (type, { expect: expectHere }) => {
+  it.for([...pageSections(design).map(({ type }) => type), ...Object.keys(DRESSED)])('%s', async (type, { expect: expectHere }) => {
     const page = await open(visitors.get(design)!, storefront.url(design, sectionPath(type)))
     await page.evaluate(AXE)
     const checked: Checked[] = []
@@ -215,10 +215,22 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
   })
 })
 
+/** WCAG 1.4.10: at 320 px a page scrolls down only. The titles of these two hold a word that no line can break. */
+describe('a page of webside on the narrowest phone', () => {
+  it.each(['what_is_microlearning', 'why_microlearning'])('%s does not scroll sideways', async (type) => {
+    const page = await open(visitors.get('webside')!, storefront.url('webside', sectionPath(type)))
+    await show(page, { width: 320, height: 640 }, 'light')
+    const widths = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
+    await page.close()
+
+    expect(widths).toEqual([320, 320])
+  })
+})
+
 describe('the check itself', () => {
   it('knows findings only of sections it draws', () => {
     const unknown = KNOWN_FINDINGS.flatMap(({ designs, section }) => designs
-      .filter(design => section !== MENUS && !pageSections(design).some(({ type }) => type === section))
+      .filter(design => section !== MENUS && !Object.hasOwn(DRESSED, section) && !pageSections(design).some(({ type }) => type === section))
       .map(design => `${design} ${section}`))
     expect(unknown).toEqual([])
   })

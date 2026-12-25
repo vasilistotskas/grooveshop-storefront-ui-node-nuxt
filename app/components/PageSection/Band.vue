@@ -12,7 +12,9 @@
  * band (`default`), which carries a hairline above and below as the
  * design draws it; `inverted` is the ink band (the offers). The ground
  * and the white are one step apart in both colour modes on purpose
- * (`app/assets/css/main.css`).
+ * (`app/assets/css/main.css`). The other grounds are `bandGroundClass`'s:
+ * on `primary` the muted text would not read, so the heading row's lines take
+ * the page's strongest text there.
  *
  * The heading block is here rather than in each section because it is
  * the same three lines everywhere — eyebrow, heading, standfirst — and
@@ -28,11 +30,12 @@
  * the row and the link are as they were.
  *
  * `look: 'bold'` hands the band to `PageSection/BandBold`, the heavier heading
- * row of a section set in its bold look; left out, this one as it always was.
+ * row of a section set in its bold look, and `look: 'magazine'` to
+ * `PageSection/BandMagazine`; left out, this one as it always was.
  */
 const props = withDefaults(defineProps<{
   /** Which page surface this band paints. */
-  surface?: 'default' | 'muted' | 'inverted'
+  surface?: BandGround | 'inverted'
   /**
    * The colour scheme the band is drawn in: `light` or `dark` in both of the
    * page's modes, every token inside with it (`colorSchemeClass`), or the
@@ -60,8 +63,8 @@ const props = withDefaults(defineProps<{
   headingSize?: 'md' | 'lg'
   /** Drop the container for a band that runs edge to edge. */
   bleed?: boolean
-  /** `bold`: the section's bold look (`PageSection/BandBold`). */
-  look?: 'bold'
+  /** The section's look: `PageSection/BandBold` or `PageSection/BandMagazine`. */
+  look?: 'bold' | 'magazine'
   /** In the bold look: where the link goes on a phone (`PageSection/BandBold`). */
   phoneCta?: 'inline' | 'below' | 'none'
   /** In the bold look: a shorter link text for the phone's row. */
@@ -87,12 +90,18 @@ defineSlots<{
 const container = computed(() =>
   props.bleed ? 'div' : resolveComponent('UContainer'),
 )
+
+/** The bold look keeps to the page's surfaces. */
+const boldSurface = computed(() => props.surface === 'muted' || props.surface === 'inverted' ? props.surface : 'default')
+
+/** The colour of the heading row's small lines. */
+const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighted' : 'text-muted')
 </script>
 
 <template>
   <PageSectionBandBold
     v-if="look === 'bold'"
-    :surface="surface"
+    :surface="boldSurface"
     :color-scheme="colorScheme"
     :eyebrow="eyebrow"
     :heading="heading"
@@ -111,6 +120,17 @@ const container = computed(() =>
     </template>
     <slot />
   </PageSectionBandBold>
+  <PageSectionBandMagazine
+    v-else-if="look === 'magazine'"
+    :surface="surface === 'inverted' ? 'ink' : surface"
+    :color-scheme="colorScheme"
+    :eyebrow="eyebrow"
+    :heading="heading"
+    :subheading="subheading"
+    :button="button"
+  >
+    <slot />
+  </PageSectionBandMagazine>
   <section
     v-else
     :class="[
@@ -119,6 +139,7 @@ const container = computed(() =>
       surface === 'muted' && 'bg-muted',
       surface === 'default' && 'border-y border-default bg-default',
       surface === 'inverted' && 'bg-inverted text-inverted',
+      (surface === 'soft' || surface === 'primary' || surface === 'ink') && bandGroundClass(surface),
       padding === 'md' && `
         py-12
         lg:py-22
@@ -157,9 +178,7 @@ const container = computed(() =>
             <p
               v-if="eyebrow"
               class="text-xs font-bold tracking-[0.08em] uppercase"
-              :class="surface === 'inverted' ? 'text-(--ui-volt-on-inverted)' : `
-                text-muted
-              `"
+              :class="surface === 'inverted' ? 'text-(--ui-volt-on-inverted)' : lineColour"
             >
               {{ eyebrow }}
             </p>
@@ -190,7 +209,7 @@ const container = computed(() =>
                 max-w-2xl text-sm
                 lg:text-base
               "
-              :class="surface === 'inverted' ? 'text-inverted/75' : 'text-muted'"
+              :class="surface === 'inverted' ? 'text-inverted/75' : lineColour"
             >
               {{ subheading }}
             </p>
