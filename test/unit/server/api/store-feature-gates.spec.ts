@@ -139,7 +139,7 @@ const UNCACHED: Array<[string, StoreFeatureName[]]> = [
   ['products/favourites/index.get', ['favourites']],
   ['products/favourites/index.post', ['favourites']],
   ['products/reviews/[id]/index.delete', ['productReviews']],
-  ['products/reviews/[id]/index.put', ['productReviews']],
+  ['products/reviews/[id]/index.patch', ['productReviews']],
   ['products/reviews/index.get', ['productReviews']],
   ['products/reviews/index.post', ['productReviews']],
   ['subscriptions/newsletter.post', ['newsletter']],
