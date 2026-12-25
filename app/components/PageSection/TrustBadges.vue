@@ -30,6 +30,7 @@ const props = defineProps<{
   surface?: 'default' | 'muted'
 }>()
 
+const { t } = useStoreI18n('components/PageSection/TrustBadges')
 const mark = useBuilderMark()
 const linkTo = useLinkTo()
 const tenantStore = useTenantStore()
@@ -39,6 +40,8 @@ const visible = computed(() =>
     .filter(item => item.kind !== 'ai' || tenantStore.agentCommerceEnabled)
     .map(item => ({ ...item, picture: readyImage(item.image) })),
 )
+
+const hasLinks = computed(() => visible.value.some(item => Boolean(item.href)))
 </script>
 
 <template>
@@ -90,6 +93,8 @@ const visible = computed(() =>
          edge. On a desk it is the white bar itself. -->
     <ul
       v-else
+      :tabindex="hasLinks ? undefined : 0"
+      :aria-label="hasLinks ? undefined : (heading || t('label'))"
       class="
         -mx-4 flex snap-x snap-mandatory scrollbar-none gap-2 overflow-x-auto
         px-4
@@ -137,3 +142,10 @@ const visible = computed(() =>
     </ul>
   </PageSectionBand>
 </template>
+
+<i18n lang="yaml">
+el:
+  label: Σήματα εμπιστοσύνης
+en:
+  label: Trust badges
+</i18n>

@@ -113,6 +113,18 @@ beforeEach(() => {
 })
 
 describe('webside Page/BurgerMenu', () => {
+  it('names the header home link with the store\'s name, matching the navbar', async () => {
+    const wrapper = await openMenu()
+
+    const home = dialog().get('a[href="/"]')
+    const label = home.attributes('aria-label')
+    const srOnly = home.get('.sr-only').text()
+    wrapper.unmount()
+
+    expect(label).toBe('Webside')
+    expect(srOnly).toBe('Webside')
+  })
+
   it('lists the phone links, not the Header menu', async () => {
     const wrapper = await openMenu()
 

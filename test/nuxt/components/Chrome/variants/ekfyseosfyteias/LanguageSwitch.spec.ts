@@ -23,7 +23,7 @@ describe('Chrome/variants/ekfyseosfyteias/LanguageSwitch', () => {
     expect(links[0]!.attributes('href')).toBe('/en')
     expect(links[0]!.attributes('hreflang')).toBe('en')
     expect(links[0]!.attributes('lang')).toBe('en')
-    expect(links[0]!.attributes('aria-label')).toBe('English')
+    expect(links[0]!.attributes('aria-label')).toBe('EN, English')
   })
 
   it('saves the chosen language, as the other designs\' switches do', async () => {

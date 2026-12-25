@@ -9,8 +9,9 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * A link, not a menu that navigates in script: it works before hydration
  * and without JavaScript, and crawlers follow it (`hreflang`). A click
  * also saves the choice on a signed-in shopper's account. Its name
- * is the target language's own name ("English", "Ελληνικά"), in that
- * language (`lang`), so a screen reader pronounces it right.
+ * starts with the visible code followed by the target language's own
+ * name ("EN, English", "EL, Ελληνικά"), in that language (`lang`), so
+ * WCAG 2.5.3 (Label in Name) holds and a screen reader pronounces it right.
  *
  * Only the locales the store serves (`Tenant.available_locales`); a
  * Greek-only store renders nothing.
@@ -39,7 +40,7 @@ const others = computed(() =>
     :to="other.to"
     :hreflang="other.code"
     :lang="other.code"
-    :aria-label="other.name"
+    :aria-label="`${other.code.toUpperCase()}, ${other.name}`"
     class="
       inline-flex size-11 items-center justify-center rounded-full border-2
       border-(--fy-text) text-sm font-bold tracking-[0.04em] text-(--fy-text)
