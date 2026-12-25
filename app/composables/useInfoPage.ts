@@ -23,14 +23,11 @@ export async function useInfoPage(pageSlug: () => string) {
 
   const slug = computed(pageSlug)
 
-  // Started before the redirect below is awaited: a request a composable
-  // starts after an `await` has no component scope, so it outlives the page.
-  //
   // ``page: null`` is how the route reports "no published page at this
   // slug" — an absent resource, cached and quiet, rather than a thrown
   // 404 that cost a round-trip and a stack trace per render. Here it
   // still becomes a real 404 for the visitor; only a 5xx means an outage.
-  const contentPageRequest = useApi<ContentPageResponse>(
+  const { data: contentPageResponse, error: contentPageError } = await useApi<ContentPageResponse>(
     `/api/content-pages/${slug.value}`,
     {
       key: `contentPage${slug.value}`,
@@ -39,36 +36,12 @@ export async function useInfoPage(pageSlug: () => string) {
     },
   )
 
-  // One document, ONE url. Four of these slugs are also served by a
-  // dedicated route (``LEGAL_ROUTE_SLUGS``), and before this redirect both
-  // answered 200 with the same body and a canonical pointing at itself —
-  // tenant #2 had `/privacy-policy` and `/info/privacy` competing that way
-  // in production. The dedicated route is the canonical one: it is what
-  // the footer links and what the sitemap lists, so this one redirects to
-  // it permanently rather than advertising a second address for the same
-  // text.
-  const canonicalLegalRoute = legalRouteNameOf(slug.value)
-
-  if (canonicalLegalRoute) {
-    await navigateTo(localePath(canonicalLegalRoute), {
-      redirectCode: 301,
-      replace: true,
-    })
-  }
-
-  const { data: contentPageResponse, error: contentPageError } = await contentPageRequest
-
   const contentPage = computed(() => contentPageResponse.value?.page ?? null)
 
   if (contentPageError.value || !contentPage.value) {
     // Normalize upstream 5xx to 503 (see products/[id]/[slug].vue):
     // temporary for crawlers + retryable by error.vue's one-shot reload.
-    const upstreamStatus = contentPageError.value?.status ?? 404
-    throw createError(
-      upstreamStatus >= 500
-        ? { status: 503, message: t('error.service.unavailable') }
-        : { status: 404, message: t('error.page.not.found') },
-    )
+    throw missingPageError(t, contentPageError.value)
   }
 
   // The document in the visitor's language, or the language it EXISTS
@@ -84,7 +57,7 @@ export async function useInfoPage(pageSlug: () => string) {
     ]),
   )
   if (!resolvedBody.value) {
-    throw createError({ status: 404, message: t('error.page.not.found') })
+    throw missingPageError(t)
   }
   const documentLocale = computed(() => resolvedBody.value?.locale ?? locale.value)
   const isFallback = computed(() => documentLocale.value !== locale.value)
