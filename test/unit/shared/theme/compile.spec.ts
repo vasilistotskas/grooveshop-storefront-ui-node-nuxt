@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { contrastSideColor, evaluateContrastRules } from '~~/shared/builder/contrastRules'
 import { themeContrastRulesFor } from '~~/shared/builder/documentRoots'
-import { VISIBLE_HOVER_CONTRAST, actionPair, invertedTextOf, ownDesignTextGrounds, themeCss } from '~~/shared/theme/compile'
+import { VISIBLE_HOVER_CONTRAST, accentPair, actionPair, invertedTextOf, ownAccentTextOf, ownDesignTextGrounds, themeCss } from '~~/shared/theme/compile'
 import { CONTAINER_MAP, fontStackValue } from '~~/shared/theme/constants'
 import { themeDefaultsFor } from '~~/shared/theme/defaults'
 import { resolveDesign } from '~~/shared/theme/design'
@@ -242,5 +242,51 @@ describe('the action colour under its label', () => {
   // Without a theme (the page editor, no store) the stylesheet draws the design's own hover.
   it('is, without a theme, what the stylesheet writes', () => {
     expect([declarations(MAIN_CSS, ':root')['--ui-primary-hover'], declarations(MAIN_CSS, '.dark')['--ui-primary-hover']]).toEqual([DARKER, FADE])
+  })
+})
+
+/**
+ * The accent under the pointer (`--ui-secondary-hover`), under the text the
+ * accent carries: the design's own step wherever that text reads on it, one
+ * computed for the store's accent where it does not.
+ */
+describe('the accent under the pointer', () => {
+  const DARKER = 'color-mix(in srgb, var(--ui-secondary) 85%, black)'
+  const LIGHTER = 'color-mix(in srgb, var(--ui-secondary) 85%, white)'
+  const DESIGNS = [['webside', null], ['Groove Volt', 'volt']] as const
+  const SCHEMES = ['light', 'dark'] as const
+  const hovers = (css: string) => ['html:root', 'html.dark'].map(selector => declarations(css, selector)['--ui-secondary-hover'])
+
+  it.each([
+    ['demo', DARKER, LIGHTER],
+    // Black on terracotta read at 3.84:1 a step darker; lighter keeps it.
+    ['ekfyseosfyteias', '#be8066', LIGHTER],
+    // White on Nuxt UI's fade of the blue read at 4.35:1.
+    ['webside', DARKER, DARKER],
+  ] as const)('is, in the production store %s, %s in light and %s in dark', (schema, light, dark) => {
+    expect(hovers(themeCss(zThemeSettings.parse(published[schema]), resolveDesign(schema)))).toEqual([light, dark])
+  })
+
+  it.each(DESIGNS.flatMap(([name, design]) => SCHEMES.map(scheme => [name, scheme, design] as const)))('reads on every accent in %s, %s', (_name, scheme, design) => {
+    const steps = Array.from({ length: 18 }, (_, step) => (step * 15).toString(16).padStart(2, '0'))
+    const mixed = (accent: string, toward: number) => `#${[1, 3, 5].map(at => Math.round(Number.parseInt(accent.slice(at, at + 2), 16) * 0.85 + toward * 0.15).toString(16).padStart(2, '0')).join('')}`
+    const drawn = (accent: string, hover: string) => hover === DARKER ? mixed(accent, 0) : hover === LIGHTER ? mixed(accent, 255) : hover
+    const failing = [themeDefaultsFor(design).colors[scheme].accent, ...steps.flatMap(r => steps.flatMap(g => steps.map(b => `#${r}${g}${b}`)))].filter((accent) => {
+      const { label, hover } = accentPair(accent, scheme, design)
+      return contrastRatio(label, drawn(accent, hover)) < 4.5 || contrastRatio(accent, drawn(accent, hover)) < VISIBLE_HOVER_CONTRAST
+    })
+
+    expect(failing).toEqual([])
+  })
+
+  it.each(DESIGNS)('is judged under the text %s’s stylesheet writes on its own accent', (_name, design) => {
+    const css = themeCss(themeDefaultsFor(design), design)
+    for (const scheme of SCHEMES) {
+      expect(computedTokens(pageRules(css), [htmlElement(scheme, design === 'volt')])['--ui-on-secondary']).toBe(ownAccentTextOf(design, scheme))
+    }
+  })
+
+  it('is, without a theme, what the stylesheet writes', () => {
+    expect([declarations(MAIN_CSS, ':root')['--ui-secondary-hover'], declarations(MAIN_CSS, '.dark')['--ui-secondary-hover']]).toEqual([DARKER, DARKER])
   })
 })

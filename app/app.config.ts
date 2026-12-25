@@ -126,7 +126,7 @@ export default defineAppConfig({
         {
           color: 'secondary',
           variant: 'solid',
-          class: 'text-(--ui-on-secondary) bg-(--ui-secondary) hover:bg-(--ui-secondary)/75 disabled:bg-(--ui-secondary) aria-disabled:bg-(--ui-secondary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-secondary)',
+          class: 'text-(--ui-on-secondary) bg-(--ui-secondary) hover:bg-(--ui-secondary-hover) active:bg-(--ui-secondary-hover) disabled:bg-(--ui-secondary) aria-disabled:bg-(--ui-secondary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-secondary)',
         },
         // A solid SUCCESS button has the amber problem: green is light
         // enough that the white `text-inverted` Nuxt UI pairs it with
@@ -254,6 +254,7 @@ export default defineAppConfig({
       },
       compoundVariants: [
         { color: 'primary', to: true, class: { root: 'hover:bg-(--ui-primary-hover)' } },
+        { color: 'secondary', to: true, class: { root: 'hover:bg-(--ui-secondary-hover)' } },
       ],
     },
     checkbox: {

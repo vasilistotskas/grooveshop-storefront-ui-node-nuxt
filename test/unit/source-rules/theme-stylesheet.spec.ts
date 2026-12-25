@@ -53,6 +53,7 @@ describe('the theme tokens app.config.ts relies on', () => {
     '--ui-on-primary',
     '--ui-on-primary-500',
     '--ui-on-secondary',
+    '--ui-secondary-hover',
     '--ui-on-success',
     '--ui-on-warning',
     '--ui-secondary-text',
@@ -111,7 +112,6 @@ describe('the Volt design scope', () => {
 
   it.each([
     '--ui-secondary-soft',
-    '--ui-secondary-hover',
     '--ui-success-soft',
     '--ui-warning-soft',
     '--ui-error-soft',
@@ -131,6 +131,7 @@ describe('the Volt design scope', () => {
     '--ui-on-primary',
     '--ui-primary-hover',
     '--ui-secondary',
+    '--ui-secondary-hover',
     '--ui-success',
     '--ui-warning',
     '--ui-error',

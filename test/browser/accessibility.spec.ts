@@ -254,6 +254,36 @@ describe.each(DESIGNS)('a solid primary button of %s under the pointer', (design
   })
 })
 
+/** The same for the accent, as a button's colour and as a band's own button, in the accents that failed and those with no room left. */
+describe.each(DESIGNS)('a solid accent button of %s under the pointer', (design) => {
+  it.each(['cta_banner', 'cta_banner_magazine'].flatMap(section => SCHEMES.map(scheme => [section, scheme] as const)))('keeps its label readable, %s, %s', async (section, scheme) => {
+    const page = await open(visitors.get(design)!, storefront.url(design, sectionPath(section)))
+    await page.evaluate(AXE)
+    await show(page, DEVICES[0][1], scheme)
+    // The banner's own button comes after the elements a merchant added to it.
+    const button = page.locator('#main-content a[href$="/products"]').last()
+    await button.evaluate(element => element.setAttribute('data-under-test', ''))
+    const fill = () => button.evaluate(element => getComputedStyle(element).backgroundColor)
+    const unreadable: string[] = []
+    const unchanged: string[] = []
+    for (const accent of ['its own', '#b3694b', '#facc15', '#101010']) {
+      if (accent !== 'its own') await page.addStyleTag({ content: themeWith(design, { accent }) })
+      await page.mouse.move(0, 0)
+      await standStill(page)
+      const atRest = await fill()
+      await button.hover()
+      await standStill(page)
+      if (await fill() === atRest) unchanged.push(accent)
+      const { findings, undecided } = await check(page, scheme, '[data-under-test]')
+      unreadable.push(...findings.map(({ detail }) => `${accent}: ${detail}`), ...(undecided ? [`${accent}: undecided`] : []))
+    }
+    await page.close()
+
+    expect(unchanged).toEqual([])
+    expect(unreadable).toEqual([])
+  })
+})
+
 /** axe reads words, not icons: an icon on a solid accent is read here, in a store's bright accent and in the design's own. */
 describe.each(DESIGNS)('an icon on the accent of %s', (design) => {
   it.each([

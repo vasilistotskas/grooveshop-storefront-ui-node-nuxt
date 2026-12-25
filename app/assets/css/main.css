@@ -119,6 +119,11 @@
   /* Text color for solid --ui-secondary surfaces. White suits the
      platform blue; tenant themes emit a luminance-picked value. */
   --ui-on-secondary: #ffffff;
+  /* A solid accent button, hovered or pressed: darker, so white reads better
+     on it than at rest, where Nuxt UI's fade to 75% left it at 4.35:1. A
+     store's theme writes it for its own accent (`accentPair`,
+     `shared/theme/compile.ts`). */
+  --ui-secondary-hover: color-mix(in srgb, var(--ui-secondary) 85%, black);
   /* The accent used AS TEXT, which is the opposite requirement from
      --ui-on-secondary and cannot be the same value. --ui-secondary is
      calibrated as a FILL: in light mode it reads at 6.47:1 on --ui-bg
@@ -322,6 +327,7 @@
   --ds-accent-heading: #5c83ff;
   --ds-raised-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
   --ui-on-secondary: #ffffff;
+  --ui-secondary-hover: color-mix(in srgb, var(--ui-secondary) 85%, black);
   /* 80% accent / 20% white: 4.18:1 -> 6.05:1 against --ui-bg, and still
      unmistakably the brand hue. Mixing toward white can only RAISE
      contrast against a dark background, so a tenant with a pale accent
@@ -421,11 +427,10 @@
   /* The ink (`--ui-primary`) and the accent (`--ui-secondary`) are the
      theme's: `#17171a` and `#0038e8` by default. */
   --ui-on-secondary: #ffffff;
-  /* The accent AS TEXT and the pressed accent fill: 85% accent, 15%
+  /* The accent AS TEXT: 85% accent, 15%
      black gives the board's #0030C4 (9.42:1 on white) from #0038E8, and
      a tenant's own accent gets the same treatment. */
   --ui-secondary-text: color-mix(in srgb, var(--ui-secondary) 85%, black);
-  --ui-secondary-hover: color-mix(in srgb, var(--ui-secondary) 85%, black);
   --ui-secondary-soft: color-mix(in srgb, var(--ui-secondary) 9%, white);
   --ds-accent-tint: var(--ui-secondary-soft);
   /* Volt's own: the store's deep shade (the theme does not compute it here). */
@@ -488,7 +493,6 @@
 
   --ui-on-secondary: #0e0e10;
   --ui-secondary-text: color-mix(in oklab, var(--ui-secondary) 80%, white);
-  --ui-secondary-hover: color-mix(in srgb, var(--ui-secondary) 85%, white);
   --ui-secondary-soft: color-mix(in srgb, var(--ui-secondary) 18%, #17171a);
   --ds-accent-tint: var(--ui-secondary-soft);
   --ds-accent-heading: var(--ui-secondary-text);

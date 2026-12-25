@@ -53,31 +53,40 @@ export function accentHeadingOn(accent: string, grounds: readonly string[], towa
 
 type Scheme = 'light' | 'dark'
 
-/** How a design paints a solid primary button under the pointer, as its stylesheet value and as the colours that draws. */
+/** How a design paints a solid button under the pointer, as its stylesheet value and as the colours that draws. */
 interface DesignHover {
   css: string
   /** Every colour the fill may show as: a fade shows what is behind it, at worst black or white. */
-  shownAs: (action: string) => readonly string[]
+  shownAs: (fill: string) => readonly string[]
   /** The one it shows as on a page of the scheme. */
-  onPage: (action: string) => string
+  onPage: (fill: string) => string
 }
 
-const darker: DesignHover = {
-  css: 'color-mix(in srgb, var(--ui-primary) 85%, black)',
-  shownAs: action => [mixToward(action, '#000000', 15)],
-  onPage: action => mixToward(action, '#000000', 15),
+type FillToken = '--ui-primary' | '--ui-secondary'
+
+const step = (token: FillToken, toward: 'black' | 'white'): DesignHover => {
+  const onPage = (fill: string) => mixToward(fill, toward === 'black' ? '#000000' : '#ffffff', 15)
+  return { css: `color-mix(in srgb, var(${token}) 85%, ${toward})`, shownAs: fill => [onPage(fill)], onPage }
 }
 
-const fade = (percent: number, scheme: Scheme): DesignHover => ({
-  css: `color-mix(in oklab, var(--ui-primary) ${100 - percent}%, transparent)`,
-  shownAs: action => [mixToward(action, '#000000', percent), mixToward(action, '#ffffff', percent)],
-  onPage: action => mixToward(action, scheme === 'light' ? '#ffffff' : '#000000', percent),
+const fade = (token: FillToken, percent: number, scheme: Scheme): DesignHover => ({
+  css: `color-mix(in oklab, var(${token}) ${100 - percent}%, transparent)`,
+  shownAs: fill => [mixToward(fill, '#000000', percent), mixToward(fill, '#ffffff', percent)],
+  onPage: fill => mixToward(fill, scheme === 'light' ? '#ffffff' : '#000000', percent),
 })
 
+type DesignHovers = Record<StorefrontDesign | 'own', Record<Scheme, DesignHover>>
+
 /** Each design's own hover: webside's (and the page editor's, `main.css`) and Groove Volt's, whose ink lightens a step. */
-const DESIGN_HOVER: Record<StorefrontDesign | 'own', Record<Scheme, DesignHover>> = {
-  own: { light: darker, dark: fade(25, 'dark') },
-  volt: { light: fade(10, 'light'), dark: fade(10, 'dark') },
+const ACTION_HOVER: DesignHovers = {
+  own: { light: step('--ui-primary', 'black'), dark: fade('--ui-primary', 25, 'dark') },
+  volt: { light: fade('--ui-primary', 10, 'light'), dark: fade('--ui-primary', 10, 'dark') },
+}
+
+/** The accent's: a step darker, and lighter in Groove Volt's dark scheme, whose accent carries ink. */
+const ACCENT_HOVER: DesignHovers = {
+  own: { light: step('--ui-secondary', 'black'), dark: step('--ui-secondary', 'black') },
+  volt: { light: step('--ui-secondary', 'black'), dark: step('--ui-secondary', 'white') },
 }
 
 /** The least contrast between a button at rest and under the pointer that still shows as a change. */
@@ -95,34 +104,60 @@ export function invertedTextOf(settings: ThemeSettings, design: StorefrontDesign
 }
 
 /**
- * The label on a solid action colour and that colour under the pointer. The
- * design's own pair wherever it reads: its inverted text at 4.5:1 or more,
- * and its hover when the label still reads on it and the change shows. A
- * label that does not read becomes the readable one (`readableTextOn`); a
- * hover that fails moves the colour away from its label, by 15% or as much
- * more as shows, or 15% toward it for a colour with no room left that way
- * (near-black under white text, near-white under ink).
+ * The text a design writes on its own accent, light and dark:
+ * `--ui-on-secondary` of its stylesheet, to which `compile.spec.ts` holds it.
  */
-export function actionPair(action: string, inverted: string, scheme: Scheme, design: StorefrontDesign | null): { label: string, hover: string } {
-  const reads = (label: string, fill: string) => contrastRatio(label, fill) >= WCAG_AA_TEXT_CONTRAST
-  const shows = (fill: string) => contrastRatio(action, fill) >= VISIBLE_HOVER_CONTRAST
-  const label = reads(inverted, action) ? inverted : readableTextOn(action)
+export function ownAccentTextOf(design: StorefrontDesign | null, scheme: Scheme): string {
+  return design === 'volt' && scheme === 'dark' ? '#0e0e10' : '#ffffff'
+}
 
-  const own = DESIGN_HOVER[design ?? 'own'][scheme]
-  if (shows(own.onPage(action)) && own.shownAs(action).every(fill => reads(label, fill))) return { label, hover: own.css }
+const reads = (label: string, fill: string) => contrastRatio(label, fill) >= WCAG_AA_TEXT_CONTRAST
+
+/**
+ * A solid `fill` with `label` on it, under the pointer: the design's own hover
+ * when the label still reads on it and the change shows. A hover that fails
+ * moves the fill away from its label, by 15% or as much more as shows, or 15%
+ * toward it for a fill with no room left that way (near-black under white
+ * text, near-white under ink).
+ */
+function hoverOf(fill: string, label: string, own: DesignHover): string {
+  const shows = (hovered: string) => contrastRatio(fill, hovered) >= VISIBLE_HOVER_CONTRAST
+  if (shows(own.onPage(fill)) && own.shownAs(fill).every(hovered => reads(label, hovered))) return own.css
 
   const [away, toward] = relativeLuminance(label) > 0.5 ? ['#000000', '#ffffff'] as const : ['#ffffff', '#000000'] as const
   for (let percent = 15; percent <= 50; percent++) {
-    const further = mixToward(action, away, percent)
-    if (shows(further)) return { label, hover: further }
+    const further = mixToward(fill, away, percent)
+    if (shows(further)) return further
   }
-  return { label, hover: mixToward(action, toward, 15) }
+  return mixToward(fill, toward, 15)
+}
+
+/**
+ * The label on a solid action colour and that colour under the pointer
+ * (`hoverOf`): the design's inverted text wherever it reads at 4.5:1 or more,
+ * else the readable one (`readableTextOn`).
+ */
+export function actionPair(action: string, inverted: string, scheme: Scheme, design: StorefrontDesign | null): { label: string, hover: string } {
+  const label = reads(inverted, action) ? inverted : readableTextOn(action)
+  return { label, hover: hoverOf(action, label, ACTION_HOVER[design ?? 'own'][scheme]) }
+}
+
+/**
+ * The label on a solid accent and the accent under the pointer (`hoverOf`):
+ * the design pairs its own accent with its own ink; an accent the store picked
+ * gets the readable one (`readableTextOn`).
+ */
+export function accentPair(accent: string, scheme: Scheme, design: StorefrontDesign | null): { label: string, hover: string, picked: boolean } {
+  const picked = accent.toLowerCase() !== themeDefaultsFor(design).colors[scheme].accent.toLowerCase()
+  const label = picked ? readableTextOn(accent) : ownAccentTextOf(design, scheme)
+  return { label, hover: hoverOf(accent, label, ACCENT_HOVER[design ?? 'own'][scheme]), picked }
 }
 
 /** The custom properties a colour scheme sets. */
-function schemeTokens(settings: ThemeSettings, scheme: Scheme, design: StorefrontDesign | null, designAccent: string): string[] {
+function schemeTokens(settings: ThemeSettings, scheme: Scheme, design: StorefrontDesign | null): string[] {
   const colours: ThemeColorScheme = settings.colors[scheme]
   const { label, hover } = actionPair(colours.action, invertedTextOf(settings, design, scheme), scheme, design)
+  const accent = accentPair(colours.accent, scheme, design)
   const tokens = [
     `--ui-primary: ${colours.action}`,
     `--ui-on-primary: ${label}`,
@@ -130,17 +165,15 @@ function schemeTokens(settings: ThemeSettings, scheme: Scheme, design: Storefron
     // The mark on a fill of the primary scale's own 500 (webside's filter boxes).
     `--ui-on-primary-500: ${readableTextOn(colours.primary.scale['500'])}`,
     `--ui-secondary: ${colours.accent}`,
+    `--ui-secondary-hover: ${accent.hover}`,
     `--ui-success: ${colours.success}`,
     `--ui-warning: ${colours.warning}`,
     `--ui-error: ${colours.error}`,
     `--ui-info: ${colours.info}`,
     `--ui-liked: ${colours.liked}`,
   ]
-  // The text on a solid accent: the design pairs its own accent with its own
-  // ink; an accent the store picked gets the readable one (`readableTextOn`).
-  if (colours.accent.toLowerCase() !== designAccent.toLowerCase()) {
-    tokens.push(`--ui-on-secondary: ${readableTextOn(colours.accent)}`)
-  }
+  // The design's stylesheet writes the text on its own accent.
+  if (accent.picked) tokens.push(`--ui-on-secondary: ${accent.label}`)
   for (const colour of ['primary', 'secondary', 'neutral'] as const) {
     for (const shade of THEME_SHADES) tokens.push(`--ui-color-${colour}-${shade}: ${colours[colour].scale[shade]}`)
   }
@@ -164,7 +197,6 @@ function schemeTokens(settings: ThemeSettings, scheme: Scheme, design: Storefron
  * does (`server/plugins/tenant-theme.ts`).
  */
 export function themeCss(settings: ThemeSettings, design: StorefrontDesign | null): string {
-  const defaults = themeDefaultsFor(design)
   const deep = deepShadeOf(settings.colors.light.accent)
   const shared = [
     `--ui-radius: ${settings.radius}`,
@@ -185,8 +217,8 @@ export function themeCss(settings: ThemeSettings, design: StorefrontDesign | nul
   const heading = (scheme: Scheme) => design === null
     ? [`--ds-accent-heading: ${accentHeadingOn(settings.colors[scheme].accent, grounds[scheme], scheme === 'light' ? '#000000' : '#ffffff')}`]
     : []
-  const light = [...shared, ...schemeTokens(settings, 'light', design, defaults.colors.light.accent), ...heading('light')]
-  const dark = [...shared, ...schemeTokens(settings, 'dark', design, defaults.colors.dark.accent), ...heading('dark')]
+  const light = [...shared, ...schemeTokens(settings, 'light', design), ...heading('light')]
+  const dark = [...shared, ...schemeTokens(settings, 'dark', design), ...heading('dark')]
   return `html:root, html .light { ${light.join('; ')} } html.dark, html .dark { ${dark.join('; ')} }`
 }
 

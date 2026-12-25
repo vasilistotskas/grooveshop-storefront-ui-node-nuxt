@@ -45,12 +45,18 @@ describe('a solid button', () => {
   })
 })
 
-describe('a solid primary button', () => {
+describe.each(['primary', 'secondary'] as const)('a solid %s button', (color) => {
   it('is hovered and pressed in its own token, not Nuxt UI\'s fade', async () => {
-    const wrapper = await mountSuspended(UButton, { props: { label: 'Συνέχεια' } })
+    const wrapper = await mountSuspended(UButton, { props: { label: 'Συνέχεια', color } })
 
     expect(wrapper.get('button').classes().filter(name => /^(?:hover|active):bg-/.test(name)))
-      .toEqual(['hover:bg-(--ui-primary-hover)', 'active:bg-(--ui-primary-hover)'])
+      .toEqual([`hover:bg-(--ui-${color}-hover)`, `active:bg-(--ui-${color}-hover)`])
+  })
+
+  it('gives a linked banner the same hover', async () => {
+    const wrapper = await mountSuspended(UBanner, { props: { title: 'Δωρεάν αποστολή', to: '/offers', color } })
+
+    expect(wrapper.get('[data-slot=root]').classes().filter(name => name.startsWith('hover:bg-'))).toEqual([`hover:bg-(--ui-${color}-hover)`])
   })
 })
 
