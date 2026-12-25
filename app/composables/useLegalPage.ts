@@ -85,6 +85,16 @@ export async function useLegalPage(routeName: LegalRouteName) {
       ?? '',
   )
 
+  /**
+   * What the store wrote for the search engines, in the language of the
+   * document shown. A document shown in another language than the reader's
+   * speaks for itself: the page's own line is in the reader's.
+   */
+  const seoDescription = computed(() =>
+    extractTranslated(page.value, 'seoDescription', documentLocale.value)
+    || (isFallback.value ? composeMetaDescription([htmlToPlainText(resolved.value?.value ?? '')]) : undefined),
+  )
+
   // The store's rich text, sanitised as every article is (its images open
   // large), before the contents give its headings their anchors.
   const document = computed(() =>
@@ -133,6 +143,7 @@ export async function useLegalPage(routeName: LegalRouteName) {
   return {
     page,
     title,
+    seoDescription,
     body,
     tocLinks,
     updatedAt,

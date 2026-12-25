@@ -325,8 +325,27 @@ export function composeMetaDescription(
   if (!lead) return undefined
   if (lead.length >= min) return truncateAtWord(lead, max)
 
-  const text = fragments.reduce((acc, fragment) =>
+  return truncateAtWord(joinSentences(fragments), max)
+}
+
+/** Fragments as one text, each a sentence: one that does not end in punctuation gets a full stop. */
+function joinSentences(fragments: readonly string[]): string {
+  return fragments.reduce((acc, fragment) =>
     SENTENCE_END_RE.test(acc) ? `${acc} ${fragment}` : `${acc}. ${fragment}`,
   )
-  return truncateAtWord(text, max)
+}
+
+/**
+ * What a video of an article is described with: its own text on YouTube, and
+ * for one without, its title with what the article is about. Google reports a
+ * video that has none, and asks for a text unique to each video of the site
+ * (Search Central, "Video structured data"), which the title makes it where an
+ * article holds two.
+ */
+export function videoDescription(
+  video: { name: string, description: string },
+  articleDescription: string | undefined,
+): string {
+  const own = video.description.trim()
+  return own || joinSentences([video.name.trim(), articleDescription ?? ''].filter(Boolean))
 }

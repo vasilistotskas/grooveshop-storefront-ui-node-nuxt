@@ -26,6 +26,7 @@ mockNuxtImport('useLegalPage', () => legalPage)
 function document(overrides: Record<string, unknown> = {}) {
   const values = {
     title: 'Πολιτική απορρήτου',
+    seoDescription: undefined,
     body: '<h2 id="data">Δεδομένα</h2><p>Κείμενο</p>',
     tocLinks: [{ id: 'data', text: 'Δεδομένα' }],
     updatedAt: '2026-09-01T10:00:00Z',

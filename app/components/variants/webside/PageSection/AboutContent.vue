@@ -55,6 +55,8 @@ const pillars = computed<PageFeatureProps[]>(() => [
 useSeoMeta({
   titleTemplate: '%s',
   title: () => pageTitle.value,
+  // The paragraph that says what the store is.
+  description: () => composeMetaDescription([t('body.p2', { storeName: storeName.value })]),
 })
 useHead({
   titleTemplate: '%s',

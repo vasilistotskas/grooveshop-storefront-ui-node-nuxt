@@ -13,7 +13,7 @@ const props = defineProps<{
 
 const { t, te } = useStoreI18n('components/Storefront/BrandPage')
 
-const { page, sections, seoTitle, seoDescription, error } = await useBuilderPage(props.pageType)
+const { page, sections, seoTitle, error } = await useBuilderPage(props.pageType)
 provideHeadingSections(() => sections.value)
 
 /**
@@ -39,7 +39,6 @@ const showTitle = computed(
 
 useSeoMeta({
   title: () => pageTitle.value || undefined,
-  description: () => seoDescription.value || undefined,
 })
 
 // A page that is not published must fail LOUDLY. Rendering an
