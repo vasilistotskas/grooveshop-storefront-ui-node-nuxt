@@ -38,16 +38,18 @@ describe.concurrent.each(DESIGNS)('a linked card in the design %s', (design) => 
         return document.elementFromPoint(x + width / 2, y + height / 2)?.closest('a')
       }
       const own = [...card.querySelectorAll('a')].find(other => other !== link)
+      const alert = [...card.querySelectorAll('[data-slot=title]')].find(({ textContent }) => textContent?.trim() === 'Μια ειδοποίηση για τους πελάτες')
       const badge = [...card.querySelectorAll('span')].find(({ textContent }) => textContent?.trim() === 'Νέο')
       return {
         picture: follows(card.querySelector('img')!) === link,
         badge: follows(badge) === link,
+        alert: follows(alert) === link,
         button: follows(own) === own,
       }
     })
     await page.close()
 
-    expect(pressed).toEqual({ picture: true, badge: true, button: true })
+    expect(pressed).toEqual({ picture: true, badge: true, alert: true, button: true })
   })
 
   it.each(SECTIONS.flatMap(section => [[section, 1280], [section, 390]] as const))('shows the whole focus line of every card reached with Tab, %s at %i px', async (section, width) => {

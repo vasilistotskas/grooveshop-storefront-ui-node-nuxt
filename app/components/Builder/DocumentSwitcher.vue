@@ -38,6 +38,7 @@ const selected = computed({
       color="neutral"
       variant="ghost"
       :search-input="{ placeholder: t('search') }"
+      class="min-w-0"
       :aria-label="t('label')"
       :ui="{ content: 'min-w-64' }"
     />

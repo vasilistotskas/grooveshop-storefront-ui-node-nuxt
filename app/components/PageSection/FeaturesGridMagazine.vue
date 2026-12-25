@@ -66,7 +66,7 @@ const COLUMN_CLASSES: Record<number, string> = {
           v-for="(item, index) in items"
           :key="index"
           v-bind="mark(item)"
-          class="relative flex flex-col gap-3.5 rounded-3xl p-7"
+          class="relative isolate flex flex-col gap-3.5 rounded-3xl p-7"
           :class="[
             bandGroundClass(surface === 'primary' ? 'muted' : 'soft'),
             phoneLayout === 'row' && PHONE_ROW_ITEM,
@@ -76,6 +76,8 @@ const COLUMN_CLASSES: Record<number, string> = {
             :image="item.image"
             :decorative="item.imageDecorative"
             :whole="uneven"
+            :columns="{ sm: Math.min(columns, 2), lg: uneven ? columns : Math.min(columns, 3), xl: columns }"
+            :row="phoneLayout === 'row'"
             class="rounded-2xl"
           />
           <PageSectionSeal
@@ -120,7 +122,7 @@ const COLUMN_CLASSES: Record<number, string> = {
 
         <li
           v-if="prompt"
-          class="relative flex flex-col gap-3.5 rounded-3xl p-7"
+          class="relative isolate flex flex-col gap-3.5 rounded-3xl p-7"
           :class="[bandGroundClass('ink'), phoneLayout === 'row' && PHONE_ROW_ITEM]"
         >
           <h3

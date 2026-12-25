@@ -5,6 +5,7 @@ import { BUILDER_BLOCK_CATEGORIES, BUILDER_EDITOR_GROUPS } from '~~/shared/const
 import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
 import { LINK_ROUTES } from '~~/shared/constants/builder'
 import { BUILDER_DOCUMENT_ROOTS, themeContrastRulesFor } from '~~/shared/builder/documentRoots'
+import { builderPageDesigns } from '~/utils/builderPageDesigns'
 import { builderRouteLabelKey, builderSettingsFields, flattenSettingsFields } from '~/utils/builderSettingsFields'
 import { SUPPORTED_LOCALES } from '~~/i18n/locales'
 import type { SupportedLocale } from '~~/i18n/locales'
@@ -113,6 +114,11 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
 
   it('name every tab of the add-section library, and only those', () => {
     expect(Object.keys(labels.categories).sort()).toEqual([...BUILDER_BLOCK_CATEGORIES].sort())
+  })
+
+  it('name every design a new page can start from, say what it is for, and name no other', () => {
+    expect(Object.keys(labels.pageDesigns).sort()).toEqual([...builderPageDesigns.keys()].sort())
+    expect(Object.values(labels.pageDesigns).filter(({ label, description }) => !label.trim() || !description.trim())).toEqual([])
   })
 
   it('name every section group the editor shows, and only those', () => {
