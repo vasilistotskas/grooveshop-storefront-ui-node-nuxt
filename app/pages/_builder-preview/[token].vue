@@ -14,7 +14,7 @@ definePageMeta({
   signInReturn: 'nowhere',
   path: '/_builder/preview/:token/:page?',
   middleware: (to) => {
-    if (to.params.page) return
+    if ('page' in to.params && to.params.page) return
     const { [BUILDER_SHARE_PAGE_QUERY]: page, ...query } = to.query
     const slug = typeof page === 'string' && page ? page : 'home'
     // The link's own path, its language with it.
