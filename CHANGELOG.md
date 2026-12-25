@@ -1,3 +1,9 @@
+# [3.415.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.414.3...v3.415.0) (2026-12-25)
+
+### Features
+
+* **builder:** a button can add to cart, save to favourites or copy an offer's code ([#854](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/854)) ([5df0a7c](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/5df0a7c1c47759f7b759312e741f19cdf8fdabfd))
+
 ## [3.414.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.414.2...v3.414.3) (2026-12-25)
 
 ### Bug Fixes
