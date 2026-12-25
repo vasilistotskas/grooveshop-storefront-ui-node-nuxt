@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockComponent, mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+// The files the page is made of, loaded before a test mounts it (`ListingTemplates.spec.ts`).
+import '~/components/Storefront/Product/Main.vue'
+import '~/components/Storefront/ProductDetail.vue'
+import '~/components/Storefront/SavedPage.vue'
+import '~/components/variants/webside/Storefront/ProductDetail.vue'
 import SharePreviewPage from '~/pages/_builder-preview/[token].vue'
 import { makeProduct } from '~~/test/fixtures/product'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
