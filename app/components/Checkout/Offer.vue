@@ -7,8 +7,8 @@
  * Nothing is added or ticked beforehand: only the press adds it (Directive
  * 2011/83/EU art. 22). It is a tied offer, not a price reduction (Commission
  * notice 2021/C 526/02), so the line says its condition and what the other
- * price is, with no percentage and no struck-through price; that text is
- * locked (`shared/constants/lockedTexts.ts`). Both prices are Django's. The
+ * price is, with no percentage and no struck-through price; that text and the
+ * line above it are locked (`shared/constants/lockedTexts.ts`). Both prices are Django's. The
  * offer's own name is the store's and may hold a "-50%", so it goes to the
  * events and is not shown.
  *

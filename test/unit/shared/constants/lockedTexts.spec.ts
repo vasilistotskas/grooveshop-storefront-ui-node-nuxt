@@ -36,6 +36,8 @@ describe('isLockedText', () => {
     ['the refusal of marketing email', 'components/MarketingOptOut', 'refuse'],
     ['where the store delivers, before an order', 'components/Checkout/DeliveryAndPayment', 'countries'],
     ['a delivery limit, before an order', 'components/Checkout/DeliveryAndPayment', 'pickup_only'],
+    ['the prices of the product the checkout offers', 'components/Checkout/Offer', 'prices'],
+    ['the line above those prices', 'components/Checkout/Offer', 'heading'],
     ['the sign-up terms consent', 'components/Account/Signup/Form', 'terms.privacy'],
     ['the social sign-in terms consent', 'components/Account/Provider/List', 'terms.before'],
     ['the webside social sign-in privacy link', 'components/variants/webside/Account/Provider/List', 'terms.privacy'],
@@ -67,6 +69,7 @@ describe('isLockedText', () => {
     ['a withdrawal confirmation text that is not the acknowledgement', 'components/Withdrawal/Confirm', 'reason'],
     ['a key that only ends like the order button', 'global', 'checkout.place_order_hint'],
     ['a component key shaped like a locked global key', 'components/Demo/Greeting', 'validation.required'],
+    ['the button of the product the checkout offers', 'components/Checkout/Offer', 'add'],
     ['the contact form tick-the-box prompt', 'components/ContactForm', 'consent_required'],
     ['a sign-up text that is not its terms', 'components/Account/Signup/Form', 'email'],
   ])('leaves %s editable', (_label, namespace, key) => {

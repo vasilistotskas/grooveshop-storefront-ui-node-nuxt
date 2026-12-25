@@ -437,6 +437,24 @@ describe('Cart Store', () => {
       expect(store.getCartProductIds).toEqual([1, 2])
     })
 
+    it('answers a reload before a line is added, so the older cart never drops the line', async () => {
+      const read = deferred<unknown>()
+      api.routes({
+        '/api/cart': () => read.promise,
+        '/api/cart/items': makeCart({ items: [{ id: 1, product: { id: 1 } }, { id: 2, product: { id: 2 } }] }),
+      })
+
+      const reading = store.refreshCart()
+      const adding = store.createCartItem({ product: 2, quantity: 1 })
+      await flushPromises()
+      expect(api.callsTo('/api/cart/items')).toHaveLength(0)
+
+      read.resolve(makeCart({ items: [{ id: 1, product: { id: 1 } }] }))
+      await Promise.all([reading, adding])
+
+      expect(store.getCartProductIds).toEqual([1, 2])
+    })
+
     it('keeps going after a change failed', async () => {
       api.routes({
         '/api/cart/items': (_url: string, options: { body: { product: number } }) => {

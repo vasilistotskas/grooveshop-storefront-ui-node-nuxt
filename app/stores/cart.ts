@@ -372,7 +372,7 @@ export const useCartStore = defineStore('cart', () => {
         method: 'DELETE',
         headers: useRequestHeaders(),
       })
-      await refreshCart()
+      await readCart()
       error.value = null
 
       if (removedItem?.product?.id) {
@@ -474,8 +474,14 @@ export const useCartStore = defineStore('cart', () => {
    * failure is logged and leaves the cart on the page as it was, which a
    * caller that must show the cart as it is now (checkout after a quote
    * changed) cannot accept.
+   *
+   * In its turn among the changes: read beside an add, an older cart answered
+   * last would drop the line. A change that reads the cart itself holds the
+   * turn already and calls `readCart`, or it would wait for itself.
    */
-  async function refreshCart(): Promise<boolean> {
+  const refreshCart = () => serialized(() => readCart())
+
+  async function readCart(): Promise<boolean> {
     if (!cartOn()) return false
     try {
       const data = await $api<RetrieveCartResponse | null>('/api/cart', {
