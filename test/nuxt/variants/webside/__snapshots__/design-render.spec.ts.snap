@@ -2350,8 +2350,8 @@ exports[`webside design render > signed in > re-authenticate 1`] = `
     <div data-slot="footer" class="p-4 sm:px-6">
       <div data-orientation="vertical" data-slot="root" class="relative overflow-hidden w-full rounded-lg p-4 flex gap-2.5 items-start bg-info/10 text-info"><span class="iconify i-heroicons:information-circle shrink-0 size-5" aria-hidden="true" data-slot="icon"></span>
         <div data-slot="wrapper" class="min-w-0 flex-1 flex flex-col">
-          <div data-slot="title" class="text-sm font-medium">Γιατί χρειάζεται αυτό;</div>
-          <div data-slot="description" class="text-sm opacity-90 mt-1">Για την προστασία του λογαριασμού σας, απαιτείται επαναπιστοποίηση για ευαίσθητες ενέργειες</div>
+          <div data-slot="title" class="text-sm font-medium text-toned">Γιατί χρειάζεται αυτό;</div>
+          <div data-slot="description" class="text-sm opacity-90 mt-1 text-toned">Για την προστασία του λογαριασμού σας, απαιτείται επαναπιστοποίηση για ευαίσθητες ενέργειες</div>
           <!--v-if-->
         </div>
         <!--v-if-->
@@ -2382,8 +2382,8 @@ exports[`webside design render > signed in > re-authenticate with a code: asking
     <div data-slot="footer" class="p-4 sm:px-6">
       <div data-orientation="vertical" data-slot="root" class="relative overflow-hidden w-full rounded-lg p-4 flex gap-2.5 items-start bg-info/10 text-info"><span class="iconify i-heroicons:information-circle shrink-0 size-5" aria-hidden="true" data-slot="icon"></span>
         <div data-slot="wrapper" class="min-w-0 flex-1 flex flex-col">
-          <div data-slot="title" class="text-sm font-medium">Γιατί χρειάζεται αυτό;</div>
-          <div data-slot="description" class="text-sm opacity-90 mt-1">Για την προστασία του λογαριασμού σας, απαιτείται επαναπιστοποίηση για ευαίσθητες ενέργειες</div>
+          <div data-slot="title" class="text-sm font-medium text-toned">Γιατί χρειάζεται αυτό;</div>
+          <div data-slot="description" class="text-sm opacity-90 mt-1 text-toned">Για την προστασία του λογαριασμού σας, απαιτείται επαναπιστοποίηση για ευαίσθητες ενέργειες</div>
           <!--v-if-->
         </div>
         <!--v-if-->
