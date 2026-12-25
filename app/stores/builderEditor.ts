@@ -301,19 +301,19 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
   }
 
   /**
-   * Makes one of the store's own pages at `/<slug>`, empty, with `title` as
-   * its title for search engines in the store's default language: a draft
+   * Makes one of the store's own pages at `/<slug>`, empty or with what `start`
+   * holds (`builderPageFromDesign`), and `title` as its title for search engines in the store's default language: a draft
    * saved against revision 0, which Django creates (at most
    * `BUILDER_MAX_PAGES`, its 400 `too_many_pages` past that). The page is
    * live only once published. Answers its key; a refusal is thrown for the
    * caller to say.
    */
-  async function createPage(slug: string, title: string): Promise<string> {
+  async function createPage(slug: string, title: string, start?: BuilderWorkingCopy): Promise<string> {
     const key = builderDocumentKey('page', slug)
     await $api(`/api/builder/documents/${encodeURIComponent(key)}/draft`, {
       method: 'PUT',
       headers: { 'If-Match': String(BUILDER_NEW_DOCUMENT_REVISION) },
-      body: { draft: { settings: { seoTitle: title }, sections: {}, order: [] }, i18n: {} },
+      body: { draft: { sections: {}, order: [], ...start?.draft, settings: { seoTitle: title } }, i18n: start?.i18n ?? {} },
     })
     return key
   }
