@@ -1,3 +1,9 @@
+## [3.412.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.0...v3.412.1) (2026-12-25)
+
+### Bug Fixes
+
+* **webside:** the two microlearning pages do not scroll sideways on a phone ([#842](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/842)) ([ec203d2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ec203d2de36758a729982592d29c026ffd908c8b))
+
 # [3.412.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.411.0...v3.412.0) (2026-12-25)
 
 ### Features
