@@ -20,6 +20,8 @@ export default defineBlock({
   schema: z.object({
     ...builderField.blogRail(24),
     loadMore: builderField.boolean().optional(),
+    /** `magazine`: large display headings and season cards. Left out, the look it always had. */
+    look: z.enum(['magazine']).optional(),
   }),
   translatable: ['/heading', '/subheading'],
   static: { seeAllButton: 'button' },
@@ -28,7 +30,6 @@ export default defineBlock({
   editor: {
     category: 'blog',
     designSettings: {
-      ekfyseosfyteias: ['heading', 'subheading', 'posts', 'loadMore', 'seeAllButton'],
       webside: ['posts', 'loadMore'],
     },
   },

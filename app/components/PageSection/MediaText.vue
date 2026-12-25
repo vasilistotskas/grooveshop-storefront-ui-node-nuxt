@@ -8,6 +8,8 @@
  *
  * `bullets` and `specs` fill the side that carries no image — a
  * checklist, or the comparison cards a technical page argues with.
+ *
+ * `look: 'magazine'` draws the same parts as `PageSection/MediaTextMagazine`.
  */
 const props = defineProps<{
   eyebrow?: string
@@ -31,7 +33,8 @@ const props = defineProps<{
   /** The `button` part (`media_text`'s `static`). */
   primaryButton?: ButtonElementProps
   decor?: 'none' | 'orbs' | 'gradient'
-  surface?: 'default' | 'muted'
+  surface?: 'default' | 'muted' | 'soft'
+  look?: 'magazine'
 }>()
 
 const mark = useBuilderMark()
@@ -48,30 +51,16 @@ const alt = computed(() => imagePartAlt(picture.value, shown.value, props.headin
 
 const primary = computed(() => buttonElement(props.primaryButton, { color: 'secondary', variant: 'solid', size: 'lg' }))
 
-/**
- * The body split around `emphasis`, so the phrase can be wrapped in a
- * real element instead of interpolated HTML. Only the first occurrence
- * is marked: a merchant naming a phrase means the one they wrote.
- */
-const bodyParts = computed(() => {
-  const body = props.body ?? ''
-  const phrase = props.emphasis
-  if (!phrase) return [{ text: body, strong: false }]
-
-  const at = body.indexOf(phrase)
-  if (at === -1) return [{ text: body, strong: false }]
-
-  return [
-    { text: body.slice(0, at), strong: false },
-    { text: phrase, strong: true },
-    { text: body.slice(at + phrase.length), strong: false },
-  ].filter(part => part.text.length > 0)
-})
+const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis))
 </script>
 
 <template>
+  <PageSectionMediaTextMagazine
+    v-if="look === 'magazine' && (heading || body || shown)"
+    v-bind="props"
+  />
   <PageSectionBand
-    v-if="heading || body || shown"
+    v-else-if="heading || body || shown"
     :surface="surface"
   >
     <!-- `overflow-hidden` is load-bearing, not tidiness: the decor

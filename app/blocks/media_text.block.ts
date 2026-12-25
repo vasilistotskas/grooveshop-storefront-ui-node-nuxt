@@ -14,7 +14,8 @@ export default defineBlock({
   version: 5,
   kinds: ['section'],
   schema: z.object({
-    surface: builderField.surface().optional(),
+    /** `soft`: a wash of the store's primary colour. */
+    surface: z.enum(['muted', 'soft']).optional(),
     heading: builderField.text(200).optional(),
     body: builderField.text(5000).optional(),
     eyebrow: builderField.text(100).optional(),
@@ -22,6 +23,8 @@ export default defineBlock({
     emphasis: builderField.text(120).optional(),
     imagePosition: z.enum(['right']).optional(),
     decor: z.enum(['orbs', 'gradient']).optional(),
+    /** `magazine`: large display headings, generous space and dashed rules. Left out, the look it always had. */
+    look: z.enum(['magazine']).optional(),
   }),
   translatable: ['/heading', '/body', '/eyebrow', '/note', '/emphasis'],
   static: { image: 'image', primaryButton: 'button' },
@@ -42,9 +45,6 @@ export default defineBlock({
   editor: {
     title: ['heading'],
     category: 'content',
-    designSettings: {
-      ekfyseosfyteias: ['surface', 'heading', 'body', 'eyebrow', 'note', 'emphasis', 'imagePosition', 'image', 'primaryButton'],
-    },
     partSettings: {
       image: ['image', 'decorative'],
     },

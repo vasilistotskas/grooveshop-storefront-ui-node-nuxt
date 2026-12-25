@@ -5,6 +5,7 @@ import { defineComponent, h } from 'vue'
 import { UApp } from '#components'
 import BuilderSettingsForm from '~/components/Builder/SettingsForm.vue'
 import labels from '~/builder/labels/el.json'
+import type { BlockDefinition } from '~~/shared/types/builder'
 import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
 import { resetBuilderEditorStores } from '~~/test/helpers/builderEditor'
 import { inlineCopy } from '~~/test/helpers/inlineCopy'
@@ -35,8 +36,18 @@ beforeEach(() => {
   })
 })
 
+const realBlocks = new Map(builderEditorBlocks)
+
+/** A store whose design draws `type` with a component of its own, which reads `settings` alone. */
+function setDesignDrawing(type: string, settings: readonly string[]) {
+  setTenant({ schemaName: 'own' })
+  const block = realBlocks.get(type)!
+  ;(builderEditorBlocks as Map<string, BlockDefinition>).set(type, { ...block, editor: { ...block.editor, designSettings: { own: settings } } })
+}
+
 afterEach(() => {
   setTenant()
+  for (const [type, block] of realBlocks) (builderEditorBlocks as Map<string, BlockDefinition>).set(type, block)
 })
 
 async function mountForm(nodeId = 'news') {
@@ -52,7 +63,7 @@ const label = (setting: keyof typeof labels.settings) => labels.settings[setting
 
 describe('BuilderSettingsForm', () => {
   it('leaves out the settings a design\'s own component does not draw', async () => {
-    setTenant({ schemaName: 'ekfyseosfyteias' })
+    setDesignDrawing('blog_posts_grid', ['heading', 'subheading', 'posts', 'seeAllButton'])
     const wrapper = await mountForm()
 
     expect(wrapper.text()).toContain(label('heading'))
@@ -83,7 +94,7 @@ describe('BuilderSettingsForm, a setting the design does not draw that holds a v
   const PROBLEM = { path: '/sections/news/settings/heading', code: 'too_long', message: 'Η επικεφαλίδα είναι πολύ μεγάλη.' }
 
   beforeEach(() => {
-    setTenant({ schemaName: 'webside' })
+    setDesignDrawing('blog_posts_list', ['posts', 'loadMore'])
     api.routes({
       '/api/builder/documents': [makeBuilderDocumentRow()],
       [`/api/builder/documents/${encodeURIComponent('template:home')}`]: {

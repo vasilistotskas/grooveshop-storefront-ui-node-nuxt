@@ -68,6 +68,27 @@ const FILL: Record<string, Record<string, unknown>> = {
   testimonial: { avatarImage: PICTURE_ID, rating: 5 },
 }
 
+/**
+ * Sections in a look or a layout of their own, which the section's page as the
+ * library adds it does not show: a page each, by name.
+ */
+export const DRESSED: Record<string, { type: string, settings: Record<string, unknown> }> = {
+  features_grid_marked: { type: 'features_grid', settings: { marker: 'letter', phoneLayout: 'row', surface: 'primary' } },
+  features_grid_magazine: { type: 'features_grid', settings: { look: 'magazine', marker: 'letter', phoneLayout: 'row', surface: 'muted' } },
+  features_grid_magazine_primary: { type: 'features_grid', settings: { look: 'magazine', marker: 'number', surface: 'primary' } },
+  media_text_magazine: { type: 'media_text', settings: { look: 'magazine', surface: 'soft' } },
+  media_text_soft: { type: 'media_text', settings: { surface: 'soft' } },
+  story_timeline_ink: { type: 'story_timeline', settings: { surface: 'ink' } },
+  story_timeline_magazine: { type: 'story_timeline', settings: { look: 'magazine', surface: 'ink' } },
+  image_gallery_magazine: { type: 'image_gallery', settings: { look: 'magazine', surface: 'soft' } },
+  cta_banner_magazine: { type: 'cta_banner', settings: { look: 'magazine', surface: 'muted' } },
+  hero_banner_ring: { type: 'hero_banner', settings: { layout: 'ring', decor: 'orbs', backdropLetter: 'φ' } },
+  hero_banner_card: { type: 'hero_banner', settings: { layout: 'card' } },
+  hero_banner_type: { type: 'hero_banner', settings: { layout: 'type' } },
+  blog_posts_grid_magazine: { type: 'blog_posts_grid', settings: { look: 'magazine', surface: 'muted' } },
+  blog_posts_list_magazine: { type: 'blog_posts_list', settings: { look: 'magazine', loadMore: true } },
+}
+
 /** Every text a block has and its preset leaves empty, filled in with `words`. */
 function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () => string): Record<string, unknown> {
   const settings = structuredClone(node.settings)
@@ -86,14 +107,14 @@ function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () =
  * a node the server would leave out fails here, naming why, instead of
  * leaving a page without what the test means to draw.
  */
-function documentOf(type: string, kind: 'page' | 'group'): BuilderDocument {
+function documentOf(type: string, kind: 'page' | 'group', chosen: Record<string, unknown> = {}): BuilderDocument {
   // Numbered, as a store's words differ: a list keyed by its labels must not get one twice.
   let texts = 0
   const words = () => `Κείμενο ${++texts}`
   const section = filledSection(blocks.get(type)!, 'section', {
     blocks,
     presetText,
-    settings: (definition, node) => ({ ...filledTexts(definition, node, words), ...FILL[definition.type] }),
+    settings: (definition, node) => ({ ...filledTexts(definition, node, words), ...FILL[definition.type], ...(definition.type === type && chosen) }),
   })
   const document = { sections: { section }, order: ['section'] }
   parseDocument(document, kind, blocks, {
@@ -105,7 +126,7 @@ function documentOf(type: string, kind: 'page' | 'group'): BuilderDocument {
   return document
 }
 
-/** The address of the page that holds one section, and the page of the chrome alone. */
+/** The address of the page that holds one section, by its type or its name in `DRESSED`, and the page of the chrome alone. */
 export const sectionPath = (type: string) => `/section-${type.replaceAll('_', '-')}`
 export const CHROME_PATH = '/chrome'
 
@@ -252,10 +273,10 @@ function answerAs(req: IncomingMessage, res: ServerResponse, url: URL): void {
 
   const slug = path.match(/^\/builder\/published\/(.+)$/)?.[1]
   if (slug) {
-    const type = [...blocks.keys()].find(type => sectionPath(type) === `/${slug}`)
+    const name = [...blocks.keys(), ...Object.keys(DRESSED)].find(name => sectionPath(name) === `/${slug}`)
     const failure = slug.match(/^failing-(\w+)$/)?.[1]
-    if (!type && !failure && `/${slug}` !== CHROME_PATH) return sendJson(res, { detail: 'Not found.', code: 'page_not_published' }, 404)
-    const document = type ? documentOf(type, 'page') : failure ? failureDocument(failure) : { sections: {}, order: [] }
+    if (!name && !failure && `/${slug}` !== CHROME_PATH) return sendJson(res, { detail: 'Not found.', code: 'page_not_published' }, 404)
+    const document = name ? documentOf(DRESSED[name]?.type ?? name, 'page', DRESSED[name]?.settings) : failure ? failureDocument(failure) : { sections: {}, order: [] }
     return sendJson(res, { ...RELEASE, groups: {}, page: { key: `page:${slug}`, version: 1, settings: {}, ...document } })
   }
 

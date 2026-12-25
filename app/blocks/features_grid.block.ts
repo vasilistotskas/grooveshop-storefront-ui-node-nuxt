@@ -8,15 +8,22 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'features_grid',
-  purpose: 'A grid of cells that say what the store offers (an icon in each, a seal in ekfyseosfyteias), with an optional heading and text, a link to the full list and an optional closing card with its own button for the shopper who did not find theirs. Use it to list services or benefits on a home or landing page.',
+  purpose: 'A grid of cells that say what the store offers (an icon in each, or a seal holding the first letter of its title or its number), with an optional heading and text, a link to the full list and an optional closing card with its own button for the shopper who did not find theirs. Use it to list services or benefits on a home or landing page.',
   version: 3,
   kinds: ['section'],
   schema: z.object({
-    surface: builderField.surface().optional(),
+    /** `primary`: a tint of the store's primary colour. */
+    surface: z.enum(['muted', 'primary']).optional(),
     heading: builderField.text(200).optional(),
     body: builderField.text(600).optional(),
     columns: builderField.integer(1, 4).optional(),
     decor: z.enum(['gradient_tiles', 'framed']).optional(),
+    /** A seal in place of each icon, with the first letter of the title or the number of the cell. */
+    marker: z.enum(FEATURE_MARKERS).optional(),
+    /** `row`: on a phone the cells run in a row to swipe, for a list that links to its full page. Left out, one under the other. */
+    phoneLayout: z.enum(['row']).optional(),
+    /** `magazine`: large display headings, generous space and rounded cards. Left out, the look it always had. */
+    look: z.enum(['magazine']).optional(),
     prompt: z.object({
       title: builderField.requiredText(100),
       text: builderField.text(300).optional(),
@@ -39,8 +46,5 @@ export default defineBlock({
   editor: {
     title: ['heading'],
     category: 'content',
-    designSettings: {
-      ekfyseosfyteias: ['heading', 'body', 'decor', 'prompt', 'seeAllButton', 'promptButton'],
-    },
   },
 })

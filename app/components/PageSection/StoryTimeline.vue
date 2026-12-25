@@ -6,6 +6,8 @@ import type { TimelineItem } from '@nuxt/ui'
  *
  * Every step renders as reached: this is a story or a process, not a
  * progress tracker with a current position.
+ *
+ * `look: 'magazine'` draws the same parts as `PageSection/StoryTimelineMagazine`.
  */
 const props = defineProps<{
   heading?: string
@@ -17,7 +19,8 @@ const props = defineProps<{
     icon?: string
     nodeId?: string
   }>
-  surface?: 'default' | 'muted'
+  surface?: 'default' | 'muted' | 'ink'
+  look?: 'magazine'
 }>()
 
 const mark = useBuilderMark()
@@ -36,8 +39,15 @@ const lastValue = computed(() => timelineItems.value.length - 1)
 </script>
 
 <template>
+  <PageSectionStoryTimelineMagazine
+    v-if="look === 'magazine' && items?.length"
+    :heading="heading"
+    :subheading="subheading"
+    :items="items"
+    :surface="surface"
+  />
   <PageSectionBand
-    v-if="timelineItems.length"
+    v-else-if="timelineItems.length"
     :heading="heading"
     :subheading="subheading"
     :surface="surface"

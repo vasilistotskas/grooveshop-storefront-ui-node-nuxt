@@ -19,6 +19,10 @@
  * The button is the `primaryButton` part (`useButtonElement`): the accent's
  * large solid button, or white on a dark hex, while the merchant chooses
  * neither its colour nor its style.
+ *
+ * In the magazine look (`look: 'magazine'`) the same parts stand in a dashed box
+ * on `PageSection/BandMagazine`, which closes the space to a band of its own
+ * ground above it: the box then ends that band's page instead of opening one.
  */
 const props = defineProps<{
   heading?: string
@@ -28,6 +32,7 @@ const props = defineProps<{
   extras?: ElementGroupProps
   backgroundColor?: string
   surface?: 'default' | 'muted'
+  look?: 'magazine'
 }>()
 
 const buttonElement = useButtonElement()
@@ -66,14 +71,78 @@ const button = computed(() => buttonElement(props.primaryButton, {
 }))
 
 const promotion = usePromotionTracking(() => props.heading || props.description)
+
+const drawn = computed(() => !!(props.heading || props.description || button.value || hasExtras.value))
+
+/** The operator's hex on the band, and the copy's colour on it. */
+const bandStyle = computed(() => props.backgroundColor ? { backgroundColor: props.backgroundColor, color: copyColor.value } : undefined)
 </script>
 
 <template>
-  <PageSectionBand
-    v-if="heading || description || button || hasExtras"
+  <PageSectionBandMagazine
+    v-if="look === 'magazine' && drawn"
     v-bind="promotion()"
     :surface="surface"
-    :style="backgroundColor ? { backgroundColor, color: copyColor } : undefined"
+    close-up
+    :own-colour="!!backgroundColor"
+    :style="bandStyle"
+  >
+    <div
+      class="
+        grid items-center gap-x-14 gap-y-7 rounded-[32px] border-2 border-dashed
+        border-current p-[clamp(28px,4vw,56px)]
+      "
+      :class="button
+        ? 'grid-cols-[repeat(auto-fit,minmax(min(360px,100%),1fr))]'
+        : 'grid-cols-1'"
+    >
+      <div class="flex min-w-0 flex-col gap-3">
+        <h2
+          v-if="heading"
+          class="
+            font-display text-[clamp(30px,3vw,44px)] leading-[1.08]
+            font-extrabold text-balance wrap-break-word
+          "
+          :class="!backgroundColor && 'text-highlighted'"
+        >
+          {{ heading }}
+        </h2>
+        <p
+          v-if="description"
+          class="text-lg/relaxed text-pretty"
+          :class="!backgroundColor && 'text-muted'"
+        >
+          {{ description }}
+        </p>
+        <PageSectionElementGroup
+          :group="extras"
+          :class="extrasScheme"
+        />
+      </div>
+
+      <UButton
+        v-if="button"
+        v-bind="button.mark"
+        :to="button.to"
+        :label="button.label"
+        :color="button.color"
+        :variant="button.variant"
+        :size="button.size"
+        :icon="button.icon"
+        :trailing-icon="button.ownLook ? 'i-lucide:arrow-right' : undefined"
+        class="justify-self-start"
+        :class="button.ownLook && (isDarkBackground ? `
+          bg-white text-neutral-950
+          hover:bg-white/90
+        ` : BAND_ACCENT_BUTTON)"
+      />
+    </div>
+  </PageSectionBandMagazine>
+  <PageSectionBand
+    v-else-if="drawn"
+    v-bind="promotion()"
+    :surface="surface"
+    :style="bandStyle"
   >
     <template #header>
       <div
