@@ -369,12 +369,13 @@ export function describeAccessibility(design: Design): void {
     return themeCss({ ...settings, colors: { light: { ...settings.colors.light, ...colours }, dark: { ...settings.colors.dark, ...dark } } }, own)
   }
 
-  /** A colour of an element as `#RRGGBB`: painted, for whatever notation the stylesheet computes to. */
+  /** A colour of an element as `#RRGGBB`, or `transparent`: painted, for whatever notation the stylesheet computes to. */
   const painted = (locator: Locator, property: 'color' | 'backgroundColor') => locator.evaluate((element, property) => {
     const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')!
     canvas.fillStyle = getComputedStyle(element)[property]
     canvas.fillRect(0, 0, 1, 1)
-    return `#${[...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)].map(channel => channel.toString(16).padStart(2, '0')).join('')}`
+    const [red, green, blue, alpha] = canvas.getImageData(0, 0, 1, 1).data
+    return alpha ? `#${[red!, green!, blue!].map(channel => channel.toString(16).padStart(2, '0')).join('')}` : 'transparent'
   }, property)
 
   /** axe reads a page at rest, so a button's label under the pointer is read here: every solid primary button takes its fill from the one theme. */
@@ -461,9 +462,9 @@ export function describeAccessibility(design: Design): void {
     })
   })
 
-  /** The two grounds a store gives its bands in its theme: painted by every look, in each scheme of the page, under text that reads. */
+  /** The two grounds a store gives its bands in its theme: painted by every look, in each scheme of the page, under text that reads (colours no design's publish refuses or warns the text of). */
   describe.each([design])('the grounds a store of %s gives its bands', (design) => {
-    const LIGHT = { ground: '#f3e6cf', ink: '#2b1d14' }
+    const LIGHT = { ground: '#fefaf2', ink: '#2b1d14' }
     const DARK = { ground: '#241c12', ink: '#0f0a06' }
 
     it.each([
@@ -477,7 +478,8 @@ export function describeAccessibility(design: Design): void {
     ] as const)('are painted, read, and give way to high contrast, %s', async (section, colour) => {
       const page = await open(visitor, storefront.url(design, sectionPath(section)))
       await page.evaluate(AXE)
-      const band = page.locator('#main-content section').first()
+      // The page's shell is a section too, and webside's groups are: the band is the innermost.
+      const band = page.locator('#main-content section:not(:has(section))').first()
       await page.addStyleTag({ content: themeWith(design, LIGHT, DARK) })
       const fills: string[] = []
       const checked: Checked[] = []
