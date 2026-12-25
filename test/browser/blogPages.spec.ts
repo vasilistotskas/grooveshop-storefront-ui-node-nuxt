@@ -82,11 +82,11 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
       const page = await context.newPage()
       const response = await page.goto(store.url(design, BLOG_PAGES[name].address, saved))
       // A hero above has the page's h1, and takes it along when it fails; a record's page keeps its own.
-      const underHero = !RECORDS.includes(name) && (saved === 'below' || saved.startsWith('fails-'))
+      const underHero = !RECORDS.includes(name) && (saved === 'below' || saved === 'heroes' || saved.startsWith('fails-'))
       expect({ status: response!.status(), kept: response!.headers()['cache-control'] !== 'private, no-store', ...await whole(page, name) }).toEqual({
         status: 200,
         kept: !NOT_KEPT.includes(saved),
-        headings: !underHero ? [heading(design, name)] : saved === 'below' ? [HERO_HEADING] : [],
+        headings: !underHero ? [heading(design, name)] : !saved.startsWith('fails-') ? [HERO_HEADING] : [],
         storeTexts: ['never', 'unreadable', 'empty', 'asis'].includes(saved) ? 0 : 1,
         ...OWN[name],
       })
