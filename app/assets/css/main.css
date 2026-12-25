@@ -154,6 +154,11 @@
      per request. Drives the `font-mono` utility, so numeric/spec
      typography and `code` follow the tenant face together. */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  /* A solid primary button, hovered or pressed, in a store with its own
+     design (Groove Volt's button theme names its own). Nuxt UI fades the fill
+     to 75% there, which on webside's grey took the white label from 4.74:1 to
+     3:1. Darker instead, the label reads better than at rest: 6.1:1. */
+  --ui-primary-hover: color-mix(in srgb, var(--ui-primary) 85%, black);
   --ui-success: var(--ui-color-success-600);
   --ui-info: var(--ui-color-info-600);
   --ui-warning: var(--ui-color-warning-600);
@@ -315,6 +320,8 @@
 
   /* Semantic colors - lighter shades for dark mode */
   --ui-primary: var(--ui-color-primary-100);
+  /* Nuxt UI's own fade: a near-white fill under a dark label keeps 9:1. */
+  --ui-primary-hover: color-mix(in oklab, var(--ui-primary) 75%, transparent);
   --ui-success: var(--ui-color-success-400);
   --ui-info: var(--ui-color-info-400);
   --ui-warning: var(--ui-color-warning-400);

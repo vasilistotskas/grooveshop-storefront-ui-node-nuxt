@@ -47,4 +47,14 @@ describe('ApiErrorAlert', () => {
 
     expect(wrapper.text()).toContain('Άλλος τίτλος')
   })
+
+  // `text-muted` on `bg-error/10` drops to 3.87:1 in webside light mode;
+  // `text-toned` matches UAlert's title/description and clears AA in light, dark and high contrast.
+  it('paints the details toggle with text-toned for contrast on the tinted alert', async () => {
+    const wrapper = await mountSuspended(ApiErrorAlert, { props: { error: error({ code: 'card_declined' }) } })
+
+    const details = wrapper.findAll('button').find(button => button.text() === 'Λεπτομέρειες')!
+    expect(details.classes()).toContain('text-toned')
+    expect(details.classes()).not.toContain('text-muted')
+  })
 })

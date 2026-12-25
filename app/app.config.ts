@@ -112,6 +112,13 @@ export default defineAppConfig({
         },
       },
       compoundVariants: [
+        // Nuxt UI fades the fill to 75% on hover, which took the label of
+        // webside's grey button to 3:1 in light mode (`main.css`).
+        {
+          color: 'primary',
+          variant: 'solid',
+          class: 'hover:bg-(--ui-primary-hover) active:bg-(--ui-primary-hover)',
+        },
         {
           color: 'secondary',
           variant: 'solid',

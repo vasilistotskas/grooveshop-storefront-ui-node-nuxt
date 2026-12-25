@@ -147,4 +147,18 @@ describe.each(trees(GiftCardsSuccess, WebsideGiftCardsSuccess))('$tree Storefron
     expect(headline(wrapper)).toBe(says.processing)
     expect(api.callsTo('/api/giftcard/purchase-status')).toHaveLength(20)
   })
+
+  it('provides English translations matching every Greek message', () => {
+    const block = parseSfc(resolve(REPO, SOURCES[tree])).customBlocks.find(b => b.type === 'i18n')!
+    const messages = YAML.parse(block.content) as { el: Record<string, unknown>, en?: Record<string, unknown> }
+    const leaves = (obj: Record<string, unknown>, prefix = ''): Array<[string, string]> =>
+      Object.entries(obj).flatMap(([k, v]): Array<[string, string]> =>
+        v && typeof v === 'object' ? leaves(v as Record<string, unknown>, `${prefix}${k}.`) : [[`${prefix}${k}`, String(v ?? '')]],
+      ).sort(([a], [b]) => a.localeCompare(b))
+
+    const en = leaves(messages.en ?? {})
+    const el = leaves(messages.el)
+    expect(en.map(([k]) => k)).toEqual(el.map(([k]) => k))
+    expect(en.filter(([, v]) => v.trim().length === 0)).toEqual([])
+  })
 })
