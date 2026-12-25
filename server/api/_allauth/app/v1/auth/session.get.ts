@@ -12,7 +12,7 @@ export default defineAllAuthHandler(async (event) => {
     const sessionResponse = await parseDataAs(response, zGetAllauthAppV1AuthSessionResponse)
     await processAllAuthSession(event, sessionResponse)
     if (sessionResponse.meta?.is_authenticated === false) {
-      await clearUserSession(event)
+      await endUserSession(event, 'expired')
     }
     return sessionResponse
   }

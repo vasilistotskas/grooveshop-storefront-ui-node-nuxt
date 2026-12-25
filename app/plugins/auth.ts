@@ -37,6 +37,10 @@ export default defineNuxtPlugin({
     // gone.
     const ACCOUNT_DATA_KEYS = ['account-quick-menu-summary', 'loyalty-summary', 'loyalty-transactions', 'loyalty-referral']
 
+    // At once, so an answer in the same tick is already told (`useSameShopper`).
+    const shopperTurn = useState(SHOPPER_TURN_STATE, () => 0)
+    if (import.meta.client) watch(() => user.value?.id, () => shopperTurn.value++, { flush: 'sync' })
+
     // The account state (favourites, likes, the account) belongs to the user
     // it was built for. A sign-out resets it (`handleLoggedOut`), here or,
     // through the logout broadcast (`websocket.client.ts`), in another tab.

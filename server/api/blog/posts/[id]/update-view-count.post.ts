@@ -1,7 +1,10 @@
+import { useStorage } from 'nitropack/runtime'
 import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/server'
 
+const SEEN_FOR_S = 24 * 60 * 60
+
 /**
- * Counts a blog post view, once per session for a reader who has one. The
+ * Counts a blog post view, once a day for a reader who is known. The
  * caller (`useViewCount`) fires and forgets, so a counted view answers 204
  * with no body, whatever body Django's success carries: nothing reads it,
  * and Django stops sending the post (django #1004). A refusal (the
@@ -16,32 +19,20 @@ export default defineEventHandler(async (event) => {
     zIncrementBlogPostViewsPath,
   )
 
-  // Per-session deduplication: skip the upstream call if this session has
-  // already incremented the view count for this post. Only a reader who
-  // already has a session is remembered: creating one to count views
-  // would store an identifier on every reader's device. Django throttles
-  // view counting per visitor for the rest.
-  const session = await readUserSession(event)
-  const viewedPosts = session.viewedPosts ?? []
-  const postId = String(params.id)
-
-  if (viewedPosts.includes(postId)) {
-    // Already viewed in this session: counted, without asking Django again.
+  // Once a day for a reader who has a session or a cart to be known by; noted
+  // here, not in the session, whose every write sends the whole of it back.
+  // Only them: an identifier of its own to count views would be stored on
+  // every reader's device. Django throttles view counting per visitor for the
+  // rest. The note is best-effort: without it the view is counted.
+  const reader = (await readUserSession(event)).id ?? (await getCartSession(event)).cartId
+  const seenKey = reader && `viewed-post:${reader}:${params.id}`
+  const seen = seenKey && await useStorage('cache').hasItem(seenKey).catch(() => false)
+  if (seen) {
+    // Counted already, without asking Django again.
     setResponseStatus(event, 204)
     return null
   }
-
-  // Record in session (fire-and-forget; view dedup is best-effort). On a
-  // store without customer accounts the session read above may still hold
-  // a refused identity and a stale cart id, and this response can reach the
-  // browser after newer writes: it carries neither back.
-  if (requestHasSession(event)) {
-    const update = { viewedPosts: [...viewedPosts, postId] }
-    const write = customerAccountsOff(event)
-      ? dropSignedInIdentity(event, update)
-      : replaceUserSession(event, { ...session, ...update })
-    write.catch(() => {})
-  }
+  if (seenKey) void useStorage('cache').setItem(seenKey, true, { ttl: SEEN_FOR_S }).catch(() => {})
 
   try {
     // useBackendFetch relays the visitor's identity: Django throttles

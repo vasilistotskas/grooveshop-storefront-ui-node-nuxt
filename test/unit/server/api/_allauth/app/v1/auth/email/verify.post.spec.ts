@@ -34,7 +34,7 @@ describe('POST /api/_allauth/app/v1/auth/email/verify', () => {
     const response = await callRoute(handler, { route, method: 'POST', body: { key: '482913' } })
 
     expect(response.status).toBe(200)
-    expect(testSession.data.secure).toEqual({ sessionToken: 'sess-1', accessToken: 'knox-new' })
+    expect(testSession.data.secure).toEqual({ sessionToken: 'sess-1', accessToken: 'knox-new', generation: expect.any(String) })
     expect(testSession.data.user).toMatchObject({ id: 5, email: 'new@example.com' })
   })
 })

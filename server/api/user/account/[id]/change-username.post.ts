@@ -2,7 +2,7 @@ import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/se
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
-  const session = await requireUserSession(event)
+  await requireUserSession(event)
   const accessToken = await requireAllAuthAccessToken(event)
   try {
     const body = await readValidatedBody(event, zChangeUserAccountUsernameBody)
@@ -19,12 +19,7 @@ export default defineEventHandler(async (event) => {
     })
 
     const data = await parseDataAs(response, zChangeUserAccountUsernameResponse)
-    await setUserSession(event, {
-      user: {
-        ...session?.user,
-        username: body.username,
-      },
-    })
+    await writeUserSession(event, ({ user, ...session }) => ({ ...session, user: user && { ...user, username: body.username } }))
 
     return data
   }

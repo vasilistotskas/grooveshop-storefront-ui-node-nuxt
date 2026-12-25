@@ -235,10 +235,7 @@ async function visitorOf(design: Design): Promise<BrowserContext> {
   return visitor
 }
 
-/**
- * Signs `visitor` in before they have a page: a cart a page is still reading writes the session as it was before the
- * sign-in back over it when its answer comes last, and the visitor is signed out again.
- */
+/** Signs `visitor` in before they have a page. */
 async function signIn(visitor: BrowserContext, design: Design) {
   const answer = await storefront.request(design, '/api/_allauth/app/v1/auth/login', { 'Content-Type': 'application/json' }, {
     method: 'POST',

@@ -69,22 +69,20 @@ export function createHeaders(event: RequestEvent, sessionToken?: string | null,
   return headers
 }
 
+/**
+ * Keeps what an allauth answer says of the session: its tokens, and the account
+ * once signed in. A request that did something (never a `GET`) and got new
+ * tokens for it signed the shopper in, or moved their session on (a new
+ * primary address revokes the old ones), so a new generation starts.
+ */
 export async function processAllAuthSession(event: RequestEvent, response: AllAuthResponse | PartialAllAuthResponse) {
-  const resolvedSessionToken = response.meta?.session_token
-  const resolvedAccessToken = response.meta?.access_token
+  const { session_token: sessionToken, access_token: accessToken } = response.meta ?? {}
 
   // Tokens are stored exclusively in the server-side encrypted session cookie.
   // Do NOT expose them in response headers — they are only needed server-to-server.
-  if (resolvedSessionToken || resolvedAccessToken) {
+  if (sessionToken || accessToken) {
     log.debug('auth', 'Storing tokens in encrypted session')
-    const existingSession = await getUserSession(event)
-    await replaceUserSession(event, {
-      ...existingSession,
-      secure: {
-        sessionToken: resolvedSessionToken ?? existingSession.secure?.sessionToken,
-        accessToken: resolvedAccessToken ?? existingSession.secure?.accessToken,
-      },
-    })
+    if (!await storeAllAuthTokens(event, { sessionToken, accessToken })) return
   }
 
   if (response.data?.user && ((response.status === 200 && response.meta?.access_token) || response.meta?.is_authenticated)) {
@@ -96,6 +94,23 @@ export async function processAllAuthSession(event: RequestEvent, response: AllAu
     log.debug('auth', 'Fetching user data')
     await fetchUserData(event, response as AllAuthResponse)
   }
+}
+
+/** Stores the tokens an allauth answer brought; one it left out stays. Whether they were stored: `writeUserSession`. */
+export async function storeAllAuthTokens(
+  event: RequestEvent,
+  { sessionToken, accessToken }: { sessionToken?: string, accessToken?: string },
+): Promise<boolean> {
+  const { secure } = await readUserSession(event)
+  const isNew = (sessionToken !== undefined && sessionToken !== secure?.sessionToken)
+    || (accessToken !== undefined && accessToken !== secure?.accessToken)
+  return writeUserSession(event, session => ({
+    ...session,
+    secure: {
+      sessionToken: sessionToken ?? session.secure?.sessionToken,
+      accessToken: accessToken ?? session.secure?.accessToken,
+    },
+  }), { starts: isNew && event.req.method !== 'GET' })
 }
 
 /**
@@ -115,7 +130,7 @@ export function requestHasSession(event: RequestEvent): boolean {
   if (!name) throw new Error('runtimeConfig.session.name is not set')
   if (getCookie(event, name)) return true
   // A session written earlier in this request is its session too: the
-  // cart's first write, read again before the response goes out. Its
+  // tokens of a sign-in, read again to fetch the account. Its
   // sealed cookie is already on the response; a cleared session's
   // expiring `name=;` cookie is not a session.
   return event.res.headers.getSetCookie().some(cookie => cookie.startsWith(`${name}=`) && !cookie.startsWith(`${name}=;`))
@@ -124,11 +139,10 @@ export function requestHasSession(event: RequestEvent): boolean {
 /**
  * What the request's session holds, WITHOUT creating one: an empty
  * session when the request carries none. Every read goes through here.
- * `getUserSession` is for the writes that create a session on purpose
- * (sign-in, the cart), because on a request without one it mints a
- * session and sends `nuxt-auth-session` back: the allauth config, the cart and
- * the blog view count did that for every visitor before they signed in
- * or added anything (2026-10-15).
+ * `getUserSession` is for the writes (`userSession.ts`), because on a request
+ * without one it mints a session and sends `nuxt-auth-session` back: the
+ * allauth config, the cart and the blog view count did that for every visitor
+ * before they signed in or added anything (2026-10-15).
  */
 export async function readUserSession(event: RequestEvent): Promise<Partial<UserSession>> {
   return requestHasSession(event) ? await getUserSession(event) : {}
@@ -186,17 +200,8 @@ export async function fetchUserData(event: RequestEvent, response: AllAuthRespon
   })
 
   const userResponse = await parseDataAs(user, zUserDetails)
-  // Use replaceUserSession (not setUserSession) so any stale `user`
-  // fields from a prior session — e.g. old email, username, or custom
-  // keys no longer present in the new payload — are cleared. We
-  // explicitly carry forward `secure` (Knox + session tokens) and
-  // `oauthParams`, which were just set by processAllAuthSession above
-  // and must survive this rebuild; setUserSession's defu merge kept them
-  // by accident but also kept other stale `user` keys we want to drop.
-  const current = await getUserSession(event)
-  await replaceUserSession(event, {
-    ...current,
-    user: userResponse,
-  })
+  // The account whole, never merged into the one before: no stale field (an
+  // old email, a key no longer in the answer) outlives it.
+  await writeUserSession(event, session => ({ ...session, user: userResponse }))
   return userResponse
 }
