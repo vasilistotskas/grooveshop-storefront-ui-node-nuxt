@@ -1,3 +1,9 @@
+## [3.423.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.423.0...v3.423.1) (2026-12-25)
+
+### Bug Fixes
+
+* **deps:** Vue, the maps and the logs on their latest versions, and Facebook sign-in on a version Meta still serves ([#913](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/913)) ([091d3c8](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/091d3c80bfaac15294cb4f72621b972cbc2f15b7))
+
 # [3.423.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.422.1...v3.423.0) (2026-12-25)
 
 ### Features
