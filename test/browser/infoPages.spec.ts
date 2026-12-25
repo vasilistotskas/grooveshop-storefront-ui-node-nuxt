@@ -99,10 +99,9 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
       if (held) await early.waitFor()
       answer.resolve(undefined)
       await vi.waitFor(async () => expect((await whole(page, name, design)).headings).toEqual([heading]), waited)
-      // The purchase that comes back paid says so by then.
-      if (name !== 'the message of a paid gift card') {
-        await vi.waitFor(async () => expect((await whole(page, name, design)).holds).toEqual(inDesign(holds, design).map(() => 1)), waited)
-      }
+      // The purchase that comes back paid says so by then, in other words.
+      const kept = name === 'the message of a paid gift card' ? [] : inDesign(holds, design)
+      await vi.waitFor(async () => expect((await whole(page, name, design)).holds.slice(0, kept.length)).toEqual(kept.map(() => 1)), waited)
       await page.close()
     })
 

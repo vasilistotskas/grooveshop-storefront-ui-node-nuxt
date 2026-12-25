@@ -142,6 +142,8 @@ exports[`default > the blog under a hero > undecided contrast 1`] = `"desktop li
 
 exports[`default > the blog's categories > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
+exports[`default > the gift cards > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
 exports[`default > the loyalty programme > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`default > the menus > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0, phone menu light 0, phone menu dark 0"`;
@@ -177,6 +179,8 @@ exports[`ekfyseosfyteias > a blog category > undecided contrast 1`] = `"desktop 
 exports[`ekfyseosfyteias > a blog post > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`ekfyseosfyteias > a category > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`ekfyseosfyteias > a text of the store > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`ekfyseosfyteias > blog_categories > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 3, phone dark 3"`;
 
@@ -309,6 +313,8 @@ exports[`ekfyseosfyteias > the blog > undecided contrast 1`] = `"desktop light 0
 exports[`ekfyseosfyteias > the blog under a hero > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`ekfyseosfyteias > the blog's categories > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`ekfyseosfyteias > the gift cards > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`ekfyseosfyteias > the loyalty programme > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
@@ -489,6 +495,8 @@ exports[`webside > the loyalty programme > undecided contrast 1`] = `"desktop li
 exports[`webside > the menus > undecided contrast 1`] = `"desktop light 1, desktop dark 1, phone light 1, phone dark 1, phone menu light 5, phone menu dark 5"`;
 
 exports[`webside > the message that stops the mail > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`webside > the offers > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > the product list > undecided contrast 1`] = `"desktop light 4, desktop dark 4, phone light 4, phone dark 4"`;
 
