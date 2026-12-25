@@ -1,0 +1,14 @@
+kind: improved
+area: marketing
+audience: staff
+feature: gift_cards
+guide: /admin/marketing/gift-cards
+requires:
+  - grooveshop-django-api#1311
+  - grooveshop-django-api#1338
+el:
+  title: Όροι και υπαναχώρηση πριν την αγορά δωροκάρτας
+  body: Πριν πληρώσει, ο αγοραστής δωροκάρτας βλέπει το ποσό, τον παραλήπτη, τους όρους χρήσης και το δικαίωμα υπαναχώρησης. Στη σελίδα υπαναχώρησης διαλέγει παραγγελία ή αγορά δωροκάρτας και στέλνει τη δήλωσή του με τον αριθμό αγοράς.
+en:
+  title: Terms and withdrawal before buying a gift card
+  body: Before paying, a gift card buyer sees the amount, the recipient, the terms of use and the right to withdraw. On the withdrawal page they choose an order or a gift card purchase and send their statement with the purchase number.

@@ -3258,7 +3258,8 @@ export type CartItemUpdateRequest = {
 
 /**
  * The body of ``POST /cart/quote``: the quote, and what each
- * delivery and pay way on offer would cost this cart.
+ * delivery and pay way on offer would cost this cart, and the product
+ * the checkout offers to add.
  */
 export type CartQuote = {
   /**
@@ -3345,6 +3346,10 @@ export type CartQuote = {
      * Κάθε μέθοδος πληρωμής που προσφέρεται για την επιλεγμένη παράδοση (όλες, όσο δεν έχει επιλεγεί καμία), με την επιβάρυνση που θα χρεωνόταν μια παραγγελία.
      */
   readonly payWays: Array<QuotePayWayOption>
+  /**
+     * Ένα προϊόν που ο αγοραστής μπορεί να προσθέσει σε καλύτερη τιμή, χάρη σε όσα έχει το καλάθι. Null όταν το κατάστημα δεν δείχνει κανένα στο ταμείο του ή δεν ισχύει κανένα.
+     */
+  checkoutOffer: QuoteCheckoutOffer | null
 }
 
 /**
@@ -4539,6 +4544,9 @@ export type GiftCardErrorResponse = {
   code?: string
 }
 
+/**
+ * A gift card to buy, and the legal texts its buyer was shown.
+ */
 export type GiftCardPurchaseRequestRequest = {
   /**
      * Αξία κάρτας σε EUR — εντός των ορίων GIFT_CARD_MIN_AMOUNT / GIFT_CARD_MAX_AMOUNT
@@ -4635,6 +4643,97 @@ export type GiftCardTransaction = {
  * * `EXPIRE` - Λήξη
  */
 export type GiftCardTransactionKindEnum = 'ISSUE' | 'REDEEM' | 'REFUND_CREDIT' | 'ADJUST' | 'EXPIRE'
+
+/**
+ * A statement as its sender reads it: no staff note.
+ */
+export type GiftCardWithdrawal = {
+  readonly id: number
+  readonly purchaseId: number
+  /**
+     * Ονοματεπώνυμο
+     */
+  readonly fullName: string
+  /**
+     * Πού στάλθηκε η επιβεβαίωση της δήλωσης.
+     */
+  readonly email: string
+  /**
+     * Αιτία
+     *
+     * Προαιρετική: ο πελάτης δεν είναι ποτέ υποχρεωμένος να δώσει αιτία.
+     */
+  readonly reason: string
+  /**
+     * Κατάσταση
+     */
+  status: GiftCardWithdrawalStatusEnum
+  readonly statusDisplay: string
+  /**
+     * Υποβλήθηκε στις
+     */
+  readonly submittedAt: string
+  /**
+     * Το ποσό προς επιστροφή όταν στάλθηκε η δήλωση.
+     */
+  readonly refundAmount: number
+  readonly currency: string
+}
+
+export type GiftCardWithdrawalCreateRequest = {
+  /**
+     * Ο αριθμός της αγοράς δωροκάρτας στην επιβεβαίωση.
+     */
+  purchaseId: number
+  /**
+     * Το email του αγοραστή. Απαιτείται, εκτός αν ρωτά ο συνδεδεμένος αγοραστής.
+     */
+  email?: string
+  /**
+     * Ένα κλειδί που δημιουργεί ο πελάτης μία φορά για αυτή τη δήλωση. Αν σταλεί ξανά το ίδιο κλειδί, επιστρέφεται η δήλωση που καταγράφηκε την πρώτη φορά.
+     */
+  key: string
+  fullName: string
+  /**
+     * Προαιρετικό: δεν απαιτείται ποτέ αιτία.
+     */
+  reason?: string
+}
+
+export type GiftCardWithdrawalLookupRequest = {
+  /**
+     * Ο αριθμός της αγοράς δωροκάρτας στην επιβεβαίωση.
+     */
+  purchaseId: number
+  /**
+     * Το email του αγοραστή. Απαιτείται, εκτός αν ρωτά ο συνδεδεμένος αγοραστής.
+     */
+  email?: string
+}
+
+/**
+ * What a gift card purchase can still be withdrawn from
+ * (``giftcard.withdrawals.Offer``).
+ */
+export type GiftCardWithdrawalOffer = {
+  /**
+     * Η τελευταία ημέρα που μπορεί να σταλεί δήλωση.
+     */
+  deadline: string
+  amount: number
+  /**
+     * Τι θα επιστρεφόταν: η αξία που δεν χρησιμοποιήθηκε.
+     */
+  refundAmount: number
+  currency: string
+}
+
+/**
+ * * `SUBMITTED` - Υποβλήθηκε
+ * * `REFUNDED` - Επιστράφηκαν τα χρήματα
+ * * `REJECTED` - Απορρίφθηκε
+ */
+export type GiftCardWithdrawalStatusEnum = 'SUBMITTED' | 'REFUNDED' | 'REJECTED'
 
 /**
  * The shopper's Google Ads click identifier and ad consent: the click id
@@ -10052,6 +10151,10 @@ export type PublicSettings = {
      * Οι ημέρες που έχει ο πελάτης για να υπαναχωρήσει από παραγγελία που υποβάλλεται τώρα: οι 14 ημέρες του νόμου ή το μεγαλύτερο διάστημα επιστροφών του καταστήματος. Είναι η προθεσμία που καταγράφει κάθε παραγγελία όταν υποβάλλεται.
      */
   withdrawalPeriodDays: number
+  /**
+     * Αν η φόρμα υπαναχώρησης ρωτά για παραγγελία ή για αγορά δωροκάρτας: οι δωροκάρτες είναι ενεργές ή το κατάστημα έχει πληρωμένη αγορά δωροκάρτας από τότε που ήταν.
+     */
+  withdrawalTakesGiftCards: boolean
 }
 
 export type PublicValues = {
@@ -10173,6 +10276,28 @@ export type QuoteBlockingCoupon = {
      * Γιατί απορρίπτεται ο κωδικός, στο λεξιλόγιο απόρριψης κουπονιών (``discount_code_expired``, ...).
      */
   reason: string
+}
+
+/**
+ * The product the checkout offers to add (``CheckoutOffer``). It is
+ * not in the cart: a client shows it and adds one unit only when the
+ * shopper asks for it.
+ */
+export type QuoteCheckoutOffer = {
+  promotionId: number
+  /**
+     * Το όνομα της προσφοράς στη γλώσσα του αιτήματος.
+     */
+  readonly name: string
+  product: PromotionProductRef
+  /**
+     * Τι θα πλήρωνε σήμερα αυτός ο αγοραστής για μία μονάδα μόνη της στο καλάθι, αφού αφαιρεθούν οι αυτόματες προσφορές, με ΦΠΑ.
+     */
+  price: number
+  /**
+     * Πόσο περισσότερο κοστίζουν τα προϊόντα αυτού του καλαθιού μόλις προστεθεί μία μονάδα, με ΦΠΑ: το itemsSubtotal μείον το discountTotal του επόμενου υπολογισμού αυξάνεται ακριβώς τόσο. Τα μεταφορικά και η χρέωση του τρόπου πληρωμής δεν περιλαμβάνονται.
+     */
+  offerPrice: number
 }
 
 /**
@@ -13378,7 +13503,8 @@ export type CartItemMutationResponseWritable = {
 
 /**
  * The body of ``POST /cart/quote``: the quote, and what each
- * delivery and pay way on offer would cost this cart.
+ * delivery and pay way on offer would cost this cart, and the product
+ * the checkout offers to add.
  */
 export type CartQuoteWritable = {
   /**
@@ -13708,6 +13834,39 @@ export type FeedbackWriteWritable = {
      * Μήνυμα
      */
   message: string
+}
+
+/**
+ * A gift card to buy, and the legal texts its buyer was shown.
+ */
+export type GiftCardPurchaseRequestRequestWritable = {
+  /**
+     * Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που είδε ο αγοραστής, από μία φορά η καθεμία. Αν μια έκδοση δεν ισχύει πλέον, η αγορά απορρίπτεται με 409 legal_document_changed. Η αγορά καταγράφει τους όρους.
+     */
+  legalDocuments?: Array<ShownLegalDocumentRequest>
+  /**
+     * Αξία κάρτας σε EUR — εντός των ορίων GIFT_CARD_MIN_AMOUNT / GIFT_CARD_MAX_AMOUNT
+     */
+  amount: number
+  /**
+     * Υποχρεωτικό για επισκέπτες· για συνδεδεμένους αγοραστές η προεπιλογή είναι το email του λογαριασμού τους
+     */
+  buyerEmail?: string | string
+  recipientEmail: string
+  recipientName?: string
+  senderName?: string
+  message?: string
+  /**
+     * Κενό σημαίνει παράδοση αμέσως μετά την πληρωμή
+     */
+  deliverAt?: string | null
+  /**
+     * stripe = ενσωματωμένο στοιχείο κάρτας (clientSecret στην απάντηση)· viva_wallet = ανακατεύθυνση στο φιλοξενούμενο Smart Checkout (checkoutUrl στην απάντηση). Γίνονται δεκτοί μόνο οι πάροχοι για τους οποίους το κατάστημα έχει διαπιστευτήρια.
+     *
+     * * `stripe` - stripe
+     * * `viva_wallet` - viva_wallet
+     */
+  paymentProvider?: PaymentProviderEnum
 }
 
 /**
@@ -15493,6 +15652,23 @@ export type QuoteAppliedPromotionWritable = {
      */
   code: string | null
   amount: number
+}
+
+/**
+ * The product the checkout offers to add (``CheckoutOffer``). It is
+ * not in the cart: a client shows it and adds one unit only when the
+ * shopper asks for it.
+ */
+export type QuoteCheckoutOfferWritable = {
+  promotionId: number
+  /**
+     * Τι θα πλήρωνε σήμερα αυτός ο αγοραστής για μία μονάδα μόνη της στο καλάθι, αφού αφαιρεθούν οι αυτόματες προσφορές, με ΦΠΑ.
+     */
+  price: number
+  /**
+     * Πόσο περισσότερο κοστίζουν τα προϊόντα αυτού του καλαθιού μόλις προστεθεί μία μονάδα, με ΦΠΑ: το itemsSubtotal μείον το discountTotal του επόμενου υπολογισμού αυξάνεται ακριβώς τόσο. Τα μεταφορικά και η χρέωση του τρόπου πληρωμής δεν περιλαμβάνονται.
+     */
+  offerPrice: number
 }
 
 /**
@@ -23564,7 +23740,7 @@ export type ListAllMyGiftCardsResponses = {
 export type ListAllMyGiftCardsResponse = ListAllMyGiftCardsResponses[keyof ListAllMyGiftCardsResponses]
 
 export type PurchaseGiftCardData = {
-  body: GiftCardPurchaseRequestRequest
+  body: GiftCardPurchaseRequestRequestWritable
   path?: never
   query?: never
   url: '/api/v1/giftcard/purchase'
@@ -23575,6 +23751,7 @@ export type PurchaseGiftCardErrors = {
   401: ErrorResponse
   403: ErrorResponse
   404: ErrorResponse
+  409: OrderCreateError
   500: ErrorResponse
 }
 
@@ -23608,6 +23785,52 @@ export type GetGiftCardPurchaseStatusResponses = {
 }
 
 export type GetGiftCardPurchaseStatusResponse = GetGiftCardPurchaseStatusResponses[keyof GetGiftCardPurchaseStatusResponses]
+
+export type CreateGiftCardWithdrawalData = {
+  body: GiftCardWithdrawalCreateRequest
+  path?: never
+  query?: never
+  url: '/api/v1/giftcard/withdrawal'
+}
+
+export type CreateGiftCardWithdrawalErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type CreateGiftCardWithdrawalError = CreateGiftCardWithdrawalErrors[keyof CreateGiftCardWithdrawalErrors]
+
+export type CreateGiftCardWithdrawalResponses = {
+  201: GiftCardWithdrawal
+}
+
+export type CreateGiftCardWithdrawalResponse = CreateGiftCardWithdrawalResponses[keyof CreateGiftCardWithdrawalResponses]
+
+export type LookupGiftCardWithdrawalData = {
+  body: GiftCardWithdrawalLookupRequest
+  path?: never
+  query?: never
+  url: '/api/v1/giftcard/withdrawal/lookup'
+}
+
+export type LookupGiftCardWithdrawalErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type LookupGiftCardWithdrawalError = LookupGiftCardWithdrawalErrors[keyof LookupGiftCardWithdrawalErrors]
+
+export type LookupGiftCardWithdrawalResponses = {
+  200: GiftCardWithdrawalOffer
+}
+
+export type LookupGiftCardWithdrawalResponse = LookupGiftCardWithdrawalResponses[keyof LookupGiftCardWithdrawalResponses]
 
 export type ApiV1HealthRetrieveData = {
   body?: never

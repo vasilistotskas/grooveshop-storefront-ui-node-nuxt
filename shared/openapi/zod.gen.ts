@@ -1834,6 +1834,57 @@ export const zGiftCard = z.object({
   createdAt: z.iso.datetime({ offset: true }).readonly(),
 })
 
+export const zGiftCardWithdrawalCreateRequest = z.object({
+  purchaseId: z.int().gte(1),
+  email: z.email().min(1).max(255).optional(),
+  key: z.uuid(),
+  fullName: z.string().min(1).max(255),
+  reason: z.string().max(1000).optional().default(''),
+})
+
+export const zGiftCardWithdrawalLookupRequest = z.object({
+  purchaseId: z.int().gte(1),
+  email: z.email().min(1).max(255).optional(),
+})
+
+/**
+ * What a gift card purchase can still be withdrawn from
+ * (``giftcard.withdrawals.Offer``).
+ */
+export const zGiftCardWithdrawalOffer = z.object({
+  deadline: z.iso.date(),
+  amount: z.number().gt(-1000000000).lt(1000000000),
+  refundAmount: z.number().gt(-1000000000).lt(1000000000),
+  currency: z.string().max(3),
+})
+
+/**
+ * * `SUBMITTED` - Υποβλήθηκε
+ * * `REFUNDED` - Επιστράφηκαν τα χρήματα
+ * * `REJECTED` - Απορρίφθηκε
+ */
+export const zGiftCardWithdrawalStatusEnum = z.enum([
+  'SUBMITTED',
+  'REFUNDED',
+  'REJECTED',
+])
+
+/**
+ * A statement as its sender reads it: no staff note.
+ */
+export const zGiftCardWithdrawal = z.object({
+  id: z.int().readonly(),
+  purchaseId: z.int().readonly(),
+  fullName: z.string().readonly(),
+  email: z.email().readonly(),
+  reason: z.string().readonly(),
+  status: zGiftCardWithdrawalStatusEnum,
+  statusDisplay: z.string().readonly(),
+  submittedAt: z.iso.datetime({ offset: true }).readonly(),
+  refundAmount: z.number().gt(-1000000000).lt(1000000000).readonly(),
+  currency: z.string().readonly(),
+})
+
 /**
  * The shopper's Google Ads click identifier and ad consent: the click id
  * the storefront read from the landing URL and kept with ad consent, as
@@ -3121,6 +3172,9 @@ export const zPaymentModeEnum = z.enum(['prepaid', 'cod'])
  */
 export const zPaymentProviderEnum = z.enum(['stripe', 'viva_wallet'])
 
+/**
+ * A gift card to buy, and the legal texts its buyer was shown.
+ */
 export const zGiftCardPurchaseRequestRequest = z.object({
   amount: z.number().gte(0).lt(1000000000),
   buyerEmail: z.union([
@@ -3994,6 +4048,19 @@ export const zQuoteAppliedPromotion = z.object({
 export const zQuoteBlockingCoupon = z.object({
   code: z.string(),
   reason: z.string(),
+})
+
+/**
+ * The product the checkout offers to add (``CheckoutOffer``). It is
+ * not in the cart: a client shows it and adds one unit only when the
+ * shopper asks for it.
+ */
+export const zQuoteCheckoutOffer = z.object({
+  promotionId: z.int(),
+  name: z.string().readonly(),
+  product: zPromotionProductRef,
+  price: z.number().gt(-1000000000).lt(1000000000),
+  offerPrice: z.number().gt(-1000000000).lt(1000000000),
 })
 
 /**
@@ -7953,7 +8020,8 @@ export const zQuoteShippingOption = z.object({
 
 /**
  * The body of ``POST /cart/quote``: the quote, and what each
- * delivery and pay way on offer would cost this cart.
+ * delivery and pay way on offer would cost this cart, and the product
+ * the checkout offers to add.
  */
 export const zCartQuote = z.object({
   lines: z.array(zQuoteLine).readonly(),
@@ -7990,6 +8058,7 @@ export const zCartQuote = z.object({
   cartDigest: z.string().nullable(),
   shippingOptions: z.array(zQuoteShippingOption).readonly().nullable(),
   payWays: z.array(zQuotePayWayOption).readonly(),
+  checkoutOffer: zQuoteCheckoutOffer.nullable(),
 })
 
 export const zWebSocketTicketResponse = z.object({
@@ -8035,6 +8104,7 @@ export const zPublicSettings = z.object({
   values: zPublicValues,
   contactAttachmentsTypes: z.array(z.string()),
   withdrawalPeriodDays: z.int(),
+  withdrawalTakesGiftCards: z.boolean(),
 })
 
 export const zWhatsNewSummary = z.object({
@@ -8577,6 +8647,24 @@ export const zFeedbackWriteWritable = z.object({
   rating: z.int().gte(1).lte(5),
   category: zFeedbackWriteCategoryEnum.optional(),
   message: z.string(),
+})
+
+/**
+ * A gift card to buy, and the legal texts its buyer was shown.
+ */
+export const zGiftCardPurchaseRequestRequestWritable = z.object({
+  legalDocuments: z.array(zShownLegalDocumentRequest).optional(),
+  amount: z.number().gte(0).lt(1000000000),
+  buyerEmail: z.union([
+    z.email(),
+    z.string().max(0),
+  ]).optional(),
+  recipientEmail: z.email().min(1),
+  recipientName: z.string().max(255).optional().default(''),
+  senderName: z.string().max(255).optional().default(''),
+  message: z.string().max(2000).optional().default(''),
+  deliverAt: z.iso.datetime({ offset: true }).nullish(),
+  paymentProvider: zPaymentProviderEnum.optional(),
 })
 
 /**
@@ -9749,7 +9837,8 @@ export const zQuoteAppliedPromotionWritable = z.object({
 
 /**
  * The body of ``POST /cart/quote``: the quote, and what each
- * delivery and pay way on offer would cost this cart.
+ * delivery and pay way on offer would cost this cart, and the product
+ * the checkout offers to add.
  */
 export const zCartQuoteWritable = z.object({
   itemsSubtotal: z.number().gt(-1000000000).lt(1000000000),
@@ -9829,6 +9918,17 @@ export const zOrderCreateErrorWritable = z.object({
   error: zOrderCreateErrorDetailWritable.optional(),
   cart: z.array(z.string()).optional(),
   fieldErrors: z.record(z.string(), z.array(z.string())).optional(),
+})
+
+/**
+ * The product the checkout offers to add (``CheckoutOffer``). It is
+ * not in the cart: a client shows it and adds one unit only when the
+ * shopper asks for it.
+ */
+export const zQuoteCheckoutOfferWritable = z.object({
+  promotionId: z.int(),
+  price: z.number().gt(-1000000000).lt(1000000000),
+  offerPrice: z.number().gt(-1000000000).lt(1000000000),
 })
 
 /**
@@ -14436,11 +14536,19 @@ export const zListAllMyGiftCardsQuery = z.object({
 
 export const zListAllMyGiftCardsResponse = z.array(zGiftCard)
 
-export const zPurchaseGiftCardBody = zGiftCardPurchaseRequestRequest
+export const zPurchaseGiftCardBody = zGiftCardPurchaseRequestRequestWritable
 
 export const zPurchaseGiftCardResponse = zGiftCardPurchaseResponse
 
 export const zGetGiftCardPurchaseStatusResponse = zGiftCardPurchaseStatusResponse
+
+export const zCreateGiftCardWithdrawalBody = zGiftCardWithdrawalCreateRequest
+
+export const zCreateGiftCardWithdrawalResponse = zGiftCardWithdrawal
+
+export const zLookupGiftCardWithdrawalBody = zGiftCardWithdrawalLookupRequest
+
+export const zLookupGiftCardWithdrawalResponse = zGiftCardWithdrawalOffer
 
 export const zApiV1HealthRetrieveResponse = zHealthCheckResponse
 

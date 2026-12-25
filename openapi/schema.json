@@ -28505,6 +28505,16 @@
                             }
                         },
                         "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderCreateError"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -28592,6 +28602,228 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/GiftCardPurchaseStatusResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/giftcard/withdrawal": {
+            "post": {
+                "operationId": "createGiftCardWithdrawal",
+                "description": "Στείλτε δήλωση υπαναχώρησης για μια αγορά δωροκάρτας. Η κάρτα δεσμεύεται αμέσως και ο αγοραστής λαμβάνει με email επιβεβαίωση.",
+                "summary": "Υπαναχώρηση από αγορά δωροκάρτας",
+                "tags": [
+                    "Gift Cards"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GiftCardWithdrawalCreateRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GiftCardWithdrawalCreateRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GiftCardWithdrawalCreateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GiftCardWithdrawal"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/giftcard/withdrawal/lookup": {
+            "post": {
+                "operationId": "lookupGiftCardWithdrawal",
+                "description": "Η τελευταία ημέρα υπαναχώρησης από μια αγορά δωροκάρτας και τι θα επιστρεφόταν, με τον αριθμό της και το email του αγοραστή ή από τον συνδεδεμένο αγοραστή της. Ό,τι δεν ανοίγει τίποτα απαντά με το ίδιο 404.",
+                "summary": "Τι μπορεί να υπαναχωρηθεί από μια αγορά δωροκάρτας",
+                "tags": [
+                    "Gift Cards"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GiftCardWithdrawalLookupRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GiftCardWithdrawalLookupRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GiftCardWithdrawalLookupRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GiftCardWithdrawalOffer"
                                 }
                             }
                         },
@@ -71303,7 +71535,7 @@
             },
             "CartQuote": {
                 "type": "object",
-                "description": "The body of ``POST /cart/quote``: the quote, and what each\ndelivery and pay way on offer would cost this cart.",
+                "description": "The body of ``POST /cart/quote``: the quote, and what each\ndelivery and pay way on offer would cost this cart, and the product\nthe checkout offers to add.",
                 "properties": {
                     "lines": {
                         "type": "array",
@@ -71494,6 +71726,16 @@
                         },
                         "readOnly": true,
                         "description": "Κάθε μέθοδος πληρωμής που προσφέρεται για την επιλεγμένη παράδοση (όλες, όσο δεν έχει επιλεγεί καμία), με την επιβάρυνση που θα χρεωνόταν μια παραγγελία."
+                    },
+                    "checkoutOffer": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/QuoteCheckoutOffer"
+                            }
+                        ],
+                        "nullable": true,
+                        "readOnly": true,
+                        "description": "Ένα προϊόν που ο αγοραστής μπορεί να προσθέσει σε καλύτερη τιμή, χάρη σε όσα έχει το καλάθι. Null όταν το κατάστημα δεν δείχνει κανένα στο ταμείο του ή δεν ισχύει κανένα."
                     }
                 },
                 "required": [
@@ -71502,6 +71744,7 @@
                     "appliedPromotions",
                     "blockingCoupon",
                     "cartDigest",
+                    "checkoutOffer",
                     "currency",
                     "discountTotal",
                     "expectedTotal",
@@ -73808,7 +74051,16 @@
             },
             "GiftCardPurchaseRequestRequest": {
                 "type": "object",
+                "description": "A gift card to buy, and the legal texts its buyer was shown.",
                 "properties": {
+                    "legalDocuments": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShownLegalDocumentRequest"
+                        },
+                        "writeOnly": true,
+                        "description": "Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που είδε ο αγοραστής, από μία φορά η καθεμία. Αν μια έκδοση δεν ισχύει πλέον, η αγορά απορρίπτεται με 409 legal_document_changed. Η αγορά καταγράφει τους όρους."
+                    },
                     "amount": {
                         "type": "number",
                         "format": "double",
@@ -73998,6 +74250,187 @@
                 ],
                 "type": "string",
                 "description": "* `ISSUE` - Έκδοση\n* `REDEEM` - Εξαργύρωση\n* `REFUND_CREDIT` - Πίστωση επιστροφής\n* `ADJUST` - Προσαρμογή\n* `EXPIRE` - Λήξη"
+            },
+            "GiftCardWithdrawal": {
+                "type": "object",
+                "description": "A statement as its sender reads it: no staff note.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "purchaseId": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "fullName": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Ονοματεπώνυμο"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "readOnly": true,
+                        "description": "Πού στάλθηκε η επιβεβαίωση της δήλωσης."
+                    },
+                    "reason": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Αιτία",
+                        "description": "Προαιρετική: ο πελάτης δεν είναι ποτέ υποχρεωμένος να δώσει αιτία."
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/GiftCardWithdrawalStatusEnum"
+                            }
+                        ],
+                        "readOnly": true,
+                        "title": "Κατάσταση"
+                    },
+                    "statusDisplay": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "submittedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Υποβλήθηκε στις"
+                    },
+                    "refundAmount": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000000,
+                        "minimum": -1000000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true,
+                        "readOnly": true,
+                        "description": "Το ποσό προς επιστροφή όταν στάλθηκε η δήλωση."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "currency",
+                    "email",
+                    "fullName",
+                    "id",
+                    "purchaseId",
+                    "reason",
+                    "refundAmount",
+                    "status",
+                    "statusDisplay",
+                    "submittedAt"
+                ]
+            },
+            "GiftCardWithdrawalCreateRequest": {
+                "type": "object",
+                "properties": {
+                    "purchaseId": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Ο αριθμός της αγοράς δωροκάρτας στην επιβεβαίωση."
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "minLength": 1,
+                        "description": "Το email του αγοραστή. Απαιτείται, εκτός αν ρωτά ο συνδεδεμένος αγοραστής.",
+                        "maxLength": 255
+                    },
+                    "key": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Ένα κλειδί που δημιουργεί ο πελάτης μία φορά για αυτή τη δήλωση. Αν σταλεί ξανά το ίδιο κλειδί, επιστρέφεται η δήλωση που καταγράφηκε την πρώτη φορά."
+                    },
+                    "fullName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                    },
+                    "reason": {
+                        "type": "string",
+                        "default": "",
+                        "description": "Προαιρετικό: δεν απαιτείται ποτέ αιτία.",
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "fullName",
+                    "key",
+                    "purchaseId"
+                ]
+            },
+            "GiftCardWithdrawalLookupRequest": {
+                "type": "object",
+                "properties": {
+                    "purchaseId": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Ο αριθμός της αγοράς δωροκάρτας στην επιβεβαίωση."
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "minLength": 1,
+                        "description": "Το email του αγοραστή. Απαιτείται, εκτός αν ρωτά ο συνδεδεμένος αγοραστής.",
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "purchaseId"
+                ]
+            },
+            "GiftCardWithdrawalOffer": {
+                "type": "object",
+                "description": "What a gift card purchase can still be withdrawn from\n(``giftcard.withdrawals.Offer``).",
+                "properties": {
+                    "deadline": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Η τελευταία ημέρα που μπορεί να σταλεί δήλωση."
+                    },
+                    "amount": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000000,
+                        "minimum": -1000000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true
+                    },
+                    "refundAmount": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000000,
+                        "minimum": -1000000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true,
+                        "description": "Τι θα επιστρεφόταν: η αξία που δεν χρησιμοποιήθηκε."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "maxLength": 3
+                    }
+                },
+                "required": [
+                    "amount",
+                    "currency",
+                    "deadline",
+                    "refundAmount"
+                ]
+            },
+            "GiftCardWithdrawalStatusEnum": {
+                "enum": [
+                    "SUBMITTED",
+                    "REFUNDED",
+                    "REJECTED"
+                ],
+                "type": "string",
+                "description": "* `SUBMITTED` - Υποβλήθηκε\n* `REFUNDED` - Επιστράφηκαν τα χρήματα\n* `REJECTED` - Απορρίφθηκε"
             },
             "GoogleAdsContextRequest": {
                 "type": "object",
@@ -86532,6 +86965,10 @@
                     "withdrawalPeriodDays": {
                         "type": "integer",
                         "description": "Οι ημέρες που έχει ο πελάτης για να υπαναχωρήσει από παραγγελία που υποβάλλεται τώρα: οι 14 ημέρες του νόμου ή το μεγαλύτερο διάστημα επιστροφών του καταστήματος. Είναι η προθεσμία που καταγράφει κάθε παραγγελία όταν υποβάλλεται."
+                    },
+                    "withdrawalTakesGiftCards": {
+                        "type": "boolean",
+                        "description": "Αν η φόρμα υπαναχώρησης ρωτά για παραγγελία ή για αγορά δωροκάρτας: οι δωροκάρτες είναι ενεργές ή το κατάστημα έχει πληρωμένη αγορά δωροκάρτας από τότε που ήταν."
                     }
                 },
                 "required": [
@@ -86543,7 +86980,8 @@
                     "settings",
                     "storeOffices",
                     "values",
-                    "withdrawalPeriodDays"
+                    "withdrawalPeriodDays",
+                    "withdrawalTakesGiftCards"
                 ]
             },
             "PublicValues": {
@@ -86943,6 +87381,48 @@
                 "required": [
                     "code",
                     "reason"
+                ]
+            },
+            "QuoteCheckoutOffer": {
+                "type": "object",
+                "description": "The product the checkout offers to add (``CheckoutOffer``). It is\nnot in the cart: a client shows it and adds one unit only when the\nshopper asks for it.",
+                "properties": {
+                    "promotionId": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "Το όνομα της προσφοράς στη γλώσσα του αιτήματος."
+                    },
+                    "product": {
+                        "$ref": "#/components/schemas/PromotionProductRef"
+                    },
+                    "price": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000000,
+                        "minimum": -1000000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true,
+                        "description": "Τι θα πλήρωνε σήμερα αυτός ο αγοραστής για μία μονάδα μόνη της στο καλάθι, αφού αφαιρεθούν οι αυτόματες προσφορές, με ΦΠΑ."
+                    },
+                    "offerPrice": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000000,
+                        "minimum": -1000000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true,
+                        "description": "Πόσο περισσότερο κοστίζουν τα προϊόντα αυτού του καλαθιού μόλις προστεθεί μία μονάδα, με ΦΠΑ: το itemsSubtotal μείον το discountTotal του επόμενου υπολογισμού αυξάνεται ακριβώς τόσο. Τα μεταφορικά και η χρέωση του τρόπου πληρωμής δεν περιλαμβάνονται."
+                    }
+                },
+                "required": [
+                    "name",
+                    "offerPrice",
+                    "price",
+                    "product",
+                    "promotionId"
                 ]
             },
             "QuoteLine": {

@@ -33,6 +33,7 @@ const {
   step,
   submitting,
   purchaseError,
+  legalTextsChanged,
   purchasedAmount,
   recipientEmailDisplay,
   startPurchase,
@@ -120,17 +121,32 @@ const amountItems = computed(() => [
 // "Send on a date" is the purchase's `deliverAt`; "Now" leaves it out
 // and Django delivers right after payment.
 const sendMode = ref<'now' | 'date'>('now')
-const sendItems = computed(() => [
-  { label: t('fields.send_now'), value: 'now', icon: 'i-lucide-send' },
-  { label: t('fields.send_date'), value: 'date', icon: 'i-lucide-calendar' },
-])
 const pad = (value: number) => String(value).padStart(2, '0')
+/** The day of `date` as a date field writes it, in the buyer's time zone. */
+const fieldDate = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 // A scheduled card goes out from tomorrow; "Now" covers today.
 const minDeliverDate = computed(() => {
   const tomorrow = new Date()
   tomorrow.setDate(tomorrow.getDate() + 1)
-  return `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`
+  return fieldDate(tomorrow)
 })
+// A card's validity runs from its purchase, and Django refuses a delivery
+// later than one day before it ends (`gift_card_delivery_after_expiry`),
+// counted in days of 24 hours. No bound for a card that never expires, nor
+// when the setting could not be read: Django checks the date anyway.
+const DAY_MS = 24 * 60 * 60 * 1000
+const maxDeliverDate = computed(() =>
+  validityDays.value === null ? undefined : fieldDate(new Date(Date.now() + (validityDays.value - 1) * DAY_MS)))
+const sendItems = computed(() => [
+  { label: t('fields.send_now'), value: 'now', icon: 'i-lucide-send' },
+  {
+    label: t('fields.send_date'),
+    value: 'date',
+    icon: 'i-lucide-calendar',
+    // A card valid for a single day has no later day to go out on.
+    disabled: maxDeliverDate.value !== undefined && maxDeliverDate.value < minDeliverDate.value,
+  },
+])
 
 const amountSchema = computed(() => {
   let schema = z.number({ error: t('validation.amount_required') })
@@ -162,6 +178,12 @@ const purchaseSchema = computed(() => z.object({
 }).refine(
   state => sendMode.value !== 'date' || (state.deliverDate !== undefined && state.deliverDate >= minDeliverDate.value),
   { error: t('validation.date_required'), path: ['deliverDate'] },
+).refine(
+  state => sendMode.value !== 'date' || !state.deliverDate || maxDeliverDate.value === undefined || state.deliverDate <= maxDeliverDate.value,
+  {
+    error: () => t('validation.date_max', { date: $i18n.d(new Date(`${maxDeliverDate.value}T00:00:00`), { dateStyle: 'long' }) }),
+    path: ['deliverDate'],
+  },
 ))
 
 // The amount cards write the amount; "Other" leaves the typed one.
@@ -471,6 +493,7 @@ async function goTo(target: WizardStep) {
                     v-model="formState.deliverDate"
                     type="date"
                     :min="minDeliverDate"
+                    :max="maxDeliverDate"
                     :aria-label="t('fields.send_date')"
                     class="w-full"
                   />
@@ -493,7 +516,7 @@ async function goTo(target: WizardStep) {
                   <dt class="text-toned">
                     {{ t('summary.to') }}
                   </dt>
-                  <dd class="text-highlighted">
+                  <dd class="min-w-0 text-end wrap-anywhere text-highlighted">
                     {{ formState.recipientEmail }}
                   </dd>
                 </div>
@@ -533,6 +556,7 @@ async function goTo(target: WizardStep) {
                 >
                   {{ cardError }}
                 </p>
+                <CheckoutTermsNotice purchase="gift_card" />
                 <UButton
                   size="lg"
                   color="neutral"
@@ -559,8 +583,14 @@ async function goTo(target: WizardStep) {
                   />
                 </UFormField>
 
+                <CheckoutTermsNotice
+                  purchase="gift_card"
+                  :changed="legalTextsChanged"
+                />
+
                 <p
                   v-if="purchaseError"
+                  role="alert"
                   class="text-sm text-error"
                 >
                   {{ purchaseError }}
@@ -585,6 +615,8 @@ async function goTo(target: WizardStep) {
                 v-if="wizard !== 'payment'"
                 color="neutral"
                 size="lg"
+                class="min-w-0"
+                :ui="{ label: 'text-center whitespace-normal' }"
                 :label="wizard === 'amount' ? t('continue') : t('continue_to_payment', { amount: $i18n.n(formState.amount ?? 0, 'currency') })"
                 @click="() => goTo(wizard === 'amount' ? 'recipient' : 'payment')"
               />
@@ -657,6 +689,9 @@ el:
     description: Η δωροκάρτα θα σταλεί στο {email} μόλις επιβεβαιωθεί η πληρωμή
   errors:
     purchase_failed: Η αγορά δεν μπόρεσε να ξεκινήσει
+    legal_changed: Οι όροι χρήσης ή η πολιτική απορρήτου άλλαξαν, οπότε δεν έγινε χρέωση. Διάβασέ τα από τους συνδέσμους πάνω από το κουμπί και πάτησε ξανά την πληρωμή.
+    legal_unavailable: Οι όροι χρήσης ή η πολιτική απορρήτου δεν μπορούν να εμφανιστούν αυτή τη στιγμή στη γλώσσα σου, οπότε δεν έγινε χρέωση. Επικοινώνησε με το κατάστημα.
+    legal_unread: Δεν φορτώθηκαν οι όροι χρήσης και η πολιτική απορρήτου, οπότε δεν έγινε χρέωση. Δοκίμασε ξανά σε λίγο.
     payment_failed: Η πληρωμή απέτυχε — δοκίμασε ξανά
     stripe_init: Αδυναμία φόρτωσης του συστήματος πληρωμών
     no_provider: Δεν υπάρχει διαθέσιμος τρόπος online πληρωμής
@@ -668,6 +703,7 @@ el:
     amount_max: Μέγιστο ποσό {max} €
     message_max: Το μήνυμα είναι πολύ μεγάλο
     date_required: Διάλεξε ημερομηνία από αύριο και μετά
+    date_max: Η δωροκάρτα θα έληγε πριν παραδοθεί. Διάλεξε ημερομηνία έως {date}.
 en:
   title: Gift cards
   description: The easy present for anyone with a phone. Spend online on anything in the shop.
@@ -718,6 +754,9 @@ en:
     description: The gift card will be sent to {email} as soon as the payment is confirmed
   errors:
     purchase_failed: The purchase could not be started
+    legal_changed: The terms of use or the privacy policy changed, so nothing was charged. Read them through the links above the button and press pay again.
+    legal_unavailable: The terms of use or the privacy policy cannot be shown in your language right now, so nothing was charged. Please contact the store.
+    legal_unread: We could not load the terms of use and the privacy policy, so nothing was charged. Please try again in a moment.
     payment_failed: The payment failed — please try again
     stripe_init: The payment system could not be loaded
     no_provider: No online payment method is available
@@ -729,4 +768,5 @@ en:
     amount_max: The maximum amount is {max} €
     message_max: That message is too long
     date_required: Pick a date from tomorrow on
+    date_max: The gift card would expire before it is delivered. Pick a date up to {date}.
 </i18n>

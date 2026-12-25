@@ -6,6 +6,11 @@ import type { Stripe, StripeCardElement, StripeElements } from '@stripe/stripe-j
  * and the card payment in place when the processor answers with a
  * client secret (a hosted processor sends the buyer to its own page).
  *
+ * A purchase names the version of the terms of use and the privacy policy
+ * the page's notice links, as an order does (`useCheckoutLegalTexts`): none
+ * starts while one of them changed since the buyer was shown it, or has no
+ * text in the page's language.
+ *
  * Shared by every drawing of the page (`Storefront/GiftCards.vue` and the
  * webside copy); each keeps its own form, steps and copy. The error
  * lines are the calling page's `errors.*` messages. Call it from the
@@ -41,6 +46,8 @@ const GIFT_CARD_PROVIDERS: readonly PaymentProviderEnum[] = [
 
 export function useGiftCardPurchase({ form, deliverAt, onPaid, t }: GiftCardPurchaseInputs) {
   const tenantStore = useTenantStore()
+  const { $i18n } = useNuxtApp()
+  const legalTexts = useCheckoutLegalTexts()
 
   // Purchase bounds are the store's settings, as Django resolves them. A
   // bound that could not be read is left to Django, which validates the
@@ -92,14 +99,65 @@ export function useGiftCardPurchase({ form, deliverAt, onPaid, t }: GiftCardPurc
   const purchasedAmount = ref(0)
   const recipientEmailDisplay = ref('')
 
+  /**
+   * The version of each legal text a purchase in `language` names, or `null`
+   * when none may start, which `purchaseError` then says.
+   */
+  const readLegalDocuments = async (language: string): Promise<ShownLegalDocumentRequest[] | null> => {
+    try {
+      const legal = await legalTexts.versionsFor(language)
+      if (legal.outcome === 'shown') return legal.documents
+      if (legal.outcome === 'unavailable') {
+        log.error({ action: 'giftcard:legalTextUnavailable', document: legal.document, locale: language })
+      }
+      purchaseError.value = t(legal.outcome === 'changed' ? 'errors.legal_changed' : 'errors.legal_unavailable')
+    }
+    catch (error) {
+      log.error({ action: 'giftcard:legalTextsUnread', error })
+      purchaseError.value = describeApiError(error, { fallback: t('errors.legal_unread') }).description
+    }
+    return null
+  }
+
+  /** Why Django did not start the purchase; a refused legal text is read again for the next try. */
+  const describeRefusal = (error: unknown): string => {
+    const refusal = legalTextRefusalOf(apiErrorBodyOf(error))
+    if (refusal?.outcome === 'changed') {
+      void legalTexts.refusedAsChanged(refusal.documents)
+      return t('errors.legal_changed')
+    }
+    if (refusal?.outcome === 'unavailable') {
+      legalTexts.refusedAsUnavailable(refusal.documents)
+      return t('errors.legal_unavailable')
+    }
+    return describeApiError(error, { fallback: t('errors.purchase_failed'), opensPayment: true }).description
+  }
+
   const startPurchase = async () => {
+    if (submitting.value) return
     if (!selectedProvider.value) {
       purchaseError.value = t('errors.no_provider')
       return
     }
     purchaseError.value = null
     submitting.value = true
+    // What the button said when it was pressed, and the language of the texts
+    // beside it: read before any wait, during which the page can change.
+    const language = $i18n.locale.value
+    const purchase = {
+      amount: form.amount,
+      buyerEmail: form.buyerEmail,
+      recipientEmail: form.recipientEmail,
+      recipientName: form.recipientName || undefined,
+      senderName: form.senderName || undefined,
+      message: form.message || undefined,
+      deliverAt: toValue(deliverAt),
+      paymentProvider: selectedProvider.value,
+    }
     try {
+      const legalDocuments = await readLegalDocuments(language)
+      if (!legalDocuments) return
+
       const response = await $api<{
         purchaseUuid: string
         provider: string
@@ -110,16 +168,8 @@ export function useGiftCardPurchase({ form, deliverAt, onPaid, t }: GiftCardPurc
         currency: string
       }>('/api/giftcard/purchase', {
         method: 'POST',
-        body: {
-          amount: form.amount,
-          buyerEmail: form.buyerEmail,
-          recipientEmail: form.recipientEmail,
-          recipientName: form.recipientName || undefined,
-          senderName: form.senderName || undefined,
-          message: form.message || undefined,
-          deliverAt: toValue(deliverAt),
-          paymentProvider: selectedProvider.value,
-        },
+        headers: { 'X-Language': language },
+        body: { ...purchase, legalDocuments },
       })
 
       // Viva Smart Checkout is a hosted redirect — the buyer pays on
@@ -132,12 +182,11 @@ export function useGiftCardPurchase({ form, deliverAt, onPaid, t }: GiftCardPurc
 
       clientSecret.value = response.clientSecret ?? null
       purchasedAmount.value = Number(response.amount)
-      recipientEmailDisplay.value = form.recipientEmail
+      recipientEmailDisplay.value = purchase.recipientEmail
       step.value = 'payment'
     }
-    catch (error: any) {
-      purchaseError.value
-        = describeApiError(error, { fallback: t('errors.purchase_failed'), opensPayment: true }).description
+    catch (error) {
+      purchaseError.value = describeRefusal(error)
     }
     finally {
       submitting.value = false
@@ -228,6 +277,8 @@ export function useGiftCardPurchase({ form, deliverAt, onPaid, t }: GiftCardPurc
     step,
     submitting,
     purchaseError,
+    /** The legal texts that changed since the buyer was shown them, for the terms notice. */
+    legalTextsChanged: legalTexts.changed,
     purchasedAmount,
     recipientEmailDisplay,
     startPurchase,
