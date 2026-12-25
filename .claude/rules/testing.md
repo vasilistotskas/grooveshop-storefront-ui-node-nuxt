@@ -245,7 +245,8 @@ change.
 
 ## The accessibility check
 
-`test/browser/accessibility.spec.ts` runs axe (WCAG 2.2 A and AA) over every
+`test/browser/accessibility.ts` runs axe (WCAG 2.2 A and AA), in a spec file per
+design (`accessibility.<design>.spec.ts`: CI spreads files over its runners), over every
 section of each design's catalogue, filled from its preset
 (`test/helpers/filledNode.ts`), and over the header, the phone menu and the
 footer, light and dark, desktop and phone.
