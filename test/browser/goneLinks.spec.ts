@@ -100,6 +100,22 @@ describe.concurrent.each(DESIGNS)('a link inside the store of %s', (design) => {
     await page.close()
   })
 
+  it.each([
+    ['/info/privacy', '/privacy-policy'],
+    ['/en/info/privacy', '/en/privacy-policy'],
+  ])('to a text with a page of its own, %s, ends on it, and the server moves there for good', async (address, own) => {
+    const response = await storefront.browser.newContext().then(context => context.request.get(storefront.url(design, address), { maxRedirects: 0 }))
+    expect([response.status(), response.headers().location]).toEqual([301, own])
+
+    const page = await storefront.browser.newPage()
+    await page.goto(storefront.url(design, '/contact'))
+    await settled(page)
+    await page.evaluate(path => void window.useNuxtApp!().$router.push(path).catch(() => undefined), address)
+    await vi.waitFor(() => expect(new URL(page.url()).pathname).toBe(own), { timeout: 15000, interval: 100 })
+    await vi.waitFor(async () => expect(await shown(page)).toMatchObject({ code: undefined }), { timeout: 15000, interval: 100 })
+    await page.close()
+  })
+
   it('to a page whose read fails shows the page for a fault', async () => {
     const page = await storefront.browser.newPage()
     await page.goto(storefront.url(design, '/contact'))

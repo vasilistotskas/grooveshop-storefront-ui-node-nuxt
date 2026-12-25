@@ -20,11 +20,13 @@ export function pageError(error: Partial<NuxtError>): NuxtError {
  * not have, which is what no `failure` says too, and a 503 when it could not be
  * read. A backend that is down must not look like a page that is gone: a
  * crawler drops a 404, and `error.vue` tries a 5xx once more. A read that got no
- * answer has no status, and is a 503 as well.
+ * answer has no status, and is a 503 as well; `failure` stays its cause, by which
+ * the browser's report tells the visitor's connection from a fault of ours
+ * (`clientErrors.ts`).
  */
 export function missingPageError(t: (key: string) => string, failure?: { status?: number } | null): NuxtError {
   const status = failure ? failure.status ?? 503 : 404
   return status >= 500
-    ? pageError({ status: 503, message: t('error.service.unavailable') })
+    ? pageError({ status: 503, message: t('error.service.unavailable'), cause: failure })
     : pageError({ status: 404, message: t('error.page.not.found') })
 }

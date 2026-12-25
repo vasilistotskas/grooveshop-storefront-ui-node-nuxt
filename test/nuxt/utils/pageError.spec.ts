@@ -17,4 +17,10 @@ describe('missingPageError', () => {
 
     expect([error.status, error.message, error.fatal]).toEqual([status, message, true])
   })
+
+  it('keeps the failed read as its cause, for the browser\'s report', () => {
+    const failure = Object.assign(new Error('Failed to fetch'), { status: undefined })
+
+    expect(missingPageError(t, failure).cause).toBe(failure)
+  })
 })
