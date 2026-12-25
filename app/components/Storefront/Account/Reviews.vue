@@ -44,6 +44,7 @@ const editOpen = ref(false)
 const loadingEdit = ref<number | null>(null)
 
 async function edit(review: ProductReview) {
+  if (loadingEdit.value !== null) return
   loadingEdit.value = review.id
   try {
     editing.value = await $api<ProductReviewDetail>(`/api/products/reviews/${review.product.id}/user-product-review`, {
@@ -153,10 +154,13 @@ async function onChanged() {
             {{ extractTranslated(review, 'comment', locale) }}
           </p>
         </div>
+        <!-- Busy, never disabled: a disabled button loses the focus, and the
+             sheet gives it back to what had it as it opened. -->
         <UButton
           :aria-label="t('edit_named', { name: productName(review) })"
-          :loading="loadingEdit === review.id"
-          icon="i-lucide-pencil"
+          :aria-busy="loadingEdit === review.id"
+          :icon="loadingEdit === review.id ? 'i-lucide-loader-circle' : 'i-lucide-pencil'"
+          :ui="{ leadingIcon: loadingEdit === review.id ? 'animate-spin' : '' }"
           color="neutral"
           variant="outline"
           square

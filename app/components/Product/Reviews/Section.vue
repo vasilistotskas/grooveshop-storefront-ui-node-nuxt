@@ -70,6 +70,7 @@ const userHadReviewed = computed(() => !!userProductReview.value)
 const sheetMounted = ref(false)
 const sheetOpen = ref(false)
 const opening = ref(false)
+const busy = computed(() => opening.value || reviewStatus.value === 'pending')
 
 /**
  * The sheet opens on the review as Django has it now: the page may have been
@@ -150,12 +151,15 @@ onMounted(() => {
           :count="product.reviewCount"
           :distribution="product.ratingDistribution"
         />
+        <!-- Busy, never disabled: a disabled button loses the focus, and the
+             sheet gives it back to what had it as it opened. -->
         <UButton
           v-if="loggedIn"
           :label="userHadReviewed ? t('update_review') : t('write_review')"
-          :loading="opening || reviewStatus === 'pending'"
+          :aria-busy="busy"
           color="secondary"
-          icon="i-lucide-pen-line"
+          :icon="busy ? 'i-lucide-loader-circle' : 'i-lucide-pen-line'"
+          :ui="{ leadingIcon: busy ? 'animate-spin' : '' }"
           class="mt-1.5 min-h-11"
           @click="openSheet"
         />

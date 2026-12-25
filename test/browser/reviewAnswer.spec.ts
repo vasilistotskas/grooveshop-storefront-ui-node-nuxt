@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { IncomingMessage } from 'node:http'
 import type { BrowserContext, Page } from 'playwright-core'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { ProductReviewDetail } from '../../shared/openapi/types.gen'
 import { makeSessionResponse } from '../fixtures/allauth'
 import { makeProductReview } from '../fixtures/product'
@@ -101,8 +101,8 @@ async function open(context: BrowserContext, url: string): Promise<Page> {
   return page
 }
 
-/** The customer's own reviews, once they have signed in as the form does. */
-async function ownReviews(context: BrowserContext, design: Design, under?: string): Promise<Page> {
+/** The customer's own reviews, or another page of theirs, once they have signed in as the form does. */
+async function ownReviews(context: BrowserContext, design: Design, under?: string, path = '/account/reviews'): Promise<Page> {
   const page = await open(context, storefront.url(design, CHROME_PATH, under))
   const status = await page.evaluate(() => fetch('/api/_allauth/app/v1/auth/login', {
     method: 'POST',
@@ -111,7 +111,7 @@ async function ownReviews(context: BrowserContext, design: Design, under?: strin
   }).then(response => response.status))
   expect(status, [...faults].join('\n')).toBe(200)
   await page.close()
-  return open(context, storefront.url(design, '/account/reviews', under))
+  return open(context, storefront.url(design, path, under))
 }
 
 const answerIn = (page: Page) => page.locator('#main-content').getByRole('group', { name: 'Απάντηση από Volt' })
@@ -226,6 +226,32 @@ describe.concurrent.each(DESIGNS)('%s: the store\'s answer to a review', (design
     await page.getByRole('dialog').waitFor({ state: 'detached' })
 
     expect(saved.get(hostOf(design))).toEqual([{ notifyOnAnswer: false }])
+    await context.close()
+  })
+
+  it.each([
+    ['the product page', productAddress('offered'), '#write-review'],
+    ['the customer\'s own reviews', '/account/reviews', '#main-content li'],
+  ])('gives the keyboard its place back when the sheet closes, on %s', async (_page, path, place) => {
+    const context = await visitor()
+    const page = await ownReviews(context, design, undefined, path)
+    const opener = page.locator(place).getByRole('button', { name: /^(Ενημέρωση κριτικής|Επεξεργασία της κριτικής)/ }).first()
+    const sheet = page.getByRole('dialog')
+    // Long enough for the wait to be drawn, as a real one is.
+    await page.route('**/user-product-review', async (route) => {
+      await new Promise(resolve => setTimeout(resolve, 200))
+      await route.continue()
+    })
+
+    for (const close of ['Escape', 'save'] as const) {
+      await opener.focus()
+      await page.keyboard.press('Enter')
+      await sheet.getByRole('textbox').waitFor()
+      if (close === 'Escape') await page.keyboard.press('Escape')
+      else await sheet.getByRole('button', { name: 'Ενημέρωση κριτικής' }).press('Enter')
+      await sheet.waitFor({ state: 'detached' })
+      await vi.waitFor(async () => expect(await opener.evaluate(button => button === document.activeElement), close).toBe(true))
+    }
     await context.close()
   })
 
