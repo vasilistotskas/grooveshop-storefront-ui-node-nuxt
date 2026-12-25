@@ -18,6 +18,8 @@ import { requestWithHost, sendJson } from '../helpers/e2e'
  */
 
 const HOST = 'sitemap-outage.localhost'
+/** A store whose own lookup fails, as while a new pod starts during an outage. */
+const UNKNOWN_HOST = 'robots-outage.localhost'
 const POST = { id: 41, slug: 'after-the-outage', updatedAt: '2026-11-01T08:00:00Z' }
 
 /** Whether HOST's blog post list fails, as during a Django outage. */
@@ -25,6 +27,10 @@ let postsDown = true
 
 /** HOST's upstream: the blog post list, failing while `postsDown`; everything else falls through to the page-render stub. */
 export function sitemapOutageUpstream(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
+  if (url.pathname.endsWith('/tenant/resolve') && url.searchParams.get('domain') === UNKNOWN_HOST) {
+    sendJson(res, { detail: 'upstream down' }, 503)
+    return true
+  }
   if (req.headers['x-forwarded-host'] !== HOST) return false
   if (url.pathname.endsWith('/blog/post')) {
     if (postsDown) sendJson(res, { detail: 'upstream down' }, 503)
@@ -50,6 +56,14 @@ export function describeSitemapOutage(): void {
 
       expect(after.statusCode).toBe(200)
       expect(after.body).toContain(`/blog/post/${POST.id}/${POST.slug}`)
+    })
+
+    it('never tells a crawler to stay out of a store it could not look up: robots.txt answers 503, cached nowhere', async () => {
+      const { statusCode, headers, body } = await requestWithHost('/robots.txt', UNKNOWN_HOST)
+
+      expect({ statusCode, body }).toEqual({ statusCode: 503, body: '' })
+      expect(headers['retry-after']).toBe('300')
+      expect(headers['cache-control']).toBe('private, no-store')
     })
   })
 }
