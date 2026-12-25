@@ -2,8 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import Renderer from '~/components/PageSection/Renderer.vue'
 import CtaBanner from '~/components/PageSection/CtaBanner.vue'
-import RecentlyViewed from '~/components/PageSection/RecentlyViewed.vue'
-import WebsideRecentlyViewed from '~/components/variants/webside/PageSection/RecentlyViewed.vue'
+import AboutContent from '~/components/variants/webside/PageSection/AboutContent.vue'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { setTenant } from '~~/test/helpers/tenant'
 import { makeResolvedImage } from '~~/test/fixtures/media'
@@ -60,20 +59,22 @@ describe('PageSection/Renderer', () => {
     expect(wrapper.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
   })
 
-  it('gives a design its own variant of a section it registers one for, and the others none of it', async () => {
+  it('draws a section only one design has in that design, and nothing of it in the others', async () => {
     setTenant({ schemaName: 'webside' })
+    const own = await mountSection(section('about_content'))
+    await vi.waitFor(() => expect(own.findComponent(AboutContent).exists()).toBe(true))
 
-    const wrapper = await mountSection(section('recently_viewed'))
-
-    await vi.waitFor(() => expect(wrapper.findComponent(WebsideRecentlyViewed).exists()).toBe(true))
-    expect(wrapper.findComponent(RecentlyViewed).exists()).toBe(false)
+    setTenant({ schemaName: 'test' })
+    const other = await mountSection(section('about_content'))
+    await vi.dynamicImportSettled()
+    expect(other.findComponent(AboutContent).exists()).toBe(false)
   })
 
   describe.each([
     ['the default design', 'test'],
     ['webside', 'webside'],
   ])('a hero in %s', (_design, schemaName) => {
-    const hero = section('hero_carousel', { artworks: [makeResolvedImage('media/demo/uploads/a.png'), makeResolvedImage('media/demo/uploads/b.png')], link: '/products' })
+    const hero = section('hero_carousel', { slides: ['a', 'b'].map(name => ({ image: { image: makeResolvedImage(`media/demo/uploads/${name}.png`) }, primaryButton: { to: '/products' } })) })
     const mountAt = (placement?: 'top' | 'below-content') =>
       mountSuspended(Renderer, { route: false, props: { section: hero, ...(placement ? { placement } : {}) } })
     const firstImage = async (wrapper: Awaited<ReturnType<typeof mountAt>>) => {

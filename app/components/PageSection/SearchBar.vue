@@ -13,7 +13,7 @@ const props = defineProps<{
 }>()
 
 /** The store's own search field: the header's search, in every design. */
-const searchField = useSearchFieldPart()
+const searchField = useDesignPart('search_field')
 const searchElement = useSearchElement()
 
 const field = computed(() => searchElement(props.search))

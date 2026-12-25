@@ -355,8 +355,47 @@ export interface SearchFieldPartInput {
   size?: 'md' | 'lg'
 }
 
+/** What a band of products knows when it asks for one product's card. */
+export interface ProductCardPartInput {
+  product: ProductCard
+  showAddToCart: boolean
+}
+
+/** What a band of products knows when it asks for its grid of them. */
+export interface ProductGridPartInput {
+  items: readonly ProductCard[]
+  showAddToCart: boolean
+  /** How many products a phone shows: `phoneHidden(phoneLimit, index)` marks the rest. */
+  phoneLimit?: number
+  /** The categories the grid's last tile lists (`PageSection/ProductsCategoryTile`); none, no tile. */
+  categories: readonly ProductCategory[]
+  tile: CategoryTileTexts
+}
+
+/** What the recently viewed section knows when it asks for its rail. */
+export interface RecentlyViewedPartInput {
+  /** The store's own heading for the section. */
+  heading?: string
+  /** That heading, else the section's own wording. */
+  label: string
+}
+
+/** What a band of blog posts knows when it asks for its list of them. */
+export interface BlogPostListPartInput {
+  posts: BlogPost[]
+  categoryName: (id: number) => string | undefined
+  /** More posts are added below, so every one must be in sight. */
+  stacked?: boolean
+}
+
 /** What each part is asked with. */
 interface DesignPartInputs {
+  product_card: ProductCardPartInput
+  product_grid: ProductGridPartInput
+  recently_viewed: RecentlyViewedPartInput
+  blog_category_slider: { categories: BlogCategory[] }
+  blog_post_list: BlogPostListPartInput
+  picture_carousel: HeroSlidesInput
   product_add_to_cart: DesignPartInput
   product_restock_alert: DesignPartInput
   search_field: SearchFieldPartInput
@@ -388,6 +427,31 @@ const partDefaults: DesignParts = {
     component: lazy(() => import('~/components/Search/Input.vue')),
     props: ({ placeholder, size }) => ({ placeholder, size }),
   },
+  // A slide is no list, so the card's root is not an `<li>`.
+  product_card: {
+    component: lazy(() => import('~/components/Product/Card.vue')),
+    props: ({ product, showAddToCart }) => ({ as: 'div', product, showAddToCartButton: showAddToCart }),
+  },
+  product_grid: {
+    component: lazy(() => import('~/components/Products/BandGrid.vue')),
+    props: input => ({ ...input }),
+  },
+  recently_viewed: {
+    component: lazy(() => import('~/components/Product/RecentlyViewedBand.vue')),
+    props: ({ label }) => ({ heading: label }),
+  },
+  blog_category_slider: {
+    component: lazy(() => import('~/components/Blog/Categories/Slider.vue')),
+    props: ({ categories }) => ({ categories }),
+  },
+  blog_post_list: {
+    component: lazy(() => import('~/components/Blog/Rail.vue')),
+    props: ({ posts, categoryName, stacked }) => ({ posts, categoryName, stacked }),
+  },
+  picture_carousel: {
+    component: lazy(() => import('~/components/PageSection/HeroCarousel.vue')),
+    props: input => ({ ...input }),
+  },
 }
 
 /** A design's own parts, keyed `part:<key>@<schema>`. */
@@ -405,6 +469,32 @@ const partVariants: PartVariants = {
   'part:search_field@webside': {
     component: lazy(() => import('~/components/variants/webside/Search/Input.vue')),
     props: ({ placeholder, size }) => ({ placeholder, size }),
+  },
+  // webside's own cards, in the shared sections.
+  'part:product_card@webside': {
+    component: lazy(() => import('~/components/variants/webside/Product/Card.vue')),
+    props: ({ product, showAddToCart }) => ({ as: 'div', product, showAddToCartButton: showAddToCart }),
+  },
+  'part:product_grid@webside': {
+    component: lazy(() => import('~/components/variants/webside/Product/BandGrid.vue')),
+    props: input => ({ ...input }),
+  },
+  // Its rail has a heading of its own, worded for this design.
+  'part:recently_viewed@webside': {
+    component: lazy(() => import('~/components/variants/webside/Product/RecentlyViewed.vue')),
+    props: ({ heading }) => ({ heading, class: 'w-full md:p-0!' }),
+  },
+  'part:blog_category_slider@webside': {
+    component: lazy(() => import('~/components/variants/webside/Blog/Categories/Slider.vue')),
+    props: ({ categories }) => ({ categories }),
+  },
+  'part:blog_post_list@webside': {
+    component: lazy(() => import('~/components/variants/webside/Blog/Post/BandGrid.vue')),
+    props: ({ posts }) => ({ posts }),
+  },
+  'part:picture_carousel@webside': {
+    component: lazy(() => import('~/components/variants/webside/PictureCarousel.vue')),
+    props: input => ({ ...input }),
   },
 }
 

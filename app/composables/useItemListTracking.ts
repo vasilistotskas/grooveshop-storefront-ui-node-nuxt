@@ -5,7 +5,7 @@ const SELECT_PRODUCT: InjectionKey<(id: number) => void> = Symbol('select-produc
 type ListProduct = Product | ProductCard | ProductMeiliSearchResult | RecentlyViewedProduct
 
 /**
- * One list owns the impression and the order, including cards rendered through design slots.
+ * One list owns the impression and the order, including cards a design draws its own way (`resolvePart`).
  * `offset` is how many products earlier pages hold, so an item's index is its place in the whole list.
  * It is read when the products change: while the next page loads, the cards on screen are still
  * the last page's, and so are their places.

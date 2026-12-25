@@ -3,9 +3,9 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import el from '~/builder/labels/el.json'
 import Renderer from '~/components/PageSection/Renderer.vue'
 import { sectionProps } from '~~/shared/builder/props'
-import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
+import type { BlockDefinition } from '~~/shared/types/builder'
 import { makeResolvedAsset } from '~~/test/fixtures/media'
-import { filledSection, nodeIds, nodeType } from '~~/test/helpers/filledNode'
+import { filledSection, nodeIds } from '~~/test/helpers/filledNode'
 import { setTenant } from '~~/test/helpers/tenant'
 
 const { surface } = vi.hoisted(() => ({ surface: vi.fn<() => BuilderSurface | null>(() => 'canvas') }))
@@ -36,22 +36,6 @@ const FILL: Record<string, Record<string, unknown>> = {
   features_grid: { prompt: { title: 'Δεν το βρήκες;' } },
   trust_badge: { label: 'Εγγύηση', icon: 'i-lucide-shield-check' },
   testimonial: { name: 'Μαρία', text: 'Υπέροχη εξυπηρέτηση' },
-}
-
-/**
- * The blocks a design does not draw at all, so their nodes have nothing to be
- * marked on. Each is a decision of the design (`<design>:<section>`), not a
- * gap to leave: a block drawn by its design is marked.
- */
-const NOT_DRAWN: Record<string, readonly string[]> = {
-  // Webside draws the flat pictures and its one link, no slides (`editor.designSettings`).
-  'webside:hero_carousel': ['hero_slide'],
-}
-
-/** Every id of a node and of all it holds, when its type is one of `types`: the nodes left out of the check. */
-function idsOf(node: BuilderNode, id: string, types: readonly string[]): string[] {
-  const all = (inner: BuilderNode, innerId: string): string[] => [innerId, ...(inner.blockOrder ?? []).flatMap(childId => all(inner.blocks![childId]!, childId))]
-  return types.includes(nodeType(node)) ? all(node, id) : (node.blockOrder ?? []).flatMap(childId => idsOf(node.blocks![childId]!, childId, types))
 }
 
 /**
@@ -88,7 +72,7 @@ describe('the canvas marks every node a section draws', () => {
       const wrapper = await mountSuspended(Renderer, { route: false, props: { section: { id: 'sec', componentType: type, props, embeddedVideos: [] } } })
       // The section's component is a lazy chunk: each attempt reads the marks drawn so far.
       // Large type alone is what that layout is: it draws no picture.
-      const left = [...idsOf(node, 'sec', NOT_DRAWN[`${design}:${type}`] ?? []), ...(chosen.layout === 'type' ? ['sec-image'] : [])]
+      const left = chosen.layout === 'type' ? ['sec-image'] : []
       const missing = () => {
         const marked = wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(mark => mark.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE))
         const items = wrapper.findAll(`[${BUILDER_CANVAS_ITEMS_ATTRIBUTE}]`).flatMap(list => list.attributes(BUILDER_CANVAS_ITEMS_ATTRIBUTE)!.split(' '))
