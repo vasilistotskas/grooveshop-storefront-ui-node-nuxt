@@ -185,18 +185,18 @@ describe('parseDocument', () => {
       expect(skipped()).toEqual([expect.objectContaining({ path: 'a/x', reason: 'not_allowed' })])
     })
 
-    it('stops nesting at three levels, and at the depth a block allows', () => {
+    it('stops nesting at eight levels, and at the depth a block allows', () => {
       const group = defineBlock({ type: 'group', purpose: 'A block for a test.', version: 1, kinds: ['section', 'block'], schema: z.object({}), children: { allowed: ['group'] } })
       const levels = (depth: number): BuilderNode => ({
         type: 'group@1',
         settings: {},
         ...(depth > 1 && { blocks: { c: levels(depth - 1) }, blockOrder: ['c'] }),
       })
-      const document = parseDocument({ sections: { a: levels(5) }, order: ['a'] }, 'page', new Map([[group.type, group]]))
+      const document = parseDocument({ sections: { a: levels(10) }, order: ['a'] }, 'page', new Map([[group.type, group]]))
       const depth = (node: BuilderNode | undefined): number => node ? 1 + depth(node.blocks?.c) : 0
 
-      expect(depth(document.sections.a)).toBe(3)
-      expect(skipped()).toEqual([expect.objectContaining({ path: 'a/c/c/c', reason: 'not_allowed' })])
+      expect(depth(document.sections.a)).toBe(8)
+      expect(skipped()).toEqual([expect.objectContaining({ path: `a${'/c'.repeat(8)}`, reason: 'not_allowed' })])
     })
 
     it('honours children.maxDepth of the section', () => {

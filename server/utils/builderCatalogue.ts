@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
 import blockList from '#builder-blocks'
+import { shortCatalogue } from '~~/shared/builder/shortCatalogue'
+import type { ShortCatalogue } from '~~/shared/builder/shortCatalogue'
 import { SUPPORTED_LOCALES } from '~~/i18n/locales'
 import { CUSTOM_PAGE_SLUG_PATTERN, RESERVED_SEGMENTS } from '~~/shared/utils/customPageSlug'
 import type { SupportedLocale } from '~~/i18n/locales'
@@ -204,14 +206,24 @@ export const builderBlocks: ReadonlyMap<string, BlockDefinition> = new Map(block
  * tenant schema, `?schema=`) is served it: the definitions it draws, its
  * design's document roots and its page types. Without a design, the whole
  * build's. The one build of a design's catalogue: the route's, and the
- * committed snapshots' (`builderSeeds.spec.ts`), which pass the real blocks.
+ * committed snapshots' (`builderSeeds.spec.ts`), which pass the real blocks;
+ * both write it in its short form (`servedCatalogue`).
  */
 export function buildDesignCatalogue(definitions: readonly BlockDefinition[], design?: string): BlockCatalogue {
   return buildBlockCatalogue(definitionsForDesign(definitions, design), builderDocumentRootsFor(design), staticLayoutPageTypesFor(design), undefined, undefined, undefined, design)
 }
 
+/**
+ * A design's catalogue as `GET /api/builder/catalogue` writes it: in its short
+ * form (`shortCatalogue`), which the committed snapshots hold too, so the
+ * infrastructure's promote gate reads what Django will.
+ */
+export function servedCatalogue(definitions: readonly BlockDefinition[], design?: string): ShortCatalogue {
+  return shortCatalogue(buildDesignCatalogue(definitions, design), {})
+}
+
 function catalogueDocument(design?: string): BuilderCatalogueDocument {
-  const catalogue = buildDesignCatalogue(blockList, design)
+  const catalogue = servedCatalogue(blockList, design)
   return { hash: catalogue.hash, json: JSON.stringify(catalogue) }
 }
 
