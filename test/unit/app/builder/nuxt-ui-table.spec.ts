@@ -32,6 +32,16 @@ const refusal = (components: readonly NuxtUiComponentFacts[]) => {
   }
 }
 
+/**
+ * A table with the rows of each component sorted. The compiler lists the
+ * properties of an `Omit` in the order it met their names, so a release of
+ * any package with types can move rows with nothing changed in Nuxt UI.
+ */
+const inFixedOrder = (table: string) => table.split(/\n(?! )/).map((component) => {
+  const [head, ...rows] = component.split('\n')
+  return [head, ...rows.toSorted()].join('\n')
+}).join('\n')
+
 describe('what is read of the package', () => {
   // `ChatMessage` takes them from the types of `ai`, which is not installed: the compiler drops them without a word.
   it('has every property a component declares, whatever its type comes from', () => {
@@ -44,7 +54,7 @@ describe('what is read of the package', () => {
 
 describe('the table of Nuxt UI', () => {
   it('is what the installed package and the theme give', () => {
-    expect(tableOf(classified), 'run `node scripts/builder/nuxt-ui/table.ts` and review the diff of table.txt').toBe(committed)
+    expect(inFixedOrder(tableOf(classified)), 'run `node scripts/builder/nuxt-ui/table.ts` and review the diff of table.txt').toBe(inFixedOrder(committed))
   })
 
   it('is a line for each part, under its component', () => {
