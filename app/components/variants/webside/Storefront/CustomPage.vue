@@ -10,10 +10,7 @@ const route = useRoute()
 const slug = props.slug ?? ('slug' in route.params ? route.params.slug : '')
 
 if (!slug) {
-  throw createError({
-    status: 404,
-    message: t('error.page.not.found'),
-  })
+  throw missingPageError(t)
 }
 
 // The `await` is what makes the checks below meaningful: Nuxt hands
@@ -27,12 +24,7 @@ if (error.value || !page.value) {
   // Distinguish "page really absent" (404) from "backend unavailable"
   // (5xx / timeout) — same normalization as products/[id]/[slug].vue
   // and blog/post/[id]/[slug].vue.
-  const upstreamStatus = error.value?.status ?? 404
-  throw createError(
-    upstreamStatus >= 500
-      ? { status: 503, message: t('error.service.unavailable') }
-      : { status: 404, message: t('error.page.not.found') },
-  )
+  throw missingPageError(t, error.value)
 }
 
 // The heading of the section that owns the page's h1, which is both what a

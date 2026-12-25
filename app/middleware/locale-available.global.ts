@@ -47,7 +47,7 @@ export default defineNuxtRouteMiddleware((to) => {
   // a prefix the tenant does not serve is not rendered as itself, and
   // the unprefixed default always is.
   if (servedLocale(current, tenantStore.config) !== current) {
-    throw createError({
+    throw pageError({
       status: 404,
       statusText: 'Not Found',
       data: { locale: current, path: to.fullPath },

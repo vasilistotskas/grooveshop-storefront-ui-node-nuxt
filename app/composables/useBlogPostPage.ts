@@ -57,10 +57,7 @@ export async function useBlogPostPage(options: {
   const blogPostId = computed(() => (Number.isInteger(options.postId) && options.postId > 0 ? options.postId : null))
 
   if (!blogPostId.value) {
-    throw createError({
-      status: 404,
-      message: t('error.page.not.found'),
-    })
+    throw missingPageError(t)
   }
 
   // Registered before the first await: a lifecycle hook set after one has
@@ -109,15 +106,7 @@ export async function useBlogPostPage(options: {
   if (blogPostError.value || !blogPost.value) {
     // Normalize upstream 5xx to 503 (see products/[id]/[slug].vue):
     // temporary for crawlers + retryable by error.vue's one-shot reload.
-    const upstreamStatus = blogPostError.value?.status ?? 404
-    throw createError(
-      upstreamStatus >= 500
-        ? { status: 503, message: t('error.service.unavailable') }
-        : {
-            status: upstreamStatus,
-            message: blogPostError.value?.message || t('error.page.not.found'),
-          },
-    )
+    throw missingPageError(t, blogPostError.value)
   }
 
   // Critical data (needed for initial render): the category. The author

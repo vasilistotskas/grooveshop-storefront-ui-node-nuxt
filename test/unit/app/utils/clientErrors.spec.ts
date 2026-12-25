@@ -219,6 +219,24 @@ describe('createClientErrorReporter', () => {
     expect(send.mock.calls.map(([level]) => level)).toEqual(['warn', 'warn'])
   })
 
+  // The shape `pageError` gives them: a link to a product that is gone pages nobody.
+  it('reports a page that turned the visitor away at warn, and one whose read failed on our side at error', () => {
+    const send = sender()
+    const report = createClientErrorReporter(send)
+
+    report('app-error', { message: 'gone', status: 404, fatal: true })
+    report('app-error', { message: 'unread, no connection', status: 503, fatal: true, cause: new Error('[GET] "/api/x": <no response> Failed to fetch', { cause: new TypeError('Failed to fetch') }) })
+    report('app-error', { message: 'unread, our side', status: 503, fatal: true, cause: { message: 'Bad Gateway', status: 502 } })
+    report('unhandled-rejection', { message: 'a call answered 404', status: 404 })
+
+    expect(send.mock.calls.map(([level, { error }]) => [error.message, level])).toEqual([
+      ['gone', 'warn'],
+      ['unread, no connection', 'warn'],
+      ['unread, our side', 'error'],
+      ['a call answered 404', 'error'],
+    ])
+  })
+
   it('reports every error at warn, flagged, from a browser that cannot run the page', () => {
     const send = sender()
     const report = createClientErrorReporter(send, { unsupportedBrowser: true })
