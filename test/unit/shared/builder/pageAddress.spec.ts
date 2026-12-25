@@ -10,11 +10,12 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * Whether the storefront has an address for `page:<slug>`, per design, as the
  * store's catalogue states it: the slug is one of its `templates` (the page
  * type's own route) or matches `pageSlugPattern` and is not one of its
- * `reservedSegments` (`/<slug>`). That is the rule Django refuses a new page
- * with (`builder.storefront.Catalogue.serves_page`), and the cases are
- * `test/fixtures/builder/page-address-cases.json`, which Django vendors and
- * runs over its own pinned copy of each design's catalogue: a catalogue or a
- * rule that changes on one side without the other fails a suite.
+ * `reservedSegments` (`/<slug>`). Django takes a new page at the second kind of
+ * address only (`builder.storefront.Catalogue.takes_page`): a template's name is
+ * refused. The cases are `test/fixtures/builder/page-address-cases.json`, which
+ * Django vendors and runs, less the templates, over its own pinned copy of each
+ * design's catalogue: a catalogue or a rule that changes on one side without the
+ * other fails a suite.
  *
  * A case names the designs that serve the slug (`servedOn`): a page type only
  * one design has, `what-is-microlearning`, is served there and refused on the

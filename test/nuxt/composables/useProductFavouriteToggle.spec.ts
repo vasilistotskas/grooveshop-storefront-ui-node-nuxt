@@ -6,8 +6,6 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import ProductsGrid from '~/components/PageSection/ProductsGrid.vue'
 import ProductsSlider from '~/components/PageSection/ProductsSlider.vue'
 import Suggestions from '~/components/Product/Suggestions.vue'
-import WebsideProductsGridBand from '~/components/variants/webside/PageSection/ProductsGridBand.vue'
-import WebsideProductsSliderBand from '~/components/variants/webside/PageSection/ProductsSliderBand.vue'
 import WebsideSuggestions from '~/components/variants/webside/Product/Suggestions.vue'
 import { makeProduct, makeProductCard } from '~~/test/fixtures/product'
 import { setTenant } from '~~/test/helpers/tenant'
@@ -76,14 +74,14 @@ const STUBS = {
 
 const SURFACES: Array<{ tree: string, band: Component, slider: Component, strip: Component, heart: string }> = [
   { tree: 'default', band: ProductsGrid, slider: ProductsSlider, strip: Suggestions, heart: 'app/components/Button/Product/AddToFavourite.vue' },
-  { tree: 'webside', band: WebsideProductsGridBand, slider: WebsideProductsSliderBand, strip: WebsideSuggestions, heart: 'app/components/variants/webside/Button/Product/AddToFavourite.vue' },
+  { tree: 'webside', band: ProductsGrid, slider: ProductsSlider, strip: WebsideSuggestions, heart: 'app/components/variants/webside/Button/Product/AddToFavourite.vue' },
 ]
 
-describe.each(SURFACES)('$tree hearts of a band, a rail and a suggestion strip', ({ band, slider, strip, heart }) => {
+describe.each(SURFACES)('$tree hearts of a band, a rail and a suggestion strip', ({ tree, band, slider, strip, heart }) => {
   let answer: () => void
 
   beforeEach(() => {
-    setTenant()
+    setTenant({ schemaName: tree })
     signedIn.value = true
     useUserStore().clearAccountState()
     clearNuxtData()

@@ -48,13 +48,13 @@ import AccountLoginForm from '~/components/variants/webside/Account/Login/Form.v
 import AccountProviderList from '~/components/variants/webside/Account/Provider/List.vue'
 import AccountSignupForm from '~/components/variants/webside/Account/Signup/Form.vue'
 import { makeResolvedImage } from '~~/test/fixtures/media'
-import HeroCarousel from '~/components/variants/webside/PageSection/HeroCarousel.vue'
-import BlogCategories from '~/components/variants/webside/PageSection/BlogCategories.vue'
-import BlogPostsList from '~/components/variants/webside/PageSection/BlogPostsList.vue'
-import RecentlyViewed from '~/components/variants/webside/PageSection/RecentlyViewed.vue'
+import HeroSlides from '~/components/PageSection/HeroSlides.vue'
+import BlogCategories from '~/components/PageSection/BlogCategories.vue'
+import BlogPostsList from '~/components/PageSection/BlogPostsList.vue'
+import RecentlyViewed from '~/components/PageSection/RecentlyViewed.vue'
 import { setPersonalizationConsent } from '~~/test/helpers/consent'
-import ProductsGrid from '~/components/variants/webside/PageSection/ProductsGridBand.vue'
-import ProductsSlider from '~/components/variants/webside/PageSection/ProductsSliderBand.vue'
+import ProductsGrid from '~/components/PageSection/ProductsGrid.vue'
+import ProductsSlider from '~/components/PageSection/ProductsSlider.vue'
 import DefaultLayout from '~/layouts/default.vue'
 import AccountOverview from '~/components/variants/webside/Storefront/Account/Overview.vue'
 import AccountOrders from '~/components/variants/webside/Storefront/Account/Orders.vue'
@@ -527,8 +527,13 @@ describe('webside design render', () => {
   })
 
   it('section hero_carousel', async () => {
-    await expectSnapshot(HeroCarousel, {
-      props: { artworks: [makeResolvedImage('media/webside/uploads/builder/main-banner.png')], mobileArtworks: [makeResolvedImage('media/webside/uploads/builder/main-banner-mobile.png')], link: '/products/2/mini-power-bank-5000mah' },
+    const slide = {
+      image: { image: makeResolvedImage('media/webside/uploads/builder/main-banner.png'), mobileImage: makeResolvedImage('media/webside/uploads/builder/main-banner-mobile.png') },
+      primaryButton: { to: '/products/2/mini-power-bank-5000mah' },
+    }
+
+    await expectSnapshot(HeroSlides, { props: { slides: [slide] } }, (html) => {
+      expect(html).toContain('main-banner')
     })
   })
 

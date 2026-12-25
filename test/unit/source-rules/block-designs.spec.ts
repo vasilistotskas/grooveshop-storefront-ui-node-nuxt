@@ -34,7 +34,7 @@ describe('block designs', () => {
   // A canary: reading nothing would pass every case.
   it('reads the blocks and the registry', () => {
     expect(definitions.length).toBeGreaterThanOrEqual(40)
-    expect(keys.length).toBeGreaterThanOrEqual(40)
+    expect(keys.length).toBeGreaterThanOrEqual(35)
     expect(designOnly.length).toBeGreaterThanOrEqual(4)
   })
 

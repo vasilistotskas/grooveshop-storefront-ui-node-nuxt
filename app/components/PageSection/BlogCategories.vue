@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 /**
  * The blog's categories as a rail (`slider`, the default) or as tiles
- * (`PageSection/BlogCategoryTiles`, which every design draws).
+ * (`PageSection/BlogCategoryTiles`, which every design draws). The rail is the
+ * design's (`blog_category_slider`, `resolvePart`).
  *
  * The categories arrive read (`categories`, a data setting the page route
  * resolved). Renders nothing when the blog has no categories yet: a band
@@ -25,6 +26,7 @@ const props = withDefaults(defineProps<{
 })
 
 const buttonElement = useButtonElement()
+const slider = useDesignPart('blog_category_slider')
 
 /** "See all", the `seeAllButton` part: the band gives it no wording or link of its own. */
 const seeAll = computed(() => buttonElement(props.seeAllButton, bandButtonLook(undefined)))
@@ -48,8 +50,10 @@ const seeAll = computed(() => buttonElement(props.seeAllButton, bandButtonLook(u
     :button="seeAll"
     padding="sm"
   >
-    <BlogCategoriesSlider
-      :categories="[...categories.items]" class="w-full p-0!"
+    <component
+      :is="slider.component"
+      v-bind="slider.props({ categories: [...categories.items] })"
+      class="w-full p-0!"
     />
   </PageSectionBand>
 </template>

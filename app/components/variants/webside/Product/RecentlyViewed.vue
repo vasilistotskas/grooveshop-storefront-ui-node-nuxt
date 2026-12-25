@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 const props = defineProps<{
+  /** The rail's heading; left out, its own. */
+  heading?: string
   /**
    * When rendered on a PDP, pass the current product id so the carousel
    * filters it out — otherwise you'd be recommending the page the user
@@ -78,7 +80,7 @@ const selectItem = useItemListTracking(() => 'recently_viewed', () => 'Recently 
     <section
       v-if="hasItems"
       :aria-labelledby="hideTitle ? undefined : 'recently-viewed-title'"
-      :aria-label="hideTitle ? t('title') : undefined"
+      :aria-label="hideTitle ? heading || t('title') : undefined"
       class="w-full max-w-full space-y-4 overflow-hidden"
     >
       <header v-if="!hideTitle" class="flex items-center justify-between gap-3">
@@ -89,7 +91,7 @@ const selectItem = useItemListTracking(() => 'recently_viewed', () => 'Recently 
             dark:text-primary-50
           "
         >
-          {{ t('title') }}
+          {{ heading || t('title') }}
         </h2>
       </header>
 

@@ -336,9 +336,6 @@
     "answer": {
       "label": "Answer"
     },
-    "artworks": {
-      "label": "Images"
-    },
     "aspect": {
       "label": "Shape"
     },
@@ -473,9 +470,6 @@
     },
     "marquee": {
       "label": "Scrolling row"
-    },
-    "mobileArtworks": {
-      "label": "Images on phones"
     },
     "mobileImage": {
       "label": "Image on phones"

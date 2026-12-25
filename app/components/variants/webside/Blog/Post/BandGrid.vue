@@ -1,14 +1,12 @@
 <script lang="ts" setup>
 /**
- * The cards of webside's band of blog posts: one per post, in the grid the
- * blog's own list draws. Apart from `BlogPostsList` so the band can put a
- * "load more" beside it without wrapping it (the list is the section's whole
- * root when the band has none).
+ * The posts of a band in webside's own cards (`blog_post_list`, `resolvePart`),
+ * in the grid the blog's own list draws.
  *
  * Below the fold of the page it sits on, so every card lazy-loads at the
  * default priority and keeps the real LCP's bandwidth.
  */
-defineProps<{
+const props = defineProps<{
   posts: readonly BlogPost[]
 }>()
 
@@ -17,6 +15,9 @@ const { isMobileOrTablet } = useDevice()
 const BlogPostCard = computed(() =>
   isMobileOrTablet.value ? resolveComponent('WebsideBlogPostCardMobile') : resolveComponent('WebsideBlogPostCardDesktop'),
 )
+
+// The shopper's likes among the posts on screen, for each card's button.
+useLikedBlogPosts(() => props.posts.map(post => post.id))
 </script>
 
 <template>

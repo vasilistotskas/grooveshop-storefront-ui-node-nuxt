@@ -9,8 +9,7 @@
  * the keyboard's focus): `aria-busy` says it is working and the composable
  * ignores a second press. Each page is announced politely, how many posts
  * it added, and when the last page leaves no button the focus moves to this
- * block rather than to the top of the document. A drawing with a look of
- * its own supplies the button in the `button` slot.
+ * block rather than to the top of the document.
  */
 const props = defineProps<{
   hasMore: boolean
@@ -20,10 +19,6 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ load: [] }>()
-
-defineSlots<{
-  button?: (slotProps: { loading: boolean, label: string, load: () => void }) => unknown
-}>()
 
 const { t } = useStoreI18n('components/PageSection/BlogPostsLoadMore')
 
@@ -52,24 +47,17 @@ watch(() => props.hasMore, async (now, before) => {
       v-if="hasMore"
       class="mt-8 flex justify-center"
     >
-      <slot
-        name="button"
-        :loading="loading"
+      <UButton
+        type="button"
+        color="neutral"
+        variant="outline"
+        size="lg"
         :label="t('button')"
-        :load="() => emit('load')"
-      >
-        <UButton
-          type="button"
-          color="neutral"
-          variant="outline"
-          size="lg"
-          :label="t('button')"
-          :icon="loading ? 'i-lucide-refresh-cw' : 'i-lucide-chevron-down'"
-          :ui="{ leadingIcon: loading ? 'motion-safe:animate-spin' : '' }"
-          :aria-busy="loading"
-          @click="() => emit('load')"
-        />
-      </slot>
+        :icon="loading ? 'i-lucide-refresh-cw' : 'i-lucide-chevron-down'"
+        :ui="{ leadingIcon: loading ? 'motion-safe:animate-spin' : '' }"
+        :aria-busy="loading"
+        @click="() => emit('load')"
+      />
     </div>
     <p
       role="status"

@@ -2,7 +2,8 @@
 /**
  * Products as a swipeable rail. Presentational — the band above gets
  * them read (a data setting the page route resolved), because it has to
- * know whether to render its heading at all.
+ * know whether to render its heading at all. The card is the design's
+ * (`product_card`, `resolvePart`).
  */
 withDefaults(defineProps<{
   products: ProductCard[]
@@ -15,12 +16,8 @@ withDefaults(defineProps<{
   showAddToCart: true,
 })
 
-defineSlots<{
-  /** What each slide draws, for a design with its own card. A slide is no list, so its root is not an `<li>`. */
-  card?(props: { product: ProductCard, showAddToCart: boolean }): unknown
-}>()
-
 const { isMobileOrTablet } = useDevice()
+const card = useDesignPart('product_card')
 
 /**
  * The arrows sit on the rail's own edges, not above it: the band's
@@ -78,17 +75,10 @@ const arrowButton = {
     :next="arrowButton"
     class="-mx-2"
   >
-    <slot
-      name="card"
-      :product="item"
-      :show-add-to-cart="showAddToCart"
-    >
-      <ProductCard
-        as="div"
-        class="h-full"
-        :product="item"
-        :show-add-to-cart-button="showAddToCart"
-      />
-    </slot>
+    <component
+      :is="card.component"
+      v-bind="card.props({ product: item, showAddToCart })"
+      class="h-full"
+    />
   </UCarousel>
 </template>
