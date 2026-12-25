@@ -115,7 +115,7 @@ function stateOf(card: GiftCard): CardState {
             <i18n-t keypath="expires">
               <template #date>
                 <ShopTime
-                  :datetime="card.expiresAt"
+                  :datetime="lastMoment(card.expiresAt)"
                   :locale="locale"
                   month="short"
                   year="numeric"
@@ -130,7 +130,7 @@ function stateOf(card: GiftCard): CardState {
             <i18n-t keypath="expired">
               <template #date>
                 <ShopTime
-                  :datetime="card.expiresAt"
+                  :datetime="lastMoment(card.expiresAt)"
                   :locale="locale"
                   day="numeric"
                   month="short"

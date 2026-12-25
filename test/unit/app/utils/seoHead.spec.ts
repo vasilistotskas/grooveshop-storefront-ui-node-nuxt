@@ -9,6 +9,7 @@ import {
   pointHeadAtDocument,
   pointHeadAtPage,
   rebaseLocaleHeadOrigins,
+  videoDescription,
   withoutPriceValidUntil,
 } from '~/utils/seoHead'
 
@@ -216,6 +217,25 @@ describe('rebaseLocaleHeadOrigins', () => {
   it('no-ops when origins match or are missing', () => {
     expect(rebaseLocaleHeadOrigins(HEAD, 'https://platform.example', 'https://platform.example')).toBe(HEAD)
     expect(rebaseLocaleHeadOrigins(HEAD, '', 'https://tenant.example')).toBe(HEAD)
+  })
+})
+
+/**
+ * Search Console reports a video without a description, and Google asks for a
+ * text unique to each video.
+ */
+describe('videoDescription', () => {
+  it('keeps the video\'s own text from YouTube, whatever the article says', () => {
+    expect(videoDescription({ name: 'Οδηγός', description: 'Δες πώς γίνεται.' }, 'Το άρθρο.')).toBe('Δες πώς γίνεται.')
+  })
+
+  it.each(['', ' \n '])('says what a video with the description %j is: its title and what the article is about', (description) => {
+    expect(videoDescription({ name: 'Πρώτο βήμα', description }, 'Πώς φορτίζει ένα κινητό.')).toBe('Πρώτο βήμα. Πώς φορτίζει ένα κινητό.')
+    expect(videoDescription({ name: 'Πόσο κρατάει;', description }, 'Πώς φορτίζει ένα κινητό.')).toBe('Πόσο κρατάει; Πώς φορτίζει ένα κινητό.')
+  })
+
+  it('is the title alone in an article without a text', () => {
+    expect(videoDescription({ name: 'Πρώτο βήμα', description: '' }, undefined)).toBe('Πρώτο βήμα')
   })
 })
 

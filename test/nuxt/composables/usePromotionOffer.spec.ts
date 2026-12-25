@@ -168,6 +168,8 @@ describe('usePromotionOffer', () => {
       ['later that night', '2026-12-01T21:59:00Z', 'promotion.expiry.today'],
       ['the end of the next day, 26 hours later', '2026-12-02T21:59:00Z', 'promotion.expiry.tomorrow'],
       ['the morning of the next day, 10 hours later', '2026-12-02T06:00:00Z', 'promotion.expiry.tomorrow'],
+      ['midnight, which is no longer part of the offer', '2026-12-01T22:00:00Z', 'promotion.expiry.today'],
+      ['the midnight after the next day', '2026-12-02T22:00:00Z', 'promotion.expiry.tomorrow'],
       ['already over', '2026-11-30T10:00:00Z', 'promotion.expiry.today'],
     ])('counts the shop\'s days, not blocks of 24 hours: %s', (_end, endsAt, key) => {
       vi.setSystemTime(new Date('2026-12-01T20:00:00Z'))
@@ -182,6 +184,13 @@ describe('usePromotionOffer', () => {
         vi.setSystemTime(new Date(now))
         expect(expiry(end)).toBe(useNuxtApp().$i18n.t('promotion.expiry.tomorrow'))
       }
+    })
+
+    it('names the last day of an offer that ends at midnight', () => {
+      const { expiry } = usePromotionOffer()
+
+      // 00:00 of 1 April in the shop.
+      expect(expiry('2026-03-31T21:00:00Z')).toBe(useNuxtApp().$i18n.t('promotion.expiry.on', { date: '31 Μαρ' }))
     })
 
     it('phrases a distant expiry as the calendar date, not "in 30 days"', () => {

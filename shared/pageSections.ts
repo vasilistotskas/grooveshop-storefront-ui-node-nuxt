@@ -27,6 +27,11 @@ export const HEADING_SECTION_TYPES: ReadonlySet<string> = new Set([
   'hero_banner',
   // Its `heading` and `headingAccent` are the two lines of one h1.
   'hero_showcase',
+  // The full pages of webside's own design open with a hero of fixed copy.
+  'about_content',
+  'vision_content',
+  'what_is_microlearning',
+  'why_microlearning',
 ])
 
 /**
@@ -120,6 +125,39 @@ export function sectionsHeadingText(
   if (owner.componentType === 'hero_carousel') return heroCarouselHeading(owner.props) || undefined
   // A heading drawn on two lines (`hero_showcase`'s accent line) is one h1, so one title.
   return propsHeading(owner.props) || undefined
+}
+
+/**
+ * What a page of sections calls itself: the heading of the section that owns
+ * the h1, else the first heading any of them draws, so a page of bands alone
+ * (a newsletter form, a text) has a title and an h1 too.
+ */
+export function sectionsTitle(
+  sections: readonly SectionLike[] | undefined,
+): string | undefined {
+  const headingOf = ({ props }: SectionLike) => propsHeading(props) || trimmedText((props as { title?: unknown } | undefined)?.title)
+  return sectionsHeadingText(sections) ?? ((sections ?? []).map(headingOf).find(Boolean) || undefined)
+}
+
+/** The settings a section keeps its running text in: `content` is rich text, the others are plain. */
+const TEXT_SETTINGS = ['subheading', 'description', 'body', 'content'] as const
+
+/**
+ * The running text of a page's sections in the order they are read, for the
+ * description of a page whose store wrote none; `plain` turns rich text into
+ * words. A section's headings, labels and children are left out: they are no
+ * sentences.
+ */
+export function sectionsText(
+  sections: readonly SectionLike[],
+  plain: (html: string) => string,
+): string[] {
+  return sections
+    .flatMap(({ props }) => TEXT_SETTINGS.map((key) => {
+      const text = trimmedText((props as Record<string, unknown> | undefined)?.[key])
+      return key === 'content' ? plain(text) : text
+    }))
+    .filter(Boolean)
 }
 
 /**

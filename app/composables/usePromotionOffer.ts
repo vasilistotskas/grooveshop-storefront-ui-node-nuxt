@@ -157,7 +157,7 @@ export function usePromotionOffer() {
    */
   function expiry(endsAt: string | null): string | null {
     if (!endsAt) return null
-    const end = new Date(endsAt)
+    const end = lastMoment(endsAt)
     if (Number.isNaN(end.getTime())) return null
     // The shop's calendar days between now and then, not blocks of 24 hours:
     // an offer that ends tonight ends today.

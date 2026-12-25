@@ -73,7 +73,8 @@ describe('Storefront/Account/GiftCards', () => {
 
   it('inks a card that can still pay and says when it expires, or that it never does', async () => {
     answer.cards = [
-      makeGiftCard({ id: 1, expiresAt: '2028-09-30T00:00:00Z' }),
+      // 00:00 of 1 October in the shop, so September is its last month.
+      makeGiftCard({ id: 1, expiresAt: '2028-09-30T21:00:00Z' }),
       makeGiftCard({ id: 2 }),
     ]
 
@@ -97,13 +98,13 @@ describe('Storefront/Account/GiftCards', () => {
     expect(cards(wrapper)[0]!.text()).toContain(line)
   })
 
-  it('quiets an expired card and says when it expired', async () => {
-    answer.cards = [makeGiftCard({ expiresAt: '2025-06-01T00:00:00Z' })]
+  it('quiets an expired card and says which day was its last', async () => {
+    answer.cards = [makeGiftCard({ expiresAt: '2025-05-31T21:00:00Z' })]
 
     const wrapper = await mountPage()
 
     expect(cards(wrapper)[0]!.classes('bg-inverted')).toBe(false)
-    expect(cards(wrapper)[0]!.text()).toContain('Έληξε στις 1 Ιουν 2025')
+    expect(cards(wrapper)[0]!.text()).toContain('Έληξε στις 31 Μαΐ 2025')
   })
 
   it('says there are no cards yet, and still offers to buy one', async () => {

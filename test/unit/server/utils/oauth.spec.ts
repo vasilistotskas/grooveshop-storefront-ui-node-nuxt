@@ -7,6 +7,7 @@ import {
   redirectOAuthError,
   storeOAuthTokensAndRedirect,
 } from '~~/server/utils/oauth'
+import { endUserSession, requestBeganAt } from '~~/server/utils/userSession'
 import { createRequestEvent, testSession } from '~~/test/helpers/nitro'
 
 function processCookie(event: RequestEvent): string | undefined {
@@ -75,7 +76,7 @@ describe('storeOAuthTokensAndRedirect', () => {
     await storeOAuthTokensAndRedirect(event, 'google', { access_token: 'acc', id_token: 'id' }, 'client-1', 'login')
 
     expect(testSession.data).toEqual({
-      secure: { oauthParams: { provider: 'google', access_token: 'acc', id_token: 'id', client_id: 'client-1', process: 'login' } },
+      secure: { oauthParams: { provider: 'google', access_token: 'acc', id_token: 'id', client_id: 'client-1', process: 'login' }, generation: expect.any(String) },
     })
     const { status, location } = redirectOf(event)
     expect(status).toBe(302)
@@ -83,6 +84,20 @@ describe('storeOAuthTokensAndRedirect', () => {
     expect(Object.fromEntries(location.searchParams)).toEqual({ provider: 'google', process: 'login' })
     // Tokens never travel in the URL.
     expect(location.search).not.toContain('acc')
+  })
+
+  it('lands on the failure when the shopper has signed out since: nothing is stored', async () => {
+    const before = { user: { id: 7 }, secure: { sessionToken: 'session-1', generation: 'before' } }
+    testSession.set(before)
+    const event = createRequestEvent()
+    requestBeganAt(event)
+    await endUserSession(createRequestEvent({ method: 'DELETE' }), 'moved')
+    testSession.set(before)
+
+    await storeOAuthTokensAndRedirect(event, 'google', { access_token: 'acc' }, 'client-1', 'login')
+
+    expect(Object.fromEntries(redirectOf(event).location.searchParams)).toEqual({ provider: 'google', error: 'oauth_error' })
+    expect(event.res.headers.getSetCookie().filter(cookie => cookie.startsWith('nuxt-auth-session='))).toEqual([])
   })
 
   it('drops null tokens and a missing client id instead of storing them', async () => {

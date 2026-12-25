@@ -1,10 +1,9 @@
 import * as z from 'zod'
 
 /**
- * The `UBadge` element, drafted from Nuxt UI's `BadgeProps` by
- * `scripts/builder/draft-element.ts badge` and reviewed: its settings are the
- * same wherever a section holds it. A setting left out draws what the section
- * around it draws.
+ * The `UBadge` element, with settings of Nuxt UI's `BadgeProps`, held to what
+ * `scripts/builder/nuxt-ui` says of each: they are the same wherever a section
+ * holds it. A setting left out draws what the section around it draws.
  */
 export default defineBlock({
   type: 'badge',

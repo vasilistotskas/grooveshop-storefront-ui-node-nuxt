@@ -3,6 +3,8 @@ defineOptions({ inheritAttrs: false })
 
 const region = defineModel<string>()
 defineProps<{
+  /** What the field asks for: a region, a prefecture. */
+  label: string
   items: Array<{ label: string | undefined, value: string, disabled?: boolean }>
   disabled?: boolean
   /**
@@ -17,12 +19,12 @@ const { t } = useStoreI18n('components/RegionPicker')
 </script>
 
 <template>
-  <USelectMenu
+  <FormPicker
     v-model="region"
     v-bind="$attrs"
+    :label="label"
     :items="items"
     :disabled="disabled || !!retry"
-    value-key="value"
     name=""
   />
   <!-- SelectMenu's search input cannot receive address autofill. Keep one

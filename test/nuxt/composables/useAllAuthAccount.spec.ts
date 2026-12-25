@@ -67,8 +67,8 @@ describe('useAllAuthAccount', () => {
     expect(request?.options.body).toEqual(extra.body)
     expect(request?.options.query).toEqual(extra.query)
     expect(result).toEqual(REAUTH._data)
-    expect(hooks.onResponse.mock.calls).toEqual([[OK]])
-    expect(hooks.onResponseError.mock.calls).toEqual([[REAUTH]])
+    expect(hooks.onResponse.mock.calls).toEqual([[OK, {}]])
+    expect(hooks.onResponseError.mock.calls).toEqual([[REAUTH, {}]])
   })
 
   /** The storefront's own account endpoint is not allauth: its answers carry no auth state. */

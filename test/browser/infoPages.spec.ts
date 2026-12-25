@@ -178,6 +178,18 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
     await page.close()
   })
 
+  // webside sells it on one page, with no steps.
+  it.skipIf(design === 'webside')('numbers the steps of the gift card purchase in the page the server sends', async () => {
+    const context = await storefront.browser.newContext({ javaScriptEnabled: false })
+    const page = await context.newPage()
+    await page.goto(storefront.url(design, INFO_PAGES['the gift cards'].address))
+    const steps = page.locator('main [data-slot=item]').filter({ has: page.locator('[data-slot=trigger]') })
+
+    expect(await steps.evaluateAll(items => items.map(item => ['trigger', 'title'].map(slot => item.querySelector(`[data-slot=${slot}]`)!.textContent!.trim()))))
+      .toEqual([['1', '1. Ποσό'], ['2', '2. Παραλήπτης'], ['3', '3. Πληρωμή']])
+    await context.close()
+  })
+
   it.each(['never', 'below', 'twice'] as const)('holds the amount, the terms and the button that pays together, on a page "%s"', async (saved) => {
     const page = await storefront.browser.newPage()
     await page.goto(storefront.url(design, INFO_PAGES['the gift cards'].address, saved))

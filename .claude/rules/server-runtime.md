@@ -16,7 +16,7 @@ Server middleware, plugins and logging. The Django proxy contract is in
 
 Numeric prefixes order execution. Request logging is via evlog (there is no `log.ts`).
 
-- `0.anonymous-session.ts` — answers nuxt-auth-utils' `GET /api/_auth/session` with `{}` for a visitor without a session, which the module's own handler would mint (see `.claude/rules/auth.md`)
+- `0.anonymous-session.ts` — answers nuxt-auth-utils' `GET /api/_auth/session` with `{}` for a visitor without a session, which the module's own handler would mint; answers its `DELETE` (the app's `clear()`) through `endUserSession`; and notes when the request began (`requestBeganAt`), which tells a late answer from the shopper's next act (see `.claude/rules/auth.md`)
 - `0.markdown-negotiation.ts` — serves the `.md` variant of a route when an AI/agent client negotiates for it (`@nuxtjs/seo`'s AI Ready)
 - `0.redirects.ts` — 301 redirect from `www.` to non-www
 - `0.request-id.ts` — `x-request-id` on `/api` responses (see Structured Logging)

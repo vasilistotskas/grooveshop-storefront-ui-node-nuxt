@@ -128,7 +128,7 @@ export const componentRegistry: Record<string, Component> = {
 
 /**
  * The element registry: the component that draws each element block
- * (`scripts/builder/elements.ts`), by the block's type. Every design draws
+ * (`PageSection/Element`), by the block's type. Every design draws
  * every element, so there are no variants: a design dresses one through the
  * look its section gives it (`PageSection/Element`). Each is its own lazy
  * chunk and reads its part through its `use<Type>Element` composable.

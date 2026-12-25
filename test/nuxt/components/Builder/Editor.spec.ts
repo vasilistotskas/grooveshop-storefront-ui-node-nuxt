@@ -1117,6 +1117,8 @@ describe('editing the structure of a page', () => {
       await vi.waitFor(() => expect(document.body.textContent).toContain(publishTexts.t('notes.title', { count: 2 }, 2)))
       const rows = [...document.querySelectorAll('[role="dialog"] li')].filter(item => item.textContent!.includes(publishTexts.t('show')))
       expect(rows.map(item => item.querySelector('span')!.textContent)).toEqual(['Από πού ξεκινήσαμε', 'Απόσπασμα (English)'])
+      // Each button says what it shows: read out in a list, "Show" twice says nothing.
+      expect(rows.map(item => item.querySelector('button')!.getAttribute('aria-label'))).toEqual(['Εμφάνιση: Από πού ξεκινήσαμε', 'Εμφάνιση: Απόσπασμα (English)'])
       await vi.waitFor(() => expect(dialogButton('Δημοσίευση τώρα').disabled).toBe(false))
 
       rows[1]!.querySelector('button')!.click()

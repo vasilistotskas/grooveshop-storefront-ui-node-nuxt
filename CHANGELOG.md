@@ -1,3 +1,9 @@
+# [3.422.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.421.1...v3.422.0) (2026-12-25)
+
+### Features
+
+* **auth:** the sign-in page says what to do next ([#876](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/876)) ([d11b4f4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d11b4f4eee7617c9a657ed7c185bea0dccd7c032))
+
 ## [3.421.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.421.0...v3.421.1) (2026-12-25)
 
 ### Bug Fixes
