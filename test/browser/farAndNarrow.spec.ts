@@ -186,7 +186,7 @@ async function wrongOn(visitor: BrowserContext, design: Design, pages: typeof PU
     if (response!.status() !== status) wrong.push(`answers ${response!.status()}`)
     if (new URL(page.url()).pathname !== path.split('?')[0]) wrong.push(`went to ${new URL(page.url()).pathname}`)
     await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
-    const { sideways, tooWide, text } = await page.evaluate(async () => {
+    const { sideways, tooWide, cut, text } = await page.evaluate(async () => {
       const root = document.documentElement
       const within = (element: Element | null, what: (style: CSSStyleDeclaration) => boolean): boolean =>
         element !== null && element !== document.body && (what(getComputedStyle(element)) || within(element.parentElement, what))
@@ -209,9 +209,13 @@ async function wrongOn(visitor: BrowserContext, design: Design, pages: typeof PU
           tooWide = culprit()
         }
       }
-      return { sideways, tooWide, text: document.body.innerText }
+      const cut = [...document.querySelectorAll<HTMLElement>('[role=tab] *')]
+        .filter(label => getComputedStyle(label).overflowX === 'hidden' && label.scrollWidth > label.clientWidth)
+        .map(label => label.textContent!.trim())
+      return { sideways, tooWide, cut, text: document.body.innerText }
     })
     if (sideways > 0) wrong.push(`${sideways} px sideways: ${tooWide}`)
+    if (cut.length > 0) wrong.push(`tabs cut short: ${cut.join(', ')}`)
     if (VISITORS_DAY.test(text)) wrong.push('the visitor\'s day')
     if (dated && !SHOPS_DAY.test(text)) wrong.push('no day of the shop\'s')
     if (wrong.length > 0) found[path] = wrong

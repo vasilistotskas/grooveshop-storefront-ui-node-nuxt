@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { defineComponent, h } from 'vue'
 import ShopTime from '~/components/ShopTime.vue'
 
 /** Half past midnight on 2 December in the shop; the tests run in UTC, where it is still the 1st. */
@@ -31,10 +32,10 @@ describe('useShopDate', () => {
 
 describe('ShopTime', () => {
   it('is a time element with the shop\'s day, and passes on what it is given', async () => {
-    const wrapper = await mountSuspended(ShopTime, { attrs: { 'datetime': LATE, 'locale': 'el', 'date-style': 'long', 'class': 'text-muted' } })
+    const wrapper = await mountSuspended(defineComponent({ render: () => h('p', [h(ShopTime, { datetime: LATE, locale: 'el', dateStyle: 'long', class: 'text-muted' })]) }))
 
-    expect(wrapper.element.tagName).toBe('TIME')
-    expect(wrapper.text()).toBe('2 Δεκεμβρίου 2026')
-    expect(wrapper.attributes()).toMatchObject({ datetime: '2026-12-01T22:30:00.000Z', class: 'text-muted' })
+    const time = wrapper.get('time')
+    expect(time.text()).toBe('2 Δεκεμβρίου 2026')
+    expect(time.attributes()).toEqual({ datetime: '2026-12-01T22:30:00.000Z', class: 'text-muted' })
   })
 })

@@ -281,6 +281,15 @@ describe('Storefront/GiftCards', () => {
         expect(button(wrapper, 'Πληρωμή 50,00 €')).toBeUndefined()
       })
 
+      it('offers the shop\'s days just after its midnight, when it is still the day before in UTC', async () => {
+        // Half past midnight on 6 December in the shop.
+        vi.setSystemTime(new Date('2026-12-05T22:30:00Z'))
+        const field = (await onADate(30)).get('input[type="date"]')
+
+        // From tomorrow, to 29 days on.
+        expect([field.attributes('min'), field.attributes('max')]).toEqual(['2026-12-07', '2027-01-04'])
+      })
+
       it('sets no last day for cards that never expire', async () => {
         const wrapper = await onADate(0)
         expect(wrapper.get('input[type="date"]').attributes('max')).toBeUndefined()

@@ -159,7 +159,9 @@ export function usePromotionOffer() {
     if (!endsAt) return null
     const end = new Date(endsAt)
     if (Number.isNaN(end.getTime())) return null
-    const days = Math.ceil((end.getTime() - Date.now()) / 86_400_000)
+    // The shop's calendar days between now and then, not blocks of 24 hours:
+    // an offer that ends tonight ends today.
+    const days = Math.round((Date.parse(shopDay(end)) - Date.parse(shopDay(Date.now()))) / 86_400_000)
     if (days <= 0) return t('promotion.expiry.today')
     if (days === 1) return t('promotion.expiry.tomorrow')
     if (days <= 7) return t('promotion.expiry.days', { count: days }, days)
