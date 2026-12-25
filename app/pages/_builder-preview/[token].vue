@@ -30,6 +30,8 @@ const RECORD_PROPS: Readonly<Partial<Record<LayoutRecordKind, (id: number) => Re
   product: id => ({ productId: String(id) }),
   category: id => ({ categoryId: String(id) }),
   blogPost: id => ({ postId: id }),
+  blogCategory: id => ({ categoryId: String(id) }),
+  blogAuthor: id => ({ authorId: String(id) }),
 }
 const recordKind = layoutRecordKind(page)
 const { record, status: recordStatus, refresh: refreshRecord, loaded } = useBuilderPreviewRecord(recordKind)
@@ -163,6 +165,22 @@ el:
       failed:
         title: Το άρθρο για την προεπισκόπηση δεν φορτώθηκε
         description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και τα άρθρα του καταστήματος δεν φορτώθηκαν.
+    blogCategory:
+      none:
+        title: Δεν υπάρχει κατηγορία Blog για προεπισκόπηση
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κατηγορία του Blog, και καμία κατηγορία δεν έχει ακόμη άρθρα.
+      finding: Φορτώνεται η κατηγορία της προεπισκόπησης…
+      failed:
+        title: Η κατηγορία για την προεπισκόπηση δεν φορτώθηκε
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε κατηγορία του Blog, και οι κατηγορίες του Blog δεν φορτώθηκαν.
+    blogAuthor:
+      none:
+        title: Δεν υπάρχει συντάκτης για προεπισκόπηση
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε συντάκτη του Blog, και κανένας συντάκτης δεν έχει ακόμη άρθρα.
+      finding: Φορτώνεται ο συντάκτης της προεπισκόπησης…
+      failed:
+        title: Ο συντάκτης για την προεπισκόπηση δεν φορτώθηκε
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε συντάκτη του Blog, και οι συντάκτες του καταστήματος δεν φορτώθηκαν.
 en:
   banner:
     title: Shared preview
@@ -199,4 +217,20 @@ en:
       failed:
         title: The post to preview on didn't load
         description: This page is shown inside every blog post, and the store's posts couldn't be loaded.
+    blogCategory:
+      none:
+        title: No blog category to preview on
+        description: This page is shown on every blog category, and no category has posts yet.
+      finding: Loading the category to preview on…
+      failed:
+        title: The blog category to preview on didn't load
+        description: This page is shown on every blog category, and the blog's categories couldn't be loaded.
+    blogAuthor:
+      none:
+        title: No author to preview on
+        description: This page is shown on every blog author, and no author has posts yet.
+      finding: Loading the author to preview on…
+      failed:
+        title: The author to preview on didn't load
+        description: This page is shown on every blog author, and the store's authors couldn't be loaded.
 </i18n>

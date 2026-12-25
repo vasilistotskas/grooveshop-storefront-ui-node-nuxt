@@ -15,6 +15,8 @@
  * `<script setup>`, before the first `await`.
  */
 export async function useBlogCategoryPage(options: {
+  /** The category: the one the route names, or the one a builder preview draws the page on. */
+  categoryId: string
   documentTitle: (name: string) => string
 }) {
   const { locale, t } = useI18n({ useScope: 'global' })
@@ -27,9 +29,7 @@ export async function useBlogCategoryPage(options: {
   const inPageScope = useSetupScope()
 
   const paginationType = PaginationTypeEnum.PAGE_NUMBER
-  const categoryId = 'id' in route.params
-    ? route.params.id
-    : undefined
+  const { categoryId } = options
 
   const defaultOrdering = '-createdAt'
   const ordering = computed(() => route.query.ordering || defaultOrdering)

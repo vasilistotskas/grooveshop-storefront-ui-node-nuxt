@@ -1,3 +1,17 @@
+<script lang="ts">
+import { defineComponent } from 'vue'
+
+/** An anchor its page draws itself (`providePageDrawing`), as a section. In this file: only a page with sections needs it. */
+export const PageDrawing = defineComponent({
+  name: 'PageDrawing',
+  setup() {
+    const drawing = usePageDrawing()
+    const { sections, position, heading } = usePageAnchor()
+    return () => drawing()({ heading: heading.value, above: position.value > 0, below: position.value < sections.value.length - 1 })
+  },
+})
+</script>
+
 <script lang="ts" setup>
 /**
  * A page that loads what its anchor shows (a product, a category, a search), as

@@ -173,7 +173,7 @@ const LISTS: [string, string, MountOptions][] = [
       name: 'blog-category-id-slug___el',
       params: { id: '3', slug: 'news' },
       setupPage: async () => {
-        await useBlogCategoryPage({ documentTitle: name => name })
+        await useBlogCategoryPage({ categoryId: '3', documentTitle: name => name })
       },
     },
   ],
@@ -184,7 +184,7 @@ const LISTS: [string, string, MountOptions][] = [
       name: 'blog-author-id___el',
       params: { id: '5' },
       setupPage: async () => {
-        await useBlogAuthorPage({ documentTitle: name => name })
+        await useBlogAuthorPage({ authorId: '5', documentTitle: name => name })
       },
     },
   ],
@@ -406,7 +406,7 @@ describe('filtered and sorted lists name the unfiltered list\'s page 1 as canoni
       name: 'blog-category-id-slug___el',
       params: { id: '3', slug: 'news' },
       setupPage: async () => {
-        await useBlogCategoryPage({ documentTitle: name => name })
+        await useBlogCategoryPage({ categoryId: '3', documentTitle: name => name })
       },
     })
 
@@ -422,7 +422,7 @@ describe('filtered and sorted lists name the unfiltered list\'s page 1 as canoni
       name: 'blog-author-id___el',
       params: { id: '5' },
       setupPage: async () => {
-        await useBlogAuthorPage({ documentTitle: name => name })
+        await useBlogAuthorPage({ authorId: '5', documentTitle: name => name })
       },
     })
 

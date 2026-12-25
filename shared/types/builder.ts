@@ -319,6 +319,11 @@ export interface BlockCatalogue {
    */
   templateDefaults: Record<string, BuilderDocument>
   /**
+   * The templates with an anchor whose page opens with it: a document that
+   * holds none gets it before its sections. On every other it goes after them.
+   */
+  templatesAnchorFirst: string[]
+  /**
    * The first path segments no custom page can take (`RESERVED_SEGMENTS`): the
    * storefront's routes, its locales, the gateway's paths and every page type
    * a static route renders. A `page:<slug>` whose slug is neither one of the

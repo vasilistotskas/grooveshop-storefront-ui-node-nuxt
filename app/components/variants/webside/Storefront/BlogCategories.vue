@@ -12,21 +12,53 @@ useSeoMeta({
   description: () => t('seo.description'),
   ogDescription: () => t('seo.description'),
 })
+
+const { page, sections } = await useBuilderPage('blog-categories')
 </script>
 
 <template>
-  <WebsidePageWrapper class="flex flex-col">
-    <!-- Every page owns exactly one h1. This one is visually hidden
-         because the design has no heading slot here — the navbar logo
-         used to supply the h1, which put the store name in the h1 of
-         several unrelated URLs. -->
-    <WebsidePageTitle
-      :text="t('title')"
-      class="sr-only"
-    />
-    <WebsidePageBreadcrumb />
-    <WebsideBlogCategoriesList class="w-full" />
-  </WebsidePageWrapper>
+  <StorefrontAnchoredPage
+    page-type="blog-categories"
+    :page="page"
+    :sections="sections"
+    contained
+    class="
+      mt-2 mb-6
+      md:mt-4 md:mb-12
+    "
+  >
+    <template #trail>
+      <!-- Every page owns exactly one h1. This one is visually hidden
+           because the design has no heading slot here — the navbar logo
+           used to supply the h1, which put the store name in the h1 of
+           several unrelated URLs. -->
+      <WebsidePageTitle
+        v-if="!sectionsProvideHeading(sections)"
+        :text="t('title')"
+        class="sr-only"
+      />
+      <WebsidePageBreadcrumb />
+    </template>
+
+    <template #default="{ above, below }">
+      <!-- Room between it and a section of the store above or below it. -->
+      <UContainer
+        class="flex flex-col"
+        :class="[
+          above && `
+            pt-4
+            md:pt-8
+          `,
+          below && `
+            pb-4
+            md:pb-8
+          `,
+        ]"
+      >
+        <WebsideBlogCategoriesList class="w-full" />
+      </UContainer>
+    </template>
+  </StorefrontAnchoredPage>
 </template>
 
 <i18n lang="yaml">

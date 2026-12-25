@@ -21,10 +21,7 @@ useHead({
 const term = ref(String(route.query.search ?? ''))
 useKeepTypedBeforeHydration(reactive({ term }))
 
-// Optional per-tenant branded band above the page content — sections
-// from the published 'blog' builder page. Fallback is EMPTY, so pages
-// without a layout render exactly as before.
-const { sections: brandSections } = await useBuilderPage('blog')
+const { page, sections } = await useBuilderPage('blog')
 
 watch(() => route.query.search, (value) => {
   term.value = String(value ?? '')
@@ -40,71 +37,67 @@ const onSearch = async () => {
 </script>
 
 <template>
-  <UContainer
-    class="
-      flex flex-col gap-6 pt-6 pb-14
-      lg:gap-8 lg:pb-22
-    "
+  <StorefrontAnchoredPage
+    page-type="blog"
+    :page="page"
+    :sections="sections"
   >
-    <PageBreadcrumb :items="breadcrumb" />
+    <template #trail>
+      <UContainer class="pt-6">
+        <PageBreadcrumb :items="breadcrumb" />
+      </UContainer>
+    </template>
 
-    <!-- Breadcrumb ABOVE the branded band (crumb landed mid-page for
-         tenants with published sections). -->
-    <div
-      v-if="brandSections.length"
-      class="
-        grid gap-6
-        md:gap-10
-      "
-    >
-      <PageSectionRenderer
-        v-for="(section, position) in brandSections"
-        :key="section.id"
-        :section="section"
-        :position="position"
-      />
-    </div>
-
-    <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-      <div class="flex min-w-0 flex-col gap-2">
-        <h1
-          v-if="!sectionsProvideHeading(brandSections)"
-          class="
-            font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
-            text-highlighted
-            lg:text-[2.25rem]/[1.1]
-          "
-        >
-          {{ t('title') }}
-        </h1>
-        <p class="max-w-prose text-toned">
-          {{ t('lead') }}
-        </p>
-      </div>
-
-      <form
-        role="search"
+    <template #default="{ heading }">
+      <UContainer
         class="
-          w-full
-          sm:w-72
+          flex flex-col gap-6 pt-6 pb-14
+          lg:gap-8 lg:pt-8 lg:pb-22
         "
-        @submit.prevent="onSearch"
       >
-        <UInput
-          v-model="term"
-          name="term"
-          type="search"
-          icon="i-lucide-search"
-          :placeholder="t('search.placeholder')"
-          :aria-label="t('search.label')"
-          size="lg"
-          class="w-full"
-        />
-      </form>
-    </header>
+        <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <div class="flex min-w-0 flex-col gap-2">
+            <component
+              :is="heading"
+              v-if="heading"
+              class="
+                font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
+                text-highlighted
+                lg:text-[2.25rem]/[1.1]
+              "
+            >
+              {{ t('title') }}
+            </component>
+            <p class="max-w-prose text-toned">
+              {{ t('lead') }}
+            </p>
+          </div>
 
-    <BlogPostsList />
-  </UContainer>
+          <form
+            role="search"
+            class="
+              w-full
+              sm:w-72
+            "
+            @submit.prevent="onSearch"
+          >
+            <UInput
+              v-model="term"
+              name="term"
+              type="search"
+              icon="i-lucide-search"
+              :placeholder="t('search.placeholder')"
+              :aria-label="t('search.label')"
+              size="lg"
+              class="w-full"
+            />
+          </form>
+        </header>
+
+        <BlogPostsList />
+      </UContainer>
+    </template>
+  </StorefrontAnchoredPage>
 </template>
 
 <i18n lang="yaml">

@@ -6,6 +6,9 @@
     "alert": {
       "label": "Alert"
     },
+    "article": {
+      "label": "Άρθρο"
+    },
     "avatar": {
       "label": "Εικόνα προφίλ",
       "settings": {
@@ -17,6 +20,9 @@
     "badge": {
       "label": "Badge"
     },
+    "blog_author": {
+      "label": "Συντάκτης και άρθρα του"
+    },
     "blog_categories": {
       "label": "Κατηγορίες Blog",
       "settings": {
@@ -24,6 +30,12 @@
           "help": "Έντονο: μεγαλύτερες, πιο έντονες επικεφαλίδες, υπέρτιτλος με το χρώμα έμφασης και σύνδεσμοι ως κείμενο. Κενό: η εμφάνιση που είχε πάντα. Ένα slider κατηγοριών κρατά τη συνηθισμένη του εμφάνιση."
         }
       }
+    },
+    "blog_category_list": {
+      "label": "Λίστα κατηγοριών Blog"
+    },
+    "blog_listing": {
+      "label": "Λίστα του Blog"
     },
     "blog_posts_carousel": {
       "label": "Άρθρα σε καρουζέλ"
@@ -316,6 +328,9 @@
     "products-category": "Σελίδα κατηγορίας",
     "search": "Αναζήτηση",
     "blog": "Blog",
+    "blog-category": "Σελίδα κατηγορίας Blog",
+    "blog-categories": "Κατηγορίες Blog",
+    "blog-author": "Σελίδα συντάκτη",
     "blog-post": "Άρθρο Blog",
     "blog-post-middle": "Μέσα στο άρθρο Blog",
     "contact": "Επικοινωνία",

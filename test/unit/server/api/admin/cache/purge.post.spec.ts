@@ -474,6 +474,12 @@ describe('POST /api/admin/cache/purge, builderDocuments', () => {
     expect(purged).toEqual([CATEGORY])
   })
 
+  it.each(['template:blog-category', 'template:blog-author', 'template:blog-categories'])('leaves the blog, its posts and the shop for %s', async (document) => {
+    const { purged } = await purgedBy([document])
+
+    expect(purged).toEqual([])
+  })
+
   it('purges the blog, and no post, for the blog index template', async () => {
     const { purged } = await purgedBy(['template:blog'])
 
