@@ -3,7 +3,7 @@
  * analytics consent, told each decision through Clarity's consent API.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { effectScope } from 'vue'
+import { effectScope, nextTick, ref } from 'vue'
 import type { EffectScope } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
@@ -76,6 +76,15 @@ describe('setupClarityConsent', () => {
       // bundle:false is load-bearing: bundling would fetch the vendor script
       // into the shared image at build time.
       scriptOptions: { trigger: 'consent-trigger', bundle: false },
+    })
+  })
+
+  it('loads after the page is live, when what it asks not to have recorded is known', () => {
+    setupClarityConsent()
+
+    expect(triggerConsentMock).toHaveBeenCalledExactlyOnceWith({
+      consent: expect.anything(),
+      postConsentTrigger: 'onNuxtReady',
     })
   })
 
@@ -170,5 +179,111 @@ describe('setupClarityConsent', () => {
       ad_Storage: 'denied',
       analytics_Storage: 'granted',
     })
+  })
+})
+
+/**
+ * A page that asks not to be recorded (`useRecordingHold`). What Clarity does
+ * with these calls was measured with its real tag; here, that each is sent
+ * once and in the order its queue needs.
+ */
+describe('setupClarityConsent, on a page that is not to be recorded', () => {
+  let parts: EffectScope[]
+  /** A part of the page that holds the recording, until `stop()`. */
+  const part = (active = ref(true)) => {
+    const page = effectScope(true)
+    page.run(() => useRecordingHold().holdWhile(() => active.value))
+    parts.push(page)
+    return page
+  }
+  const restoredPage = (persisted: boolean) =>
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }))
+
+  beforeEach(async () => {
+    parts = []
+    setupClarityConsent()
+    await answer('analytics_storage')
+    clarity.mockClear()
+  })
+  afterEach(() => parts.forEach(page => page.stop()))
+
+  it('stops before the part is drawn, and starts once it is out of the page', async () => {
+    const page = part()
+    // At once: no tick in which a press could be recorded.
+    expect(clarity.mock.calls).toEqual([['stop']])
+
+    page.stop()
+    expect(clarity.mock.calls).toEqual([['stop']])
+    await nextTick()
+    expect(clarity.mock.calls).toEqual([['stop'], ['start', {}]])
+  })
+
+  it('follows a part that comes and goes on the same page', async () => {
+    const active = ref(false)
+    part(active)
+    expect(clarity).not.toHaveBeenCalled()
+
+    active.value = true
+    active.value = false
+    await nextTick()
+    expect(clarity.mock.calls).toEqual([['stop'], ['start', {}]])
+  })
+
+  it.each(['before', 'after'])('stays stopped, with one stop, when the next page asks for it %s this one is gone', async (order) => {
+    const first = part()
+    if (order === 'before') part()
+    first.stop()
+    if (order === 'after') part()
+    await nextTick()
+
+    expect(clarity.mock.calls).toEqual([['stop']])
+  })
+
+  it('stops the start Clarity makes itself on a page restored from the back/forward cache', () => {
+    const page = part()
+    clarity.mockClear()
+    restoredPage(false)
+    expect(clarity).not.toHaveBeenCalled()
+
+    restoredPage(true)
+    expect(clarity.mock.calls).toEqual([['stop']])
+    page.stop()
+  })
+
+  it('leaves a restored page that may be recorded alone', () => {
+    restoredPage(true)
+
+    expect(clarity).not.toHaveBeenCalled()
+  })
+
+  it('erases Clarity\'s cookies itself when consent is withdrawn there, and leaves it stopped', async () => {
+    document.cookie = '_clck=visitor; Path=/'
+    document.cookie = '_clsk=session; Path=/'
+    document.cookie = 'other=kept; Path=/'
+    const page = part()
+    clarity.mockClear()
+
+    await answer()
+
+    // happy-dom drops an expired cookie a millisecond late.
+    await vi.waitFor(() =>
+      expect(document.cookie.split('; ').filter(cookie => /^(_cl|other)/.test(cookie))).toEqual(['other=kept']))
+    page.stop()
+    await nextTick()
+    expect(clarity).not.toHaveBeenCalled()
+  })
+
+  it('starts for a visitor who allows analytics after leaving it', async () => {
+    await answer()
+    clarity.mockClear()
+    part().stop()
+    await nextTick()
+    expect(clarity.mock.calls).toEqual([['stop']])
+
+    await answer('analytics_storage')
+    expect(clarity.mock.calls.slice(1)).toEqual([
+      ['start', {}],
+      ['consentv2', { ad_Storage: 'denied', analytics_Storage: 'granted' }],
+    ])
   })
 })

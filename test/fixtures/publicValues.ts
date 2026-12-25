@@ -7,7 +7,8 @@ import type { PublicValues } from '~~/shared/openapi/types.gen'
  *
  * Defaults are the platform's declared ones: gift cards from 10 to 500 euro
  * valid 1825 days, contact files of up to 10 MB (3 files), 100 points per
- * euro, 1 point earned per euro, no expiry or bonus, 1000 XP per level, no
+ * euro, 1 point earned per euro, no points for a quiz (1 a day), no expiry or
+ * bonus, 1000 XP per level, no
  * return window or fees stated, no store location and no demo accounts.
  * Overrides merge.
  */
@@ -28,6 +29,8 @@ export function makePublicValues(overrides: Partial<PublicValues> = {}): PublicV
     loyaltyNewCustomerBonusPoints: 0,
     loyaltyPointsExpirationDays: 0,
     loyaltyPointsFactor: 1,
+    loyaltyQuizDailyLimit: 1,
+    loyaltyQuizPoints: 0,
     loyaltyRedemptionRatioEur: 100,
     loyaltyReferralFriendPoints: 0,
     loyaltyReferralMaxFriends: 20,
