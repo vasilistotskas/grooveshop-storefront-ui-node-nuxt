@@ -1,112 +1,32 @@
 overrides:
   # All overrides live here: pnpm does not read the `pnpm` field of
-  # package.json (it warns and ignores it). Pin via `<vulnerable':
-  # '>=patched'` so a future native bump is still allowed once
-  # all consumers catch up.
+  # package.json (it warns and ignores it). An entry stays only while a
+  # parent's own range still resolves to a vulnerable version: check with a
+  # lockfile resolved without this block. Pin via '<vulnerable':
+  # '>=patched' so a future native bump is still allowed once all
+  # consumers catch up.
 
-  # GHSA-f88m-g3jw-g9cj — sharp, patched in 0.35.0. The old
-  # "don't override sharp" note is obsolete: @nuxt/image v2
-  # dropped the legacy ipx sharp 0.32.6, and the tree already
-  # ships a clean 0.35.x branch, so collapsing the vulnerable
-  # 0.34.x branch (nuxt-og-image — module disabled anyway) onto
-  # 0.35 carries no extra runtime surface.
-  #
-  # Floor raised to 0.35.4 for GHSA-rgj7-g3m4-5g8c: sharp bundles
-  # libheif, and 0.35.3 carries the vulnerable copy
-  # (GHSA-g89c-p67h-r497 + GHSA-2jg2-4ch7-h545). The whole tree was
-  # on 0.35.3, so this is a patch bump of the branch already in use
-  # rather than a new major surface.
-  'sharp@<0.35.4': '>=0.35.4'
+  # minimatch: CVE-2026-118764 / GHSA-g3hv-75wg-m249 (fixed in 11.0.1) and
+  # GHSA-c859-jr93-m5j4 (fixed in 11.0.8). Two parents still declare the 10
+  # line: readdir-glob 3 (nitropack → archiver) and editorconfig 3
+  # (@vue/test-utils → js-beautify, tests only). They call only
+  # `minimatch()`, `new Minimatch()`, `match()`, `pattern` and `escape()`,
+  # all kept in 11. Not global: 11.0 removed `makeRe` and
+  # `Minimatch#regexp`, which older consumers may call.
+  'readdir-glob>minimatch': '>=11.0.8 <12'
+  'editorconfig>minimatch': '>=11.0.8 <12'
 
-  # Mar-2026 cluster: GHSA-q67f-28xg-22rw (Ed25519 forgery),
-  # GHSA-ppp5-5v6c-4jwp (RSA-PKCS forgery), GHSA-5m6q-g25r-mvwx
-  # (modInverse DoS). All fixed in node-forge@1.4.0.
-  #
-  # Floor raised to 1.4.1 for the Oct-2026 cluster (GHSA-86w9-cpqp-85rv
-  # RSA PKCS#1 v1.5 signature malleability, plus GHSA-5x38/7wch/8hrf/hqq3/
-  # jc66/4487/4642/h6cr/525v/5cwg/6wvx): every advisory covers <=1.4.0.
-  # listhen (devtools / Nitro dev server) declares ^1.4.0, so in range.
-  #
-  # Floor raised to 1.4.4 for GHSA-w73w-hhm4-q25p (fixed in 1.4.4).
-  # Kept unconditional like the earlier floors: node-forge has one
-  # consumer and one branch, so a `@<1.4.4` selector would add nothing.
-  node-forge: '>=1.4.4'
+  # cross-spawn: GHSA-ghv9-86vm-4v8m (CVE-2026-137199) and
+  # GHSA-m6qr-m48x-3xhh (fixed in 7.1.0), GHSA-w3gc-668g-rf8f (fixed in
+  # 7.1.1). @hey-api/shared (under @hey-api/openapi-ts, code generation
+  # only) pins 7.0.6 exactly, so no parent release reaches the fix; every
+  # other consumer already accepts the 7.1 line. Capped <8.
+  'cross-spawn@<7.1.1': '>=7.1.1 <8'
 
-  # GHSA-6jpm-p5cq-9q44 — terser, fixed in 5.51.3. Reaches the graph
-  # through nitropack → @rollup/plugin-terser (declares ^5.49.2, so in
-  # range) and vite's optional terser peer. Same 5.x line, patch bump.
-  'terser@<5.51.3': '>=5.51.3'
-
-  # GHSA-c2c7-rcm5-vvqj (extglob ReDoS) +
-  # GHSA-3v7f-55p6-f55p (POSIX class injection). Patched in
-  # 2.3.2 on the dormant v2 line and 4.0.4 on the active line.
-  'picomatch@<2.3.2': '>=2.3.2'
-  'picomatch@<4.0.4': '>=4.0.4'
-
-  # CVE-2026-4800 (_.template injection), CVE-2026-2950 +
-  # CVE-2025-13465 (prototype pollution). lodash quietly resumed
-  # publishing in 2025 — 4.18.0 is the patch floor.
-  lodash: '>=4.18.0'
-
-  # GHSA-5wm8-gmm8-39j9 (attribute-quote bypass) +
-  # GHSA-45c6-75p6-83cc (comment regex bypass).
-  fast-xml-builder: '>=1.1.7'
-
-  # Via sitemapd → @nuxtjs/sitemap → @nuxtjs/seo. GHSA-gh4j-gqv2-49f6
-  # + GHSA-fj3w-jwp8-x2g3 (patched in 5.7.0) and CVE-2026-126066 /
-  # GHSA-474x-hrwr-fgx4, quadratic CPU on unterminated stop-node tags
-  # (patched in 5.12.0). Capped <6 like the others.
-  'fast-xml-parser@<5.12.0': '>=5.12.0 <6'
-
-  # CVE-2026-118764 / GHSA-g3hv-75wg-m249 — minimatch <11.0.1, DoS via
-  # globparts amplification. Scoped to the consumers on production paths
-  # (nitropack → archiver → readdir-glob; @nuxtjs/i18n →
-  # @intlify/unplugin-vue-i18n → eslint / typescript-estree), which call
-  # only `minimatch()`, `new Minimatch()`, `match()` and `pattern`, all
-  # kept in 11. Not global: 11.0 removed `makeRe` and `Minimatch#regexp`,
-  # which older consumers may call. editorconfig (js-beautify, a
-  # @vue/test-utils test-only dependency) pins ~10.2 but calls only
-  # `new Minimatch()` and `escape()`, both kept in 11. eslint-plugin-import-x
-  # 4.18 accepts 11 itself.
-  'readdir-glob>minimatch': '>=11.0.1 <12'
-  'eslint>minimatch': '>=11.0.1 <12'
-  '@typescript-eslint/typescript-estree>minimatch': '>=11.0.1 <12'
-  'editorconfig>minimatch': '>=11.0.1 <12'
-
-  # GHSA-ghv9-86vm-4v8m (CVE-2026-137199) — cross-spawn command
-  # injection when spawning batch files on Windows, patched in 7.1.0.
-  # @hey-api/shared 0.5.0 (under @hey-api/openapi-ts, code generation
-  # only) pins 7.0.6 exactly, so no parent release reaches the fix;
-  # every other consumer already accepts the 7.1 line. Capped <8:
-  # cross-spawn 8 is a new major.
-  'cross-spawn@<7.1.0': '>=7.1.0 <8'
-
-  # CVE-2026-59869 (patched 4.3.0) + GHSA-5p4m-2wfm-xmqj (prototype
-  # pollution, patched 4.3.1) — js-yaml. Supersedes the old
-  # registry-yank exact pin `js-yaml: 4.1.1`: 4.3.x has since been
-  # republished (v4-legacy dist-tag), so the floor also absorbs
-  # @hey-api/json-schema-ref-parser's exact js-yaml@4.2.0 pin (still
-  # unpublished). Capped <5 to keep consumers off the js-yaml 5 API
-  # line.
-  #
-  # Floor raised again to 4.3.2 for CVE-2026-84375 (DoS in YAML
-  # parsing). Still capped <5: the separately-installed js-yaml 5
-  # line is unaffected and must not be dragged down a major.
+  # js-yaml: CVE-2026-59869 (fixed in 4.3.0), GHSA-5p4m-2wfm-xmqj (4.3.1)
+  # and CVE-2026-84375 (4.3.2). @hey-api/json-schema-ref-parser pins 4.2.0
+  # exactly. Capped <5 to keep it off the js-yaml 5 API line.
   'js-yaml@<4.3.2': '>=4.3.2 <5'
-
-  # CVE-2026-48779 — ws DoS, patched in 8.21.0 on the 8.x line.
-  'ws@<8.21.0': '>=8.21.0'
-
-  # CVE-2026-53571 — vite, patched in 7.3.5 on the 7.x line
-  # (8.1.0 is already above the 8.0.16 floor).
-  'vite@<7.3.5': '>=7.3.5'
-
-  # CVE-2026-9697, CVE-2026-6734, CVE-2026-12151 — undici 7.x
-  # patched in 7.28.0. Capped at <8 because jsdom 29 deep-imports
-  # undici/lib/handler/wrap-handler.js, which undici 8.0 removed —
-  # bumping jsdom's copy to 8.x breaks the test env. The safe 6.x
-  # and the pre-existing 8.x copies are untouched.
-  'undici@>=7.0.0 <7.28.0': '>=7.28.0 <8'
 
   # tar: CVE-2026-59873 (CRITICAL) + CVE-2026-59874 (both fixed in 7.5.19,
   # the floor this entry held before), then the Dec-2026 cluster of 14
@@ -129,53 +49,22 @@ overrides:
   # No other package in the tree depends on @mapbox/node-pre-gyp, so none
   # can run its install step.
   #
-  # Remove this entry when a @mapbox/node-pre-gyp release ports its tar
-  # calls to tar 8 and declares it: the open Dependabot PR
-  # https://github.com/mapbox/node-pre-gyp/pull/1030 only bumps the range
-  # and fails the project's own CI for that reason; related port work:
-  # https://github.com/mapbox/node-pre-gyp/pull/1009.
+  # Remove this entry when @vercel/nft takes @mapbox/node-pre-gyp 3 (it
+  # declares ^2.0.0). GitHub tagged v3.0.0 on 2026-12-10, npm's latest is
+  # still 2.0.3 (checked 2026-12-25).
   'tar@<8.0.2': '>=8.0.2'
-
-  # GHSA-j95f-988m-3j2f — @tiptap/core, quadratic ReDoS in block and
-  # inline Markdown attribute parsing, patched in 3.30.5. Reaches the
-  # graph through the rich-text editor chain; a crafted document is
-  # exactly the shape of input this parses, so the floor is not
-  # optional. Capped <4 so a future major is a deliberate bump.
-  '@tiptap/core@<3.30.5': '>=3.30.5 <4'
-
-  # GHSA-g7r4-m6w7-qqqr — esbuild's dev server reads any file on Windows,
-  # fixed in 0.28.1. Our copy is fontless's (@nuxt/fonts, under @nuxt/ui),
-  # which declares ^0.27 and uses only the transform API, unchanged in
-  # 0.28; the build proves it. Capped <0.29.
-  'esbuild@>=0.27.3 <0.28.1': '>=0.28.1 <0.29'
 
   # GHSA-rfgr-cjwv-66j6 — semver, ReDoS in range parsing, fixed in 7.8.6.
   # @hey-api/shared (under @hey-api/openapi-ts, the API code generator)
   # pins 7.8.4 exactly. Same minor, patch bump.
   'semver@>=7.0.0 <7.8.6': '>=7.8.6 <8'
 
-  # GHSA-3g3m-2fjr-6pw4 — glob's AbortSignal cancellation bypass, fixed
-  # only on the 14 line (14.0.2). @vercel/nft (Nitro's file tracer, build
-  # time) declares ^13; the build's trace proves 14 works. Capped <15.
-  'glob@>=9.0.0 <14.0.2': '>=14.0.2 <15'
-
-  # Peer floor, not a CVE: h3 2.0.2 (dev tooling: @devframes, under
-  # @nuxt/devtools) wants crossws ^0.4.12, while devframe 0.8.2 (under
-  # @eslint/config-inspector) pins 0.4.10 and drags the shared copy
-  # below it. Capped <0.5 so a future minor is a deliberate bump.
-  'crossws@>=0.4.0 <0.4.12': '>=0.4.12 <0.5'
-
-  # Peer range, not a CVE: @nuxt/devtools 4 depends on @vitejs/devtools
-  # ^0.8.0 and on vite-plugin-vue-devtools 9, whose peer range still says
-  # ^0.7.6. Nuxt's release is the one that runs the pair, so its range is
-  # the true one. Scoped to this one parent; drop it when the plugin's
-  # range moves.
-  'vite-plugin-vue-devtools>@vitejs/devtools:peer': ^0.8.0
+  # glob: GHSA-3g3m-2fjr-6pw4 (AbortSignal cancellation bypass, fixed in
+  # 14.0.2) and GHSA-qxr8-q827-836c (fixed in 14.0.6). js-beautify 2
+  # (@vue/test-utils, tests only) declares ^13. Capped <15.
+  'glob@>=9.0.0 <14.0.6': '>=14.0.6 <15'
 
 allowBuilds:
-  '@intlify/vue-i18n-bridge': true
-  '@intlify/vue-router-bridge': true
-  '@parcel/watcher': true
   esbuild: true
   sharp: true
   unrs-resolver: true
@@ -198,6 +87,8 @@ permissions:
     skills: false
   '@tanstack/charts':
     skills: false
+  vue-router:
+    skills: false
 # Node's options for every script pnpm runs (`pnpm typecheck`, `pnpm build`,
 # ...), the same on a developer's machine, in CI and in the image build.
 # The heap: vue-tsc holds the whole app's program in one V8 heap, and the
@@ -206,4 +97,4 @@ permissions:
 # the network-family timeout CI's Build and the Dockerfile give.
 nodeOptions: '${NODE_OPTIONS:- } --max-old-space-size=8192'
 minimumReleaseAgeExclude:
-  - vue-router@5.7.5
+  - '@vitest/eslint-plugin@1.6.29'
