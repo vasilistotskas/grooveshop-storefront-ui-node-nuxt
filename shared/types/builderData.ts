@@ -16,13 +16,12 @@ export interface DataRecords {
   blogCategory: BlogCategory
   /** An image of the media library: where it is served from, its size, its alt text in the page's language. */
   media: ResolvedAsset
-}
-
-/** What a list of each source holds. */
-export interface DataItems extends DataRecords {
-  /** As the schema parses it: the offers endpoint marks fields read-only, which the hand-shaped type does not. */
+  /** One of the store's public offers, as the schema parses it: the offers endpoint marks fields read-only, which the hand-shaped type does not. */
   promotion: z.output<typeof zPublicPromotion>
 }
+
+/** What a list of each source holds: records of its kind. */
+export type DataItems = DataRecords
 
 /**
  * What a section component receives for a `ref` setting: the record, or why

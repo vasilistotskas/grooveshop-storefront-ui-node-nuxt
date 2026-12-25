@@ -144,30 +144,18 @@ const tierTerms = (tier: LoyaltyTier) =>
               <!-- Ink in both colour schemes: the volt card does not
                    change with the mode, so the theme's primary (which
                    turns light in dark mode) would vanish into it. -->
-              <UButton
+              <PageSectionButton
                 v-if="joinButton"
-                v-bind="joinButton.mark"
-                :to="joinButton.to"
-                :label="joinButton.label"
-                :color="joinButton.color"
-                :variant="joinButton.variant"
-                :size="joinButton.size"
-                :icon="joinButton.icon"
+                :button="joinButton"
                 :class="joinButton.ownLook && `
                   bg-on-volt text-white
                   hover:bg-on-volt/90
                   active:bg-on-volt/90
                 `"
               />
-              <UButton
+              <PageSectionButton
                 v-if="howButton"
-                v-bind="howButton.mark"
-                :to="howButton.to"
-                :label="howButton.label"
-                :color="howButton.color"
-                :variant="howButton.variant"
-                :size="howButton.size"
-                :icon="howButton.icon"
+                :button="howButton"
                 :class="howButton.ownLook && `
                   bg-transparent text-on-volt ring-on-volt/25
                   hover:bg-on-volt/5 hover:ring-on-volt/40

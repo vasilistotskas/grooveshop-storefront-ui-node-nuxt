@@ -57,43 +57,10 @@ const props = defineProps({
 // A browse-only store takes no orders: there is nothing to buy, so no
 // buying control renders (every add-to-cart button routes through here).
 const cartEnabled = useStoreFeature('cart')
-const cartStore = useCartStore()
-const { getCartItemByProductId } = cartStore
 const { product, quantity, text } = toRefs(props)
-const { t, locale } = useStoreI18n('components/Button/Product/AddToCart')
+const { t } = useStoreI18n('components/Button/Product/AddToCart')
 
-const productName = computed(() => {
-  if ('name' in product.value && typeof product.value.name === 'string') {
-    return product.value.name
-  }
-  return extractTranslated(product.value, 'name', locale.value)
-})
-
-// Get the correct product ID for URLs and API calls
-// For search results (ProductMeiliSearchResult), use 'master' field
-// For regular Product objects, use 'id' field
-const productId = computed(() => {
-  if ('master' in product.value && typeof product.value.master === 'number') {
-    return product.value.master
-  }
-  return product.value.id
-})
-
-const cartItem = computed(() => {
-  return getCartItemByProductId(productId.value)
-})
-const disabled = computed(() => {
-  if (product.value.active === false) {
-    return true
-  }
-  if (product.value.stock === 0 || (product.value.stock && quantity.value > product.value.stock)) {
-    return true
-  }
-  if (cartItem.value && cartItem.value.quantity && product.value.stock && cartItem.value.quantity + quantity.value > product.value.stock) {
-    return true
-  }
-  return false
-})
+const { disabled, addToCart } = useProductAddToCart({ t, product, quantity })
 const visibleLabel = computed(() => {
   if (disabled.value) {
     return t('unavailable')
@@ -106,16 +73,6 @@ const visibleLabel = computed(() => {
 // 8.6:1 in dark, measured on the page.
 const buttonColor = computed<ButtonProps['color']>(() => (disabled.value ? 'neutral' : props.color))
 const buttonVariant = computed<ButtonProps['variant']>(() => (disabled.value ? 'subtle' : 'solid'))
-
-const { announce } = useCartAddedAnnouncement({ t, product, name: productName })
-
-const { addToCart } = useAddToCart({
-  t,
-  productId,
-  quantity,
-  name: productName,
-  onAdded: announce,
-})
 </script>
 
 <template>

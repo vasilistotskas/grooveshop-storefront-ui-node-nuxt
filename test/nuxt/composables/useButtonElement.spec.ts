@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { makeProductCard } from '~~/test/fixtures/product'
 
 const LOOK: ButtonElementLook = { color: 'neutral', variant: 'solid', size: 'md' }
 
@@ -39,5 +40,16 @@ describe('useButtonElement', () => {
     expect(onCanvas?.mark).toStrictEqual({ [BUILDER_CANVAS_NODE_ATTRIBUTE]: 'slide1-primaryButton' })
     expect(withoutId?.mark).toStrictEqual({})
     expect(offCanvas?.mark).toStrictEqual({})
+  })
+
+  it('lets a look end with its arrow only what leads somewhere, in the look\'s own dress', async () => {
+    const action: ButtonElementAction = { kind: 'addToCart', product: { status: 'ok', value: makeProductCard({ stock: 4 }) } }
+    const drawn = await Promise.all([
+      { label: 'Shop', to: '/products' },
+      { label: 'Shop', to: '/products', color: 'primary' as const },
+      { label: 'Shop', action },
+    ].map(part => readButton(part)))
+
+    expect(drawn.map(button => [button?.ownLook, button?.arrow])).toEqual([[true, true], [false, false], [true, false]])
   })
 })

@@ -1,8 +1,8 @@
-import * as z from 'zod'
+import type * as z from 'zod'
 
 import { LINK_SCHEMA_MARKER } from '../constants/builder'
 import type { SettingsPointer } from '../types/builder'
-import { formatPointer } from './pointers'
+import { markedPointers } from './markedPointers'
 
 /**
  * The JSON pointers, within a block's settings, of every link setting its
@@ -15,21 +15,4 @@ import { formatPointer } from './pointers'
  * Schema cannot state is not this function's to refuse (it holds no link);
  * the catalogue refuses it.
  */
-export function linkPointers(schema: z.ZodObject): SettingsPointer[] {
-  const pointers: SettingsPointer[] = []
-  const walk = (node: unknown, path: readonly string[]): void => {
-    if (typeof node !== 'object' || node === null) return
-    const schemaNode = node as Record<string, unknown>
-    if (schemaNode[LINK_SCHEMA_MARKER] === true) {
-      pointers.push(formatPointer(path) as SettingsPointer)
-      return
-    }
-    const { properties, items } = schemaNode
-    if (typeof properties === 'object' && properties !== null) {
-      for (const [key, child] of Object.entries(properties)) walk(child, [...path, key])
-    }
-    if (items !== undefined) walk(items, [...path, '*'])
-  }
-  walk(z.toJSONSchema(schema, { target: 'draft-2020-12', io: 'input', unrepresentable: 'any' }), [])
-  return pointers
-}
+export const linkPointers = (schema: z.ZodObject): SettingsPointer[] => markedPointers(schema, LINK_SCHEMA_MARKER)
