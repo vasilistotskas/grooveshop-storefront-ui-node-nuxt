@@ -5,7 +5,10 @@ import { mockComponent, mockNuxtImport, mountSuspended } from '@nuxt/test-utils/
 // Loaded before a test mounts a page: fetched while it waits, the first took
 // longer than its `flushPromises` on a busy machine.
 import SavedPage, { PageDrawing } from '~/components/Storefront/SavedPage.vue'
+import '~/components/Storefront/BlogIndex.vue'
 import '~/components/Storefront/BlogPost.vue'
+import '~/components/variants/webside/Storefront/BlogIndex.vue'
+import '~/components/variants/ekfyseosfyteias/Storefront/BlogIndex.vue'
 import '~/components/variants/webside/Storefront/BlogPost.vue'
 import '~/components/variants/ekfyseosfyteias/Storefront/BlogPost.vue'
 import { resolvePage } from '~/utils/variantRegistry'

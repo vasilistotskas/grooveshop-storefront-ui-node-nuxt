@@ -18,7 +18,7 @@ import { markupWithoutScriptsAndStyles } from '../helpers/html'
 const SCHEMAS = { default: 'test', webside: 'webside', fyteia: 'ekfyseosfyteias' } as const
 type Design = keyof typeof SCHEMAS
 const DESIGNS = Object.keys(SCHEMAS) as Design[]
-// The pages whose working part is a form; those that show products are drawn in `test/browser/productPage.spec.ts` and `listingPages.spec.ts`.
+// The pages whose working part is a form; the others are drawn in `test/browser/productPage.spec.ts`, `listingPages.spec.ts` and `blogPages.spec.ts`.
 const PAGES = Object.entries(PAGE_ANCHORS).filter(([, anchor]) => anchor.endsWith('_form'))
 
 const STORE_TEXT = 'Ενότητα του καταστήματος'

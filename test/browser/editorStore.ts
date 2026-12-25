@@ -3,7 +3,7 @@ import type { BuilderDocument } from '../../shared/types/builder'
 import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
 import { makeEmptyBrandGuide } from '../fixtures/brandGuide'
 import { sendJson } from '../helpers/e2e'
-import { listingStoreUpstream } from './listingStore'
+import { blogStoreUpstream } from './blogStore'
 import { hostOf } from './store'
 import type { Design } from './store'
 
@@ -11,7 +11,7 @@ import type { Design } from './store'
  * Django's side of the page editor for the `browser` project: one staff
  * member, the contact page of each store, saved before the page had a working
  * part of its own, and the feedback and withdrawal pages, which nobody has
- * saved, and the pages of the products, the categories and the search, which nobody has either. It keeps what the editor saves and publishes, creates a page with its
+ * saved, and the pages of the products, the categories, the search and the blog, which nobody has either. It keeps what the editor saves and publishes, creates a page with its
  * first save, and refuses one without its form, or with it hidden, as Django
  * does.
  */
@@ -85,7 +85,7 @@ const bodyOf = async <T>(req: IncomingMessage): Promise<T> => {
 /** The editor's calls and the pages it edits; anything else is the store's own. */
 export function editorStoreUpstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
   void answer(req, res, url).then((answered) => {
-    if (!answered) listingStoreUpstream(req, res, url)
+    if (!answered) blogStoreUpstream(req, res, url)
   })
 }
 
