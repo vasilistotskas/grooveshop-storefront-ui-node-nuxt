@@ -208,6 +208,16 @@ record (`useBuilderPreviewRecord(kind)`), a link to another record keeps the tem
 open on that one, and its page settings leave out the search-engine copy, which is the
 record's.
 
+**A page without a record has one h1 and a description of its own.** Its description is, in
+this order: what the store wrote (`seoDescription` in the page's settings; the content page's
+own on the four legal routes), the page's own words (`useSeoMeta` in the body, the anchor or
+the section), then the running text of its sections (`sectionsText`, which `useBuilderPage`
+registers at `low`). The store's general description is for the home page: any other page that
+sends it repeats it. A custom page whose sections draw no h1 has a hidden one: its title, its
+first heading or the store's name. A section type that draws an h1 belongs in
+`HEADING_SECTION_TYPES` (`shared/pageSections.ts`). `test/browser/pageDescriptions.spec.ts`
+reads both from the production build's HTML in every design.
+
 **An entity page's `[slug]` is decorative, and a stale one is redirected.** The
 id names the record, so `/products/2/any-slug` would render. A page that
 declares its document with `useDocumentLocales().declare(locales, path)` (every

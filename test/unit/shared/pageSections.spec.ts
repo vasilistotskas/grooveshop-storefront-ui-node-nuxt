@@ -8,6 +8,8 @@ import {
   sectionsHeadingText,
   sectionsProvideHours,
   sectionsProvideHeading,
+  sectionsText,
+  sectionsTitle,
 } from '~~/shared/pageSections'
 
 /**
@@ -19,9 +21,39 @@ import {
 describe('pageSections', () => {
   it('knows the section types that own a page heading', () => {
     expect([...HEADING_SECTION_TYPES].sort()).toEqual([
+      'about_content',
       'hero_banner',
       'hero_showcase',
+      'vision_content',
+      'what_is_microlearning',
+      'why_microlearning',
     ])
+  })
+
+  it.each(['about_content', 'vision_content', 'what_is_microlearning', 'why_microlearning'])('counts %s, whose hero has its own copy and no settings', (componentType) => {
+    expect(sectionsProvideHeading([{ componentType, props: {} }])).toBe(true)
+  })
+
+  it('calls a page by the heading that is its h1, else by the first any section draws', () => {
+    const band = { componentType: 'newsletter_signup', props: { heading: 'Μία φορά την εβδομάδα' } }
+    const text = { componentType: 'rich_text', props: { title: 'Ποιοι είμαστε' } }
+    const hero = { componentType: 'hero_showcase', props: { heading: 'Μπες στο side', headingAccent: 'της τεχνολογίας' } }
+
+    expect(sectionsTitle([{ componentType: 'spacer', props: {} }, band, text])).toBe('Μία φορά την εβδομάδα')
+    expect(sectionsTitle([text, band])).toBe('Ποιοι είμαστε')
+    expect(sectionsTitle([band, hero])).toBe('Μπες στο side της τεχνολογίας')
+    expect(sectionsTitle([{ componentType: 'spacer' }])).toBeUndefined()
+    expect(sectionsTitle(undefined)).toBeUndefined()
+  })
+
+  it('reads the running text of the sections in their order, rich text as words, and no headings or labels', () => {
+    expect(sectionsText([
+      { componentType: 'hero_banner', props: { eyebrow: 'Νέα', heading: 'Τίτλος', subheading: 'Κάτω από τον τίτλο.' } },
+      { componentType: 'spacer' },
+      { componentType: 'rich_text', props: { title: 'Ποιοι', content: '<p>Ποιοι <b>είμαστε</b>.</p>' } },
+      { componentType: 'newsletter_signup', props: { description: ' Κάθε Δευτέρα <3 ', buttonText: 'Γράψου' } },
+      { componentType: 'media_text', props: { body: 'Το κατάστημα.', note: 5 } },
+    ], html => html.replace(/<[^>]+>/g, ''))).toEqual(['Κάτω από τον τίτλο.', 'Ποιοι είμαστε.', 'Κάθε Δευτέρα <3', 'Το κατάστημα.'])
   })
 
   it('reports a heading only when one of those is present', () => {

@@ -6,6 +6,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const route = useRoute()
+const tenantStore = useTenantStore()
 
 const slug = props.slug ?? ('slug' in route.params ? route.params.slug : '')
 
@@ -18,7 +19,7 @@ if (!slug) {
 // WITHOUT it data/error are still null here on every server render and
 // the 404 branch fires unconditionally. Awaiting suspends setup, same
 // as every other data-driven page in app/pages/**.
-const { page, sections, error } = await useBuilderPage(slug)
+const { page, sections, seoTitle, error } = await useBuilderPage(slug)
 
 if (error.value || !page.value) {
   // Distinguish "page really absent" (404) from "backend unavailable"
@@ -27,11 +28,14 @@ if (error.value || !page.value) {
   throw missingPageError(t, error.value)
 }
 
-// The heading of the section that owns the page's h1, which is both what a
-// reader sees at the top of it and a title that is LOCALISED. The page's own
-// `seoTitle`, when the operator set one, beats it (`useBuilderPage` emits it
-// at high priority); a page with neither keeps the store's default title.
-const pageTitle = computed(() => sectionsHeadingText(sections.value))
+// What a reader sees at the top of the page, and a title that is LOCALISED. The
+// page's own `seoTitle`, when the operator set one, beats it (`useBuilderPage`
+// emits it at high priority); a page with neither keeps the store's default title.
+const pageTitle = computed(() => sectionsTitle(sections.value))
+
+// The page's h1 where no section draws one: the title the store gave the page, or
+// its first heading, or, for a page without a word, the store's name.
+const pageHeading = computed(() => seoTitle.value || pageTitle.value || tenantStore.storeName)
 
 useSeoMeta({
   title: () => pageTitle.value,
@@ -42,5 +46,15 @@ useHead({
 </script>
 
 <template>
-  <PageSectionsShell :sections="sections" />
+  <PageSectionsShell :sections="sections">
+    <template #title>
+      <!-- Every page owns exactly one h1. Visually hidden, as the homepage's: the
+           sections own the visible top of the page. -->
+      <PageTitle
+        v-if="!sectionsProvideHeading(sections)"
+        :text="pageHeading"
+        class="sr-only"
+      />
+    </template>
+  </PageSectionsShell>
 </template>
