@@ -56,7 +56,7 @@ describe.each([
           error ??= thrown
           return false
         })
-        return () => h(Component)
+        return () => h(Component, { slug: route.params.slug! })
       },
     })
     const wrapper = await mountSuspended(Parent, { route: false })
@@ -74,7 +74,7 @@ describe.each([
   async function description(): Promise<string | null> {
     const head = injectHead()
     const before = new Set(head.entries.keys())
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { slug: route.params.slug! } })
     await flushPromises()
     vi.useFakeTimers({ toFake: ['setTimeout'] })
     try {
@@ -107,7 +107,7 @@ describe.each([
       }) },
     })
 
-    const wrapper = await mountSuspended(Component, { route: false })
+    const wrapper = await mountSuspended(Component, { route: false, props: { slug: route.params.slug! } })
 
     await vi.waitFor(() => expect(wrapper.find('button.embed-facade').exists()).toBe(true))
     wrapper.unmount()

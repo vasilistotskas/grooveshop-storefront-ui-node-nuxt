@@ -27,7 +27,10 @@ useSeoMeta({
   description: () => t('description'),
 })
 
-const { data: offers } = await usePublicPromotions()
+const [{ data: offers }, { page, sections }] = await Promise.all([
+  usePublicPromotions(),
+  useBuilderPage('offers'),
+])
 
 const all = computed(() => offers.value ?? [])
 
@@ -82,65 +85,91 @@ async function copyCode(code: string) {
 </script>
 
 <template>
-  <WebsidePageWrapper class="flex flex-col gap-6">
-    <div class="flex flex-col gap-2">
-      <WebsidePageTitle :text="t('title')" />
-      <p class="max-w-prose text-muted">
-        {{ t('description') }}
-      </p>
-    </div>
-
-    <UEmpty
-      v-if="!all.length"
-      icon="i-heroicons-tag"
-      :title="t('empty.title')"
-      :description="t('empty.description')"
-      :actions="[{
-        label: t('empty.cta'),
-        color: 'primary',
-        to: localePath('products'),
-      }]"
-    />
-
-    <template v-else>
-      <!-- A segmented control rather than a select: three options that
-           each carry a count are worth showing all at once. -->
-      <UFieldGroup v-if="showFilter" size="sm" class="self-start">
-        <UButton
-          v-for="option in filters"
-          :key="option.value"
-          :color="filter === option.value ? 'primary' : 'neutral'"
-          :variant="filter === option.value ? 'solid' : 'outline'"
-          :aria-pressed="filter === option.value"
-          @click="() => { filter = option.value }"
-        >
-          {{ option.label }}
-          <UBadge
-            :color="filter === option.value ? 'neutral' : 'primary'"
-            variant="subtle"
-            size="sm"
-          >
-            {{ option.count }}
-          </UBadge>
-        </UButton>
-      </UFieldGroup>
-
-      <UPageGrid
-        class="
-          sm:grid-cols-2
-          lg:grid-cols-3
-        "
+  <StorefrontAnchoredPage
+    page-type="offers"
+    :page="page"
+    :sections="sections"
+    contained
+    class="
+      mt-2 mb-6
+      md:mt-4 md:mb-12
+    "
+  >
+    <template #default="{ heading, above, below }">
+      <!-- Room between it and a section of the store above or below it. -->
+      <UContainer
+        class="flex flex-col gap-6"
+        :class="[
+          above && `
+            pt-4
+            md:pt-8
+          `,
+          below && `
+            pb-4
+            md:pb-8
+          `,
+        ]"
       >
-        <WebsideOffersCard
-          v-for="offer in rows"
-          :key="offer.id"
-          :offer="offer"
-          :clipboard-supported="clipboardSupported"
-          @copy="copyCode"
+        <div class="flex flex-col gap-2">
+          <WebsidePageTitle v-if="heading" :level="heading" :text="t('title')" />
+          <p class="max-w-prose text-muted">
+            {{ t('description') }}
+          </p>
+        </div>
+
+        <UEmpty
+          v-if="!all.length"
+          icon="i-heroicons-tag"
+          :title="t('empty.title')"
+          :description="t('empty.description')"
+          :actions="[{
+            label: t('empty.cta'),
+            color: 'primary',
+            to: localePath('products'),
+          }]"
         />
-      </UPageGrid>
+
+        <template v-else>
+          <!-- A segmented control rather than a select: three options that
+               each carry a count are worth showing all at once. -->
+          <UFieldGroup v-if="showFilter" size="sm" class="self-start">
+            <UButton
+              v-for="option in filters"
+              :key="option.value"
+              :color="filter === option.value ? 'primary' : 'neutral'"
+              :variant="filter === option.value ? 'solid' : 'outline'"
+              :aria-pressed="filter === option.value"
+              @click="() => { filter = option.value }"
+            >
+              {{ option.label }}
+              <UBadge
+                :color="filter === option.value ? 'neutral' : 'primary'"
+                variant="subtle"
+                size="sm"
+              >
+                {{ option.count }}
+              </UBadge>
+            </UButton>
+          </UFieldGroup>
+
+          <UPageGrid
+            class="
+              sm:grid-cols-2
+              lg:grid-cols-3
+            "
+          >
+            <WebsideOffersCard
+              v-for="offer in rows"
+              :key="offer.id"
+              :offer="offer"
+              :clipboard-supported="clipboardSupported"
+              @copy="copyCode"
+            />
+          </UPageGrid>
+        </template>
+      </UContainer>
     </template>
-  </WebsidePageWrapper>
+  </StorefrontAnchoredPage>
 </template>
 
 <i18n lang="yaml">

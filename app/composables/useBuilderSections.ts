@@ -18,9 +18,11 @@
  * before RENDER, not before the next statement. Callers that branch on
  * `page` or `error` right after the call would read `null` on every server
  * render. Awaiting suspends setup the way every other data-driven page in
- * `app/pages/**` does.
+ * `app/pages/**` does. `hold: false` is for the one page that must not wait
+ * in the browser, the one that says an address is not there: it is drawn at
+ * once and takes its sections when they come.
  */
-export async function useBuilderSections(pageKey: string) {
+export async function useBuilderSections(pageKey: string, { hold = true }: { hold?: boolean } = {}) {
   // The page's props are resolved per language by Django, so the language
   // has to travel with the request AND be part of the payload key, or /en
   // reuses the Greek copy cached under a language-less key. `useI18n()`, not
@@ -31,10 +33,11 @@ export async function useBuilderSections(pageKey: string) {
   // The PAGE's event: the read below is a request of its own on the server,
   // so a mark set in its route would never reach the page's caches.
   const event = useRequestEvent()
-  const { data, status, error } = await useApi<BuilderPageResponse>(
+  const request = useApi<BuilderPageResponse>(
     `/api/builder/pages/${pageKey}`,
     { key: () => `builder-page-${pageKey}-${locale.value}` },
   )
+  const { data, status, error } = hold ? await request : request
   if (event && (error.value || data.value?.page?.readFailed)) markDegradedRender(event)
 
   // On the editor's preview, and on a share link, the page is the one being edited (or shared), once the

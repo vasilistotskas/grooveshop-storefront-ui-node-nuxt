@@ -18,7 +18,8 @@ export function freeNodeId(id: string, taken: ReadonlySet<string>): string {
  * The sections of a page with its anchor (its working part) among them exactly
  * once, whatever the page was given: the first one the store placed, in its
  * place, and never a second; when there is none, one where the page has it
- * (`anchorOpensPage`: a product first, a form last).
+ * (`anchorOpensPage`: a product first, a form last). One that leads its page
+ * (`anchorLeadsPage`) is first wherever the store placed it.
  *
  * There is none when the store never built the page, saved it before the page
  * had an anchor, hid it, or when the sections could not be read; and when this
@@ -29,7 +30,10 @@ export function freeNodeId(id: string, taken: ReadonlySet<string>): string {
  */
 export function withPageAnchor(sections: readonly BuilderSection[], anchor: string): BuilderSection[] {
   const placed = sections.findIndex(({ componentType }) => componentType === anchor)
-  if (placed !== -1) return sections.filter(({ componentType }, index) => componentType !== anchor || index === placed)
+  if (placed !== -1) {
+    const once = sections.filter(({ componentType }, index) => componentType !== anchor || index === placed)
+    return anchorLeadsPage(anchor) ? [sections[placed]!, ...once.filter(({ componentType }) => componentType !== anchor)] : once
+  }
   const added = { id: freeNodeId(anchor, new Set(sections.map(({ id }) => id))), componentType: anchor, props: {}, embeddedVideos: [] }
   return anchorOpensPage(anchor) ? [added, ...sections] : [...sections, added]
 }

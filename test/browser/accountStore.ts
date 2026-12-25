@@ -10,7 +10,7 @@ import { makeSummary } from '../fixtures/loyalty'
 import { makeUserAddress, makeUserDetails } from '../fixtures/user'
 import { sendJson } from '../helpers/e2e'
 import type { ProductRetrieve } from '../../shared/openapi/types.gen'
-import { blogStoreUpstream } from './blogStore'
+import { infoStoreUpstream } from './infoStore'
 import { PRODUCTS } from './productStore'
 
 /**
@@ -62,7 +62,7 @@ const ANSWERS: Record<string, () => unknown> = {
 /** The signed-in shopper's reads, and for the rest the store's own. */
 export function accountStoreUpstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
   const answer = ANSWERS[`${req.method} ${url.pathname.replace('/api/v1', '')}`]
-  if (!answer || !(req.headers.authorization || url.pathname.endsWith('/auth/login'))) return blogStoreUpstream(req, res, url)
+  if (!answer || !(req.headers.authorization || url.pathname.endsWith('/auth/login'))) return infoStoreUpstream(req, res, url)
   sendJson(res, answer())
 }
 

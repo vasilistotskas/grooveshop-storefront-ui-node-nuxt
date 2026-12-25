@@ -8,11 +8,12 @@ definePageMeta({
   middleware: ['gift-cards-enabled', 'catalogue-enabled'],
 })
 const tenantStore = useTenantStore()
-const body = computed(() => resolvePage('gift-cards-success', tenantStore.schemaName))
+const body = computed(() => resolvePage('message-page', tenantStore.schemaName))
 </script>
 
 <template>
   <component
     :is="body"
+    message="gift-cards-success"
   />
 </template>

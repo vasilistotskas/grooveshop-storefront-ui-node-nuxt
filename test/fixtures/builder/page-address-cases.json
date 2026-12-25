@@ -112,6 +112,48 @@
     ]
   },
   {
+    "slug": "offers",
+    "servedOn": [
+      "default",
+      "webside"
+    ]
+  },
+  {
+    "slug": "gift-cards",
+    "servedOn": [
+      "default",
+      "webside"
+    ]
+  },
+  {
+    "slug": "loyalty-program",
+    "servedOn": [
+      "default",
+      "webside"
+    ]
+  },
+  {
+    "slug": "content-page",
+    "servedOn": [
+      "default",
+      "webside"
+    ]
+  },
+  {
+    "slug": "message",
+    "servedOn": [
+      "default",
+      "webside"
+    ]
+  },
+  {
+    "slug": "not-found",
+    "servedOn": [
+      "default",
+      "webside"
+    ]
+  },
+  {
     "slug": "my_page",
     "servedOn": []
   },

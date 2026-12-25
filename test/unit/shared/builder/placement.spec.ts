@@ -11,10 +11,26 @@ import { builderPlacementAllowed } from '~~/shared/builder/placement'
 describe('builderPlacementAllowed', () => {
   it.each(cases.map(({ groups, templates, anchorOf, document, allowed }) => [
     `groups ${JSON.stringify(groups)}, templates ${JSON.stringify(templates)}${anchorOf ? `, anchor of ${JSON.stringify(anchorOf)}` : ''} in ${document}`,
-    { ...(groups && { groups }), ...(templates && { templates }), ...(anchorOf && { anchorOf }) },
+    { type: 'a_section', ...(groups && { groups }), ...(templates && { templates }), ...(anchorOf && { anchorOf }) },
     document,
     allowed,
   ] as const))('answers for %s as Django does', (_case, definition, document, allowed) => {
     expect(builderPlacementAllowed(definition, document)).toBe(allowed)
+  })
+
+  // Django refuses the same with `section_not_accepted`, by the catalogue's `templateAccepts`.
+  it.each([
+    ['rich_text', 'template:message', true],
+    ['products_slider', 'template:message', false],
+    ['newsletter_signup', 'template:message', false],
+    ['products_slider', 'template:not-found', true],
+    ['products_slider', 'template:content-page', true],
+    ['products_slider', 'page:summer-sale', true],
+  ])('lets %s on %s: %s', (type, document, allowed) => {
+    expect(builderPlacementAllowed({ type }, document)).toBe(allowed)
+  })
+
+  it('takes a page\'s own working part where only some sections go', () => {
+    expect(builderPlacementAllowed({ type: 'message_result', anchorOf: ['message'] }, 'template:message')).toBe(true)
   })
 })

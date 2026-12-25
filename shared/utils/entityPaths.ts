@@ -34,18 +34,23 @@ const BLOG_AUTHOR_ROUTE = '/blog/author'
 
 export const blogAuthorPath = (id: number): string => `${BLOG_AUTHOR_ROUTE}/${id}`
 
-/** The route each kind of record a template is drawn for is served under, before its id. */
-export const RECORD_ROUTES: Readonly<Record<LayoutRecordKind, string>> = {
-  product: PRODUCT_ROUTE,
-  category: CATEGORY_ROUTE,
-  blogPost: BLOG_POST_ROUTE,
-  blogCategory: BLOG_CATEGORY_ROUTE,
-  blogAuthor: BLOG_AUTHOR_ROUTE,
+/** The route the store's own texts are served under, before their slug. */
+const CONTENT_PAGE_ROUTE = '/info'
+
+/** The routes each kind of record a template is drawn for is served under, before its id; a legal page's is its whole address (`contentPagePath`). */
+export const RECORD_ROUTES: Readonly<Record<LayoutRecordKind, readonly string[]>> = {
+  product: [PRODUCT_ROUTE],
+  category: [CATEGORY_ROUTE],
+  blogPost: [BLOG_POST_ROUTE],
+  blogCategory: [BLOG_CATEGORY_ROUTE],
+  blogAuthor: [BLOG_AUTHOR_ROUTE],
+  contentPage: [CONTENT_PAGE_ROUTE, ...LEGAL_ROUTE_BY_SLUG.values()],
 }
 
 /** Whether `route` (an address without its locale prefix, query and fragment) is the page of one record of `kind`. */
 export function isRecordPath(kind: LayoutRecordKind, route: string): boolean {
-  const under = `${RECORD_ROUTES[kind]}/`
+  if (kind === 'contentPage') return RECORD_ROUTES.contentPage.slice(1).includes(route) || new RegExp(`^${CONTENT_PAGE_ROUTE}/[^/]+$`).test(route)
+  const under = `${RECORD_ROUTES[kind][0]}/`
   return route.startsWith(under) && /^\d+(\/[^/]+)?$/.test(route.slice(under.length))
 }
 
@@ -53,13 +58,14 @@ export function isRecordPath(kind: LayoutRecordKind, route: string): boolean {
  * A page of the store by its page type. A page type a static route renders is
  * served at that route (`home` at `/`, not `/home`, which only redirects), a
  * template the page of every record draws leads to the list of them
- * (`staticLayoutAddress`); any other is a custom page at `/<pageType>`.
+ * (`staticLayoutAddress`), and one no page lists leads nowhere (`undefined`);
+ * any other is a custom page at `/<pageType>`.
  */
-export const pagePath = (pageType: string): string =>
+export const pagePath = (pageType: string): string | undefined =>
   isStaticLayoutPageType(pageType) ? staticLayoutAddress(pageType) : `/${pageType}`
 
 /**
  * A content page by slug. A legal page is served at its own route
  * (`LEGAL_ROUTE_BY_SLUG`) rather than at `/info/<slug>`, which would 301 to it.
  */
-export const contentPagePath = (slug: string): string => LEGAL_ROUTE_BY_SLUG.get(slug) ?? `/info/${slug}`
+export const contentPagePath = (slug: string): string => LEGAL_ROUTE_BY_SLUG.get(slug) ?? `${CONTENT_PAGE_ROUTE}/${slug}`
