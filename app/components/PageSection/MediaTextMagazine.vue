@@ -55,7 +55,7 @@ const whole = computed(() => props.imageFit === 'whole')
 
 const paragraphs = computed(() => emphasisParagraphs(props.body ?? '', props.emphasis))
 
-/** The picture in its usual place. */
+/** The picture in its usual place: beside the text only from about 1040 px, later than in the usual look, so whole or cropped it takes these sizes there. */
 const USUAL = { width: 960, height: 720, fit: 'cover', sizes: 'xs:100vw sm:100vw md:100vw lg:100vw xl:640px' }
 
 /** A bullet's title and its text, or `Label: value` as its two halves; one with neither is all value. */
@@ -83,7 +83,7 @@ const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, node
         `"
       >
         <ImgWithFallback
-          v-bind="{ ...picture?.mark, ...(pictureBox(shown, whole, imageBelow) ?? USUAL) }"
+          v-bind="{ ...picture?.mark, ...USUAL, ...pictureBox(shown, whole, imageBelow), ...(!imageBelow && { sizes: USUAL.sizes }) }"
           :src="shown.path"
           :alt="alt"
           class="block rounded-[28px] bg-elevated"
