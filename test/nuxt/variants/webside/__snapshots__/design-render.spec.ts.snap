@@ -471,74 +471,84 @@ exports[`webside design render > empty state 1`] = `
 
 exports[`webside design render > error screen 404 1`] = `
 "<div class="relative min-h-screen overflow-hidden bg-linear-to-br from-primary-50 via-white to-primary-100 dark:from-gray-950 dark:via-gray-900 dark:to-primary-950">
-  <div class="pointer-events-none mx-auto flex max-w-md items-center justify-center px-6 pt-10 sm:pt-16">
-    <div class="relative flex size-48 items-center justify-center rounded-full bg-(--ui-color-primary-100) dark:bg-(--ui-color-primary-900)">
-      <div aria-hidden="true" class="absolute -top-4 -right-4 size-24 rounded-full bg-(--ui-color-secondary-300)/30 blur-2xl"></div><span class="iconify i-heroicons:map size-24 text-primary-500 dark:text-primary-400" aria-hidden="true"></span>
-    </div>
-  </div>
-  <main class="relative z-10 flex min-h-screen flex-col items-center justify-center gap-6 py-8 text-center sm:py-12">
-    <h1 class="font-display text-6xl font-bold text-primary-700 sm:text-7xl dark:text-primary-300">404</h1>
-    <p class="mt-4 max-w-2xl text-lg text-balance text-muted">Η σελίδα που ψάχνετε δεν βρέθηκε.</p>
-    <div data-orientation="vertical" data-slot="root" class="relative overflow-hidden w-full rounded-lg p-4 flex gap-2.5 items-start text-highlighted bg-elevated/50 mt-6 max-w-2xl text-left">
-      <!--v-if-->
-      <div data-slot="wrapper" class="min-w-0 flex-1 flex flex-col">
-        <div data-slot="title" class="text-sm font-medium">Χρήσιμες συμβουλές</div>
-        <div data-slot="description" class="text-sm opacity-90 mt-1">
-          <ul class="mt-2 space-y-1 text-sm">
-            <li class="flex items-start gap-2"><span class="iconify i-heroicons:check-circle mt-0.5 size-4 shrink-0" aria-hidden="true"></span><span>Ελέγξτε αν η διεύθυνση URL είναι σωστή</span></li>
-            <li class="flex items-start gap-2"><span class="iconify i-heroicons:check-circle mt-0.5 size-4 shrink-0" aria-hidden="true"></span><span>Χρησιμοποιήστε την αναζήτηση για να βρείτε αυτό που ψάχνετε</span></li>
-            <li class="flex items-start gap-2"><span class="iconify i-heroicons:check-circle mt-0.5 size-4 shrink-0" aria-hidden="true"></span><span>Επιστρέψτε στην αρχική σελίδα</span></li>
-          </ul>
+  <main>
+    <div>
+      <div class="pointer-events-none mx-auto flex max-w-md items-center justify-center px-6 pt-10 sm:pt-16">
+        <div class="relative flex size-48 items-center justify-center rounded-full bg-(--ui-color-primary-100) dark:bg-(--ui-color-primary-900)">
+          <div aria-hidden="true" class="absolute -top-4 -right-4 size-24 rounded-full bg-(--ui-color-secondary-300)/30 blur-2xl"></div><span class="iconify i-heroicons:map size-24 text-primary-500 dark:text-primary-400" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="relative z-10 flex min-h-screen flex-col items-center justify-center gap-6 py-8 text-center sm:py-12">
+        <h1 class="font-display text-6xl font-bold text-primary-700 sm:text-7xl dark:text-primary-300">404</h1>
+        <p class="mt-4 max-w-2xl text-lg text-balance text-muted">Η σελίδα που ψάχνετε δεν βρέθηκε.</p>
+        <div data-orientation="vertical" data-slot="root" class="relative overflow-hidden w-full rounded-lg p-4 flex gap-2.5 items-start text-highlighted bg-elevated/50 mt-6 max-w-2xl text-left">
+          <!--v-if-->
+          <div data-slot="wrapper" class="min-w-0 flex-1 flex flex-col">
+            <div data-slot="title" class="text-sm font-medium">Χρήσιμες συμβουλές</div>
+            <div data-slot="description" class="text-sm opacity-90 mt-1">
+              <ul class="mt-2 space-y-1 text-sm">
+                <li class="flex items-start gap-2"><span class="iconify i-heroicons:check-circle mt-0.5 size-4 shrink-0" aria-hidden="true"></span><span>Ελέγξτε αν η διεύθυνση URL είναι σωστή</span></li>
+                <li class="flex items-start gap-2"><span class="iconify i-heroicons:check-circle mt-0.5 size-4 shrink-0" aria-hidden="true"></span><span>Χρησιμοποιήστε την αναζήτηση για να βρείτε αυτό που ψάχνετε</span></li>
+                <li class="flex items-start gap-2"><span class="iconify i-heroicons:check-circle mt-0.5 size-4 shrink-0" aria-hidden="true"></span><span>Επιστρέψτε στην αρχική σελίδα</span></li>
+              </ul>
+            </div>
+            <!--v-if-->
+          </div>
+          <!--v-if-->
         </div>
         <!--v-if-->
+        <div class="mt-8 flex items-center justify-center gap-6"><button type="button" data-slot="base" class="font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 cursor-pointer tap-press px-3 py-2 text-base gap-2 text-inverted bg-inverted hover:bg-inverted/90 active:bg-inverted/90 disabled:bg-inverted aria-disabled:bg-inverted outline-inverted/25 focus-visible:outline-3 rounded-full shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"><span class="iconify i-heroicons:home-20-solid shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span>Αρχική
+            <!--v-if-->
+          </button><button type="button" data-slot="base" class="font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 cursor-pointer tap-press px-3 py-2 text-base gap-2 ring ring-inset ring-accented text-default bg-default hover:bg-elevated active:bg-elevated disabled:bg-default aria-disabled:bg-default outline-inverted/25 focus-visible:outline-3 focus-visible:ring-inverted rounded-full shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"><span class="iconify i-heroicons:arrow-left-20-solid shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span>Επιστροφή Πίσω
+            <!--v-if-->
+          </button></div>
       </div>
-      <!--v-if-->
     </div>
-    <!--v-if-->
-    <div class="mt-8 flex items-center justify-center gap-6"><button type="button" data-slot="base" class="font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 cursor-pointer tap-press px-3 py-2 text-base gap-2 text-inverted bg-inverted hover:bg-inverted/90 active:bg-inverted/90 disabled:bg-inverted aria-disabled:bg-inverted outline-inverted/25 focus-visible:outline-3 rounded-full shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"><span class="iconify i-heroicons:home-20-solid shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span>Αρχική
-        <!--v-if-->
-      </button><button type="button" data-slot="base" class="font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 cursor-pointer tap-press px-3 py-2 text-base gap-2 ring ring-inset ring-accented text-default bg-default hover:bg-elevated active:bg-elevated disabled:bg-default aria-disabled:bg-default outline-inverted/25 focus-visible:outline-3 focus-visible:ring-inverted rounded-full shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"><span class="iconify i-heroicons:arrow-left-20-solid shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span>Επιστροφή Πίσω
-        <!--v-if-->
-      </button></div>
   </main>
+  <!--v-if-->
 </div>"
 `;
 
 exports[`webside design render > error screen 500 1`] = `
 "<div class="relative min-h-screen overflow-hidden bg-linear-to-br from-primary-50 via-white to-primary-100 dark:from-gray-950 dark:via-gray-900 dark:to-primary-950">
-  <div class="pointer-events-none absolute inset-0 overflow-hidden opacity-20">
-    <div class="absolute size-72 animate-pulse rounded-full mix-blend-multiply blur-3xl motion-reduce:animate-none dark:mix-blend-lighten top-20 left-10 bg-primary-300
-            dark:bg-primary-700"></div>
-    <div class="absolute size-72 animate-pulse rounded-full mix-blend-multiply blur-3xl motion-reduce:animate-none dark:mix-blend-lighten top-40 right-10 bg-warning-300 [animation-delay:2s]
-            dark:bg-warning-700"></div>
-    <div class="absolute size-72 animate-pulse rounded-full mix-blend-multiply blur-3xl motion-reduce:animate-none dark:mix-blend-lighten bottom-20 left-1/2 bg-error-300 [animation-delay:4s]
-            dark:bg-error-700"></div>
-  </div>
-  <main class="relative z-10 flex min-h-screen flex-col items-center justify-center gap-6 py-8 text-center sm:py-12">
-    <h1 class="font-display text-6xl font-bold text-primary-700 sm:text-7xl dark:text-primary-300">500</h1>
-    <p class="mt-4 max-w-2xl text-lg text-balance text-muted">Κάτι πήγε στραβά, δοκιμάστε ξανά σε λίγο.</p>
-    <div data-orientation="vertical" data-slot="root" class="relative overflow-hidden w-full rounded-lg p-4 flex gap-2.5 items-start text-highlighted bg-elevated/50 mt-6 max-w-2xl text-left">
-      <!--v-if-->
-      <div data-slot="wrapper" class="min-w-0 flex-1 flex flex-col">
-        <div data-slot="title" class="text-sm font-medium">Χρήσιμες συμβουλές</div>
-        <div data-slot="description" class="text-sm opacity-90 mt-1">
-          <ul class="mt-2 space-y-1 text-sm">
-            <li class="flex items-start gap-2"><span class="iconify i-heroicons:check-circle mt-0.5 size-4 shrink-0" aria-hidden="true"></span><span>Παρουσιάστηκε σφάλμα διακομιστή</span></li>
-            <li class="flex items-start gap-2"><span class="iconify i-heroicons:check-circle mt-0.5 size-4 shrink-0" aria-hidden="true"></span><span>Δοκιμάστε ξανά σε λίγα λεπτά</span></li>
-            <li class="flex items-start gap-2"><span class="iconify i-heroicons:check-circle mt-0.5 size-4 shrink-0" aria-hidden="true"></span><span>Επικοινωνήστε με την υποστήριξη αν το πρόβλημα παραμένει</span></li>
-          </ul>
+  <main>
+    <div>
+      <div class="pointer-events-none absolute inset-0 overflow-hidden opacity-20">
+        <div class="absolute size-72 animate-pulse rounded-full mix-blend-multiply blur-3xl motion-reduce:animate-none dark:mix-blend-lighten top-20 left-10 bg-primary-300
+                  dark:bg-primary-700"></div>
+        <div class="absolute size-72 animate-pulse rounded-full mix-blend-multiply blur-3xl motion-reduce:animate-none dark:mix-blend-lighten top-40 right-10 bg-warning-300 [animation-delay:2s]
+                  dark:bg-warning-700"></div>
+        <div class="absolute size-72 animate-pulse rounded-full mix-blend-multiply blur-3xl motion-reduce:animate-none dark:mix-blend-lighten bottom-20 left-1/2 bg-error-300 [animation-delay:4s]
+                  dark:bg-error-700"></div>
+      </div>
+      <div class="relative z-10 flex min-h-screen flex-col items-center justify-center gap-6 py-8 text-center sm:py-12">
+        <h1 class="font-display text-6xl font-bold text-primary-700 sm:text-7xl dark:text-primary-300">500</h1>
+        <p class="mt-4 max-w-2xl text-lg text-balance text-muted">Κάτι πήγε στραβά, δοκιμάστε ξανά σε λίγο.</p>
+        <div data-orientation="vertical" data-slot="root" class="relative overflow-hidden w-full rounded-lg p-4 flex gap-2.5 items-start text-highlighted bg-elevated/50 mt-6 max-w-2xl text-left">
+          <!--v-if-->
+          <div data-slot="wrapper" class="min-w-0 flex-1 flex flex-col">
+            <div data-slot="title" class="text-sm font-medium">Χρήσιμες συμβουλές</div>
+            <div data-slot="description" class="text-sm opacity-90 mt-1">
+              <ul class="mt-2 space-y-1 text-sm">
+                <li class="flex items-start gap-2"><span class="iconify i-heroicons:check-circle mt-0.5 size-4 shrink-0" aria-hidden="true"></span><span>Παρουσιάστηκε σφάλμα διακομιστή</span></li>
+                <li class="flex items-start gap-2"><span class="iconify i-heroicons:check-circle mt-0.5 size-4 shrink-0" aria-hidden="true"></span><span>Δοκιμάστε ξανά σε λίγα λεπτά</span></li>
+                <li class="flex items-start gap-2"><span class="iconify i-heroicons:check-circle mt-0.5 size-4 shrink-0" aria-hidden="true"></span><span>Επικοινωνήστε με την υποστήριξη αν το πρόβλημα παραμένει</span></li>
+              </ul>
+            </div>
+            <!--v-if-->
+          </div>
+          <!--v-if-->
         </div>
         <!--v-if-->
+        <div class="mt-8 flex items-center justify-center gap-6"><button type="button" data-slot="base" class="font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 cursor-pointer tap-press px-3 py-2 text-base gap-2 text-inverted bg-inverted hover:bg-inverted/90 active:bg-inverted/90 disabled:bg-inverted aria-disabled:bg-inverted outline-inverted/25 focus-visible:outline-3 rounded-full shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"><span class="iconify i-heroicons:home-20-solid shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span>Αρχική
+            <!--v-if-->
+          </button><button type="button" data-slot="base" class="font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 cursor-pointer tap-press px-3 py-2 text-base gap-2 ring ring-inset ring-accented text-default bg-default hover:bg-elevated active:bg-elevated disabled:bg-default aria-disabled:bg-default outline-inverted/25 focus-visible:outline-3 focus-visible:ring-inverted rounded-full shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"><span class="iconify i-heroicons:arrow-left-20-solid shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span>Επιστροφή Πίσω
+            <!--v-if-->
+          </button></div>
       </div>
-      <!--v-if-->
     </div>
-    <!--v-if-->
-    <div class="mt-8 flex items-center justify-center gap-6"><button type="button" data-slot="base" class="font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 cursor-pointer tap-press px-3 py-2 text-base gap-2 text-inverted bg-inverted hover:bg-inverted/90 active:bg-inverted/90 disabled:bg-inverted aria-disabled:bg-inverted outline-inverted/25 focus-visible:outline-3 rounded-full shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"><span class="iconify i-heroicons:home-20-solid shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span>Αρχική
-        <!--v-if-->
-      </button><button type="button" data-slot="base" class="font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 cursor-pointer tap-press px-3 py-2 text-base gap-2 ring ring-inset ring-accented text-default bg-default hover:bg-elevated active:bg-elevated disabled:bg-default aria-disabled:bg-default outline-inverted/25 focus-visible:outline-3 focus-visible:ring-inverted rounded-full shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"><span class="iconify i-heroicons:arrow-left-20-solid shrink-0 size-6" aria-hidden="true" data-slot="leadingIcon"></span>Επιστροφή Πίσω
-        <!--v-if-->
-      </button></div>
   </main>
+  <!--v-if-->
 </div>"
 `;
 

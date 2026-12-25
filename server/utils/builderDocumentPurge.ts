@@ -80,7 +80,9 @@ export function builderRecordDataMatchers(documents: readonly string[]): PurgeMa
  * A template the page of every record draws (`builderDocumentRecord`) purges
  * them all: each key whose segment starts with that of the route the records
  * are served under (`RECORD_ROUTES`), in every locale. The products' route is
- * the start of their lists' too, so those go with them.
+ * the start of their lists' too, so those go with them. One no link can name
+ * (`builderDocumentOutlet`: a message, an address nobody serves) purges
+ * nothing: no cache holds its pages.
  *
  * Takes more, never less: a document that no page draws alone (a section
  * group, the theme, a template of no route) is drawn by every page, so it
@@ -90,7 +92,9 @@ export function builderRecordDataMatchers(documents: readonly string[]): PurgeMa
  */
 export function builderDocumentMatchers(documents: readonly string[]): PurgeMatcher[] {
   const records = documents.flatMap(key => builderDocumentRecord(key) ?? [])
-  const paths = documents.filter(key => builderDocumentRecord(key) === undefined).map(builderDocumentPath)
+  const paths = documents
+    .filter(key => builderDocumentRecord(key) === undefined && builderDocumentOutlet(key) === undefined)
+    .map(builderDocumentPath)
   const matchers: PurgeMatcher[] = []
   if (documents.some(key => parseBuilderDocumentKey(key).kind === 'group')) {
     matchers.push({ prefix: 'nitro:handlers:builderChrome' })
@@ -99,7 +103,7 @@ export function builderDocumentMatchers(documents: readonly string[]): PurgeMatc
     return [...matchers, { prefix: PAGE_KEY_PREFIX }]
   }
   const segments = new Set(paths.flatMap(path => withLocalePrefixes(path!)).map(pageSegment))
-  const recordPrefixes = records.flatMap(kind => withLocalePrefixes(RECORD_ROUTES[kind])).map(pageSegment)
+  const recordPrefixes = records.flatMap(kind => RECORD_ROUTES[kind]).flatMap(route => withLocalePrefixes(route)).map(pageSegment)
   if (segments.size > 0 || recordPrefixes.length > 0) {
     matchers.push({
       prefix: PAGE_KEY_PREFIX,

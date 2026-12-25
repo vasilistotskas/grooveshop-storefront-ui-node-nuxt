@@ -47,6 +47,7 @@ export type PageKey
     | 'checkout'
     | 'checkout-success'
     | 'template-page'
+    | 'message-page'
     | 'brand-page'
     | 'legal'
     | 'info'
@@ -105,6 +106,9 @@ export type PageKey
     | '2fa-reauthenticate-webauthn'
     | '2fa-reauthenticate-recovery-codes'
 
+/** The bodies of the pages a mail's or a payment's own address opens, which `Storefront/MessagePage.vue` draws. */
+export type MessagePageKey = Extract<PageKey, 'newsletter-confirm' | 'product-alert-confirm' | 'email-unsubscribe' | 'gift-cards-success'>
+
 const lazy = (loader: AsyncComponentLoader) => lazyComponent(loader)
 
 const chromeDefaults: Record<ChromeKey, Component> = {
@@ -144,6 +148,7 @@ const pageDefaults: Record<PageKey, Component> = {
   'checkout': lazy(() => import('~/components/Storefront/Checkout.vue')),
   'checkout-success': lazy(() => import('~/components/Storefront/CheckoutSuccess.vue')),
   'template-page': lazy(() => import('~/components/Storefront/TemplatePage.vue')),
+  'message-page': lazy(() => import('~/components/Storefront/MessagePage.vue')),
   'brand-page': lazy(() => import('~/components/Storefront/BrandPage.vue')),
   'legal': lazy(() => import('~/components/Storefront/Legal.vue')),
   'info': lazy(() => import('~/components/Storefront/Info.vue')),

@@ -5,6 +5,7 @@ import {
   builderDocumentRecord,
   builderRecordAt,
   builderDocumentKey,
+  builderDocumentOutlet,
   builderDocumentPath,
   builderLinkingDocuments,
   builderSharePath,
@@ -94,12 +95,30 @@ describe('builderDocumentPath', () => {
     ['template:blog-post', undefined],
     ['template:blog-post-middle', undefined],
     ['template:about', '/about'],
+    ['template:offers', '/offers'],
+    ['template:content-page', undefined],
+    ['template:message', undefined],
+    ['template:not-found', undefined],
     ['page:summer-sale', '/summer-sale'],
     ['template:unknown-type', undefined],
     ['group:header', undefined],
     ['theme', undefined],
   ])('draws %j at %j', (key, path) => {
     expect(builderDocumentPath(key)).toBe(path)
+  })
+})
+
+describe('builderDocumentOutlet', () => {
+  it.each([
+    ['template:message', '/newsletter/confirm/preview'],
+    ['template:not-found', '/not-found'],
+    ['page:message', undefined],
+    ['template:contact', undefined],
+    ['template:content-page', undefined],
+    ['template:unknown-type', undefined],
+    ['theme', undefined],
+  ])('%j is previewed at %j', (key, path) => {
+    expect(builderDocumentOutlet(key)).toBe(path)
   })
 })
 
@@ -110,6 +129,9 @@ describe('builderDocumentRecord', () => {
     ['template:products-category', 'category'],
     ['template:blog-category', 'blogCategory'],
     ['template:blog-author', 'blogAuthor'],
+    ['template:content-page', 'contentPage'],
+    ['template:message', undefined],
+    ['template:not-found', undefined],
     ['template:blog-categories', undefined],
     ['template:products', undefined],
     ['template:blog', undefined],
@@ -135,6 +157,12 @@ describe('builderDocumentAnchor', () => {
     ['template:blog-author', 'blog_author'],
     ['template:blog-post', 'article'],
     ['template:blog-post-middle', undefined],
+    ['template:offers', 'offers_listing'],
+    ['template:gift-cards', 'gift_card_purchase'],
+    ['template:loyalty-program', 'loyalty_programme'],
+    ['template:content-page', 'content_text'],
+    ['template:message', 'message_result'],
+    ['template:not-found', 'not_found'],
     // Drawn on the contact page too, and held to the same rule by Django.
     ['page:contact', 'contact_form'],
     ['template:home', undefined],
@@ -162,6 +190,13 @@ describe('builderRecordAt', () => {
     ['/en/blog/category/3/news', 'blogCategory', '/blog/category/3/news'],
     ['/blog/categories', 'blogCategory', undefined],
     ['/blog/author/7/posts/2', 'blogAuthor', undefined],
+    ['/en/info/faq', 'contentPage', '/info/faq'],
+    ['/terms-of-use', 'contentPage', '/terms-of-use'],
+    ['/en/privacy-policy?x=1', 'contentPage', '/privacy-policy'],
+    ['/info', 'contentPage', undefined],
+    ['/info/faq/more', 'contentPage', undefined],
+    ['/terms-of-use/more', 'contentPage', undefined],
+    ['/contact', 'contentPage', undefined],
   ] as const)('%j is a page of the kind %j: %j', (path, kind, route) => {
     expect(builderRecordAt(path, kind)).toBe(route)
   })

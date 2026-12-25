@@ -87,14 +87,15 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
  * holds the document of each that has an anchor, as the store's design
  * (`design`) has it (`standardPageTypes`), and `templatesAnchorFirst` those of
  * them that give a document without its anchor one before its sections, not
- * after them (`anchorOpensPage`). `reservedSegments`
+ * after them (`anchorOpensPage`). `templateAccepts` holds the only sections one
+ * of them takes besides its anchor (`layoutAccepts`), of this design's. `reservedSegments`
  * are the first path segments no custom page can take (`RESERVED_SEGMENTS`)
  * and `pageSlugPattern` the shape of one that can (`CUSTOM_PAGE_SLUG_PATTERN`):
  * Django refuses a new `page:<slug>` that is not a custom page's address
  * (`isCustomPageSlug`), a template's name included. `icons` is the
  * one list of icons the builder offers (`BUILDER_ICONS`), each with the
  * editor's label in every language, for the Django fields that hold one of
- * them outside a block, such as a blog category's icon. All seven are part
+ * them outside a block, such as a blog category's icon. All are part
  * of the hash.
  *
  * Refuses a set that contradicts itself: two blocks of one type, a block
@@ -176,11 +177,15 @@ export function buildBlockCatalogue(
     .toSorted()
     .map(name => [name, standardPageDocument(standardPageTypes(name, design), byName)]))
   const templatesAnchorFirst = ANCHOR_FIRST_PAGES.filter(name => Object.hasOwn(templateDefaults, name)).toSorted()
+  const templateAccepts = Object.fromEntries(Object.keys(templateDefaults).flatMap((name) => {
+    const accepted = layoutAccepts(name)?.filter(type => byName.has(type))
+    return accepted ? [[name, accepted.toSorted()]] : []
+  }))
   const dataLimits = { ...DATA_LIMITS }
   const iconList = catalogueIcons(icons)
   const reserved = reservedSegments.toSorted()
-  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, reservedSegments: reserved, pageSlugPattern, icons: iconList })).digest('hex').slice(0, 16)
-  return { hash, blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, reservedSegments: reserved, pageSlugPattern, icons: iconList }
+  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, templateAccepts, reservedSegments: reserved, pageSlugPattern, icons: iconList })).digest('hex').slice(0, 16)
+  return { hash, blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, templateAccepts, reservedSegments: reserved, pageSlugPattern, icons: iconList }
 }
 
 /**

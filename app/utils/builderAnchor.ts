@@ -25,7 +25,7 @@ export function builderUnsavedPages(stored: readonly string[], tenant: Pick<Tena
   const blocked = blockedFeaturePaths(tenant)
   return (Object.keys(PAGE_ANCHORS) as AnchoredPageType[])
     .filter(page => !stored.includes(builderDocumentKey('template', page)) && !stored.includes(builderDocumentKey('page', page)))
-    .filter(page => !isFeaturePathBlocked(staticLayoutAddress(page), blocked))
+    .filter(page => !isFeaturePathBlocked(staticLayoutAddress(page) ?? '/', blocked))
     .map(page => builderDocumentKey('template', page))
 }
 
@@ -46,6 +46,17 @@ export function withBuilderAnchor(documentKey: string, copy: BuilderWorkingCopy,
   if (anchor === undefined || anchorIds(documentKey, copy.draft).length > 0) return copy
   const id = freeNodeId(anchor, new Set(builderDocumentNodes(copy.draft).map(({ id }) => id)))
   return insertNode(copy, { index: anchorOpensPage(anchor) ? 0 : copy.draft.order.length }, id, standardNode(anchor, id, blocks))
+}
+
+/**
+ * The copy with an anchor that leads its page (`anchorLeadsPage`) first, where
+ * the page draws it whatever the document's order; the copy itself for any
+ * other. The editor keeps such a document so, for its list to say what is drawn.
+ */
+export function withLeadingAnchor(documentKey: string, copy: BuilderWorkingCopy): BuilderWorkingCopy {
+  const anchor = builderDocumentAnchor(documentKey)
+  const [held] = anchorIds(documentKey, copy.draft)
+  return anchor !== undefined && held !== undefined && anchorLeadsPage(anchor) ? moveNode(copy, held, 0) : copy
 }
 
 /**

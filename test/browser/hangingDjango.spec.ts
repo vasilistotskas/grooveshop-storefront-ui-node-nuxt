@@ -96,7 +96,22 @@ describe.each(DESIGNS)('%s, while Django never answers', (design) => {
     expect(reads.toSorted()).toEqual([...new Set(reads)].toSorted())
   })
 
+  it('answers 404 for an address nobody serves, and shows the law\'s texts, once the time of their sections is up', async () => {
+    const [missing, terms, privacy] = await Promise.all(['/nothing/here', '/terms-of-use', '/privacy-policy'].map(async (path) => {
+      const startedAt = Date.now()
+      const { statusCode, headers, body } = await sectionsHang.request(design, path)
+      return { status: statusCode, cache: headers['cache-control'], body, took: Date.now() - startedAt }
+    }))
+
+    expect([missing, terms, privacy].map(answer => [answer!.status, answer!.cache])).toEqual([[404, 'private, no-store'], [200, 'private, no-store'], [200, 'private, no-store']])
+    expect(missing!.body).toContain('<h1')
+    expect([terms, privacy].map(answer => answer!.body.includes('<p>Κείμενο</p>'))).toEqual([true, true])
+    for (const { took } of [missing!, terms!, privacy!]) expect(took).toBeLessThan(READ_LIMIT_MS + DRAWING_MS)
+  })
+
   it('answers 503 for a page that is nothing but its sections', async () => {
+    const readsOf404 = () => asked.filter(read => read.startsWith(design) && read.includes(' not-found '))
+    const before = readsOf404()
     const visits = await Promise.all(inBothLanguages(['/about', '/our-story']).map(path => visit(sectionsHang, design, path)))
 
     for (const { path, status, took } of visits) {
@@ -104,6 +119,8 @@ describe.each(DESIGNS)('%s, while Django never answers', (design) => {
       expect(took, path).toBeGreaterThanOrEqual(READ_LIMIT_MS)
       expect(took, path).toBeLessThan(READ_LIMIT_MS + DRAWING_MS)
     }
+    // Its error page reads nothing more of the store: the sections around a 404 are not its own.
+    expect(readsOf404()).toEqual(before)
   })
 
   it('answers every page in its time when no read is answered', async () => {

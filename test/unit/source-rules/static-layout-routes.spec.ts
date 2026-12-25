@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isCustomPageSlug } from '~~/shared/utils/customPageSlug'
-import { STATIC_LAYOUT_ROUTES, layoutRecordKind, staticLayoutPath } from '~~/shared/utils/staticLayoutRoutes'
+import { STATIC_LAYOUT_ROUTES, layoutOutletPreview, layoutRecordKind, staticLayoutPath } from '~~/shared/utils/staticLayoutRoutes'
 import { RECORD_ROUTES } from '~~/shared/utils/entityPaths'
 import type { StaticLayoutPageType } from '~~/shared/utils/staticLayoutRoutes'
 import {
@@ -138,11 +138,28 @@ describe('static routes and the custom pages beside them', () => {
   // every record draws it, so the editor and a share link preview it on one,
   // under the route those are served at.
   it('gives the templates of a record no address, and a page that draws them', () => {
-    const byRecord = Object.groupBy(pageTypes.filter(pageType => staticLayoutPath(pageType) === undefined), pageType => layoutRecordKind(pageType)!)
-    expect(byRecord).toEqual({ category: ['products-category'], product: ['product'], blogPost: ['blog-post', 'blog-post-middle'], blogCategory: ['blog-category'], blogAuthor: ['blog-author'] })
+    const byRecord = Object.groupBy(pageTypes.filter(pageType => layoutRecordKind(pageType) !== undefined), pageType => layoutRecordKind(pageType)!)
+    expect(byRecord).toEqual({ category: ['products-category'], product: ['product'], blogPost: ['blog-post', 'blog-post-middle'], blogCategory: ['blog-category'], blogAuthor: ['blog-author'], contentPage: ['content-page'] })
     for (const kind of ['category', 'product', 'blogPost', 'blogCategory'] as const) {
-      expect(existsSync(resolve(PAGES, RECORD_ROUTES[kind].slice(1), '[id]', '[slug].vue')), kind).toBe(true)
+      expect(existsSync(resolve(PAGES, RECORD_ROUTES[kind][0]!.slice(1), '[id]', '[slug].vue')), kind).toBe(true)
     }
+  })
+
+  it('serves every text of the store at an address the editor knows', () => {
+    const [info, ...legal] = RECORD_ROUTES.contentPage
+    expect(existsSync(resolve(PAGES, info!.slice(1), '[slug].vue'))).toBe(true)
+    expect(legal.map(route => existsSync(resolve(PAGES, `${route.slice(1)}.vue`)))).toEqual([true, true, true, true])
+  })
+
+  // Neither an address nor a record: the editor previews these where the
+  // storefront really draws them, a message with a key no mail held and the 404
+  // at an address the catch-all refuses.
+  it('previews what no link can name at an address that draws it', () => {
+    const outlets = pageTypes.filter(pageType => staticLayoutPath(pageType) === undefined && layoutRecordKind(pageType) === undefined)
+    expect(outlets).toEqual(['message', 'not-found'])
+    expect(existsSync(resolve(PAGES, 'newsletter/confirm/[token].vue'))).toBe(true)
+    expect(layoutOutletPreview('message')).toMatch(/^\/newsletter\/confirm\/[^/]+$/)
+    expect(isCustomPageSlug(layoutOutletPreview('not-found')!.slice(1))).toBe(false)
   })
 
   // The brand pages hand their page type to one shared body, so the page

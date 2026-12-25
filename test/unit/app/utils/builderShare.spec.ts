@@ -9,6 +9,9 @@ describe('builderShareBody', () => {
     ['search', 'search'],
     ['blog', 'blog'],
     ['blog-categories', 'blog-categories'],
+    ['offers', 'offers'],
+    ['gift-cards', 'gift-cards'],
+    ['loyalty-program', 'loyalty-program'],
     ['blog-post', 'blog-post'],
     ['blog-post-middle', 'blog-post'],
   ])('draws the page type %s with the body of its route (%s)', (page, key) => {
@@ -28,6 +31,25 @@ describe('builderShareBody', () => {
     expect(builderShareBody('products-category')).toEqual({ key: 'products-category', props: {} })
     expect(builderShareBody('blog-category')).toEqual({ key: 'blog-category', props: {} })
     expect(builderShareBody('blog-author')).toEqual({ key: 'blog-author', props: {} })
+  })
+
+  it('hands the body of a record\'s page the record it is shown on', () => {
+    const record = { id: 7, slug: 'faq', path: '/info/faq', name: '' }
+
+    expect(builderShareBody('product', record).props).toEqual({ productId: '7' })
+    expect(builderShareBody('blog-post', record).props).toEqual({ postId: 7 })
+    expect(builderShareBody('blog-author', record).props).toEqual({ authorId: '7' })
+    expect(builderShareBody('content-page', record)).toEqual({ key: 'info', props: { slug: 'faq' } })
+    expect(builderShareBody('content-page', null)).toEqual({ key: 'info', props: {} })
+  })
+
+  it('draws a legal text with the body of the legal pages, which its own address has', () => {
+    expect(builderShareBody('content-page', { id: 1, slug: 'terms', path: '/terms-of-use', name: '' })).toEqual({ key: 'legal', props: { route: 'terms-of-use' } })
+  })
+
+  it('draws a message as the newsletter\'s, and the 404 without a second header and footer', () => {
+    expect(builderShareBody('message')).toEqual({ key: 'message-page', props: { message: 'newsletter-confirm' } })
+    expect(builderShareBody('not-found')).toEqual({ key: 'error', props: { error: { status: 404 }, bare: true } })
   })
 
   it('draws a page the store made with the custom page body, which asks for its slug', () => {

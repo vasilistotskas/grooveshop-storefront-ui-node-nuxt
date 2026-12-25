@@ -28,7 +28,7 @@ const siteHost = computed(() => {
 
 // The document is the tenant's own ContentPage — see useLegalPage for
 // why this page no longer carries the platform's text as a fallback.
-const {
+const [{
   title,
   body,
   tocLinks,
@@ -38,8 +38,10 @@ const {
   documentLocale,
   isFallback,
   fallbackLanguageName,
-}
-  = await useLegalPage(props.route)
+}, { page, sections }] = await Promise.all([
+  useLegalPage(props.route),
+  useBuilderSections('content-page'),
+])
 
 // Same normalization as the section pages: a backend outage is a 503,
 // a genuinely absent document is a 404. Rendering an empty <main> with
@@ -77,70 +79,82 @@ useHead({
 </script>
 
 <template>
-  <UContainer
-    class="
-      flex flex-col gap-6 pt-6 pb-14
-      lg:gap-8 lg:pb-22
-    "
+  <StorefrontAnchoredPage
+    page-type="content-page"
+    :page="page"
+    :sections="sections"
   >
-    <PageBreadcrumb :items="breadcrumb" />
+    <template #trail>
+      <UContainer class="pt-6">
+        <PageBreadcrumb :items="breadcrumb" />
+      </UContainer>
+    </template>
 
-    <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div class="flex min-w-0 flex-col gap-2">
-        <h1
+    <template #default>
+      <UContainer
+        class="
+          flex flex-col gap-6 pt-6 pb-14
+          lg:gap-8 lg:pt-8 lg:pb-22
+        "
+      >
+        <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div class="flex min-w-0 flex-col gap-2">
+            <h1
+              class="
+                font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
+                text-highlighted
+                lg:text-[2.25rem]/[1.1]
+              "
+            >
+              {{ title }}
+            </h1>
+            <p class="max-w-prose text-toned">
+              {{ description }}
+            </p>
+          </div>
+          <UBadge
+            v-if="lastUpdated"
+            color="neutral"
+            variant="soft"
+            icon="i-lucide-clock"
+            size="lg"
+          >
+            {{ t('legal.lastUpdated', { date: lastUpdated }) }}
+          </UBadge>
+        </header>
+
+        <UAlert
+          v-if="isFallback"
+          color="neutral"
+          variant="soft"
+          icon="i-lucide-languages"
+          :title="t('legal.fallbackNotice', { language: fallbackLanguageName })"
+        />
+
+        <div
           class="
-            font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
-            text-highlighted
-            lg:text-[2.25rem]/[1.1]
+            flex flex-col gap-6
+            lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-12
           "
         >
-          {{ title }}
-        </h1>
-        <p class="max-w-prose text-toned">
-          {{ description }}
-        </p>
-      </div>
-      <UBadge
-        v-if="lastUpdated"
-        color="neutral"
-        variant="soft"
-        icon="i-lucide-clock"
-        size="lg"
-      >
-        {{ t('legal.lastUpdated', { date: lastUpdated }) }}
-      </UBadge>
-    </header>
+          <LegalToc
+            :title="t('legal.toc.title')"
+            :links="tocLinks"
+          />
 
-    <UAlert
-      v-if="isFallback"
-      color="neutral"
-      variant="soft"
-      icon="i-lucide-languages"
-      :title="t('legal.fallbackNotice', { language: fallbackLanguageName })"
-    />
-
-    <div
-      class="
-        flex flex-col gap-6
-        lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-12
-      "
-    >
-      <LegalToc
-        :title="t('legal.toc.title')"
-        :links="tocLinks"
-      />
-
-      <!-- The document is the tenant's own HTML, notices and all: a demo
-           store says so in its text, not in code. -->
-      <article
-        :lang="documentLocale"
-        class="legal-prose max-w-3xl"
-      >
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <div v-html="body" />
-      </article>
-    </div>
-  </UContainer>
+          <!-- The document is the tenant's own HTML, notices and all: a demo
+               store says so in its text, not in code. -->
+          <article
+            :lang="documentLocale"
+            class="legal-prose max-w-3xl"
+          >
+            <!-- eslint-disable-next-line vue/no-v-html -->
+            <div v-html="body" />
+          </article>
+        </div>
+      </UContainer>
+    </template>
+  </StorefrontAnchoredPage>
 </template>
 
 <style scoped>
