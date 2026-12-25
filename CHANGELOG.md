@@ -1,3 +1,9 @@
+# [3.416.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.415.2...v3.416.0) (2026-12-25)
+
+### Features
+
+* **builder:** the product list, category and search pages as templates ([#856](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/856)) ([fa6641c](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/fa6641c4fd7e1bd839934281b80ffc8b735af02e)), references [#853](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/853)
+
 ## [3.415.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.415.1...v3.415.2) (2026-12-25)
 
 ### Bug Fixes
