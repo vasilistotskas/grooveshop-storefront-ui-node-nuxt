@@ -438,6 +438,8 @@ jobs:
       || needs.tested-in-pr.outputs.fonts-cached != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      browser-build: ${{ steps.pack.outputs.file }}
     services:
       redis:
         image: redis:8-alpine
@@ -521,19 +523,28 @@ jobs:
       # long. Anyone signed in to GitHub can download it (the repository is
       # public), as they could read the site: no secret is in it, see the
       # ``.env`` step.
+      # Its name holds the attempt, and the shards are given that name. Two
+      # attempts of a run keep their artifacts side by side, and of two under
+      # one name download-artifact takes the one with the higher id, which is
+      # not always the newer: a Build run again passed its shards on the build
+      # of the attempt before (2026-12-25). ``overwrite`` would not do: for a
+      # file that is not archived it deletes by another name
+      # (actions/upload-artifact#769), and a failed delete is not reported.
       - name: Pack the build for the browser tests
+        id: pack
         if: needs.tested-in-pr.outputs.tested != 'true'
-        run: tar --zstd -cf browser-build.tar.zst .output
+        run: |
+          file="browser-build-$GITHUB_RUN_ATTEMPT.tar.zst"
+          tar --zstd -cf "$file" .output
+          echo "file=$file" >> "$GITHUB_OUTPUT"
 
       - name: Upload it
         if: needs.tested-in-pr.outputs.tested != 'true'
         uses: actions/upload-artifact@v7
         with:
-          path: browser-build.tar.zst
+          path: ${{ steps.pack.outputs.file }}
           archive: false
           if-no-files-found: error
-          # A re-run of the whole workflow replaces it.
-          overwrite: true
           # A failed shard run again, alone, draws the same build.
           retention-days: 7
 
@@ -578,11 +589,13 @@ jobs:
       - name: Download the build
         uses: actions/download-artifact@v8
         with:
-          name: browser-build.tar.zst
+          name: ${{ needs.build.outputs.browser-build }}
           skip-decompress: true
 
       - name: Unpack it
-        run: tar --zstd -xf browser-build.tar.zst
+        env:
+          BUILD: ${{ needs.build.outputs.browser-build }}
+        run: tar --zstd -xf "$BUILD"
 
       - name: Run a shard of the browser tests
         run: pnpm run test:browser --shard=${{ matrix.shard }}/${{ strategy.job-total }}
