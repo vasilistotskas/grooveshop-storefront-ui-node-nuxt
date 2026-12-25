@@ -74,6 +74,7 @@ function addSection(key: string): void {
       :aria-pressed="panel === 'page'"
       :label="pageSettings"
       class="justify-start"
+      :ui="{ label: 'text-start whitespace-normal' }"
       @click="() => openPanel(panel === 'page' ? undefined : 'page')"
     />
     <UButton
@@ -84,6 +85,7 @@ function addSection(key: string): void {
       :aria-pressed="panel === 'theme'"
       :label="t('theme')"
       class="justify-start"
+      :ui="{ label: 'text-start whitespace-normal' }"
       @click="() => openPanel(panel === 'theme' ? undefined : 'theme')"
     />
     <UButton
@@ -93,6 +95,7 @@ function addSection(key: string): void {
       :aria-pressed="panel === 'brand-voice'"
       :label="t('brandVoice')"
       class="justify-start"
+      :ui="{ label: 'text-start whitespace-normal' }"
       @click="() => openPanel(panel === 'brand-voice' ? undefined : 'brand-voice')"
     />
   </nav>

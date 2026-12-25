@@ -45,7 +45,10 @@ async function openEditor(design: Design, name: string, drawnFirst: string[] | u
 
 /** Starts the open page again from the standard one, through the button of that name under the outline. */
 async function startAgain(page: Page, button: string) {
-  await page.getByRole('button', { name: button, exact: true }).click()
+  const settings = page.getByRole('button', { name: button, exact: true })
+  // Read whole: what is behind it is at the end of its label.
+  expect(await settings.getByText(button).evaluate(label => label.scrollWidth <= label.clientWidth)).toBe(true)
+  await settings.click()
   await page.getByRole('button', { name: 'Ξεκινήστε από την αρχική μορφή' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Ξεκινήστε ξανά' }).click()
   await page.getByRole('dialog').waitFor({ state: 'detached' })
