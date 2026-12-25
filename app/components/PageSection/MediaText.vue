@@ -1,13 +1,18 @@
 <script lang="ts" setup>
 /**
- * A picture on one side, the argument on the other.
+ * A picture on one side, the argument on the other, or under it
+ * (`imageBelow`), the argument then centred above it.
+ *
+ * The picture is cropped to the section's shape, unless `imageFit: 'whole'`
+ * keeps all of it: a crop cuts the words off a diagram.
  *
  * `emphasis` is a SUBSTRING of `body` set in the emphasis weight rather
  * than an HTML prop: the body renders as text, so one bold phrase can
  * never become an injection surface.
  *
- * `bullets` and `specs` fill the side that carries no image — a
- * checklist, or the comparison cards a technical page argues with.
+ * `bullets` and `specs` fill the side that carries no image: a
+ * checklist (a bullet with a title and an icon of its own reads as a
+ * feature), or the comparison cards a technical page argues with.
  *
  * `look: 'magazine'` draws the same parts as `PageSection/MediaTextMagazine`.
  */
@@ -19,7 +24,7 @@ const props = defineProps<{
   emphasis?: string
   /** A footnote under the body. */
   note?: string
-  bullets?: Array<{ text: string, nodeId?: string }>
+  bullets?: Array<{ title?: string, text: string, icon?: string, nodeId?: string }>
   specs?: Array<{
     nodeId?: string
     label?: string
@@ -30,8 +35,12 @@ const props = defineProps<{
   /** The `image` part (`media_text`'s `static`). */
   image?: ImageElementProps
   imagePosition?: 'left' | 'right'
+  imageBelow?: boolean
+  imageFit?: 'whole'
   /** The `button` part (`media_text`'s `static`). */
   primaryButton?: ButtonElementProps
+  /** More buttons beside it. */
+  buttons?: ButtonElementProps[]
   decor?: 'none' | 'orbs' | 'gradient'
   surface?: 'default' | 'muted' | 'soft'
   look?: 'magazine'
@@ -42,6 +51,7 @@ const imageElement = useImageElement()
 const buttonElement = useButtonElement()
 
 const imageFirst = computed(() => props.imagePosition !== 'right')
+const whole = computed(() => props.imageFit === 'whole')
 
 const picture = computed(() => imageElement(props.image))
 const shown = computed(() => imagePartShown(picture.value, false))
@@ -50,6 +60,8 @@ const shown = computed(() => imagePartShown(picture.value, false))
 const alt = computed(() => imagePartAlt(picture.value, shown.value, props.heading || ''))
 
 const primary = computed(() => buttonElement(props.primaryButton, { color: 'secondary', variant: 'solid', size: 'lg' }))
+const MORE: ButtonElementLook = { color: 'secondary', variant: 'outline', size: 'lg' }
+const more = computed(() => (props.buttons ?? []).flatMap(part => buttonElement(part, MORE) ?? []))
 
 const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis))
 </script>
@@ -70,8 +82,9 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
     <div
       class="
         relative grid items-center gap-8 overflow-hidden
-        md:grid-cols-2 md:gap-12
+        md:gap-12
       "
+      :class="!imageBelow && 'md:grid-cols-2'"
     >
       <div
         v-if="decor === 'orbs'"
@@ -92,23 +105,27 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
 
       <ImgWithFallback
         v-if="shown"
-        v-bind="picture?.mark"
+        v-bind="{ ...picture?.mark, ...(pictureBox(shown, whole, imageBelow) ?? { width: 720, height: 540, fit: 'cover' }) }"
         :src="shown.path"
         :alt="alt"
-        :width="720"
-        :height="540"
-        class="
-          h-64 w-full rounded-xl bg-elevated object-cover
-          md:h-96
-        "
-        :class="imageFirst ? '' : 'md:order-2'"
-        fit="cover"
+        class="rounded-xl bg-elevated"
+        :class="[
+          whole ? 'mx-auto h-auto max-w-full' : ['w-full object-cover', imageBelow ? `
+            aspect-video h-auto
+          ` : `
+            h-64
+            md:h-96
+          `],
+          imageBelow ? 'order-last' : imageFirst ? '' : 'md:order-2',
+        ]"
         loading="lazy"
       />
 
       <div
         class="flex flex-col gap-4"
-        :class="imageFirst ? '' : 'md:order-1'"
+        :class="imageBelow ? 'mx-auto max-w-3xl items-center text-center' : imageFirst ? '' : `
+          md:order-1
+        `"
       >
         <p
           v-if="eyebrow"
@@ -149,6 +166,7 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
         <ul
           v-if="bullets?.length"
           class="flex flex-col gap-2"
+          :class="imageBelow && 'text-start'"
         >
           <li
             v-for="(bullet, idx) in bullets"
@@ -157,10 +175,16 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
             class="flex items-start gap-2 text-sm text-default"
           >
             <UIcon
-              name="i-heroicons-check-circle"
+              :name="bullet.icon || 'i-heroicons-check-circle'"
               class="mt-0.5 size-5 shrink-0 text-secondary"
             />
-            <span>{{ bullet.text }}</span>
+            <span>
+              <strong
+                v-if="bullet.title"
+                class="block font-semibold text-highlighted"
+              >{{ bullet.title }}</strong>
+              {{ bullet.text }}
+            </span>
           </li>
         </ul>
 
@@ -170,6 +194,7 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
             grid gap-4
             sm:grid-cols-2
           "
+          :class="imageBelow && 'w-full text-start'"
         >
           <UCard
             v-for="(spec, idx) in specs"
@@ -223,11 +248,21 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
           {{ note }}
         </p>
 
-        <PageSectionButton
-          v-if="primary"
-          :button="primary"
-          class="mt-1 self-start"
-        />
+        <div
+          v-if="primary || more.length"
+          class="mt-1 flex flex-wrap items-center gap-3"
+          :class="imageBelow && 'justify-center'"
+        >
+          <PageSectionButton
+            v-if="primary"
+            :button="primary"
+          />
+          <PageSectionButton
+            v-for="(button, idx) in more"
+            :key="idx"
+            :button="button"
+          />
+        </div>
       </div>
     </div>
   </PageSectionBand>

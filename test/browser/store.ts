@@ -86,6 +86,9 @@ const FILL: Record<string, Record<string, unknown>> = {
   testimonial: { avatarImage: PICTURE_ID, rating: 5 },
 }
 
+/** A card of a features grid with all it can hold. */
+const CARD = { icon: 'i-lucide-shield-check', image: PICTURE_ID, to: LINK }
+
 /**
  * Sections in a look or a layout of their own, which the section's page as the
  * library adds it does not show: a page each, by name. `parts` is what its
@@ -99,6 +102,15 @@ export const DRESSED: Record<string, { type: string, settings: Record<string, un
   features_grid_marked: { type: 'features_grid', settings: { marker: 'letter', phoneLayout: 'row', surface: 'primary' } },
   features_grid_magazine: { type: 'features_grid', settings: { look: 'magazine', marker: 'letter', phoneLayout: 'row', surface: 'muted' } },
   features_grid_magazine_primary: { type: 'features_grid', settings: { look: 'magazine', marker: 'number', surface: 'primary' } },
+  // Cards that are links, with a picture and elements of their own beside the link.
+  features_grid_cards: { type: 'features_grid', settings: {}, parts: { feature_item: CARD } },
+  features_grid_cards_framed: { type: 'features_grid', settings: { decor: 'framed', phoneLayout: 'row' }, parts: { feature_item: CARD } },
+  features_grid_cards_uneven: { type: 'features_grid', settings: { layout: 'uneven', decor: 'gradient_tiles', surface: 'muted' }, parts: { feature_item: CARD } },
+  features_grid_cards_magazine: { type: 'features_grid', settings: { look: 'magazine', surface: 'primary', phoneLayout: 'row' }, parts: { feature_item: CARD } },
+  features_grid_cards_magazine_uneven: { type: 'features_grid', settings: { look: 'magazine', layout: 'uneven', marker: 'number' }, parts: { feature_item: CARD } },
+  media_text_below: { type: 'media_text', settings: { imageBelow: true }, parts: { bullet: { icon: 'i-lucide-shield-check' } } },
+  media_text_whole: { type: 'media_text', settings: { imagePosition: 'right', imageFit: 'whole', surface: 'soft' } },
+  media_text_magazine_below: { type: 'media_text', settings: { look: 'magazine', imageBelow: true, imageFit: 'whole' }, parts: { bullet: { icon: 'i-lucide-shield-check' } } },
   media_text_magazine: { type: 'media_text', settings: { look: 'magazine', surface: 'soft' } },
   media_text_soft: { type: 'media_text', settings: { surface: 'soft' } },
   trust_badges_moving: { type: 'trust_badges', settings: { marquee: true }, parts: { trust_badge: { href: { href: BADGE_LINK } } } },
