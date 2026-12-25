@@ -1,10 +1,9 @@
 import * as z from 'zod'
 
 /**
- * The `UAvatar` element, drafted from Nuxt UI's `AvatarProps` by
- * `scripts/builder/draft-element.ts avatar` and reviewed: its settings are the
- * same wherever a section holds it. A setting left out draws what the section
- * around it draws.
+ * The `UAvatar` element, with settings of Nuxt UI's `AvatarProps`, held to what
+ * `scripts/builder/nuxt-ui` says of each: they are the same wherever a section
+ * holds it. A setting left out draws what the section around it draws.
  */
 export default defineBlock({
   type: 'avatar',

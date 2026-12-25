@@ -1,10 +1,9 @@
 import * as z from 'zod'
 
 /**
- * The `UButton` element, drafted from Nuxt UI's `ButtonProps` by
- * `scripts/builder/draft-element.ts button` and reviewed: its settings are the
- * same wherever a section holds it. A setting left out draws what the section
- * around it draws.
+ * The `UButton` element, with settings of Nuxt UI's `ButtonProps`, held to what
+ * `scripts/builder/nuxt-ui` says of each: they are the same wherever a section
+ * holds it. A setting left out draws what the section around it draws.
  *
  * `action` is the platform's own, no prop of `UButton`: what the button does
  * instead of following `to` (`PageSection/Button`). One button does one
