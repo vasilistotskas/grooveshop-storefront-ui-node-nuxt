@@ -23,7 +23,7 @@ const asked: Record<string, unknown>[] = []
 beforeEach(() => {
   asked.length = 0
   state.addresses = [makeUserAddress({ id: 1, title: 'Σπίτι' }), makeUserAddress({ id: 2, title: 'Γραφείο' })]
-  clearNuxtData('account-addresses')
+  clearNuxtData()
   registerEndpoint('/api/user/addresses', (event) => {
     asked.push(getQuery(event))
     return { count: state.addresses.length, results: state.addresses }

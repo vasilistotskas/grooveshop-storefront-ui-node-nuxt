@@ -173,6 +173,10 @@ which `NuxtLink` renders as an external link, or the path through
 `pathLocation()`. `localePath(pathLocation(url))` turns an external URL into a
 route of the store.
 
+## A page of a list is its own request
+
+A `useApi` whose query names a `page` or an `offset` takes no `key`: Nuxt's own is made of the address and the query, so an answer belongs to the page it was asked for. Under one key for every page, page 1's request waited for page 2's answer and showed it, and with `dedupe: 'defer'` it was never sent when page 2 was the list's first request (#857). A key of ours also hides the page's own payload, which a cached page's navigation has read already, and the list is then asked for twice. `test/unit/source-rules/paged-lists-have-no-key.spec.ts` refuses one. While a page of products loads, `useProductListing` gives none (the grid shows skeletons, the page links stay); the counts of the filter column stay the last answer's.
+
 ## The `webside` design
 
 Webside (tenant #1) is the first store with its own **design**: its own templates

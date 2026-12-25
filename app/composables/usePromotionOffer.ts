@@ -115,7 +115,9 @@ export function usePromotionOffer() {
     if (offer.excludeDiscountedProducts) {
       out.push(t('promotion.condition.no_sale_items'))
     }
-    if (!offer.stackable) out.push(t('promotion.condition.not_stackable'))
+    // Free shipping and gifts are given beside any other offer.
+    const alwaysCombines = ['FREE_SHIPPING', 'FREE_GIFT'].includes(offer.benefitType)
+    if (!offer.stackable && !alwaysCombines) out.push(t('promotion.condition.not_stackable'))
     return out
   }
 

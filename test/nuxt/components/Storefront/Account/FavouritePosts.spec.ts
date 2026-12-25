@@ -38,7 +38,7 @@ beforeEach(() => {
   state.posts = [makeBlogPost({ id: 1 }), makeBlogPost({ id: 2 })]
   state.query = undefined
   state.requests = 0
-  clearNuxtData(['favourite-posts-7', 'favourite-products-count-7', 'favourite-posts-count-7'])
+  clearNuxtData()
   registerEndpoint('/api/user/account/7/liked-blog-posts', (event) => {
     state.requests++
     state.query = new URL(event.node.req.url!, 'http://x').searchParams

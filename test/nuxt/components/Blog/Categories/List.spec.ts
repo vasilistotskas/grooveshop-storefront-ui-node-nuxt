@@ -43,7 +43,7 @@ function given(results: ReturnType<typeof category>[]) {
 
 beforeEach(() => {
   state.query = {}
-  clearNuxtData('blogCategories')
+  clearNuxtData()
   given([category(1, 'Οδηγοί αγοράς', 9), category(2, 'Φροντίδα', 1), category(3, 'Νέα', 0)])
 })
 

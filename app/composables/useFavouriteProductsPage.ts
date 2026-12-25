@@ -27,7 +27,6 @@ export async function useFavouriteProductsPage(options: {
   const inPageScope = useSetupScope()
 
   const { data: favourites, status, error, refresh } = await useApi<GetUserAccountFavouriteProductsResponse>(`/api/user/account/${user.value?.id}/favourite-products`, {
-    key: `favourite-products-${user.value?.id}`,
     method: 'GET',
     query: { page, pageSize: options.pageSize, ordering: computed(() => toValue(options.ordering) ?? '-createdAt') },
     enabled: catalogueEnabled,

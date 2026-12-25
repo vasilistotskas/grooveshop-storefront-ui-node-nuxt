@@ -6,9 +6,16 @@
  *
  * The listing, the filter controls, the chips and the page's structured
  * data all read it. They call this composable with the same scope, so
- * they share one key and, with identical options, one request: a reader
- * that arrives while it is in flight joins it, one that arrives after
- * takes the render's answer (`serverRenderCachedData`).
+ * they ask the same question and share its one request: a reader that
+ * arrives while it is in flight joins it, one that arrives after takes
+ * the render's answer (`serverRenderCachedData`).
+ *
+ * No `key` of its own: Nuxt's is made of the address and the query, so an
+ * answer belongs to the question it was asked for. Under one key for every
+ * page and filter, going back while page 2 was on its way gave page 1's
+ * address page 2's products: Nuxt holds a changed query until the request in
+ * flight is answered, and `dedupe: 'defer'` drops it for good when that
+ * request was the list's first (#857).
  *
  * The page and the items per page are state of the listing, not of one
  * reader, so they live here: the sidebar's request must carry the same
@@ -46,7 +53,6 @@ export function useProductListingSearch(categoryId: MaybeRefOrGetter<number | un
   const request = useApi<ProductMeiliSearchResponse>(
     '/api/products/search',
     {
-      key: computed(() => `product-listing-${locale.value}-${toValue(categoryId) ?? 'all'}`),
       query: {
         query: computed(() => filters.value.search || undefined),
         priceMin: computed(() => filters.value.priceMin),
@@ -68,12 +74,15 @@ export function useProductListingSearch(categoryId: MaybeRefOrGetter<number | un
         // and is not a filter (`categories` carries that).
         scopeCategory: computed(() => toValue(categoryId)),
       },
-      // Every reader of the key asks with these options: a later one joins
-      // the request in flight instead of cancelling it.
+      // A later reader joins the request in flight instead of cancelling it.
       dedupe: 'defer',
-      watch: [limit, offset],
     },
   )
 
-  return { request, limit, page, offset }
+  // While a new question is out, `data` still holds the last answer: the
+  // filter column keeps its counts and the toolbar its total, but its products
+  // are another page's, so the list has none until its own arrive.
+  const products = computed(() => request.status.value === 'pending' ? undefined : request.data.value)
+
+  return { request, products, limit, page, offset }
 }

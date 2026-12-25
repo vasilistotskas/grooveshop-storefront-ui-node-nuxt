@@ -1,3 +1,9 @@
+## [3.415.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.415.0...v3.415.1) (2026-12-25)
+
+### Bug Fixes
+
+* **listing:** a list shows the page its address names, however fast you go back ([#860](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/860)) ([f40b60d](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f40b60d5080d6a9dbfe70e09dcc2e04513785884))
+
 # [3.415.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.414.3...v3.415.0) (2026-12-25)
 
 ### Features
