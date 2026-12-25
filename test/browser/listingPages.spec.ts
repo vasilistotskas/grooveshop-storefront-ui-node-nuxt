@@ -166,6 +166,8 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
     const page = await storefront.browser.newPage()
     const answer = Promise.withResolvers<undefined>()
     if (!held) answer.resolve(undefined)
+    // The page's payload holds its sections already: without it the browser reads them itself.
+    await page.route('**/_payload.json*', route => route.fulfill({ status: 404 }))
     await page.route(`**/api/builder/pages/${listing}*`, async (route) => {
       await answer.promise
       await route.fulfill({ status, json: { page: null } })
