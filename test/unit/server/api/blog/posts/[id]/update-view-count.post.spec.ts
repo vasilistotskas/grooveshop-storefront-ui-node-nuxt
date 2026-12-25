@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import handler from '~~/server/api/blog/posts/[id]/update-view-count.post'
+import { NOTE_LIMIT_MS } from '~~/server/utils/noteInTime'
 import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 import { backend, callRoute, jsonResponse, testSession, useStorage, serveStore } from '~~/test/helpers/nitro'
 
@@ -23,6 +24,9 @@ const view = (id = '3', ip = '203.0.113.9', cookie?: string) => callRoute(handle
 
 beforeEach(() => {
   serveStore(storeWithFeatures())
+})
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('POST /api/blog/posts/[id]/update-view-count', () => {
@@ -105,6 +109,20 @@ describe('POST /api/blog/posts/[id]/update-view-count', () => {
     expect((await view('3', undefined, cart)).status).toBe(429)
     expect((await view('3', undefined, cart)).status).toBe(204)
     expect(backend.requests).toHaveLength(2)
+  })
+
+  it('counts the view when the storage never answers, without waiting for it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    vi.spyOn(useStorage(), 'hasItem').mockImplementation(() => new Promise(() => {}))
+    vi.spyOn(useStorage(), 'setItem').mockImplementation(() => new Promise(() => {}))
+    backend.reply(counted())
+    let status: number | undefined
+    void view('3', undefined, 'cart-id=11111111-1111-4111-8111-111111111111').then(answer => status = answer.status)
+
+    await vi.advanceTimersByTimeAsync(2 * NOTE_LIMIT_MS)
+
+    expect(status).toBe(204)
+    expect(backend.requests).toHaveLength(1)
   })
 
   it('rejects a non-numeric post id', async () => {

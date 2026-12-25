@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
   // rest. The note is best-effort: without it the view is counted.
   const reader = (await readUserSession(event)).id ?? (await getCartSession(event)).cartId
   const seenKey = reader && `viewed-post:${reader}:${params.id}`
-  const seen = seenKey && await useStorage('cache').hasItem(seenKey).catch(() => false)
+  const seen = seenKey && await noteInTime(useStorage('cache').hasItem(seenKey)).catch(() => false)
   if (seen) {
     // Counted already, without asking Django again.
     setResponseStatus(event, 204)
@@ -45,7 +45,7 @@ export default defineEventHandler(async (event) => {
       },
     )
     // Only a view Django counted: one it refused may be tried again.
-    if (seenKey) await useStorage('cache').setItem(seenKey, true, { ttl: SEEN_FOR_S }).catch(() => {})
+    if (seenKey) await noteInTime(useStorage('cache').setItem(seenKey, true, { ttl: SEEN_FOR_S })).catch(() => {})
     setResponseStatus(event, 204)
     return null
   }

@@ -41,12 +41,13 @@ describe('GET /api/auth/oauth-params', () => {
   })
 
   it('answers 404 when they cannot be removed: the shopper has signed out since', async () => {
+    const beganAt = Date.now()
     const before = { secure: { oauthParams, generation: 'before' } }
     testSession.set(before)
     await endUserSession(createRequestEvent({ method: 'DELETE' }), 'moved')
     testSession.set(before)
 
-    const response = await callRoute(handler, { route })
+    const response = await callRoute(handler, { route, context: { beganAt } })
 
     expect(response.status).toBe(404)
     expect(response.headers.getSetCookie()).toEqual([])

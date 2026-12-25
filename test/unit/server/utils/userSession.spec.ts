@@ -1,6 +1,7 @@
 import type { RequestEvent } from 'nuxt/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { processAllAuthSession } from '~~/server/utils/auth'
+import { NOTE_LIMIT_MS } from '~~/server/utils/noteInTime'
 import { endUserSession, requestBeganAt, writeUserSession } from '~~/server/utils/userSession'
 import { makeSessionResponse } from '~~/test/fixtures/allauth'
 import { makeUserDetails } from '~~/test/fixtures/user'
@@ -208,15 +209,49 @@ describe('a session that expired', () => {
   })
 })
 
-it('a sign-in goes through again when the answer to the first never arrived', async () => {
-  testSession.set(ANNA)
-  await signIn('lost')
-  testSession.set(ANNA)
-  pass(10_000)
+// The connection dropped, or the page was loaded again: the browser still brings the ended session.
+describe('a browser that never got the answer', () => {
+  beforeEach(() => testSession.set(ANNA))
 
-  await signIn('again')
+  it.each([
+    ['sign-in', () => signIn('lost')],
+    ['sign-out', signOut],
+  ])('signs in at once after a lost %s', async (_what, lost) => {
+    await lost()
+    testSession.set(ANNA)
+    pass(1)
 
-  expect(testSession.data).toMatchObject({ user: { id: 8 }, secure: { sessionToken: 'again' } })
+    await signIn('again')
+
+    expect(testSession.data).toMatchObject({ user: { id: 8 }, secure: { sessionToken: 'again' } })
+  })
+
+  it.each([
+    ['a lost sign-out', signOut],
+    // The page's render finds it expired and clears it, twice, where no cookie reaches the browser.
+    ['a page given up while it loaded, its session expired', async () => {
+      await expire(sent().event)
+      testSession.set(ANNA)
+      await endUserSession(sent('DELETE').event, 'moved', { atOnce: true })
+    }],
+  ])('is signed out at once by the page after %s', async (_what, lost) => {
+    await lost()
+    testSession.set(ANNA)
+    pass(1)
+
+    expect(await endUserSession(sent('DELETE').event, 'moved', { atOnce: true })).toBe(true)
+    expect(testSession.data).toEqual({})
+  })
+
+  it('but the page\'s clear() from before a sign-in leaves that be', async () => {
+    const late = sent('DELETE')
+    pass(1)
+    await signIn()
+    const now = structuredClone(testSession.data)
+
+    expect(await lateAnswer(late, event => endUserSession(event, 'moved', { atOnce: true }))).toBe(false)
+    expect(testSession.data).toEqual(now)
+  })
 })
 
 it('clears nothing for a visitor without a session, and gives them none', async () => {
@@ -227,25 +262,39 @@ it('clears nothing for a visitor without a session, and gives them none', async 
   expect(testSession.minted).toBe(0)
 })
 
-describe('when the storage is down', () => {
+describe.each([
+  ['is down', () => Promise.reject(new Error('redis is down'))],
+  ['never answers', () => new Promise<never>(() => {})],
+])('when the storage %s', (_how, answer) => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: NOW })
     testSession.set(ANNA)
-    vi.spyOn(useStorage(), 'getItem').mockRejectedValue(new Error('redis is down'))
-    vi.spyOn(useStorage(), 'setItem').mockRejectedValue(new Error('redis is down'))
+    vi.spyOn(useStorage(), 'getItem').mockImplementation(answer)
+    vi.spyOn(useStorage(), 'setItem').mockImplementation(answer)
   })
 
-  it('a sign-in and a sign-out still work', async () => {
-    await signIn()
-    expect(testSession.data).toMatchObject({ user: { id: 8 }, secure: { sessionToken: 'fresh' } })
+  /** What `run` answers, once both notes it may ask for have had their time. */
+  async function inTime<T>(run: Promise<T>): Promise<T | 'still waiting'> {
+    let result: T | 'still waiting' = 'still waiting'
+    void run.then(value => result = value)
+    await vi.advanceTimersByTimeAsync(2 * NOTE_LIMIT_MS)
+    return result
+  }
 
-    expect(await signOut()).toBe(true)
+  it('a sign-in still works', async () => {
+    expect(await inTime(signIn())).toBeUndefined()
+    expect(testSession.data).toMatchObject({ user: { id: 8 }, secure: { sessionToken: 'fresh' } })
+  })
+
+  it('a sign-out still works', async () => {
+    expect(await inTime(signOut())).toBe(true)
     expect(testSession.data).toEqual({})
   })
 
   it('an answer that starts nothing leaves the session as it is: it may be a late one', async () => {
     const { event } = sent()
 
-    expect(await keepUser(event)).toBe(false)
+    expect(await inTime(keepUser(event))).toBe(false)
     expect(sessionCookies(event)).toEqual([])
   })
 })

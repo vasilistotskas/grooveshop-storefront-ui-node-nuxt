@@ -7,7 +7,7 @@ import {
   redirectOAuthError,
   storeOAuthTokensAndRedirect,
 } from '~~/server/utils/oauth'
-import { endUserSession } from '~~/server/utils/userSession'
+import { endUserSession, requestBeganAt } from '~~/server/utils/userSession'
 import { createRequestEvent, testSession } from '~~/test/helpers/nitro'
 
 function processCookie(event: RequestEvent): string | undefined {
@@ -89,9 +89,10 @@ describe('storeOAuthTokensAndRedirect', () => {
   it('lands on the failure when the shopper has signed out since: nothing is stored', async () => {
     const before = { user: { id: 7 }, secure: { sessionToken: 'session-1', generation: 'before' } }
     testSession.set(before)
+    const event = createRequestEvent()
+    requestBeganAt(event)
     await endUserSession(createRequestEvent({ method: 'DELETE' }), 'moved')
     testSession.set(before)
-    const event = createRequestEvent()
 
     await storeOAuthTokensAndRedirect(event, 'google', { access_token: 'acc' }, 'client-1', 'login')
 

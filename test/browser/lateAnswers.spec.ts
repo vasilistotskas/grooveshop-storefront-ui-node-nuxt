@@ -183,6 +183,48 @@ describe.each(DESIGNS)('%s', (design: Design) => {
     }
     expect(seen).toEqual(Object.fromEntries(Object.keys(late).map(name => [name, after])))
   }, 60_000)
+
+  // The connection dropped once the server had done its work, or the page was loaded again before it was drawn.
+  it('a browser that never got an answer goes by what the shopper does next', async () => {
+    const visitor = await storefront.browser.newContext()
+    const page = await visitor.newPage()
+    const open = async () => {
+      await page.goto(storefront.url(design, '/contact'))
+      await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+      await page.waitForLoadState('networkidle')
+    }
+    /** The request the page would send, whose answer never reaches it. */
+    const lost = async ([method, path, body]: Call) => {
+      const Cookie = (await visitor.cookies()).map(({ name, value }) => `${name}=${value}`).join('; ')
+      const answer = await storefront.request(design, path, { Cookie, 'Content-Type': 'application/json' }, { method, ...(body && { body: JSON.stringify(body) }) })
+      return answer.statusCode
+    }
+    const seen: Record<string, number | null> = {}
+    await open()
+
+    await signIn(page, 'anna@example.com')
+    live.delete(`token-${issued}`)
+    expect(await lost(['GET', '/contact'])).toBe(200)
+    await open()
+    seen['its session expired, the page loaded again'] = await whoIs(page)
+
+    await signIn(page, 'anna@example.com')
+    expect(await lost(['DELETE', `/api${AUTH}/session`])).toBe(401)
+    expect(await send(page, ['DELETE', '/api/_auth/session'])).toBe(200)
+    seen['a sign-out, then the page\'s clear()'] = await whoIs(page)
+
+    await signIn(page, 'anna@example.com')
+    expect(await lost(['POST', `/api${AUTH}/login`, { email: 'basil@example.com', password: 'a-test-password' }])).toBe(200)
+    await signIn(page, 'basil@example.com')
+    seen['a sign-in, then the same again'] = await whoIs(page)
+    await visitor.close()
+
+    expect(seen).toEqual({
+      'its session expired, the page loaded again': null,
+      'a sign-out, then the page\'s clear()': null,
+      'a sign-in, then the same again': BASIL,
+    })
+  }, 60_000)
 })
 
 it('a sign-in lasts a month, with or without a cart', async () => {
