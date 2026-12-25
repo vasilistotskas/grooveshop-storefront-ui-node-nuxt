@@ -1,4 +1,5 @@
 export default function () {
+  const authChange = useAuthChange()
   const API_ACCOUNT_BASE_URL = ALLAUTH_ACCOUNT_URL
   async function getUserAccount(id: number) {
     return $api(`/api/user/account/${id}`, {
@@ -11,12 +12,7 @@ export default function () {
     return $api(`${API_ACCOUNT_BASE_URL}/email`, {
       method: 'GET',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -25,12 +21,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -39,12 +30,7 @@ export default function () {
       method: 'PUT',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -53,12 +39,7 @@ export default function () {
       method: 'PATCH',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -67,12 +48,7 @@ export default function () {
       method: 'DELETE',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -81,12 +57,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -94,12 +65,7 @@ export default function () {
     return $api(`${API_ACCOUNT_BASE_URL}/providers`, {
       method: 'GET',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -108,12 +74,7 @@ export default function () {
       method: 'DELETE',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -121,12 +82,7 @@ export default function () {
     return $api(`${API_ACCOUNT_BASE_URL}/authenticators`, {
       method: 'GET',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -134,12 +90,7 @@ export default function () {
     return $api(`${API_ACCOUNT_BASE_URL}/authenticators/totp/svg`, {
       method: 'GET',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -148,12 +99,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -161,12 +107,7 @@ export default function () {
     return $api(`${API_ACCOUNT_BASE_URL}/authenticators/totp`, {
       method: 'DELETE',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -174,12 +115,7 @@ export default function () {
     return $api(`${API_ACCOUNT_BASE_URL}/authenticators/recovery-codes`, {
       method: 'GET',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -187,12 +123,7 @@ export default function () {
     return $api(`${API_ACCOUNT_BASE_URL}/authenticators/recovery-codes`, {
       method: 'POST',
       headers: useRequestHeaders(),
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -203,12 +134,7 @@ export default function () {
       query: {
         passwordless,
       },
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -217,12 +143,7 @@ export default function () {
       method: 'POST',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -231,12 +152,7 @@ export default function () {
       method: 'DELETE',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 
@@ -245,12 +161,7 @@ export default function () {
       method: 'PUT',
       headers: useRequestHeaders(),
       body,
-      async onResponse({ response }) {
-        await onAllAuthResponse(response)
-      },
-      async onResponseError({ response }) {
-        await onAllAuthResponseError(response)
-      },
+      ...authChange(),
     })
   }
 

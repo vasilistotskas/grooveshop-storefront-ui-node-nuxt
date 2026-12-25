@@ -385,7 +385,7 @@ describe('handleAllAuthError', () => {
     const response = await callRoute(routeCatching(handleAllAuthError, stampTokens), { method: 'POST', url: '/api/_allauth/login' })
 
     expect(response.status).toBe(401)
-    expect(testSession.data.secure).toEqual({ sessionToken: 'next-step', accessToken: 'stored-access' })
+    expect(testSession.data.secure).toEqual({ sessionToken: 'next-step', accessToken: 'stored-access', generation: expect.any(String) })
     expect(testSession.data.user).toEqual({ id: 1 })
   })
 
@@ -395,7 +395,7 @@ describe('handleAllAuthError', () => {
 
     await callRoute(routeCatching(handleAllAuthError), { method: 'POST', url: '/api/_allauth/login' })
 
-    expect(testSession.data.secure).toEqual({ sessionToken: 'stored-session', accessToken: 'new-access' })
+    expect(testSession.data.secure).toEqual({ sessionToken: 'stored-session', accessToken: 'new-access', generation: expect.any(String) })
   })
 
   it('keeps the stored session token when the 401 carries none (mid-2FA: clearing it broke the next step)', async () => {

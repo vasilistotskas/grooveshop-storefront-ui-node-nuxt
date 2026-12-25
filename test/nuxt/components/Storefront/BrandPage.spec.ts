@@ -17,7 +17,6 @@ mockNuxtImport('useBuilderPage', () => () => ({
   page: ref({ sections: [] }),
   sections: ref([]),
   seoTitle: ref(page.seoTitle),
-  seoDescription: ref(''),
   status: ref('success'),
   error: ref(null),
 }))

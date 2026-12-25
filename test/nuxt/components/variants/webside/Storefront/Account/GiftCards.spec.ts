@@ -59,6 +59,13 @@ describe('webside Storefront/Account/GiftCards', () => {
     expect(text).not.toContain(messages.empty)
   })
 
+  it('says which day is a card\'s last: one that ends at midnight, the day before', async () => {
+    // 00:00 of 1 October in the shop.
+    cards = [makeGiftCard({ expiresAt: '2028-09-30T21:00:00Z' })]
+
+    expect((await mountPage()).text()).toContain('Ισχύει έως 30/9/2028')
+  })
+
   it('invites the shopper to buy one when none is linked', async () => {
     cards = []
 

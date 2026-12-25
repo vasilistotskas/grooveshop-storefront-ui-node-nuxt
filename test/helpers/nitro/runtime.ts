@@ -347,8 +347,6 @@ export function useLogger(event: H3Event, service?: string): TestRequestLogger {
  * a request that sends the session (`SESSION_COOKIE`).
  */
 let sessionData: Record<string, unknown> = {}
-/** The session config the last write passed (nuxt-auth-utils' third argument). */
-let sessionWriteConfig: Record<string, unknown> | undefined
 /** `getUserSession` calls on a request that carried no session. */
 let sessionsMinted = 0
 
@@ -357,10 +355,6 @@ const TEST_SESSION_ID = 'unit-test-session'
 export const testSession = {
   get data(): Record<string, any> {
     return sessionData
-  },
-  /** The config the last `setUserSession`/`replaceUserSession` was given, if any. */
-  get writeConfig(): Record<string, unknown> | undefined {
-    return sessionWriteConfig
   },
   /**
    * How many sessions a read created: nuxt-auth-utils' `getUserSession`
@@ -428,18 +422,16 @@ export async function getUserSession(event: AnyEvent): Promise<Record<string, an
   return { ...structuredClone(sessionData), id: TEST_SESSION_ID }
 }
 
-export async function setUserSession(event: AnyEvent, data: Record<string, unknown>, config?: Record<string, unknown>) {
+export async function setUserSession(event: AnyEvent, data: Record<string, unknown>) {
   // A write seals the updated session onto the response, as
   // `nuxt/server`'s `updateSession` does, whether or not the request had one.
   setSessionCookie(event, 'sealed')
-  sessionWriteConfig = config
   sessionData = defu(structuredClone(data), sessionData)
   return sessionData
 }
 
-export async function replaceUserSession(event: AnyEvent, data: Record<string, unknown>, config?: Record<string, unknown>) {
+export async function replaceUserSession(event: AnyEvent, data: Record<string, unknown>) {
   setSessionCookie(event, 'sealed')
-  sessionWriteConfig = config
   const { id: _id, ...rest } = data
   sessionData = structuredClone(rest)
   return sessionData
@@ -519,6 +511,5 @@ export function resetNitroRuntime(): void {
   runtimeConfig = defaultRuntimeConfig()
   storage = createStorage()
   sessionData = {}
-  sessionWriteConfig = undefined
   sessionsMinted = 0
 }

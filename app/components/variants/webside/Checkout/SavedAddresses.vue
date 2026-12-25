@@ -93,6 +93,7 @@ const modelValue = computed<number | typeof NEW_ADDRESS_VALUE>({
     :ui="{
       fieldset: 'space-y-3',
       item: 'w-full',
+      description: 'text-toned',
     }"
   >
     <template #label="{ item }">
@@ -100,7 +101,7 @@ const modelValue = computed<number | typeof NEW_ADDRESS_VALUE>({
         <span>{{ (item as Item).label }}</span>
         <span
           v-if="(item as Item).isMain"
-          class="text-xs font-medium text-(--ui-secondary)"
+          class="text-xs font-medium text-accent"
         >
           · {{ t('main') }}
         </span>

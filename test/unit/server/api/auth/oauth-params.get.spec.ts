@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import handler from '~~/server/api/auth/oauth-params.get'
-import { callRoute, testSession } from '~~/test/helpers/nitro'
+import { endUserSession } from '~~/server/utils/userSession'
+import { callRoute, createRequestEvent, testSession } from '~~/test/helpers/nitro'
 
 /**
  * GET /api/auth/oauth-params: hands the OAuth callback's params (stored
@@ -19,7 +20,7 @@ describe('GET /api/auth/oauth-params', () => {
 
     expect(response.status).toBe(200)
     expect(response.body).toEqual(oauthParams)
-    expect(testSession.data.secure).toEqual({ accessToken: 'knox-1' })
+    expect(testSession.data.secure).toEqual({ accessToken: 'knox-1', generation: expect.any(String) })
     expect(testSession.data.user).toEqual({ id: 5 })
   })
 
@@ -37,5 +38,18 @@ describe('GET /api/auth/oauth-params', () => {
     const again = await callRoute(handler, { route })
 
     expect(again.status).toBe(404)
+  })
+
+  it('answers 404 when they cannot be removed: the shopper has signed out since', async () => {
+    const beganAt = Date.now()
+    const before = { secure: { oauthParams, generation: 'before' } }
+    testSession.set(before)
+    await endUserSession(createRequestEvent({ method: 'DELETE' }), 'moved')
+    testSession.set(before)
+
+    const response = await callRoute(handler, { route, context: { beganAt } })
+
+    expect(response.status).toBe(404)
+    expect(response.headers.getSetCookie()).toEqual([])
   })
 })

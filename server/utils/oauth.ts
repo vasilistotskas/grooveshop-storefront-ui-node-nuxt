@@ -49,15 +49,12 @@ export async function storeOAuthTokensAndRedirect(
   clientId: string | undefined,
   oauthProcess: OAuthProcess,
 ) {
-  // Preserve any existing session (e.g. an already-authenticated user
-  // running ``process=connect`` to add a social provider) — a bare
-  // replaceUserSession call would wipe their sessionToken/accessToken
-  // mid-flow and force a re-login on the callback.
-  const current = await getUserSession(event)
-  await replaceUserSession(event, {
-    ...current,
+  // Beside whatever the session holds: an already signed-in shopper running
+  // ``process=connect`` to add a social provider keeps their tokens.
+  const stored = await writeUserSession(event, session => ({
+    ...session,
     secure: {
-      ...(current.secure ?? {}),
+      ...session.secure,
       oauthParams: {
         provider,
         access_token: tokens.access_token ?? undefined,
@@ -66,7 +63,9 @@ export async function storeOAuthTokensAndRedirect(
         process: oauthProcess,
       },
     },
-  })
+  }), { starts: true })
+  // The shopper has signed in or out elsewhere since: this sign-in is off.
+  if (!stored) return redirectOAuthError(event, provider)
 
   const redirectUrl = withQuery('/account/provider/callback', {
     provider,

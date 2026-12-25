@@ -31,6 +31,7 @@ const siteHost = computed(() => {
 // why this page no longer carries the platform's text as a fallback.
 const [{
   title,
+  seoDescription,
   body,
   tocLinks,
   updatedAt,
@@ -78,6 +79,7 @@ const description = computed(() =>
 
 useSeoMeta({
   title: () => title.value,
+  description: () => seoDescription.value || description.value,
 })
 useHead({
   title: () => title.value,

@@ -80,7 +80,7 @@ const loading = computed(() => status.value === 'pending')
                 dark:text-primary-400
               "
             >
-              {{ t('valid_until', { date: formatDate(card.expiresAt, { day: 'numeric', month: 'numeric', year: 'numeric' }) }) }}
+              {{ t('valid_until', { date: formatDate(lastMoment(card.expiresAt), { day: 'numeric', month: 'numeric', year: 'numeric' }) }) }}
             </p>
           </div>
           <div class="text-right">

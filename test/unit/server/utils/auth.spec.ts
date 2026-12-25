@@ -10,7 +10,7 @@ import {
   requestHasSession,
   requireAllAuthAccessToken,
 } from '~~/server/utils/auth'
-import { updateCartSession } from '~~/server/utils/cartSession'
+import { writeUserSession } from '~~/server/utils/userSession'
 import type { RequestEvent } from 'nuxt/server'
 import { backend, createRequestEvent, jsonResponse, setRuntimeConfig, testSession } from '~~/test/helpers/nitro'
 import { clearUserSession } from '~~/test/helpers/nitro/runtime'
@@ -145,14 +145,14 @@ describe('requestHasSession', () => {
   it('counts a session written earlier in the same request, before its cookie is sent', async () => {
     const event = createRequestEvent()
 
-    await updateCartSession(event, { cartId: '11111111-1111-4111-8111-111111111111' })
+    await writeUserSession(event, () => ({ secure: { sessionToken: 'session-1' } }))
 
     expect(requestHasSession(event)).toBe(true)
   })
 
   it('does not count a session cleared earlier in the same request: its cookie is the expiring one', async () => {
     const event = createRequestEvent()
-    await updateCartSession(event, { cartId: '11111111-1111-4111-8111-111111111111' })
+    await writeUserSession(event, () => ({ secure: { sessionToken: 'session-1' } }))
 
     await clearUserSession(event)
 
@@ -182,16 +182,16 @@ describe('readUserSession', () => {
   })
 
   it('reads the session a visitor sends', async () => {
-    testSession.set({ cartId: '11111111-1111-4111-8111-111111111111' })
+    testSession.set({ user: { id: 7 } })
 
-    await expect(inRequest(event => readUserSession(event))).resolves.toMatchObject({ cartId: '11111111-1111-4111-8111-111111111111' })
+    await expect(inRequest(event => readUserSession(event))).resolves.toMatchObject({ user: { id: 7 } })
   })
 
   it('reads a session written earlier in the same request', async () => {
     const event = createRequestEvent()
-    await updateCartSession(event, { cartId: '11111111-1111-4111-8111-111111111111' })
+    await writeUserSession(event, () => ({ secure: { sessionToken: 'session-1' } }))
 
-    await expect(readUserSession(event)).resolves.toMatchObject({ cartId: '11111111-1111-4111-8111-111111111111' })
+    await expect(readUserSession(event)).resolves.toMatchObject({ secure: { sessionToken: 'session-1' } })
   })
 })
 
@@ -333,7 +333,7 @@ describe('fetchUserData', () => {
     expect(request.headers.get('x-forwarded-proto')).toBe('https')
     expect(request.headers.get('x-language')).toBe('en')
     expect(user).toMatchObject({ id: 7, email: 'maria@example.test' })
-    // replaceUserSession, not a merge: the stale key is gone, `secure` carried over.
+    // Written whole, not a merge: the stale key is gone, `secure` carried over.
     expect(testSession.data.user).not.toHaveProperty('staleField')
     expect(testSession.data.secure).toEqual({ sessionToken: 's', accessToken: 'knox-1' })
   })

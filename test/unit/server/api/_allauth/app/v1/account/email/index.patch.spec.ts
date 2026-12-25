@@ -22,6 +22,6 @@ describe('PATCH /api/_allauth/app/v1/account/email', () => {
     const response = await callRoute(handler, { route, method: 'PATCH', body: { email: 'new@example.com', primary: true } })
 
     expect(response.status).toBe(200)
-    expect(testSession.data.secure).toEqual({ sessionToken: 'sess-1', accessToken: 'knox-new' })
+    expect(testSession.data.secure).toEqual({ sessionToken: 'sess-1', accessToken: 'knox-new', generation: expect.any(String) })
   })
 })

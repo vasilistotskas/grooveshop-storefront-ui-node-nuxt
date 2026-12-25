@@ -1,0 +1,166 @@
+import { randomUUID } from 'node:crypto'
+import { useStorage } from 'nitropack/runtime'
+import { useRuntimeConfig } from 'nuxt/server'
+import type { RequestEvent } from 'nuxt/server'
+import type { SecureSessionData, UserSession } from '#auth-utils'
+
+/**
+ * Every write of the shopper's session (nuxt-auth-utils' `nuxt-auth-session`).
+ *
+ * The session is one sealed cookie: a write sends the whole of it back as the
+ * request read it when it began, and the browser keeps the write whose answer
+ * comes last. So the answer to a request that began before a sign-in, a
+ * sign-out or a change of account put the shopper of before back in, or the
+ * one of now out (#874).
+ *
+ * Hence generations. A session belongs to one, `secure.generation`, or its own
+ * id until its first sign-in. Whatever changes who is signed in, or the tokens
+ * they go by, ends the generation and starts another; that it ended is noted
+ * where every server sees it, before the answer leaves. An answer about a
+ * generation that has ended writes nothing.
+ *
+ * The browser may never get the answer that ended it: the connection dropped,
+ * the page was loaded again, or its render asked for the session, whose internal
+ * request's cookies go nowhere. It then still brings the ended session. So what
+ * a shopper does next (a sign-in, new tokens, the page's own `clear()`) goes
+ * through at once: only a request that began before the end loses to it. A
+ * clearing that waits for Django first has to have begun well after
+ * (`ANSWER_ARRIVES_MS`), as its answer can come after a sign-in that no longer
+ * brought the ended session, and so left no note on it.
+ *
+ * What is not the shopper's identity stays out of the session: the cart has a
+ * cookie of its own (`cartSession.ts`), a post's readers a note in the storage
+ * (`update-view-count.post.ts`).
+ *
+ * The notes are as shared as the `cache` mount is: kept per build, so of two
+ * serving side by side during a deploy one does not see the other's, and in a
+ * pod's own memory until it has reached Redis (`server/plugins/storage.ts`). No
+ * request waits long for one (`noteInTime`).
+ */
+type Session = Omit<Partial<UserSession>, 'id'> & { secure?: SecureSessionData }
+
+interface Ending {
+  /** When, in epoch milliseconds. */
+  at: number
+  /** `moved`: a sign-in, a sign-out, new tokens. `expired`: allauth no longer knows the session. */
+  by: 'moved' | 'expired'
+}
+
+/** Longer than any request lives. */
+const ENDING_KEPT_S = 10 * 60
+/** A request that began this long after a session ended had the time to be sent without it. */
+const ANSWER_ARRIVES_MS = 10_000
+
+const endingKey = (generation: string) => `session-ending:${generation}`
+
+/** When the request began: `server/middleware/0.anonymous-session.ts` asks first. */
+export const requestBeganAt = (event: RequestEvent): number => (event.context.beganAt ??= Date.now())
+
+const beganBefore = (event: RequestEvent, ending: Ending) => requestBeganAt(event) <= ending.at
+const beganBeforeTold = (event: RequestEvent, ending: Ending) => requestBeganAt(event) < ending.at + ANSWER_ARRIVES_MS
+
+async function sessionOf(event: RequestEvent): Promise<{ session: Session, generation: string }> {
+  const { id, ...session } = await getUserSession(event)
+  return { session, generation: session.secure?.generation ?? id }
+}
+
+/** `shared`: the browser had it before this request, so another may have ended it. */
+async function sessionToWrite(event: RequestEvent) {
+  const had = requestHasSession(event)
+  const { session, generation } = await sessionOf(event)
+  return { session, generation, shared: had && event.context.startedGeneration !== generation }
+}
+
+/** How the generation ended, `null` while it goes on, `undefined` when the storage cannot say. */
+async function endingOf(generation: string): Promise<Ending | null | undefined> {
+  try {
+    return await noteInTime(useStorage('cache').getItem<Ending>(endingKey(generation)))
+  }
+  catch (error) {
+    log.error({ action: 'session:ending-unread', error })
+    return undefined
+  }
+}
+
+async function noteEnding(generation: string, by: Ending['by']): Promise<void> {
+  try {
+    await noteInTime(useStorage('cache').setItem<Ending>(endingKey(generation), { at: Date.now(), by }, { ttl: ENDING_KEPT_S }))
+  }
+  catch (error) {
+    // The sign-in or sign-out itself goes on: only its late answers are not told.
+    log.error({ action: 'session:ending-unwritten', error })
+  }
+}
+
+/**
+ * Leaves the browser's session as it is: also takes back what this answer
+ * already carries, like the tokens stored before the account was asked for.
+ */
+function refuse(event: RequestEvent): false {
+  log.info('auth', 'The session ended while this request was out: left as it is')
+  const { headers } = event.res
+  const others = headers.getSetCookie().filter(cookie => !cookie.startsWith(`${useRuntimeConfig().session.name}=`))
+  headers.delete('set-cookie')
+  for (const cookie of others) headers.append('set-cookie', cookie)
+  return false
+}
+
+/** Whether a sign-in, a sign-out or new tokens have ended the request's session since it began. */
+export async function sessionMovedMeanwhile(event: RequestEvent): Promise<boolean> {
+  if (!requestHasSession(event)) return false
+  const ending = await endingOf((await sessionOf(event)).generation)
+  return ending?.by === 'moved' && beganBefore(event, ending)
+}
+
+/**
+ * Writes the session, as `change` makes it of the one the request has.
+ *
+ * `starts`: the shopper did something that changes who is signed in, the tokens
+ * they go by or a sign-in under way, so a new generation starts with it.
+ *
+ * Returns whether it was written: not after another request has ended the
+ * session, nor, for a write that starts nothing, when that cannot be known.
+ */
+export async function writeUserSession(
+  event: RequestEvent,
+  change: (session: Session) => Session,
+  { starts = false }: { starts?: boolean } = {},
+): Promise<boolean> {
+  const { session, generation, shared } = await sessionToWrite(event)
+  if (starts) {
+    const ending = shared ? await endingOf(generation) : null
+    if (ending?.by === 'moved' && beganBefore(event, ending)) return refuse(event)
+    if (shared) await noteEnding(generation, 'moved')
+    const started = event.context.startedGeneration = randomUUID()
+    const next = change(session)
+    await replaceUserSession(event, { ...next, secure: { ...next.secure, generation: started } })
+    return true
+  }
+  const next = change(session)
+  const kept = session.secure?.generation
+  await replaceUserSession(event, kept ? { ...next, secure: { ...next.secure, generation: kept } } : next)
+  // Asked last, once the cookie is sealed: the later, the fewer endings it misses.
+  return shared && await endingOf(generation) !== null ? refuse(event) : true
+}
+
+/**
+ * Ends the session and clears its cookie: `moved` when the shopper leaves,
+ * `expired` when allauth no longer knows the session.
+ *
+ * Returns whether the browser is left without this session: not when another
+ * request has just ended it, and the browser may hold a newer one: a sign-in
+ * made once an expired session was cleared leaves no trace on that session.
+ *
+ * `atOnce`: the request asks nobody before it answers, so its answer is not a
+ * late one. It loses only to a sign-in or sign-out made since it began.
+ */
+export async function endUserSession(event: RequestEvent, by: Ending['by'], { atOnce = false } = {}): Promise<boolean> {
+  if (!requestHasSession(event)) return true
+  const { generation } = await sessionOf(event)
+  const ending = await endingOf(generation)
+  const refused = ending && (atOnce ? ending.by === 'moved' && beganBefore(event, ending) : beganBeforeTold(event, ending))
+  if (refused) return refuse(event)
+  await noteEnding(generation, by)
+  await clearUserSession(event)
+  return true
+}
