@@ -3,6 +3,7 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import Search from '~/components/variants/webside/Storefront/Search.vue'
+import SearchPage from '~/components/variants/webside/Storefront/SearchPage.vue'
 import {
   makeBlogPostSearchHit,
   makeBlogPostSearchResponse,
@@ -61,17 +62,18 @@ function answer({ products = 2, productTotal, guides = 1, guideTotal = 1 }: { pr
       estimatedTotalHits: guideTotal,
     }),
     '/api/search/click': {},
+    '/api/builder/pages/search': { page: null },
   })
 }
 
 const own = (wrapper: VueWrapper, key: string) =>
-  (wrapper.vm as unknown as { t: (k: string) => string }).t(key)
+  (wrapper.getComponent(Search).vm as unknown as { t: (k: string) => string }).t(key)
 
 const lastQuery = (url: string) => api.callsTo(url).at(-1)?.options.query
 
 async function render(query: Record<string, string>) {
   route.query = query
-  const wrapper = await mountSuspended(Search, { route: false, global: { stubs: STUBS } })
+  const wrapper = await mountSuspended(SearchPage, { route: false, global: { stubs: STUBS } })
   await flushPromises()
   return wrapper
 }

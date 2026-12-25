@@ -468,6 +468,12 @@ describe('POST /api/admin/cache/purge, builderDocuments', () => {
     expect(purged).toEqual([PRODUCT, PRODUCT_EN, PRODUCTS, CATEGORY].sort())
   })
 
+  it('purges every category page, and neither the list nor a product, for the template every category draws', async () => {
+    const { purged } = await purgedBy(['template:products-category'])
+
+    expect(purged).toEqual([CATEGORY])
+  })
+
   it('purges the blog, and no post, for the blog index template', async () => {
     const { purged } = await purgedBy(['template:blog'])
 

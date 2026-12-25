@@ -227,11 +227,11 @@ describe('buildBlockCatalogue', () => {
 
   describe('templates', () => {
     it('lists the page types of the static routes, sorted: a layout of one is a template, any other a custom page', () => {
-      expect(buildBlockCatalogue([]).templates).toEqual(['about', 'blog', 'blog-post', 'blog-post-middle', 'contact', 'feedback', 'home', 'product', 'products', 'vision', 'what-is-microlearning', 'why-microlearning', 'withdrawal'])
+      expect(buildBlockCatalogue([]).templates).toEqual(['about', 'blog', 'blog-post', 'blog-post-middle', 'contact', 'feedback', 'home', 'product', 'products', 'products-category', 'search', 'vision', 'what-is-microlearning', 'why-microlearning', 'withdrawal'])
     })
 
     it('names the templates no route renders by itself, so that no link offers them', () => {
-      expect(buildBlockCatalogue([]).templatesWithoutAddress).toEqual(['blog-post', 'blog-post-middle', 'product'])
+      expect(buildBlockCatalogue([]).templatesWithoutAddress).toEqual(['blog-post', 'blog-post-middle', 'product', 'products-category'])
     })
 
     it('names no templates without an address for a set that lists none of them', () => {

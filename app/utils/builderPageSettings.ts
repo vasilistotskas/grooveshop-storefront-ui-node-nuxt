@@ -19,9 +19,9 @@ export interface BuilderPageSettingField {
  * The texts a document's panel edits, in the root schema's order: every
  * translatable text setting of its kind, without `heading` where its body
  * draws no fallback h1 (`BUILDER_HEADING_DOCUMENTS`), and without the
- * search-engine copy on a template the page of every record draws
- * (`builderDocumentRecord`): the record's own is the page's, and the
- * template's is never read. Empty for a document kind with no such root (the
+ * search-engine copy where the page never reads the template's: on a template
+ * the page of every record draws (`builderDocumentRecord`), which has the
+ * record's own, and on the search page (`builderDocumentAnswersSearch`). Empty for a document kind with no such root (the
  * theme, a section group).
  */
 export function builderPageSettingFields(documentKey: string): BuilderPageSettingField[] {
@@ -29,11 +29,27 @@ export function builderPageSettingFields(documentKey: string): BuilderPageSettin
   if (!root) return []
   const properties = (blockSettingsJsonSchema(root.schema).properties ?? {}) as Record<string, { type?: string, maxLength?: number }>
   const translatable = new Set(root.translatable)
+  const hasSearchCopy = builderDocumentRecord(documentKey) === undefined && !builderDocumentAnswersSearch(documentKey)
   return Object.entries(properties)
     .filter(([key, property]) => property.type === 'string' && translatable.has(formatPointer([key])))
     .filter(([key]) => key !== 'heading' || BUILDER_HEADING_DOCUMENTS.has(documentKey))
-    .filter(([key]) => !SEARCH_SETTINGS.has(key) || builderDocumentRecord(documentKey) === undefined)
+    .filter(([key]) => !SEARCH_SETTINGS.has(key) || hasSearchCopy)
     .map(([key, property]) => ({ key, maxLength: property.maxLength }))
+}
+
+/**
+ * What the page settings of a document hold: its texts, the way back to the
+ * standard page (one with a working part of its own, `builderStandardPage`)
+ * and the deletion of a page the store made, the last two for who may edit.
+ * The outline offers the settings when there is any of them, and the panel
+ * shows each, so nothing in the panel is without a way to it.
+ */
+export function builderPageSettingsHold(documentKey: string, canEdit: boolean): { texts: boolean, standard: boolean, deletion: boolean } {
+  return {
+    texts: builderPageSettingFields(documentKey).length > 0,
+    standard: canEdit && builderDocumentAnchor(documentKey) !== undefined,
+    deletion: canEdit && parseBuilderDocumentKey(documentKey).kind === 'page',
+  }
 }
 
 /** A root setting's text: the draft's, or its translation into `locale` when that is not the draft's language. */

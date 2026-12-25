@@ -4,7 +4,9 @@ import { DEFAULT_LOCALE } from '~~/i18n/locales'
 /**
  * The open page's own settings, edited in the settings pane: its title,
  * description and keywords for search engines, and its main heading where
- * its body draws the store's name in its place (`builderPageSettingFields`).
+ * its body draws the store's name in its place (`builderPageSettingFields`);
+ * the way back to the standard page, and the deletion of a page the store made
+ * (`builderPageSettingsHold`).
  * Each is written per language like a translatable setting of a section:
  * the draft's in the default language, a translation in another, which
  * falls back to the draft's. Every change goes through the editor store, so
@@ -42,8 +44,10 @@ const errors = computed(() => {
   return byKey
 })
 
+/** What there is to show, which the outline's button goes by too. */
+const holds = computed(() => builderPageSettingsHold(documentKey.value, store.canEdit))
 /** Only a page the store made can be deleted, by who may edit; a page type or a group cannot. */
-const deletable = computed(() => store.canEdit && document.value !== undefined && documentKey.value !== undefined && parseBuilderDocumentKey(documentKey.value).kind === 'page')
+const deletable = computed(() => holds.value.deletion && document.value !== undefined)
 const confirming = ref(false)
 const deleting = ref(false)
 
@@ -79,7 +83,7 @@ async function remove(): Promise<void> {
 }
 
 /** The page as a store that never built it has it, for a page with a working part of its own (`builderStandardPage`). */
-const standard = computed(() => documentKey.value && store.canEdit ? builderStandardPage(documentKey.value, builderEditorBlocks, tenantStore.schemaName) : undefined)
+const standard = computed(() => holds.value.standard ? builderStandardPage(documentKey.value, builderEditorBlocks, tenantStore.schemaName) : undefined)
 const isStandard = computed(() => Boolean(standard.value && document.value && sameWorkingCopy(standard.value, document.value.copy)))
 const startingAgain = ref(false)
 
@@ -153,19 +157,20 @@ function update(key: string, value: string): void {
     </UFormField>
   </form>
   <p
-    v-else
+    v-else-if="!standard"
     class="text-sm text-muted"
   >
     {{ t('none') }}
   </p>
   <div
     v-if="standard"
-    class="mt-6 flex flex-col gap-2 border-t border-default pt-4"
+    class="flex flex-col gap-2"
+    :class="holds.texts && 'mt-6 border-t border-default pt-4'"
   >
     <UModal
       v-model:open="startingAgain"
       :title="t('startAgain.title')"
-      :description="t('startAgain.description')"
+      :description="holds.texts ? t('startAgain.description') : t('startAgain.descriptionWithoutTexts')"
       :content="{ onCloseAutoFocus: onStartAgainClosed }"
     >
       <UButton
@@ -239,6 +244,7 @@ el:
     action: Ξεκινήστε από την αρχική μορφή
     title: Να ξεκινήσετε ξανά από την αρχική μορφή της σελίδας;
     description: Φεύγουν από το πρόχειρο οι ενότητες που βάλατε, οι μεταφράσεις τους και τα κείμενα για την αναζήτηση. Οι πελάτες δεν βλέπουν αλλαγή μέχρι να δημοσιεύσετε, και η αναίρεση τα επαναφέρει.
+    descriptionWithoutTexts: Φεύγουν από το πρόχειρο οι ενότητες που βάλατε και οι μεταφράσεις τους. Οι πελάτες δεν βλέπουν αλλαγή μέχρι να δημοσιεύσετε, και η αναίρεση τα επαναφέρει.
     help: Επαναφέρει τη σελίδα όπως τη δίνει το σχέδιο του καταστήματος.
     already: Η σελίδα είναι ήδη στην αρχική της μορφή.
     cancel: Ακύρωση
@@ -258,6 +264,7 @@ en:
     action: Start again from the standard page
     title: Start again from the store's standard page?
     description: The sections you added, their translations and the texts for search engines leave the draft. Shoppers see no change until you publish, and undo brings everything back.
+    descriptionWithoutTexts: The sections you added and their translations leave the draft. Shoppers see no change until you publish, and undo brings everything back.
     help: Puts the page back as the store's design has it.
     already: The page is the standard one already.
     cancel: Cancel

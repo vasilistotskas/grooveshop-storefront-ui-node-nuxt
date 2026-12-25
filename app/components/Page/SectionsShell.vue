@@ -13,12 +13,14 @@
  * sections — in its webside copy of this file, because its sections are
  * cards on a page rather than bands.
  */
-defineProps<{ sections: BuilderSection[] }>()
+const props = defineProps<{ sections: BuilderSection[] }>()
 
 defineSlots<{
   /** The page's h1, which is a page concern, not a section's. */
   title?: (props: object) => unknown
 }>()
+
+provideHeadingSections(() => props.sections)
 </script>
 
 <template>

@@ -3,7 +3,7 @@ import el from '../../app/builder/labels/el.json'
 import { definitionsForDesign } from '../../server/utils/builderCatalogue'
 import { parseDocument } from '../../shared/builder/document'
 import { parsePointer } from '../../shared/builder/pointers'
-import { layoutRecordKind } from '../../shared/utils/staticLayoutRoutes'
+import { layoutAnswersSearch, layoutRecordKind } from '../../shared/utils/staticLayoutRoutes'
 import type { BlockDefinition, BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { makeAllAuthConfig } from '../fixtures/allauth'
 import { makeBlogCategory, makeBlogPost } from '../fixtures/blog'
@@ -41,15 +41,29 @@ export const hostOf = (design: Design) => `${design}.localhost`
 /** The design of the store at `host`, its own or one under it (`saved.default.localhost`, another store of that design). */
 export const designOf = (host: string) => DESIGNS.find(design => `.${host.split(':')[0]}`.endsWith(`.${hostOf(design)}`))
 
+/** The first word of a store's host under a design (`saved.default.localhost`), which says what the store saved; `never` for the design's own. */
+export const wordOf = (req: IncomingMessage) => {
+  const host = String(req.headers['x-forwarded-host'])
+  return designOf(host) && host.split('.').length > 2 ? host.split('.')[0]! : 'never'
+}
+
+/** Answers the read of a template with the sections a store saved in it, or with the status of a read without them. */
+export function sendSavedPage(res: ServerResponse, template: string, saved: Record<string, BuilderNode> | number): void {
+  if (typeof saved === 'number') {
+    return sendJson(res, { detail: 'No page.', ...(saved === 404 && { code: 'page_not_published' }) }, saved)
+  }
+  sendJson(res, { ...RELEASE, groups: {}, page: { key: `template:${template}`, version: 1, settings: {}, sections: saved, order: Object.keys(saved) } })
+}
+
 const blocks: ReadonlyMap<string, BlockDefinition> = new Map(realBlocks.map(block => [block.type, block]))
 
 const presetText = (type: string, preset: string) =>
   (el.presets as Record<string, Record<string, Record<string, string>> | undefined>)[type]?.[preset]
 
-/** The sections a page of this design can hold; the menus (`groups`) are the chrome's, and what only the page of a record has needs the record (`productStore.ts`). */
+/** The sections a page of this design can hold; the menus (`groups`) are the chrome's, and what needs the record or the search of its page is drawn there (`productStore.ts`, `listingStore.ts`). */
 export const pageSections = (design: Design): BlockDefinition[] =>
   definitionsForDesign(realBlocks, SCHEMA[design])
-    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated && !block.templates?.some(layoutRecordKind))
+    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated && !block.templates?.some(page => layoutRecordKind(page) || layoutAnswersSearch(page)))
 
 const LINK = { route: '/products' }
 /** Where the moving trust badges lead: someone else's page, which the store has nothing to answer for. */

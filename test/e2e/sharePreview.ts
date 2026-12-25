@@ -41,11 +41,22 @@ export function describeSharePreview(): void {
       { name: 'a link Django says has expired', token: TOKEN_EXPIRED, status: 404, text: EXPIRED_TEXT },
       { name: 'a Django that answers 503', token: TOKEN_DOWN, status: 503, text: UNAVAILABLE_TEXT },
     ])('answers $name with $status and its own words', async ({ token, status, text }) => {
-      const response = await requestWithHost(`/_builder/preview/${token}?page=home`, HOST, BROWSER_ACCEPT)
+      const response = await requestWithHost(`/_builder/preview/${token}/home`, HOST, BROWSER_ACCEPT)
 
       expect(response.statusCode).toBe(status)
       expect(response.body).toContain(text)
       expect(response.body).not.toContain(status === 404 ? UNAVAILABLE_TEXT : EXPIRED_TEXT)
+    })
+
+    it.each([
+      ['/_builder/preview/tok', '?page=search&query=USB-C', '/search?query=USB-C'],
+      ['/en/_builder/preview/tok', '?page=about', '/about'],
+      ['/_builder/preview/tok', '', '/home'],
+      ['/_builder/preview/tok', '?page=//evil.example', '/%2F%2Fevil.example'],
+    ])('moves %s%s to the address of its page', async (path, query, page) => {
+      const response = await requestWithHost(`${path}${query}`, HOST, BROWSER_ACCEPT)
+
+      expect([response.statusCode, response.headers.location]).toEqual([302, `${path}${page}`])
     })
   })
 }

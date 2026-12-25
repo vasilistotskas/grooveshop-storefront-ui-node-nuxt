@@ -43,6 +43,17 @@ async function openEditor(design: Design, name: string, drawnFirst: string[] | u
   return { visitor, page, inPreview }
 }
 
+/** Starts the open page again from the standard one, through the button of that name under the outline. */
+async function startAgain(page: Page, button: string) {
+  const settings = page.getByRole('button', { name: button, exact: true })
+  // Read whole: what is behind it is at the end of its label.
+  expect(await settings.getByText(button).evaluate(label => label.scrollWidth <= label.clientWidth)).toBe(true)
+  await settings.click()
+  await page.getByRole('button', { name: 'Ξεκινήστε από την αρχική μορφή' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Ξεκινήστε ξανά' }).click()
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+}
+
 describe.concurrent.each(DESIGNS)('the product page in the editor, in the design %s', (design) => {
   it('opens on the newest product, keeps the product locked, and is created whole by the first change', async () => {
     const saved = editedPage(design, 'product')
@@ -68,6 +79,41 @@ describe.concurrent.each(DESIGNS)('the product page in the editor, in the design
       type: 'product_main@1', settings: {}, blocks: { 'product_main-extras': { type: 'element_group@1', settings: {} } }, blockOrder: ['product_main-extras'],
     })
     await preview.locator('#quantity').waitFor()
+
+    await startAgain(page, 'Ρυθμίσεις σελίδας: επιστροφή στην αρχική μορφή')
+    await preview.locator('#reviews').waitFor({ state: 'attached' })
+    await vi.waitFor(() => expect(saved.saves.at(-1)).toEqual(design === 'webside' ? ['product_main', 'product_suggestions', 'product_reviews'] : ['product_main', 'product_reviews', 'product_suggestions']), { timeout: 15000 })
+
+    await visitor.close()
+  })
+})
+
+describe.concurrent.each(DESIGNS)('the pages that list products in the editor, in the design %s', (design) => {
+  it.each([
+    ['products', 'Προϊόντα', 'Λίστα προϊόντων', '/products?builder-canvas', 'Καλώδιο 2'],
+    ['products-category', 'Φορτιστές', 'Λίστα προϊόντων', '/products/category/1/chargers?builder-canvas', 'Φορτιστής 3'],
+    // For the first word of the newest product's name, so there are results to see.
+    ['search', /^Αναζήτηση/, 'Αποτελέσματα αναζήτησης', '/search?query=Προϊόν&builder-canvas', undefined],
+  ] as const)('opens %s with its list, locked, and creates it with the first change', async (name, heading, anchor, address, product) => {
+    const saved = editedPage(design, name)
+    const { visitor, page } = await openEditor(design, name, undefined)
+    const preview = page.frameLocator('iframe').locator('#main-content').first()
+    await preview.getByRole('heading', { level: 1, name: heading }).waitFor({ state: 'attached' })
+    expect(decodeURIComponent((await page.locator('iframe').getAttribute('src'))!)).toBe(address)
+    if (product) await preview.getByText(product, { exact: true }).first().waitFor()
+
+    const row = page.getByRole('treeitem', { name: anchor })
+    expect(await row.textContent()).toContain('κλειδωμένη: η σελίδα τη χρειάζεται')
+    expect(saved.revision).toBe(0)
+
+    await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /^Κείμενο/ }).click()
+    await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => order.length)]).toEqual([1, [2]]), { timeout: 15000 })
+    const main = name === 'search' ? 'search_results' : 'product_listing'
+    expect(saved.saves[0]![0]).toBe(main)
+
+    await startAgain(page, name === 'products' ? 'Ρυθμίσεις σελίδας: τίτλος στην αναζήτηση, αρχική μορφή' : 'Ρυθμίσεις σελίδας: επιστροφή στην αρχική μορφή')
+    await vi.waitFor(() => expect(saved.saves.at(-1)).toEqual([main]), { timeout: 15000 })
 
     await visitor.close()
   })
@@ -111,11 +157,8 @@ describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design
     expect(saved.published?.order).toEqual(['contact_form', 'text'])
 
     // Started again, and undone.
-    await page.getByRole('button', { name: /^Ρυθμίσεις σελίδας/ }).click()
-    await page.getByRole('button', { name: 'Ξεκινήστε από την αρχική μορφή' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Ξεκινήστε ξανά' }).click()
+    await startAgain(page, 'Ρυθμίσεις σελίδας: τίτλος στην αναζήτηση, αρχική μορφή')
     await inPreview(['form'])
-    await page.getByRole('dialog').waitFor({ state: 'detached' })
     await page.keyboard.press('Control+z')
     await inPreview(['form', 'text'])
     await vi.waitFor(() => expect(saved.saves.at(-1)).toEqual(['contact_form', 'text']), { timeout: 15000 })
