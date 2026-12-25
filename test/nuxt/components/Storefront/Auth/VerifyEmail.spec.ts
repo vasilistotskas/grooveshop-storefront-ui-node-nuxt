@@ -4,7 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import VerifyEmail from '~/components/Storefront/Auth/VerifyEmail.vue'
 import WebsideVerifyEmail from '~/components/variants/webside/Storefront/Auth/VerifyEmail.vue'
-import { asProxiedError } from '~~/test/fixtures/allauth'
+import { asProxiedError, makeDailyLimitError } from '~~/test/fixtures/allauth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
@@ -15,10 +15,9 @@ import { AUTH_ADDRESS_STATE } from '~/composables/useAuthAddress'
 /**
  * Verifying a new account's email, or an address a signed-in shopper added,
  * with the emailed code (`useVerifyEmail`, shared by both trees): the code
- * form, sent by itself on the sixth digit, and the resend. The default also
- * has "Wrong email? Change it", which points the pending verification at a
- * corrected address (allauth mails it a fresh code); the webside page does
- * not.
+ * form, sent by itself on the sixth digit, the resend, and "Wrong email?
+ * Change it" (`useVerifyEmailChange`), which points the pending verification
+ * at a corrected address (it is mailed a fresh code).
  */
 const { emailVerify, resendEmailVerificationCode, addEmailAddress, toastAdd } = vi.hoisted(() => ({
   emailVerify: vi.fn((_body: { key: string }) => Promise.resolve({ status: 200 })),
@@ -280,6 +279,37 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     expect(resendEmailVerificationCode).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['a code', 'code_attempts_used_up', 'Πολλοί λάθος κωδικοί για σήμερα'],
+    ['a resend', 'sign_up_mails_used_up', 'Πολλά email για σήμερα'],
+  ] as const)('asks no more codes once %s says that a limit of the day is reached, until the address is changed', async (from, limit, title) => {
+    emailVerify.mockRejectedValue(makeDailyLimitError(limit))
+    resendEmailVerificationCode.mockRejectedValue(makeDailyLimitError(limit))
+    const wrapper = await mountPage()
+
+    if (from === 'a code') await typeCode(wrapper, '482913')
+    else await wrapper.findAll('button').find(button => button.text() === COPY.resendNow)!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.findAll('[role="status"]').map(region => region.text()).join(' ')).toContain(title)
+    expect(codeBoxes(wrapper)).toHaveLength(0)
+    expect(wrapper.findAll('button').some(button => button.text() === COPY.resendNow)).toBe(false)
+    expect(toastAdd).not.toHaveBeenCalled()
+
+    await openChangeForm(wrapper)
+    await submitNewEmail(wrapper, 'right@example.com')
+
+    expect(wrapper.text()).not.toContain(title)
+    expect(codeBoxes(wrapper)).toHaveLength(6)
+  })
+
+  it('tells a new customer to keep the page open, and where to look without a code', async () => {
+    const wrapper = await mountPage()
+
+    expect(wrapper.text()).toContain('Κράτησε αυτή τη σελίδα ανοιχτή.')
+    expect(wrapper.text()).toContain('Διάβασε το email που σου στείλαμε')
+  })
+
   // allauth's `email_taken`: the code is right, the address another account's.
   it('says the address belongs to another account, not that the code is wrong', async () => {
     session.loggedIn.value = true
@@ -385,7 +415,7 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     })
 
     // The ended or taken address is not the corrected one's.
-    it.runIf(tree === 'default').each([
+    it.each([
       ['ended', asProxiedError({ status: 409 as const }), 'Ο κωδικός έληξε'],
       ['taken', TAKEN, 'Αυτή η διεύθυνση ανήκει σε άλλον λογαριασμό'],
     ])('takes the %s message down once the address is changed', async (_case, refusal, message) => {
@@ -400,7 +430,7 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
       expect(wrapper.text()).not.toContain(message)
     })
 
-    it.runIf(tree === 'default')('writes nothing for a change answered after the shopper signed out', async () => {
+    it('writes nothing for a change answered after the shopper signed out', async () => {
       session.user.value = { id: 5 }
       let answer!: () => void
       addEmailAddress.mockReturnValueOnce(new Promise((resolve) => {
@@ -419,7 +449,7 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
       expect(toastAdd).not.toHaveBeenCalled()
     })
 
-    it.runIf(tree === 'default')('names the corrected address, leaving the sign-in forms\' one alone', async () => {
+    it('names the corrected address, leaving the sign-in forms\' one alone', async () => {
       const wrapper = await mountPage()
 
       await openChangeForm(wrapper)
@@ -430,7 +460,7 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     })
   })
 
-  describe.runIf(tree === 'default')('the wrong-email form', () => {
+  describe('the wrong-email form', () => {
     it('keeps the correction form closed until asked', async () => {
       const wrapper = await mountPage()
 

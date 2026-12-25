@@ -9,7 +9,8 @@
  * timer but keeps the action: Django is the one that refuses a resend, so
  * hiding the way to ask would only strand the shopper whose mail did not
  * arrive. A 429 asks them to wait; a 409 means there is no code left to
- * send, so they go back to the step that issues one.
+ * send, so they go back to the step that issues one. A daily limit of the
+ * address is the page's to show (`limited`).
  *
  * The button is never `disabled` (nor `loading`, which disables it): that
  * drops keyboard focus to the page the moment it is pressed. It is
@@ -24,7 +25,7 @@ const props = defineProps<{
   startOver: 'account-login-code' | 'account-signup' | 'account-reauthenticate-code' | 'account-email'
 }>()
 
-const emit = defineEmits<{ sent: [] }>()
+const emit = defineEmits<{ sent: [], limited: [limit: DailyLimit] }>()
 
 const { t } = useStoreI18n('components/Auth/ResendCode')
 const toast = useToast()
@@ -76,6 +77,11 @@ async function onResend() {
     if (isConflictClientError(error)) {
       toast.add({ title: t(props.startOver === 'account-email' ? 'start_over_email' : 'start_over'), color: 'warning' })
       await navigateTo(localePath(startOverLink()))
+      return
+    }
+    const limit = dailyLimitOf(error)
+    if (limit) {
+      emit('limited', limit)
       return
     }
     if (isRateLimitedClientError(error)) {

@@ -51,6 +51,21 @@ export function isRateLimitedClientError(error: unknown): boolean {
   return false
 }
 
+const DAILY_LIMITS = ['code_attempts_used_up', 'sign_up_mails_used_up'] as const
+
+/** A daily limit of an address, by the error code of Django's 429. */
+export type DailyLimit = (typeof DAILY_LIMITS)[number]
+
+/**
+ * The daily limit a 429 says was reached. Every other 429 (a wait of seconds,
+ * the calls of one visitor) says none, or another code.
+ */
+export function dailyLimitOf(error: unknown): DailyLimit | undefined {
+  if (!isRateLimitedClientError(error)) return undefined
+  const { data } = (error as { data?: { data?: { errors?: { code: string }[] } } }).data ?? {}
+  return DAILY_LIMITS.find(limit => data?.errors?.some(({ code }) => code === limit))
+}
+
 /** allauth's 403: refused, as when a verification code's resends are spent. */
 export function isForbiddenClientError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'data' in error
@@ -74,13 +89,21 @@ export function isWrongCodeClientError(error: unknown): boolean {
     && !!error.data.data.errors?.some(({ code }) => code === 'incorrect_code')
 }
 
+/** allauth did not accept the email with the password. */
+export function isRefusedSignInClientError(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'data' in error
+    && isBadResponseError(error.data)
+    && !!error.data.data.errors?.some(({ code }) => code === 'email_password_mismatch' || code === 'invalid_login')
+}
+
 export const handleAllAuthClientError = (error: unknown): void => {
   const { t, te } = useNuxtApp().$i18n
 
   if (isRateLimitedClientError(error)) {
     const toast = useToast()
+    const limit = dailyLimitOf(error)
     toast.add({
-      title: t('error.rate_limited'),
+      title: limit ? t(`validation.api.${limit}`) : t('error.rate_limited'),
       color: 'warning',
     })
     log.warn('auth:rateLimited', 'Rate limit hit (429)')

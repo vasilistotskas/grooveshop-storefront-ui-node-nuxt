@@ -5,7 +5,7 @@ import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import ReauthenticateByCodeConfirm from '~/components/Storefront/Auth/ReauthenticateByCodeConfirm.vue'
 import WebsideReauthenticateByCodeConfirm from '~/components/variants/webside/Storefront/Auth/ReauthenticateByCodeConfirm.vue'
-import { asProxiedError, makeBadResponse } from '~~/test/fixtures/allauth'
+import { asProxiedError, makeBadResponse, makeDailyLimitError } from '~~/test/fixtures/allauth'
 import { inlineCopy } from '~~/test/helpers/inlineCopy'
 import { makeUserDetails } from '~~/test/fixtures/user'
 import { trees } from '~~/test/helpers/trees'
@@ -66,6 +66,23 @@ describe.each(trees(ReauthenticateByCodeConfirm, WebsideReauthenticateByCodeConf
     const values = { code: '12345' }
 
     expect(await fillBeforeHydration(C, values)).toEqual(values)
+  })
+
+  it.each(['a code', 'a resend'])('asks no more codes once %s says that the day\'s limit is reached', async (from) => {
+    confirmReauthenticationCode.mockRejectedValue(makeDailyLimitError())
+    resendReauthenticationCode.mockRejectedValue(makeDailyLimitError())
+    const wrapper = await mountPage()
+
+    if (from === 'a code') await typeInBoxes(wrapper, '482913')
+    else await wrapper.findAll('button').find(button => button.text() === RESEND.resend)!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Πολλοί λάθος κωδικοί για σήμερα')
+    expect(wrapper.text()).toContain('Οι κωδικοί για αυτό το email ξαναλειτουργούν αύριο.')
+    // Signed in: no ways to sign in.
+    expect(wrapper.text()).not.toContain('Σύνδεση με κωδικό πρόσβασης')
+    expect(codeBoxes(wrapper)).toHaveLength(0)
+    expect(toastAdd).not.toHaveBeenCalled()
   })
 
   it('names the address the code went to, with most of it hidden', async () => {

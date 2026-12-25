@@ -8,7 +8,8 @@ import * as z from 'zod'
  * confirmed without signing the shopper in) toasts and goes to the
  * account. allauth's 409 means nothing is pending: `ended` then says so
  * (`AuthStepEnded`). Its `email_taken` means the code was right but the
- * address is another account's: `taken` says so (`AuthEmailTaken`).
+ * address is another account's: `taken` says so (`AuthEmailTaken`). A daily
+ * limit of the address is `limit` (`AuthDailyLimit`), and no code is asked.
  *
  * A signed-in shopper is verifying an address they added or resent from
  * their email addresses (`useEmailAddresses`, which keeps it in
@@ -37,6 +38,7 @@ export function useVerifyEmail(options: {
 
   const ended = ref(false)
   const taken = ref(false)
+  const limit = ref<DailyLimit>()
   const code = ref<string[]>([])
   const codeString = computed(() => code.value.join(''))
 
@@ -79,6 +81,8 @@ export function useVerifyEmail(options: {
         taken.value = true
         return false
       }
+      limit.value = dailyLimitOf(error)
+      if (limit.value) return false
       // The page's alert is about the code: a request turned away unread
       // (throttled, too many tries, no answer) is the toast's alone.
       handleAllAuthClientError(error)
@@ -95,5 +99,14 @@ export function useVerifyEmail(options: {
     mailed: true,
   })
 
-  return { addsAddress, code, codeString, hasError, ended, taken, schema, onSubmit }
+  /** The address was corrected and has a code of its own: start with that one. */
+  function startOver(): void {
+    code.value = []
+    hasError.value = false
+    ended.value = false
+    taken.value = false
+    limit.value = undefined
+  }
+
+  return { addsAddress, code, codeString, hasError, ended, taken, limit, schema, onSubmit, startOver }
 }

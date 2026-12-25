@@ -16,7 +16,7 @@ const authStore = useAuthStore()
 const { config, status } = storeToRefs(authStore)
 const { hasProviders } = useSocialProviders()
 
-const { schema, state, isSubmitting, performLogin, onSubmit } = useLogin()
+const { schema, state, isSubmitting, refused, performLogin, onSubmit } = useLogin()
 
 defineExpose({ performLogin, isSubmitting })
 </script>
@@ -73,6 +73,8 @@ defineExpose({ performLogin, isSubmitting })
           autocomplete="current-password"
         />
       </UFormField>
+
+      <AuthSignInRefused :refused="refused" />
 
       <UButton
         :label="t('submit')"

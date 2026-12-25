@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import AuthResendCode from '~/components/Auth/ResendCode.vue'
-import { asProxiedError } from '~~/test/fixtures/allauth'
+import { asProxiedError, makeDailyLimitError } from '~~/test/fixtures/allauth'
 import { setTenant } from '~~/test/helpers/tenant'
 
 /**
@@ -55,6 +55,19 @@ afterEach(() => {
 })
 
 describe('Auth/ResendCode', () => {
+  it.each(['code_attempts_used_up', 'sign_up_mails_used_up'] as const)('leaves a daily limit to the page (%s)', async (limit) => {
+    setTenant({ codeResendCooldownSeconds: undefined })
+    send.mockRejectedValue(makeDailyLimitError(limit))
+    const wrapper = await mountResend()
+
+    await button(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.emitted('limited')).toEqual([[limit]])
+    expect(toastAdd).not.toHaveBeenCalled()
+    expect(navigateToMock).not.toHaveBeenCalled()
+  })
+
   describe('with a published cooldown', () => {
     it('opens on the full wait, with the action off', async () => {
       const wrapper = await mountResend()

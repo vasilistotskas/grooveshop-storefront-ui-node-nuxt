@@ -6,7 +6,7 @@ const localePath = useLocalePath()
 // Links between auth pages keep the destination the shopper came with.
 const { authLink } = useAuthLinks()
 
-const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConfirm({
+const { code, codeString, hasError, ended, limit, schema, onSubmit } = useLoginCodeConfirm({
   welcome: () => ({
     title: t('logged_in'),
     description: t('welcome_back'),
@@ -21,6 +21,11 @@ const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConf
   <div class="space-y-6">
     <AuthStepEnded :ended="ended" />
 
+    <AuthDailyLimit
+      :reached="limit"
+      sign-in
+    />
+
     <UAlert
       v-if="hasError"
       color="error"
@@ -33,6 +38,7 @@ const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConf
     />
 
     <UForm
+      v-if="!limit"
       :schema="schema"
       :state="{ code: codeString }"
       class="space-y-6"
@@ -77,7 +83,10 @@ const { code, codeString, hasError, ended, schema, onSubmit } = useLoginCodeConf
       </UButton>
     </UForm>
 
-    <div class="text-center">
+    <div
+      v-if="!limit"
+      class="text-center"
+    >
       <USeparator :label="t('separator')" />
 
       <div class="mt-4 text-sm text-muted">
