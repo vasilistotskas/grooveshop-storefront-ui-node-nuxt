@@ -188,19 +188,28 @@ async function wrongOn(visitor: BrowserContext, design: Design, pages: typeof PU
     await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
     const { sideways, tooWide, text } = await page.evaluate(async () => {
       const root = document.documentElement
-      // What waits to be seen draws itself on the way down.
+      const within = (element: Element | null, what: (style: CSSStyleDeclaration) => boolean): boolean =>
+        element !== null && element !== document.body && (what(getComputedStyle(element)) || within(element.parentElement, what))
+      // The innermost element that reaches past the screen. Not one that something around it cuts off, nor the bars
+      // fixed to the screen, which grow with the page.
+      const culprit = () => {
+        const found = [...document.body.querySelectorAll('*')].findLast(element => element.getBoundingClientRect().right > root.clientWidth + 0.5
+          && !within(element, style => style.position === 'fixed') && !within(element.parentElement, style => style.overflowX !== 'visible'))
+        return found && `${found.outerHTML.slice(0, 160)} «${found.textContent?.trim().slice(0, 40)}»`
+      }
+      let sideways = 0
+      let tooWide: string | undefined
+      // At every step: what waits to be seen draws itself on the way down, and may be too wide only until then.
       for (let y = 0; y < root.scrollHeight; y += 600) {
         window.scrollTo(0, y)
         await new Promise(resolve => setTimeout(resolve, 30))
+        const past = root.scrollWidth - root.clientWidth
+        if (past > sideways) {
+          sideways = past
+          tooWide = culprit()
+        }
       }
-      const sideways = root.scrollWidth - root.clientWidth
-      // The innermost element that reaches past the screen and that nothing around it cuts off.
-      const cutOff = (element: Element | null): boolean => element !== null && element !== document.body
-        && (getComputedStyle(element).overflowX !== 'visible' || cutOff(element.parentElement))
-      const tooWide = sideways > 0
-        ? [...document.body.querySelectorAll('*')].findLast(element => element.getBoundingClientRect().right > root.clientWidth + 0.5 && !cutOff(element.parentElement))
-        : undefined
-      return { sideways, tooWide: tooWide && `${tooWide.outerHTML.slice(0, 160)} «${tooWide.textContent?.trim().slice(0, 40)}»`, text: document.body.innerText }
+      return { sideways, tooWide, text: document.body.innerText }
     })
     if (sideways > 0) wrong.push(`${sideways} px sideways: ${tooWide}`)
     if (VISITORS_DAY.test(text)) wrong.push('the visitor\'s day')

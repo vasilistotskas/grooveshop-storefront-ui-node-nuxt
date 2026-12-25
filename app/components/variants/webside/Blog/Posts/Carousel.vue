@@ -22,7 +22,7 @@ const BlogPostCard = computed(() =>
 
 <template>
   <div
-    class="grid"
+    class="grid grid-cols-1"
     :class="title ? 'gap-4' : ''"
   >
     <h2
@@ -75,7 +75,7 @@ const BlogPostCard = computed(() =>
       arrows
       wheel-gestures
       class="
-        relative mx-auto max-w-4xl
+        relative mx-auto w-full max-w-4xl
         md:w-172
       "
     >
