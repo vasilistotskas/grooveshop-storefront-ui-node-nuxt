@@ -22,8 +22,9 @@ export default defineBlock({
     eyebrow: builderField.text(100).optional(),
     note: builderField.text(200).optional(),
     emphasis: builderField.text(120).optional(),
-    /** `below`: under the text, on every screen. Left out, on the left. */
-    imagePosition: z.enum(['right', 'below']).optional(),
+    imagePosition: z.enum(['right']).optional(),
+    /** Under the text, on every screen, whichever side `imagePosition` names. */
+    imageBelow: builderField.boolean().optional(),
     /** `whole`: all of the picture in its own proportions (a diagram, a drawing). Left out, cropped to the section's shape. */
     imageFit: z.enum(['whole']).optional(),
     decor: z.enum(['orbs', 'gradient']).optional(),

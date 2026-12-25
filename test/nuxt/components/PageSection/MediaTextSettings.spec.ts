@@ -31,7 +31,7 @@ describe.each([['usual', undefined], ['magazine', 'magazine']] as const)('media_
   })
 
   it('puts the picture under the text, in one column', async () => {
-    const wrapper = await mountText({ look, imagePosition: 'below' })
+    const wrapper = await mountText({ look, imageBelow: true })
 
     const picture = wrapper.get('img').element
     expect([picture, picture.parentElement!].some(element => element.classList.contains('order-last'))).toBe(true)

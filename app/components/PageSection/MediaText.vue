@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 /**
  * A picture on one side, the argument on the other, or under it
- * (`imagePosition: 'below'`), the argument then centred above it.
+ * (`imageBelow`), the argument then centred above it.
  *
  * The picture is cropped to the section's shape, unless `imageFit: 'whole'`
  * keeps all of it: a crop cuts the words off a diagram.
@@ -34,7 +34,8 @@ const props = defineProps<{
   }>
   /** The `image` part (`media_text`'s `static`). */
   image?: ImageElementProps
-  imagePosition?: 'left' | 'right' | 'below'
+  imagePosition?: 'left' | 'right'
+  imageBelow?: boolean
   imageFit?: 'whole'
   /** The `button` part (`media_text`'s `static`). */
   primaryButton?: ButtonElementProps
@@ -50,7 +51,6 @@ const imageElement = useImageElement()
 const buttonElement = useButtonElement()
 
 const imageFirst = computed(() => props.imagePosition !== 'right')
-const below = computed(() => props.imagePosition === 'below')
 const whole = computed(() => props.imageFit === 'whole')
 
 const picture = computed(() => imageElement(props.image))
@@ -84,7 +84,7 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
         relative grid items-center gap-8 overflow-hidden
         md:gap-12
       "
-      :class="!below && 'md:grid-cols-2'"
+      :class="!imageBelow && 'md:grid-cols-2'"
     >
       <div
         v-if="decor === 'orbs'"
@@ -105,25 +105,25 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
 
       <ImgWithFallback
         v-if="shown"
-        v-bind="{ ...picture?.mark, ...(pictureBox(shown, whole, below) ?? { width: 720, height: 540, fit: 'cover' }) }"
+        v-bind="{ ...picture?.mark, ...(pictureBox(shown, whole, imageBelow) ?? { width: 720, height: 540, fit: 'cover' }) }"
         :src="shown.path"
         :alt="alt"
         class="rounded-xl bg-elevated"
         :class="[
-          whole ? 'mx-auto h-auto max-w-full' : ['w-full object-cover', below ? `
+          whole ? 'mx-auto h-auto max-w-full' : ['w-full object-cover', imageBelow ? `
             aspect-video h-auto
           ` : `
             h-64
             md:h-96
           `],
-          below ? 'order-last' : imageFirst ? '' : 'md:order-2',
+          imageBelow ? 'order-last' : imageFirst ? '' : 'md:order-2',
         ]"
         loading="lazy"
       />
 
       <div
         class="flex flex-col gap-4"
-        :class="below ? 'mx-auto max-w-3xl items-center text-center' : imageFirst ? '' : `
+        :class="imageBelow ? 'mx-auto max-w-3xl items-center text-center' : imageFirst ? '' : `
           md:order-1
         `"
       >
@@ -166,7 +166,7 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
         <ul
           v-if="bullets?.length"
           class="flex flex-col gap-2"
-          :class="below && 'text-start'"
+          :class="imageBelow && 'text-start'"
         >
           <li
             v-for="(bullet, idx) in bullets"
@@ -194,7 +194,7 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
             grid gap-4
             sm:grid-cols-2
           "
-          :class="below && 'w-full text-start'"
+          :class="imageBelow && 'w-full text-start'"
         >
           <UCard
             v-for="(spec, idx) in specs"
@@ -251,7 +251,7 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
         <div
           v-if="primary || more.length"
           class="mt-1 flex flex-wrap items-center gap-3"
-          :class="below && 'justify-center'"
+          :class="imageBelow && 'justify-center'"
         >
           <PageSectionButton
             v-if="primary"

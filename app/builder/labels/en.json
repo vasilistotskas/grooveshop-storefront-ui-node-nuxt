@@ -184,9 +184,6 @@
         "imageFit": {
           "help": "Whole: all of the picture shows, for diagrams and drawings. Default: cropped to the section's shape."
         },
-        "imagePosition": {
-          "help": "Below: the picture goes under the text, on every screen. Default: on the left."
-        },
         "look": {
           "help": "Magazine: a large display heading, the note as the picture's caption, and the bullet points as rows between dashed rules (text before a colon stands beside the rest); Decoration does not apply. Empty: the look it always had."
         }
@@ -471,6 +468,10 @@
       "label": "Decorative image",
       "help": "Turn on when the image adds nothing a screen reader user needs. Leaving the description empty does not do this: choose it here."
     },
+    "imageBelow": {
+      "label": "Picture under the text",
+      "help": "On every screen. Image position then does not apply."
+    },
     "imageFit": {
       "label": "Picture size"
     },
@@ -696,8 +697,7 @@
       "square": "Square"
     },
     "imagePosition": {
-      "right": "Right",
-      "below": "Below"
+      "right": "Right"
     },
     "layout": {
       "slider": "Slider",
