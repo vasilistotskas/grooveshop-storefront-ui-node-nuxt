@@ -2,8 +2,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import TemplatePage from '~/components/Storefront/TemplatePage.vue'
-import { PAGE_ANCHORS, STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
-import type { AnchoredRoutePageType } from '~~/shared/utils/staticLayoutRoutes'
+// The working parts of the pages, each design's: fetched while a test waits for
+// them, they took longer than its five seconds on a busy machine.
+import '~/components/Storefront/Contact.vue'
+import '~/components/Storefront/Feedback.vue'
+import '~/components/Storefront/Product/Main.vue'
+import '~/components/Storefront/ProductListing.vue'
+import '~/components/Storefront/Search.vue'
+import '~/components/Storefront/Withdrawal.vue'
+import '~/components/variants/webside/Storefront/Contact.vue'
+import '~/components/variants/webside/Storefront/Feedback.vue'
+import '~/components/variants/webside/Storefront/ProductDetail.vue'
+import '~/components/variants/webside/Storefront/ProductListing.vue'
+import '~/components/variants/webside/Storefront/Search.vue'
+import '~/components/variants/webside/Storefront/Withdrawal.vue'
+import { PAGE_ANCHORS } from '~~/shared/utils/staticLayoutRoutes'
+import type { TemplatePageType } from '~~/shared/utils/staticLayoutRoutes'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { setTenant } from '~~/test/helpers/tenant'
 
@@ -29,10 +43,10 @@ const STUBS = {
 
 const text = (id: string) => makeBuilderSection({ id, componentType: 'rich_text', props: { content: `<p data-stub="${id}">${id}</p>` } })
 /** The anchored pages this body draws: those of a route. The product's has its own (`ProductTemplate.spec.ts`). */
-const PAGES = (Object.keys(PAGE_ANCHORS) as AnchoredRoutePageType[]).filter(page => 'path' in STATIC_LAYOUT_ROUTES[page])
-const anchorOf = (pageType: AnchoredRoutePageType, id: string) => makeBuilderSection({ id, componentType: PAGE_ANCHORS[pageType] })
+const PAGES = (Object.keys(PAGE_ANCHORS) as TemplatePageType[]).filter(page => builderShareBody(page).key === 'template-page')
+const anchorOf = (pageType: TemplatePageType, id: string) => makeBuilderSection({ id, componentType: PAGE_ANCHORS[pageType] })
 
-async function drawn(pageType: AnchoredRoutePageType, expected: number) {
+async function drawn(pageType: TemplatePageType, expected: number) {
   const wrapper = await mountSuspended(TemplatePage, { props: { pageType }, route: false, global: { stubs: STUBS } })
   const texts = () => wrapper.findAll('[data-stub], p').map(node => node.attributes('data-stub') ?? node.text()).filter(name => ['breadcrumb', 'form', 'above', 'below'].includes(name))
   await vi.waitFor(() => expect(new Set(texts()).size).toBe(expected))
@@ -60,6 +74,16 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('Storefront/TemplatePage i
       published.sections = [text('above'), anchorOf(pageType, 'a'), text('below'), anchorOf(pageType, 'b')]
 
       expect((await drawn(pageType, 4)).texts).toEqual(['breadcrumb', 'above', 'form', 'below'])
+    })
+
+    it('leaves out the working parts of other pages, and keeps its own h1', async () => {
+      const h1 = (await drawn(pageType, 2)).wrapper.get('h1').text()
+      const strangers = [...new Set(Object.values(PAGE_ANCHORS))].filter(type => type !== PAGE_ANCHORS[pageType])
+      published.sections = [text('above'), anchorOf(pageType, 'a'), ...strangers.map(type => makeBuilderSection({ id: type, componentType: type }))]
+
+      const { wrapper, texts } = await drawn(pageType, 3)
+      expect(texts).toEqual(['breadcrumb', 'above', 'form'])
+      expect(wrapper.findAll('h1').map(node => node.text())).toEqual([h1])
     })
 
     it('has one h1, the hero\'s when a hero has one', async () => {

@@ -7,7 +7,7 @@ import ProductSuggestionsBand from '~/components/variants/webside/PageSection/Pr
  * webside's product page as a store that never saved it has it, or whose page
  * cannot be read: the sections `standardPageTypes` names for it, in its order,
  * drawn straight from the page's own file. The machinery that draws a saved
- * page (`Storefront/Product/SavedPage`) is 8 kB of script this needs none of.
+ * page (`Storefront/SavedPage`) is 8 kB of script this needs none of.
  */
 defineProps<{ trail: BreadcrumbTrailItem[] }>()
 

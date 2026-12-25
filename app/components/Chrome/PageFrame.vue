@@ -3,7 +3,7 @@
 defineProps<{ sections: BuilderSection[] }>()
 
 defineSlots<{
-  /** The breadcrumb of a record's page (a product's), in place of the route's. */
+  /** The page's own breadcrumb (a product's), in place of the route's. */
   trail?: (props: object) => unknown
 }>()
 </script>

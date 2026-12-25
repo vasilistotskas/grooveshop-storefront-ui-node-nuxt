@@ -88,8 +88,8 @@ inert outside `pages/`), and never put visitor-facing markup in a shell.
 ESLint enforces both across bodies and pages (`eslint.config.mjs`: page macros are banned under `app/components/**`, and a `useBuilderPage` or `useBuilderSections` anywhere in `app/**` that is awaited neither by itself nor in a `Promise.all`).
 
 **A page's working part is a section: its anchor** (`STATIC_LAYOUT_ROUTES`' `anchor`,
-`PAGE_ANCHORS`; contact, feedback, withdrawal and the product page, which has a body of
-its own, below). The first three share one body, `Storefront/TemplatePage.vue`
+`PAGE_ANCHORS`; contact, feedback, withdrawal, the product list, a category, the search
+and the product page). The first three share one body, `Storefront/TemplatePage.vue`
 (`page-type`), in every design: the published page's
 sections, the anchor among them, in the design's frame (`resolveChrome('page_frame')`:
 the breadcrumb and the design's sections shell). `withPageAnchor` keeps the anchor
@@ -101,7 +101,10 @@ not know still has its form. Each design draws the anchor as its page always was
 `variants/webside/Storefront/Contact.vue`); it reads the page's sections and its own
 place from `usePageAnchor()` (a hero owns the h1, a band the opening hours), draws
 with no settings, hydrates with the page, and is the one section whose failure is the
-page's own. Its block says `anchorOf` (`app/blocks/contact_form.block.ts`).
+page's own. Another page's anchor, which only a broken document holds, takes only itself
+away: it is drawn in a boundary (`useIsPageAnchor`), and `usePageAnchor()` (the forms),
+`useListingPage()`, `useSearchPage()` and `useProductPage()` fail on it. A form asks for
+its place before it writes the head, so it leaves the page its title. Its block says `anchorOf` (`app/blocks/contact_form.block.ts`).
 In the editor (`app/utils/builderAnchor.ts`) it is a section with a lock: moved like any
 other, never hidden, copied or removed, and not in the library. A document saved before
 its page had one is opened with it (`withBuilderAnchor`), and a page nobody has saved is in
@@ -110,6 +113,9 @@ is stored, and creates it with the first save, `If-Match: 0`). Nobody has to pub
 both are saved before a publish, a schedule, a share link or a named version asks Django to
 judge the draft (`completed`, `settle`). "Start again" in the page settings is
 `builderStandardPage`, the catalogue's `templateDefaults` of that page.
+What the page settings hold is `builderPageSettingsHold`'s to say, for the panel and for the
+outline's button to it, so a page with no search-engine copy (the product, a category, the
+search) still has its button, whose label names what is behind it.
 `template-cases.json` holds the cases of both rules, shared with Django.
 
 **The product page is a template** (`product`; its anchor `product_main`). One page body
@@ -128,7 +134,7 @@ of the product's. `product_reviews` and `product_suggestions` are
 optional, on this page only, and name no store feature: a store that turns one on later
 finds it on the page it saved. A page never saved, or unreadable, is the design's own
 (its `Storefront/Product/StandardPage.vue`), drawn
-without the section machinery, which only a saved page loads (`Storefront/Product/SavedPage.vue`).
+without the section machinery, which only a saved page loads (`Storefront/SavedPage.vue`).
 `standardPageTypes` names the same sections in the same order for the editor and the
 catalogue (`templateDefaults`); `ProductTemplate.spec.ts` holds the two to the same markup. What the page says of reviews is
 what it shows (`reviewsShown`): without their section the structured data has none, and the
@@ -137,9 +143,25 @@ file also carries the page body, the standard page and the other two sections: a
 their own they cost every product page 24 more requests and 22 kB more script, so a part
 added to this page goes in there too.
 
+**The pages that list products are templates** (`products` and `products-category`, whose
+anchor is `product_listing`; `search`, whose anchor is `search_results`). Each design keeps
+its page files (`Storefront/ProductsIndex.vue`, `ProductsCategory.vue`, `SearchPage.vue`),
+which load the data, the head and the sections side by side, and draw through
+`Storefront/AnchoredPage.vue`: the trail and the anchor for a page no store saved,
+`Storefront/SavedPage.vue` for one a store did. The anchors
+(`Storefront/ProductListing.vue`, `Storefront/Search.vue`) ask for no page data of their
+own: the texts come from `useListingPage()`, the category from `useListingScope()`, the
+search from `useSearchPage()`, and each fails on a page that provides none. The product list
+and the search give their h1 to a hero above; a category's is its name, always. The search
+page has no search-engine copy (`answersSearch`), and its previews search for a word of the
+newest product (`builderPreviewWord`). `ListingTemplates.spec.ts` holds a page saved as it
+is to the markup of one never saved, and `test/browser/listingPages.spec.ts` holds the
+products, the filters and the way back on every page a store can save.
+
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
-product's and the blog post's) has one h1, the record's: the page says so
-(`provideRecordHeading`) and a hero there draws its heading as an h2 (`useHeroHeading`).
+product's, the category's and the blog post's) has one h1, the record's: the page says so
+(`provideRecordHeading`; a page with an anchor through `providePageAnchor`) and a hero there draws its heading as an h2 (`useHeroHeading`).
+On any other page the first hero with a heading has the h1 and the ones after it an h2 (`headingSection`; the sections shells and the brand pages hand their sections over with `provideHeadingSections`).
 It has no address: the editor and a share link draw it on the store's newest
 record (`useBuilderPreviewRecord(kind)`), a link to another record keeps the template
 open on that one, and its page settings leave out the search-engine copy, which is the
@@ -155,7 +177,8 @@ query and hash kept, from the entity the page already fetched
 server, a `replace` on a client navigation). A new id+slug page declares its own
 path and gets the redirect; never write one by hand. A share link
 (`useBuilderSurface()` is `share`) never redirects: it draws the entity at its
-own address, `/_builder/preview/<token>`, and a 301 would leave for the live
+own address, `/_builder/preview/<token>/<slug>` (the link's `?page=<slug>` moves into the
+path as it opens, so that the page's own `?page=2` and filters never replace it), and a 301 would leave for the live
 page and stay in the browser's cache.
 
 **`localePath` takes a route name or a location, never a path string.** With
@@ -172,6 +195,10 @@ through `useLinkTo()` (`app/composables/useLinkTo.ts`): the URL as it is,
 which `NuxtLink` renders as an external link, or the path through
 `pathLocation()`. `localePath(pathLocation(url))` turns an external URL into a
 route of the store.
+
+## A page of a list is its own request
+
+A `useApi` whose query names a `page` or an `offset` takes no `key`: Nuxt's own is made of the address and the query, so an answer belongs to the page it was asked for. Under one key for every page, page 1's request waited for page 2's answer and showed it, and with `dedupe: 'defer'` it was never sent when page 2 was the list's first request (#857). A key of ours also hides the page's own payload, which a cached page's navigation has read already, and the list is then asked for twice. `test/unit/source-rules/paged-lists-have-no-key.spec.ts` refuses one. While a page of products loads, `useProductListing` gives none (the grid shows skeletons, the page links stay); the counts of the filter column stay the last answer's.
 
 ## The `webside` design
 

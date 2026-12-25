@@ -22,6 +22,8 @@ const {
   page,
   totalResults,
   totalPages,
+  showPagination,
+  loadingGridStyle,
   pageLink,
   handlePageChange,
   handleSortChange,
@@ -66,12 +68,14 @@ useItemListTracking(
 
     <!-- Loading state -->
     <ol
-      v-if="status === 'pending' && !products"
+      v-if="status === 'pending'"
+      aria-hidden="true"
       class="
         grid grid-cols-2 gap-3
         sm:gap-4
         lg:grid-cols-3 lg:gap-6
       "
+      :style="loadingGridStyle"
     >
       <WebsideProductCardSkeleton
         v-for="i in limit"
@@ -99,89 +103,88 @@ useItemListTracking(
     />
 
     <!-- Product grid -->
-    <template v-else>
-      <TransitionGroup
-        ref="listElement"
-        name="product-fade"
-        tag="ol"
+    <TransitionGroup
+      v-else
+      ref="listElement"
+      name="product-fade"
+      tag="ol"
+      class="
+        grid grid-cols-2 gap-3
+        sm:gap-4
+        lg:grid-cols-3 lg:gap-6
+      "
+    >
+      <WebsideProductCard
+        v-for="(product, index) in products.results"
+        :key="product.id"
+        :img-loading="index > 7 ? 'lazy' : 'eager'"
+        :img-fetch-priority="index === 0 ? 'high' : undefined"
+        :preload="index === 0"
+        :product="product as unknown as Product"
+      />
+    </TransitionGroup>
+
+    <!-- Pagination -->
+    <div
+      v-if="showPagination"
+      class="flex flex-col items-center gap-4 pt-8"
+    >
+      <!-- Page info -->
+      <div
         class="
-          grid grid-cols-2 gap-3
-          sm:gap-4
-          lg:grid-cols-3 lg:gap-6
+          text-sm text-gray-600
+          dark:text-gray-200
         "
       >
-        <WebsideProductCard
-          v-for="(product, index) in products.results"
-          :key="product.id"
-          :img-loading="index > 7 ? 'lazy' : 'eager'"
-          :img-fetch-priority="index === 0 ? 'high' : undefined"
-          :preload="index === 0"
-          :product="product as unknown as Product"
-        />
-      </TransitionGroup>
-
-      <!-- Pagination -->
-      <div
-        v-if="totalPages > 1"
-        class="flex flex-col items-center gap-4 pt-8"
-      >
-        <!-- Page info -->
-        <div
-          class="
-            text-sm text-gray-600
-            dark:text-gray-200
-          "
-        >
-          {{ t('pagination.page_info', { current: page, total: totalPages }) }}
-        </div>
-
-        <!-- Pagination controls: every page a real link (`pageLink`, the
-             address with the page set), so a crawler can walk the
-             catalogue and a shopper can open a page in a new tab; a click
-             still updates the listing in place. -->
-        <UPagination
-          :page="page"
-          :total="totalResults"
-          :items-per-page="limit"
-          :to="pageLink"
-          :show-first="!isMobile"
-          :show-last="!isMobile"
-          :size="isMobile ? 'lg' : 'md'"
-          color="neutral"
-          variant="outline"
-          active-color="primary"
-          active-variant="solid"
-          :sibling-count="isMobile ? 0 : 1"
-          :show-edges="false"
-          :aria-label="t('pagination.navigation')"
-          :ui="{
-            root: 'flex items-center gap-2',
-            list: 'flex items-center gap-1.5',
-            item: `
-              min-h-[44px] min-w-[44px] transition-all duration-200
-              hover:scale-105
-            `,
-            first: `
-              min-h-[44px] min-w-[44px] transition-all duration-200
-              hover:scale-105
-            `,
-            prev: `
-              min-h-[44px] min-w-[44px] transition-all duration-200
-              hover:scale-105
-            `,
-            next: `
-              min-h-[44px] min-w-[44px] transition-all duration-200
-              hover:scale-105
-            `,
-            last: `
-              min-h-[44px] min-w-[44px] transition-all duration-200
-              hover:scale-105
-            `,
-          }"
-          @update:page="handlePageChange"
-        />
+        {{ t('pagination.page_info', { current: page, total: totalPages }) }}
       </div>
-    </template>
+
+      <!-- Pagination controls: every page a real link (`pageLink`, the
+           address with the page set), so a crawler can walk the
+           catalogue and a shopper can open a page in a new tab; a click
+           still updates the listing in place. -->
+      <UPagination
+        :page="page"
+        :total="totalResults"
+        :items-per-page="limit"
+        :to="pageLink"
+        :show-first="!isMobile"
+        :show-last="!isMobile"
+        :size="isMobile ? 'lg' : 'md'"
+        color="neutral"
+        variant="outline"
+        active-color="primary"
+        active-variant="solid"
+        :sibling-count="isMobile ? 0 : 1"
+        :show-edges="false"
+        :aria-label="t('pagination.navigation')"
+        :ui="{
+          root: 'flex items-center gap-2',
+          list: 'flex items-center gap-1.5',
+          item: `
+            min-h-[44px] min-w-[44px] transition-all duration-200
+            hover:scale-105
+          `,
+          first: `
+            min-h-[44px] min-w-[44px] transition-all duration-200
+            hover:scale-105
+          `,
+          prev: `
+            min-h-[44px] min-w-[44px] transition-all duration-200
+            hover:scale-105
+          `,
+          next: `
+            min-h-[44px] min-w-[44px] transition-all duration-200
+            hover:scale-105
+          `,
+          last: `
+            min-h-[44px] min-w-[44px] transition-all duration-200
+            hover:scale-105
+          `,
+        }"
+        @update:page="handlePageChange"
+      />
+    </div>
 
     <!-- Live region for screen readers -->
     <div

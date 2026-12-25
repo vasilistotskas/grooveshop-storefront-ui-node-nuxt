@@ -1,12 +1,12 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/Checkout/CouponInput')
 const { $i18n } = useNuxtApp()
-const { rejectionMessage } = usePromotionOffer()
 
 const {
   promotionsEnabled,
   couponRows,
   allRefused,
+  refusalMessage,
   couponSchema,
   formState,
   submitting,
@@ -36,7 +36,7 @@ const {
             {{ row.code }}
           </span>
           <span v-if="row.rejection" class="text-xs">
-            {{ rejectionMessage(row.rejection) }}
+            {{ refusalMessage(row.rejection) }}
           </span>
           <template v-else>
             <span>{{ t('applied') }}</span>

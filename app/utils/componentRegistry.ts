@@ -88,6 +88,10 @@ export const componentRegistry: Record<string, Component> = {
   'feedback_form@webside': eagerSection(() => import('~/components/variants/webside/Storefront/Feedback.vue')),
   'withdrawal_form': eagerSection(() => import('~/components/Storefront/Withdrawal.vue')),
   'withdrawal_form@webside': eagerSection(() => import('~/components/variants/webside/Storefront/Withdrawal.vue')),
+  'product_listing': eagerSection(() => import('~/components/Storefront/ProductListing.vue')),
+  'product_listing@webside': eagerSection(() => import('~/components/variants/webside/Storefront/ProductListing.vue')),
+  'search_results': eagerSection(() => import('~/components/Storefront/Search.vue')),
+  'search_results@webside': eagerSection(() => import('~/components/variants/webside/Storefront/Search.vue')),
   'product_main': eagerSection(() => import('~/components/Storefront/Product/Main.vue')),
   'product_main@webside': eagerSection(() => import('~/components/variants/webside/Storefront/ProductDetail.vue')),
 

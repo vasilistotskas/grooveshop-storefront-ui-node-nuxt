@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockComponent, mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+// The files the page is made of, loaded before a test mounts it (`ListingTemplates.spec.ts`).
+import '~/components/Storefront/Product/Main.vue'
+import '~/components/Storefront/ProductDetail.vue'
+import '~/components/Storefront/SavedPage.vue'
+import '~/components/variants/webside/Storefront/ProductDetail.vue'
 import SharePreviewPage from '~/pages/_builder-preview/[token].vue'
 import { makeProduct } from '~~/test/fixtures/product'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
@@ -28,7 +33,7 @@ mockNuxtImport('useBuilderSurface', () => () => 'share')
 mockComponent('UTooltip', { template: '<div><slot /></div>' })
 
 const TOKEN = 'share-token-for-tests-0000'
-const LINK = { route: `/_builder/preview/${TOKEN}?page=product` }
+const LINK = { route: `/_builder/preview/${TOKEN}/product` }
 const empty = { count: 0, next: null, previous: null, results: [] }
 const SECTIONS = [
   { id: 'main', componentType: 'product_main', props: {}, embeddedVideos: [] },

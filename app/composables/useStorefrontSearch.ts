@@ -31,7 +31,7 @@ export type SearchTab = 'products' | 'guides'
  * has results but not on this page (`emptyPage`, an old or edited link:
  * offer its first page).
  *
- * Shared by every drawing of the page (`Storefront/Search.vue` and the
+ * Shared by every drawing of the page (`Storefront/SearchPage.vue` and the
  * tenants' own). Call it from a body's `<script setup>`, before the
  * first `await`.
  */

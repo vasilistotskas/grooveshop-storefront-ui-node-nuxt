@@ -2,7 +2,7 @@ import { defineComponent, h } from 'vue'
 // The files the page is made of, loaded before a test mounts it: fetched while
 // it waits, the first one took longer than its `flushPromises` on a busy machine.
 import '~/components/Storefront/Product/Main.vue'
-import '~/components/Storefront/Product/SavedPage.vue'
+import '~/components/Storefront/SavedPage.vue'
 import '~/components/variants/webside/Storefront/ProductDetail.vue'
 import { resolvePage } from '~/utils/variantRegistry'
 

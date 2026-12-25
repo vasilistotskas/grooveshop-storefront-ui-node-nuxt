@@ -7,6 +7,7 @@ import type {
   BlogPostMeiliSearchResult,
   Brand,
   ProductCategory,
+  ProductCategoryDetail,
   ProductMeiliSearchResponse,
   ProductMeiliSearchResult,
 } from '~~/shared/openapi/types.gen'
@@ -124,6 +125,12 @@ export function makeCategory(
     uuid: fixtureUuid(5, id),
     ...rest,
   }
+}
+
+/** The category `category` as `/api/products/categories/<id>` answers it, with its texts in both locales, valid against `zProductCategoryDetail`. */
+export function makeCategoryDetail(category: ProductCategory, texts: { description?: string, footerText?: string } = {}): ProductCategoryDetail {
+  const { el, en } = category.translations
+  return { ...category, translations: { el: { ...el, ...texts }, en: { ...en, ...texts } }, children: [] }
 }
 
 /** A `Brand` as `/api/products/brands/all` lists it, valid against `zBrand`. */

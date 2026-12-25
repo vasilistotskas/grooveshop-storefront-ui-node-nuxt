@@ -20,19 +20,22 @@ const state = vi.hoisted(() => ({ products: [] as Array<{ mainImagePath: string 
 
 mockNuxtImport('useRoute', () => () => ({ name: 'products-category-id-slug___el', params: { id: '7', slug: 'kafes' }, query: {}, path: '/products/category/7/kafes', fullPath: '/products/category/7/kafes', hash: '', meta: {}, matched: [] }))
 mockNuxtImport('useCategoryForest', () => () => ({ forest: ref([]), trail: ref([]) }))
+const answerOf = (url: string) => {
+  if (url.endsWith('/categories/7')) return { id: 7, slug: 'kafes', translations: { el: { name: 'Καφές', description: '' } } }
+  return url.startsWith('/api/builder/') ? { page: null } : { results: state.products }
+}
 mockNuxtImport('useApi', () => (url: string) => ({
-  data: ref(url.endsWith('/categories/7')
-    ? { id: 7, slug: 'kafes', translations: { el: { name: 'Καφές', description: '' } } }
-    : { results: state.products }),
+  data: ref(answerOf(url)),
   error: ref(null),
 }))
 
-const STUBS = ['PageBreadcrumb', 'ProductsHeader', 'ProductsCategoryChips', 'ProductsBrowse', 'WebsidePageWrapper', 'WebsidePageTitle', 'WebsideProductsList']
+const STUBS = ['PageBreadcrumb', 'ProductsHeader', 'ProductsCategoryChips', 'ProductsBrowse', 'WebsidePageTitle', 'WebsideProductsSidebar', 'WebsideProductsList']
 
 async function ogMeta(component: Component) {
   const head = injectHead()
   const before = new Set(head.entries.keys())
   const wrapper = await mountSuspended(component, {
+    props: { categoryId: '7' },
     route: false,
     global: { stubs: Object.fromEntries(STUBS.map(name => [name, true])) },
   })

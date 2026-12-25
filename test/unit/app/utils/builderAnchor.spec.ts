@@ -71,8 +71,8 @@ describe('builderStandardPage', () => {
 
 describe('builderUnsavedPages', () => {
   it('names the pages with a working part nobody has saved, under either key', () => {
-    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:product', 'template:contact', 'template:feedback', 'template:withdrawal'])
-    expect(builderUnsavedPages(['template:contact', 'page:withdrawal'], storeWithFeatures())).toEqual(['template:product', 'template:feedback'])
+    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:products', 'template:products-category', 'template:product', 'template:search', 'template:contact', 'template:feedback', 'template:withdrawal'])
+    expect(builderUnsavedPages(['template:contact', 'page:withdrawal', 'template:products', 'template:search'], storeWithFeatures())).toEqual(['template:products-category', 'template:product', 'template:feedback'])
   })
 
   it('leaves out a page the store does not serve', () => {

@@ -179,11 +179,11 @@ describe('a page with a working part nobody has saved', () => {
 
   it('is in the list with the stored ones, sorted, and not where the store does not serve it', async () => {
     const store = await openContact()
-    expect(store.pages.map(({ key }) => key)).toEqual([CONTACT, 'template:feedback', HOME, 'template:product', 'template:withdrawal'])
+    expect(store.pages.map(({ key }) => key)).toEqual([CONTACT, 'template:feedback', HOME, 'template:product', 'template:products', 'template:products-category', 'template:search', 'template:withdrawal'])
 
     setTenantFeatures({ feedback: false })
     await store.open(CONTACT)
-    expect(store.pages.map(({ key }) => key)).toEqual([CONTACT, HOME, 'template:product', 'template:withdrawal'])
+    expect(store.pages.map(({ key }) => key)).toEqual([CONTACT, HOME, 'template:product', 'template:products', 'template:products-category', 'template:search', 'template:withdrawal'])
   })
 
   it('opens as the store draws it, asking Django for no draft and no history, and writes nothing', async () => {

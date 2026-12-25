@@ -1,0 +1,10 @@
+kind: improved
+area: marketing
+audience: staff
+feature: promotions
+el:
+  title: Πιο σαφές πότε μια προσφορά δεν συνδυάζεται
+  body: 'Μια τέτοια προσφορά λέει πια ότι δεν συνδυάζεται «στο ίδιο προϊόν»: τα άλλα προϊόντα του καλαθιού μπορούν να πάρουν άλλη. Ένας κωδικός που δεν χαμηλώνει το σύνολο απαντά ότι το καλάθι έχει ήδη ίση ή καλύτερη προσφορά.'
+en:
+  title: Clearer when an offer cannot be combined
+  body: 'Such an offer now says it cannot be combined "on the same product": the other products in the cart can get another one. A code that does not lower the total answers that the basket already has an equal or better offer.'

@@ -215,6 +215,9 @@
     "product_categories": {
       "label": "Κατηγορίες προϊόντων"
     },
+    "product_listing": {
+      "label": "Λίστα προϊόντων"
+    },
     "product_main": {
       "label": "Προϊόν"
     },
@@ -254,6 +257,9 @@
     },
     "search_bar": {
       "label": "Αναζήτηση"
+    },
+    "search_results": {
+      "label": "Αποτελέσματα αναζήτησης"
     },
     "separator": {
       "label": "Διαχωριστική γραμμή"
@@ -329,6 +335,8 @@
     "home": "Αρχική σελίδα",
     "products": "Προϊόντα",
     "product": "Σελίδα προϊόντος",
+    "products-category": "Σελίδα κατηγορίας",
+    "search": "Αναζήτηση",
     "blog": "Blog",
     "blog-post": "Άρθρο Blog",
     "blog-post-middle": "Μέσα στο άρθρο Blog",

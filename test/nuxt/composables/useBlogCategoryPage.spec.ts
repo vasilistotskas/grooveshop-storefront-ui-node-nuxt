@@ -101,7 +101,7 @@ describe('useBlogCategoryPage', () => {
     seo.value = {}
     schema.nodes = []
     faq.html = []
-    clearNuxtData(['blogCategory4', 'blogCategoryPosts4'])
+    clearNuxtData()
     setTenant({ availableLocales: ['el', 'en'] })
     serve(category())
   })
@@ -133,7 +133,7 @@ describe('useBlogCategoryPage', () => {
 
     expect(seo.value.description()).toBe('Όλοι οι οδηγοί.')
 
-    clearNuxtData(['blogCategory4', 'blogCategoryPosts4'])
+    clearNuxtData()
     serve(category({ description: '' }))
     await mountPage()
 

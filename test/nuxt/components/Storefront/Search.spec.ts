@@ -3,6 +3,7 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import Search from '~/components/Storefront/Search.vue'
+import SearchPage from '~/components/Storefront/SearchPage.vue'
 import {
   makeBlogPostSearchHit,
   makeBlogPostSearchResponse,
@@ -70,17 +71,18 @@ function answer({ products = 2, productTotal, guides = 1, guideTotal, relaxedQue
     }),
     '/api/search/trending': { windowHours: 24, contentType: 'product', languageCode: 'el', results: [{ query: 'καλώδιο', count: 9 }] },
     '/api/search/click': {},
+    '/api/builder/pages/search': { page: null },
   })
 }
 
 const own = (wrapper: VueWrapper, key: string, params: Record<string, unknown> = {}) =>
-  (wrapper.vm as unknown as { t: (k: string, p: Record<string, unknown>) => string }).t(key, params)
+  (wrapper.getComponent(Search).vm as unknown as { t: (k: string, p: Record<string, unknown>) => string }).t(key, params)
 
 const lastQuery = (url: string) => api.callsTo(url).at(-1)?.options.query
 
 async function render(query: Record<string, string>) {
   route.query = query
-  const wrapper = await mountSuspended(Search, { route: false, global: { stubs: STUBS } })
+  const wrapper = await mountSuspended(SearchPage, { route: false, global: { stubs: STUBS } })
   await flushPromises()
   return wrapper
 }

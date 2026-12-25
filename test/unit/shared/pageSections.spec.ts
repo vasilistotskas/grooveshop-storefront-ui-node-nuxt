@@ -3,6 +3,7 @@ import { makeResolvedImage } from '~~/test/fixtures/media'
 import {
   HEADING_SECTION_TYPES,
   anchorHeading,
+  headingSection,
   sectionRuns,
   sectionsHeadingText,
   sectionsProvideHours,
@@ -48,6 +49,15 @@ describe('pageSections', () => {
 
     expect(layouts.map(layout => sectionsProvideHeading([hero(layout)]))).toEqual([true, true, true, true])
     expect(layouts.map(layout => sectionsProvideHeading([{ componentType: 'rich_text' }, hero(layout)]))).toEqual([true, true, true, false])
+  })
+
+  it('gives the h1 to the first section that draws one', () => {
+    const artwork = { componentType: 'hero_banner', props: {} }
+    const first = { componentType: 'hero_showcase', props: { heading: 'Charge fast' } }
+    const second = { componentType: 'hero_banner', props: { heading: 'Charge faster' } }
+
+    expect(headingSection([artwork, first, second])).toBe(first)
+    expect(headingSection([artwork])).toBeUndefined()
   })
 
   it('counts a showcase whose heading is only its accent line', () => {

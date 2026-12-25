@@ -254,7 +254,7 @@ describe.each(trees(CouponInput, WebsideCouponInput))('$tree Checkout/CouponInpu
     })
 
     it('says why a code stopped applying, in the refusal vocabulary', async () => {
-      // The code lost the stacking comparison to a better automatic offer.
+      // The cart costs no less with the code than with the automatic offer.
       useCartStore().cart = makeCart(withCoupon('SAVE5', { rejection: 'discount_code_combination_disallowed' }, {
         promotionDiscount: 30,
         appliedPromotions: [{ promotionId: 9, name: 'Μεγάλη προσφορά', code: null, amount: 30 }],
@@ -262,7 +262,7 @@ describe.each(trees(CouponInput, WebsideCouponInput))('$tree Checkout/CouponInpu
       const wrapper = await mount()
 
       expect(text(wrapper)).toContain('SAVE5')
-      expect(text(wrapper)).toContain(t('promotion.rejection.discount_code_combination_disallowed'))
+      expect(text(wrapper)).toContain('Το καλάθι σου έχει ήδη ίση ή καλύτερη προσφορά')
       expect(text(wrapper)).not.toContain('30,00')
     })
 
@@ -355,6 +355,8 @@ describe.each(trees(CouponInput, WebsideCouponInput))('$tree Checkout/CouponInpu
       const wrapper = await mount()
 
       expect(text(wrapper)).toContain('WELCOME10')
+      expect(text(wrapper)).toContain('Οι κωδικοί δεν ισχύουν στις τιμές χονδρικής')
+      expect(text(wrapper)).not.toContain('ίση ή καλύτερη προσφορά')
       expect(removeButton(wrapper)).toBeDefined()
       expect(removeButton(wrapper)!.exists()).toBe(true)
     })

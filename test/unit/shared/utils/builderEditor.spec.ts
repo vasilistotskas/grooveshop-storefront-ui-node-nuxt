@@ -66,6 +66,7 @@ describe('isBuilderSharePath', () => {
 
     expect(path).toBe('/_builder/preview/tok-en_1?page=summer-sale')
     expect(isBuilderSharePath(path)).toBe(true)
+    expect(builderSharePath('tok-en_1', 'search', 'USB-C &')).toBe('/_builder/preview/tok-en_1?page=search&query=USB-C+%26')
   })
 })
 
@@ -106,6 +107,8 @@ describe('builderDocumentRecord', () => {
   it.each([
     ['template:blog-post', 'blogPost'],
     ['template:blog-post-middle', 'blogPost'],
+    ['template:products-category', 'category'],
+    ['template:products', undefined],
     ['template:blog', undefined],
     ['page:blog-post', undefined],
     ['template:unknown-type', undefined],
@@ -120,6 +123,9 @@ describe('builderDocumentAnchor', () => {
     ['template:contact', 'contact_form'],
     ['template:feedback', 'feedback_form'],
     ['template:withdrawal', 'withdrawal_form'],
+    ['template:products', 'product_listing'],
+    ['template:products-category', 'product_listing'],
+    ['template:search', 'search_results'],
     // Drawn on the contact page too, and held to the same rule by Django.
     ['page:contact', 'contact_form'],
     ['template:home', undefined],

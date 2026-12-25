@@ -22,14 +22,22 @@ export interface StaticLayoutRoute {
    * hidden, copied or lost. The block says the same (`anchorOf`).
    */
   readonly anchor?: string
+  /**
+   * The page answers a search (`?query=`): every answer has a title of its own
+   * and stays out of search engines, so the page has no search-engine copy
+   * (`builderPageSettingFields`), and a preview of it searches for a word of the
+   * store's newest product (`builderPreviewWord`), to have results to show.
+   */
+  readonly answersSearch?: true
 }
 
 /** The kinds of record a template can be drawn for: one page per product, category, blog post or author. */
 export type LayoutRecordKind = 'product' | 'category' | 'blogPost' | 'blogAuthor'
 
 /**
- * A template the page of every record of a kind draws (every product, whose
- * working part is the anchor: `Storefront/ProductDetail.vue`; every blog post,
+ * A template the page of every record of a kind draws (every product and every
+ * category, whose working part is the anchor: `Storefront/ProductDetail.vue`, each
+ * design's `Storefront/ProductsCategory.vue`; every blog post,
  * around its own article: each design's `Storefront/BlogPost.vue`): it has no
  * address of its own. The
  * editor and a share link preview it on a record of the store
@@ -40,7 +48,7 @@ export interface RecordLayoutTemplate {
   readonly record: LayoutRecordKind
   readonly requiresLayout: false
   readonly designs?: undefined
-  /** As `StaticLayoutRoute.anchor`: the product page's buy box. */
+  /** As `StaticLayoutRoute.anchor`: the product page's buy box, a category's list of products. */
   readonly anchor?: string
   /**
    * The sections of the page for a store that never saved it, by block type
@@ -81,7 +89,8 @@ const RECORD_LISTS: Readonly<Record<LayoutRecordKind, `/${string}`>> = {
  */
 export const STATIC_LAYOUT_ROUTES = {
   'home': { path: '/', requiresLayout: false },
-  'products': { path: '/products', requiresLayout: false },
+  'products': { path: '/products', requiresLayout: false, anchor: 'product_listing' },
+  'products-category': { record: 'category', requiresLayout: false, anchor: 'product_listing' },
   'product': {
     record: 'product',
     requiresLayout: false,
@@ -89,6 +98,7 @@ export const STATIC_LAYOUT_ROUTES = {
     standard: ['product_main', 'product_reviews', 'product_suggestions'],
     standardIn: { webside: ['product_main', 'product_suggestions', 'product_reviews'] },
   },
+  'search': { path: '/search', requiresLayout: false, anchor: 'search_results', answersSearch: true },
   'blog': { path: '/blog', requiresLayout: false },
   'blog-post': { record: 'blogPost', requiresLayout: false },
   'blog-post-middle': { record: 'blogPost', requiresLayout: false },
@@ -106,8 +116,8 @@ export type StaticLayoutPageType = keyof typeof STATIC_LAYOUT_ROUTES
 /** The page types whose working part is a section (`StaticLayoutRoute.anchor`). */
 export type AnchoredPageType = { [P in StaticLayoutPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { anchor: string } ? P : never }[StaticLayoutPageType]
 
-/** Those of them a route draws by itself: one body draws them all (`Storefront/TemplatePage.vue`). */
-export type AnchoredRoutePageType = { [P in AnchoredPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { path: string } ? P : never }[AnchoredPageType]
+/** Those one body draws from their sections alone (`Storefront/TemplatePage.vue`); the body of any other loads what its anchor shows. */
+export type TemplatePageType = Exclude<{ [P in AnchoredPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { path: string } ? P : never }[AnchoredPageType], 'products' | 'search'>
 
 /** The anchor of each page type that has one, by page type. */
 export const PAGE_ANCHORS = Object.fromEntries(Object.entries(STATIC_LAYOUT_ROUTES).flatMap(([pageType, route]) =>
@@ -181,4 +191,9 @@ export function staticLayoutPath(pageType: StaticLayoutPageType): `/${string}` |
 export function staticLayoutAddress(pageType: StaticLayoutPageType): `/${string}` {
   const route: StaticLayoutRoute | RecordLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
   return 'record' in route ? RECORD_LISTS[route.record] : route.path
+}
+
+/** Whether a page answers a search (`StaticLayoutRoute.answersSearch`). */
+export function layoutAnswersSearch(pageType: string): boolean {
+  return isStaticLayoutPageType(pageType) && 'answersSearch' in STATIC_LAYOUT_ROUTES[pageType]
 }
