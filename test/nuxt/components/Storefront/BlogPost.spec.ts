@@ -160,6 +160,23 @@ describe.each([
     wrapper.unmount()
   })
 
+  it('keeps the post\'s title the one h1 under a hero of the store', async () => {
+    api.routes({
+      '/api/blog/posts/7': POST,
+      '/api/blog/categories/2': POST.category,
+      '/api/builder/pages/blog-post': {
+        page: makeBuilderPage({ sections: [makeBuilderSection({ componentType: 'hero_banner', props: { heading: 'Τίτλος του καταστήματος' } })] }),
+      },
+      '/api/*': { count: 0, next: null, previous: null, results: [] },
+    })
+
+    const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
+
+    await vi.waitFor(() => expect(wrapper.findAll('h2').map(h2 => h2.text())).toContain('Τίτλος του καταστήματος'))
+    expect(wrapper.findAll('h1').map(h1 => h1.text())).toEqual([POST.translations.el.title])
+    wrapper.unmount()
+  })
+
   it('draws no band when the store has no blog-post layout', async () => {
     const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()

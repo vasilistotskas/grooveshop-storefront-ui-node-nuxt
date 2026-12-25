@@ -120,6 +120,28 @@ async function open(route = '/_builder', as = session) {
   return wrapper
 }
 
+/**
+ * Waits for the navigation after which `check` holds. The router says when,
+ * not the clock: this file mounts the whole editor for every test in one worker,
+ * and a full garbage collection of that heap can stop the page for longer
+ * than the second `vi.waitFor` gives, which then fails without looking again.
+ */
+async function navigated(check: () => void): Promise<void> {
+  for (;;) {
+    try {
+      return check()
+    }
+    catch {
+      await new Promise<void>((resolve) => {
+        const off = useRouter().afterEach(() => {
+          off()
+          resolve()
+        })
+      })
+    }
+  }
+}
+
 /** The outline's sections, each heading with the rows of its tree, as a screen reader meets them. */
 function outline(wrapper: Awaited<ReturnType<typeof open>>) {
   return wrapper.findAll('nav[aria-label="Δομή σελίδας"] section').map(section => ({
@@ -164,7 +186,7 @@ describe('the page editor', () => {
     await wrapper.findAll('[role="treeitem"]').find(item => item.text().includes('Πλέγμα προϊόντων'))!.trigger('keydown', { key: 'Enter' })
     await flushPromises()
 
-    await vi.waitFor(() => expect(useRoute().query.node).toBe('template:home/grid'))
+    await navigated(() => expect(useRoute().query.node).toBe('template:home/grid'))
     expect(replace).toHaveBeenCalled()
   })
 
@@ -180,7 +202,7 @@ describe('the page editor', () => {
 
     expect(wrapper.text()).toContain('Η σελίδα δεν βρέθηκε')
     await wrapper.findAll('button').find(button => button.text() === 'Άνοιγμα της αρχικής σελίδας')!.trigger('click')
-    await vi.waitFor(() => expect(useRoute().query.doc).toBe('template:home'))
+    await navigated(() => expect(useRoute().query.doc).toBe('template:home'))
   })
 
   it('does not open a working copy this build cannot read, and says so', async () => {
@@ -223,8 +245,8 @@ describe('the page editor', () => {
     await flushPromises()
     const options = [...document.querySelectorAll('[role="option"]')].map(option => option.textContent?.trim())
 
-    // The three pages with a working part are there though the store has saved none of them.
-    expect(options).toEqual(['Επικοινωνία', 'Feedback', 'Αρχική σελίδα', 'Υπαναχώρηση', '/summer-sale'])
+    // The pages with a working part are there though the store has saved none of them.
+    expect(options).toEqual(['Επικοινωνία', 'Feedback', 'Αρχική σελίδα', 'Σελίδα προϊόντος', 'Υπαναχώρηση', '/summer-sale'])
   })
 
   describe('for STAFF, who may look but not change', () => {
@@ -394,7 +416,7 @@ describe('the preview', () => {
     tell({ type: 'navigate', path: '/summer-sale' })
     await flushPromises()
 
-    await vi.waitFor(() => expect(useRoute().query.doc).toBe('page:summer-sale'))
+    await navigated(() => expect(useRoute().query.doc).toBe('page:summer-sale'))
   })
 
   it('says a link leads to a page the editor does not build', async () => {
@@ -413,7 +435,7 @@ describe('the preview', () => {
     tell({ type: 'pick', node: 'grid' })
     await flushPromises()
 
-    await vi.waitFor(() => expect(useRoute().query.node).toBe('template:home/grid'))
+    await navigated(() => expect(useRoute().query.node).toBe('template:home/grid'))
   })
 
   it('selects a node of a section group the preview draws around the page, in the group', async () => {
@@ -422,7 +444,7 @@ describe('the preview', () => {
     tell({ type: 'pick', node: 'menu' })
     await flushPromises()
 
-    await vi.waitFor(() => expect(useRoute().query.node).toBe('group:header/menu'))
+    await navigated(() => expect(useRoute().query.node).toBe('group:header/menu'))
   })
 
   it('selects nothing for a node that no document of the preview holds', async () => {
@@ -535,7 +557,7 @@ describe('the preview', () => {
     await wrapper.get('button[aria-label="Κινητό"]').trigger('click')
     await flushPromises()
 
-    await vi.waitFor(() => expect(useRoute().query.device).toBe('phone'))
+    await navigated(() => expect(useRoute().query.device).toBe('phone'))
     expect(wrapper.get('iframe').attributes('style')).toContain(`width: ${BUILDER_PREVIEW_DEVICES.phone}px`)
     expect(wrapper.get('button[aria-label="Κινητό"]').attributes('aria-pressed')).toBe('true')
   })
@@ -609,7 +631,7 @@ describe('editing the structure of a page', () => {
     await flushPromises()
 
     expect(pageRows(wrapper).slice(0, 2)).toEqual(['Ενέργεια για όλη τη μέρα, Κεντρικό banner', 'Ενέργεια για όλη τη μέρα, Κεντρικό banner'])
-    await vi.waitFor(() => expect(String(useRoute().query.node)).toMatch(/^template:home\/(?!hero$)/))
+    await navigated(() => expect(String(useRoute().query.node)).toMatch(/^template:home\/(?!hero$)/))
   })
 
   it('removes a section only once confirmed, and undo brings it back', async () => {
@@ -662,7 +684,7 @@ describe('editing the structure of a page', () => {
       expect(blocks.filter(([, block]) => block.type === 'faq_item@1')).toHaveLength(3)
       expect(blocks.find(([id]) => id === `${added}-contactButton`)?.[1]).toEqual({ type: 'button@1', settings: {} })
       expect(blocks.find(([, block]) => block.type === 'faq_item@1')?.[1]).toEqual({ type: 'faq_item@1', settings: { question: 'Η ερώτηση του πελάτη', answer: 'Η απάντησή σας.' } })
-      await vi.waitFor(() => expect(useRoute().query.node).toBe(`template:home/${added}`))
+      await navigated(() => expect(useRoute().query.node).toBe(`template:home/${added}`))
       expect(document.querySelector('[role="dialog"]')).toBeNull()
     })
 
@@ -924,7 +946,7 @@ describe('editing the structure of a page', () => {
       expect(dialogButton('Δημοσίευση τώρα').disabled).toBe(true)
       dialogButton('Εμφάνιση').click()
 
-      await vi.waitFor(() => expect(useRoute().query.node).toBe('template:home/grid'))
+      await navigated(() => expect(useRoute().query.node).toBe('template:home/grid'))
       expect(api.callsTo(PUBLISH_URL)).toHaveLength(0)
     })
 
@@ -949,7 +971,7 @@ describe('editing the structure of a page', () => {
       await vi.waitFor(() => expect(document.body.textContent).toContain('Το προϊόν 12 δεν υπάρχει σε αυτό το κατάστημα.'))
       dialogButton('Εμφάνιση').click()
 
-      await vi.waitFor(() => expect(useRoute().query.node).toBe('template:home/grid'))
+      await navigated(() => expect(useRoute().query.node).toBe('template:home/grid'))
     })
 
     it('publishes nothing while a change cannot be saved, and says which', async () => {
@@ -1182,7 +1204,7 @@ describe('editing the structure of a page', () => {
         expect(dialogButton('Δημοσίευση τώρα').disabled).toBe(true)
         dialogButton('Εμφάνιση').click()
 
-        await vi.waitFor(() => expect(useRoute().query.panel).toBe('theme'))
+        await navigated(() => expect(useRoute().query.panel).toBe('theme'))
         await vi.waitFor(() => expect(document.activeElement?.id).toBe('theme-rule-body-text-light'))
         expect(api.callsTo(PUBLISH_URL)).toHaveLength(0)
       })
@@ -1234,7 +1256,7 @@ describe('editing the structure of a page', () => {
         await vi.waitFor(() => expect(shows()).toHaveLength(4))
         shows()[1]!.click()
 
-        await vi.waitFor(() => expect(useRoute().query.panel).toBe('theme'))
+        await navigated(() => expect(useRoute().query.panel).toBe('theme'))
         await vi.waitFor(() => expect(document.activeElement?.id).toBe('theme-rule-accent-muted-light'))
       })
 
@@ -1599,7 +1621,7 @@ describe('editing the structure of a page', () => {
 
       expect(api.callsTo(THEME_URL)).toHaveLength(1)
       await wrapper.findAll('button').find(item => item.text() === 'Θέμα: χρώματα, γωνίες, γραμματοσειρές')!.trigger('click')
-      await vi.waitFor(() => expect(useRoute().query.panel).toBe('theme'))
+      await navigated(() => expect(useRoute().query.panel).toBe('theme'))
       await flushPromises()
 
       expect(wrapper.text()).toContain('Θέμα του καταστήματος')
@@ -2062,7 +2084,7 @@ describe('the page\'s own settings', () => {
     const wrapper = await open()
 
     await wrapper.findAll('button').find(item => item.text() === 'Ρυθμίσεις σελίδας: τίτλος και περιγραφή στην αναζήτηση')!.trigger('click')
-    await vi.waitFor(() => expect(useRoute().query.panel).toBe('page'))
+    await navigated(() => expect(useRoute().query.panel).toBe('page'))
     await flushPromises()
 
     expect(wrapper.get('#builder-inspector-title').text()).toBe('Ρυθμίσεις σελίδας')
@@ -2151,7 +2173,7 @@ describe('the store\'s own pages', () => {
     await fill(wrapper, 'Πίσω στα θρανία', 'back-to-school')
     serve(made, [...LIST, row('page:back-to-school', 'page')])
     dialogButton(newPage.t('create')).click()
-    await vi.waitFor(() => expect(useRoute().query.doc).toBe('page:back-to-school'))
+    await navigated(() => expect(useRoute().query.doc).toBe('page:back-to-school'))
 
     const [call] = api.callsTo(`${documentUrl('page:back-to-school')}/draft`)
     expect(call!.options).toMatchObject({
@@ -2201,7 +2223,7 @@ describe('the store\'s own pages', () => {
     await wrapper.findAll('button').find(item => item.text() === pageSettings.t('delete.action'))!.trigger('click')
     await flushPromises()
     dialogButton(pageSettings.t('delete.confirm')).click()
-    await vi.waitFor(() => expect(useRoute().query.doc).toBe('template:home'))
+    await navigated(() => expect(useRoute().query.doc).toBe('template:home'))
 
     const deleted = api.callsTo(documentUrl('page:summer-sale')).filter(call => call.options?.method === 'DELETE')
     expect(deleted.map(call => call.options.headers)).toEqual([{ 'If-Match': String(ABOUT.draftRevision) }])
@@ -2251,7 +2273,7 @@ describe('the store\'s own pages', () => {
     await wrapper.findAll('button').find(item => item.text() === pageSettings.t('delete.action'))!.trigger('click')
     await flushPromises()
     dialogButton(pageSettings.t('delete.confirm')).click()
-    await vi.waitFor(() => expect(useRoute().query.doc).toBe('template:home'))
+    await navigated(() => expect(useRoute().query.doc).toBe('template:home'))
 
     expect(editor.canUndo).toBe(false)
     expect(window.history.length).toBe(historyLength)
@@ -2603,7 +2625,7 @@ describe('the assistant', () => {
     expect(keeps().length).toBeGreaterThan(0)
     expect(keeps().every(item => item.attributes('disabled') !== undefined)).toBe(true)
     await button(wrapper, assistantTexts.t('elsewhere.open', { page: 'Αρχική σελίδα' })).trigger('click')
-    await vi.waitFor(() => expect(useRoute().query.doc).toBe('template:home'))
+    await navigated(() => expect(useRoute().query.doc).toBe('template:home'))
     await vi.waitFor(() => {
       expect(keeps().length).toBeGreaterThan(0)
       expect(keeps().every(item => item.attributes('disabled') === undefined)).toBe(true)

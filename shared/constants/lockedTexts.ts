@@ -70,7 +70,7 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     // Whether and how reviews come from buyers, material information a
     // shopper must get (Directive 2005/29/EC art. 7(6)); reworded to "all
     // our reviews are from buyers" it would break Annex I point 23b.
-    namespace: component('Product/Reviews/Section'),
+    namespace: component('Product/Reviews/Origin'),
     key: /^origin$/,
     reason: 'Review origin statement (EU law)',
   },
@@ -168,6 +168,15 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     namespace: component('Checkout/DeliveryAndPayment'),
     key: ANY_KEY,
     reason: 'Delivery limits and pay ways (EU law)',
+  },
+  {
+    // The checkout's offer to add a product: a price tied to the order, beside
+    // what the product costs alone, and the line right above them. Reworded as a price reduction ("-50%",
+    // "was") it would owe the lowest price of 30 days (Directive 98/6/EC
+    // art. 6a; Commission notice 2021/C 526/02).
+    namespace: component('Checkout/Offer'),
+    key: /^(?:heading|prices)$/,
+    reason: 'Tied offer price wording (EU law)',
   },
   {
     namespace: component('Account/Provider/List'),

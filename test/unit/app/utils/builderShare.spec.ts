@@ -21,6 +21,10 @@ describe('builderShareBody', () => {
     expect(builderShareBody(page)).toEqual({ key: 'template-page', props: { pageType: page } })
   })
 
+  it('draws the product page with the page every product has, which asks for its product', () => {
+    expect(builderShareBody('product')).toEqual({ key: 'product', props: {} })
+  })
+
   it('draws a page the store made with the custom page body, which asks for its slug', () => {
     expect(builderShareBody('summer-sale')).toEqual({ key: 'custom-page', props: { slug: 'summer-sale' } })
   })

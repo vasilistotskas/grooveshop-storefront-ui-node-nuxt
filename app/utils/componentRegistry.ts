@@ -90,6 +90,17 @@ export const componentRegistry: Record<string, Component> = {
   'feedback_form@webside': eagerSection(() => import('~/components/variants/webside/Storefront/Feedback.vue')),
   'withdrawal_form': eagerSection(() => import('~/components/Storefront/Withdrawal.vue')),
   'withdrawal_form@webside': eagerSection(() => import('~/components/variants/webside/Storefront/Withdrawal.vue')),
+  'product_main': eagerSection(() => import('~/components/Storefront/Product/Main.vue')),
+  'product_main@webside': eagerSection(() => import('~/components/variants/webside/Storefront/ProductDetail.vue')),
+
+  // The rest of the product page, from the product the page loaded
+  // (`useProductPage`), in the file of each design's anchor (it says why).
+  // They hydrate with the page: the reviews read the session, and the
+  // suggestions wait to be seen by themselves.
+  'product_reviews': eagerSection(() => import('~/components/Storefront/Product/Main.vue').then(file => file.ProductReviewsBand)),
+  'product_reviews@webside': eagerSection(() => import('~/components/variants/webside/Storefront/ProductDetail.vue').then(file => file.ProductReviewsBand)),
+  'product_suggestions': eagerSection(() => import('~/components/Storefront/Product/Main.vue').then(file => file.ProductSuggestionsBand)),
+  'product_suggestions@webside': eagerSection(() => import('~/components/variants/webside/Storefront/ProductDetail.vue').then(file => file.ProductSuggestionsBand)),
 
   // webside tenant variants — full-page marketing/content sections with
   // no props. Base (non-variant) entries deliberately do NOT exist for

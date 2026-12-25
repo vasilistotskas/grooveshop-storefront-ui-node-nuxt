@@ -14,8 +14,9 @@ interface PageAnchorPlace {
 
 const PAGE_ANCHOR: InjectionKey<PageAnchorPlace> = Symbol('page-anchor')
 
-/** The page's sections with its anchor among them (`withPageAnchor`), handed to the anchor. */
-export function providePageAnchor(sections: () => readonly BuilderSection[], anchor: string): ComputedRef<BuilderSection[]> {
+/** The sections of the page `pageType` with its anchor among them (`withPageAnchor`), handed to the anchor. */
+export function providePageAnchor(sections: () => readonly BuilderSection[], pageType: AnchoredPageType): ComputedRef<BuilderSection[]> {
+  const anchor = PAGE_ANCHORS[pageType]
   const drawn = computed(() => withPageAnchor(sections(), anchor))
   const position = computed(() => drawn.value.findIndex(({ componentType }) => componentType === anchor))
   provide(PAGE_ANCHOR, {

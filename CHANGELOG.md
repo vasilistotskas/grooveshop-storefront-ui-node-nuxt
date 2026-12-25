@@ -1,3 +1,21 @@
+# [3.414.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.413.0...v3.414.0) (2026-12-25)
+
+### Features
+
+* **builder:** the product page as a template ([#850](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/850)) ([d7ec025](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d7ec0259a2d15c24a5d35c6e804fe4f6d3ac4c71))
+
+# [3.413.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.6...v3.413.0) (2026-12-25)
+
+### Features
+
+* **checkout:** one product the order summary offers to add, at its offer price ([#843](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/843)) ([62aa70b](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/62aa70bff515cf8a7fcf43f1285479500dcbaf8e))
+
+## [3.412.6](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.5...v3.412.6) (2026-12-25)
+
+### Bug Fixes
+
+* **builder:** a hero on a blog post leaves the page its one h1 ([#849](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/849)) ([bab0c12](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/bab0c121cdf13063554a514b9623abcda4cfdfa1))
+
 ## [3.412.5](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.4...v3.412.5) (2026-12-25)
 
 ### Bug Fixes

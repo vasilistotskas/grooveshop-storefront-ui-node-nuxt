@@ -85,14 +85,16 @@ sign-up and re-authentication pages of a store that keeps the default layout:
 nothing on the platform, whose Volt sign-in frame is the `auth-split` layout,
 and webside's `AUTH_PANEL` photo beside the page). Never put `definePageMeta`/`defineRouteRules` in a body (they are
 inert outside `pages/`), and never put visitor-facing markup in a shell.
-ESLint enforces both across bodies and pages (`eslint.config.mjs`: page macros are banned under `app/components/**`, and an un-awaited `useBuilderPage` anywhere in `app/**`).
+ESLint enforces both across bodies and pages (`eslint.config.mjs`: page macros are banned under `app/components/**`, and a `useBuilderPage` or `useBuilderSections` anywhere in `app/**` that is awaited neither by itself nor in a `Promise.all`).
 
 **A page's working part is a section: its anchor** (`STATIC_LAYOUT_ROUTES`' `anchor`,
-`PAGE_ANCHORS`; contact, feedback and withdrawal). Those pages share one body,
-`Storefront/TemplatePage.vue` (`page-type`), in every design: the published page's
+`PAGE_ANCHORS`; contact, feedback, withdrawal and the product page, which has a body of
+its own, below). The first three share one body, `Storefront/TemplatePage.vue`
+(`page-type`), in every design: the published page's
 sections, the anchor among them, in the design's frame (`resolveChrome('page_frame')`:
 the breadcrumb and the design's sections shell). `withPageAnchor` keeps the anchor
-exactly once: the first one the store placed, else one at the end, so the page never
+exactly once: the first one the store placed, else one at the end (at the start of the
+product page: `anchorOpensPage`), so the page never
 built, saved before it had an anchor, unreadable, or holding a version this server does
 not know still has its form. Each design draws the anchor as its page always was
 (`<anchor>@<schema>`, `componentRegistry.ts`: `Storefront/Contact.vue` and
@@ -110,8 +112,35 @@ judge the draft (`completed`, `settle`). "Start again" in the page settings is
 `builderStandardPage`, the catalogue's `templateDefaults` of that page.
 `template-cases.json` holds the cases of both rules, shared with Django.
 
+**The product page is a template** (`product`; its anchor `product_main`). One page body
+for every design, `Storefront/ProductDetail.vue`, loads the product, answers the 404, the
+503 and the redirect, and writes the head and the structured data. It reads the store's
+sections beside the product and never with its id, so one cached answer serves every
+product. Its sections load nothing: they take the product from `useProductPage()`.
+`product_main` draws the whole buy box (`Storefront/Product/Main.vue`;
+`variants/webside/Storefront/ProductDetail.vue`): name, pictures, price with prior price
+and VAT, stock, variants, quantity and buy, description, specifications, safety and the
+legal guarantee are neither settings nor parts, so no document can lose them. Its one open
+slot, `extras`, is under the promises, in a boundary of its own (`PageSection/OpenSlot.vue`):
+the anchor has none, so a fault in a badge would take the product with it. A section under an
+anchor is `below-content` (`sectionPlacement`): a hero there does not fetch its picture ahead
+of the product's. `product_reviews` and `product_suggestions` are
+optional, on this page only, and name no store feature: a store that turns one on later
+finds it on the page it saved. A page never saved, or unreadable, is the design's own
+(its `Storefront/Product/StandardPage.vue`), drawn
+without the section machinery, which only a saved page loads (`Storefront/Product/SavedPage.vue`).
+`standardPageTypes` names the same sections in the same order for the editor and the
+catalogue (`templateDefaults`); `ProductTemplate.spec.ts` holds the two to the same markup. What the page says of reviews is
+what it shows (`reviewsShown`): without their section the structured data has none, and the
+stars link nowhere and carry the sentence on how reviews are checked. Each design's anchor
+file also carries the page body, the standard page and the other two sections: as files of
+their own they cost every product page 24 more requests and 22 kB more script, so a part
+added to this page goes in there too.
+
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
-blog post's) has no address: the editor and a share link draw it on the store's newest
+product's and the blog post's) has one h1, the record's: the page says so
+(`provideRecordHeading`) and a hero there draws its heading as an h2 (`useHeroHeading`).
+It has no address: the editor and a share link draw it on the store's newest
 record (`useBuilderPreviewRecord(kind)`), a link to another record keeps the template
 open on that one, and its page settings leave out the search-engine copy, which is the
 record's.
@@ -183,7 +212,7 @@ A shared review component styles itself with tokens and Nuxt UI classes, never a
 copy. `test/unit/source-rules/reviews-are-one-implementation.spec.ts` fails the
 day a webside file draws its own stars or a review component returns.
 
-**Where reviews come from** is stated under the heading of the reviews once there is one (`Product/Reviews/Section`; Directive 2005/29/EC art. 7(6)): the store checks every review before it is published, one badged «Επαληθευμένη αγορά» is from a customer who bought and received the product, and for the others that is not confirmed. The sentence and the badge are locked (`shared/constants/lockedTexts.ts`); it holds because Django publishes a review only once staff approve it. A surface that shows a product's reviews without this section needs the statement too.
+**Where reviews come from** is stated under the heading of the reviews once there is one, and beside the stars of a product page that shows no reviews (`Product/Reviews/Origin`; Directive 2005/29/EC art. 7(6)): the store checks every review before it is published, one badged «Επαληθευμένη αγορά» is from a customer who bought and received the product, and for the others that is not confirmed. The sentence and the badge are locked (`shared/constants/lockedTexts.ts`); it holds because Django publishes a review only once staff approve it. A surface that shows a product's reviews without this section needs the statement too.
 
 Rules:
 
@@ -265,7 +294,7 @@ YouTube's developer policies bind every page with one of its players. `sanitizeR
 - **Client chunks** (`shared/constants/clientChunks.ts`, read by the `codeSplitting` groups in `nuxt.config.ts`): three groups over rolldown's automatic splitting, which alone makes one file per distinct set of lazy chunks that reach a module, whatever its size. `eager` is the entry's static closure, in the entry. `lazy-shared` holds the lazy modules at least `SHARED_CHUNK_MIN_ENTRIES` lazy chunks reach, so a library few pages use stays out by that rule alone. `route-boot` holds what a first render awaits before the page body can load: the route shells, the named middleware, `i18n.config` and the `default` and `checkout` layouts. Every visitor downloads the last two, so the build fails past `CLIENT_CHUNK_BUDGET_BYTES`: whatever a page file statically imports lands in `route-boot`, one more reason to keep it a thin shell, and a route or layout that cannot be one stays out of `ROUTE_BOOT_SOURCE`. `nuxt.config.ts` records what was measured and rejected, and why: `entriesAware` merging, `experimentalInlineCommonChunks`, and resource hints for these chunks. Measure a chunking change on real pages in a browser, in every design: `nuxt analyze` and the bundle analyzers stop at a page's thin shell and report the same size for every route.
 - **Source maps**: none, client or server (`sourcemap: false`): nothing consumes them, and Nitro serves whatever sits in `public/`. For a one-off size attribution of a chunk, build locally with `sourcemap.client: true` and keep the maps out of the image.
 - **The session on a cached page**: cached routes are rendered and replayed anonymously (`shared/constants/prerender.ts`) and the visitor's session arrives after the app resolves (`app/plugins/setup.ts`). A component hydrated LAZILY (`hydrate-on-visible`, the builder's `lazySection`) hydrates after that, so it draws the session through `useSessionAfterHydration()` (`loggedIn` and `user` stay the guest's until it has mounted), never the raw `useUserSession()`, for anything that changes what it renders. Its `Lazy…` children are async and hydrate after the parent has mounted, when the session is already the reader's: a `Lazy…` element names the session only in its own `v-if`/`v-else-if` (false on the first render, so it is created after mount and never hydrated), and a state that follows the session is two such elements, not one whose props do. `test/unit/source-rules/session-after-hydration.spec.ts` holds it for every component that uses the accessor, directly or through a composable that does. A component not on a lazily hydrated path (the account, checkout and cart pages are not cached; the chrome hydrates with the page) may read the session directly.
-- **A page-builder section that fails takes only itself away.** `PageSection/Renderer.vue` draws each one in a `NuxtErrorBoundary` with an empty error slot (compatibility version 5 turns `ssrErrorBoundary` on, so it holds while the server draws too): the page answers 200 with every other section, the failure is logged at `error` (`builder:section_failed` on the request's wide event; `vue:error` in the browser), and a page the server drew without a section is a degraded render that no cache keeps (`markDegradedRender`). Only an error that left the section undrawn (its setup, its render, an update) reaches that boundary: `PageSection/Body.vue` stops the others in the browser, where what the visitor sees is still good (a click handler's, reported as before; a script their connection dropped). On the editor's preview a section that failed keeps its mark, says so, and is drawn again on the next change of it.
+- **A page-builder section that fails takes only itself away.** `PageSection/Renderer.vue` draws each one in `PageSection/Boundary.vue`, a `NuxtErrorBoundary` with an empty error slot (compatibility version 5 turns `ssrErrorBoundary` on, so it holds while the server draws too): the page answers 200 with every other section, the failure is logged at `error` (`builder:section_failed` on the request's wide event; `vue:error` in the browser), and a page the server drew without a section is a degraded render that no cache keeps (`markDegradedRender`). Only an error that left the section undrawn (its setup, its render, an update) reaches that boundary: `PageSection/Body.vue` stops the others in the browser, where what the visitor sees is still good (a click handler's, reported as before; a script their connection dropped). On the editor's preview a section that failed keeps its mark, says so, and is drawn again on the next change of it.
 - **The page builder's staff shell** — `app/pages/_builder.vue` (layout `builder`, `BuilderShell`, `useBuilderSession`): rendered in the browser (`<ClientOnly>`), `robots: false`, excluded from the sitemap, and in NO route rule, so `isCachedSsrRoute('/_builder')` is false: a per-request nonce CSP and `private, no-store`, never Nitro's page cache or the edge. It signs in with `?ticket=` (the ticket leaves the address before the exchange) or the session the browser already holds, and signs out; the editor itself comes later. It is a platform tool, not a store design: no variant, and its texts are in no store's text catalogue view.
 - **The editor's AI assistant** — a second tab of the settings pane (`Builder/Assistant.vue`, the same component in the narrow screen's drawer), the top bar's labelled button (icon only below `xl`), the section toolbar's "Ask the assistant", and Ctrl+K / Cmd+K (`defineShortcuts` in `Builder/Editor.vue`; the canvas forwards the key as its `assistant` message, and `useSearchShortcut` has no owner on the canvas surface). State is the `builderAssistant` store (`app/stores/builderAssistant.ts`): the conversation, held here and sent back with every ask, the SSE stream of the gateway's `POST /builder/assistant` through `/api/builder/assistant` (`createSSEParser`, an abort to stop), and what it answered. The assistant never writes: it answers whole copies (`proposal`, up to three `ideas`), `app/utils/builderAssistant.ts` turns them into changes against the document AS SENT (so an edit the person makes elsewhere is never reverted by a Keep), the panel lists them field by field with every language's text, and the canvas draws what keeping would make in place of the editor's copy (`Canvas.vue`, outlining the changed sections) without touching it. Keep applies the kept changes to the copy the person holds now through `store.change` (so undo works) and saves at once with `assistant: true` (`useBuilderAutosaveStore().keepFromAssistant`: pending saves first, the mark kept through retries); Django records the version as kept from the assistant, shown as "AI via the assistant" in the history. A result turns "Out of date" only when the node asked about (with its children and translations), or the whole document when none was selected, changed since the assistant read it. Asks come from the selected block's definition (`builderAssistantAsks`: translatable fields, media, links, children or lists, through `builderSettingsFields(definition, design)`), never from a design's name. With a section selected, the panel's scope switch (a radio group: section or **whole page**; the choice is the store's `wholePage`, so it outlives the panel closing, and picking another section or that section's own "Ask the assistant", `show('section')`, gives the ask back to the section) can send the ask about the open page instead (`nodeId: null`, the page's document, never its header or footer groups, which show on every page), with the page's own asks (`builderAssistantPageAsks`, missing translations only for a store that serves more than one language); with nothing selected the ask is about the page. The panel's no-profile and budget states come from `GET /api/builder/assistant`; the renewal date is printed as Django wrote it (`builderAssistantRenewalDate`). Nuxt DevTools (dev only) binds Ctrl+K itself and swallows it: use the button there. Under its input the panel says "Uses your brand voice" once the store has saved a brand guide (`inUse`: the gateway puts every saved guide in the prompt, its form of address at least), with a link to the editor's Brand voice panel (`panel=brand-voice`, beside Theme in the outline), where ADMIN and OWNER set the form of address, the never-translate terms and per served language the about, tone, things to avoid and examples, saved explicitly against `If-Match` with the history beside it.
 
@@ -310,6 +339,14 @@ A page prints an address through `joinStreetNumber` or `addressLine`, which leav
 ## Checkout pricing (`useCheckoutQuote`)
 
 `useCheckoutQuote.ts` is the checkout's one pricing path: Django's quote (`POST /api/cart/quote`) of the order the form would place. The summary, «Pay …», the delivery cards (`shippingOptions`), the pay-way fees (`payWays`, `useQuotedPayWayOptions.ts`) and the points cap (`freeThresholdValue`) print it as it came, nothing is priced in the app, and the order sends its `expectedTotal` and `cartDigest` (as `expectedCartDigest`; the quote carries the pickup point so the two digests cover the same order), so Django creates it only at that total and of that cart (a 409 `total_changed` or `cart_changed`, told by `code`, refreshes the cart and the quote and says what changed; the next click accepts it). The order button waits for a total to accept: no order is placed at a total or a cart the page did not show.
+
+## The checkout's offer (`Checkout/Offer`)
+
+One product the summary offers to add, under its lines, in every design (one component, the sidebars' `offer` slot): the quote's `checkoutOffer`, which Django sends only while the store's `CHECKOUT_OFFER_ENABLED` is on and an automatic "buy X, get Y" promotion gives one product the cart lacks. Both prices are Django's: `offerPrice` is what this cart's products cost more with it, `price` what one unit costs alone. It is a tied offer, not a price reduction (Commission notice 2021/C 526/02), so its line says the condition («μαζί με την παραγγελία σας, μόνο του …», locked with the line above it) and never a percentage, a struck-through price, a countdown or the promotion's own name, which a store may have written as "-50%". Only the press adds it (Directive 2011/83/EU art. 22).
+
+**Stock.** The checkout holds stock only inside a submit, for the whole cart as Django has it then, whatever the pay way, and lets it go unless the order was placed. Django finds a cart's holds by the cart, never by the ids the page keeps; a line without a hold takes free stock under lock or the order is refused, and an order for a cart the shopper was not shown is a 409 `cart_changed` (`cartDigest`). So a line added late needs no hold of its own, as long as an add and a submit never overlap: `useCheckoutSubmit`'s `addOffer` does nothing while an order is on its way, and `onSubmit` nothing while a product is being added. The offer is gone once the order exists, and while an attempt's outcome is unknown (no answer, a 5xx): Django may hold that order, and a changed cart gets a new idempotency key, so the retry would place a second one. Back from the payment page it shows again; the next order replaces the unpaid one, or Django refuses it as `payment_in_progress`.
+
+After the add the row leaves with its button, so the line that says it was added takes the focus (never the button's `disabled` or `loading`, which drop it), unless the shopper moved on. A refusal is Django's own sentence in that place, once the cart and the quote were asked again.
 
 ## Checkout legal texts (`useCheckoutLegalTexts`)
 

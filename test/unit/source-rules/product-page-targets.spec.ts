@@ -20,7 +20,7 @@ import { COMPONENTS, boundAttribute, classesOf, relativeLabel, sfcTemplate, walk
  * steppers) is not on a phone and is left alone.
  */
 const PAGES = [
-  'Storefront/ProductDetail.vue',
+  'Storefront/Product/Main.vue',
   'variants/webside/Storefront/ProductDetail.vue',
 ].map(file => resolve(COMPONENTS, file))
 

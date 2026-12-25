@@ -23,10 +23,15 @@ const tenantStore = useTenantStore()
 const token = String(route.params.token)
 const page = typeof route.query[BUILDER_SHARE_PAGE_QUERY] === 'string' ? route.query[BUILDER_SHARE_PAGE_QUERY] : 'home'
 
-// A template every blog post draws is drawn on the store's newest post, by
-// the store's own post body, which asks for the post it draws.
-const onBlogPosts = layoutRecordKind(page) === 'blogPost'
-const { record: post, status: postStatus, refresh: refreshPost, loaded } = useBuilderPreviewRecord(onBlogPosts ? 'blogPost' : undefined)
+// A template the page of every record draws (a product, a blog post) is drawn
+// on the store's newest, by the store's own body for it, which asks for the
+// record it draws.
+const RECORD_PROPS: Readonly<Partial<Record<LayoutRecordKind, (id: number) => Record<string, string | number>>>> = {
+  product: id => ({ productId: String(id) }),
+  blogPost: id => ({ postId: id }),
+}
+const recordKind = layoutRecordKind(page)
+const { record, status: recordStatus, refresh: refreshRecord, loaded } = useBuilderPreviewRecord(recordKind)
 
 // The answer is what `POST /api/builder/preview` gives the editor's canvas, so
 // it goes where the canvas puts it: `useBuilderPage` and `useNavigation` read
@@ -52,15 +57,15 @@ const component = computed(() => resolvePage(body.value.key, tenantStore.schemaN
 
 // Asked for beside the link, before either is awaited.
 await loaded
-const bodyProps = computed(() => onBlogPosts && post.value ? { ...body.value.props, postId: post.value.id } : body.value.props)
-// The post a template every blog post draws is shown on is still being read
-// (a retry), could not be read, or the store has none: a failure says so and
-// offers another try, and only a list read in full says there is no post.
-const findingPost = computed(() => onBlogPosts && (postStatus.value === 'pending' || postStatus.value === 'idle'))
-const postFailed = computed(() => onBlogPosts && postStatus.value === 'error')
-const noPost = computed(() => onBlogPosts && postStatus.value === 'success' && !post.value)
+const bodyProps = computed(() => ({ ...body.value.props, ...(recordKind && record.value && RECORD_PROPS[recordKind]?.(record.value.id)) }))
+// The record such a template is shown on is still being read (a retry), could
+// not be read, or the store has none: a failure says so and offers another
+// try, and only a list read in full says there is none.
+const findingRecord = computed(() => recordKind !== undefined && (recordStatus.value === 'pending' || recordStatus.value === 'idle'))
+const recordFailed = computed(() => recordKind !== undefined && recordStatus.value === 'error')
+const noRecord = computed(() => recordKind !== undefined && recordStatus.value === 'success' && !record.value)
 
-if (import.meta.server && (gone.value || postFailed.value)) {
+if (import.meta.server && (gone.value || recordFailed.value)) {
   setResponseStatus(useRequestEvent()!, refused.value ? 404 : 503)
 }
 </script>
@@ -84,7 +89,7 @@ if (import.meta.server && (gone.value || postFailed.value)) {
         class="rounded-none"
       />
       <div
-        v-if="findingPost"
+        v-if="findingRecord"
         class="grid min-h-96 place-items-center"
         role="status"
       >
@@ -93,23 +98,23 @@ if (import.meta.server && (gone.value || postFailed.value)) {
             name="i-lucide-loader-circle"
             class="size-5 animate-spin"
           />
-          {{ t('findingPost') }}
+          {{ t(`records.${recordKind}.finding`) }}
         </span>
       </div>
       <UEmpty
-        v-else-if="postFailed"
+        v-else-if="recordFailed"
         class="min-h-96"
-        icon="i-lucide-newspaper"
-        :title="t('postFailed.title')"
-        :description="t('postFailed.description')"
-        :actions="[{ label: t('postFailed.retry'), color: 'neutral', variant: 'outline', onClick: refreshPost }]"
+        icon="i-lucide-rotate-cw"
+        :title="t(`records.${recordKind}.failed.title`)"
+        :description="t(`records.${recordKind}.failed.description`)"
+        :actions="[{ label: t('retry'), color: 'neutral', variant: 'outline', onClick: refreshRecord }]"
       />
       <UEmpty
-        v-else-if="noPost"
+        v-else-if="noRecord"
         class="min-h-96"
-        icon="i-lucide-newspaper"
-        :title="t('noPost.title')"
-        :description="t('noPost.description')"
+        icon="i-lucide-circle-off"
+        :title="t(`records.${recordKind}.none.title`)"
+        :description="t(`records.${recordKind}.none.description`)"
       />
       <component
         :is="component"
@@ -131,14 +136,24 @@ el:
   unavailable:
     title: Η προεπισκόπηση δεν φορτώθηκε
     description: Δεν ήταν δυνατή η σύνδεση με το κατάστημα. Δοκιμάστε ξανά σε λίγο.
-  noPost:
-    title: Δεν υπάρχει άρθρο για προεπισκόπηση
-    description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και το κατάστημα δεν έχει δημοσιεύσει ακόμη άρθρο.
-  findingPost: Φορτώνεται το άρθρο της προεπισκόπησης…
-  postFailed:
-    title: Το άρθρο για την προεπισκόπηση δεν φορτώθηκε
-    description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και τα άρθρα του καταστήματος δεν φορτώθηκαν.
-    retry: Δοκιμή ξανά
+  retry: Δοκιμή ξανά
+  records:
+    product:
+      none:
+        title: Δεν υπάρχει προϊόν για προεπισκόπηση
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε προϊόν, και το κατάστημα δεν έχει ακόμη προϊόντα.
+      finding: Φορτώνεται το προϊόν της προεπισκόπησης…
+      failed:
+        title: Το προϊόν για την προεπισκόπηση δεν φορτώθηκε
+        description: Αυτή η σελίδα εμφανίζεται σε κάθε προϊόν, και τα προϊόντα του καταστήματος δεν φορτώθηκαν.
+    blogPost:
+      none:
+        title: Δεν υπάρχει άρθρο για προεπισκόπηση
+        description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και το κατάστημα δεν έχει δημοσιεύσει ακόμη άρθρο.
+      finding: Φορτώνεται το άρθρο της προεπισκόπησης…
+      failed:
+        title: Το άρθρο για την προεπισκόπηση δεν φορτώθηκε
+        description: Αυτή η σελίδα εμφανίζεται μέσα σε κάθε άρθρο του Blog, και τα άρθρα του καταστήματος δεν φορτώθηκαν.
 en:
   banner:
     title: Shared preview
@@ -149,12 +164,22 @@ en:
   unavailable:
     title: The preview didn't load
     description: The store couldn't be reached. Try again in a moment.
-  noPost:
-    title: No post to preview on
-    description: This page is shown inside every blog post, and the store hasn't published a post yet.
-  findingPost: Loading the post to preview on…
-  postFailed:
-    title: The post to preview on didn't load
-    description: This page is shown inside every blog post, and the store's posts couldn't be loaded.
-    retry: Try again
+  retry: Try again
+  records:
+    product:
+      none:
+        title: No product to preview on
+        description: This page is shown on every product, and the store has no products yet.
+      finding: Loading the product to preview on…
+      failed:
+        title: The product to preview on didn't load
+        description: This page is shown on every product, and the store's products couldn't be loaded.
+    blogPost:
+      none:
+        title: No post to preview on
+        description: This page is shown inside every blog post, and the store hasn't published a post yet.
+      finding: Loading the post to preview on…
+      failed:
+        title: The post to preview on didn't load
+        description: This page is shown inside every blog post, and the store's posts couldn't be loaded.
 </i18n>

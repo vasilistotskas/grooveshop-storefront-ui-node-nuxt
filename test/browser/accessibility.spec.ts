@@ -5,6 +5,7 @@ import type { BrowserContext, Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
+import { productAddress, productStoreUpstream } from './productStore'
 import { BADGE_LINK, CHROME_PATH, DESIGNS, DRESSED, SCHEMA, faults, pageSections, sectionPath } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
@@ -47,12 +48,24 @@ const PHONE_MENU: Record<Design, string> = { default: '[role=dialog]', webside: 
 /** What the sections that draw neither words nor a picture draw. */
 const WORDLESS: Record<string, string> = { divider: 'hr, [data-slot=border]', spacer: '[aria-hidden=true]' }
 
+/**
+ * The product page, whose sections need a product: as a store that never saved
+ * it has it, for one on offer and one sold out, and saved without the reviews,
+ * whose stars then carry a sentence of their own. By name: its address, and
+ * the store it is saved at (`productStore.ts`).
+ */
+const PRODUCT_PAGES: Record<string, [address: string, saved?: string]> = {
+  'the product page': [productAddress('offered')],
+  'the product page, sold out': [productAddress('soldOut')],
+  'the product page without reviews': [productAddress('offered'), 'bare'],
+}
+
 let storefront: Storefront
 /** One visitor per design, whose pages share a cache as a browser's do. */
 const visitors = new Map<Design, BrowserContext>()
 
 beforeAll(async () => {
-  storefront = await startStorefront()
+  storefront = await startStorefront({ upstream: productStoreUpstream })
   await Promise.all(DESIGNS.map(async design => visitors.set(design, await returningVisitor(design))))
 })
 
@@ -192,8 +205,9 @@ function expectOnlyKnown(design: Design, section: string, checked: Checked[]) {
 const undecidedContrast = (checked: Checked[]) => checked.map(({ state, undecided }) => `${state} ${undecided}`).join(', ')
 
 describe.concurrent.each(DESIGNS)('%s', (design) => {
-  it.for([...pageSections(design).map(({ type }) => type), ...Object.keys(DRESSED)])('%s', async (type, { expect: expectHere }) => {
-    const page = await open(visitors.get(design)!, storefront.url(design, sectionPath(type)))
+  it.for([...pageSections(design).map(({ type }) => type), ...Object.keys(DRESSED), ...Object.keys(PRODUCT_PAGES)])('%s', async (type, { expect: expectHere }) => {
+    const [address, saved] = PRODUCT_PAGES[type] ?? [sectionPath(type)]
+    const page = await open(visitors.get(design)!, storefront.url(design, address, saved))
     await page.evaluate(AXE)
     const checked: Checked[] = []
     for (const [device, viewport] of DEVICES) {
@@ -415,7 +429,7 @@ describe('a page of webside on the narrowest phone', () => {
 describe('the check itself', () => {
   it('knows findings only of sections it draws', () => {
     const unknown = KNOWN_FINDINGS.flatMap(({ designs, section }) => designs
-      .filter(design => section !== MENUS && !Object.hasOwn(DRESSED, section) && !pageSections(design).some(({ type }) => type === section))
+      .filter(design => section !== MENUS && !Object.hasOwn(DRESSED, section) && !Object.hasOwn(PRODUCT_PAGES, section) && !pageSections(design).some(({ type }) => type === section))
       .map(design => `${design} ${section}`))
     expect(unknown).toEqual([])
   })

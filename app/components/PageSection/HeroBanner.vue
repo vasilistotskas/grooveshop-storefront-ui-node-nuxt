@@ -44,6 +44,7 @@ const mark = useBuilderMark()
 const imageElement = useImageElement()
 const buttonElement = useButtonElement()
 const leadsPage = useLeadsPage()
+const headingTag = useHeroHeading()
 const { isMobileOrTablet } = useDevice()
 
 const picture = computed(() => imageElement(props.image))
@@ -177,7 +178,8 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
         {{ eyebrow }}
       </p>
 
-      <h1
+      <component
+        :is="headingTag"
         v-if="heading"
         :class="[
           `
@@ -190,7 +192,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
         ]"
       >
         {{ heading }}
-      </h1>
+      </component>
 
       <p
         v-if="subheading"

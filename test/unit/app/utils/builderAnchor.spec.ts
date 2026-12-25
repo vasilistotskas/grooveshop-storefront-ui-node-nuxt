@@ -59,24 +59,24 @@ describe('builderStandardPage', () => {
 
     expect(Object.keys(templateDefaults).sort()).toEqual(Object.keys(PAGE_ANCHORS).sort())
     for (const [page, draft] of Object.entries(templateDefaults)) {
-      expect(builderStandardPage(`template:${page}`, blocks)).toEqual({ draft, i18n: {} })
+      expect(builderStandardPage(`template:${page}`, blocks, design)).toEqual({ draft, i18n: {} })
     }
   })
 
   it('is none for a page without a working part of its own', () => {
-    expect(builderStandardPage('template:home', blocks)).toBeUndefined()
-    expect(builderStandardPage('theme', blocks)).toBeUndefined()
+    expect(builderStandardPage('template:home', blocks, 'default')).toBeUndefined()
+    expect(builderStandardPage('theme', blocks, 'default')).toBeUndefined()
   })
 })
 
 describe('builderUnsavedPages', () => {
   it('names the pages with a working part nobody has saved, under either key', () => {
-    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:contact', 'template:feedback', 'template:withdrawal'])
-    expect(builderUnsavedPages(['template:contact', 'page:withdrawal'], storeWithFeatures())).toEqual(['template:feedback'])
+    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:product', 'template:contact', 'template:feedback', 'template:withdrawal'])
+    expect(builderUnsavedPages(['template:contact', 'page:withdrawal'], storeWithFeatures())).toEqual(['template:product', 'template:feedback'])
   })
 
   it('leaves out a page the store does not serve', () => {
-    expect(builderUnsavedPages([], storeWithFeatures(['feedback']))).toEqual(['template:contact', 'template:withdrawal'])
+    expect(builderUnsavedPages([], storeWithFeatures(['feedback', 'catalogue']))).toEqual(['template:contact', 'template:withdrawal'])
   })
 })
 

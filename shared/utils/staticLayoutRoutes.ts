@@ -28,9 +28,10 @@ export interface StaticLayoutRoute {
 export type LayoutRecordKind = 'product' | 'category' | 'blogPost' | 'blogAuthor'
 
 /**
- * A template the page of every record of a kind draws (every blog post,
- * around its own article: `app/pages/blog/post/[id]/[slug].vue`, each
- * design's `Storefront/BlogPost.vue`): it has no address of its own. The
+ * A template the page of every record of a kind draws (every product, whose
+ * working part is the anchor: `Storefront/ProductDetail.vue`; every blog post,
+ * around its own article: each design's `Storefront/BlogPost.vue`): it has no
+ * address of its own. The
  * editor and a share link preview it on a record of the store
  * (`useBuilderPreviewRecord`), a change to it reaches every such page, and
  * the record gives the page its title and description for search engines.
@@ -39,7 +40,23 @@ export interface RecordLayoutTemplate {
   readonly record: LayoutRecordKind
   readonly requiresLayout: false
   readonly designs?: undefined
-  readonly anchor?: undefined
+  /** As `StaticLayoutRoute.anchor`: the product page's buy box. */
+  readonly anchor?: string
+  /**
+   * The sections of the page for a store that never saved it, by block type
+   * and in order, the anchor among them; `standardIn` where a design has them
+   * in another order. Left out, the anchor alone (`standardPageTypes`).
+   */
+  readonly standard?: readonly string[]
+  readonly standardIn?: Readonly<Record<string, readonly string[]>>
+}
+
+/** Where a link to a template with no address of its own leads: the page its records are listed on. */
+const RECORD_LISTS: Readonly<Record<LayoutRecordKind, `/${string}`>> = {
+  product: '/products',
+  category: '/products',
+  blogPost: '/blog',
+  blogAuthor: '/blog',
 }
 
 /**
@@ -58,13 +75,20 @@ export interface RecordLayoutTemplate {
  *
  * `test/unit/source-rules/static-layout-routes.spec.ts` pins the map to
  * the pages: every page type a static page renders is here, under the
- * route that renders it, every one each design's blog post draws has
- * the record `blogPost`, `requiresLayout` exactly for the pages whose body answers
+ * route that renders it, every one a record's page draws has that
+ * record, `requiresLayout` exactly for the pages whose body answers
  * 404 without one, and nothing else is.
  */
 export const STATIC_LAYOUT_ROUTES = {
   'home': { path: '/', requiresLayout: false },
   'products': { path: '/products', requiresLayout: false },
+  'product': {
+    record: 'product',
+    requiresLayout: false,
+    anchor: 'product_main',
+    standard: ['product_main', 'product_reviews', 'product_suggestions'],
+    standardIn: { webside: ['product_main', 'product_suggestions', 'product_reviews'] },
+  },
   'blog': { path: '/blog', requiresLayout: false },
   'blog-post': { record: 'blogPost', requiresLayout: false },
   'blog-post-middle': { record: 'blogPost', requiresLayout: false },
@@ -82,11 +106,36 @@ export type StaticLayoutPageType = keyof typeof STATIC_LAYOUT_ROUTES
 /** The page types whose working part is a section (`StaticLayoutRoute.anchor`). */
 export type AnchoredPageType = { [P in StaticLayoutPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { anchor: string } ? P : never }[StaticLayoutPageType]
 
+/** Those of them a route draws by itself: one body draws them all (`Storefront/TemplatePage.vue`). */
+export type AnchoredRoutePageType = { [P in AnchoredPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { path: string } ? P : never }[AnchoredPageType]
+
 /** The anchor of each page type that has one, by page type. */
 export const PAGE_ANCHORS = Object.fromEntries(Object.entries(STATIC_LAYOUT_ROUTES).flatMap(([pageType, route]) =>
   'anchor' in route ? [[pageType, route.anchor]] : [])) as Readonly<Record<AnchoredPageType, string>>
 
 const ANCHOR_TYPES: ReadonlySet<string> = new Set(Object.values(PAGE_ANCHORS))
+
+/**
+ * The sections of a page with an anchor for a store that never saved it, by
+ * block type and in order, as `design` (a tenant schema) has them.
+ */
+export function standardPageTypes(pageType: AnchoredPageType, design?: string | null): readonly string[] {
+  const route: StaticLayoutRoute | RecordLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+  const named = 'record' in route ? (design && route.standardIn?.[design]) || route.standard : undefined
+  return named ?? [PAGE_ANCHORS[pageType]]
+}
+
+/**
+ * Where a page draws its anchor when the store's sections hold none: before
+ * them where the standard page opens with it and goes on (a product comes
+ * before what the store adds), else after them.
+ */
+export function anchorOpensPage(anchor: string): boolean {
+  return (Object.keys(PAGE_ANCHORS) as AnchoredPageType[]).some((pageType) => {
+    const [first, ...others] = standardPageTypes(pageType)
+    return first === anchor && others.length > 0
+  })
+}
 
 /** Whether a section is a page's working part, by its block type. */
 export function isPageAnchor(componentType: string): boolean {
@@ -126,9 +175,10 @@ export function staticLayoutPath(pageType: StaticLayoutPageType): `/${string}` |
 
 /**
  * Where a link to a page type leads (a builder link, `/<pageType>` asked
- * for by name): the route that renders it, and for a template every blog
- * post draws, the blog, where the posts are.
+ * for by name): the route that renders it, and for a template the page of
+ * every record draws, the page that lists them.
  */
 export function staticLayoutAddress(pageType: StaticLayoutPageType): `/${string}` {
-  return staticLayoutPath(pageType) ?? STATIC_LAYOUT_ROUTES.blog.path
+  const route: StaticLayoutRoute | RecordLayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+  return 'record' in route ? RECORD_LISTS[route.record] : route.path
 }

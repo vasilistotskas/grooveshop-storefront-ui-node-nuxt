@@ -3,6 +3,7 @@ import el from '../../app/builder/labels/el.json'
 import { definitionsForDesign } from '../../server/utils/builderCatalogue'
 import { parseDocument } from '../../shared/builder/document'
 import { parsePointer } from '../../shared/builder/pointers'
+import { layoutRecordKind } from '../../shared/utils/staticLayoutRoutes'
 import type { BlockDefinition, BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { makeAllAuthConfig } from '../fixtures/allauth'
 import { makeBlogCategory, makeBlogPost } from '../fixtures/blog'
@@ -37,17 +38,18 @@ export const SCHEMA: Record<Design, string> = { default: 'test', webside: 'websi
 
 /** Chromium takes every `*.localhost` name to the loopback address (RFC 6761). */
 export const hostOf = (design: Design) => `${design}.localhost`
-const designOf = (host: string) => DESIGNS.find(design => host.split(':')[0] === hostOf(design))
+/** The design of the store at `host`, its own or one under it (`saved.default.localhost`, another store of that design). */
+export const designOf = (host: string) => DESIGNS.find(design => `.${host.split(':')[0]}`.endsWith(`.${hostOf(design)}`))
 
 const blocks: ReadonlyMap<string, BlockDefinition> = new Map(realBlocks.map(block => [block.type, block]))
 
 const presetText = (type: string, preset: string) =>
   (el.presets as Record<string, Record<string, Record<string, string>> | undefined>)[type]?.[preset]
 
-/** The sections a page of this design can hold; the menus (`groups`) are the chrome's. */
+/** The sections a page of this design can hold; the menus (`groups`) are the chrome's, and what only the page of a record has needs the record (`productStore.ts`). */
 export const pageSections = (design: Design): BlockDefinition[] =>
   definitionsForDesign(realBlocks, SCHEMA[design])
-    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated)
+    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated && !block.templates?.some(layoutRecordKind))
 
 const LINK = { route: '/products' }
 /** Where the moving trust badges lead: someone else's page, which the store has nothing to answer for. */
@@ -256,11 +258,12 @@ function answerAs(req: IncomingMessage, res: ServerResponse, url: URL): void {
   }
 
   const path = url.pathname.replace('/api/v1', '')
-  const design = designOf(url.searchParams.get('domain') ?? String(req.headers['x-forwarded-host']))
+  const host = url.searchParams.get('domain') ?? String(req.headers['x-forwarded-host'])
+  const design = designOf(host)
   if (path === '/tenant/resolve') {
     return design
       ? sendJson(res, {
-          ...storeWithFeatures([], hostOf(design)),
+          ...storeWithFeatures([], host),
           schemaName: SCHEMA[design],
           storeName: 'Κατάστημα',
           availableLocales: ['el', 'en'],
