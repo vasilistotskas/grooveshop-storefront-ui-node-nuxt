@@ -111,8 +111,8 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('Storefront/TemplatePage i
 
 /** What the form's own element says about its place, by design and page: the classes it has first on its page, and under one section. */
 const PLACE = [
-  ['test', 'contact', 'section', 'bg-default', 'bg-muted'],
-  ['test', 'withdrawal', 'section', 'bg-default', 'bg-muted'],
+  ['test', 'contact', 'section', 'bg-default', 'bg-(--ds-theme-ground,var(--ui-bg-muted))'],
+  ['test', 'withdrawal', 'section', 'bg-default', 'bg-(--ds-theme-ground,var(--ui-bg-muted))'],
   // webside's form is dressed for the top of the page only, and plain under a section.
   ['webside', 'contact', '.max-w-2xl, .max-w-5xl', 'pt-4', 'mx-auto'],
   ['webside', 'feedback', '.max-w-4xl', '-mt-4', 'mx-auto'],
