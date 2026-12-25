@@ -321,7 +321,7 @@ export function describeAccessibility(design: Design): void {
 
     it('have names and targets on a narrow screen', async () => {
       // A desktop browser in a narrow window: the width asks for the drawer, not the kind of browser.
-      const page = await open(visitors.get(design)!, storefront.url(design, address))
+      const page = await open(visitor, storefront.url(design, address))
       await page.evaluate(AXE)
       await show(page, DEVICES[1][1], 'light')
       await page.getByRole('button', { name: 'Φίλτρα 1 ενεργό', exact: true }).filter({ visible: true }).click()
@@ -332,7 +332,7 @@ export function describeAccessibility(design: Design): void {
         await show(page, DEVICES[1][1], scheme)
         checked.push(await check(page, scheme, '[role=dialog]'))
       }
-      await phone.close()
+      await page.close()
 
       expect(checked.flatMap(({ findings }) => findings.map(({ detail }) => detail))).toEqual([])
     })
