@@ -405,6 +405,109 @@ describe('Cart Store', () => {
     })
   })
 
+  // storefront #844: the read made at page load is not in the changes' queue.
+  describe('a read on its way while the cart changes', () => {
+    const lines = (...products: number[]) => makeCart({ items: products.map(id => ({ id, product: { id } })) })
+
+    /** Answers the n-th cart read with the n-th of `reads`. */
+    function serve(reads: Array<Promise<unknown>>, rest: Record<string, unknown> = {}) {
+      let sent = 0
+      api.routes({ '/api/cart': () => reads[sent++]!, ...rest })
+    }
+    const cartReads = () => api.callsTo('/api/cart').filter(({ options }) => options.method === 'GET')
+
+    it('keeps the added line when the older read answers last, and reads the cart again', async () => {
+      const [old, again] = [deferred<unknown>(), deferred<unknown>()]
+      serve([old.promise, again.promise], { '/api/cart/items': lines(1, 2) })
+
+      const setup = store.setupCart()
+      await store.createCartItem({ product: 2, quantity: 1 })
+      old.resolve(lines(1))
+      await flushPromises()
+
+      expect(store.getCartProductIds).toEqual([1, 2])
+      expect(cartReads()).toHaveLength(2)
+
+      again.resolve(lines(1, 2, 3))
+      await setup
+      expect(store.getCartProductIds).toEqual([1, 2, 3])
+      expect(cartReads()).toHaveLength(2)
+    })
+
+    it('takes both answers when the read answers first, and reads nothing again', async () => {
+      const [read, add] = [deferred<unknown>(), deferred<unknown>()]
+      serve([read.promise], { '/api/cart/items': () => add.promise })
+
+      const setup = store.setupCart()
+      const adding = store.createCartItem({ product: 2, quantity: 1 })
+      read.resolve(lines(1))
+      await setup
+      expect(store.getCartProductIds).toEqual([1])
+
+      add.resolve(lines(1, 2))
+      await adding
+      expect(store.getCartProductIds).toEqual([1, 2])
+      expect(cartReads()).toHaveLength(1)
+    })
+
+    it.each<[string, () => Promise<unknown>, Record<string, unknown>, number[]]>([
+      ['a quantity was changed', () => store.updateCartItem(1, { quantity: 2 }), { '/api/cart/items/1': lines(1, 2) }, [1, 2]],
+      ['a coupon was applied', () => store.changeCart(() => Promise.resolve(lines(1, 2))), {}, [1, 2]],
+      ['the assistant\'s cart was taken', () => store.claimCart('a-uuid'), { '/api/cart/claim': lines(1, 2) }, [1, 2]],
+      ['the session let its cart go', () => store.cleanCartState(), {}, []],
+    ])('drops the older answer after %s', async (_name, change, routes, held) => {
+      const old = deferred<unknown>()
+      serve([old.promise, new Promise(() => {})], routes)
+
+      void store.setupCart()
+      await change()
+      old.resolve(lines(9))
+      await flushPromises()
+
+      expect(store.getCartProductIds).toEqual(held)
+      expect(cartReads()).toHaveLength(2)
+    })
+
+    it('drops the older answer after the cart was emptied', async () => {
+      const old = deferred<unknown>()
+      let reads = 0
+      api.routes({ '/api/cart': (_url: string, { method }: { method: string }) =>
+        method === 'DELETE' ? null : reads++ ? new Promise(() => {}) : old.promise })
+
+      void store.setupCart()
+      await store.clearCart()
+      old.resolve(lines(9))
+      await flushPromises()
+
+      expect(store.cart).toBeNull()
+      expect(reads).toBe(2)
+    })
+
+    it('drops the older answer after a line was removed, though the read that follows failed', async () => {
+      const old = deferred<unknown>()
+      serve([old.promise, Promise.reject(new Error('502')), Promise.resolve(lines(2))], { '/api/cart/items/1': null })
+
+      const setup = store.setupCart()
+      await store.deleteCartItem(1)
+      old.resolve(lines(1, 2))
+      await setup
+
+      expect(store.getCartProductIds).toEqual([2])
+    })
+
+    it('drops the answer a later read overtook', async () => {
+      const old = deferred<unknown>()
+      serve([old.promise, Promise.resolve(lines(1, 2)), Promise.resolve(lines(1, 2))])
+
+      const setup = store.setupCart()
+      await expect(store.refreshCart()).resolves.toBe(true)
+      old.resolve(lines(1))
+      await setup
+
+      expect(store.getCartProductIds).toEqual([1, 2])
+    })
+  })
+
   // Each cart-changing call answers with the whole cart. Two in flight can be
   // answered out of order, and the older snapshot would replace the newer one.
   describe('overlapping changes', () => {
