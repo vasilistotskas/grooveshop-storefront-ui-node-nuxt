@@ -125,7 +125,7 @@ const itemCount = (order: Order) => order.items.reduce((sum, item) => sum + (ite
                 />
               </div>
               <p class="text-sm text-toned">
-                <NuxtTime
+                <ShopTime
                   :datetime="latestOrder.createdAt"
                   :locale="locale"
                   day="numeric"
@@ -163,7 +163,12 @@ const itemCount = (order: Order) => order.items.reduce((sum, item) => sum + (ite
       :aria-label="t('pages')"
       class="lg:hidden"
     >
-      <ul class="grid grid-cols-3 gap-2.5">
+      <ul
+        class="
+          grid grid-cols-2 gap-2.5
+          min-[22.5rem]:grid-cols-3
+        "
+      >
         <li
           v-for="tile in tiles"
           :key="tile.key"
@@ -180,7 +185,7 @@ const itemCount = (order: Order) => order.items.reduce((sum, item) => sum + (ite
               :name="tile.icon"
               class="size-5"
             />
-            <span>{{ tile.label }}</span>
+            <span class="wrap-anywhere">{{ tile.label }}</span>
             <UBadge
               v-if="tile.badge"
               :label="String(tile.badge)"

@@ -6,8 +6,7 @@
  * subtitle and the level when the post has them, and a "read" link that carries
  * the title for a screen reader.
  *
- * The season and the month are read in UTC, so the server and the browser agree
- * on both. A grid that fills its row from `md` up; on a phone a row to swipe,
+ * The season and the month are the shop's calendar's (`ShopTime`). A grid that fills its row from `md` up; on a phone a row to swipe,
  * or one under the other (`phoneLayout: 'list'`, and a `stacked` rail, whose
  * added posts would land out of sight to the right).
  */
@@ -48,7 +47,7 @@ const cards = computed(() => props.posts.map(post => ({
   level: post.level,
   publishedAt: post.publishedAt,
   season: post.publishedAt
-    ? t(`seasons.${SEASON_BY_MONTH[new Date(post.publishedAt).getUTCMonth()]}`)
+    ? t(`seasons.${SEASON_BY_MONTH[Number(shopDay(post.publishedAt).slice(5, 7)) - 1]}`)
     : undefined,
   url: localePath({ path: blogPostUrl(post.id, post.slug) }),
 })))
@@ -104,10 +103,9 @@ const cards = computed(() => props.posts.map(post => ({
               font-display text-[26px] font-semibold text-highlighted italic
             "
           >{{ card.season }}</span>
-          <NuxtTime
+          <ShopTime
             :datetime="card.publishedAt"
             :locale="locale"
-            time-zone="UTC"
             month="long"
             year="numeric"
             class="text-[13px] font-semibold text-accent"

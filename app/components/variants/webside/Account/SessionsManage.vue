@@ -177,7 +177,7 @@ const getActionItems = (session: AllAuthSession): DropdownMenuItem[][] => {
           <span class="text-sm text-muted">
             <i18n-t :keypath="row.original.last_seen_at === undefined ? 'sessions.signed_in' : 'sessions.last_active'">
               <template #when>
-                <NuxtTime
+                <ShopTime
                   :datetime="new Date((row.original.last_seen_at ?? row.original.created_at) * 1000)"
                   :locale="locale"
                   relative

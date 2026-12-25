@@ -36,7 +36,7 @@ const epoch = (seconds: number) => new Date(seconds * 1000).toISOString()
           <span class="font-semibold text-highlighted">{{ t('unused', { unused, total }) }}</span>
         </template>
         <template #made>
-          <NuxtTime
+          <ShopTime
             v-if="createdAt"
             :datetime="epoch(createdAt)"
             :locale="locale"
@@ -50,7 +50,7 @@ const epoch = (seconds: number) => new Date(seconds * 1000).toISOString()
       <template v-if="lastUsedAt">
         <i18n-t keypath="last_used">
           <template #when>
-            <NuxtTime
+            <ShopTime
               :datetime="epoch(lastUsedAt)"
               :locale="locale"
               relative

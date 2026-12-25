@@ -129,7 +129,7 @@ async function checkBalance() {
         <strong class="font-mono text-lg">{{ $i18n.n(result.balance, 'currency') }}</strong>
         <span v-if="result.expiresAt">
           {{ t('expires') }}
-          <NuxtTime
+          <ShopTime
             :datetime="result.expiresAt"
             :locale="locale"
             date-style="long"

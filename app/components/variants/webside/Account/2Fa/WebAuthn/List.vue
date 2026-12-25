@@ -198,7 +198,7 @@ const actionItems = (row: { id: number, name: string, type: string, created_at: 
       <template #created_at-cell="{ row, stacked }">
         <span class="text-sm text-muted">
           <template v-if="stacked">{{ t('ordering.created_at') }}: </template>
-          <NuxtTime
+          <ShopTime
             :datetime="new Date(row.original.created_at * 1000)"
             :locale="locale"
             date-style="medium"
@@ -217,7 +217,7 @@ const actionItems = (row: { id: number, name: string, type: string, created_at: 
           </UBadge>
           <span v-else class="text-muted">
             <template v-if="stacked">{{ t('last_used_at') }}: </template>
-            <NuxtTime
+            <ShopTime
               :datetime="new Date(row.original.last_used_at * 1000)"
               :locale="locale"
               date-style="medium"

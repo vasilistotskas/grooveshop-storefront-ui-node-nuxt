@@ -163,6 +163,27 @@ describe('usePromotionOffer', () => {
       expect(expiry(inDays(3))).toMatch(/\b3\b/)
     })
 
+    // Ten in the evening of 1 December in the shop.
+    it.each([
+      ['later that night', '2026-12-01T21:59:00Z', 'promotion.expiry.today'],
+      ['the end of the next day, 26 hours later', '2026-12-02T21:59:00Z', 'promotion.expiry.tomorrow'],
+      ['the morning of the next day, 10 hours later', '2026-12-02T06:00:00Z', 'promotion.expiry.tomorrow'],
+      ['already over', '2026-11-30T10:00:00Z', 'promotion.expiry.today'],
+    ])('counts the shop\'s days, not blocks of 24 hours: %s', (_end, endsAt, key) => {
+      vi.setSystemTime(new Date('2026-12-01T20:00:00Z'))
+      const { expiry } = usePromotionOffer()
+
+      expect(expiry(endsAt)).toBe(useNuxtApp().$i18n.t(key))
+    })
+
+    it('counts a day across the change of the clocks, which has 23 or 25 hours', () => {
+      const { expiry } = usePromotionOffer()
+      for (const [now, end] of [['2026-03-28T22:30:00Z', '2026-03-29T21:30:00Z'], ['2026-10-24T21:30:00Z', '2026-10-25T22:30:00Z']] as const) {
+        vi.setSystemTime(new Date(now))
+        expect(expiry(end)).toBe(useNuxtApp().$i18n.t('promotion.expiry.tomorrow'))
+      }
+    })
+
     it('phrases a distant expiry as the calendar date, not "in 30 days"', () => {
       // Beyond a week the countdown stops helping, so it becomes a date.
       const { expiry } = usePromotionOffer()

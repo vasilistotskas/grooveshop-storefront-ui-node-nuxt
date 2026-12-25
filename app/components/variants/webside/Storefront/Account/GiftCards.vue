@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/variants/webside/Storefront/Account/GiftCards')
+const { formatDate } = useShopDate()
 // Every account route rendered with the document title left at the
 // store name, twice — 46 pages whose browser tab and history entry were
 // indistinguishable. The `title` string was already here and simply
@@ -79,7 +80,7 @@ const loading = computed(() => status.value === 'pending')
                 dark:text-primary-400
               "
             >
-              {{ t('valid_until', { date: new Date(card.expiresAt).toLocaleDateString('el-GR') }) }}
+              {{ t('valid_until', { date: formatDate(card.expiresAt, { day: 'numeric', month: 'numeric', year: 'numeric' }) }) }}
             </p>
           </div>
           <div class="text-right">

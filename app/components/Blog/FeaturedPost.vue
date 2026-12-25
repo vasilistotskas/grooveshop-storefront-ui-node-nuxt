@@ -101,7 +101,7 @@ const url = computed(() => localePath({ path: blogPostUrl(props.post.id, props.p
       </p>
 
       <p class="flex flex-wrap items-center gap-x-2 text-sm text-toned">
-        <NuxtTime
+        <ShopTime
           v-if="post.publishedAt"
           :datetime="post.publishedAt"
           :locale="locale"

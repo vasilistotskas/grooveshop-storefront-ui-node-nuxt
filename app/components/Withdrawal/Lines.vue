@@ -95,11 +95,9 @@ function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
           tag="span"
         >
           <template #date>
-            <!-- A calendar date, so UTC keeps it on its day. -->
-            <NuxtTime
+            <ShopTime
               :datetime="offer.deadline"
               :locale="locale"
-              time-zone="UTC"
               day="numeric"
               month="long"
               year="numeric"

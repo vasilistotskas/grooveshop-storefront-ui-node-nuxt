@@ -114,7 +114,7 @@ function stateOf(card: GiftCard): CardState {
           <template v-if="stateOf(card) === 'usable' && card.expiresAt">
             <i18n-t keypath="expires">
               <template #date>
-                <NuxtTime
+                <ShopTime
                   :datetime="card.expiresAt"
                   :locale="locale"
                   month="short"
@@ -129,7 +129,7 @@ function stateOf(card: GiftCard): CardState {
           <template v-else-if="stateOf(card) === 'expired' && card.expiresAt">
             <i18n-t keypath="expired">
               <template #date>
-                <NuxtTime
+                <ShopTime
                   :datetime="card.expiresAt"
                   :locale="locale"
                   day="numeric"

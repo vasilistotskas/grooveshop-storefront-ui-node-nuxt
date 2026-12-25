@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-const { t, d, n } = useStoreI18n('components/variants/webside/Storefront/Account/Privacy')
+const { t, n } = useStoreI18n('components/variants/webside/Storefront/Account/Privacy')
+const { formatDate } = useShopDate()
 // Every account route rendered with the document title left at the
 // store name, twice — 46 pages whose browser tab and history entry were
 // indistinguishable. The `title` string was already here and simply
@@ -113,7 +114,7 @@ const fileSizeLabel = computed(() => {
                   dark:text-neutral-200
                 "
               >
-                {{ t('export.requested_at', { at: d(new Date(latest.createdAt), 'short') }) }}
+                {{ t('export.requested_at', { at: formatDate(latest.createdAt, { dateStyle: 'short', timeStyle: 'short' }) }) }}
               </span>
               <span
                 v-if="isReady && latest.expiresAt"
@@ -122,7 +123,7 @@ const fileSizeLabel = computed(() => {
                   dark:text-warning
                 "
               >
-                {{ t('export.expires_at', { at: d(new Date(latest.expiresAt), 'short') }) }}
+                {{ t('export.expires_at', { at: formatDate(latest.expiresAt, { dateStyle: 'short', timeStyle: 'short' }) }) }}
               </span>
               <span
                 v-if="isReady && fileSizeLabel"

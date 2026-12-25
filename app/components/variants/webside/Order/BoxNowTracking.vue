@@ -50,7 +50,7 @@ const { t, locale } = useI18n()
         class="flex justify-between gap-4"
       >
         <span class="text-muted">{{ t('tracking.boxnow.last_update') }}</span>
-        <NuxtTime
+        <ShopTime
           :datetime="shipment.lastEventAt"
           :locale="locale"
           relative

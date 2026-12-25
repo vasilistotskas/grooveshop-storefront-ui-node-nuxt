@@ -108,7 +108,7 @@ const {
               dark:text-primary-200
             "
           >•</span>
-          <NuxtTime
+          <ShopTime
             :datetime="comment.createdAt"
             :locale="locale"
             relative

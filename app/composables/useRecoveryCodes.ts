@@ -66,14 +66,14 @@ export interface RecoveryCodesOptions {
  */
 export async function useRecoveryCodes(options: RecoveryCodesOptions) {
   const toast = useToast()
-  const { locale } = useNuxtApp().$i18n
+  const { formatDate } = useShopDate()
   const { copy } = useCopy()
 
   const set = await useRecoveryCodeSet()
   const { codes, createdAt } = set
 
   /** The date the set was made, as the downloaded and printed copies state it. */
-  const madeOn = computed(() => createdAt.value ? new Date(createdAt.value * 1000).toLocaleDateString(locale.value) : '')
+  const madeOn = computed(() => createdAt.value ? formatDate(createdAt.value * 1000, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '')
 
   async function copyAll() {
     if (await copy(codes.value.join('\n'))) toast.add(options.toasts.copiedAll())

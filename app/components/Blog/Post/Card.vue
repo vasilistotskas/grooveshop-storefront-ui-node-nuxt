@@ -126,7 +126,7 @@ const startShare = async () => {
           variant="soft"
           size="sm"
         />
-        <NuxtTime
+        <ShopTime
           v-if="post.publishedAt"
           :datetime="post.publishedAt"
           :locale="locale"

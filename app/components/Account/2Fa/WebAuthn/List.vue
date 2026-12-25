@@ -128,7 +128,7 @@ async function remove(id: number) {
             </span>
             <span class="text-toned">
               <span class="sr-only">{{ t('columns.added') }}: </span>
-              <NuxtTime
+              <ShopTime
                 :datetime="epoch(key.created_at)"
                 :locale="locale"
                 day="numeric"
@@ -138,7 +138,7 @@ async function remove(id: number) {
             </span>
             <span class="text-toned">
               <span class="sr-only">{{ t('columns.last_used') }}: </span>
-              <NuxtTime
+              <ShopTime
                 v-if="key.last_used_at"
                 :datetime="epoch(key.last_used_at)"
                 :locale="locale"

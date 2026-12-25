@@ -3,7 +3,7 @@ import { h, resolveComponent } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 
 const UBadge = resolveComponent('UBadge')
-const NuxtTime = resolveComponent('NuxtTime')
+const ShopTime = resolveComponent('ShopTime')
 
 const { t, locale } = useStoreI18n('components/variants/webside/Loyalty/Transactions')
 
@@ -127,7 +127,7 @@ const columns: TableColumn<PointsTransaction>[] = [
     header: t('table.date'),
     cell: ({ row }) => {
       return h('span', { class: 'text-sm text-muted' }, [
-        h(NuxtTime, {
+        h(ShopTime, {
           datetime: row.getValue('createdAt') as string,
           locale: locale.value,
           year: 'numeric',

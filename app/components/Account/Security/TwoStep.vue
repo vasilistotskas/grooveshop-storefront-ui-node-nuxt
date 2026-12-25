@@ -46,7 +46,7 @@ const epoch = (seconds: number) => new Date(seconds * 1000).toISOString()
             keypath="totp.since"
           >
             <template #date>
-              <NuxtTime
+              <ShopTime
                 :datetime="epoch(totpAuthenticator.created_at)"
                 :locale="locale"
                 month="short"

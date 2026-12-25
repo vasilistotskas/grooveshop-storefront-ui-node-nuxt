@@ -43,7 +43,7 @@ const commentId = useId()
           size="sm"
         />
       </div>
-      <NuxtTime
+      <ShopTime
         :datetime="review.publishedAt ?? review.createdAt"
         :locale="locale"
         relative
