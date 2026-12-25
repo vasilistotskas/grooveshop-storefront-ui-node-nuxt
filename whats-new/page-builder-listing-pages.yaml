@@ -6,7 +6,7 @@ requires:
   - grooveshop-django-api#1330
 el:
   title: Βάλτε δικές σας ενότητες στα προϊόντα, στις κατηγορίες και στην αναζήτηση
-  body: Οι σελίδες Προϊόντα, Σελίδα κατηγορίας και Αναζήτηση ανοίγουν στον επεξεργαστή σελίδων. Βάζετε ενότητες πάνω ή κάτω από τη λίστα. Η Σελίδα κατηγορίας ισχύει για όλες τις κατηγορίες. Φίλτρα, ταξινόμηση και προϊόντα μένουν πάντα. Στην αρχική μορφή γυρίζετε από τις ρυθμίσεις σελίδας.
+  body: Οι σελίδες Προϊόντα, Σελίδα κατηγορίας και Αναζήτηση ανοίγουν στον επεξεργαστή σελίδων. Βάζετε ενότητες πάνω ή κάτω από τη λίστα. Η Σελίδα κατηγορίας ισχύει για όλες τις κατηγορίες. Φίλτρα, ταξινόμηση και προϊόντα μένουν πάντα. Από τις ρυθμίσεις σελίδας γυρνάτε στην αρχική μορφή.
 en:
   title: Put your own sections on the product list, the categories and the search
   body: The Products, Category page and Search pages open in the page editor. Put sections above or below the list. The Category page applies to every category. The filters, the sorting and the products always stay. The page settings bring the standard page back.
