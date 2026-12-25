@@ -214,7 +214,7 @@ const rows = computed(() => (props.bullets ?? []).map(({ text, nodeId }) => {
         <PageSectionButton
           v-if="primary"
           :button="primary"
-          :trailing-icon="primary.ownLook ? 'i-lucide:arrow-right' : undefined"
+          :trailing-icon="primary.arrow ? 'i-lucide:arrow-right' : undefined"
         />
       </div>
     </div>

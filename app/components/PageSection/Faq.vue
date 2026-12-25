@@ -42,8 +42,8 @@ const contact = computed(() => buttonElement(
   { label: t('contact'), to: localePath('contact') },
 ))
 
-/** The sentence's own link: the merchant chose neither colour, style, size nor icon. */
-const ownLink = computed(() => !!contact.value && contact.value.ownLook && contact.value.ownSize && !contact.value.icon)
+/** The sentence's own link: the merchant chose neither colour, style, size nor icon, and it leads somewhere. */
+const ownLink = computed(() => !!contact.value && contact.value.ownLook && contact.value.ownSize && !contact.value.icon && !contact.value.action)
 
 const accordionItems = computed<AccordionItem[]>(() =>
   (props.items ?? []).map(item => ({

@@ -333,6 +333,9 @@ const variants: Record<string, Component> = {
  * hero's, the search band's): each design's own field and the palette it
  * opens, so a page has one search whichever field a shopper uses, the
  * header's included.
+ *
+ * `sign_in` is the design's sign-in over the page (`v-model` opens it), for a
+ * shared section's button that needs an account.
  */
 /** What a shared component knows when it asks for a product's part. */
 export interface DesignPartInput {
@@ -360,6 +363,7 @@ interface DesignPartInputs {
   product_add_to_cart: DesignPartInput
   product_restock_alert: DesignPartInput
   search_field: SearchFieldPartInput
+  sign_in: Record<never, never>
 }
 
 export type DesignPartKey = keyof DesignPartInputs
@@ -388,6 +392,10 @@ const partDefaults: DesignParts = {
     component: lazy(() => import('~/components/Search/Input.vue')),
     props: ({ placeholder, size }) => ({ placeholder, size }),
   },
+  sign_in: {
+    component: lazy(() => import('~/components/Account/Login/FormModal.vue')),
+    props: () => ({}),
+  },
 }
 
 /** A design's own parts, keyed `part:<key>@<schema>`. */
@@ -405,6 +413,10 @@ const partVariants: PartVariants = {
   'part:search_field@webside': {
     component: lazy(() => import('~/components/variants/webside/Search/Input.vue')),
     props: ({ placeholder, size }) => ({ placeholder, size }),
+  },
+  'part:sign_in@webside': {
+    component: lazy(() => import('~/components/variants/webside/Account/Login/FormModal.vue')),
+    props: () => ({}),
   },
 }
 

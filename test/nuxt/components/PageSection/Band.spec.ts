@@ -18,6 +18,7 @@ const seeAll = (label: string, to: string, chosen: Partial<ButtonElement> = {}):
   to,
   ...bandButtonLook(undefined),
   ownLook: true,
+  arrow: chosen.ownLook ?? true,
   ownSize: true,
   mark: {},
   ...chosen,

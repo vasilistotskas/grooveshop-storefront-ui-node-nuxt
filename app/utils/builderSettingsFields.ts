@@ -12,6 +12,9 @@
  * - `color`, `url`: the shared formats (`BUILDER_FIELD_PATTERNS`);
  * - `link`: a link setting (`linkRefs`), `{ href } | { route } | { ref }`;
  * - `record`: an id of another record (`refs`, or a `builderField.ref` data setting);
+ * - `action`: what a button does (`builderField.action`), drawn together with the
+ *   link it holds instead of one (`link`, the setting the schema lets it hold
+ *   only one of);
  * - `media`: an id of an image of the media library, a `record` of kind `media`;
  * - `query`: a descriptor of a list to read (`builderField.query`), which the
  *   storefront resolves when the page is read;
@@ -27,6 +30,7 @@ export type BuilderSettingField
     | { kind: 'number', path: string, pointer: SettingsPointer, required: boolean, integer: boolean, min?: number, max?: number }
     | { kind: 'boolean' | 'color' | 'url' | 'link' | 'richText' | 'media', path: string, pointer: SettingsPointer, required: boolean }
     | { kind: 'record', path: string, pointer: SettingsPointer, required: boolean, refKind: BlockRefKind }
+    | { kind: 'action', path: string, pointer: SettingsPointer, required: boolean, link?: string }
     | { kind: 'query', path: string, pointer: SettingsPointer, required: boolean, source: DataSource, maxLimit: number }
     | { kind: 'list' | 'mediaList', path: string, pointer: SettingsPointer, required: boolean, maxItems?: number }
     | { kind: 'group', path: string, pointer: SettingsPointer, required: boolean, fields: BuilderSettingField[] }
@@ -57,13 +61,14 @@ function fieldOf(
   schema: JsonSchema,
   path: string[],
   required: boolean,
-  definition: Pick<BlockDefinition, 'refs' | 'linkRefs' | 'data'>,
+  definition: Pick<BlockDefinition, 'refs' | 'linkRefs' | 'data' | 'actions'>,
 ): BuilderSettingField {
   const pointer = formatPointer(path) as SettingsPointer
   const base = { path: path.join('.'), pointer, required }
   const data = definition.data[pointer]
   const refKind = data?.field === 'ref' ? data.kind : definition.refs[pointer]
   if (definition.linkRefs.includes(pointer)) return { ...base, kind: 'link' }
+  if (definition.actions.includes(pointer)) return { ...base, kind: 'action' }
   if (data?.field === 'query') return { ...base, kind: 'query', source: data.source, maxLimit: data.maxLimit }
   if (refKind === 'media') return { ...base, kind: 'media' }
   if (refKind) return { ...base, kind: 'record', refKind }
@@ -132,11 +137,17 @@ export function builderSettingsFields(
   design?: string | null,
   part?: BuilderStaticPartContext,
 ): BuilderSettingField[] {
-  const root = fieldOf(blockSettingsJsonSchema(definition.schema), [], true, definition)
+  const schema = blockSettingsJsonSchema(definition.schema)
+  const root = fieldOf(schema, [], true, definition)
+  // The settings a node holds only one of (`not: { required }`): a button's link and its action.
+  const exclusive = isSchema(schema.not) && Array.isArray(schema.not.required) ? schema.not.required.map(String) : []
   const drawn = design ? definition.editor.designSettings?.[design] : undefined
   const offered = part ? part.parent.editor.partSettings?.[part.slot] : undefined
   return root.kind === 'group'
-    ? root.fields.filter(field => (drawn === undefined || drawn.includes(field.path)) && (offered === undefined || offered.includes(field.path)))
+    ? root.fields.map((field) => {
+        const link = field.kind === 'action' && exclusive.includes(field.path) ? exclusive.find(path => path !== field.path) : undefined
+        return link ? { ...field, link } : field
+      }).filter(field => (drawn === undefined || drawn.includes(field.path)) && (offered === undefined || offered.includes(field.path)))
     : []
 }
 

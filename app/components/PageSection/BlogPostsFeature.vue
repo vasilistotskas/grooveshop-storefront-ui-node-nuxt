@@ -199,7 +199,7 @@ const items = computed(() => props.posts.map(post => ({
         <PageSectionButton
           v-if="button"
           :button="button"
-          :trailing-icon="button.ownLook ? 'i-lucide-arrow-right' : undefined"
+          :trailing-icon="button.arrow ? 'i-lucide-arrow-right' : undefined"
           :class="[
             'min-h-12 w-full justify-center',
             button.ownSize && 'px-5 text-[0.9375rem]',

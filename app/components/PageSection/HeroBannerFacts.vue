@@ -44,7 +44,7 @@ const mark = useBuilderMark()
     <PageSectionButton
       v-if="primary"
       :button="primary"
-      :trailing-icon="primary.ownLook ? 'i-lucide:arrow-right' : undefined"
+      :trailing-icon="primary.arrow ? 'i-lucide:arrow-right' : undefined"
       :class="primary.ownLook && primary.variant === 'link' && `
         px-0 font-bold text-highlighted underline underline-offset-4
       `"

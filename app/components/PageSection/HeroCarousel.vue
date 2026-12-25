@@ -121,7 +121,7 @@ const items = computed<CarouselItem[]>(() => {
           subheading: slide.subheading,
           primary,
           secondary,
-          hasCopy: !!(slide.eyebrow || slide.heading?.trim() || slide.subheading || slide.primaryButton?.label || secondary),
+          hasCopy: !!(slide.eyebrow || slide.heading?.trim() || slide.subheading || slide.primaryButton?.label || primary?.action || secondary),
           pictureLink: slide.primaryButton?.to,
           product: slide.product,
         }
@@ -491,7 +491,7 @@ const promotion = usePromotionTracking(() => props.title)
                   <PageSectionButton
                     v-if="item.primary"
                     :button="item.primary"
-                    :trailing-icon="item.primary.ownLook ? 'i-heroicons-arrow-right' : undefined"
+                    :trailing-icon="item.primary.arrow ? 'i-heroicons-arrow-right' : undefined"
                     :ui="item.primary.ownSize ? CTA_UI : item.primary.ownLook ? { trailingIcon: CTA_UI.trailingIcon } : undefined"
                     :class="item.primary.ownLook && `
                       bg-volt text-on-volt

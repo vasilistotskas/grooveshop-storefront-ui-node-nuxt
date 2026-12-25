@@ -38,8 +38,8 @@ defineSlots<{ default(props: object): unknown }>()
 
 const aside = computed(() => !!(props.subheading || props.button))
 
-/** The band's own text link: the merchant chose neither colour, style, size nor icon. */
-const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize && !props.button.icon)
+/** The band's own text link: the merchant chose neither colour, style, size nor icon, and the button leads somewhere. */
+const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize && !props.button.icon && !props.button.action)
 
 /** Muted text does not read on the primary tint. */
 const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighted' : 'text-muted')
@@ -123,7 +123,7 @@ const named = computed(() => props.colorScheme || props.ownColour ? undefined : 
           <PageSectionButton
             v-else-if="button"
             :button="button"
-            :trailing-icon="button.ownLook ? 'i-lucide:arrow-right' : undefined"
+            :trailing-icon="button.arrow ? 'i-lucide:arrow-right' : undefined"
             class="min-h-11"
           />
         </div>

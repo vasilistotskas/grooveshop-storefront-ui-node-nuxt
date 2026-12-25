@@ -123,7 +123,7 @@ const bandStyle = computed(() => props.backgroundColor ? { backgroundColor: prop
       <PageSectionButton
         v-if="button"
         :button="button"
-        :trailing-icon="button.ownLook ? 'i-lucide:arrow-right' : undefined"
+        :trailing-icon="button.arrow ? 'i-lucide:arrow-right' : undefined"
         class="justify-self-start"
         :class="button.ownLook && (isDarkBackground ? `
           bg-white text-neutral-950

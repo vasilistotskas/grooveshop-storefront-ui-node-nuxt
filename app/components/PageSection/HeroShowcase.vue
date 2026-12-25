@@ -205,6 +205,7 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
              and the row never outgrows the screen. -->
         <PageSectionButton
           v-for="button in buttons"
+          v-slot="{ label }"
           :key="button.slot"
           :button="button"
           class="
@@ -213,7 +214,7 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
           "
           :class="button.ownSize ? 'max-sm:px-2 max-sm:text-sm' : undefined"
         >
-          <span class="text-center text-balance wrap-break-word">{{ button.label }}</span>
+          <span class="text-center text-balance wrap-break-word">{{ label }}</span>
         </PageSectionButton>
       </div>
 

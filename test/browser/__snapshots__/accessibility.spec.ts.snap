@@ -20,7 +20,15 @@ exports[`default > contact_panel > undecided contrast 1`] = `"desktop light 0, d
 
 exports[`default > cta_banner > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
+exports[`default > cta_banner_cart > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`default > cta_banner_code > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`default > cta_banner_favourites > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
 exports[`default > cta_banner_magazine > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`default > cta_banner_sold_out > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`default > divider > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
@@ -134,7 +142,15 @@ exports[`ekfyseosfyteias > contact_panel > undecided contrast 1`] = `"desktop li
 
 exports[`ekfyseosfyteias > cta_banner > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
+exports[`ekfyseosfyteias > cta_banner_cart > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`ekfyseosfyteias > cta_banner_code > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`ekfyseosfyteias > cta_banner_favourites > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
 exports[`ekfyseosfyteias > cta_banner_magazine > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`ekfyseosfyteias > cta_banner_sold_out > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`ekfyseosfyteias > divider > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
@@ -250,7 +266,15 @@ exports[`webside > contact_panel > undecided contrast 1`] = `"desktop light 0, d
 
 exports[`webside > cta_banner > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
+exports[`webside > cta_banner_cart > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`webside > cta_banner_code > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`webside > cta_banner_favourites > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
 exports[`webside > cta_banner_magazine > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`webside > cta_banner_sold_out > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > divider > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 

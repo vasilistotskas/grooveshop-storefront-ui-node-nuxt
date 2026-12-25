@@ -174,7 +174,7 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
           >
             <PageSectionButton
               :button="promptAction"
-              :trailing-icon="promptAction.ownLook ? 'i-heroicons-arrow-right' : undefined"
+              :trailing-icon="promptAction.arrow ? 'i-heroicons-arrow-right' : undefined"
               :class="promptAction.ownLook && 'p-0'"
             />
           </template>

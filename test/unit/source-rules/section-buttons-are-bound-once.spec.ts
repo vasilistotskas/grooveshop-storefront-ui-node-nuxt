@@ -9,10 +9,10 @@ import { APP } from '../../helpers/sourceText'
  * (`button.mark`), which every drawn part carries.
  */
 describe('a section\'s button', () => {
-  it('is drawn by PageSection/Button alone', () => {
+  it('is bound to UButton nowhere else', () => {
     const drawn = globSync('components/**/*.vue', { cwd: APP })
       .filter(file => /<UButton\b(?:[^>"]|"[^"]*")*?v-bind="[\w.]+\.mark"/.test(readFileSync(`${APP}/${file}`, 'utf8')))
 
-    expect(drawn).toEqual(['components/PageSection/Button.vue'])
+    expect(drawn).toEqual([])
   })
 })

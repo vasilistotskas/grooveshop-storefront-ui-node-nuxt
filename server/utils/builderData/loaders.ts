@@ -152,6 +152,9 @@ export const RECORD_LOADERS: { [Kind in DataRecordKind]: (context: LoaderContext
     ids,
     mediaQueries,
   ),
+  // The endpoint lists every public offer and takes no ids: an ended or unlisted one is simply not among them.
+  promotion: async ({ tenantHost, locale, builderEpoch }, ids) =>
+    (await readPromotions(tenantHost, locale, builderEpoch, {})).filter(offer => ids.includes(offer.id)),
 }
 
 const answerOf = <Item>({ results, count }: { results: Item[], count: number }): QueryAnswer<Item> => ({ items: results, total: count })

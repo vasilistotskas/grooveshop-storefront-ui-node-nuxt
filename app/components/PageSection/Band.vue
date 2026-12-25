@@ -218,7 +218,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
           <PageSectionButton
             v-if="button"
             :button="button"
-            :trailing-icon="button.ownLook ? 'i-heroicons-arrow-right' : undefined"
+            :trailing-icon="button.arrow ? 'i-heroicons-arrow-right' : undefined"
             :class="surface === 'inverted' && button.ownLook && `
               bg-volt text-on-volt
               hover:bg-volt/90

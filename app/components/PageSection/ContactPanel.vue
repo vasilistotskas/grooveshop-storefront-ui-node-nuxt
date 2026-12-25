@@ -191,7 +191,7 @@ const hasContent = computed(
         <PageSectionButton
           v-if="write"
           :button="write"
-          :trailing-icon="write.ownLook ? 'i-lucide:arrow-right' : undefined"
+          :trailing-icon="write.arrow ? 'i-lucide:arrow-right' : undefined"
           class="min-h-11"
         />
       </div>
