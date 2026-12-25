@@ -110,6 +110,8 @@ describe.each(DESIGNS)('%s, while Django never answers', (design) => {
   })
 
   it('answers 503 for a page that is nothing but its sections', async () => {
+    const readsOf404 = () => asked.filter(read => read.startsWith(design) && read.includes(' not-found '))
+    const before = readsOf404()
     const visits = await Promise.all(inBothLanguages(['/about', '/our-story']).map(path => visit(sectionsHang, design, path)))
 
     for (const { path, status, took } of visits) {
@@ -117,6 +119,8 @@ describe.each(DESIGNS)('%s, while Django never answers', (design) => {
       expect(took, path).toBeGreaterThanOrEqual(READ_LIMIT_MS)
       expect(took, path).toBeLessThan(READ_LIMIT_MS + DRAWING_MS)
     }
+    // Its error page reads nothing more of the store: the sections around a 404 are not its own.
+    expect(readsOf404()).toEqual(before)
   })
 
   it('answers every page in its time when no read is answered', async () => {

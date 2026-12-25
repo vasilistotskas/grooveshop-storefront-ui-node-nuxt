@@ -52,6 +52,10 @@ const statusHeading = computed(() => {
 // error is this file alone, whatever the store or its server can answer. In the
 // browser the page does not wait for them.
 const nuxtApp = useNuxtApp()
+// This page has no header or footer to read the store's settings, and a section
+// that shows them (the opening hours) sleeps until it is scrolled to: read here,
+// they are still what the server drew it with when it wakes.
+if (props.error?.status === 404) useStoreSettings()
 const { page, sections } = props.error?.status === 404
   ? await useBuilderSections('not-found', { hold: import.meta.server || nuxtApp.isHydrating === true })
   : { page: null, sections: [] }

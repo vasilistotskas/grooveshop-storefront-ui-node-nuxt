@@ -154,7 +154,7 @@ describe.concurrent.each(DESIGNS)('the pages of the store\'s texts, offers and m
   it.each([
     ['offers', 'Προσφορές', 'Λίστα προσφορών', '/offers?builder-canvas'],
     ['gift-cards', 'Δωροκάρτες', 'Αγορά δωροκάρτας', '/gift-cards?builder-canvas'],
-    ['loyalty-program', webside ? 'Πρόγραμμα Επιβράβευσης' : 'Κάθε ευρώ σου κερδίζει πόντους.', 'Πρόγραμμα επιβράβευσης', '/loyalty-program?builder-canvas'],
+    ['loyalty-program', webside ? 'Πρόγραμμα Επιβράβευσης' : 'Κάθε ευρώ σου κερδίζει πόντους.', 'Πρόγραμμα Loyalty', '/loyalty-program?builder-canvas'],
     ['content-page', 'Αποστολές', 'Κείμενο της σελίδας', '/info/shipping?builder-canvas'],
     // A message is shown at an address no mail ever held, and the 404 at one nobody serves.
     ['message', 'Επιβεβαίωση εγγραφής', 'Μήνυμα', '/newsletter/confirm/preview?builder-canvas'],

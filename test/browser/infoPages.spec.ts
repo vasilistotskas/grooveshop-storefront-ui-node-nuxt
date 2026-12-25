@@ -143,6 +143,22 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
     }))
   })
 
+  it('shows the opening hours on the page of an address nobody serves as the server drew them, once they are scrolled to', async () => {
+    const page = await storefront.browser.newPage({ viewport: { width: 1280, height: 900 } })
+    const errors: string[] = []
+    page.on('console', entry => entry.text().includes('Hydration') && errors.push(entry.text()))
+    page.on('pageerror', error => errors.push(String(error)))
+    await page.goto(storefront.url(design, '/nothing/here', 'open'))
+    await live(page)
+    const monday = page.getByRole('main').getByText('Δευτέρα', { exact: true })
+    await monday.scrollIntoViewIfNeeded()
+    // Awake, the week marks its own day, which the server leaves to the browser.
+    await page.getByRole('main').getByText(/(Ανοιχτά|Κλειστά) τώρα/).first().waitFor()
+    expect(await monday.count()).toBe(1)
+    expect(errors).toEqual([])
+    await page.close()
+  })
+
   it('sells on the page of an address nobody serves: a product that is not added says so, and its link leads to it', async () => {
     const page = await storefront.browser.newPage({ viewport: { width: 1280, height: 1000 } })
     expect((await page.goto(storefront.url(design, '/nothing/here', 'sells')))!.status()).toBe(404)

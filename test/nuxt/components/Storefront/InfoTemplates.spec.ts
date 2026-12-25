@@ -194,8 +194,8 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('in the design of %s', (sc
     expect([wrapper.findAll('iframe').length, wrapper.findAll('button.embed-facade').length, wrapper.findAll('a.embed-facade').length]).toEqual([0, 0, 1])
   })
 
-  it('reads nothing of the store for an error that is not a 404', async () => {
-    const wrapper = await draw({ ...CASES['the 404']!, props: { error: { status: 503, message: '' }, bare: true } }, [text])
+  it.each([403, 410, 500, 503])('reads nothing of the store for the error %i, which is not a 404', async (status) => {
+    const wrapper = await draw({ ...CASES['the 404']!, props: { error: { status, message: '' }, bare: true } }, [text])
 
     expect(h1s(wrapper)).toHaveLength(1)
     expect(wrapper.text()).not.toContain(STORE_TEXT)

@@ -3,9 +3,10 @@
  * routes (`STATIC_LAYOUT_ROUTES`), so a share-preview link shows a page in
  * the very component the store serves it with, in the store's design. Both
  * article templates are drawn by the blog post body, on a post of the store
- * (`useBuilderPreviewRecord`). A message is shown as the newsletter's, whose
- * button finds no key in a share link, and a text of the store that has a legal
- * page by that page's body. The map must cover every static page type.
+ * (`useBuilderPreviewRecord`). A message is shown as the newsletter's: its
+ * button sends the link's own token, which is no subscription's, so Django
+ * changes nothing and the page says the link is not valid. A text of the store
+ * that has a legal page is shown by that page's body. The map must cover every static page type.
  */
 const SHARE_BODIES = {
   'home': 'home',

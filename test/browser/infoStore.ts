@@ -64,7 +64,9 @@ export const infoPage = (name: InfoPageName): InfoPage => INFO_PAGES[name]
 export const inDesign = <T>(value: T | Record<Design, T>, design: Design): T =>
   typeof value === 'object' && value !== null && 'webside' in value ? value[design] : value as T
 
-const SLIDER = { type: `products_slider@${realBlocks.find(({ type }) => type === 'products_slider')!.version}`, settings: { products: { mode: 'filter', ordering: 'newest', limit: 8 } } }
+const versioned = (type: string) => `${type}@${realBlocks.find(block => block.type === type)!.version}`
+const HOURS = { type: versioned('business_hours'), settings: {} }
+const SLIDER = { type: versioned('products_slider'), settings: { products: { mode: 'filter', ordering: 'newest', limit: 8 } } }
 const listOf = <T>(results: T[]) => ({ count: results.length, links: { next: null, previous: null }, totalPages: 1, pageSize: 100, pageTotalResults: results.length, page: 1, results })
 /** What was asked of Django by a visitor's button, by the store's host: opening a mail's address asks nothing. */
 export const pressed: string[] = []
@@ -80,6 +82,8 @@ export function infoStoreUpstream(req: IncomingMessage, res: ServerResponse, url
   const saved = Object.values(INFO_PAGES).find(({ template }) => path === `/builder/published/${template}`)
   if (saved) {
     const { template, anchor } = saved
+    // A 404 with the store's opening hours, far enough down to sleep until they are scrolled to.
+    if (template === 'not-found' && wordOf(req) === 'open') return sendSavedPage(res, template, { missing: { type: 'not_found@1', settings: {} }, text: { type: 'rich_text@1', settings: { content: '<p>Κείμενο του καταστήματος.</p>'.repeat(80) } }, hours: HOURS })
     // A 404 that sells: the store's products under the message.
     if (template === 'not-found' && wordOf(req) === 'sells') return sendSavedPage(res, template, { missing: { type: 'not_found@1', settings: {} }, products: SLIDER })
     return sendSavedPage(res, template, savedWith((version = 1) => ({ type: `${anchor}@${version}`, settings: {} }))[wordOf(req) as Saved] ?? 404)

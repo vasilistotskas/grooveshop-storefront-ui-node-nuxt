@@ -197,7 +197,7 @@
       "label": "Loyalty"
     },
     "loyalty_programme": {
-      "label": "Πρόγραμμα επιβράβευσης"
+      "label": "Πρόγραμμα Loyalty"
     },
     "media_text": {
       "label": "Εικόνα με κείμενο",
@@ -375,7 +375,7 @@
     "blog-post-middle": "Μέσα στο άρθρο Blog",
     "offers": "Προσφορές",
     "gift-cards": "Δωροκάρτες",
-    "loyalty-program": "Πρόγραμμα επιβράβευσης",
+    "loyalty-program": "Πρόγραμμα Loyalty",
     "content-page": "Σελίδα κειμένου",
     "message": "Σελίδα μηνύματος",
     "not-found": "Η σελίδα δεν βρέθηκε",
