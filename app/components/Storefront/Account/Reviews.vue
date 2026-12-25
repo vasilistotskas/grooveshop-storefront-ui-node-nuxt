@@ -31,7 +31,6 @@ const orderingModel = computed({
 })
 
 const { data: reviews, status, refresh } = await useApi(`/api/user/account/${user.value?.id}/product-reviews`, {
-  key: `account-reviews-${user.value?.id}`,
   method: 'GET',
   query: { page, pageSize: PAGE_SIZE, ordering },
 })

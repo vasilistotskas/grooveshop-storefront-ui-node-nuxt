@@ -63,7 +63,7 @@ beforeEach(() => {
     makeProductReview({ id: 3, status: 'FALSE' }),
   ]
   state.failList = false
-  clearNuxtData('account-reviews-7')
+  clearNuxtData()
   registerEndpoint('/api/user/account/7/product-reviews', (event) => {
     requests.push(Object.fromEntries(new URL(event.node.req.url ?? '', 'http://x').searchParams))
     if (state.failList) throw createError({ status: 500 })

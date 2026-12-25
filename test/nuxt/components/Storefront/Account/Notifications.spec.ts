@@ -70,7 +70,7 @@ beforeEach(() => {
     makeNotificationUserDetail({ id: 1, seen: false, notification: { id: 11, link: '/account/orders/42', category: 'ORDER', translations: { el: { title: 'Η παραγγελία στάλθηκε', message: 'Το δέμα έφυγε' } } } }),
     makeNotificationUserDetail({ id: 2, seen: true, notification: { id: 12, link: null, category: 'WISHLIST', translations: { el: { title: 'Ξανά σε απόθεμα', message: 'Διαθέσιμο' } } } }),
   ]
-  clearNuxtData(['userNotifications7', 'unseenNotificationsCount'])
+  clearNuxtData()
   registerEndpoint('/api/user/account/7/notifications', (event) => {
     asked.push(getQuery(event))
     if (state.fail) throw createError({ status: 502 })

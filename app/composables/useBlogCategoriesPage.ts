@@ -3,15 +3,14 @@
  * (`Blog/Categories/List.vue` and the tenants' own drawing of it): the page
  * in the URL, a page of the drawing's size, in the page's language.
  *
- * Shared so the request, its key and the refresh on a URL change are
- * decided once. Call it from a `<script setup>`, with the page size the
+ * Shared so the request is decided once; a page change is a request of its
+ * own. Call it from a `<script setup>`, with the page size the
  * drawing lays out.
  */
 export async function useBlogCategoriesPage(options: {
   paginationType: MaybeRefOrGetter<PaginationType>
   pageSize: MaybeRefOrGetter<number>
 }) {
-  const route = useRoute()
   const { locale } = useNuxtApp().$i18n
 
   const page = useListPage()
@@ -21,7 +20,6 @@ export async function useBlogCategoriesPage(options: {
   const request = useApi(
     '/api/blog/categories',
     {
-      key: 'blogCategories',
       method: 'GET',
       headers: useRequestHeaders(),
       query: {
@@ -30,15 +28,6 @@ export async function useBlogCategoriesPage(options: {
         paginationType,
         languageCode: locale,
       },
-    },
-  )
-
-  // Registered before the await: a watcher set after one has no component
-  // instance, so it would outlive the page and keep refreshing.
-  watch(
-    () => route.query,
-    async () => {
-      await request.refresh()
     },
   )
 

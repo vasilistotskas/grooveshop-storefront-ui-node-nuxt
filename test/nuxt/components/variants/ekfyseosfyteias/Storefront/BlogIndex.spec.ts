@@ -106,7 +106,7 @@ beforeEach(() => {
   setTenantFeatures({ blog: true })
   state.query = {}
   useState<CursorState>('cursor-state').value = generateInitialCursorState()
-  clearNuxtData(['blogPostspageNumber', 'blog-categories-el'])
+  clearNuxtData()
   given(POSTS)
 })
 
@@ -181,7 +181,7 @@ describe('ekfyseosfyteias Storefront/BlogIndex', () => {
     expect(many.get('[aria-live="polite"]').text()).toBe('3 δράσεις')
 
     given([POSTS[0]!])
-    clearNuxtData(['blogPostspageNumber'])
+    clearNuxtData()
     const one = await mountIndex()
     expect(one.get('[aria-live="polite"]').text()).toBe('1 δράση')
   })
@@ -221,7 +221,7 @@ describe('ekfyseosfyteias Storefront/BlogIndex', () => {
     expect(single.find('[data-stub="pagination"]').exists()).toBe(false)
 
     given(POSTS, { totalPages: 2, count: 13 })
-    clearNuxtData(['blogPostspageNumber'])
+    clearNuxtData()
     const several = await mountIndex()
     expect(several.get('[data-stub="pagination"]').attributes('data-pages')).toBe('2')
     expect(several.get('[aria-live="polite"]').text()).toBe('13 δράσεις')
@@ -233,7 +233,7 @@ describe('ekfyseosfyteias Storefront/BlogIndex', () => {
     expect(empty.text()).toContain(COPY.empty)
 
     state.query = { category: '1' }
-    clearNuxtData(['blogPostspageNumber'])
+    clearNuxtData()
     const filtered = await mountIndex()
     expect(filtered.text()).toContain(COPY.emptyFiltered)
     expect(filtered.findAll('a').at(-1)!.attributes('href')).toBe('/blog')
