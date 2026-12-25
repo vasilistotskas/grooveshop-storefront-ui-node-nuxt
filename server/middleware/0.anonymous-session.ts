@@ -23,6 +23,6 @@ export default defineEventHandler(async (event) => {
   if (event.url.pathname !== '/api/_auth/session') return
   if (event.req.method === 'GET' && !requestHasSession(event)) return {}
   if (event.req.method === 'DELETE') {
-    return { loggedOut: await endUserSession(event, 'moved') }
+    return { loggedOut: await endUserSession(event, 'moved', { atOnce: true }) }
   }
 })

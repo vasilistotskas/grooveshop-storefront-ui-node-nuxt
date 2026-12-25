@@ -168,23 +168,33 @@ describe('a session that expired', () => {
     expect(testSession.data).toEqual({})
   })
 
-  it('is cleared at once when the shopper leaves with it', async () => {
+  it('is cleared at once by the page\'s own clear(), which asks nobody', async () => {
     await expire(sent().event)
     testSession.set(ANNA)
 
-    expect(await signOut()).toBe(true)
+    expect(await endUserSession(sent('DELETE').event, 'moved', { atOnce: true })).toBe(true)
     expect(testSession.data).toEqual({})
   })
 
-  it('is not cleared by a sign-out from before: the browser may hold a sign-in made without it', async () => {
-    const late = sent('DELETE')
+  // The sign-in that follows an expired session comes without it, so nothing on that session tells of it.
+  it.each([
+    ['before', false],
+    ['after', true],
+  ])('is not cleared by a slow sign-out sent just %s it was found so: the browser may hold a newer sign-in', async (_when, after) => {
+    let late = sent('DELETE')
     pass(50)
     await expire(sent().event)
+    if (after) {
+      pass(50)
+      testSession.set(ANNA)
+      late = sent('DELETE')
+    }
     testSession.set({})
     await signIn()
     const now = structuredClone(testSession.data)
 
     expect(await lateAnswer(late, event => endUserSession(event, 'moved'))).toBe(false)
+    expect(sessionCookies(late.event)).toEqual([])
     expect(testSession.data).toEqual(now)
   })
 

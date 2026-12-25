@@ -143,16 +143,17 @@ export async function writeUserSession(
  * `expired` when allauth no longer knows the session.
  *
  * Returns whether the browser is left without this session: not when another
- * request has just ended it, and the browser may hold a newer one. A shopper
- * who leaves once their session was found expired still has the old one: a
- * sign-in would have ended it as `moved`, or sent this request without it.
+ * request has just ended it, and the browser may hold a newer one: a sign-in
+ * made once an expired session was cleared leaves no trace on that session.
+ *
+ * `atOnce`: the request asks nobody before it answers, so its answer is not a
+ * late one, and a session just found expired is cleared all the same.
  */
-export async function endUserSession(event: RequestEvent, by: Ending['by']): Promise<boolean> {
+export async function endUserSession(event: RequestEvent, by: Ending['by'], { atOnce = false } = {}): Promise<boolean> {
   if (!requestHasSession(event)) return true
   const { generation } = await sessionOf(event)
   const ending = await endingOf(generation)
-  const leavingExpired = by === 'moved' && ending?.by === 'expired' && requestBeganAt(event) >= ending.at
-  if (ending && !leavingExpired && beganBeforeTold(event, ending)) return refuse(event)
+  if (ending && beganBeforeTold(event, ending) && !(atOnce && ending.by === 'expired')) return refuse(event)
   await noteEnding(generation, by)
   await clearUserSession(event)
   return true
