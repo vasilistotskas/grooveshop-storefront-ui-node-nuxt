@@ -1,5 +1,5 @@
 Every Nuxt UI component, property, slot and event, and what it is to the page builder.
-Written by scripts/builder/nuxt-ui/table.ts; the decisions are in classify.ts.
+Written by scripts/builder/nuxt-ui/generate.ts; the decisions are in classify.ts.
 
 Accordion: container
   as: out: the renderer chooses the tag, so headings keep their order
@@ -32,8 +32,8 @@ Accordion: container
   @update:modelValue: out: the component keeps its own state
 Alert: element
   as: out: the renderer chooses the tag, so headings keep their order
-  title: text, up to 200
-  description: text, up to 2000
+  title: text, up to 100
+  description: text, up to 500
   icon: icon
   avatar: group of settings (avatar)
   color: choice of error, info, neutral, primary, secondary, success, warning
@@ -85,9 +85,9 @@ AuthForm: working (the store's sign-in)
 Avatar: element
   as: out: the renderer chooses the tag, so headings keep their order
   src: media
-  alt: text, up to 200
+  alt: text, up to 100
   icon: icon
-  text: text, up to 200
+  text: text, up to 10
   size: choice of 2xl, 2xs, 3xl, 3xs, lg, md, sm, xl, xs
   color: choice of error, info, neutral, primary, secondary, success, warning
   chip: boolean
@@ -193,7 +193,7 @@ Breadcrumb: working (the page's place in the store)
   #item-trailing: items
   #separator: out: the store's data fills it
 Button: element
-  label: text, up to 200
+  label: text, up to 100
   color: choice of error, info, neutral, primary, secondary, success, warning
   activeColor: out: the look of the link to the current page: the design's
   variant: choice of ghost, link, outline, soft, solid, subtle
@@ -213,7 +213,7 @@ Button: element
   trailingIcon: icon
   loading: out: shown by itself while its action runs
   loadingIcon: out: shown by itself while its action runs
-  type: choice of button, reset, submit
+  type: out: a form's own button sends it
   disabled: boolean
   replace: out: how the router loads a link: one rule for every link of the store
   as: out: the renderer chooses the tag, so headings keep their order
@@ -443,10 +443,10 @@ ChatMessage: element
   content: out: deprecated by Nuxt UI
   class: look
   ui: look
-  #header: elements
+  #header: out: it would take the place of the texts and the buttons
   #leading: out: the icon and picture settings fill it
   #files: items
-  #body: elements
+  #body: out: it would take the place of the texts and the buttons
   #content: out: replaces the whole component, its title for a screen reader included: `body` holds the elements
   #part: items
   #actions: elements
@@ -532,7 +532,7 @@ CheckboxGroup: field
   @update:modelValue: out: the component keeps its own state
 Chip: container
   as: out: the renderer chooses the tag, so headings keep their order
-  text: text, up to 200
+  text: text, up to 10
   color: choice of error, info, neutral, primary, secondary, success, warning
   size: choice of 2xl, 2xs, 3xl, 3xs, lg, md, sm, xl, xs
   position: choice of bottom-left, bottom-right, top-left, top-right
@@ -541,7 +541,7 @@ Chip: container
   class: look
   ui: look
   #default: elements
-  #content: elements
+  #content: out: its text fills it
   @update:show: out: the component keeps its own state
 Collapsible: container
   as: out: the renderer chooses the tag, so headings keep their order
@@ -840,11 +840,11 @@ Empty: container
   size: choice of lg, md, sm, xl, xs
   class: look
   ui: look
-  #header: elements
+  #header: out: it would take the place of the texts and the buttons
   #leading: out: the icon and picture settings fill it
   #title: out: the setting of the same name fills it
   #description: out: the setting of the same name fills it
-  #body: elements
+  #body: out: it would take the place of the texts and the buttons
   #actions: elements
   #footer: elements
 Error: working (the error the visitor met (the "not found" page))
@@ -2138,7 +2138,7 @@ SelectMenu: field
   @update:open: out: the component keeps its own state
 Separator: element
   as: out: the renderer chooses the tag, so headings keep their order
-  label: text, up to 200
+  label: text, up to 100
   icon: icon
   avatar: group of settings (avatar)
   color: choice of error, info, neutral, primary, secondary, success, warning
@@ -2598,7 +2598,7 @@ Tree: element
   @update:expanded: out: the component keeps its own state
 User: element
   as: out: the renderer chooses the tag, so headings keep their order
-  name: out: derived from the node's id, so two fields never share one
+  name: text, up to 200
   description: text, up to 2000
   avatar: group of settings (avatar)
   chip: boolean
@@ -2617,15 +2617,15 @@ color-mode/ColorModeAvatar: element
   light: media
   dark: media
   ui: look
-  alt: text, up to 200
+  alt: text, up to 100
   as: out: the renderer chooses the tag, so headings keep their order
   style: out: another setting says it
-  crossorigin: choice of anonymous, use-credentials
+  crossorigin: out: an HTML attribute passed through, not a property of the component
   color: choice of error, info, neutral, primary, secondary, success, warning
   class: look
   size: choice of 2xl, 2xs, 3xl, 3xs, lg, md, sm, xl, xs
   icon: icon
-  text: text, up to 200
+  text: text, up to 10
   chip: boolean
   HTML attributes, passed through and out: decoding, height, loading, referrerpolicy, sizes, srcset, usemap, width
 color-mode/ColorModeButton: working (the visitor's light or dark mode)
@@ -2658,7 +2658,7 @@ color-mode/ColorModeButton: working (the visitor's light or dark mode)
 color-mode/ColorModeImage: element
   dark: media
   light: media
-  crossorigin: choice of anonymous, use-credentials
+  crossorigin: out: an HTML attribute passed through, not a property of the component
   HTML attributes, passed through and out: alt, decoding, height, loading, referrerpolicy, sizes, srcset, usemap, width
 color-mode/ColorModeSelect: working (the visitor's light or dark mode)
   defaultValue: out: a field starts empty, so the visitor's answer is their own

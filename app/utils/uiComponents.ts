@@ -56,7 +56,7 @@ export const UI_BINDINGS: Readonly<Record<string, UiBinding>> = {
   card: { needs: ['title', 'description'], main: 'default', slots: { header: 'header', footer: 'footer' }, wide: true, heading: true },
   chat_message: { needs: ['text'], main: 'actions', wide: true },
   chat_shimmer: { needs: ['text'] },
-  chip: { needs: [], main: 'default', slots: { content: 'content' }, holds: 'cells' },
+  chip: { needs: [], main: 'default', holds: 'cells' },
   container: { needs: [], main: 'default', wide: true },
   empty: { needs: ['title', 'description', 'icon', 'avatar'], main: 'actions', slots: { footer: 'footer' }, wide: true, heading: true },
   field_group: { needs: [], main: 'default', holds: 'cells' },

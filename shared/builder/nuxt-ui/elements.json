@@ -473,14 +473,11 @@
       },
       "parts": [
         "root",
-        "header",
         "container",
         "body",
         "leading",
         "leadingIcon",
         "leadingAvatar",
-        "files",
-        "content",
         "text",
         "actions"
       ],
@@ -520,7 +517,7 @@
       "settings": {
         "text": [
           "text",
-          200
+          10
         ],
         "color": [
           "choice",
@@ -564,9 +561,6 @@
       ],
       "needs": [],
       "main": "default",
-      "slots": {
-        "content": "content"
-      },
       "only": [
         "icon",
         "badge",
@@ -923,6 +917,10 @@
       "component": "User",
       "purpose": "A picture with a name and a line of text beside it, and a link over all of it if you want one. Use it to introduce a person of the store.",
       "settings": {
+        "name": [
+          "text",
+          200
+        ],
         "description": [
           "text",
           2000
@@ -984,12 +982,7 @@
         ],
         "alt": [
           "text",
-          200
-        ],
-        "crossorigin": [
-          "choice",
-          "anonymous",
-          "use-credentials"
+          100
         ],
         "color": [
           "choice",
@@ -1018,7 +1011,7 @@
         ],
         "text": [
           "text",
-          200
+          10
         ],
         "chip": [
           "boolean"
@@ -1045,11 +1038,6 @@
         ],
         "light": [
           "media"
-        ],
-        "crossorigin": [
-          "choice",
-          "anonymous",
-          "use-credentials"
         ]
       },
       "parts": [],

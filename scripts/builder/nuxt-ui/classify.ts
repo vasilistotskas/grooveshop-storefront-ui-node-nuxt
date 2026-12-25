@@ -165,7 +165,7 @@ const BY_NAME: Readonly<Record<string, PropDecision>> = {
   posts: { as: 'data' }, surround: { as: 'data' }, navigation: { as: 'data' }, locales: { as: 'data' }, groups: { as: 'data' }, page: { as: 'data' }, total: { as: 'data' }, itemsPerPage: { as: 'data' }, error: { as: 'data' }, providers: { as: 'data' }, fields: { as: 'data' },
   onClick: { as: 'action' }, onSubmit: { as: 'action' }, onSelect: { as: 'action' },
   // Looks
-  class: { as: 'look' }, ui: { as: 'look' }, style: out(WHY.replaced),
+  class: { as: 'look' }, ui: { as: 'look' }, style: out(WHY.replaced), crossorigin: out(WHY.attribute),
   as: out(WHY.tag),
   // State
   modelValue: out(WHY.state), modelModifiers: out('how a typed value is cleaned: the field\'s kind decides it'), open: out(WHY.state), active: out(WHY.state), checked: out(WHY.state), expanded: out(WHY.state), activeSnapPoint: out(WHY.state), collapsed: out(WHY.state), status: { as: 'boolean' },
@@ -193,7 +193,7 @@ const BY_NAME: Readonly<Record<string, PropDecision>> = {
 const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision>>>> = {
   Accordion: { defaultValue: number(1, 50), type: { as: 'choice' } },
   Alert: { title: text(100), description: text(500) },
-  Avatar: { alt: text(100), text: text(10), color: { as: 'choice' }, crossorigin: out(WHY.attribute) },
+  Avatar: { alt: text(100), text: text(10), color: { as: 'choice' } },
   AvatarGroup: { max: number(1, 20) },
   Badge: { label: text(100) },
   Button: { label: text(100), type: out('a form\'s own button sends it') },
@@ -203,6 +203,8 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   Chart: { index: out('the first column of the data names each point'), categories: { as: 'items' }, colors: out('each series has its own colour setting'), aspectRatio: number(1, 4), height: number(100, 800), width: out('as wide as its place'), initialWidth: out(WHY.dom), thickness: number(1, 80), definition: out(WHY.code), format: out(WHY.format), legend: { as: 'boolean' } },
   ChatMessage: { content: text(LONG_TEXT), actions: out(WHY.code) },
   ChatShimmer: { duration: number(1, 10), spread: number(1, 10) },
+  Chip: { text: text(10) },
+  ColorModeAvatar: { alt: text(100), text: text(10) },
   ColorPicker: { defaultValue: out('a field starts empty, so the visitor\'s answer is their own'), throttle: out(WHY.code) },
   ContentNavigation: { level: number(0, 3), defaultOpen: { as: 'boolean' } },
   ContentToc: { links: { as: 'data' }, title: text(SHORT_TEXT) },
@@ -247,6 +249,8 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   Toggle: { defaultValue: out('a field starts empty, so the visitor\'s answer is their own') },
   Tooltip: { delayDuration: number(0, 2000) },
   Tree: { onToggle: out(WHY.code), defaultExpanded: out('each item has its own switch'), defaultValue: out(WHY.state), nested: { as: 'boolean' } },
+  // A person's, not a field's.
+  User: { name: text(SHORT_TEXT) },
   CommandPalette: { placeholder: text(SHORT_TEXT), groups: { as: 'data' } },
 }
 
@@ -326,7 +330,8 @@ export function decideSlot(component: NuxtUiComponentFacts, decision: ComponentD
   if (decision.class === 'field') return { as: 'out', why: 'the field\'s settings fill it' }
   if (name === 'default' && TRIGGERED.has(component.name)) return { as: 'trigger' }
   if (name === 'content') {
-    return ['Popover', 'Tooltip', 'Collapsible', 'Chip'].includes(component.name)
+    if (component.name === 'Chip') return { as: 'out', why: 'its text fills it' }
+    return ['Popover', 'Tooltip', 'Collapsible'].includes(component.name)
       ? { as: 'elements' }
       : Object.hasOwn(component.props, 'items') ? { as: 'items' } : { as: 'out', why: 'replaces the whole component, its title for a screen reader included: `body` holds the elements' }
   }

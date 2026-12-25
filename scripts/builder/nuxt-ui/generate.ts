@@ -89,7 +89,7 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
       purpose: offered.purpose,
       settings,
       // A slot of the theme that holds a size (`leadingAvatarSize`) is no place a class could go.
-      parts: facts.themeSlots.filter(part => !part.endsWith('Size')),
+      parts: facts.themeSlots.filter(part => !part.endsWith('Size') && !offered.undrawn?.includes(part)),
       needs: needs === 'always' ? needs : [...needs],
       ...(main && { main }),
       ...(others.length > 0 && { slots: Object.fromEntries(others.map(slot => [camel(slot), slot])) }),

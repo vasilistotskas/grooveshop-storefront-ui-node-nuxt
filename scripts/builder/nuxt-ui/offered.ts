@@ -23,6 +23,8 @@ export interface OfferedComponent {
   wide?: true
   /** Its title is a heading, whose level follows from its place in the page. */
   heading?: true
+  /** Parts of its theme that nothing a page draws has, so a style on them would change nothing. */
+  undrawn?: readonly string[]
   /** Settings the platform gives it, for what Nuxt UI takes in no prop a merchant could set. */
   own?: Readonly<Record<string, { decision: PropDecision, values?: readonly string[] }>>
 }
@@ -59,6 +61,7 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     purpose: 'One message of a conversation, on the left or the right, with an icon or a picture of who wrote it. Use a few in order to show a question a customer asked and the answer.',
     main: 'actions',
     needs: ['text'],
+    undrawn: ['header', 'files', 'content'],
     wide: true,
     own: {
       text: { decision: { as: 'text', max: 2000 } },
