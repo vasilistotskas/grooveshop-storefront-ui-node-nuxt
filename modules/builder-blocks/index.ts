@@ -32,7 +32,7 @@ export default defineNuxtModule({
     nuxt.hook('nitro:config', (nitroConfig) => {
       nitroConfig.virtual = {
         ...nitroConfig.virtual,
-        [BLOCKS_MODULE]: () => blocksModuleSource(blockFiles(join(nuxt.options.srcDir, BLOCKS_DIR))),
+        [BLOCKS_MODULE]: () => blocksModuleSource(blockFiles(join(nuxt.options.srcDir, BLOCKS_DIR)), join(nuxt.options.rootDir, 'shared/builder/nuxt-ui/blocks.ts')),
       }
     })
   },

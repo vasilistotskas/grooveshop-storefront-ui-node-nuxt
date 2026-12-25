@@ -26,7 +26,7 @@ export function blockFiles(dir: string): string[] {
  * of each file, in a list. Only the definitions, which hold data (a
  * schema and its metadata), so no component reaches the server bundle.
  */
-export function blocksModuleSource(files: readonly string[]): string {
+export function blocksModuleSource(files: readonly string[], generated: string): string {
   const imports = files.map((file, i) => `import block${i} from ${JSON.stringify(file.replaceAll('\\', '/'))}`)
-  return `${imports.join('\n')}\nexport default [${files.map((_, i) => `block${i}`).join(', ')}]\n`
+  return `${imports.join('\n')}\nimport { nuxtUiBlocks } from ${JSON.stringify(generated)}\nexport default [${[...files.map((_, i) => `block${i}`), '...nuxtUiBlocks'].join(', ')}]\n`
 }

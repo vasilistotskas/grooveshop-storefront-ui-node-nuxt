@@ -20,6 +20,7 @@
  *   storefront resolves when the page is read;
  * - `list`: a list of strings;
  * - `group`: an object, with fields of its own;
+ * - `look`: design tokens per part of a component (`lookSetting`);
  * - `richText`: HTML (`contentMediaType: text/html`).
  */
 export type BuilderSettingField
@@ -31,6 +32,7 @@ export type BuilderSettingField
     | { kind: 'action', path: string, pointer: SettingsPointer, required: boolean, link?: string }
     | { kind: 'query', path: string, pointer: SettingsPointer, required: boolean, source: DataSource, maxLimit: number }
     | { kind: 'list', path: string, pointer: SettingsPointer, required: boolean, maxItems?: number }
+    | { kind: 'look', path: string, pointer: SettingsPointer, required: boolean, parts: readonly string[], tokens: Readonly<Record<string, readonly string[]>> }
     | { kind: 'group', path: string, pointer: SettingsPointer, required: boolean, fields: BuilderSettingField[] }
 
 export interface BuilderTextField {
@@ -94,6 +96,16 @@ function fieldOf(
     case 'array':
       return { ...base, kind: 'list', ...(numberOf(schema.maxItems) !== undefined && { maxItems: numberOf(schema.maxItems) }) }
     case 'object': {
+      // An object keyed by a closed list of names, every value of one shape: the parts of a component and their tokens.
+      if (isSchema(schema.propertyNames) && Array.isArray(schema.propertyNames.enum) && isSchema(schema.additionalProperties)) {
+        const tokens = isSchema(schema.additionalProperties.properties) ? schema.additionalProperties.properties : {}
+        return {
+          ...base,
+          kind: 'look',
+          parts: schema.propertyNames.enum.map(String),
+          tokens: Object.fromEntries(Object.entries(tokens).flatMap(([token, steps]) => isSchema(steps) && Array.isArray(steps.enum) ? [[token, steps.enum.map(String)]] : [])),
+        }
+      }
       const properties = isSchema(schema.properties) ? schema.properties : {}
       const requiredKeys = new Set(Array.isArray(schema.required) ? schema.required : [])
       return {

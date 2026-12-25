@@ -1,3 +1,5 @@
+import { nuxtUiBlocks } from '~~/shared/builder/nuxt-ui/blocks'
+
 /**
  * Builds the editor's block registry from `definitions`, keyed by type, and
  * checks each block's `editor.partSettings` against the element schema of its
@@ -45,5 +47,5 @@ export function buildEditorBlocks(definitions: readonly BlockDefinition[]): Read
 const modules = import.meta.glob<{ default: BlockDefinition }>('~/blocks/**/*.block.ts', { eager: true })
 
 export const builderEditorBlocks: ReadonlyMap<string, BlockDefinition> = buildEditorBlocks(
-  Object.values(modules).map(({ default: definition }) => definition),
+  [...Object.values(modules).map(({ default: definition }) => definition), ...nuxtUiBlocks],
 )

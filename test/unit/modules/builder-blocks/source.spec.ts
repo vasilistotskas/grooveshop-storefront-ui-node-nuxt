@@ -48,15 +48,16 @@ describe('blockFiles', () => {
 
 describe('blocksModuleSource', () => {
   it('imports each file\'s default export and lists them', () => {
-    expect(blocksModuleSource(['C:\\app\\blocks\\faq.block.ts', '/app/blocks/hero.block.ts'])).toBe([
+    expect(blocksModuleSource(['C:\\app\\blocks\\faq.block.ts', '/app/blocks/hero.block.ts'], '/shared/ui.ts')).toBe([
       'import block0 from "C:/app/blocks/faq.block.ts"',
       'import block1 from "/app/blocks/hero.block.ts"',
-      'export default [block0, block1]',
+      'import { nuxtUiBlocks } from "/shared/ui.ts"',
+      'export default [block0, block1, ...nuxtUiBlocks]',
       '',
     ].join('\n'))
   })
 
-  it('exports an empty list when there is no block', () => {
-    expect(blocksModuleSource([])).toBe('\nexport default []\n')
+  it('lists the generated blocks alone when there is no file', () => {
+    expect(blocksModuleSource([], '/shared/ui.ts')).toBe('\nimport { nuxtUiBlocks } from "/shared/ui.ts"\nexport default [...nuxtUiBlocks]\n')
   })
 })
