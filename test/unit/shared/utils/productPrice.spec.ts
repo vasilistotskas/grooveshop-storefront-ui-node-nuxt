@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   productAnnouncement,
   productCurrentPrice,
-  productWasPrice,
   shopperFinalPrice,
+  shopperPricing,
 } from '~~/shared/utils/productPrice'
 import { makeProduct } from '~~/test/fixtures/product'
 
@@ -56,49 +56,51 @@ describe('productAnnouncement', () => {
   })
 })
 
-describe('productWasPrice', () => {
+describe('shopperFinalPrice', () => {
+  it.each([true, false])('is the retail price without a wholesale one (promotions combine: %s)', (combine) => {
+    expect(shopperFinalPrice(124, undefined, combine)).toBe(124)
+  })
+
+  it('is the wholesale price, as a number whatever its wire type', () => {
+    expect(shopperFinalPrice(124, { finalPrice: '90.00' as unknown as number }, false)).toBe(90)
+    expect(shopperFinalPrice(124, { finalPrice: '90.00' as unknown as number }, true)).toBe(90)
+  })
+
+  it('is the wholesale price above a promoted retail one, unless promotions combine with it', () => {
+    expect(shopperFinalPrice(11.16, { finalPrice: 11.78 }, false)).toBe(11.78)
+    expect(shopperFinalPrice(11.16, { finalPrice: 11.78 }, true)).toBe(11.16)
+  })
+
+  it('keeps a missing retail price missing', () => {
+    expect(shopperFinalPrice(null, undefined, false)).toBeNull()
+    expect(shopperFinalPrice(null, { finalPrice: 40 }, false)).toBeNull()
+  })
+})
+
+describe('shopperPricing', () => {
   it('strikes the prior price of an announced reduction', () => {
-    expect(productWasPrice(announced, productCurrentPrice(announced))).toBe(62)
+    expect(shopperPricing(announced, undefined, false)).toEqual({
+      price: 50,
+      wasPrice: 62,
+      announcement: { priorPrice: 62, percent: 19 },
+    })
   })
 
   it('strikes nothing on a markdown that has no prior price', () => {
     const product = makeProduct({ price: 50, vatPercent: 24, discountPercent: 10 })
 
-    expect(productWasPrice(product, productCurrentPrice(product))).toBeUndefined()
+    expect(shopperPricing(product, undefined, false)).toEqual({ price: 57, wasPrice: undefined, announcement: undefined })
   })
 
-  it('strikes nothing on a plain product', () => {
-    const product = makeProduct({ price: 50, vatPercent: 24 })
-
-    expect(productWasPrice(product, productCurrentPrice(product))).toBeUndefined()
+  it('strikes the retail price, never the prior one, above a lower wholesale price', () => {
+    expect(shopperPricing(announced, { finalPrice: 40 }, false)).toEqual({ price: 40, wasPrice: 50, announcement: undefined })
   })
 
-  it('strikes the retail price under a lower wholesale price', () => {
-    const product = makeProduct({ price: 50, vatPercent: 24, effectivePrice: 55 })
-
-    expect(productWasPrice(product, 40)).toBe(55)
+  it('strikes and announces nothing beside a wholesale price above the promoted one', () => {
+    expect(shopperPricing(announced, { finalPrice: 55 }, false)).toEqual({ price: 55, wasPrice: undefined, announcement: undefined })
   })
 
-  it('strikes the retail price, not the prior price, under a wholesale price', () => {
-    expect(productWasPrice(announced, 40)).toBe(50)
-  })
-})
-
-describe('shopperFinalPrice', () => {
-  it('is the retail price without a wholesale price', () => {
-    expect(shopperFinalPrice(124, undefined)).toBe(124)
-  })
-
-  it('is the wholesale price when it is below retail, as a number whatever its wire type', () => {
-    expect(shopperFinalPrice(124, { finalPrice: '90.00' as unknown as number })).toBe(90)
-  })
-
-  it('keeps retail when the wholesale price is not lower', () => {
-    expect(shopperFinalPrice(62, { finalPrice: 70 })).toBe(62)
-    expect(shopperFinalPrice(62, { finalPrice: 62 })).toBe(62)
-  })
-
-  it('keeps a missing retail price missing', () => {
-    expect(shopperFinalPrice(null, undefined)).toBeNull()
+  it('keeps the announcement where the wholesale price is the retail one', () => {
+    expect(shopperPricing(announced, { finalPrice: 50 }, false).announcement).toEqual({ priorPrice: 62, percent: 19 })
   })
 })

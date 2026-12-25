@@ -18,6 +18,7 @@ import { trees } from '~~/test/helpers/trees'
 import { inlineCopy, inlineT } from '~~/test/helpers/inlineCopy'
 import productSource from '~/components/Storefront/ProductDetail.vue?raw'
 import { componentTexts } from '~~/test/helpers/componentTexts'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
 
 const sharing = vi.hoisted(() => ({ supported: false, share: vi.fn() }))
 mockNuxtImport('useShare', () => () => ({ isSupported: sharing.supported, share: sharing.share }))
@@ -28,7 +29,7 @@ mockNuxtImport('useShare', () => () => ({ isSupported: sharing.supported, share:
 const { b2bPrice } = vi.hoisted(() => ({
   b2bPrice: vi.fn((_id: number): { finalPrice: string } | undefined => undefined),
 }))
-mockNuxtImport('useB2BPricing', () => () => ({ register: vi.fn(), priceFor: b2bPrice }))
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(b2bPrice))
 
 // Webside shows its sticky buy bar whenever the buy row is outside the
 // viewport (below the fold at load on a phone, or scrolled past above).
@@ -798,16 +799,17 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail s
     wrapper.unmount()
   })
 
-  it('ignores a wholesale price that is not lower than retail', async () => {
-    b2bPrice.mockImplementation(() => ({ finalPrice: '70' }))
-    serve(makeProduct({ id: 123, price: 50, vatPercent: 24, discountPercent: 0 }))
+  it('shows the wholesale price, and no reduction, where a promotion takes retail below it', async () => {
+    b2bPrice.mockImplementation(id => (id === 123 ? { finalPrice: '58' } : undefined))
+    serve(makeProduct({ id: 123, price: 50, vatPercent: 24, effectivePrice: 55.8, priorPrice: 62, announcedDiscountPercent: 10 }))
 
     const wrapper = await mountSuspended(C, { route: false })
     await flushPromises()
 
-    expect(wrapper.text()).toContain(money(62))
-    expect(wrapper.text()).not.toContain(money(70))
+    expect(wrapper.text()).toContain(money(58))
+    expect(wrapper.text()).not.toContain(money(55.8))
     expect(wrapper.findAll(struck)).toHaveLength(0)
+    expect(wrapper.findComponent(PriorPrice).exists()).toBe(false)
     wrapper.unmount()
   })
 })

@@ -7,6 +7,7 @@ import { makeCart } from '~~/test/fixtures/cart'
 import { makeProduct } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
 import { setTenant } from '~~/test/helpers/tenant'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
 
 /**
  * The cards under an assistant reply. The `products` event names ids and
@@ -19,7 +20,7 @@ const b2bPrice = vi.hoisted(() => vi.fn((_id: number): { finalPrice: string } | 
 
 mockNuxtImport('$api', () => api)
 mockNuxtImport('useToast', () => () => toast)
-mockNuxtImport('useB2BPricing', () => () => ({ register: vi.fn(), priceFor: b2bPrice }))
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(b2bPrice))
 
 const money = (value: number) => useNuxtApp().$i18n.n(value, 'currency')
 type Wrapper = Awaited<ReturnType<typeof mountCards>>

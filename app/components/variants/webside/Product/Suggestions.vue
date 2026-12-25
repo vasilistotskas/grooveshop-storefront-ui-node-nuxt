@@ -62,18 +62,13 @@ const reasonLabel = (reason: RecommendationReason) =>
 // Wholesale price hydration — the same client-only swap as
 // Product/Card; the cached, anonymous HTML never carries a
 // per-customer price.
-const { register: registerB2BPrice, priceFor: b2bPriceFor } = useB2BPricing()
+const { register: registerB2BPrice, pricingOf } = useB2BPricing()
 watch(tiles, (items) => {
   registerB2BPrice(items.map(tile => tile.product.id))
 }, { immediate: true })
-const displayPrice = (product: Product) =>
-  shopperFinalPrice(productCurrentPrice(product), b2bPriceFor(product.id))
-// The struck-through price: the prior price of an announced reduction, or
-// the retail price under a lower wholesale one (see productWasPrice).
-const wasPrice = (product: Product) => productWasPrice(product, displayPrice(product))
-// Only a consumer is told of a reduction: none under a wholesale price.
-const announcement = (product: Product) =>
-  displayPrice(product) < productCurrentPrice(product) ? undefined : productAnnouncement(product)
+const displayPrice = (product: Product) => pricingOf(product.id, product).price
+const wasPrice = (product: Product) => pricingOf(product.id, product).wasPrice
+const announcement = (product: Product) => pricingOf(product.id, product).announcement
 
 // Two tiles per view on a phone (as the catalogue grid), three on a
 // tablet, four on desktop, with a peek of the next; arrows only where

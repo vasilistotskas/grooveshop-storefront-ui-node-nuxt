@@ -8,6 +8,7 @@ import Spotlight from '~/components/Product/Spotlight.vue'
 import { makeProduct, makeProductAlert, makeProductAlertPage, makeProductCard } from '~~/test/fixtures/product'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
 
 /**
  * The restock trigger wherever a sold-out product is listed, with the real
@@ -30,7 +31,7 @@ mockNuxtImport('useUserSession', () => () => ({
   fetch: () => Promise.resolve(),
   clear: () => Promise.resolve(),
 }))
-mockNuxtImport('useB2BPricing', () => () => ({ register: () => {}, priceFor: () => undefined }))
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(() => undefined))
 
 const ALERTS = '/api/products/alerts'
 
